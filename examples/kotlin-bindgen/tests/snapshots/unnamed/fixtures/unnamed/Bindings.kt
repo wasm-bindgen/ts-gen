@@ -66,25 +66,24 @@ var WebSocketEventMap.message: MessageEvent
 
 external interface Document : JsAny
 
-fun Document.createElement(tagName: String): HTMLAnchorElementOrHTMLDivElement {
+fun Document.createElement(tagName: String): HTMLElement {
     val r2 = try { fixtures.unnamed.flat.Document_createElement_K(this, tagName.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    val s3 = fixtures.unnamed.flat.ret_externref()
-    return decodeHTMLAnchorElementOrHTMLDivElement(r2, s3)!!
+    return r2!!.unsafeCast<HTMLElement>()
 }
 
 external interface WebSocket : JsAny
 
-fun WebSocket.addEventListener(type: String, listener: (CloseEventOrEventOrMessageEvent) -> JsAny?) {
+fun WebSocket.addEventListener(type: String, listener: (Event) -> JsAny?) {
     try { fixtures.unnamed.flat.WebSocket_addEventListener_K_fn_WebSocketEventMap_K_Any(this, type.toJsString(), listener.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun WebSocket.addEventListener(type: String, listener: (CloseEventOrEventOrMessageEvent) -> JsAny?, options: BoolOrAddEventListenerOptions) {
-    val w0 = encodeBoolOrAddEventListenerOptions(options)
-    try { fixtures.unnamed.flat.WebSocket_addEventListener_K_fn_WebSocketEventMap_K_Any_bool_AddEventListenerOptions(this, type.toJsString(), listener.toJsReference(), w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun WebSocket.addEventListener(type: String, listener: (Event) -> JsAny?, options: OptionsKind) {
+    val w0 = encodeOptionsKind(options)
+    try { fixtures.unnamed.flat.WebSocket_addEventListener_K_fn_WebSocketEventMap_K_Any_OptionsKind(this, type.toJsString(), listener.toJsReference(), w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun WebSocket.addEventListener(type: String, listener: (CloseEventOrEventOrMessageEvent) -> JsAny?, options: Boolean) = addEventListener(type, listener, BoolOrAddEventListenerOptions.Bool(options))
-fun WebSocket.addEventListener(type: String, listener: (CloseEventOrEventOrMessageEvent) -> JsAny?, options: AddEventListenerOptions) = addEventListener(type, listener, BoolOrAddEventListenerOptions.AddEventListenerOptions(options))
+fun WebSocket.addEventListener(type: String, listener: (Event) -> JsAny?, options: Boolean) = addEventListener(type, listener, OptionsKind.Bool(options))
+fun WebSocket.addEventListener(type: String, listener: (Event) -> JsAny?, options: AddEventListenerOptions) = addEventListener(type, listener, OptionsKind.AddEventListenerOptions(options))
 
 external interface AddEventListenerOptions : JsAny
 
@@ -163,11 +162,11 @@ fun AddEventListenerOptions(): AddEventListenerOptions {
     return r0!!.unsafeCast<AddEventListenerOptions>()
 }
 
-fun addEventListener(type: String, handler: (CloseEventOrEventOrMessageEvent) -> Unit) {
+fun addEventListener(type: String, handler: (Event) -> Unit) {
     try { fixtures.unnamed.flat.addEventListener_Type_fn_WebSocketEventMap_Type(type.toJsString(), handler.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun addEventListener(type: String, handler: EventListenerObject<*>) {
+fun addEventListener(type: String, handler: EventListenerObject<out Event>) {
     try { fixtures.unnamed.flat.addEventListener_Type_EventListenerObject_WebSocketEventMap_Type(type.toJsString(), handler) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
@@ -176,16 +175,16 @@ fun SearchResponse(response: String): SearchResponse {
     return r0!!.unsafeCast<SearchResponse>()
 }
 
-fun dispatch(event: CloseEventOrEventOrMessageEvent): CloseEventOrMessageEvent {
-    val w0 = encodeCloseEventOrEventOrMessageEvent(event)
-    val r1 = try { fixtures.unnamed.flat.dispatch_CloseEvent_Event_MessageEvent(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun dispatch(event: EventKind): DispatchKind {
+    val w0 = encodeEventKind(event)
+    val r1 = try { fixtures.unnamed.flat.dispatch_EventKind(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s2 = fixtures.unnamed.flat.ret_externref()
-    return decodeCloseEventOrMessageEvent(r1, s2)!!
+    return decodeDispatchKind(r1, s2)!!
 }
 
-fun dispatch(event: CloseEvent): CloseEventOrMessageEvent = dispatch(CloseEventOrEventOrMessageEvent.CloseEvent(event))
-fun dispatch(event: Event): CloseEventOrMessageEvent = dispatch(CloseEventOrEventOrMessageEvent.Event(event))
-fun dispatch(event: MessageEvent): CloseEventOrMessageEvent = dispatch(CloseEventOrEventOrMessageEvent.MessageEvent(event))
+fun dispatch(event: CloseEvent): DispatchKind = dispatch(EventKind.CloseEvent(event))
+fun dispatch(event: Event): DispatchKind = dispatch(EventKind.Event(event))
+fun dispatch(event: MessageEvent): DispatchKind = dispatch(EventKind.MessageEvent(event))
 
 fun <T : JsAny?> pick(x: T): T {
     val r0 = try { fixtures.unnamed.flat.pick_T(x) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -205,57 +204,44 @@ fun JsAny.toEither(): Either {
     return decodeEither(r1, s2)!!
 }
 
-/** `HTMLAnchorElementOrHTMLDivElement` as its box: its arm's JS value. */
-fun HTMLAnchorElementOrHTMLDivElement.toJs(): JsAny {
-    val w0 = encodeHTMLAnchorElementOrHTMLDivElement(this)
-    return fixtures.unnamed.flat.box_HTMLAnchorElement_HTMLDivElement(w0.arm, w0.s0)!!
+/** `OptionsKind` as its box: its arm's JS value. */
+fun OptionsKind.toJs(): JsAny {
+    val w0 = encodeOptionsKind(this)
+    return fixtures.unnamed.flat.box_OptionsKind(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `HTMLAnchorElementOrHTMLDivElement` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toHTMLAnchorElementOrHTMLDivElement(): HTMLAnchorElementOrHTMLDivElement {
-    val r1 = fixtures.unnamed.flat.unbox_HTMLAnchorElement_HTMLDivElement(this)
-    val s2 = fixtures.unnamed.flat.ret_externref()
-    return decodeHTMLAnchorElementOrHTMLDivElement(r1, s2)!!
-}
-
-/** `CloseEventOrEventOrMessageEvent` as its box: its arm's JS value. */
-fun CloseEventOrEventOrMessageEvent.toJs(): JsAny {
-    val w0 = encodeCloseEventOrEventOrMessageEvent(this)
-    return fixtures.unnamed.flat.box_CloseEvent_Event_MessageEvent(w0.arm, w0.s0)!!
-}
-
-/** The `CloseEventOrEventOrMessageEvent` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCloseEventOrEventOrMessageEvent(): CloseEventOrEventOrMessageEvent {
-    val r1 = fixtures.unnamed.flat.unbox_CloseEvent_Event_MessageEvent(this)
-    val s2 = fixtures.unnamed.flat.ret_externref()
-    return decodeCloseEventOrEventOrMessageEvent(r1, s2)!!
-}
-
-/** `BoolOrAddEventListenerOptions` as its box: its arm's JS value. */
-fun BoolOrAddEventListenerOptions.toJs(): JsAny {
-    val w0 = encodeBoolOrAddEventListenerOptions(this)
-    return fixtures.unnamed.flat.box_bool_AddEventListenerOptions(w0.arm, w0.s0, w0.s1)!!
-}
-
-/** The `BoolOrAddEventListenerOptions` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toBoolOrAddEventListenerOptions(): BoolOrAddEventListenerOptions {
-    val r1 = fixtures.unnamed.flat.unbox_bool_AddEventListenerOptions(this)
+/** The `OptionsKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOptionsKind(): OptionsKind {
+    val r1 = fixtures.unnamed.flat.unbox_OptionsKind(this)
     val s2 = fixtures.unnamed.flat.ret_i32()
     val s3 = fixtures.unnamed.flat.ret_externref()
-    return decodeBoolOrAddEventListenerOptions(r1, s2, s3)!!
+    return decodeOptionsKind(r1, s2, s3)!!
 }
 
-/** `CloseEventOrMessageEvent` as its box: its arm's JS value. */
-fun CloseEventOrMessageEvent.toJs(): JsAny {
-    val w0 = encodeCloseEventOrMessageEvent(this)
-    return fixtures.unnamed.flat.box_CloseEvent_MessageEvent(w0.arm, w0.s0)!!
+/** `EventKind` as its box: its arm's JS value. */
+fun EventKind.toJs(): JsAny {
+    val w0 = encodeEventKind(this)
+    return fixtures.unnamed.flat.box_EventKind(w0.arm, w0.s0)!!
 }
 
-/** The `CloseEventOrMessageEvent` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCloseEventOrMessageEvent(): CloseEventOrMessageEvent {
-    val r1 = fixtures.unnamed.flat.unbox_CloseEvent_MessageEvent(this)
+/** The `EventKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toEventKind(): EventKind {
+    val r1 = fixtures.unnamed.flat.unbox_EventKind(this)
     val s2 = fixtures.unnamed.flat.ret_externref()
-    return decodeCloseEventOrMessageEvent(r1, s2)!!
+    return decodeEventKind(r1, s2)!!
+}
+
+/** `DispatchKind` as its box: its arm's JS value. */
+fun DispatchKind.toJs(): JsAny {
+    val w0 = encodeDispatchKind(this)
+    return fixtures.unnamed.flat.box_DispatchKind(w0.arm, w0.s0)!!
+}
+
+/** The `DispatchKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDispatchKind(): DispatchKind {
+    val r1 = fixtures.unnamed.flat.unbox_DispatchKind(this)
+    val s2 = fixtures.unnamed.flat.ret_externref()
+    return decodeDispatchKind(r1, s2)!!
 }
 
 sealed interface Either {
@@ -278,24 +264,67 @@ fun decodeEither(arm: Int, s0: JsAny?): Either? = when (arm) {
     else -> throw IllegalStateException("Either: arm $arm")
 }
 
-sealed interface HTMLAnchorElementOrHTMLDivElement {
-    data class HTMLAnchorElement(val value: fixtures.unnamed.HTMLAnchorElement) : HTMLAnchorElementOrHTMLDivElement
-    data class HTMLDivElement(val value: fixtures.unnamed.HTMLDivElement) : HTMLAnchorElementOrHTMLDivElement
+sealed interface OptionsKind {
+    data class Bool(val value: Boolean) : OptionsKind
+    data class AddEventListenerOptions(val value: fixtures.unnamed.AddEventListenerOptions) : OptionsKind
 }
 
-class HTMLAnchorElementOrHTMLDivElementWire(val arm: Int, val s0: JsAny?)
+class OptionsKindWire(val arm: Int, val s0: Int, val s1: JsAny?)
 
-fun encodeHTMLAnchorElementOrHTMLDivElement(v: HTMLAnchorElementOrHTMLDivElement?): HTMLAnchorElementOrHTMLDivElementWire = when (v) {
-    null -> HTMLAnchorElementOrHTMLDivElementWire(0, null)
-    is HTMLAnchorElementOrHTMLDivElement.HTMLAnchorElement -> HTMLAnchorElementOrHTMLDivElementWire(1, v.value)
-    is HTMLAnchorElementOrHTMLDivElement.HTMLDivElement -> HTMLAnchorElementOrHTMLDivElementWire(2, v.value)
+fun encodeOptionsKind(v: OptionsKind?): OptionsKindWire = when (v) {
+    null -> OptionsKindWire(0, 0, null)
+    is OptionsKind.Bool -> OptionsKindWire(1, (if (v.value) 1 else 0), null)
+    is OptionsKind.AddEventListenerOptions -> OptionsKindWire(2, 0, v.value)
 }
 
-fun decodeHTMLAnchorElementOrHTMLDivElement(arm: Int, s0: JsAny?): HTMLAnchorElementOrHTMLDivElement? = when (arm) {
+fun decodeOptionsKind(arm: Int, s0: Int, s1: JsAny?): OptionsKind? = when (arm) {
     0 -> null
-    1 -> HTMLAnchorElementOrHTMLDivElement.HTMLAnchorElement(s0!!.unsafeCast<HTMLAnchorElement>())
-    2 -> HTMLAnchorElementOrHTMLDivElement.HTMLDivElement(s0!!.unsafeCast<HTMLDivElement>())
-    else -> throw IllegalStateException("HTMLAnchorElementOrHTMLDivElement: arm $arm")
+    1 -> OptionsKind.Bool((s0 != 0))
+    2 -> OptionsKind.AddEventListenerOptions(s1!!.unsafeCast<AddEventListenerOptions>())
+    else -> throw IllegalStateException("OptionsKind: arm $arm")
+}
+
+sealed interface EventKind {
+    data class CloseEvent(val value: fixtures.unnamed.CloseEvent) : EventKind
+    data class Event(val value: fixtures.unnamed.Event) : EventKind
+    data class MessageEvent(val value: fixtures.unnamed.MessageEvent) : EventKind
+}
+
+class EventKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodeEventKind(v: EventKind?): EventKindWire = when (v) {
+    null -> EventKindWire(0, null)
+    is EventKind.CloseEvent -> EventKindWire(1, v.value)
+    is EventKind.Event -> EventKindWire(2, v.value)
+    is EventKind.MessageEvent -> EventKindWire(3, v.value)
+}
+
+fun decodeEventKind(arm: Int, s0: JsAny?): EventKind? = when (arm) {
+    0 -> null
+    1 -> EventKind.CloseEvent(s0!!.unsafeCast<CloseEvent>())
+    2 -> EventKind.Event(s0!!.unsafeCast<Event>())
+    3 -> EventKind.MessageEvent(s0!!.unsafeCast<MessageEvent>())
+    else -> throw IllegalStateException("EventKind: arm $arm")
+}
+
+sealed interface DispatchKind {
+    data class CloseEvent(val value: fixtures.unnamed.CloseEvent) : DispatchKind
+    data class MessageEvent(val value: fixtures.unnamed.MessageEvent) : DispatchKind
+}
+
+class DispatchKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodeDispatchKind(v: DispatchKind?): DispatchKindWire = when (v) {
+    null -> DispatchKindWire(0, null)
+    is DispatchKind.CloseEvent -> DispatchKindWire(1, v.value)
+    is DispatchKind.MessageEvent -> DispatchKindWire(2, v.value)
+}
+
+fun decodeDispatchKind(arm: Int, s0: JsAny?): DispatchKind? = when (arm) {
+    0 -> null
+    1 -> DispatchKind.CloseEvent(s0!!.unsafeCast<CloseEvent>())
+    2 -> DispatchKind.MessageEvent(s0!!.unsafeCast<MessageEvent>())
+    else -> throw IllegalStateException("DispatchKind: arm $arm")
 }
 
 sealed interface Err {
@@ -316,69 +345,6 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
-}
-
-sealed interface CloseEventOrEventOrMessageEvent {
-    data class CloseEvent(val value: fixtures.unnamed.CloseEvent) : CloseEventOrEventOrMessageEvent
-    data class Event(val value: fixtures.unnamed.Event) : CloseEventOrEventOrMessageEvent
-    data class MessageEvent(val value: fixtures.unnamed.MessageEvent) : CloseEventOrEventOrMessageEvent
-}
-
-class CloseEventOrEventOrMessageEventWire(val arm: Int, val s0: JsAny?)
-
-fun encodeCloseEventOrEventOrMessageEvent(v: CloseEventOrEventOrMessageEvent?): CloseEventOrEventOrMessageEventWire = when (v) {
-    null -> CloseEventOrEventOrMessageEventWire(0, null)
-    is CloseEventOrEventOrMessageEvent.CloseEvent -> CloseEventOrEventOrMessageEventWire(1, v.value)
-    is CloseEventOrEventOrMessageEvent.Event -> CloseEventOrEventOrMessageEventWire(2, v.value)
-    is CloseEventOrEventOrMessageEvent.MessageEvent -> CloseEventOrEventOrMessageEventWire(3, v.value)
-}
-
-fun decodeCloseEventOrEventOrMessageEvent(arm: Int, s0: JsAny?): CloseEventOrEventOrMessageEvent? = when (arm) {
-    0 -> null
-    1 -> CloseEventOrEventOrMessageEvent.CloseEvent(s0!!.unsafeCast<CloseEvent>())
-    2 -> CloseEventOrEventOrMessageEvent.Event(s0!!.unsafeCast<Event>())
-    3 -> CloseEventOrEventOrMessageEvent.MessageEvent(s0!!.unsafeCast<MessageEvent>())
-    else -> throw IllegalStateException("CloseEventOrEventOrMessageEvent: arm $arm")
-}
-
-sealed interface BoolOrAddEventListenerOptions {
-    data class Bool(val value: Boolean) : BoolOrAddEventListenerOptions
-    data class AddEventListenerOptions(val value: fixtures.unnamed.AddEventListenerOptions) : BoolOrAddEventListenerOptions
-}
-
-class BoolOrAddEventListenerOptionsWire(val arm: Int, val s0: Int, val s1: JsAny?)
-
-fun encodeBoolOrAddEventListenerOptions(v: BoolOrAddEventListenerOptions?): BoolOrAddEventListenerOptionsWire = when (v) {
-    null -> BoolOrAddEventListenerOptionsWire(0, 0, null)
-    is BoolOrAddEventListenerOptions.Bool -> BoolOrAddEventListenerOptionsWire(1, (if (v.value) 1 else 0), null)
-    is BoolOrAddEventListenerOptions.AddEventListenerOptions -> BoolOrAddEventListenerOptionsWire(2, 0, v.value)
-}
-
-fun decodeBoolOrAddEventListenerOptions(arm: Int, s0: Int, s1: JsAny?): BoolOrAddEventListenerOptions? = when (arm) {
-    0 -> null
-    1 -> BoolOrAddEventListenerOptions.Bool((s0 != 0))
-    2 -> BoolOrAddEventListenerOptions.AddEventListenerOptions(s1!!.unsafeCast<AddEventListenerOptions>())
-    else -> throw IllegalStateException("BoolOrAddEventListenerOptions: arm $arm")
-}
-
-sealed interface CloseEventOrMessageEvent {
-    data class CloseEvent(val value: fixtures.unnamed.CloseEvent) : CloseEventOrMessageEvent
-    data class MessageEvent(val value: fixtures.unnamed.MessageEvent) : CloseEventOrMessageEvent
-}
-
-class CloseEventOrMessageEventWire(val arm: Int, val s0: JsAny?)
-
-fun encodeCloseEventOrMessageEvent(v: CloseEventOrMessageEvent?): CloseEventOrMessageEventWire = when (v) {
-    null -> CloseEventOrMessageEventWire(0, null)
-    is CloseEventOrMessageEvent.CloseEvent -> CloseEventOrMessageEventWire(1, v.value)
-    is CloseEventOrMessageEvent.MessageEvent -> CloseEventOrMessageEventWire(2, v.value)
-}
-
-fun decodeCloseEventOrMessageEvent(arm: Int, s0: JsAny?): CloseEventOrMessageEvent? = when (arm) {
-    0 -> null
-    1 -> CloseEventOrMessageEvent.CloseEvent(s0!!.unsafeCast<CloseEvent>())
-    2 -> CloseEventOrMessageEvent.MessageEvent(s0!!.unsafeCast<MessageEvent>())
-    else -> throw IllegalStateException("CloseEventOrMessageEvent: arm $arm")
 }
 
 /** `err`, thrown across the boundary. */

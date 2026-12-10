@@ -296,6 +296,25 @@ pub const MUTATIONS: &[Mutation] = &[
         apply: |ir, src| put(ir, src, arr(Type::Unit)),
     },
     Mutation {
+        name: "union-as-a-type",
+        rule: "a union is a declared enum",
+        apply: |ir, src| {
+            put(
+                ir,
+                src,
+                Type::Union(vec![Type::Str, Type::Scalar(Scalar::F64)]),
+            )
+        },
+    },
+    Mutation {
+        name: "union-as-an-element",
+        rule: "a union is a declared enum",
+        apply: |ir, src| {
+            let bad = arr(Type::Union(vec![Type::Str, Type::Scalar(Scalar::F64)]));
+            put(ir, src, bad)
+        },
+    },
+    Mutation {
         name: "never-as-a-value",
         rule: "`never` is only a result",
         apply: |ir, src| put(ir, src, arr(Type::Never)),

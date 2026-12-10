@@ -330,3 +330,106 @@ extern "C" {
         options: bool,
     ) -> Result<(), JsValue>;
 }
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum OtherKind {
+    String(String),
+    Store(Store),
+}
+impl ::core::convert::From<&str> for OtherKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for OtherKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for OtherKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for OtherKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for OtherKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Store> for OtherKind {
+    fn from(value: Store) -> Self {
+        Self::Store(value)
+    }
+}
+impl ::core::convert::From<&Store> for OtherKind {
+    fn from(value: &Store) -> Self {
+        Self::Store(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AlgorithmKind {
+    String(String),
+    Algorithm(Algorithm),
+}
+impl ::core::convert::From<&str> for AlgorithmKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for AlgorithmKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for AlgorithmKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for AlgorithmKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for AlgorithmKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Algorithm> for AlgorithmKind {
+    fn from(value: Algorithm) -> Self {
+        Self::Algorithm(value)
+    }
+}
+impl ::core::convert::From<&Algorithm> for AlgorithmKind {
+    fn from(value: &Algorithm) -> Self {
+        Self::Algorithm(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum OptionsKind {
+    Bool(bool),
+    GetOptions(GetOptions),
+}
+impl ::core::convert::From<bool> for OptionsKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<GetOptions> for OptionsKind {
+    fn from(value: GetOptions) -> Self {
+        Self::GetOptions(value)
+    }
+}
+impl ::core::convert::From<&GetOptions> for OptionsKind {
+    fn from(value: &GetOptions) -> Self {
+        Self::GetOptions(::core::clone::Clone::clone(value))
+    }
+}

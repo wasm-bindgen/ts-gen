@@ -65,7 +65,10 @@ module "generic-defaults" {
   lookup(key: str) throws;
   lookup<T = F64>(): Map<Str, T> throws;
 
-  type Loose = f64 | str;
+  enum Loose {
+    F64(f64);
+    Str(str);
+  }
 
   export { Holder, looseBox, looseHolder, stringHolder, mixedHolder, makeHolder, of, enterSpan, lookup, Box, Loose, Options, Row, Cursor, Store };
 }

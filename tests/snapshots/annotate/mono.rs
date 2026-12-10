@@ -369,41 +369,83 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_str_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<Request>;
 }
-#[allow(dead_code)]
-pub type RequestInfo = JsValue;
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `CfProperties`",
-    label = "expected Incoming or Outgoing"
-)]
-pub trait CfProperties: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl CfProperties for Incoming {}
-impl CfProperties for &Incoming {}
-impl CfProperties for Outgoing {}
-impl CfProperties for &Outgoing {}
-impl CfProperties for CfPropertiesKind {}
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum CfPropertiesKind {
-    Incoming(Incoming),
-    Outgoing(Outgoing),
+pub enum CfProperties {
+    Object(Object),
 }
-impl ::core::convert::From<Incoming> for CfPropertiesKind {
+impl ::core::convert::From<Object> for CfProperties {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for CfProperties {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Incoming> for CfProperties {
     fn from(value: Incoming) -> Self {
-        Self::Incoming(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
-impl ::core::convert::From<&Incoming> for CfPropertiesKind {
+impl ::core::convert::From<&Incoming> for CfProperties {
     fn from(value: &Incoming) -> Self {
-        Self::Incoming(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-impl ::core::convert::From<Outgoing> for CfPropertiesKind {
+impl ::core::convert::From<Outgoing> for CfProperties {
     fn from(value: Outgoing) -> Self {
-        Self::Outgoing(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
-impl ::core::convert::From<&Outgoing> for CfPropertiesKind {
+impl ::core::convert::From<&Outgoing> for CfProperties {
     fn from(value: &Outgoing) -> Self {
-        Self::Outgoing(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum RequestInfo {
+    String(String),
+    Request(Request),
+}
+impl ::core::convert::From<&str> for RequestInfo {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for RequestInfo {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for RequestInfo {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for RequestInfo {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for RequestInfo {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Request> for RequestInfo {
+    fn from(value: Request) -> Self {
+        Self::Request(value)
+    }
+}
+impl ::core::convert::From<&Request> for RequestInfo {
+    fn from(value: &Request) -> Self {
+        Self::Request(::core::clone::Clone::clone(value))
     }
 }

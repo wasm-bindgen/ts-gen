@@ -53,30 +53,30 @@ impl From<D> for DBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn media(r#type: TextPlainOrAB);
+    pub fn media(r#type: TypeKind);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "media")]
-    pub fn try_media(r#type: TextPlainOrAB) -> Result<(), JsValue>;
+    pub fn try_media(r#type: TypeKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dotted(a: BCOrD);
+    pub fn dotted(a: DottedAKind);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "dotted")]
-    pub fn try_dotted(a: BCOrD) -> Result<(), JsValue>;
+    pub fn try_dotted(a: DottedAKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dashed(a: BCOrD2);
+    pub fn dashed(a: DashedAKind);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "dashed")]
-    pub fn try_dashed(a: BCOrD2) -> Result<(), JsValue>;
+    pub fn try_dashed(a: DashedAKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -116,12 +116,12 @@ pub mod n {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "N")]
-        pub fn media(r#type: ImagePngOrCD);
+        pub fn media(r#type: TypeKind);
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "media", js_namespace = "N")]
-        pub fn try_media(r#type: ImagePngOrCD) -> Result<(), JsValue>;
+        pub fn try_media(r#type: TypeKind) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -173,6 +173,12 @@ pub mod n {
         fn from(inner: PromiseValueStringAtNumber) -> Self {
             Self { inner }
         }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum TypeKind {
+        ImagePng = "image/png",
+        CD = "c.d",
     }
 }
 #[wasm_bindgen]
@@ -268,25 +274,19 @@ impl From<PromiseValueStringMsNumber> for PromiseValueStringMsNumberBuilder {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TextPlainOrAB {
-    Textplain = "text/plain",
-    Ab = "a.b",
+pub enum TypeKind {
+    TextPlain = "text/plain",
+    AB = "a.b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BCOrD {
-    Bc = "b.c",
+pub enum DottedAKind {
+    BC = "b.c",
     D = "d",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BCOrD2 {
+pub enum DashedAKind {
     BC = "b-c",
     D = "d",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImagePngOrCD {
-    Imagepng = "image/png",
-    Cd = "c.d",
 }

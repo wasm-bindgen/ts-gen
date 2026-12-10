@@ -208,19 +208,12 @@ extern "C" {
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
-    #[wasm_bindgen(js_name = "lookup")]
-    fn __lookup(id: Id);
-}
-pub fn lookup(id: impl ::core::convert::Into<Id>) {
-    __lookup(id.into())
+    pub fn lookup(id: &Id);
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "lookup")]
-    fn __try_lookup(id: Id) -> Result<(), JsValue>;
-}
-pub fn try_lookup(id: impl ::core::convert::Into<Id>) -> Result<(), JsValue> {
-    __try_lookup(id.into())
+    pub fn try_lookup(id: &Id) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
@@ -331,12 +324,12 @@ extern "C" {
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(js_name = "setMode")]
-    pub fn set_mode(mode: &str);
+    pub fn set_mode(mode: &ModeKind);
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setMode")]
-    pub fn try_set_mode(mode: &str) -> Result<(), JsValue>;
+    pub fn try_set_mode(mode: &ModeKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
@@ -381,9 +374,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Settings;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Settings) -> LowOrHighOrF64;
+    pub fn level(this: &Settings) -> LevelKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Settings, val: LowOrHighOrF64);
+    pub fn set_level(this: &Settings, val: &LevelKind);
     #[wasm_bindgen(method, setter, js_name = "level")]
     pub fn set_level_with_f64(this: &Settings, val: f64);
     #[wasm_bindgen(method, getter)]
@@ -393,13 +386,13 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "id")]
     pub fn set_id_with_f64(this: &Settings, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn label(this: &Settings) -> Option<StrOrBool>;
+    pub fn label(this: &Settings) -> Option<LabelKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Settings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "label")]
     pub fn set_label_with_bool(this: &Settings, val: bool);
     #[wasm_bindgen(method, getter)]
-    pub fn from(this: &Settings) -> TargetOrStrOrBool;
+    pub fn from(this: &Settings) -> FromKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_from(this: &Settings, val: &Target);
     #[wasm_bindgen(method, setter, js_name = "from")]
@@ -408,35 +401,31 @@ extern "C" {
     pub fn set_from_with_bool(this: &Settings, val: bool);
 }
 impl Settings {
-    pub fn new(level: LowOrHighOrF64, id: &str, from: &Target) -> Settings {
+    pub fn new(level: &LevelKind, id: &str, from: &Target) -> Settings {
         Self::builder(level, id, from).build()
     }
-    pub fn new_with_str(level: LowOrHighOrF64, id: &str, from: &str) -> Settings {
+    pub fn new_with_str(level: &LevelKind, id: &str, from: &str) -> Settings {
         Self::builder_with_str(level, id, from).build()
     }
-    pub fn new_with_bool(level: LowOrHighOrF64, id: &str, from: bool) -> Settings {
+    pub fn new_with_bool(level: &LevelKind, id: &str, from: bool) -> Settings {
         Self::builder_with_bool(level, id, from).build()
     }
-    pub fn new_with_low_or_high_or_f64_and_f64_and_target(
-        level: LowOrHighOrF64,
+    pub fn new_with_level_kind_and_f64_and_target(
+        level: &LevelKind,
         id: f64,
         from: &Target,
     ) -> Settings {
-        Self::builder_with_low_or_high_or_f64_and_f64_and_target(level, id, from).build()
+        Self::builder_with_level_kind_and_f64_and_target(level, id, from).build()
     }
-    pub fn new_with_low_or_high_or_f64_and_f64_and_str(
-        level: LowOrHighOrF64,
-        id: f64,
-        from: &str,
-    ) -> Settings {
-        Self::builder_with_low_or_high_or_f64_and_f64_and_str(level, id, from).build()
+    pub fn new_with_level_kind_and_f64_and_str(level: &LevelKind, id: f64, from: &str) -> Settings {
+        Self::builder_with_level_kind_and_f64_and_str(level, id, from).build()
     }
-    pub fn new_with_low_or_high_or_f64_and_f64_and_bool(
-        level: LowOrHighOrF64,
+    pub fn new_with_level_kind_and_f64_and_bool(
+        level: &LevelKind,
         id: f64,
         from: bool,
     ) -> Settings {
-        Self::builder_with_low_or_high_or_f64_and_f64_and_bool(level, id, from).build()
+        Self::builder_with_level_kind_and_f64_and_bool(level, id, from).build()
     }
     pub fn new_with_f64_and_str_and_target(level: f64, id: &str, from: &Target) -> Settings {
         Self::builder_with_f64_and_str_and_target(level, id, from).build()
@@ -456,29 +445,29 @@ impl Settings {
     pub fn new_with_f64_and_f64_and_bool(level: f64, id: f64, from: bool) -> Settings {
         Self::builder_with_f64_and_f64_and_bool(level, id, from).build()
     }
-    pub fn builder(level: LowOrHighOrF64, id: &str, from: &Target) -> SettingsBuilder {
+    pub fn builder(level: &LevelKind, id: &str, from: &Target) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner.set_id(id);
         inner.set_from(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_str(level: LowOrHighOrF64, id: &str, from: &str) -> SettingsBuilder {
+    pub fn builder_with_str(level: &LevelKind, id: &str, from: &str) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner.set_id(id);
         inner.set_from_with_str(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_bool(level: LowOrHighOrF64, id: &str, from: bool) -> SettingsBuilder {
+    pub fn builder_with_bool(level: &LevelKind, id: &str, from: bool) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner.set_id(id);
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_low_or_high_or_f64_and_f64_and_target(
-        level: LowOrHighOrF64,
+    pub fn builder_with_level_kind_and_f64_and_target(
+        level: &LevelKind,
         id: f64,
         from: &Target,
     ) -> SettingsBuilder {
@@ -488,8 +477,8 @@ impl Settings {
         inner.set_from(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_low_or_high_or_f64_and_f64_and_str(
-        level: LowOrHighOrF64,
+    pub fn builder_with_level_kind_and_f64_and_str(
+        level: &LevelKind,
         id: f64,
         from: &str,
     ) -> SettingsBuilder {
@@ -499,8 +488,8 @@ impl Settings {
         inner.set_from_with_str(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_low_or_high_or_f64_and_f64_and_bool(
-        level: LowOrHighOrF64,
+    pub fn builder_with_level_kind_and_f64_and_bool(
+        level: &LevelKind,
         id: f64,
         from: bool,
     ) -> SettingsBuilder {
@@ -616,21 +605,364 @@ impl ::core::convert::From<f64> for Id {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LowOrHighOrF64 {
+pub enum SetFlagValueKind {
+    Bool(bool),
+    BigInt(BigInt),
+}
+impl ::core::convert::From<bool> for SetFlagValueKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<BigInt> for SetFlagValueKind {
+    fn from(value: BigInt) -> Self {
+        Self::BigInt(value)
+    }
+}
+impl ::core::convert::From<&BigInt> for SetFlagValueKind {
+    fn from(value: &BigInt) -> Self {
+        Self::BigInt(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum SetAnyValueKind {
+    BigInt(BigInt),
+    Bool(bool),
+    F64(f64),
+    String(String),
+    Symbol(Symbol),
+}
+impl ::core::convert::From<BigInt> for SetAnyValueKind {
+    fn from(value: BigInt) -> Self {
+        Self::BigInt(value)
+    }
+}
+impl ::core::convert::From<&BigInt> for SetAnyValueKind {
+    fn from(value: &BigInt) -> Self {
+        Self::BigInt(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<bool> for SetAnyValueKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<f64> for SetAnyValueKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<&str> for SetAnyValueKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for SetAnyValueKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for SetAnyValueKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for SetAnyValueKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for SetAnyValueKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Symbol> for SetAnyValueKind {
+    fn from(value: Symbol) -> Self {
+        Self::Symbol(value)
+    }
+}
+impl ::core::convert::From<&Symbol> for SetAnyValueKind {
+    fn from(value: &Symbol) -> Self {
+        Self::Symbol(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum SetKeyedValueKind {
+    String(String),
+    Symbol(Symbol),
+}
+impl ::core::convert::From<&str> for SetKeyedValueKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for SetKeyedValueKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for SetKeyedValueKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for SetKeyedValueKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for SetKeyedValueKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Symbol> for SetKeyedValueKind {
+    fn from(value: Symbol) -> Self {
+        Self::Symbol(value)
+    }
+}
+impl ::core::convert::From<&Symbol> for SetKeyedValueKind {
+    fn from(value: &Symbol) -> Self {
+        Self::Symbol(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum KeyKind {
+    String(String),
+    F64(f64),
+    Symbol(Symbol),
+}
+impl ::core::convert::From<&str> for KeyKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for KeyKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for KeyKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for KeyKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for KeyKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for KeyKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<Symbol> for KeyKind {
+    fn from(value: Symbol) -> Self {
+        Self::Symbol(value)
+    }
+}
+impl ::core::convert::From<&Symbol> for KeyKind {
+    fn from(value: &Symbol) -> Self {
+        Self::Symbol(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ToKind {
+    String(String),
+    F64(f64),
+    Target(Target),
+}
+impl ::core::convert::From<&str> for ToKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ToKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ToKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ToKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ToKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for ToKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<Target> for ToKind {
+    fn from(value: Target) -> Self {
+        Self::Target(value)
+    }
+}
+impl ::core::convert::From<&Target> for ToKind {
+    fn from(value: &Target) -> Self {
+        Self::Target(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ModeKind {
+    A = "a",
+    B = "b",
+    String(String),
+}
+impl ::core::convert::From<&str> for ModeKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ModeKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ModeKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ModeKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ModeKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StoreValueKind {
+    Bool(bool),
+    F64(f64),
+}
+impl ::core::convert::From<bool> for StoreValueKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<f64> for StoreValueKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum LevelKind {
     Low = "low",
     High = "high",
     F64(f64),
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrBool {
-    String(String),
-    Bool(bool),
+impl ::core::convert::From<f64> for LevelKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum TargetOrStrOrBool {
+pub enum FromKind {
     String(String),
     Bool(bool),
     Target(Target),
+}
+impl ::core::convert::From<&str> for FromKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for FromKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for FromKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for FromKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for FromKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<bool> for FromKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<Target> for FromKind {
+    fn from(value: Target) -> Self {
+        Self::Target(value)
+    }
+}
+impl ::core::convert::From<&Target> for FromKind {
+    fn from(value: &Target) -> Self {
+        Self::Target(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum LabelKind {
+    String(String),
+    Bool(bool),
+}
+impl ::core::convert::From<&str> for LabelKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for LabelKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for LabelKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for LabelKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for LabelKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<bool> for LabelKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
 }

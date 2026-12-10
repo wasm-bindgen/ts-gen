@@ -7,31 +7,61 @@ with std;
 
 interface Erased {
   @js(object = { content = content, tags = tags })
-  new(content: union str | buffer, tags: arr<f64 | "foo">);
+  new(content: union ContentKind, tags: arr<TagsKind>);
   /// Mixed primitives + objects — no LUB, becomes a dynamic union.
-  get content(): str | buffer;
+  get content(): ContentKind;
   /// Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes
   /// the union's enum as its element under per-monomorphization.
-  get tags(): arr<f64 | "foo">;
+  get tags(): arr<TagsKind>;
 }
 
 @js(instance = [variant = "a"] | [variant = "b"])
 interface NoErasure {
   @js(object = { variant = variant, name = name })
-  new(variant: "a" | "b", name: str);
+  new(variant: VariantKind, name: str);
   /// Literal widening — lowers to `string`, no enum synthesised.
-  get variant(): "a" | "b";
+  get variant(): VariantKind;
   /// Plain type — no enum synthesised.
   get name(): str;
 }
 
 /// The awaited value is a top-level return: the enum is synthesised.
-fetchValue(): future<f64 | "foo">;
+fetchValue(): future<FetchValueKind>;
 
 interface Lookup {
   /// A result admitting `null` keeps the enum, inside its carrier.
-  find(name: str): (str | ArrayBuffer)! throws;
+  find(name: str): FindKind! throws;
 }
 
 /// As does an awaited one.
-fetchMaybe(): future<(f64 | "foo")?>;
+fetchMaybe(): future<FetchMaybeKind?>;
+
+enum ContentKind {
+  Str(str);
+  Buffer(buffer);
+}
+
+enum TagsKind {
+  F64(f64);
+  @js("foo") Foo;
+}
+
+enum VariantKind {
+  @js("a") A;
+  @js("b") B;
+}
+
+enum FetchValueKind {
+  F64(f64);
+  @js("foo") Foo;
+}
+
+enum FindKind {
+  Str(str);
+  ArrayBuffer(ArrayBuffer);
+}
+
+enum FetchMaybeKind {
+  F64(f64);
+  @js("foo") Foo;
+}

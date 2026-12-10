@@ -9,8 +9,10 @@
 
 mod assoc;
 mod callables;
+mod kinds;
 mod names;
 mod pad;
+mod tops;
 mod types;
 mod unnamed;
 mod walk;
@@ -256,8 +258,9 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
 /// can't tell apart (IR.md §8). A JS value becomes the union in an
 /// import's result and an export's parameter, and the other way round
 /// inside a function type: in the arguments of one JS calls, and the
-/// result of one JS provides.
-fn indistinct_reads(ir: &abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
+/// result of one JS provides. With `lookups`, it is the unions a lookup
+/// states that it reads as (IR.md §13) alone, which are declared last.
+fn indistinct_reads(ir: &abi::Ir, libs: &[abi::Ir], lookups: bool) -> Vec<String> {
     let libs: Vec<&abi::Ir> = libs.iter().collect();
     let keys = ts_gen_abi::key::Keys::with_libs(ir, &libs);
     let mut out = Vec::new();
@@ -268,6 +271,8 @@ fn indistinct_reads(ir: &abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
                 symbols: &keys.symbols,
                 seen: HashSet::new(),
                 found: Vec::new(),
+                lookups,
+                stated: false,
             };
             reads.ty(t, &k.cx, incoming);
             for found in reads.found {
@@ -290,6 +295,10 @@ struct Reads<'a> {
     /// type parameters only while it's walked.
     seen: HashSet<(Location, bool)>,
     found: Vec<String>,
+    /// Whether only what a lookup states is read, and whether `ty` is
+    /// inside one.
+    lookups: bool,
+    stated: bool,
 }
 
 impl Reads<'_> {
@@ -304,6 +313,31 @@ impl Reads<'_> {
             T::Fn(f) => {
                 f.params.iter().for_each(|p| self.ty(p, cx, !incoming));
                 self.ty(&f.result, cx, incoming);
+            }
+            T::Index(_, _, Some(top)) if self.lookups => {
+                let outer = std::mem::replace(&mut self.stated, true);
+                self.ty(top, cx, incoming);
+                self.stated = outer;
+            }
+            // A lookup is an argument here: an alias has it where its
+            // type does.
+            T::Named(r) if self.lookups && !self.stated => {
+                let alias = match self.symbols.resolve_decl(&r.path, cx) {
+                    Some((loc, TypeDecl::Alias(_))) if !r.args.is_empty() => Some(loc),
+                    _ => None,
+                };
+                let at = alias.map(|loc| (loc, incoming));
+                let unfolded = match &at {
+                    Some(at) if self.seen.insert(at.clone()) => self.symbols.unfold(r, cx),
+                    _ => None,
+                };
+                match unfolded {
+                    Some((_, u)) => self.ty(&u, cx, incoming),
+                    None => r.args.iter().for_each(|t| self.ty(t, cx, incoming)),
+                }
+                if let Some(at) = at {
+                    self.seen.remove(&at);
+                }
             }
             T::Named(r) => {
                 let Some((loc, decl)) = self.symbols.resolve_decl(&r.path, cx) else {
@@ -378,9 +412,6 @@ fn lib_types(libs: &[abi::Ir]) -> HashMap<String, LibType> {
             let (ty, arity, kind) = match d {
                 abi::Decl::Class(c) => (&c.name, c.tparams.len(), Some(c.kind)),
                 abi::Decl::Enum(e) => (&e.name, 0, None),
-                abi::Decl::Alias(a) if matches!(a.ty, abi::Type::Union(_)) => {
-                    (&a.name, a.tparams.len(), None)
-                }
                 abi::Decl::Namespace(n) => {
                     walk(lib, &format!("{prefix}{}.", n.name), &n.items, out);
                     continue;
@@ -400,7 +431,7 @@ fn lib_types(libs: &[abi::Ir]) -> HashMap<String, LibType> {
     out
 }
 
-/// The leaves, their paths rooted, of each `with` lib union alias or enum
+/// The leaves, their paths rooted, of each `with` lib enum
 /// that its lib wrote out ([`types::pairs_beside_array`]), by its dotted
 /// path. One nested as an arm gives its own where it is written out too.
 fn lib_written(
@@ -1393,7 +1424,13 @@ impl<'a> Lowerer<'a> {
         expand_unions(&mut ir, &self.opts.with);
         settle_unions(&mut ir, &self.opts.with);
         self.type_exports(&mut ir);
-        for warning in indistinct_reads(&ir, &self.opts.with) {
+        for warning in indistinct_reads(&ir, &self.opts.with, false) {
+            self.warn(warning);
+        }
+        for warning in kinds::name_unions(&mut ir, &self.opts.with) {
+            self.warn(warning);
+        }
+        for warning in indistinct_reads(&ir, &self.opts.with, true) {
             self.warn(warning);
         }
         Lowered {

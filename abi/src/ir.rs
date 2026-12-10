@@ -185,9 +185,10 @@ impl Type {
                 fun.result.walk(f);
             }
             Type::Named(r) => r.args.iter().for_each(|t| t.walk(f)),
-            Type::Index(m, k) => {
+            Type::Index(m, k, top) => {
                 m.walk(f);
                 k.walk(f);
+                top.iter().for_each(|t| t.walk(f));
             }
             _ => {}
         }
@@ -250,7 +251,7 @@ impl Type {
                 path: r.path.clone(),
                 args: r.args.iter().map(m).collect(),
             }),
-            Type::Index(t, k) => Type::Index(mb(t), mb(k)),
+            Type::Index(t, k, top) => Type::Index(mb(t), mb(k), top.as_ref().map(|t| mb(t))),
             Type::Union(ts) => Type::Union(ts.iter().map(m).collect()),
             t => t.clone(),
         }
@@ -642,8 +643,9 @@ pub enum Type {
     /// `"text"`, `1`, `true`: the type of that one value, which never
     /// crosses (§13).
     Lit(Literal),
-    /// `M[K]`: the type of `M`'s property `K` (§13).
-    Index(Box<Type>, Box<Type>),
+    /// `M[K]`: the type of `M`'s property `K` (§13). Over a key left
+    /// open, `M[K] = T` states what it reads as where the key is erased.
+    Index(Box<Type>, Box<Type>, Option<Box<Type>>),
     /// `A | B`: a union, its arms as written (§8). It reads as the enum
     /// [`crate::union::decl`] makes of them.
     Union(Vec<Type>),

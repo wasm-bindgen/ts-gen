@@ -10,7 +10,7 @@ use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::generic_type_level::{
     load_value_typed, socket_event_map, Bag, Chained, Event, EventTarget, Labelled, MessageEvent,
-    PingTarget, Socket, SocketEventMap, TransformStream,
+    PingTarget, SettingMapKind, Settings, Socket, SocketEventMap, TransformStream,
 };
 
 fn assert_eq<T: Eq>() {}
@@ -90,4 +90,18 @@ fn typed_listener_receives_its_event() {
 
     let any = Closure::<dyn FnMut(Event)>::new(|_: Event| {});
     socket.add_event_listener("open", any.as_ref().unchecked_ref());
+}
+
+// A map of unrelated values reads as their enum where its key is erased:
+// a read is the variant of the property's type, and a write takes one.
+#[wasm_bindgen_test]
+fn an_erased_lookup_of_unrelated_values_is_their_enum() {
+    let js = "({ map: { retries: 3, label: 'x' }, get(k) { return this.map[k]; }, set(k, v) { this.map[k] = v; } })";
+    let settings: Settings = js_sys::eval(js).unwrap().unchecked_into();
+    assert!(matches!(settings.get("retries"), SettingMapKind::F64(n) if n == 3.0));
+    assert!(matches!(settings.get("label"), SettingMapKind::String(s) if s == "x"));
+    settings.set("label", &"y".into());
+    assert!(matches!(settings.get("label"), SettingMapKind::String(s) if s == "y"));
+    settings.set("retries", &SettingMapKind::F64(4.0));
+    assert!(matches!(settings.get("retries"), SettingMapKind::F64(n) if n == 4.0));
 }

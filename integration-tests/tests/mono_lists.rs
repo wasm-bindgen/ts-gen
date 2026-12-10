@@ -85,7 +85,7 @@ async fn awaited_string_lists_have_a_handle_variant() {
 fn boolean_lists_cross_as_bool() {
     assert_eq!(flags(&[true, false]), "Array(boolean:true,boolean:false)");
     assert_eq!(get_flags(), [true, false]);
-    assert!(matches!(get_value(), StrOrBoolArray::VecOfBool(v) if v == [true, false]));
+    assert!(matches!(get_value(), GetValueKind::VecOfBool(v) if v == [true, false]));
 }
 
 #[wasm_bindgen_test]
@@ -115,27 +115,27 @@ fn variadic_constructors_spread_the_list() {
 #[wasm_bindgen_test]
 fn union_lists_keep_the_enum_as_their_element() {
     let read = marks();
-    assert!(matches!(&read[0], PartKind::Mark(m) if m.text() == "m"));
-    assert!(matches!(&read[1], PartKind::String(s) if s == "s"));
+    assert!(matches!(&read[0], Part::Mark(m) if m.text() == "m"));
+    assert!(matches!(&read[1], Part::String(s) if s == "s"));
     assert_eq!(describe_marks(&read), "Array(object:Mark(m),string:s)");
 
     let read = maybe_marks();
-    assert!(matches!(&read[0], Some(PartKind::Mark(m)) if m.text() == "m"));
+    assert!(matches!(&read[0], Some(Part::Mark(m)) if m.text() == "m"));
     assert!(read[1].is_none());
-    assert!(matches!(&read[2], Some(PartKind::String(s)) if s == "s"));
+    assert!(matches!(&read[2], Some(Part::String(s)) if s == "s"));
 
     let mark = Mark::new("w").unwrap();
     assert_eq!(
         describe_maybe_marks(&[
-            Nullable::Value(PartKind::Mark(mark.clone())),
+            Nullable::Value(Part::Mark(mark.clone())),
             Nullable::Null,
-            Nullable::Value(PartKind::String("t".into())),
+            Nullable::Value(Part::String("t".into())),
         ]),
         "Array(object:Mark(w),object:null,string:t)"
     );
 
     let options = MarkOptions::builder()
-        .marks(&[PartKind::String("o".into()), PartKind::Mark(mark)])
+        .marks(&[Part::String("o".into()), Part::Mark(mark)])
         .build();
     assert_eq!(
         describe_mark_options(&options),
@@ -144,10 +144,10 @@ fn union_lists_keep_the_enum_as_their_element() {
     assert_eq!(options.marks().map(|marks| marks.len()), Some(2));
 
     // A list of a union is an arm of a union.
-    let Some(MarkOrStrOrPartArray::VecOfPart(to)) = route().to() else {
+    let Some(ToKind::VecOfPart(to)) = route().to() else {
         panic!("expected the list arm");
     };
-    assert!(matches!(&to[0], PartKind::Mark(m) if m.text() == "m"));
+    assert!(matches!(&to[0], Part::Mark(m) if m.text() == "m"));
     let route = MarkRoute::builder().to_with_slice(&to).build();
     assert_eq!(describe_route(&route), "Array(object:Mark(m),string:s)");
 }
@@ -155,15 +155,15 @@ fn union_lists_keep_the_enum_as_their_element() {
 #[wasm_bindgen_test]
 fn named_union_lists_keep_the_alias_enum_as_their_element() {
     let read = parts();
-    assert!(matches!(&read[0], PartKind::Mark(m) if m.text() == "m"));
-    assert!(matches!(&read[1], PartKind::String(s) if s == "s"));
+    assert!(matches!(&read[0], Part::Mark(m) if m.text() == "m"));
+    assert!(matches!(&read[1], Part::String(s) if s == "s"));
     assert_eq!(describe_parts(&read), "Array(object:Mark(m),string:s)");
 }
 
 #[wasm_bindgen_test]
 fn literal_lists_keep_the_enum_as_their_element() {
     assert_eq!(modes(&[Mode::Slow, Mode::Fast]), [Mode::Slow, Mode::Fast]);
-    assert_eq!(levels(&[V1OrV2::N2, V1OrV2::N1]), [V1OrV2::N2, V1OrV2::N1]);
+    assert_eq!(levels(&[V1OrV2::V2, V1OrV2::V1]), [V1OrV2::V2, V1OrV2::V1]);
     assert_eq!(
         maybe_kinds(&[
             Nullable::Value(XOrY::Y),
@@ -176,15 +176,15 @@ fn literal_lists_keep_the_enum_as_their_element() {
     // A getter reads what its setter wrote.
     let options = ModeOptions::builder()
         .modes(&[Mode::Fast])
-        .kinds(&[XOrY::Y, XOrY::X])
-        .levels(&[V1OrV2::N2])
+        .kinds(&[KindsKind::Y, KindsKind::X])
+        .levels(&[V1OrV2::V2])
         .build();
     assert_eq!(
         describe_mode_options(&options),
         "Array(string:fast) Array(string:y,string:x) Array(number:2)"
     );
     assert_eq!(options.modes(), Some(vec![Mode::Fast]));
-    assert_eq!(options.kinds(), Some(vec![XOrY::Y, XOrY::X]));
+    assert_eq!(options.kinds(), Some(vec![KindsKind::Y, KindsKind::X]));
     options.set_levels(&options.levels().unwrap());
-    assert_eq!(options.levels(), Some(vec![V1OrV2::N2]));
+    assert_eq!(options.levels(), Some(vec![V1OrV2::V2]));
 }

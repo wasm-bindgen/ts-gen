@@ -34,13 +34,13 @@ interface Store {
   put(entries: Record<Str>, options: GetOptions): future<unit>;
   find(key: str, options: GetOptions): future<str>;
   find(key: f64): future<str>;
-  until(other: union Store | str): f64 throws;
-  until(other: union Store | str, options: GetOptions): f64 throws;
+  until(other: union OtherKind): f64 throws;
+  until(other: union OtherKind, options: GetOptions): f64 throws;
   with(fields: Conditional): Store throws;
   with(fields: Conditional, options: GetOptions): Store throws;
-  decrypt(algorithm: union str | Algorithm, data: str): future<str>;
+  decrypt(algorithm: union AlgorithmKind, data: str): future<str>;
   listen(type: str) throws;
-  listen(type: str, options: union GetOptions | bool) throws;
+  listen(type: str, options: union OptionsKind) throws;
 }
 
 interface Record<V> {
@@ -48,4 +48,19 @@ interface Record<V> {
   at(key: str): V?;
   @js(index)
   setAt(key: str, value: V);
+}
+
+enum OtherKind {
+  Store(Store);
+  Str(str);
+}
+
+enum AlgorithmKind {
+  Str(str);
+  Algorithm(Algorithm);
+}
+
+enum OptionsKind {
+  GetOptions(GetOptions);
+  Bool(bool);
 }

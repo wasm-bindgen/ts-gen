@@ -3,7 +3,10 @@ ir 1;
 with std;
 
 module "enum-args" {
-  type Kind = "text" | "bytes";
+  enum Kind {
+    @js("text") Text;
+    @js("bytes") Bytes;
+  }
 
   interface SendOptions {
     @js(object)

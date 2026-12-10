@@ -3,6 +3,18 @@
 
 import { Option, Some, None, none, some } from 'zena:core';
 
+export sealed class PeekKind {
+  case PeekKindStr(value: String)
+  case PeekKindArrayBuffer(value: ArrayBuffer)
+  case PeekKindF64(value: f64)
+}
+
+export sealed class ReadKind {
+  case ReadKindStr(value: String)
+  case ReadKindArrayBuffer(value: ArrayBuffer)
+  case ReadKindF64(value: f64)
+}
+
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -90,12 +102,6 @@ export extension class StepConfigRetries on externref {
 export extension class ArrayBuffer on externref {
 }
 
-export sealed class StrOrArrayBufferOrF64 {
-  case StrOrArrayBufferOrF64Str(value: String)
-  case StrOrArrayBufferOrF64ArrayBuffer(value: ArrayBuffer)
-  case StrOrArrayBufferOrF64F64(value: f64)
-}
-
 @external("tw:js/global", "Retrier#retry()", "tw, throws:err")
 declare function __Retrier_retry(p0: externref): void;
 
@@ -159,16 +165,23 @@ declare function __step(p0: StepConfig): void;
 @external("sink", "peek()", "tw, throws:err")
 declare function __peek(): inline (i32, externref | null, f64);
 
-export function __StrOrArrayBufferOrF64_decode(arm: i32, s0: externref | null, s1: f64): StrOrArrayBufferOrF64 | null {
-  if (arm == 1) { return new StrOrArrayBufferOrF64Str(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new StrOrArrayBufferOrF64ArrayBuffer((s0 as ArrayBuffer)); }
-  if (arm == 3) { return new StrOrArrayBufferOrF64F64(s1); }
+export function __ReadKind_decode(arm: i32, s0: externref | null, s1: f64): ReadKind | null {
+  if (arm == 1) { return new ReadKindStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new ReadKindArrayBuffer((s0 as ArrayBuffer)); }
+  if (arm == 3) { return new ReadKindF64(s1); }
   return null;
 }
 
-export function read(): StrOrArrayBufferOrF64 {
+export function __PeekKind_decode(arm: i32, s0: externref | null, s1: f64): PeekKind | null {
+  if (arm == 1) { return new PeekKindStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new PeekKindArrayBuffer((s0 as ArrayBuffer)); }
+  if (arm == 3) { return new PeekKindF64(s1); }
+  return null;
+}
+
+export function read(): ReadKind {
   let (r0, r1, r2) = __read();
-  return (__StrOrArrayBufferOrF64_decode(r0, r1, r2) as StrOrArrayBufferOrF64);
+  return (__ReadKind_decode(r0, r1, r2) as ReadKind);
 }
 
 export function open(name: String): Store {
@@ -187,7 +200,7 @@ export function step(config: StepConfig): void {
   __step(config);
 }
 
-export function peek(): StrOrArrayBufferOrF64 {
+export function peek(): PeekKind {
   let (r0, r1, r2) = __peek();
-  return (__StrOrArrayBufferOrF64_decode(r0, r1, r2) as StrOrArrayBufferOrF64);
+  return (__PeekKind_decode(r0, r1, r2) as PeekKind);
 }

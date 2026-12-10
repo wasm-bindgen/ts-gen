@@ -2,7 +2,11 @@
 ir 1;
 
 namespace Timing {
-  type DurationUnit = "second" | "minute" | "hour";
+  enum DurationUnit {
+    @js("second") Second;
+    @js("minute") Minute;
+    @js("hour") Hour;
+  }
 
   enum Precision: i32 {
     Coarse = 1;
@@ -11,9 +15,15 @@ namespace Timing {
 }
 
 module "namespace-enums" {
-  type DurationUnit = "second" | "minute";
+  enum DurationUnit {
+    @js("second") Second;
+    @js("minute") Minute;
+  }
 
-  type TimingDurationUnit = "day" | "week";
+  enum TimingDurationUnit {
+    @js("day") Day;
+    @js("week") Week;
+  }
 
   enum Precision: i32 {
     Low = 1;

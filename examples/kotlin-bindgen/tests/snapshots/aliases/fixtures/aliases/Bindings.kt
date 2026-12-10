@@ -75,13 +75,13 @@ var <T : JsAny?> Box<T>.value: T
 
 external interface Flag : JsAny
 
-var Flag.mode: OnOrOff
+var Flag.mode: ModeKind
     get() {
         val r0 = fixtures.aliases.flat.Flag_get_mode(this)
-        return OnOrOff.fromIndex(r0)
+        return ModeKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.aliases.flat.Flag_set_mode_on_off(this, value.index)
+        fixtures.aliases.flat.Flag_set_mode_ModeKind(this, value.index)
     }
 
 external interface Corner2 : JsAny
@@ -180,8 +180,8 @@ fun locate() {
     try { fixtures.aliases.flat.locate() } catch (e: kotlin.js.JsException) { throw raisePointErr(e) }
 }
 
-fun Flag(mode: OnOrOff): Flag {
-    val r0 = fixtures.aliases.flat.Flag_new_on_off(mode.index)
+fun Flag(mode: ModeKind): Flag {
+    val r0 = fixtures.aliases.flat.Flag_new_ModeKind(mode.index)
     return r0!!.unsafeCast<Flag>()
 }
 
@@ -256,15 +256,40 @@ fun JsAny.toLonely(): Lonely {
     return decodeLonely(r1, s2)!!
 }
 
-/** `OnOrOff` as its box: its arm's JS value. */
-fun OnOrOff.toJs(): JsAny {
-    return fixtures.aliases.flat.box_on_off(this.index)!!
+/** `FieldsKind` as its box: its arm's JS value. */
+fun FieldsKind.toJs(): JsAny {
+    val w0 = encodeFieldsKind(this)
+    return fixtures.aliases.flat.box_FieldsKind(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `OnOrOff` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOnOrOff(): OnOrOff {
-    val r0 = fixtures.aliases.flat.unbox_on_off(this)
-    return OnOrOff.fromIndex(r0)
+/** The `FieldsKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFieldsKind(): FieldsKind {
+    val r1 = fixtures.aliases.flat.unbox_FieldsKind(this)
+    val s2 = fixtures.aliases.flat.ret_externref()
+    val s3 = fixtures.aliases.flat.ret_i32()
+    return decodeFieldsKind(r1, s2, s3)!!
+}
+
+/** `ModeKind` as its box: its arm's JS value. */
+fun ModeKind.toJs(): JsAny {
+    return fixtures.aliases.flat.box_ModeKind(this.index)!!
+}
+
+/** The `ModeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toModeKind(): ModeKind {
+    val r0 = fixtures.aliases.flat.unbox_ModeKind(this)
+    return ModeKind.fromIndex(r0)
+}
+
+/** `ModesKind` as its box: its arm's JS value. */
+fun ModesKind.toJs(): JsAny {
+    return fixtures.aliases.flat.box_ModesKind(this.index)!!
+}
+
+/** The `ModesKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toModesKind(): ModesKind {
+    val r0 = fixtures.aliases.flat.unbox_ModesKind(this)
+    return ModesKind.fromIndex(r0)
 }
 
 sealed interface Value {
@@ -330,6 +355,44 @@ fun decodeLonely(arm: Int, s0: JsAny?): Lonely? = when (arm) {
     else -> throw IllegalStateException("Lonely: arm $arm")
 }
 
+sealed interface FieldsKind {
+    data class Str(val value: String) : FieldsKind
+    data class Bool(val value: Boolean) : FieldsKind
+}
+
+class FieldsKindWire(val arm: Int, val s0: JsAny?, val s1: Int)
+
+fun encodeFieldsKind(v: FieldsKind?): FieldsKindWire = when (v) {
+    null -> FieldsKindWire(0, null, 0)
+    is FieldsKind.Str -> FieldsKindWire(1, v.value.toJsString(), 0)
+    is FieldsKind.Bool -> FieldsKindWire(2, null, (if (v.value) 1 else 0))
+}
+
+fun decodeFieldsKind(arm: Int, s0: JsAny?, s1: Int): FieldsKind? = when (arm) {
+    0 -> null
+    1 -> FieldsKind.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> FieldsKind.Bool((s1 != 0))
+    else -> throw IllegalStateException("FieldsKind: arm $arm")
+}
+
+enum class ModeKind(val index: Int) {
+    On(1),
+    Off(2);
+
+    companion object {
+        fun fromIndex(index: Int): ModeKind = entries.first { it.index == index }
+    }
+}
+
+enum class ModesKind(val index: Int) {
+    R(1),
+    W(2);
+
+    companion object {
+        fun fromIndex(index: Int): ModesKind = entries.first { it.index == index }
+    }
+}
+
 sealed interface Err {
     data class TypeError(val value: JsString) : Err
     data class Error(val value: JsString) : Err
@@ -348,15 +411,6 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
-}
-
-enum class OnOrOff(val index: Int) {
-    On(1),
-    Off(2);
-
-    companion object {
-        fun fromIndex(index: Int): OnOrOff = entries.first { it.index == index }
-    }
 }
 
 /** `err`, thrown across the boundary. */

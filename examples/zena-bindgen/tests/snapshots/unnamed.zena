@@ -300,6 +300,22 @@ export sealed class Either {
   case EitherEvent(value: Event)
 }
 
+export sealed class OptionsKind {
+  case OptionsKindBool(value: boolean)
+  case OptionsKindAddEventListenerOptions(value: AddEventListenerOptions)
+}
+
+export sealed class EventKind {
+  case EventKindCloseEvent(value: CloseEvent)
+  case EventKindEvent(value: Event)
+  case EventKindMessageEvent(value: MessageEvent)
+}
+
+export sealed class DispatchKind {
+  case DispatchKindCloseEvent(value: CloseEvent)
+  case DispatchKindMessageEvent(value: MessageEvent)
+}
+
 export extension class Event on externref {
   new __wrap(value: externref) : super(value);
 }
@@ -368,11 +384,6 @@ export extension class WebSocketEventMap on externref {
   new(close: CloseEvent, error: Event, message: MessageEvent) : super(__WebSocketEventMap_new(close, error, message));
 }
 
-export sealed class HTMLAnchorElementOrHTMLDivElement {
-  case HTMLAnchorElementOrHTMLDivElementHTMLAnchorElement(value: HTMLAnchorElement)
-  case HTMLAnchorElementOrHTMLDivElementHTMLDivElement(value: HTMLDivElement)
-}
-
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -387,29 +398,17 @@ export class ErrException extends Error {
 }
 
 export extension class Document on externref {
-  createElement(tagName: String): HTMLAnchorElementOrHTMLDivElement {
-    let (r0, r1) = __Document_createElement((this as externref), tagName);
-    return (__HTMLAnchorElementOrHTMLDivElement_decode(r0, r1) as HTMLAnchorElementOrHTMLDivElement);
+  createElement(tagName: String): HTMLElement {
+    return __Document_createElement((this as externref), tagName);
   }
-}
-
-export sealed class CloseEventOrEventOrMessageEvent {
-  case CloseEventOrEventOrMessageEventCloseEvent(value: CloseEvent)
-  case CloseEventOrEventOrMessageEventEvent(value: Event)
-  case CloseEventOrEventOrMessageEventMessageEvent(value: MessageEvent)
-}
-
-export sealed class BoolOrAddEventListenerOptions {
-  case BoolOrAddEventListenerOptionsBool(value: boolean)
-  case BoolOrAddEventListenerOptionsAddEventListenerOptions(value: AddEventListenerOptions)
 }
 
 export extension class WebSocket on externref {
-  addEventListener(type_: String, listener: (a0: CloseEventOrEventOrMessageEvent) => externref | null): void {
+  addEventListener(type_: String, listener: (a0: Event) => externref | null): void {
     __WebSocket_addEventListener((this as externref), type_, (listener as anyref));
   }
-  addEventListener(type_: String, listener: (a0: CloseEventOrEventOrMessageEvent) => externref | null, options: BoolOrAddEventListenerOptions): void {
-    let (t1, t2, t3) = __BoolOrAddEventListenerOptions_encode(options);
+  addEventListener(type_: String, listener: (a0: Event) => externref | null, options: OptionsKind): void {
+    let (t1, t2, t3) = __OptionsKind_encode(options);
     __WebSocket_addEventListener2((this as externref), type_, (listener as anyref), t1, t2, t3);
   }
 }
@@ -474,20 +473,6 @@ export extension class Unused on externref {
 export extension class Uint8Array on externref {
 }
 
-/** The box `CloseEvent|Event|MessageEvent`: the JS value, which `unbox` converts. */
-@spelling("Any")
-export extension class CloseEventOrEventOrMessageEventBox on externref {
-  unbox(): CloseEventOrEventOrMessageEvent {
-    let (r0, r1) = __tw_unbox_CloseEventOrEventOrMessageEventBox((this as externref));
-    return (__CloseEventOrEventOrMessageEvent_decode(r0, r1) as CloseEventOrEventOrMessageEvent);
-  }
-}
-
-export sealed class CloseEventOrMessageEvent {
-  case CloseEventOrMessageEventCloseEvent(value: CloseEvent)
-  case CloseEventOrMessageEventMessageEvent(value: MessageEvent)
-}
-
 @external("tw:js/global", "HTMLElementTagNameMap.new(HTMLAnchorElement,HTMLDivElement)", "tw")
 declare function __HTMLElementTagNameMap_new(p0: HTMLAnchorElement, p1: HTMLDivElement): externref;
 
@@ -525,12 +510,12 @@ declare function __WebSocketEventMap_message(p0: externref): MessageEvent;
 declare function __WebSocketEventMap_message2(p0: externref, p1: MessageEvent): void;
 
 @external("tw:js/global", "Document#createElement(K)", "tw, throws:err")
-declare function __Document_createElement(p0: externref, p1: String): inline (i32, externref | null);
+declare function __Document_createElement(p0: externref, p1: String): HTMLElement;
 
 @external("tw:js/global", "WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any)", "tw, throws:err")
 declare function __WebSocket_addEventListener(p0: externref, p1: String, p2: anyref): void;
 
-@external("tw:js/global", "WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any,bool|AddEventListenerOptions)", "tw, throws:err")
+@external("tw:js/global", "WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any,OptionsKind)", "tw, throws:err")
 declare function __WebSocket_addEventListener2(p0: externref, p1: String, p2: anyref, p3: i32, p4: i32, p5: externref | null): void;
 
 @external("tw:js/global", "AddEventListenerOptions.new()", "tw")
@@ -572,81 +557,65 @@ declare function __Search_all(p0: externref, p1: String): externref;
 @external("tw:js/global", "addEventListener(Type,fn(WebSocketEventMap[Type]))", "tw, throws:err")
 declare function __addEventListener(p0: String, p1: anyref): void;
 
-@external("tw:unbox", "CloseEvent|Event|MessageEvent", "tw")
-declare function __tw_unbox_CloseEventOrEventOrMessageEventBox(p0: externref): inline (i32, externref | null);
-
 @external("tw:js/global", "addEventListener(Type,EventListenerObject<WebSocketEventMap[Type]>)", "tw, throws:err")
-declare function __addEventListener2(p0: String, p1: EventListenerObject<CloseEventOrEventOrMessageEventBox>): void;
+declare function __addEventListener2(p0: String, p1: EventListenerObject<Event>): void;
 
-@external("tw:js/global", "dispatch(CloseEvent|Event|MessageEvent)", "tw, throws:err")
+@external("tw:js/global", "dispatch(EventKind)", "tw, throws:err")
 declare function __dispatch(p0: i32, p1: externref | null): inline (i32, externref | null);
 
 @external("tw:js/global", "pick<{T}>(T)", "tw, throws:err")
 declare function __pick<T>(p0: T): T;
 
-export function __HTMLAnchorElementOrHTMLDivElement_decode(arm: i32, s0: externref | null): HTMLAnchorElementOrHTMLDivElement | null {
-  if (arm == 1) { return new HTMLAnchorElementOrHTMLDivElementHTMLAnchorElement((s0 as HTMLAnchorElement)); }
-  if (arm == 2) { return new HTMLAnchorElementOrHTMLDivElementHTMLDivElement((s0 as HTMLDivElement)); }
-  return null;
-}
-
-export function __CloseEventOrEventOrMessageEvent_decode(arm: i32, s0: externref | null): CloseEventOrEventOrMessageEvent | null {
-  if (arm == 1) { return new CloseEventOrEventOrMessageEventCloseEvent((s0 as CloseEvent)); }
-  if (arm == 2) { return new CloseEventOrEventOrMessageEventEvent((s0 as Event)); }
-  if (arm == 3) { return new CloseEventOrEventOrMessageEventMessageEvent((s0 as MessageEvent)); }
-  return null;
-}
-
-@export("tw:call:fn(CloseEvent|Event|MessageEvent)->Any", "tw")
-export function __tw_trampoline(env: anyref, p0_0: i32, p0_1: externref | null): externref | null {
-  let f = env as (a0: CloseEventOrEventOrMessageEvent) => externref | null;
-  let a0: CloseEventOrEventOrMessageEvent = (__CloseEventOrEventOrMessageEvent_decode(p0_0, p0_1) as CloseEventOrEventOrMessageEvent);
+@export("tw:call:fn(Event)->Any", "tw")
+export function __tw_trampoline(env: anyref, p0_0: Event): externref | null {
+  let f = env as (a0: Event) => externref | null;
+  let a0: Event = p0_0;
   let result: externref | null = f(a0);
   __tw_entered();
   return result;
 }
 
-export function __BoolOrAddEventListenerOptions_encode(v: BoolOrAddEventListenerOptions | null): inline (i32, i32, externref | null) {
+export function __OptionsKind_encode(v: OptionsKind | null): inline (i32, i32, externref | null) {
   if (v == null) { return (0, 0, null); }
-  if (v is BoolOrAddEventListenerOptionsBool) { return (1, (if ((v as BoolOrAddEventListenerOptionsBool).value) 1 else 0), null); }
-  if (v is BoolOrAddEventListenerOptionsAddEventListenerOptions) { return (2, 0, ((v as BoolOrAddEventListenerOptionsAddEventListenerOptions).value as externref)); }
+  if (v is OptionsKindBool) { return (1, (if ((v as OptionsKindBool).value) 1 else 0), null); }
+  if (v is OptionsKindAddEventListenerOptions) { return (2, 0, ((v as OptionsKindAddEventListenerOptions).value as externref)); }
   return (0, 0, null);
 }
 
-@export("tw:call:fn(CloseEvent|Event|MessageEvent)", "tw")
-export function __tw_trampoline2(env: anyref, p0_0: i32, p0_1: externref | null): void {
-  let f = env as (a0: CloseEventOrEventOrMessageEvent) => void;
-  let a0: CloseEventOrEventOrMessageEvent = (__CloseEventOrEventOrMessageEvent_decode(p0_0, p0_1) as CloseEventOrEventOrMessageEvent);
+@export("tw:call:fn(Event)", "tw")
+export function __tw_trampoline2(env: anyref, p0_0: Event): void {
+  let f = env as (a0: Event) => void;
+  let a0: Event = p0_0;
   f(a0);
   __tw_entered();
 }
 
-export function __CloseEventOrEventOrMessageEvent_encode(v: CloseEventOrEventOrMessageEvent | null): inline (i32, externref | null) {
+export function __EventKind_encode(v: EventKind | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is CloseEventOrEventOrMessageEventCloseEvent) { return (1, ((v as CloseEventOrEventOrMessageEventCloseEvent).value as externref)); }
-  if (v is CloseEventOrEventOrMessageEventEvent) { return (2, ((v as CloseEventOrEventOrMessageEventEvent).value as externref)); }
-  if (v is CloseEventOrEventOrMessageEventMessageEvent) { return (3, ((v as CloseEventOrEventOrMessageEventMessageEvent).value as externref)); }
+  if (v is EventKindCloseEvent) { return (1, ((v as EventKindCloseEvent).value as externref)); }
+  if (v is EventKindEvent) { return (2, ((v as EventKindEvent).value as externref)); }
+  if (v is EventKindMessageEvent) { return (3, ((v as EventKindMessageEvent).value as externref)); }
   return (0, null);
 }
 
-export function __CloseEventOrMessageEvent_decode(arm: i32, s0: externref | null): CloseEventOrMessageEvent | null {
-  if (arm == 1) { return new CloseEventOrMessageEventCloseEvent((s0 as CloseEvent)); }
-  if (arm == 2) { return new CloseEventOrMessageEventMessageEvent((s0 as MessageEvent)); }
+export function __DispatchKind_decode(arm: i32, s0: externref | null): DispatchKind | null {
+  if (arm == 1) { return new DispatchKindCloseEvent((s0 as CloseEvent)); }
+  if (arm == 2) { return new DispatchKindMessageEvent((s0 as MessageEvent)); }
   return null;
 }
 
-export function addEventListener(type_: String, handler: (a0: CloseEventOrEventOrMessageEvent) => void): void {
+export function addEventListener(type_: String, handler: (a0: Event) => void): void {
   __addEventListener(type_, (handler as anyref));
 }
 
-export function addEventListenerWithEventListenerObject(type_: String, handler: EventListenerObject<CloseEventOrEventOrMessageEventBox>): void {
+export function addEventListenerWithEventListenerObject(type_: String, handler: EventListenerObject<Event>): void {
   __addEventListener2(type_, handler);
 }
 
-export function dispatch(event: CloseEventOrEventOrMessageEvent): CloseEventOrMessageEvent {
-  let (t4, t5) = __CloseEventOrEventOrMessageEvent_encode(event);
+export function dispatch(event: EventKind): DispatchKind {
+  let (t4, t5) = __EventKind_encode(event);
   let (r0, r1) = __dispatch(t4, t5);
-  return (__CloseEventOrMessageEvent_decode(r0, r1) as CloseEventOrMessageEvent);
+  return (__DispatchKind_decode(r0, r1) as DispatchKind);
 }
 
 export function pick<T>(x: T): T {

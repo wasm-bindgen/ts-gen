@@ -11,11 +11,6 @@
 //! type. workers-types and std are compiled and checked, but only their
 //! skipped lists are snapshotted.
 //!
-//! A twin (IR.md §8) is a fixture's `.tw` with its enums written as the
-//! unions that read as them, in the ABI's `tests/twin/`. It generates the
-//! fixture's snapshot but for what spells a union, and compiles and is
-//! checked as the fixture is. The runtime test runs its probe's twin too.
-//!
 //! Needs a JDK (Gradle provisions the rest), node (26+ in CI) for the
 //! worker and runtime tests, and workerd for the worker's full tour; without
 //! them a test is skipped locally and fails under `CI`. Any other failure fails everywhere. `TSGEN_SKIP_KOTLIN`
@@ -33,9 +28,6 @@ use std::sync::{Mutex, OnceLock};
 use ts_gen_abi::ir::Ir;
 use ts_gen_abi::json::{self, Json};
 use ts_gen_abi::profile::Profile;
-
-#[path = "../../../abi/tests/twin/mod.rs"]
-mod twin;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
@@ -104,9 +96,6 @@ struct Fixture {
     name: String,
     ir: Ir,
     snapshot: bool,
-    /// The fixture this one twins: it generates in that one's package,
-    /// against that one's snapshot.
-    twin: Option<String>,
 }
 
 fn parse(path: &Path, libs: &[Ir]) -> Ir {
@@ -129,13 +118,11 @@ fn fixtures() -> Vec<Fixture> {
             name: "std".into(),
             ir: std.clone(),
             snapshot: false,
-            twin: None,
         },
         Fixture {
             name: "sample".into(),
             ir: parse(&root().join("abi/tests/json/sample.tw"), &[]),
             snapshot: true,
-            twin: None,
         },
     ];
     let libs = [std];
@@ -146,28 +133,19 @@ fn fixtures() -> Vec<Fixture> {
             &[],
         ),
         snapshot: true,
-        twin: None,
     });
-    for (dir, twin) in [("tests/lower", false), ("abi/tests/twin", true)] {
-        let mut paths: Vec<PathBuf> = std::fs::read_dir(root().join(dir))
-            .unwrap()
-            .map(|e| e.unwrap().path())
-            .filter(|p| p.extension().is_some_and(|e| e == "tw"))
-            .collect();
-        paths.sort();
-        for p in paths {
-            let name = p.file_stem().unwrap().to_string_lossy().into_owned();
-            out.push(Fixture {
-                name: if twin {
-                    format!("{name}-twin")
-                } else {
-                    name.clone()
-                },
-                ir: parse(&p, &libs),
-                snapshot: true,
-                twin: twin.then_some(name),
-            });
-        }
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(root().join("tests/lower"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "tw"))
+        .collect();
+    paths.sort();
+    for p in paths {
+        out.push(Fixture {
+            name: p.file_stem().unwrap().to_string_lossy().into_owned(),
+            ir: parse(&p, &libs),
+            snapshot: true,
+        });
     }
     let files = vec![root().join("tests/fixtures/workers-types.d.ts")];
     let (module, gctx) = ts_gen::parse(&files, None).unwrap();
@@ -175,7 +153,6 @@ fn fixtures() -> Vec<Fixture> {
         name: "workers-types".into(),
         ir: ts_gen::lower::lower(&module, &gctx).ir,
         snapshot: false,
-        twin: None,
     });
     out
 }
@@ -521,11 +498,7 @@ fn kotlin() {
             ),
         )
         .unwrap();
-        let of = f
-            .twin
-            .as_ref()
-            .map(|of| fixtures.iter().find(|f| f.name == *of).unwrap());
-        let pkg = package(of.map_or(&f.name, |of| &of.name));
+        let pkg = package(&f.name);
         std::fs::create_dir_all(project.join("main")).unwrap();
         std::fs::write(
             project.join("main/Main.kt"),
@@ -560,22 +533,11 @@ fn kotlin() {
             runtime(&mut surface);
         }
         surfaces.insert(f.name.clone(), (surface, actual.clone()));
-        let snap = kotlin_dir()
-            .join("tests/snapshots")
-            .join(of.map_or(&f.name, |of| &of.name));
+        let snap = kotlin_dir().join("tests/snapshots").join(&f.name);
         // The runtime is the generator's fixed source, not generated.
         actual.retain(|k, _| !k.starts_with("tsgen/runtime/"));
         if !f.snapshot {
             actual.retain(|k, _| k == "skipped.txt");
-        }
-        if let Some(of) = of {
-            if bless {
-                continue;
-            }
-            let names = twin::names(&f.ir, &of.ir);
-            for text in actual.values_mut() {
-                *text = twin::renamed(text, &names);
-            }
         }
         if bless {
             let _ = std::fs::remove_dir_all(&snap);
@@ -814,22 +776,6 @@ fn kotlin_runtime() {
          cancelled: rejected (stopped)\nimports: 42\nreply: 21 text\n\
          boxed callbacks: ab,Ba\nresolved callback: n4\ntail: true a bc\ntouch: a! none none\nspill empty: true\n"
     );
-    // The probe's twin does the same, under an app that names each arm
-    // as its union does.
-    let read = |p: &Path| ts_gen_abi::text::parse(&std::fs::read_to_string(p).unwrap()).unwrap();
-    let twin = kotlin_dir().join("tests/twins/probe.tw");
-    let arms = twin::arms(&read(&twin), &read(&dir.join("probe.tw")));
-    let app = dir.join("build/twin");
-    for f in ["Main.kt", "app/App.kt"] {
-        let src = std::fs::read_to_string(dir.join("src/wasmJsMain/kotlin").join(f)).unwrap();
-        let src = arms.iter().fold(src, |src, (e, arm, named)| {
-            src.replace(&format!("{e}.{named}"), &format!("{e}.{arm}"))
-        });
-        std::fs::create_dir_all(app.join(f).parent().unwrap()).unwrap();
-        std::fs::write(app.join(f), src).unwrap();
-    }
-    let args = [twin.to_str().unwrap(), app.to_str().unwrap()];
-    assert_eq!(run_script(&dir.join("run.sh"), &args), stdout);
 }
 
 /// Sets `"error"` in place of what the language gives: an enum

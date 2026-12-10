@@ -530,14 +530,12 @@ impl FnLayout {
 /// An enum's arms and wire (§8).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EnumLayout {
-    /// The canonical spelling: the enum's path, `err`, `T?!`, or a
-    /// union's arms.
+    /// The canonical spelling: the enum's path, `err` or `T?!`.
     pub path: String,
     pub origin: Origin,
     /// The lib that declares it, by its place among the libs the IR
     /// resolves against (§5): its [`Origin::Decl`] is read in that lib's
-    /// scope, and so are a union's arms. `None` for the IR's own, `err`
-    /// and `T?!`.
+    /// scope. `None` for the IR's own, `err` and `T?!`.
     pub lib: Option<usize>,
     pub shape: Shape,
     /// In index order: base enums first, then declaration order. Aliases
@@ -554,22 +552,10 @@ impl EnumLayout {
     /// What tells the enum from every other the IR and its libs lay out:
     /// an IR's declaration and a lib's can share a path (§5).
     pub fn id(&self) -> String {
-        let mut id = self.path.clone();
-        if let Origin::Union { params } = &self.origin {
-            if !params.is_empty() {
-                id = format!("{id} over {}", params.join(","));
-            }
-        }
         match self.lib {
-            Some(lib) => format!("{id} of lib {lib}"),
-            None => id,
+            Some(lib) => format!("{} of lib {lib}", self.path),
+            None => self.path.clone(),
         }
-    }
-
-    /// A name for a union's enum, of its arms' ([`crate::naming`]):
-    /// `StrOrBlob`. An alias a use names it through has its own.
-    pub fn union_name(&self) -> String {
-        crate::naming::enum_name(self.arms.iter().map(|a| (a.name.as_str(), a.fallback)))
     }
 }
 
@@ -580,12 +566,6 @@ pub enum Origin {
     Err,
     /// `T?!`: `{ Null; Value(T?) }` (§9).
     Nested,
-    /// A union (§8): the enum [`crate::union::decl`] makes of its arms.
-    /// `params` are the type parameters the arms name, which read erased
-    /// (§13) and tell it from a union spelled the same over declarations.
-    Union {
-        params: Vec<String>,
-    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1092,14 +1072,9 @@ impl<'a> Layouts<'a> {
                     },
                 }
             }
-            Type::Nullable(..) | Type::Union(_) => {
+            Type::Union(_) => return invalid("a union is a declared enum, and has no layout"),
+            Type::Nullable(..) => {
                 let (inner, undefined, null) = self.empties(t, cx);
-                if let (Type::Union(arms), false, false) = (&inner, undefined, null) {
-                    return Ok(Kind::Enum {
-                        layout: self.union_layout(arms, cx, flow)?,
-                        nullable,
-                    });
-                }
                 if nullable {
                     return invalid("an empty is written once");
                 }
@@ -1365,28 +1340,6 @@ impl<'a> Layouts<'a> {
         let l = Rc::new(built?);
         self.enums.borrow_mut().insert(key, l.clone());
         Ok(l)
-    }
-
-    /// The layout of a union of `arms`, as [`Symbols::union`] reads them:
-    /// that of the enum they make (§8).
-    fn union_layout(&self, arms: &[Type], cx: &Context<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
-        let symbols = &self.keys.symbols;
-        let path = self.keys.name(&Type::Union(arms.to_vec()), cx);
-        let failed = |e: String| Error::Invalid(format!("`{path}`: {e}"));
-        let decl = crate::union::decl(arms).map_err(failed)?;
-        let flat = enums::flatten_union(symbols, &decl, cx)
-            .map_err(|es| failed(es.first().map_or_else(String::new, |e| e.message.clone())))?;
-        let mut params: Vec<String> = Vec::new();
-        Type::Union(arms.to_vec()).walk(&mut |t| {
-            if let Type::Named(r) = t {
-                let param = matches!(symbols.resolve(&r.path, cx), Some(Target::TypeParam));
-                if param && !params.contains(&r.path.segments[0]) {
-                    params.push(r.path.segments[0].clone());
-                }
-            }
-        });
-        let origin = Origin::Union { params };
-        Ok(Rc::new(self.flat_layout(&flat, &path, origin, flow)?))
     }
 
     /// The layout of a flattened enum: its indices and test order are the
@@ -1945,7 +1898,7 @@ impl<'a> Layouts<'a> {
             Type::Union(ts) => Type::Union(qs(ts)),
             // A key a type argument gives picks its property. One left a
             // value reads the index as its declaration erases it.
-            Type::Index(m, k) => {
+            Type::Index(m, k, _) => {
                 let global = Context::default();
                 let found = match q(k) {
                     Type::Lit(l) => crate::keyed::index(&self.keys.symbols, &q(m), &l, &global),

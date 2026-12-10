@@ -134,7 +134,7 @@ fun <U : JsAny?> Both(value: U): Both<U> {
 }
 
 fun both(o: Both<*>) {
-    try { fixtures.literal_defaults.flat.both_Both_a_b(o) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.literal_defaults.flat.both_Both_AOrB(o) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun <U : JsAny?> Some(value: U): Some<U> {
@@ -143,7 +143,7 @@ fun <U : JsAny?> Some(value: U): Some<U> {
 }
 
 fun some(o: Some<*>) {
-    try { fixtures.literal_defaults.flat.some_Some_a_b(o) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.literal_defaults.flat.some_Some_AOrB(o) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun <U : JsAny?> Unused(value: U): Unused<U> {
@@ -253,6 +253,83 @@ fun JsAny.toDay(): Day {
     return Day.fromIndex(r0)
 }
 
+/** `DayOrWeek` as its box: its arm's JS value. */
+fun DayOrWeek.toJs(): JsAny {
+    return fixtures.literal_defaults.flat.box_DayOrWeek(this.index)!!
+}
+
+/** The `DayOrWeek` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDayOrWeek(): DayOrWeek {
+    val r0 = fixtures.literal_defaults.flat.unbox_DayOrWeek(this)
+    return DayOrWeek.fromIndex(r0)
+}
+
+/** `AOrB` as its box: its arm's JS value. */
+fun AOrB.toJs(): JsAny {
+    return fixtures.literal_defaults.flat.box_AOrB(this.index)!!
+}
+
+/** The `AOrB` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAOrB(): AOrB {
+    val r0 = fixtures.literal_defaults.flat.unbox_AOrB(this)
+    return AOrB.fromIndex(r0)
+}
+
+/** `LowOrHigh` as its box: its arm's JS value. */
+fun LowOrHigh.toJs(): JsAny {
+    return fixtures.literal_defaults.flat.box_LowOrHigh(this.index)!!
+}
+
+/** The `LowOrHigh` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLowOrHigh(): LowOrHigh {
+    val r0 = fixtures.literal_defaults.flat.unbox_LowOrHigh(this)
+    return LowOrHigh.fromIndex(r0)
+}
+
+/** `AOrBOrC` as its box: its arm's JS value. */
+fun AOrBOrC.toJs(): JsAny {
+    return fixtures.literal_defaults.flat.box_AOrBOrC(this.index)!!
+}
+
+/** The `AOrBOrC` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAOrBOrC(): AOrBOrC {
+    val r0 = fixtures.literal_defaults.flat.unbox_AOrBOrC(this)
+    return AOrBOrC.fromIndex(r0)
+}
+
+/** `XOrY` as its box: its arm's JS value. */
+fun XOrY.toJs(): JsAny {
+    return fixtures.literal_defaults.flat.box_XOrY(this.index)!!
+}
+
+/** The `XOrY` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toXOrY(): XOrY {
+    val r0 = fixtures.literal_defaults.flat.unbox_XOrY(this)
+    return XOrY.fromIndex(r0)
+}
+
+/** `XOrYOrZ` as its box: its arm's JS value. */
+fun XOrYOrZ.toJs(): JsAny {
+    return fixtures.literal_defaults.flat.box_XOrYOrZ(this.index)!!
+}
+
+/** The `XOrYOrZ` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toXOrYOrZ(): XOrYOrZ {
+    val r0 = fixtures.literal_defaults.flat.unbox_XOrYOrZ(this)
+    return XOrYOrZ.fromIndex(r0)
+}
+
+/** `YOrZ` as its box: its arm's JS value. */
+fun YOrZ.toJs(): JsAny {
+    return fixtures.literal_defaults.flat.box_YOrZ(this.index)!!
+}
+
+/** The `YOrZ` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toYOrZ(): YOrZ {
+    val r0 = fixtures.literal_defaults.flat.unbox_YOrZ(this)
+    return YOrZ.fromIndex(r0)
+}
+
 enum class Units_Day(val index: Int) {
     Day(1);
 
@@ -298,6 +375,71 @@ enum class Day(val index: Int) {
 
     companion object {
         fun fromIndex(index: Int): Day = entries.first { it.index == index }
+    }
+}
+
+enum class DayOrWeek(val index: Int) {
+    Day(1),
+    Week(2);
+
+    companion object {
+        fun fromIndex(index: Int): DayOrWeek = entries.first { it.index == index }
+    }
+}
+
+enum class AOrB(val index: Int) {
+    A(1),
+    B(2);
+
+    companion object {
+        fun fromIndex(index: Int): AOrB = entries.first { it.index == index }
+    }
+}
+
+enum class LowOrHigh(val index: Int) {
+    Low(1),
+    High(2);
+
+    companion object {
+        fun fromIndex(index: Int): LowOrHigh = entries.first { it.index == index }
+    }
+}
+
+enum class AOrBOrC(val index: Int) {
+    A(1),
+    B(2),
+    C(3);
+
+    companion object {
+        fun fromIndex(index: Int): AOrBOrC = entries.first { it.index == index }
+    }
+}
+
+enum class XOrY(val index: Int) {
+    X(1),
+    Y(2);
+
+    companion object {
+        fun fromIndex(index: Int): XOrY = entries.first { it.index == index }
+    }
+}
+
+enum class XOrYOrZ(val index: Int) {
+    X(1),
+    Y(2),
+    Z(3);
+
+    companion object {
+        fun fromIndex(index: Int): XOrYOrZ = entries.first { it.index == index }
+    }
+}
+
+enum class YOrZ(val index: Int) {
+    Y(1),
+    Z(2);
+
+    companion object {
+        fun fromIndex(index: Int): YOrZ = entries.first { it.index == index }
     }
 }
 

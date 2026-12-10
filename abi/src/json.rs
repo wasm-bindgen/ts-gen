@@ -1162,40 +1162,6 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
             let o = o
                 .set("kind", Json::str("enum"))
                 .set("enum", enum_layout(l, layout));
-            // A union has no declaration to carry its box, nor its layout
-            // each way. They're laid out from its name, as the bridge
-            // reads the import.
-            let o = match (&layout.origin, crate::text::parse_type(&layout.path)) {
-                (Origin::Union { params }, Ok(t)) if params.is_empty() && layout.lib.is_none() => {
-                    let cx = Context::default();
-                    let (box_, unbox) = boxing(l, &layout.path, l.box_(&t, &cx), l.unbox(&t, &cx));
-                    // A union names an arm as each use writes it, and spells as
-                    // it does where an alias is its own argument: here, as this one.
-                    let way = |flow| match l.repr(&t, &cx, flow)?.kind {
-                        Kind::Enum {
-                            layout: mut way, ..
-                        } => {
-                            let u = std::rc::Rc::make_mut(&mut way);
-                            u.path.clone_from(&layout.path);
-                            for (a, named) in u.arms.iter_mut().zip(&layout.arms) {
-                                a.name.clone_from(&named.name);
-                            }
-                            Ok(way)
-                        }
-                        _ => Err(crate::layout::Error::Invalid(layout.path.clone())),
-                    };
-                    let from_js = way(Flow::ToLang);
-                    let here = match &from_js {
-                        Ok(from_js) if from_js != layout => enum_layout(l, from_js),
-                        _ => Json::Null,
-                    };
-                    o.some("layout", here)
-                        .some("boxed", boxed(l, &from_js, way(Flow::ToJs)))
-                        .some("box", box_)
-                        .some("unbox", unbox)
-                }
-                _ => o,
-            };
             nullable(o, *n)
         }
         Kind::Host { of, nullable: n } => {
@@ -1340,7 +1306,6 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
         Origin::Decl(_) => "decl",
         Origin::Err => "err",
         Origin::Nested => "nested",
-        Origin::Union { .. } => "union",
     };
     let shape = match &e.shape {
         Shape::Index => Json::obj().set("kind", Json::str("index")).done(),
@@ -1374,15 +1339,10 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
                 .done()
         })
         .collect();
-    let name = match &e.origin {
-        Origin::Union { .. } => Json::str(e.union_name()),
-        _ => Json::Null,
-    };
     Json::obj()
         .set("path", Json::str(&e.path))
         .set("lib", lib_name(l, e.lib))
         .set("origin", Json::str(origin))
-        .some("name", name)
         .set("shape", shape)
         .set("arms", Json::Arr(arms))
         .done()

@@ -22,7 +22,10 @@ interface Error {
 fail(reason: str): Error throws;
 
 namespace Intl {
-  type LocalesArgument = str | arr<str>;
+  enum LocalesArgument {
+    Str(str);
+    StrArray(arr<str>);
+  }
 }
 
 interface FormatSettings {
@@ -36,7 +39,7 @@ interface FormatSettings {
   set nullable(value: union Intl.LocalesArgument!);
 }
 
-display(style: "long" | "short") throws;
+display(style: StyleKind) throws;
 
 interface Store<Env = unit> {
   env(): Env throws;
@@ -44,7 +47,7 @@ interface Store<Env = unit> {
 
 store(s: Store<unit>): future<never>;
 describe(s: Symbol): str throws;
-keyOf(k: union str | f64 | Symbol) throws;
+keyOf(k: union KKind) throws;
 get tag(): Symbol;
 
 interface FormDataIterator<T> extends IteratorObject<T> {
@@ -53,3 +56,14 @@ interface FormDataIterator<T> extends IteratorObject<T> {
 }
 
 class WeakRef<T> {}
+
+enum StyleKind {
+  @js("long") Long;
+  @js("short") Short;
+}
+
+enum KKind {
+  Str(str);
+  F64(f64);
+  Symbol(Symbol);
+}

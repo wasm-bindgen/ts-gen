@@ -19,7 +19,10 @@ module "module-namespace-values" {
       format(value: T): str throws;
     }
 
-    type Style = "plain" | "ansi";
+    enum Style {
+      @js("plain") Plain;
+      @js("ansi") Ansi;
+    }
   }
 
   namespace outer {

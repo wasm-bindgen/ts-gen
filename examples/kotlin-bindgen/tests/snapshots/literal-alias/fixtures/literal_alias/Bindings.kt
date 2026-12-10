@@ -65,24 +65,24 @@ fun PublicKeyCredentialDescriptor.setHintPublicKey() {
 
 external interface Cue : JsAny
 
-var Cue.line: F64OrAuto
+var Cue.line: LineKind
     get() {
         val r0 = fixtures.literal_alias.flat.Cue_get_line(this)
         val s1 = fixtures.literal_alias.flat.ret_f64()
-        return decodeF64OrAuto(r0, s1)!!
+        return decodeLineKind(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeF64OrAuto(value)
-        fixtures.literal_alias.flat.Cue_set_line_f64_auto(this, w2.arm, w2.s0)
+        val w2 = encodeLineKind(value)
+        fixtures.literal_alias.flat.Cue_set_line_LineKind(this, w2.arm, w2.s0)
     }
 
-var Cue.snap: AutoOrPublicKey
+var Cue.snap: SnapKind
     get() {
         val r0 = fixtures.literal_alias.flat.Cue_get_snap(this)
-        return AutoOrPublicKey.fromIndex(r0)
+        return SnapKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.literal_alias.flat.Cue_set_snap_auto_public_key(this, value.index)
+        fixtures.literal_alias.flat.Cue_set_snap_SnapKind(this, value.index)
     }
 
 external interface Rounding<U : JsAny?> : JsAny
@@ -109,13 +109,13 @@ fun PublicKeyCredentialDescriptor(id: ArrayBuffer): PublicKeyCredentialDescripto
     return r0!!.unsafeCast<PublicKeyCredentialDescriptor>()
 }
 
-fun Cue(line: F64OrAuto, snap: AutoOrPublicKey): Cue {
-    val w0 = encodeF64OrAuto(line)
-    val r1 = fixtures.literal_alias.flat.Cue_new_f64_auto_auto_public_key(w0.arm, w0.s0, snap.index)
+fun Cue(line: LineKind, snap: SnapKind): Cue {
+    val w0 = encodeLineKind(line)
+    val r1 = fixtures.literal_alias.flat.Cue_new_LineKind_SnapKind(w0.arm, w0.s0, snap.index)
     return r1!!.unsafeCast<Cue>()
 }
 
-fun Cue(line: Double, snap: AutoOrPublicKey): Cue = Cue(F64OrAuto.F64(line), snap)
+fun Cue(line: Double, snap: SnapKind): Cue = Cue(LineKind.F64(line), snap)
 
 fun kinds(): List<String> {
     val r0 = try { fixtures.literal_alias.flat.kinds() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -191,28 +191,39 @@ fun JsAny.toMinute(): Minute {
     return Minute.fromIndex(r0)
 }
 
-/** `F64OrAuto` as its box: its arm's JS value. */
-fun F64OrAuto.toJs(): JsAny {
-    val w0 = encodeF64OrAuto(this)
-    return fixtures.literal_alias.flat.box_f64_auto(w0.arm, w0.s0)!!
+/** `LineKind` as its box: its arm's JS value. */
+fun LineKind.toJs(): JsAny {
+    val w0 = encodeLineKind(this)
+    return fixtures.literal_alias.flat.box_LineKind(w0.arm, w0.s0)!!
 }
 
-/** The `F64OrAuto` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toF64OrAuto(): F64OrAuto {
-    val r1 = fixtures.literal_alias.flat.unbox_f64_auto(this)
+/** The `LineKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLineKind(): LineKind {
+    val r1 = fixtures.literal_alias.flat.unbox_LineKind(this)
     val s2 = fixtures.literal_alias.flat.ret_f64()
-    return decodeF64OrAuto(r1, s2)!!
+    return decodeLineKind(r1, s2)!!
 }
 
-/** `AutoOrPublicKey` as its box: its arm's JS value. */
-fun AutoOrPublicKey.toJs(): JsAny {
-    return fixtures.literal_alias.flat.box_auto_public_key(this.index)!!
+/** `SnapKind` as its box: its arm's JS value. */
+fun SnapKind.toJs(): JsAny {
+    return fixtures.literal_alias.flat.box_SnapKind(this.index)!!
 }
 
-/** The `AutoOrPublicKey` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toAutoOrPublicKey(): AutoOrPublicKey {
-    val r0 = fixtures.literal_alias.flat.unbox_auto_public_key(this)
-    return AutoOrPublicKey.fromIndex(r0)
+/** The `SnapKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSnapKind(): SnapKind {
+    val r0 = fixtures.literal_alias.flat.unbox_SnapKind(this)
+    return SnapKind.fromIndex(r0)
+}
+
+/** `HourOrMinute` as its box: its arm's JS value. */
+fun HourOrMinute.toJs(): JsAny {
+    return fixtures.literal_alias.flat.box_HourOrMinute(this.index)!!
+}
+
+/** The `HourOrMinute` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toHourOrMinute(): HourOrMinute {
+    val r0 = fixtures.literal_alias.flat.unbox_HourOrMinute(this)
+    return HourOrMinute.fromIndex(r0)
 }
 
 enum class Only(val index: Int) {
@@ -239,6 +250,44 @@ enum class Minute(val index: Int) {
     }
 }
 
+sealed interface LineKind {
+    data class F64(val value: Double) : LineKind
+    data object Auto : LineKind
+}
+
+class LineKindWire(val arm: Int, val s0: Double)
+
+fun encodeLineKind(v: LineKind?): LineKindWire = when (v) {
+    null -> LineKindWire(0, 0.0)
+    is LineKind.F64 -> LineKindWire(1, v.value)
+    LineKind.Auto -> LineKindWire(2, 0.0)
+}
+
+fun decodeLineKind(arm: Int, s0: Double): LineKind? = when (arm) {
+    0 -> null
+    1 -> LineKind.F64(s0)
+    2 -> LineKind.Auto
+    else -> throw IllegalStateException("LineKind: arm $arm")
+}
+
+enum class SnapKind(val index: Int) {
+    Auto(1),
+    PublicKey(2);
+
+    companion object {
+        fun fromIndex(index: Int): SnapKind = entries.first { it.index == index }
+    }
+}
+
+enum class HourOrMinute(val index: Int) {
+    Hour(1),
+    Minute(2);
+
+    companion object {
+        fun fromIndex(index: Int): HourOrMinute = entries.first { it.index == index }
+    }
+}
+
 sealed interface Err {
     data class TypeError(val value: JsString) : Err
     data class Error(val value: JsString) : Err
@@ -257,35 +306,6 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
-}
-
-sealed interface F64OrAuto {
-    data class F64(val value: Double) : F64OrAuto
-    data object Auto : F64OrAuto
-}
-
-class F64OrAutoWire(val arm: Int, val s0: Double)
-
-fun encodeF64OrAuto(v: F64OrAuto?): F64OrAutoWire = when (v) {
-    null -> F64OrAutoWire(0, 0.0)
-    is F64OrAuto.F64 -> F64OrAutoWire(1, v.value)
-    F64OrAuto.Auto -> F64OrAutoWire(2, 0.0)
-}
-
-fun decodeF64OrAuto(arm: Int, s0: Double): F64OrAuto? = when (arm) {
-    0 -> null
-    1 -> F64OrAuto.F64(s0)
-    2 -> F64OrAuto.Auto
-    else -> throw IllegalStateException("F64OrAuto: arm $arm")
-}
-
-enum class AutoOrPublicKey(val index: Int) {
-    Auto(1),
-    PublicKey(2);
-
-    companion object {
-        fun fromIndex(index: Int): AutoOrPublicKey = entries.first { it.index == index }
-    }
 }
 
 /** `err`, thrown across the boundary. */

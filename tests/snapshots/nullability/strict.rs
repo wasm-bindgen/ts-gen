@@ -74,7 +74,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "values")]
     fn __set_values_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn key(this: &Settings) -> Option<Nullable<StrOrF64>>;
+    pub fn key(this: &Settings) -> Option<Nullable<KeyKind>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_key(this: &Settings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "key")]
@@ -1292,28 +1292,22 @@ extern "C" {
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(js_name = "chainAlias")]
-    fn __chain_alias_with_a(a: Source);
-}
-pub fn chain_alias_with_a(a: impl ::core::convert::Into<Source>) {
-    __chain_alias_with_a(a.into())
+    pub fn chain_alias_with_a(a: &Source);
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainAlias")]
-    fn __try_chain_alias_with_a(a: Source) -> Result<(), JsValue>;
-}
-pub fn try_chain_alias_with_a(a: impl ::core::convert::Into<Source>) -> Result<(), JsValue> {
-    __try_chain_alias_with_a(a.into())
+    pub fn try_chain_alias_with_a(a: &Source) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(js_name = "chainAlias")]
-    pub fn chain_alias_with_a_and_b(a: Option<Source>, b: f64);
+    pub fn chain_alias_with_a_and_b(a: Option<&Source>, b: f64);
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainAlias")]
-    pub fn try_chain_alias_with_a_and_b(a: Option<Source>, b: f64) -> Result<(), JsValue>;
+    pub fn try_chain_alias_with_a_and_b(a: Option<&Source>, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
@@ -1884,9 +1878,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Attachment) -> InlineOrAttachment;
+    pub fn disposition(this: &Attachment) -> DispositionKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Attachment, val: InlineOrAttachment);
+    pub fn set_disposition(this: &Attachment, val: DispositionKind);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &Attachment) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "contentId")]
@@ -1958,9 +1952,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Upload;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Upload) -> FileOrNoneOrSkip;
+    pub fn kind(this: &Upload) -> UploadKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Upload, val: FileOrNoneOrSkip);
+    pub fn set_kind(this: &Upload, val: UploadKind);
     #[wasm_bindgen(method, getter)]
     pub fn path(this: &Upload) -> Option<Nullable<String>>;
     #[wasm_bindgen(method, setter)]
@@ -2047,9 +2041,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cover;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Cover) -> ImageOrBlank;
+    pub fn kind(this: &Cover) -> CoverKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Cover, val: ImageOrBlank);
+    pub fn set_kind(this: &Cover, val: CoverKind);
     #[wasm_bindgen(method, getter)]
     pub fn src(this: &Cover) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -2130,7 +2124,7 @@ impl ::core::convert::From<Registry> for Source {
 }
 impl ::core::convert::From<&Registry> for Source {
     fn from(value: &Registry) -> Self {
-        Self::Registry(value.clone())
+        Self::Registry(::core::clone::Clone::clone(value))
     }
 }
 #[allow(dead_code)]
@@ -2139,26 +2133,133 @@ pub type MaybeStr = JsNullable<JsString>;
 pub type OptStr = JsOption<JsString>;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum StrOrF64 {
+pub enum KeyKind {
     String(String),
     F64(f64),
 }
+impl ::core::convert::From<&str> for KeyKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for KeyKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for KeyKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for KeyKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for KeyKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for KeyKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum XKind {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for XKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for XKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for XKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for XKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for XKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for XKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum AKind {
+    String(String),
+    VecOfString(Vec<String>),
+}
+impl ::core::convert::From<&str> for AKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for AKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for AKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for AKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for AKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<String>> for AKind {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for AKind {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InlineOrAttachment {
+pub enum DispositionKind {
     Inline = "inline",
     Attachment = "attachment",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FileOrNoneOrSkip {
+pub enum UploadKind {
     File = "file",
     None = "none",
     Skip = "skip",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImageOrBlank {
+pub enum CoverKind {
     Image = "image",
     Blank = "blank",
 }

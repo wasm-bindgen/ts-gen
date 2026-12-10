@@ -466,12 +466,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Message;
     #[wasm_bindgen(method, getter)]
-    pub fn role(this: &Message) -> UserOrAssistant;
+    pub fn role(this: &Message) -> RoleKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_role(this: &Message, val: &str);
+    pub fn set_role(this: &Message, val: &RoleKind);
 }
 impl Message {
-    pub fn new(role: &str) -> Message {
+    pub fn new(role: &RoleKind) -> Message {
         let inner: Message = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
         inner
@@ -559,16 +559,41 @@ pub type Same<T> = T;
 pub type ProviderOf<T> = Provider<Array<T>>;
 #[allow(dead_code)]
 pub type ViaProviderOf = Provider<Array<JsString>>;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum RoleKind {
+    User = "user",
+    Assistant = "assistant",
+    String(String),
+}
+impl ::core::convert::From<&str> for RoleKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for RoleKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for RoleKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for RoleKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for RoleKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Missing;
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum UserOrAssistant {
-    User = "user",
-    Assistant = "assistant",
-    String(String),
 }

@@ -6,13 +6,13 @@
 // names the instantiations are written with.
 use ts_gen_integration_tests::temporal_mono::{
     temporal::{
-        Instant, PlainDateTime, PluralizeUnit, RoundToOptions, RoundingOptions,
-        RoundingOptionsUnits, RoundingOptionsWithLargestUnit, TimeUnit,
+        DayOrHourOrMinuteOrSecondOrMillisecondOr9More as PluralizeDayOrTimeUnit,
+        HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More as PluralizeTimeUnit, Instant,
+        PlainDateTime, PluralizeUnit, RoundToOptions, RoundingOptions, RoundingOptionsUnits,
+        RoundingOptionsWithLargestUnit, TimeUnit,
     },
-    DayOrHourOrMinuteOrSecondOrMillisecondOr9More as PluralizeDayOrTimeUnit,
-    HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More as PluralizeTimeUnit,
     HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay as DayOrTimeUnit,
-    YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More as DateUnitOrTimeUnit,
+    YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond as DateUnitOrTimeUnit,
 };
 
 // `Temporal` is a global this fixture doesn't provide, so these are

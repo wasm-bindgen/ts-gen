@@ -69,7 +69,7 @@ module "slice-hints" {
     @js(object)
     new();
     /// The write destination.
-    get buffer(): (Float64Array | arr<f64>)?;
+    get buffer(): BufferKind?;
     set buffer(value: Float64Array);
     set buffer(value: f64[]);
   }
@@ -81,7 +81,7 @@ module "slice-hints" {
     new(values: Float64Array);
     @js(object = { values = values })
     new(values: arr<f64>);
-    get values(): Float64Array | arr<f64>;
+    get values(): ValuesKind;
     set values(value: Float64Array);
     set values(value: arr<f64>);
     get samples(): arr<f64>?;
@@ -89,6 +89,16 @@ module "slice-hints" {
   }
 
   describeWeights(weights: Weights): str throws;
+
+  enum BufferKind {
+    Float64Array(Float64Array);
+    F64Array(arr<f64>);
+  }
+
+  enum ValuesKind {
+    Float64Array(Float64Array);
+    F64Array(arr<f64>);
+  }
 
   export { keepView, keepCopy, first, entries, bytes, listCopy, listView, digest, keepUnsharedView, keepSharedView, fillView, fillUnsharedView, describeTarget, describeWeights, Target, Weights };
 }

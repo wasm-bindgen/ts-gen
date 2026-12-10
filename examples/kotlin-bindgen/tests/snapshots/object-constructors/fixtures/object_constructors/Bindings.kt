@@ -3,7 +3,7 @@
 
 package fixtures.object_constructors
 
-typealias Middle = Mid<out JsString>
+typealias Middle = Mid<JsString>
 
 external interface Keep : JsAny
 
@@ -158,26 +158,26 @@ var Address.email: String
 
 external interface Email : JsAny
 
-var Email.from: StrOrAddress
+var Email.from: FromKind
     get() {
         val r0 = fixtures.object_constructors.flat.Email_get_from(this)
         val s1 = fixtures.object_constructors.flat.ret_externref()
-        return decodeStrOrAddress(r0, s1)!!
+        return decodeFromKind(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeStrOrAddress(value)
-        fixtures.object_constructors.flat.Email_set_from_str_Address(this, w2.arm, w2.s0)
+        val w2 = encodeFromKind(value)
+        fixtures.object_constructors.flat.Email_set_from_FromKind(this, w2.arm, w2.s0)
     }
 
-var Email.to: StrOrStrArray
+var Email.to: EmailToKind
     get() {
         val r0 = fixtures.object_constructors.flat.Email_get_to(this)
         val s1 = fixtures.object_constructors.flat.ret_externref()
-        return decodeStrOrStrArray(r0, s1)!!
+        return decodeEmailToKind(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeStrOrStrArray(value)
-        fixtures.object_constructors.flat.Email_set_to_str_arr_str(this, w2.arm, w2.s0)
+        val w2 = encodeEmailToKind(value)
+        fixtures.object_constructors.flat.Email_set_to_EmailToKind(this, w2.arm, w2.s0)
     }
 
 var Email.subject: String
@@ -191,11 +191,11 @@ var Email.subject: String
 
 external interface Cost : JsAny
 
-val Cost.cost: CostCostPerOrCostCostTotalOrStr
+val Cost.cost: CostKind
     get() {
         val r0 = fixtures.object_constructors.flat.Cost_get_cost(this)
         val s1 = fixtures.object_constructors.flat.ret_externref()
-        return decodeCostCostPerOrCostCostTotalOrStr(r0, s1)!!
+        return decodeCostKind(r0, s1)!!
     }
 
 fun Cost.setCost(value: CostCostPer) {
@@ -221,13 +221,13 @@ var Cost.at: Double
 
 external interface AgentMemoryMessage : JsAny
 
-var AgentMemoryMessage.role: SystemOrUserOrAssistant
+var AgentMemoryMessage.role: RoleKind
     get() {
         val r0 = fixtures.object_constructors.flat.AgentMemoryMessage_get_role(this)
-        return SystemOrUserOrAssistant.fromIndex(r0)
+        return RoleKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.AgentMemoryMessage_set_role_system_user_assistant(this, value.index)
+        fixtures.object_constructors.flat.AgentMemoryMessage_set_role_RoleKind(this, value.index)
     }
 
 var AgentMemoryMessage.content: String
@@ -251,13 +251,13 @@ fun AgentMemoryMessage.setTimestamp(value: Date) {
 
 external interface Scale : JsAny
 
-var Scale.by: Neg1OrV2
+var Scale.by: ByKind
     get() {
         val r0 = fixtures.object_constructors.flat.Scale_get_by(this)
-        return Neg1OrV2(r0)
+        return ByKind(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Scale_set_by_1_2(this, value.value)
+        fixtures.object_constructors.flat.Scale_set_by_ByKind(this, value.value)
     }
 
 var Scale.unit: Size
@@ -271,66 +271,66 @@ var Scale.unit: Size
 
 external interface Digit : JsAny
 
-var Digit.digit: D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9
+var Digit.digit: DigitKind
     get() {
         val r0 = fixtures.object_constructors.flat.Digit_get_digit(this)
-        return D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9.fromIndex(r0)
+        return DigitKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Digit_set_digit_d0_d1_d2_d3_d4_d5_d6_d7_d8_d9(this, value.index)
+        fixtures.object_constructors.flat.Digit_set_digit_DigitKind(this, value.index)
     }
 
 external interface Corner : JsAny
 
-var Corner.side: LeftOrRight
+var Corner.side: SideKind
     get() {
         val r0 = fixtures.object_constructors.flat.Corner_get_side(this)
-        return LeftOrRight.fromIndex(r0)
+        return SideKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Corner_set_side_left_right(this, value.index)
+        fixtures.object_constructors.flat.Corner_set_side_SideKind(this, value.index)
     }
 
-var Corner.edge: TopOrBottom
+var Corner.edge: EdgeKind
     get() {
         val r0 = fixtures.object_constructors.flat.Corner_get_edge(this)
-        return TopOrBottom.fromIndex(r0)
+        return EdgeKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Corner_set_edge_top_bottom(this, value.index)
+        fixtures.object_constructors.flat.Corner_set_edge_EdgeKind(this, value.index)
     }
 
 external interface Sep : JsAny
 
-var Sep.sep: ABOrAB2
+var Sep.sep: SepKind
     get() {
         val r0 = fixtures.object_constructors.flat.Sep_get_sep(this)
-        return ABOrAB2.fromIndex(r0)
+        return SepKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Sep_set_sep_a_b_a_u_20_b(this, value.index)
+        fixtures.object_constructors.flat.Sep_set_sep_SepKind(this, value.index)
     }
 
 external interface Disposition : JsAny
 
-var Disposition.disposition: InlineOrStr
+var Disposition.disposition: DispositionDispositionKind
     get() {
         val r0 = fixtures.object_constructors.flat.Disposition_get_disposition(this)
         val s1 = fixtures.object_constructors.flat.ret_externref()
-        return decodeInlineOrStr(r0, s1)!!
+        return decodeDispositionDispositionKind(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeInlineOrStr(value)
-        fixtures.object_constructors.flat.Disposition_set_disposition_inline_Str(this, w2.arm, w2.s0)
+        val w2 = encodeDispositionDispositionKind(value)
+        fixtures.object_constructors.flat.Disposition_set_disposition_DispositionDispositionKind(this, w2.arm, w2.s0)
     }
 
 external interface Either : JsAny
 
-val Either.to: AddressOrEmailOrAll
+val Either.to: EitherToKind
     get() {
         val r0 = fixtures.object_constructors.flat.Either_get_to(this)
         val s1 = fixtures.object_constructors.flat.ret_externref()
-        return decodeAddressOrEmailOrAll(r0, s1)!!
+        return decodeEitherToKind(r0, s1)!!
     }
 
 fun Either.setTo(value: Address) {
@@ -355,7 +355,7 @@ val Mixed.mode: BoolOrXOrY
     }
 
 fun Mixed.setMode(value: XOrY) {
-    fixtures.object_constructors.flat.Mixed_set_mode_x_y(this, value.index)
+    fixtures.object_constructors.flat.Mixed_set_mode_XOrY(this, value.index)
 }
 
 fun Mixed.setModeTrue() {
@@ -364,11 +364,12 @@ fun Mixed.setModeTrue() {
 
 external interface Sized : JsAny
 
-val Sized.size: PxOrEmOrF64
+val Sized.size: SizeKind
     get() {
         val r0 = fixtures.object_constructors.flat.Sized_get_size(this)
-        val s1 = fixtures.object_constructors.flat.ret_f64()
-        return decodePxOrEmOrF64(r0, s1)!!
+        val s1 = fixtures.object_constructors.flat.ret_i32()
+        val s2 = fixtures.object_constructors.flat.ret_f64()
+        return decodeSizeKind(r0, s1, s2)!!
     }
 
 fun Sized.setSize(value: Size) {
@@ -466,7 +467,7 @@ var Disc.kind: AOrB
         return AOrB.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Disc_set_kind_a_b(this, value.index)
+        fixtures.object_constructors.flat.Disc_set_kind_AOrB(this, value.index)
     }
 
 val Disc.id: String?
@@ -493,13 +494,13 @@ object DiscStatic {
 
 external interface Attachment : JsAny
 
-var Attachment.disposition: InlineOrAttachment
+var Attachment.disposition: AttachmentDispositionKind
     get() {
         val r0 = fixtures.object_constructors.flat.Attachment_get_disposition(this)
-        return InlineOrAttachment.fromIndex(r0)
+        return AttachmentDispositionKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Attachment_set_disposition_inline_attachment(this, value.index)
+        fixtures.object_constructors.flat.Attachment_set_disposition_AttachmentDispositionKind(this, value.index)
     }
 
 val Attachment.contentId: String?
@@ -512,34 +513,34 @@ fun Attachment.setContentId(value: String) {
     fixtures.object_constructors.flat.Attachment_set_contentId_str(this, value.toJsString())
 }
 
-var Attachment.content: StrOrArrayBuffer
+var Attachment.content: ContentKind
     get() {
         val r0 = fixtures.object_constructors.flat.Attachment_get_content(this)
         val s1 = fixtures.object_constructors.flat.ret_externref()
-        return decodeStrOrArrayBuffer(r0, s1)!!
+        return decodeContentKind(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeStrOrArrayBuffer(value)
-        fixtures.object_constructors.flat.Attachment_set_content_str_ArrayBuffer(this, w2.arm, w2.s0)
+        val w2 = encodeContentKind(value)
+        fixtures.object_constructors.flat.Attachment_set_content_ContentKind(this, w2.arm, w2.s0)
     }
 
 object AttachmentStatic {
-    fun inline(contentId: String, content: StrOrArrayBuffer): Attachment {
-        val w0 = encodeStrOrArrayBuffer(content)
-        val r1 = fixtures.object_constructors.flat.Attachment_new_inline_str_str_ArrayBuffer(contentId.toJsString(), w0.arm, w0.s0)
+    fun inline(contentId: String, content: ContentKind): Attachment {
+        val w0 = encodeContentKind(content)
+        val r1 = fixtures.object_constructors.flat.Attachment_new_inline_str_ContentKind(contentId.toJsString(), w0.arm, w0.s0)
         return r1!!.unsafeCast<Attachment>()
     }
-    fun inline(contentId: String, content: String): Attachment = inline(contentId, StrOrArrayBuffer.Str(content))
-    fun inline(contentId: String, content: ArrayBuffer): Attachment = inline(contentId, StrOrArrayBuffer.ArrayBuffer(content))
+    fun inline(contentId: String, content: String): Attachment = inline(contentId, ContentKind.Str(content))
+    fun inline(contentId: String, content: ArrayBuffer): Attachment = inline(contentId, ContentKind.ArrayBuffer(content))
 
 
-    fun attachment(content: StrOrArrayBuffer): Attachment {
-        val w0 = encodeStrOrArrayBuffer(content)
-        val r1 = fixtures.object_constructors.flat.Attachment_new_attachment_str_ArrayBuffer(w0.arm, w0.s0)
+    fun attachment(content: ContentKind): Attachment {
+        val w0 = encodeContentKind(content)
+        val r1 = fixtures.object_constructors.flat.Attachment_new_attachment_ContentKind(w0.arm, w0.s0)
         return r1!!.unsafeCast<Attachment>()
     }
-    fun attachment(content: String): Attachment = attachment(StrOrArrayBuffer.Str(content))
-    fun attachment(content: ArrayBuffer): Attachment = attachment(StrOrArrayBuffer.ArrayBuffer(content))
+    fun attachment(content: String): Attachment = attachment(ContentKind.Str(content))
+    fun attachment(content: ArrayBuffer): Attachment = attachment(ContentKind.ArrayBuffer(content))
 }
 
 external interface ReadResult<R : JsAny?> : JsAny
@@ -577,13 +578,13 @@ object ReadResultStatic {
 
 external interface Status : JsAny
 
-var Status.code: V200OrV404
+var Status.code: CodeKind
     get() {
         val r0 = fixtures.object_constructors.flat.Status_get_code(this)
-        return V200OrV404(r0)
+        return CodeKind(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Status_set_code_200_404(this, value.value)
+        fixtures.object_constructors.flat.Status_set_code_CodeKind(this, value.value)
     }
 
 val Status.body: String?
@@ -620,24 +621,24 @@ object StatusStatic {
 
 external interface Part : JsAny
 
-var Part.type: TextOrBytesOrNone
+var Part.type: PartTypeKind
     get() {
         val r0 = fixtures.object_constructors.flat.Part_get_type(this)
-        return TextOrBytesOrNone.fromIndex(r0)
+        return PartTypeKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Part_set_type_text_bytes_none(this, value.index)
+        fixtures.object_constructors.flat.Part_set_type_PartTypeKind(this, value.index)
     }
 
-var Part.data: StrOrArrayBuffer
+var Part.data: DataKind
     get() {
         val r0 = fixtures.object_constructors.flat.Part_get_data(this)
         val s1 = fixtures.object_constructors.flat.ret_externref()
-        return decodeStrOrArrayBuffer(r0, s1)!!
+        return decodeDataKind(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeStrOrArrayBuffer(value)
-        fixtures.object_constructors.flat.Part_set_data_str_ArrayBuffer(this, w2.arm, w2.s0)
+        val w2 = encodeDataKind(value)
+        fixtures.object_constructors.flat.Part_set_data_DataKind(this, w2.arm, w2.s0)
     }
 
 object PartStatic {
@@ -660,22 +661,22 @@ var Shape.kind: AOrB
         return AOrB.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Shape_set_kind_a_b(this, value.index)
+        fixtures.object_constructors.flat.Shape_set_kind_AOrB(this, value.index)
     }
 
-val Shape.level: LowOrHigh?
+val Shape.level: LevelKind?
     get() {
         val r0 = fixtures.object_constructors.flat.Shape_get_level(this)
-        return (if (r0 == 0) null else LowOrHigh.fromIndex(r0))
+        return (if (r0 == 0) null else LevelKind.fromIndex(r0))
     }
 
-fun Shape.setLevel(value: LowOrHigh) {
-    fixtures.object_constructors.flat.Shape_set_level_low_high(this, value.index)
+fun Shape.setLevel(value: LevelKind) {
+    fixtures.object_constructors.flat.Shape_set_level_LevelKind(this, value.index)
 }
 
 object ShapeStatic {
-    fun a(level: LowOrHigh): Shape {
-        val r0 = fixtures.object_constructors.flat.Shape_new_a_low_high(level.index)
+    fun a(level: LevelKind): Shape {
+        val r0 = fixtures.object_constructors.flat.Shape_new_a_LevelKind(level.index)
         return r0!!.unsafeCast<Shape>()
     }
 
@@ -852,13 +853,13 @@ fun Models.setX_id(value: String) {
 
 external interface Tag : JsAny
 
-var Tag.tag_name: AOrB
+var Tag.tag_name: TagNameKind
     get() {
         val r0 = fixtures.object_constructors.flat.Tag_get_tag_name(this)
-        return AOrB.fromIndex(r0)
+        return TagNameKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Tag_set_tag_name_a_b(this, value.index)
+        fixtures.object_constructors.flat.Tag_set_tag_name_TagNameKind(this, value.index)
     }
 
 val Tag.the_id: String?
@@ -914,16 +915,16 @@ var Tagged.kind: AOrB
         return AOrB.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Tagged_set_kind_a_b(this, value.index)
+        fixtures.object_constructors.flat.Tagged_set_kind_AOrB(this, value.index)
     }
 
-var Tagged.type: XOrY
+var Tagged.type: TaggedTypeKind
     get() {
         val r0 = fixtures.object_constructors.flat.Tagged_get_type(this)
-        return XOrY.fromIndex(r0)
+        return TaggedTypeKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Tagged_set_type_x_y(this, value.index)
+        fixtures.object_constructors.flat.Tagged_set_type_TaggedTypeKind(this, value.index)
     }
 
 external interface CostCostPer : JsAny
@@ -1009,17 +1010,17 @@ fun Address(email: String): Address {
     return r0!!.unsafeCast<Address>()
 }
 
-fun Email(from: StrOrAddress, to: StrOrStrArray, subject: String): Email {
-    val w0 = encodeStrOrAddress(from)
-    val w1 = encodeStrOrStrArray(to)
-    val r2 = fixtures.object_constructors.flat.Email_new_str_Address_str_arr_str_str(w0.arm, w0.s0, w1.arm, w1.s0, subject.toJsString())
+fun Email(from: FromKind, to: EmailToKind, subject: String): Email {
+    val w0 = encodeFromKind(from)
+    val w1 = encodeEmailToKind(to)
+    val r2 = fixtures.object_constructors.flat.Email_new_FromKind_EmailToKind_str(w0.arm, w0.s0, w1.arm, w1.s0, subject.toJsString())
     return r2!!.unsafeCast<Email>()
 }
 
-fun Email(from: String, to: StrOrStrArray, subject: String): Email = Email(StrOrAddress.Str(from), to, subject)
-fun Email(from: Address, to: StrOrStrArray, subject: String): Email = Email(StrOrAddress.Address(from), to, subject)
-fun Email(from: StrOrAddress, to: String, subject: String): Email = Email(from, StrOrStrArray.Str(to), subject)
-fun Email(from: StrOrAddress, to: List<String>, subject: String): Email = Email(from, StrOrStrArray.StrArray(to), subject)
+fun Email(from: String, to: EmailToKind, subject: String): Email = Email(FromKind.Str(from), to, subject)
+fun Email(from: Address, to: EmailToKind, subject: String): Email = Email(FromKind.Address(from), to, subject)
+fun Email(from: FromKind, to: String, subject: String): Email = Email(from, EmailToKind.Str(to), subject)
+fun Email(from: FromKind, to: List<String>, subject: String): Email = Email(from, EmailToKind.StrArray(to), subject)
 
 fun Cost(cost: CostCostPer, at: Double): Cost {
     val r0 = fixtures.object_constructors.flat.Cost_new_CostCostPer_f64(cost, at)
@@ -1036,38 +1037,38 @@ fun Cost(cost: String, at: Double): Cost {
     return r0!!.unsafeCast<Cost>()
 }
 
-fun AgentMemoryMessage(role: SystemOrUserOrAssistant, content: String): AgentMemoryMessage {
-    val r0 = fixtures.object_constructors.flat.AgentMemoryMessage_new_system_user_assistant_str(role.index, content.toJsString())
+fun AgentMemoryMessage(role: RoleKind, content: String): AgentMemoryMessage {
+    val r0 = fixtures.object_constructors.flat.AgentMemoryMessage_new_RoleKind_str(role.index, content.toJsString())
     return r0!!.unsafeCast<AgentMemoryMessage>()
 }
 
-fun Scale(by: Neg1OrV2, unit: Size): Scale {
-    val r0 = fixtures.object_constructors.flat.Scale_new_1_2_Size(by.value, unit.index)
+fun Scale(by: ByKind, unit: Size): Scale {
+    val r0 = fixtures.object_constructors.flat.Scale_new_ByKind_Size(by.value, unit.index)
     return r0!!.unsafeCast<Scale>()
 }
 
-fun Digit(digit: D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9): Digit {
-    val r0 = fixtures.object_constructors.flat.Digit_new_d0_d1_d2_d3_d4_d5_d6_d7_d8_d9(digit.index)
+fun Digit(digit: DigitKind): Digit {
+    val r0 = fixtures.object_constructors.flat.Digit_new_DigitKind(digit.index)
     return r0!!.unsafeCast<Digit>()
 }
 
-fun Corner(side: LeftOrRight, edge: TopOrBottom): Corner {
-    val r0 = fixtures.object_constructors.flat.Corner_new_left_right_top_bottom(side.index, edge.index)
+fun Corner(side: SideKind, edge: EdgeKind): Corner {
+    val r0 = fixtures.object_constructors.flat.Corner_new_SideKind_EdgeKind(side.index, edge.index)
     return r0!!.unsafeCast<Corner>()
 }
 
-fun Sep(sep: ABOrAB2): Sep {
-    val r0 = fixtures.object_constructors.flat.Sep_new_a_b_a_u_20_b(sep.index)
+fun Sep(sep: SepKind): Sep {
+    val r0 = fixtures.object_constructors.flat.Sep_new_SepKind(sep.index)
     return r0!!.unsafeCast<Sep>()
 }
 
-fun Disposition(disposition: InlineOrStr): Disposition {
-    val w0 = encodeInlineOrStr(disposition)
-    val r1 = fixtures.object_constructors.flat.Disposition_new_inline_Str(w0.arm, w0.s0)
+fun Disposition(disposition: DispositionDispositionKind): Disposition {
+    val w0 = encodeDispositionDispositionKind(disposition)
+    val r1 = fixtures.object_constructors.flat.Disposition_new_DispositionDispositionKind(w0.arm, w0.s0)
     return r1!!.unsafeCast<Disposition>()
 }
 
-fun Disposition(disposition: JsString): Disposition = Disposition(InlineOrStr.Other(disposition))
+fun Disposition(disposition: JsString): Disposition = Disposition(DispositionDispositionKind.Other(disposition))
 
 fun Either(to: Address): Either {
     val r0 = fixtures.object_constructors.flat.Either_new_Address(to)
@@ -1085,7 +1086,7 @@ fun Either(): Either {
 }
 
 fun Mixed(mode: XOrY): Mixed {
-    val r0 = fixtures.object_constructors.flat.Mixed_new_x_y(mode.index)
+    val r0 = fixtures.object_constructors.flat.Mixed_new_XOrY(mode.index)
     return r0!!.unsafeCast<Mixed>()
 }
 
@@ -1205,240 +1206,276 @@ fun JsAny.toSize(): Size {
     return Size.fromIndex(r0)
 }
 
-/** `StrOrAddress` as its box: its arm's JS value. */
-fun StrOrAddress.toJs(): JsAny {
-    val w0 = encodeStrOrAddress(this)
-    return fixtures.object_constructors.flat.box_str_Address(w0.arm, w0.s0)!!
+/** `FromKind` as its box: its arm's JS value. */
+fun FromKind.toJs(): JsAny {
+    val w0 = encodeFromKind(this)
+    return fixtures.object_constructors.flat.box_FromKind(w0.arm, w0.s0)!!
 }
 
-/** The `StrOrAddress` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStrOrAddress(): StrOrAddress {
-    val r1 = fixtures.object_constructors.flat.unbox_str_Address(this)
+/** The `FromKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFromKind(): FromKind {
+    val r1 = fixtures.object_constructors.flat.unbox_FromKind(this)
     val s2 = fixtures.object_constructors.flat.ret_externref()
-    return decodeStrOrAddress(r1, s2)!!
+    return decodeFromKind(r1, s2)!!
 }
 
-/** `StrOrStrArray` as its box: its arm's JS value. */
-fun StrOrStrArray.toJs(): JsAny {
-    val w0 = encodeStrOrStrArray(this)
-    return fixtures.object_constructors.flat.box_str_arr_str(w0.arm, w0.s0)!!
+/** `EmailToKind` as its box: its arm's JS value. */
+fun EmailToKind.toJs(): JsAny {
+    val w0 = encodeEmailToKind(this)
+    return fixtures.object_constructors.flat.box_EmailToKind(w0.arm, w0.s0)!!
 }
 
-/** The `StrOrStrArray` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStrOrStrArray(): StrOrStrArray {
-    val r1 = fixtures.object_constructors.flat.unbox_str_arr_str(this)
+/** The `EmailToKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toEmailToKind(): EmailToKind {
+    val r1 = fixtures.object_constructors.flat.unbox_EmailToKind(this)
     val s2 = fixtures.object_constructors.flat.ret_externref()
-    return decodeStrOrStrArray(r1, s2)!!
+    return decodeEmailToKind(r1, s2)!!
 }
 
-/** `CostCostPerOrCostCostTotalOrStr` as its box: its arm's JS value. */
-fun CostCostPerOrCostCostTotalOrStr.toJs(): JsAny {
-    val w0 = encodeCostCostPerOrCostCostTotalOrStr(this)
-    return fixtures.object_constructors.flat.box_CostCostPer_CostCostTotal_str(w0.arm, w0.s0)!!
+/** `CostKind` as its box: its arm's JS value. */
+fun CostKind.toJs(): JsAny {
+    val w0 = encodeCostKind(this)
+    return fixtures.object_constructors.flat.box_CostKind(w0.arm, w0.s0)!!
 }
 
-/** The `CostCostPerOrCostCostTotalOrStr` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCostCostPerOrCostCostTotalOrStr(): CostCostPerOrCostCostTotalOrStr {
-    val r1 = fixtures.object_constructors.flat.unbox_CostCostPer_CostCostTotal_str(this)
+/** The `CostKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toCostKind(): CostKind {
+    val r1 = fixtures.object_constructors.flat.unbox_CostKind(this)
     val s2 = fixtures.object_constructors.flat.ret_externref()
-    return decodeCostCostPerOrCostCostTotalOrStr(r1, s2)!!
+    return decodeCostKind(r1, s2)!!
 }
 
-/** `SystemOrUserOrAssistant` as its box: its arm's JS value. */
-fun SystemOrUserOrAssistant.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_system_user_assistant(this.index)!!
+/** `RoleKind` as its box: its arm's JS value. */
+fun RoleKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_RoleKind(this.index)!!
 }
 
-/** The `SystemOrUserOrAssistant` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toSystemOrUserOrAssistant(): SystemOrUserOrAssistant {
-    val r0 = fixtures.object_constructors.flat.unbox_system_user_assistant(this)
-    return SystemOrUserOrAssistant.fromIndex(r0)
+/** The `RoleKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toRoleKind(): RoleKind {
+    val r0 = fixtures.object_constructors.flat.unbox_RoleKind(this)
+    return RoleKind.fromIndex(r0)
 }
 
-/** `Neg1OrV2` as its box: its arm's JS value. */
-fun Neg1OrV2.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_1_2(this.value)!!
+/** `ByKind` as its box: its arm's JS value. */
+fun ByKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_ByKind(this.value)!!
 }
 
-/** The `Neg1OrV2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toNeg1OrV2(): Neg1OrV2 {
-    val r0 = fixtures.object_constructors.flat.unbox_1_2(this)
-    return Neg1OrV2(r0)
+/** The `ByKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toByKind(): ByKind {
+    val r0 = fixtures.object_constructors.flat.unbox_ByKind(this)
+    return ByKind(r0)
 }
 
-/** `D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9` as its box: its arm's JS value. */
-fun D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_d0_d1_d2_d3_d4_d5_d6_d7_d8_d9(this.index)!!
+/** `DigitKind` as its box: its arm's JS value. */
+fun DigitKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_DigitKind(this.index)!!
 }
 
-/** The `D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toD0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9(): D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9 {
-    val r0 = fixtures.object_constructors.flat.unbox_d0_d1_d2_d3_d4_d5_d6_d7_d8_d9(this)
-    return D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9.fromIndex(r0)
+/** The `DigitKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDigitKind(): DigitKind {
+    val r0 = fixtures.object_constructors.flat.unbox_DigitKind(this)
+    return DigitKind.fromIndex(r0)
 }
 
-/** `LeftOrRight` as its box: its arm's JS value. */
-fun LeftOrRight.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_left_right(this.index)!!
+/** `SideKind` as its box: its arm's JS value. */
+fun SideKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_SideKind(this.index)!!
 }
 
-/** The `LeftOrRight` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLeftOrRight(): LeftOrRight {
-    val r0 = fixtures.object_constructors.flat.unbox_left_right(this)
-    return LeftOrRight.fromIndex(r0)
+/** The `SideKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSideKind(): SideKind {
+    val r0 = fixtures.object_constructors.flat.unbox_SideKind(this)
+    return SideKind.fromIndex(r0)
 }
 
-/** `TopOrBottom` as its box: its arm's JS value. */
-fun TopOrBottom.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_top_bottom(this.index)!!
+/** `EdgeKind` as its box: its arm's JS value. */
+fun EdgeKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_EdgeKind(this.index)!!
 }
 
-/** The `TopOrBottom` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toTopOrBottom(): TopOrBottom {
-    val r0 = fixtures.object_constructors.flat.unbox_top_bottom(this)
-    return TopOrBottom.fromIndex(r0)
+/** The `EdgeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toEdgeKind(): EdgeKind {
+    val r0 = fixtures.object_constructors.flat.unbox_EdgeKind(this)
+    return EdgeKind.fromIndex(r0)
 }
 
-/** `ABOrAB2` as its box: its arm's JS value. */
-fun ABOrAB2.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_a_b_a_u_20_b(this.index)!!
+/** `SepKind` as its box: its arm's JS value. */
+fun SepKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_SepKind(this.index)!!
 }
 
-/** The `ABOrAB2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toABOrAB2(): ABOrAB2 {
-    val r0 = fixtures.object_constructors.flat.unbox_a_b_a_u_20_b(this)
-    return ABOrAB2.fromIndex(r0)
+/** The `SepKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSepKind(): SepKind {
+    val r0 = fixtures.object_constructors.flat.unbox_SepKind(this)
+    return SepKind.fromIndex(r0)
 }
 
-/** `InlineOrStr` as its box: its arm's JS value. */
-fun InlineOrStr.toJs(): JsAny {
-    val w0 = encodeInlineOrStr(this)
-    return fixtures.object_constructors.flat.box_inline_Str(w0.arm, w0.s0)!!
+/** `DispositionDispositionKind` as its box: its arm's JS value. */
+fun DispositionDispositionKind.toJs(): JsAny {
+    val w0 = encodeDispositionDispositionKind(this)
+    return fixtures.object_constructors.flat.box_DispositionDispositionKind(w0.arm, w0.s0)!!
 }
 
-/** The `InlineOrStr` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toInlineOrStr(): InlineOrStr {
-    val r1 = fixtures.object_constructors.flat.unbox_inline_Str(this)
+/** The `DispositionDispositionKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDispositionDispositionKind(): DispositionDispositionKind {
+    val r1 = fixtures.object_constructors.flat.unbox_DispositionDispositionKind(this)
     val s2 = fixtures.object_constructors.flat.ret_externref()
-    return decodeInlineOrStr(r1, s2)!!
+    return decodeDispositionDispositionKind(r1, s2)!!
 }
 
-/** `AddressOrEmailOrAll` as its box: its arm's JS value. */
-fun AddressOrEmailOrAll.toJs(): JsAny {
-    val w0 = encodeAddressOrEmailOrAll(this)
-    return fixtures.object_constructors.flat.box_Address_Email_all(w0.arm, w0.s0)!!
+/** `EitherToKind` as its box: its arm's JS value. */
+fun EitherToKind.toJs(): JsAny {
+    val w0 = encodeEitherToKind(this)
+    return fixtures.object_constructors.flat.box_EitherToKind(w0.arm, w0.s0)!!
 }
 
-/** The `AddressOrEmailOrAll` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toAddressOrEmailOrAll(): AddressOrEmailOrAll {
-    val r1 = fixtures.object_constructors.flat.unbox_Address_Email_all(this)
+/** The `EitherToKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toEitherToKind(): EitherToKind {
+    val r1 = fixtures.object_constructors.flat.unbox_EitherToKind(this)
     val s2 = fixtures.object_constructors.flat.ret_externref()
-    return decodeAddressOrEmailOrAll(r1, s2)!!
+    return decodeEitherToKind(r1, s2)!!
 }
 
 /** `XOrY` as its box: its arm's JS value. */
 fun XOrY.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_x_y(this.index)!!
+    return fixtures.object_constructors.flat.box_XOrY(this.index)!!
 }
 
 /** The `XOrY` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toXOrY(): XOrY {
-    val r0 = fixtures.object_constructors.flat.unbox_x_y(this)
+    val r0 = fixtures.object_constructors.flat.unbox_XOrY(this)
     return XOrY.fromIndex(r0)
 }
 
 /** `BoolOrXOrY` as its box: its arm's JS value. */
 fun BoolOrXOrY.toJs(): JsAny {
     val w0 = encodeBoolOrXOrY(this)
-    return fixtures.object_constructors.flat.box_bool_x_y(w0.arm, w0.s0)!!
+    return fixtures.object_constructors.flat.box_BoolOrXOrY(w0.arm, w0.s0)!!
 }
 
 /** The `BoolOrXOrY` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toBoolOrXOrY(): BoolOrXOrY {
-    val r1 = fixtures.object_constructors.flat.unbox_bool_x_y(this)
+    val r1 = fixtures.object_constructors.flat.unbox_BoolOrXOrY(this)
     val s2 = fixtures.object_constructors.flat.ret_i32()
     return decodeBoolOrXOrY(r1, s2)!!
 }
 
-/** `PxOrEmOrF64` as its box: its arm's JS value. */
-fun PxOrEmOrF64.toJs(): JsAny {
-    val w0 = encodePxOrEmOrF64(this)
-    return fixtures.object_constructors.flat.box_Size_f64(w0.arm, w0.s0)!!
+/** `SizeKind` as its box: its arm's JS value. */
+fun SizeKind.toJs(): JsAny {
+    val w0 = encodeSizeKind(this)
+    return fixtures.object_constructors.flat.box_SizeKind(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `PxOrEmOrF64` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPxOrEmOrF64(): PxOrEmOrF64 {
-    val r1 = fixtures.object_constructors.flat.unbox_Size_f64(this)
-    val s2 = fixtures.object_constructors.flat.ret_f64()
-    return decodePxOrEmOrF64(r1, s2)!!
+/** The `SizeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSizeKind(): SizeKind {
+    val r1 = fixtures.object_constructors.flat.unbox_SizeKind(this)
+    val s2 = fixtures.object_constructors.flat.ret_i32()
+    val s3 = fixtures.object_constructors.flat.ret_f64()
+    return decodeSizeKind(r1, s2, s3)!!
 }
 
 /** `AOrB` as its box: its arm's JS value. */
 fun AOrB.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_a_b(this.index)!!
+    return fixtures.object_constructors.flat.box_AOrB(this.index)!!
 }
 
 /** The `AOrB` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toAOrB(): AOrB {
-    val r0 = fixtures.object_constructors.flat.unbox_a_b(this)
+    val r0 = fixtures.object_constructors.flat.unbox_AOrB(this)
     return AOrB.fromIndex(r0)
 }
 
-/** `StrOrArrayBuffer` as its box: its arm's JS value. */
-fun StrOrArrayBuffer.toJs(): JsAny {
-    val w0 = encodeStrOrArrayBuffer(this)
-    return fixtures.object_constructors.flat.box_str_ArrayBuffer(w0.arm, w0.s0)!!
+/** `ContentKind` as its box: its arm's JS value. */
+fun ContentKind.toJs(): JsAny {
+    val w0 = encodeContentKind(this)
+    return fixtures.object_constructors.flat.box_ContentKind(w0.arm, w0.s0)!!
 }
 
-/** The `StrOrArrayBuffer` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStrOrArrayBuffer(): StrOrArrayBuffer {
-    val r1 = fixtures.object_constructors.flat.unbox_str_ArrayBuffer(this)
+/** The `ContentKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toContentKind(): ContentKind {
+    val r1 = fixtures.object_constructors.flat.unbox_ContentKind(this)
     val s2 = fixtures.object_constructors.flat.ret_externref()
-    return decodeStrOrArrayBuffer(r1, s2)!!
+    return decodeContentKind(r1, s2)!!
 }
 
-/** `InlineOrAttachment` as its box: its arm's JS value. */
-fun InlineOrAttachment.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_inline_attachment(this.index)!!
+/** `AttachmentDispositionKind` as its box: its arm's JS value. */
+fun AttachmentDispositionKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_AttachmentDispositionKind(this.index)!!
 }
 
-/** The `InlineOrAttachment` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toInlineOrAttachment(): InlineOrAttachment {
-    val r0 = fixtures.object_constructors.flat.unbox_inline_attachment(this)
-    return InlineOrAttachment.fromIndex(r0)
+/** The `AttachmentDispositionKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAttachmentDispositionKind(): AttachmentDispositionKind {
+    val r0 = fixtures.object_constructors.flat.unbox_AttachmentDispositionKind(this)
+    return AttachmentDispositionKind.fromIndex(r0)
 }
 
-/** `V200OrV404` as its box: its arm's JS value. */
-fun V200OrV404.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_200_404(this.value)!!
+/** `CodeKind` as its box: its arm's JS value. */
+fun CodeKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_CodeKind(this.value)!!
 }
 
-/** The `V200OrV404` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toV200OrV404(): V200OrV404 {
-    val r0 = fixtures.object_constructors.flat.unbox_200_404(this)
-    return V200OrV404(r0)
+/** The `CodeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toCodeKind(): CodeKind {
+    val r0 = fixtures.object_constructors.flat.unbox_CodeKind(this)
+    return CodeKind(r0)
 }
 
-/** `TextOrBytesOrNone` as its box: its arm's JS value. */
-fun TextOrBytesOrNone.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_text_bytes_none(this.index)!!
+/** `PartTypeKind` as its box: its arm's JS value. */
+fun PartTypeKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_PartTypeKind(this.index)!!
 }
 
-/** The `TextOrBytesOrNone` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toTextOrBytesOrNone(): TextOrBytesOrNone {
-    val r0 = fixtures.object_constructors.flat.unbox_text_bytes_none(this)
-    return TextOrBytesOrNone.fromIndex(r0)
+/** The `PartTypeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPartTypeKind(): PartTypeKind {
+    val r0 = fixtures.object_constructors.flat.unbox_PartTypeKind(this)
+    return PartTypeKind.fromIndex(r0)
 }
 
-/** `LowOrHigh` as its box: its arm's JS value. */
-fun LowOrHigh.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_low_high(this.index)!!
+/** `DataKind` as its box: its arm's JS value. */
+fun DataKind.toJs(): JsAny {
+    val w0 = encodeDataKind(this)
+    return fixtures.object_constructors.flat.box_DataKind(w0.arm, w0.s0)!!
 }
 
-/** The `LowOrHigh` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLowOrHigh(): LowOrHigh {
-    val r0 = fixtures.object_constructors.flat.unbox_low_high(this)
-    return LowOrHigh.fromIndex(r0)
+/** The `DataKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDataKind(): DataKind {
+    val r1 = fixtures.object_constructors.flat.unbox_DataKind(this)
+    val s2 = fixtures.object_constructors.flat.ret_externref()
+    return decodeDataKind(r1, s2)!!
+}
+
+/** `LevelKind` as its box: its arm's JS value. */
+fun LevelKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_LevelKind(this.index)!!
+}
+
+/** The `LevelKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLevelKind(): LevelKind {
+    val r0 = fixtures.object_constructors.flat.unbox_LevelKind(this)
+    return LevelKind.fromIndex(r0)
+}
+
+/** `TagNameKind` as its box: its arm's JS value. */
+fun TagNameKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_TagNameKind(this.index)!!
+}
+
+/** The `TagNameKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTagNameKind(): TagNameKind {
+    val r0 = fixtures.object_constructors.flat.unbox_TagNameKind(this)
+    return TagNameKind.fromIndex(r0)
+}
+
+/** `TaggedTypeKind` as its box: its arm's JS value. */
+fun TaggedTypeKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_TaggedTypeKind(this.index)!!
+}
+
+/** The `TaggedTypeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTaggedTypeKind(): TaggedTypeKind {
+    val r0 = fixtures.object_constructors.flat.unbox_TaggedTypeKind(this)
+    return TaggedTypeKind.fromIndex(r0)
 }
 
 enum class Size(val index: Int) {
@@ -1450,87 +1487,87 @@ enum class Size(val index: Int) {
     }
 }
 
-sealed interface StrOrAddress {
-    data class Str(val value: String) : StrOrAddress
-    data class Address(val value: fixtures.object_constructors.Address) : StrOrAddress
+sealed interface FromKind {
+    data class Str(val value: String) : FromKind
+    data class Address(val value: fixtures.object_constructors.Address) : FromKind
 }
 
-class StrOrAddressWire(val arm: Int, val s0: JsAny?)
+class FromKindWire(val arm: Int, val s0: JsAny?)
 
-fun encodeStrOrAddress(v: StrOrAddress?): StrOrAddressWire = when (v) {
-    null -> StrOrAddressWire(0, null)
-    is StrOrAddress.Str -> StrOrAddressWire(1, v.value.toJsString())
-    is StrOrAddress.Address -> StrOrAddressWire(2, v.value)
+fun encodeFromKind(v: FromKind?): FromKindWire = when (v) {
+    null -> FromKindWire(0, null)
+    is FromKind.Str -> FromKindWire(1, v.value.toJsString())
+    is FromKind.Address -> FromKindWire(2, v.value)
 }
 
-fun decodeStrOrAddress(arm: Int, s0: JsAny?): StrOrAddress? = when (arm) {
+fun decodeFromKind(arm: Int, s0: JsAny?): FromKind? = when (arm) {
     0 -> null
-    1 -> StrOrAddress.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> StrOrAddress.Address(s0!!.unsafeCast<Address>())
-    else -> throw IllegalStateException("StrOrAddress: arm $arm")
+    1 -> FromKind.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> FromKind.Address(s0!!.unsafeCast<Address>())
+    else -> throw IllegalStateException("FromKind: arm $arm")
 }
 
-sealed interface StrOrStrArray {
-    data class Str(val value: String) : StrOrStrArray
-    data class StrArray(val value: List<String>) : StrOrStrArray
+sealed interface EmailToKind {
+    data class Str(val value: String) : EmailToKind
+    data class StrArray(val value: List<String>) : EmailToKind
 }
 
-class StrOrStrArrayWire(val arm: Int, val s0: JsAny?)
+class EmailToKindWire(val arm: Int, val s0: JsAny?)
 
-fun encodeStrOrStrArray(v: StrOrStrArray?): StrOrStrArrayWire = when (v) {
-    null -> StrOrStrArrayWire(0, null)
-    is StrOrStrArray.Str -> StrOrStrArrayWire(1, v.value.toJsString())
-    is StrOrStrArray.StrArray -> StrOrStrArrayWire(2, v.value.map { it.toJsString() }.toJsArray())
+fun encodeEmailToKind(v: EmailToKind?): EmailToKindWire = when (v) {
+    null -> EmailToKindWire(0, null)
+    is EmailToKind.Str -> EmailToKindWire(1, v.value.toJsString())
+    is EmailToKind.StrArray -> EmailToKindWire(2, v.value.map { it.toJsString() }.toJsArray())
 }
 
-fun decodeStrOrStrArray(arm: Int, s0: JsAny?): StrOrStrArray? = when (arm) {
+fun decodeEmailToKind(arm: Int, s0: JsAny?): EmailToKind? = when (arm) {
     0 -> null
-    1 -> StrOrStrArray.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> StrOrStrArray.StrArray(s0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } })
-    else -> throw IllegalStateException("StrOrStrArray: arm $arm")
+    1 -> EmailToKind.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> EmailToKind.StrArray(s0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } })
+    else -> throw IllegalStateException("EmailToKind: arm $arm")
 }
 
-sealed interface CostCostPerOrCostCostTotalOrStr {
-    data class CostCostPer(val value: fixtures.object_constructors.CostCostPer) : CostCostPerOrCostCostTotalOrStr
-    data class CostCostTotal(val value: fixtures.object_constructors.CostCostTotal) : CostCostPerOrCostCostTotalOrStr
-    data class Str(val value: String) : CostCostPerOrCostCostTotalOrStr
+sealed interface CostKind {
+    data class CostCostPer(val value: fixtures.object_constructors.CostCostPer) : CostKind
+    data class CostCostTotal(val value: fixtures.object_constructors.CostCostTotal) : CostKind
+    data class Str(val value: String) : CostKind
 }
 
-class CostCostPerOrCostCostTotalOrStrWire(val arm: Int, val s0: JsAny?)
+class CostKindWire(val arm: Int, val s0: JsAny?)
 
-fun encodeCostCostPerOrCostCostTotalOrStr(v: CostCostPerOrCostCostTotalOrStr?): CostCostPerOrCostCostTotalOrStrWire = when (v) {
-    null -> CostCostPerOrCostCostTotalOrStrWire(0, null)
-    is CostCostPerOrCostCostTotalOrStr.CostCostPer -> CostCostPerOrCostCostTotalOrStrWire(1, v.value)
-    is CostCostPerOrCostCostTotalOrStr.CostCostTotal -> CostCostPerOrCostCostTotalOrStrWire(2, v.value)
-    is CostCostPerOrCostCostTotalOrStr.Str -> CostCostPerOrCostCostTotalOrStrWire(3, v.value.toJsString())
+fun encodeCostKind(v: CostKind?): CostKindWire = when (v) {
+    null -> CostKindWire(0, null)
+    is CostKind.CostCostPer -> CostKindWire(1, v.value)
+    is CostKind.CostCostTotal -> CostKindWire(2, v.value)
+    is CostKind.Str -> CostKindWire(3, v.value.toJsString())
 }
 
-fun decodeCostCostPerOrCostCostTotalOrStr(arm: Int, s0: JsAny?): CostCostPerOrCostCostTotalOrStr? = when (arm) {
+fun decodeCostKind(arm: Int, s0: JsAny?): CostKind? = when (arm) {
     0 -> null
-    1 -> CostCostPerOrCostCostTotalOrStr.CostCostPer(s0!!.unsafeCast<CostCostPer>())
-    2 -> CostCostPerOrCostCostTotalOrStr.CostCostTotal(s0!!.unsafeCast<CostCostTotal>())
-    3 -> CostCostPerOrCostCostTotalOrStr.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("CostCostPerOrCostCostTotalOrStr: arm $arm")
+    1 -> CostKind.CostCostPer(s0!!.unsafeCast<CostCostPer>())
+    2 -> CostKind.CostCostTotal(s0!!.unsafeCast<CostCostTotal>())
+    3 -> CostKind.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("CostKind: arm $arm")
 }
 
-enum class SystemOrUserOrAssistant(val index: Int) {
+enum class RoleKind(val index: Int) {
     System(1),
     User(2),
     Assistant(3);
 
     companion object {
-        fun fromIndex(index: Int): SystemOrUserOrAssistant = entries.first { it.index == index }
+        fun fromIndex(index: Int): RoleKind = entries.first { it.index == index }
     }
 }
 
-value class Neg1OrV2(val value: Int) {
+value class ByKind(val value: Int) {
     companion object {
-        val Neg1 = Neg1OrV2(-1)
-        val V2 = Neg1OrV2(2)
+        val Neg1 = ByKind(-1)
+        val V2 = ByKind(2)
     }
 }
 
-enum class D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9(val index: Int) {
+enum class DigitKind(val index: Int) {
     D0(1),
     D1(2),
     D2(3),
@@ -1543,78 +1580,78 @@ enum class D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9(val index: Int) {
     D9(10);
 
     companion object {
-        fun fromIndex(index: Int): D0OrD1OrD2OrD3OrD4OrD5OrD6OrD7OrD8OrD9 = entries.first { it.index == index }
+        fun fromIndex(index: Int): DigitKind = entries.first { it.index == index }
     }
 }
 
-enum class LeftOrRight(val index: Int) {
+enum class SideKind(val index: Int) {
     Left(1),
     Right(2);
 
     companion object {
-        fun fromIndex(index: Int): LeftOrRight = entries.first { it.index == index }
+        fun fromIndex(index: Int): SideKind = entries.first { it.index == index }
     }
 }
 
-enum class TopOrBottom(val index: Int) {
+enum class EdgeKind(val index: Int) {
     Top(1),
     Bottom(2);
 
     companion object {
-        fun fromIndex(index: Int): TopOrBottom = entries.first { it.index == index }
+        fun fromIndex(index: Int): EdgeKind = entries.first { it.index == index }
     }
 }
 
-enum class ABOrAB2(val index: Int) {
+enum class SepKind(val index: Int) {
     AB(1),
     AB2(2);
 
     companion object {
-        fun fromIndex(index: Int): ABOrAB2 = entries.first { it.index == index }
+        fun fromIndex(index: Int): SepKind = entries.first { it.index == index }
     }
 }
 
-sealed interface InlineOrStr {
-    data object Inline : InlineOrStr
-    data class Other(val value: JsString) : InlineOrStr
+sealed interface DispositionDispositionKind {
+    data object Inline : DispositionDispositionKind
+    data class Other(val value: JsString) : DispositionDispositionKind
 }
 
-class InlineOrStrWire(val arm: Int, val s0: JsAny?)
+class DispositionDispositionKindWire(val arm: Int, val s0: JsAny?)
 
-fun encodeInlineOrStr(v: InlineOrStr?): InlineOrStrWire = when (v) {
-    null -> InlineOrStrWire(0, null)
-    InlineOrStr.Inline -> InlineOrStrWire(1, null)
-    is InlineOrStr.Other -> InlineOrStrWire(-1, v.value)
+fun encodeDispositionDispositionKind(v: DispositionDispositionKind?): DispositionDispositionKindWire = when (v) {
+    null -> DispositionDispositionKindWire(0, null)
+    DispositionDispositionKind.Inline -> DispositionDispositionKindWire(1, null)
+    is DispositionDispositionKind.Other -> DispositionDispositionKindWire(-1, v.value)
 }
 
-fun decodeInlineOrStr(arm: Int, s0: JsAny?): InlineOrStr? = when (arm) {
+fun decodeDispositionDispositionKind(arm: Int, s0: JsAny?): DispositionDispositionKind? = when (arm) {
     0 -> null
-    1 -> InlineOrStr.Inline
-    -1 -> InlineOrStr.Other(s0!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("InlineOrStr: arm $arm")
+    1 -> DispositionDispositionKind.Inline
+    -1 -> DispositionDispositionKind.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("DispositionDispositionKind: arm $arm")
 }
 
-sealed interface AddressOrEmailOrAll {
-    data class Address(val value: fixtures.object_constructors.Address) : AddressOrEmailOrAll
-    data class Email(val value: fixtures.object_constructors.Email) : AddressOrEmailOrAll
-    data object All : AddressOrEmailOrAll
+sealed interface EitherToKind {
+    data class Address(val value: fixtures.object_constructors.Address) : EitherToKind
+    data class Email(val value: fixtures.object_constructors.Email) : EitherToKind
+    data object All : EitherToKind
 }
 
-class AddressOrEmailOrAllWire(val arm: Int, val s0: JsAny?)
+class EitherToKindWire(val arm: Int, val s0: JsAny?)
 
-fun encodeAddressOrEmailOrAll(v: AddressOrEmailOrAll?): AddressOrEmailOrAllWire = when (v) {
-    null -> AddressOrEmailOrAllWire(0, null)
-    is AddressOrEmailOrAll.Address -> AddressOrEmailOrAllWire(1, v.value)
-    is AddressOrEmailOrAll.Email -> AddressOrEmailOrAllWire(2, v.value)
-    AddressOrEmailOrAll.All -> AddressOrEmailOrAllWire(3, null)
+fun encodeEitherToKind(v: EitherToKind?): EitherToKindWire = when (v) {
+    null -> EitherToKindWire(0, null)
+    is EitherToKind.Address -> EitherToKindWire(1, v.value)
+    is EitherToKind.Email -> EitherToKindWire(2, v.value)
+    EitherToKind.All -> EitherToKindWire(3, null)
 }
 
-fun decodeAddressOrEmailOrAll(arm: Int, s0: JsAny?): AddressOrEmailOrAll? = when (arm) {
+fun decodeEitherToKind(arm: Int, s0: JsAny?): EitherToKind? = when (arm) {
     0 -> null
-    1 -> AddressOrEmailOrAll.Address(s0!!.unsafeCast<Address>())
-    2 -> AddressOrEmailOrAll.Email(s0!!.unsafeCast<Email>())
-    3 -> AddressOrEmailOrAll.All
-    else -> throw IllegalStateException("AddressOrEmailOrAll: arm $arm")
+    1 -> EitherToKind.Address(s0!!.unsafeCast<Address>())
+    2 -> EitherToKind.Email(s0!!.unsafeCast<Email>())
+    3 -> EitherToKind.All
+    else -> throw IllegalStateException("EitherToKind: arm $arm")
 }
 
 enum class XOrY(val index: Int) {
@@ -1649,27 +1686,24 @@ fun decodeBoolOrXOrY(arm: Int, s0: Int): BoolOrXOrY? = when (arm) {
     else -> throw IllegalStateException("BoolOrXOrY: arm $arm")
 }
 
-sealed interface PxOrEmOrF64 {
-    data object Px : PxOrEmOrF64
-    data object Em : PxOrEmOrF64
-    data class F64(val value: Double) : PxOrEmOrF64
+sealed interface SizeKind {
+    data class Size(val value: fixtures.object_constructors.Size) : SizeKind
+    data class F64(val value: Double) : SizeKind
 }
 
-class PxOrEmOrF64Wire(val arm: Int, val s0: Double)
+class SizeKindWire(val arm: Int, val s0: Int, val s1: Double)
 
-fun encodePxOrEmOrF64(v: PxOrEmOrF64?): PxOrEmOrF64Wire = when (v) {
-    null -> PxOrEmOrF64Wire(0, 0.0)
-    PxOrEmOrF64.Px -> PxOrEmOrF64Wire(1, 0.0)
-    PxOrEmOrF64.Em -> PxOrEmOrF64Wire(2, 0.0)
-    is PxOrEmOrF64.F64 -> PxOrEmOrF64Wire(3, v.value)
+fun encodeSizeKind(v: SizeKind?): SizeKindWire = when (v) {
+    null -> SizeKindWire(0, 0, 0.0)
+    is SizeKind.Size -> SizeKindWire(1, v.value.index, 0.0)
+    is SizeKind.F64 -> SizeKindWire(2, 0, v.value)
 }
 
-fun decodePxOrEmOrF64(arm: Int, s0: Double): PxOrEmOrF64? = when (arm) {
+fun decodeSizeKind(arm: Int, s0: Int, s1: Double): SizeKind? = when (arm) {
     0 -> null
-    1 -> PxOrEmOrF64.Px
-    2 -> PxOrEmOrF64.Em
-    3 -> PxOrEmOrF64.F64(s0)
-    else -> throw IllegalStateException("PxOrEmOrF64: arm $arm")
+    1 -> SizeKind.Size(Size.fromIndex(s0))
+    2 -> SizeKind.F64(s1)
+    else -> throw IllegalStateException("SizeKind: arm $arm")
 }
 
 enum class AOrB(val index: Int) {
@@ -1681,58 +1715,96 @@ enum class AOrB(val index: Int) {
     }
 }
 
-sealed interface StrOrArrayBuffer {
-    data class Str(val value: String) : StrOrArrayBuffer
-    data class ArrayBuffer(val value: fixtures.object_constructors.ArrayBuffer) : StrOrArrayBuffer
+sealed interface ContentKind {
+    data class Str(val value: String) : ContentKind
+    data class ArrayBuffer(val value: fixtures.object_constructors.ArrayBuffer) : ContentKind
 }
 
-class StrOrArrayBufferWire(val arm: Int, val s0: JsAny?)
+class ContentKindWire(val arm: Int, val s0: JsAny?)
 
-fun encodeStrOrArrayBuffer(v: StrOrArrayBuffer?): StrOrArrayBufferWire = when (v) {
-    null -> StrOrArrayBufferWire(0, null)
-    is StrOrArrayBuffer.Str -> StrOrArrayBufferWire(1, v.value.toJsString())
-    is StrOrArrayBuffer.ArrayBuffer -> StrOrArrayBufferWire(2, v.value)
+fun encodeContentKind(v: ContentKind?): ContentKindWire = when (v) {
+    null -> ContentKindWire(0, null)
+    is ContentKind.Str -> ContentKindWire(1, v.value.toJsString())
+    is ContentKind.ArrayBuffer -> ContentKindWire(2, v.value)
 }
 
-fun decodeStrOrArrayBuffer(arm: Int, s0: JsAny?): StrOrArrayBuffer? = when (arm) {
+fun decodeContentKind(arm: Int, s0: JsAny?): ContentKind? = when (arm) {
     0 -> null
-    1 -> StrOrArrayBuffer.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> StrOrArrayBuffer.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
-    else -> throw IllegalStateException("StrOrArrayBuffer: arm $arm")
+    1 -> ContentKind.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> ContentKind.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    else -> throw IllegalStateException("ContentKind: arm $arm")
 }
 
-enum class InlineOrAttachment(val index: Int) {
+enum class AttachmentDispositionKind(val index: Int) {
     Inline(1),
     Attachment(2);
 
     companion object {
-        fun fromIndex(index: Int): InlineOrAttachment = entries.first { it.index == index }
+        fun fromIndex(index: Int): AttachmentDispositionKind = entries.first { it.index == index }
     }
 }
 
-value class V200OrV404(val value: Int) {
+value class CodeKind(val value: Int) {
     companion object {
-        val V200 = V200OrV404(200)
-        val V404 = V200OrV404(404)
+        val V200 = CodeKind(200)
+        val V404 = CodeKind(404)
     }
 }
 
-enum class TextOrBytesOrNone(val index: Int) {
+enum class PartTypeKind(val index: Int) {
     Text(1),
     Bytes(2),
     None(3);
 
     companion object {
-        fun fromIndex(index: Int): TextOrBytesOrNone = entries.first { it.index == index }
+        fun fromIndex(index: Int): PartTypeKind = entries.first { it.index == index }
     }
 }
 
-enum class LowOrHigh(val index: Int) {
+sealed interface DataKind {
+    data class Str(val value: String) : DataKind
+    data class ArrayBuffer(val value: fixtures.object_constructors.ArrayBuffer) : DataKind
+}
+
+class DataKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodeDataKind(v: DataKind?): DataKindWire = when (v) {
+    null -> DataKindWire(0, null)
+    is DataKind.Str -> DataKindWire(1, v.value.toJsString())
+    is DataKind.ArrayBuffer -> DataKindWire(2, v.value)
+}
+
+fun decodeDataKind(arm: Int, s0: JsAny?): DataKind? = when (arm) {
+    0 -> null
+    1 -> DataKind.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> DataKind.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    else -> throw IllegalStateException("DataKind: arm $arm")
+}
+
+enum class LevelKind(val index: Int) {
     Low(1),
     High(2);
 
     companion object {
-        fun fromIndex(index: Int): LowOrHigh = entries.first { it.index == index }
+        fun fromIndex(index: Int): LevelKind = entries.first { it.index == index }
+    }
+}
+
+enum class TagNameKind(val index: Int) {
+    A(1),
+    B(2);
+
+    companion object {
+        fun fromIndex(index: Int): TagNameKind = entries.first { it.index == index }
+    }
+}
+
+enum class TaggedTypeKind(val index: Int) {
+    X(1),
+    Y(2);
+
+    companion object {
+        fun fromIndex(index: Int): TaggedTypeKind = entries.first { it.index == index }
     }
 }
 

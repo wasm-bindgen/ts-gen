@@ -543,8 +543,8 @@ impl<'a> Reach<'_, 'a> {
     }
 
     /// Holds as a type what `t`, written in `cx`, names: a union's arms
-    /// among them (§8). An erasing reading of `M[K]` is the types of `M`'s
-    /// properties (§13), which `M` held as a type names.
+    /// among them (§8). An erasing reading of `M[K]` is the type it states
+    /// (§13), and `M` held as a type names its properties'.
     fn ty(&mut self, t: &Type, cx: &Context<'_>) {
         let (mut paths, mut buffer) = (Vec::new(), false);
         t.walk(&mut |t| match t {

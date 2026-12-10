@@ -7,12 +7,12 @@ ir 1;
 interface DigitsOptions {
   @js(object)
   new();
-  get fractionalSecondDigits(): ("auto" | f64)?;
+  get fractionalSecondDigits(): FractionalSecondDigitsKind?;
   set fractionalSecondDigits(value: f64);
   @js(name = "fractionalSecondDigits", args = ("auto"))
   set fractionalSecondDigitsAuto();
-  get roundingMode(): ("ceil" | "floor")?;
-  set roundingMode(value: "ceil" | "floor");
+  get roundingMode(): RoundingModeKind?;
+  set roundingMode(value: RoundingModeKind);
 }
 
 @js(instance = [digits = "auto"] | [digits = 0] | [digits = 1] | [digits = 2])
@@ -21,7 +21,7 @@ interface RequiredDigits {
   new(digits: f64);
   @js(object = { digits = "auto" })
   new();
-  get digits(): "auto" | f64;
+  get digits(): DigitsKind;
   set digits(value: f64);
   @js(name = "digits", args = ("auto"))
   set digitsAuto();
@@ -30,11 +30,11 @@ interface RequiredDigits {
 @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
 interface Toggle {
   @js(object = { mode = mode })
-  new(mode: "x" | "y");
+  new(mode: XOrY);
   @js(object = { mode = true })
   new();
-  get mode(): bool | "x" | "y";
-  set mode(value: "x" | "y");
+  get mode(): BoolOrXOrY;
+  set mode(value: XOrY);
   @js(name = "mode", args = (true))
   set modeTrue();
 }
@@ -43,9 +43,46 @@ interface Reasoning {
   @js(object)
   new();
   get effort(): ReasoningEffort?;
-  set effort(value: ("minimal" | "low" | "medium" | "high")!);
-  get verbosity(): ("low" | "medium" | "high")?;
-  set verbosity(value: ("low" | "medium" | "high")!);
+  set effort(value: ReasoningEffort!);
+  get verbosity(): VerbosityKind?;
+  set verbosity(value: VerbosityKind!);
 }
 
-type ReasoningEffort = "minimal" | "low" | "medium" | "high";
+enum ReasoningEffort {
+  @js("minimal") Minimal;
+  @js("low") Low;
+  @js("medium") Medium;
+  @js("high") High;
+}
+
+enum FractionalSecondDigitsKind {
+  @js("auto") Auto;
+  F64(f64);
+}
+
+enum RoundingModeKind {
+  @js("ceil") Ceil;
+  @js("floor") Floor;
+}
+
+enum DigitsKind {
+  @js("auto") Auto;
+  F64(f64);
+}
+
+enum XOrY {
+  @js("x") X;
+  @js("y") Y;
+}
+
+enum BoolOrXOrY {
+  Bool(bool);
+  @js("x") X;
+  @js("y") Y;
+}
+
+enum VerbosityKind {
+  @js("low") Low;
+  @js("medium") Medium;
+  @js("high") High;
+}

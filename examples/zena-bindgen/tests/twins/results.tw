@@ -1,8 +1,0 @@
-ir 1;
-
-type Shape = f64 | str;
-
-export half(n: f64): f64?;
-export pair(n: f64): (f64, str);
-export shape(round: bool): Shape;
-export maybeShape(n: f64): (f64 | str)?;

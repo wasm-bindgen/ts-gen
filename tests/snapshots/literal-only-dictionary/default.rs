@@ -72,9 +72,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_kind(this: &Attachment, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Attachment) -> InlineOrAttachment;
+    pub fn disposition(this: &Attachment) -> DispositionKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Attachment, val: InlineOrAttachment);
+    pub fn set_disposition(this: &Attachment, val: DispositionKind);
     #[wasm_bindgen(method, getter)]
     pub fn filename(this: &Attachment) -> String;
     #[wasm_bindgen(method, setter)]
@@ -82,7 +82,7 @@ extern "C" {
 }
 impl Attachment {
     #[doc = " Construct with `kind: \"attachment\"`."]
-    pub fn new(disposition: InlineOrAttachment, filename: &str) -> Attachment {
+    pub fn new(disposition: DispositionKind, filename: &str) -> Attachment {
         let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind("attachment");
         inner.set_disposition(disposition);
@@ -96,9 +96,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Part;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Part) -> InlineOrAttachment;
+    pub fn disposition(this: &Part) -> DispositionKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Part, val: InlineOrAttachment);
+    pub fn set_disposition(this: &Part, val: DispositionKind);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &Part) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "contentId")]
@@ -161,9 +161,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CappedAttachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &CappedAttachment) -> InlineOrAttachment;
+    pub fn disposition(this: &CappedAttachment) -> DispositionKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &CappedAttachment, val: InlineOrAttachment);
+    pub fn set_disposition(this: &CappedAttachment, val: DispositionKind);
     #[wasm_bindgen(method, getter)]
     pub fn a(this: &CappedAttachment) -> StrOrF64;
     #[wasm_bindgen(method, setter)]
@@ -203,7 +203,7 @@ extern "C" {
 }
 impl CappedAttachment {
     pub fn new(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: &str,
@@ -222,7 +222,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_str_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: &str,
@@ -241,7 +241,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_str_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: &str,
@@ -260,7 +260,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_str_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: &str,
@@ -279,7 +279,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: &str,
@@ -298,7 +298,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: &str,
@@ -317,7 +317,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: &str,
@@ -336,7 +336,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: &str,
@@ -355,7 +355,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: f64,
@@ -374,7 +374,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: f64,
@@ -393,7 +393,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: f64,
@@ -412,7 +412,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: f64,
@@ -431,7 +431,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: f64,
@@ -450,7 +450,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: f64,
@@ -469,7 +469,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: f64,
@@ -488,7 +488,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: &str,
         c: f64,
@@ -507,7 +507,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: &str,
@@ -526,7 +526,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: &str,
@@ -545,7 +545,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: &str,
@@ -564,7 +564,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: &str,
@@ -583,7 +583,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: &str,
@@ -602,7 +602,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: &str,
@@ -621,7 +621,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: &str,
@@ -640,7 +640,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: &str,
@@ -659,7 +659,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: f64,
@@ -678,7 +678,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: f64,
@@ -697,7 +697,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: f64,
@@ -716,7 +716,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: f64,
@@ -735,7 +735,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: f64,
@@ -754,7 +754,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: f64,
@@ -773,7 +773,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: f64,
@@ -792,7 +792,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: &str,
         b: f64,
         c: f64,
@@ -811,7 +811,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: &str,
@@ -830,7 +830,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: &str,
@@ -849,7 +849,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: &str,
@@ -868,7 +868,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: &str,
@@ -887,7 +887,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: &str,
@@ -906,7 +906,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: &str,
@@ -925,7 +925,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: &str,
@@ -944,7 +944,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: &str,
@@ -963,7 +963,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: f64,
@@ -982,7 +982,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: f64,
@@ -1001,7 +1001,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: f64,
@@ -1020,7 +1020,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: f64,
@@ -1039,7 +1039,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: f64,
@@ -1058,7 +1058,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: f64,
@@ -1077,7 +1077,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: f64,
@@ -1096,7 +1096,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: &str,
         c: f64,
@@ -1115,7 +1115,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: &str,
@@ -1134,7 +1134,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: &str,
@@ -1153,7 +1153,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: &str,
@@ -1172,7 +1172,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: &str,
@@ -1191,7 +1191,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: &str,
@@ -1210,7 +1210,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: &str,
@@ -1229,7 +1229,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: &str,
@@ -1248,7 +1248,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: &str,
@@ -1267,7 +1267,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: f64,
@@ -1286,7 +1286,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: f64,
@@ -1305,7 +1305,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: f64,
@@ -1324,7 +1324,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: f64,
@@ -1343,7 +1343,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_str_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: f64,
@@ -1362,7 +1362,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_str_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: f64,
@@ -1381,7 +1381,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_f64_and_str(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: f64,
@@ -1400,7 +1400,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_f64_and_f64(
-        disposition: InlineOrAttachment,
+        disposition: DispositionKind,
         a: f64,
         b: f64,
         c: f64,
@@ -1421,7 +1421,7 @@ impl CappedAttachment {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InlineOrAttachment {
+pub enum DispositionKind {
     Inline = "inline",
     Attachment = "attachment",
 }
@@ -1430,4 +1430,34 @@ pub enum InlineOrAttachment {
 pub enum StrOrF64 {
     String(String),
     F64(f64),
+}
+impl ::core::convert::From<&str> for StrOrF64 {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrF64 {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrF64 {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrF64 {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrF64 {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for StrOrF64 {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
 }

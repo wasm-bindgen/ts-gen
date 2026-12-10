@@ -12,9 +12,9 @@ interface D {
   set b(value: A);
 }
 
-media(type: "text/plain" | "a.b") throws;
-dotted(a: "b.c" | "d") throws;
-dashed(a: "b-c" | "d") throws;
+media(type: TypeKind) throws;
+dotted(a: DottedAKind) throws;
+dashed(a: DashedAKind) throws;
 callback(a: future<fn(...arr<PartialD>) -> A>) throws;
 pair(a: future<(PartialD, str)>) throws;
 
@@ -24,7 +24,7 @@ interface HelloWorldBinding {
 }
 
 namespace N {
-  media(type: "image/png" | "c.d") throws;
+  media(type: TypeKind) throws;
 
   interface Binding {
     get(): future<PromiseValueStringAtNumber>;
@@ -37,6 +37,11 @@ namespace N {
     set value(value: str);
     get at(): f64?;
     set at(value: f64);
+  }
+
+  enum TypeKind {
+    @js("image/png") ImagePng;
+    @js("c.d") CD;
   }
 }
 
@@ -56,4 +61,19 @@ interface PromiseValueStringMsNumber {
   set value(value: str);
   get ms(): f64?;
   set ms(value: f64);
+}
+
+enum TypeKind {
+  @js("text/plain") TextPlain;
+  @js("a.b") AB;
+}
+
+enum DottedAKind {
+  @js("b.c") BC;
+  @js("d") D;
+}
+
+enum DashedAKind {
+  @js("b-c") BC;
+  @js("d") D;
 }

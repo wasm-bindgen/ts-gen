@@ -2133,11 +2133,11 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
     }
 
-    /// The flattened enum behind a layout; `None` for `T?!` and a union,
-    /// whose arms have no `@js` entries of their own.
+    /// The flattened enum behind a layout; `None` for `T?!`, whose arms
+    /// have no `@js` entries of their own.
     fn flat_of(&self, e: &EnumLayout) -> Result<Option<enums::Flat<'b>>> {
         let r = match &e.origin {
-            Origin::Nested | Origin::Union { .. } => return Ok(None),
+            Origin::Nested => return Ok(None),
             Origin::Err => enums::EnumRef {
                 loc: None,
                 lib: None,

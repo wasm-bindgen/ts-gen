@@ -68,9 +68,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Request;
     #[wasm_bindgen(constructor, catch)]
-    fn __new(input: RequestInfo) -> Result<Request, JsValue>;
+    pub fn new(input: &RequestInfo) -> Result<Request, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    fn __new_with_init(input: RequestInfo, init: &RequestInit) -> Result<Request, JsValue>;
+    pub fn new_with_init(input: &RequestInfo, init: &RequestInit) -> Result<Request, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn method(this: &Request) -> String;
     #[wasm_bindgen(method, getter)]
@@ -116,17 +116,6 @@ extern "C" {
     #[wasm_bindgen(method, js_name = "formData")]
     pub fn form_data_promise(this: &Request) -> Promise<FormData>;
 }
-impl Request {
-    pub fn new(input: impl ::core::convert::Into<RequestInfo>) -> Result<Request, JsValue> {
-        Self::__new(input.into())
-    }
-    pub fn new_with_init(
-        input: impl ::core::convert::Into<RequestInfo>,
-        init: &RequestInit,
-    ) -> Result<Request, JsValue> {
-        Self::__new_with_init(input.into(), init)
-    }
-}
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -146,8 +135,8 @@ extern "C" {
     pub fn set_headers_with_slice(this: &RequestInit, val: &[ArrayTuple<(JsString, JsString)>]);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &RequestInit) -> Option<BodyInit>;
-    #[wasm_bindgen(method, setter, js_name = "body")]
-    fn __set_body(this: &RequestInit, val: BodyInit);
+    #[wasm_bindgen(method, setter)]
+    pub fn set_body(this: &RequestInit, val: &BodyInit);
     #[wasm_bindgen(method, setter, js_name = "body")]
     fn __set_body_with_null(this: &RequestInit, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -160,9 +149,6 @@ extern "C" {
     pub fn set_signal(this: &RequestInit, val: &AbortSignal);
 }
 impl RequestInit {
-    pub fn set_body(&self, val: impl ::core::convert::Into<BodyInit>) {
-        self.__set_body(val.into())
-    }
     pub fn set_body_with_null(&self) {
         self.__set_body_with_null(&::wasm_bindgen::JsValue::NULL)
     }
@@ -202,7 +188,7 @@ impl RequestInitBuilder {
         self.inner.set_headers_with_slice(val);
         self
     }
-    pub fn body(self, val: impl ::core::convert::Into<BodyInit>) -> Self {
+    pub fn body(self, val: &BodyInit) -> Self {
         self.inner.set_body(val);
         self
     }
@@ -235,10 +221,10 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    fn __new_with_body(body: BodyInit) -> Result<Response, JsValue>;
+    pub fn new_with_body(body: &BodyInit) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_body_and_init(
-        body: Option<BodyInit>,
+        body: Option<&BodyInit>,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response)]
@@ -304,11 +290,6 @@ extern "C" {
     pub async fn form_data(this: &Response) -> Result<FormData, JsValue>;
     #[wasm_bindgen(method, js_name = "formData")]
     pub fn form_data_promise(this: &Response) -> Promise<FormData>;
-}
-impl Response {
-    pub fn new_with_body(body: impl ::core::convert::Into<BodyInit>) -> Result<Response, JsValue> {
-        Self::__new_with_body(body.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -490,42 +471,63 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    async fn __fetch(input: RequestInfo) -> Result<Response, JsValue>;
-}
-pub async fn fetch(input: impl ::core::convert::Into<RequestInfo>) -> Result<Response, JsValue> {
-    __fetch(input.into()).await
+    #[wasm_bindgen(catch)]
+    pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
-    fn __fetch_promise(input: RequestInfo) -> Promise<Response>;
-}
-pub fn fetch_promise(input: impl ::core::convert::Into<RequestInfo>) -> Promise<Response> {
-    __fetch_promise(input.into())
+    pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    async fn __fetch_with_init(input: RequestInfo, init: &RequestInit)
-        -> Result<Response, JsValue>;
-}
-pub async fn fetch_with_init(
-    input: impl ::core::convert::Into<RequestInfo>,
-    init: &RequestInit,
-) -> Result<Response, JsValue> {
-    __fetch_with_init(input.into(), init).await
+    pub async fn fetch_with_init(
+        input: &RequestInfo,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
-    fn __fetch_with_init_promise(input: RequestInfo, init: &RequestInit) -> Promise<Response>;
+    pub fn fetch_with_init_promise(input: &RequestInfo, init: &RequestInit) -> Promise<Response>;
 }
-pub fn fetch_with_init_promise(
-    input: impl ::core::convert::Into<RequestInfo>,
-    init: &RequestInit,
-) -> Promise<Response> {
-    __fetch_with_init_promise(input.into(), init)
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum HeadersInit {
+    Headers(Headers),
+    VecOfTuple(Vec<ArrayTuple<(JsString, JsString)>>),
+    Record(Object<JsString>),
+}
+impl ::core::convert::From<Headers> for HeadersInit {
+    fn from(value: Headers) -> Self {
+        Self::Headers(value)
+    }
+}
+impl ::core::convert::From<&Headers> for HeadersInit {
+    fn from(value: &Headers) -> Self {
+        Self::Headers(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<ArrayTuple<(JsString, JsString)>>> for HeadersInit {
+    fn from(value: Vec<ArrayTuple<(JsString, JsString)>>) -> Self {
+        Self::VecOfTuple(value)
+    }
+}
+impl ::core::convert::From<&Vec<ArrayTuple<(JsString, JsString)>>> for HeadersInit {
+    fn from(value: &Vec<ArrayTuple<(JsString, JsString)>>) -> Self {
+        Self::VecOfTuple(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Object<JsString>> for HeadersInit {
+    fn from(value: Object<JsString>) -> Self {
+        Self::Record(value)
+    }
+}
+impl ::core::convert::From<&Object<JsString>> for HeadersInit {
+    fn from(value: &Object<JsString>) -> Self {
+        Self::Record(::core::clone::Clone::clone(value))
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -540,7 +542,7 @@ impl ::core::convert::From<Request> for RequestInfo {
 }
 impl ::core::convert::From<&Request> for RequestInfo {
     fn from(value: &Request) -> Self {
-        Self::Request(value.clone())
+        Self::Request(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<&str> for RequestInfo {
@@ -585,7 +587,7 @@ impl ::core::convert::From<ReadableStream> for BodyInit {
 }
 impl ::core::convert::From<&ReadableStream> for BodyInit {
     fn from(value: &ReadableStream) -> Self {
-        Self::ReadableStream(value.clone())
+        Self::ReadableStream(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<&str> for BodyInit {
@@ -620,7 +622,7 @@ impl ::core::convert::From<ArrayBuffer> for BodyInit {
 }
 impl ::core::convert::From<&ArrayBuffer> for BodyInit {
     fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value.clone())
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<Blob> for BodyInit {
@@ -630,7 +632,7 @@ impl ::core::convert::From<Blob> for BodyInit {
 }
 impl ::core::convert::From<&Blob> for BodyInit {
     fn from(value: &Blob) -> Self {
-        Self::Blob(value.clone())
+        Self::Blob(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<URLSearchParams> for BodyInit {
@@ -640,7 +642,7 @@ impl ::core::convert::From<URLSearchParams> for BodyInit {
 }
 impl ::core::convert::From<&URLSearchParams> for BodyInit {
     fn from(value: &URLSearchParams) -> Self {
-        Self::UrlSearchParams(value.clone())
+        Self::UrlSearchParams(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<FormData> for BodyInit {
@@ -650,13 +652,6 @@ impl ::core::convert::From<FormData> for BodyInit {
 }
 impl ::core::convert::From<&FormData> for BodyInit {
     fn from(value: &FormData) -> Self {
-        Self::FormData(value.clone())
+        Self::FormData(::core::clone::Clone::clone(value))
     }
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum HeadersInit {
-    Headers(Headers),
-    VecOfTuple(Vec<ArrayTuple<(JsString, JsString)>>),
-    Record(Object<JsString>),
 }

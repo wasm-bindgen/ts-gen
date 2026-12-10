@@ -144,14 +144,74 @@ fn key_name(l: &Literal) -> Option<String> {
 /// `m[key]`: the type of that property, reading in `cx`.
 pub fn index(sym: &Symbols<'_>, m: &Type, key: &Literal, cx: &Context<'_>) -> Option<Type> {
     let mut out = Vec::new();
-    let t = Type::Index(Box::new(m.clone()), Box::new(Type::Lit(key.clone())));
+    let t = Type::Index(Box::new(m.clone()), Box::new(Type::Lit(key.clone())), None);
     (readings(sym, &t, cx, &mut out) && out.len() == 1).then(|| out.remove(0))
+}
+
+/// Whether the lookup `t` leaves a key open: one of its chain of indexes
+/// is by no literal.
+pub fn open(t: &Type) -> bool {
+    match t {
+        Type::Index(m, k, _) => open_key(m, k),
+        _ => false,
+    }
+}
+
+/// [`open`], of `m[k]`.
+pub fn open_key(m: &Type, k: &Type) -> bool {
+    !matches!(k, Type::Lit(_)) || open(m)
+}
+
+/// The types of the properties the lookup `t` reads over the keys its
+/// indexes leave open, each once; `None` where an index names no
+/// property.
+pub fn values(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Vec<Type>> {
+    let mut out = Vec::new();
+    readings(sym, t, cx, &mut out).then_some(out)
+}
+
+/// The classes and interfaces the one at `class`, written in `cx`,
+/// extends, nearest first, each by its [`Symbols::absolute_path`].
+pub fn ancestors(sym: &Symbols<'_>, class: &Path, cx: &Context<'_>) -> Vec<Path> {
+    let mut out = Vec::new();
+    let mut level = vec![(class.clone(), sym.absolute_path(class, cx))];
+    for _ in 0..32 {
+        let mut next = Vec::new();
+        for (written, absolute) in &level {
+            // An absolute path reads from any context.
+            let (path, cx) = match out.is_empty() {
+                true => (written, cx.clone()),
+                false => (absolute, Context::default()),
+            };
+            let Some(Target::Decl(_, TypeDecl::Class(c))) = sym.resolve(path, &cx) else {
+                continue;
+            };
+            let Some(inner) = sym.inside(path, &cx) else {
+                continue;
+            };
+            let inner = inner.with_class(c);
+            for parent in &c.extends {
+                next.push(sym.absolute_path(&parent.path, &inner));
+            }
+        }
+        next.retain(|p| !out.contains(p));
+        if next.is_empty() {
+            break;
+        }
+        for p in &next {
+            if !out.contains(p) {
+                out.push(p.clone());
+            }
+        }
+        level = next.into_iter().map(|p| (p.clone(), p)).collect();
+    }
+    out
 }
 
 /// The types `t` is over the keys its indexes leave open; `false` when an
 /// index names no property.
 fn readings(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>, out: &mut Vec<Type>) -> bool {
-    let Type::Index(m, k) = t else {
+    let Type::Index(m, k, _) = t else {
         if !out.contains(t) {
             out.push(t.clone());
         }
@@ -184,8 +244,8 @@ fn readings(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>, out: &mut Vec<Type>) 
 }
 
 /// `t` as an erasing reading has it (§13): a literal type and a key
-/// parameter as the base type, `M[K]` as the one type every key gives,
-/// else the union of those types, each once. A union's literal arm is an
+/// parameter as the base type, and `M[K] = T` as the `T` it states. A
+/// lookup by literals alone is its property. A union's literal arm is an
 /// arm, and stays (§8).
 pub fn erased(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Type {
     t.map(&|t| match t {
@@ -198,24 +258,11 @@ pub fn erased(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Type {
             Some(Type::Union(arms.iter().map(arm).collect()))
         }
         Type::Named(r) if r.args.is_empty() && is_key(sym, t, cx) => Some(Type::Str),
-        Type::Index(..) => {
-            let mut ts = Vec::new();
-            if !readings(sym, t, cx, &mut ts) {
-                return Some(Type::Any);
-            }
-            let mut out: Vec<Type> = Vec::new();
-            for t in &ts {
-                let t = erased(sym, t, cx);
-                if !out.contains(&t) {
-                    out.push(t);
-                }
-            }
-            Some(match out.len() {
-                0 => Type::Any,
-                1 => out.remove(0),
-                _ => Type::Union(out),
-            })
-        }
+        Type::Index(_, _, Some(top)) => Some(erased(sym, top, cx)),
+        Type::Index(..) => Some(match values(sym, t, cx).as_deref() {
+            Some([one]) => erased(sym, one, cx),
+            _ => Type::Any,
+        }),
         _ => None,
     })
 }

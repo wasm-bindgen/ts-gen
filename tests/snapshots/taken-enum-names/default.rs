@@ -45,21 +45,21 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn read() -> FooOrBar2;
+    pub fn read() -> ReadKind;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    pub fn try_read() -> Result<FooOrBar2, JsValue>;
+    pub fn try_read() -> Result<ReadKind, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> V0OrV1OrV2;
+    pub fn grade() -> GradeKind;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<V0OrV1OrV2, JsValue>;
+    pub fn try_grade() -> Result<GradeKind, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -86,24 +86,24 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Held;
     #[wasm_bindgen(method, getter)]
-    pub fn grade(this: &Held) -> V0OrV1OrV2;
+    pub fn grade(this: &Held) -> GradeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_grade(this: &Held, val: V0OrV1OrV2);
+    pub fn set_grade(this: &Held, val: GradeKind);
     #[wasm_bindgen(method, getter)]
-    pub fn either(this: &Held) -> FooOrBar2;
+    pub fn either(this: &Held) -> EitherKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_either(this: &Held, val: &Foo);
     #[wasm_bindgen(method, setter, js_name = "either")]
     pub fn set_either_with_bar(this: &Held, val: &Bar);
 }
 impl Held {
-    pub fn new(grade: V0OrV1OrV2, either: &Foo) -> Held {
+    pub fn new(grade: GradeKind, either: &Foo) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner.set_either(either);
         inner
     }
-    pub fn new_with_bar(grade: V0OrV1OrV2, either: &Bar) -> Held {
+    pub fn new_with_bar(grade: GradeKind, either: &Bar) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner.set_either_with_bar(either);
@@ -112,12 +112,12 @@ impl Held {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn either() -> FooOrBar2;
+    pub fn either() -> EitherKind;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "either")]
-    pub fn try_either() -> Result<FooOrBar2, JsValue>;
+    pub fn try_either() -> Result<EitherKind, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -125,15 +125,110 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Levels;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Levels) -> V0OrV1OrV2;
+    pub fn level(this: &Levels) -> LevelKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Levels, val: V0OrV1OrV2);
+    pub fn set_level(this: &Levels, val: LevelKind);
 }
 impl Levels {
-    pub fn new(level: V0OrV1OrV2) -> Levels {
+    pub fn new(level: LevelKind) -> Levels {
         let inner: Levels = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Grade {
+    F64(f64),
+    Auto = "auto",
+}
+impl ::core::convert::From<f64> for Grade {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Value {
+    String(String),
+    F64(f64),
+    VecOfString(Vec<String>),
+}
+impl ::core::convert::From<&str> for Value {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Value {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Value {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Value {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Value {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for Value {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<Vec<String>> for Value {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for Value {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Either {
+    Foo(Foo),
+    Bar(Bar),
+    VecOfString(Vec<String>),
+}
+impl ::core::convert::From<Foo> for Either {
+    fn from(value: Foo) -> Self {
+        Self::Foo(value)
+    }
+}
+impl ::core::convert::From<&Foo> for Either {
+    fn from(value: &Foo) -> Self {
+        Self::Foo(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Bar> for Either {
+    fn from(value: Bar) -> Self {
+        Self::Bar(value)
+    }
+}
+impl ::core::convert::From<&Bar> for Either {
+    fn from(value: &Bar) -> Self {
+        Self::Bar(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<String>> for Either {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for Either {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
 pub mod other {
@@ -186,6 +281,57 @@ pub mod other {
 pub mod writer {
     #[allow(unused_imports)]
     use super::*;
+    pub mod own {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum Value {
+            String(String),
+            Bool(bool),
+            VecOfString(Vec<String>),
+        }
+        impl ::core::convert::From<&str> for Value {
+            fn from(value: &str) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<::std::string::String> for Value {
+            fn from(value: ::std::string::String) -> Self {
+                Self::String(value)
+            }
+        }
+        impl ::core::convert::From<&::std::string::String> for Value {
+            fn from(value: &::std::string::String) -> Self {
+                Self::String(value.clone())
+            }
+        }
+        impl ::core::convert::From<::js_sys::JsString> for Value {
+            fn from(value: ::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<&::js_sys::JsString> for Value {
+            fn from(value: &::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<bool> for Value {
+            fn from(value: bool) -> Self {
+                Self::Bool(value)
+            }
+        }
+        impl ::core::convert::From<Vec<String>> for Value {
+            fn from(value: Vec<String>) -> Self {
+                Self::VecOfString(value)
+            }
+        }
+        impl ::core::convert::From<&Vec<String>> for Value {
+            fn from(value: &Vec<String>) -> Self {
+                Self::VecOfString(::core::clone::Clone::clone(value))
+            }
+        }
+    }
     #[wasm_bindgen(module = "writer")]
     extern "C" {
         # [wasm_bindgen (extends = Object)]
@@ -266,37 +412,232 @@ pub mod writer {
         #[wasm_bindgen(method, catch, js_name = "keep")]
         pub fn try_keep_with_bar(this: &Keeper, v: &Bar) -> Result<(), JsValue>;
     }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum FooOrBar2 {
+        Foo(Foo),
+        Bar(Bar),
+    }
+    impl ::core::convert::From<Foo> for FooOrBar2 {
+        fn from(value: Foo) -> Self {
+            Self::Foo(value)
+        }
+    }
+    impl ::core::convert::From<&Foo> for FooOrBar2 {
+        fn from(value: &Foo) -> Self {
+            Self::Foo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Bar> for FooOrBar2 {
+        fn from(value: Bar) -> Self {
+            Self::Bar(value)
+        }
+    }
+    impl ::core::convert::From<&Bar> for FooOrBar2 {
+        fn from(value: &Bar) -> Self {
+            Self::Bar(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum ValueVKind {
+        String(String),
+        Bool(bool),
+    }
+    impl ::core::convert::From<&str> for ValueVKind {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for ValueVKind {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for ValueVKind {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for ValueVKind {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for ValueVKind {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<bool> for ValueVKind {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum KeptKind {
+        String(String),
+        Bool(bool),
+    }
+    impl ::core::convert::From<&str> for KeptKind {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for KeptKind {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for KeptKind {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for KeptKind {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for KeptKind {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<bool> for KeptKind {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum Grade {
-    F64(f64),
-    Auto = "auto",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum Value {
-    String(String),
-    F64(f64),
-    VecOfString(Vec<String>),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum Either {
+pub enum WriteVKind {
     Foo(Foo),
     Bar(Bar),
-    VecOfString(Vec<String>),
+}
+impl ::core::convert::From<Foo> for WriteVKind {
+    fn from(value: Foo) -> Self {
+        Self::Foo(value)
+    }
+}
+impl ::core::convert::From<&Foo> for WriteVKind {
+    fn from(value: &Foo) -> Self {
+        Self::Foo(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Bar> for WriteVKind {
+    fn from(value: Bar) -> Self {
+        Self::Bar(value)
+    }
+}
+impl ::core::convert::From<&Bar> for WriteVKind {
+    fn from(value: &Bar) -> Self {
+        Self::Bar(::core::clone::Clone::clone(value))
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FooOrBar2 {
+pub enum ReadKind {
     Foo(Foo),
     Bar(Bar),
+}
+impl ::core::convert::From<Foo> for ReadKind {
+    fn from(value: Foo) -> Self {
+        Self::Foo(value)
+    }
+}
+impl ::core::convert::From<&Foo> for ReadKind {
+    fn from(value: &Foo) -> Self {
+        Self::Foo(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Bar> for ReadKind {
+    fn from(value: Bar) -> Self {
+        Self::Bar(value)
+    }
+}
+impl ::core::convert::From<&Bar> for ReadKind {
+    fn from(value: &Bar) -> Self {
+        Self::Bar(::core::clone::Clone::clone(value))
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV1OrV2 {
-    N0 = 0,
-    N1 = 1,
-    N2 = 2,
+#[repr(u32)]
+pub enum GradeKind {
+    V0 = 0u32,
+    V1 = 1u32,
+    V2 = 2u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ValueVKind {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for ValueVKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ValueVKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ValueVKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ValueVKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ValueVKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for ValueVKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum EitherKind {
+    Foo(Foo),
+    Bar(Bar),
+}
+impl ::core::convert::From<Foo> for EitherKind {
+    fn from(value: Foo) -> Self {
+        Self::Foo(value)
+    }
+}
+impl ::core::convert::From<&Foo> for EitherKind {
+    fn from(value: &Foo) -> Self {
+        Self::Foo(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Bar> for EitherKind {
+    fn from(value: Bar) -> Self {
+        Self::Bar(value)
+    }
+}
+impl ::core::convert::From<&Bar> for EitherKind {
+    fn from(value: &Bar) -> Self {
+        Self::Bar(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum LevelKind {
+    V0 = 0u32,
+    V1 = 1u32,
+    V2 = 2u32,
 }

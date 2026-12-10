@@ -79,7 +79,10 @@ interface Filter2 {
   get SKIP(): f64;
 }
 
-type Filter = (fn(f64) -> f64) | Object;
+enum Filter {
+  Fn(fn(f64) -> f64);
+  Object(Object);
+}
 
 @js(name = "Reply")
 export reply(text: str): Reply throws;

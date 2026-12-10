@@ -27,9 +27,15 @@ interface Slot<T> {
   set inner(value: SlotInner<T>);
 }
 
-type FilterOp = "$eq" | "$ne";
+enum FilterOp {
+  @js("$eq") Eq;
+  @js("$ne") Ne;
+}
 
-type CollectionOp = "$in" | "$nin";
+enum CollectionOp {
+  @js("$in") In;
+  @js("$nin") Nin;
+}
 
 interface Canvas {
   filter(filter: Filter) throws;
@@ -61,7 +67,7 @@ interface Headers2 {
   new(xCustomCost: Headers2XCustomCostTotal);
   @js(object = { "x-custom-cost" = xCustomCost })
   new(xCustomCost: str);
-  get "x-custom-cost"(): Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str;
+  get "x-custom-cost"(): XCustomCostKind;
   set "x-custom-cost"(value: Headers2XCustomCostPerToken);
   set "x-custom-cost"(value: Headers2XCustomCostTotal);
   set "x-custom-cost"(value: str);
@@ -200,17 +206,28 @@ interface Headers2XCustomCostTotal {
 interface PartialHeaders2 {
   @js(object)
   new();
-  get "x-custom-cost"(): (Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str)?;
+  get "x-custom-cost"(): XCustomCostKind?;
   set "x-custom-cost"(value: Headers2XCustomCostPerToken);
   set "x-custom-cost"(value: Headers2XCustomCostTotal);
   set "x-custom-cost"(value: str);
 }
 
-type Filter = str | FilterOpMap | CollectionOpMap;
+enum Filter {
+  Str(str);
+  FilterOpMap(FilterOpMap);
+  CollectionOpMap(CollectionOpMap);
+}
 
-type Shape = str | ShapeObject;
+enum Shape {
+  Str(str);
+  ShapeObject(ShapeObject);
+}
 
-type Border = f64 | BorderColor | BorderTop;
+enum Border {
+  F64(f64);
+  BorderColor(BorderColor);
+  BorderTop(BorderTop);
+}
 
 type Listing = arr<ListingItem>;
 
@@ -222,3 +239,9 @@ interface Record<V> {
 }
 
 interface Object {}
+
+enum XCustomCostKind {
+  Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
+  Headers2XCustomCostTotal(Headers2XCustomCostTotal);
+  Str(str);
+}

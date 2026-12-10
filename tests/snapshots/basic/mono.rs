@@ -55,10 +55,10 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_body(body: impl BodyInit) -> Result<Response, JsValue>;
+    pub fn new_with_body(body: &BodyInit) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_body_and_init(
-        body: Option<BodyInitKind>,
+        body: Option<&BodyInit>,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[doc = " Returns a new Response with a network error."]
@@ -381,32 +381,9 @@ extern "C" {
     #[wasm_bindgen(thread_local_v2, js_name = "self")]
     pub static self_: ServiceWorkerGlobalScope;
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `BodyInit`",
-    label = "expected ReadableStream, string, ArrayBuffer, Blob, URLSearchParams or FormData"
-)]
-pub trait BodyInit: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl BodyInit for ReadableStream {}
-impl BodyInit for &ReadableStream {}
-impl BodyInit for &str {}
-impl BodyInit for ::std::string::String {}
-impl BodyInit for &::std::string::String {}
-impl BodyInit for &::std::boxed::Box<str> {}
-impl BodyInit for &::std::borrow::Cow<'_, str> {}
-impl BodyInit for ::js_sys::JsString {}
-impl BodyInit for &::js_sys::JsString {}
-impl BodyInit for ArrayBuffer {}
-impl BodyInit for &ArrayBuffer {}
-impl BodyInit for Blob {}
-impl BodyInit for &Blob {}
-impl BodyInit for URLSearchParams {}
-impl BodyInit for &URLSearchParams {}
-impl BodyInit for FormData {}
-impl BodyInit for &FormData {}
-impl BodyInit for BodyInitKind {}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BodyInitKind {
+pub enum BodyInit {
     ReadableStream(ReadableStream),
     String(String),
     ArrayBuffer(ArrayBuffer),
@@ -414,79 +391,116 @@ pub enum BodyInitKind {
     UrlSearchParams(URLSearchParams),
     FormData(FormData),
 }
-impl ::core::convert::From<ReadableStream> for BodyInitKind {
+impl ::core::convert::From<ReadableStream> for BodyInit {
     fn from(value: ReadableStream) -> Self {
         Self::ReadableStream(value)
     }
 }
-impl ::core::convert::From<&ReadableStream> for BodyInitKind {
+impl ::core::convert::From<&ReadableStream> for BodyInit {
     fn from(value: &ReadableStream) -> Self {
-        Self::ReadableStream(value.clone())
+        Self::ReadableStream(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for BodyInitKind {
+impl ::core::convert::From<&str> for BodyInit {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for BodyInitKind {
+impl ::core::convert::From<::std::string::String> for BodyInit {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for BodyInitKind {
+impl ::core::convert::From<&::std::string::String> for BodyInit {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for BodyInitKind {
+impl ::core::convert::From<::js_sys::JsString> for BodyInit {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for BodyInitKind {
+impl ::core::convert::From<&::js_sys::JsString> for BodyInit {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for BodyInitKind {
+impl ::core::convert::From<ArrayBuffer> for BodyInit {
     fn from(value: ArrayBuffer) -> Self {
         Self::ArrayBuffer(value)
     }
 }
-impl ::core::convert::From<&ArrayBuffer> for BodyInitKind {
+impl ::core::convert::From<&ArrayBuffer> for BodyInit {
     fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value.clone())
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Blob> for BodyInitKind {
+impl ::core::convert::From<Blob> for BodyInit {
     fn from(value: Blob) -> Self {
         Self::Blob(value)
     }
 }
-impl ::core::convert::From<&Blob> for BodyInitKind {
+impl ::core::convert::From<&Blob> for BodyInit {
     fn from(value: &Blob) -> Self {
-        Self::Blob(value.clone())
+        Self::Blob(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<URLSearchParams> for BodyInitKind {
+impl ::core::convert::From<URLSearchParams> for BodyInit {
     fn from(value: URLSearchParams) -> Self {
         Self::UrlSearchParams(value)
     }
 }
-impl ::core::convert::From<&URLSearchParams> for BodyInitKind {
+impl ::core::convert::From<&URLSearchParams> for BodyInit {
     fn from(value: &URLSearchParams) -> Self {
-        Self::UrlSearchParams(value.clone())
+        Self::UrlSearchParams(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<FormData> for BodyInitKind {
+impl ::core::convert::From<FormData> for BodyInit {
     fn from(value: FormData) -> Self {
         Self::FormData(value)
     }
 }
-impl ::core::convert::From<&FormData> for BodyInitKind {
+impl ::core::convert::From<&FormData> for BodyInit {
     fn from(value: &FormData) -> Self {
-        Self::FormData(value.clone())
+        Self::FormData(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum HeadersInit {
+    Headers(Headers),
+    VecOfVecOfString(Vec<Array<JsString>>),
+    Record(Object<JsString>),
+}
+impl ::core::convert::From<Headers> for HeadersInit {
+    fn from(value: Headers) -> Self {
+        Self::Headers(value)
+    }
+}
+impl ::core::convert::From<&Headers> for HeadersInit {
+    fn from(value: &Headers) -> Self {
+        Self::Headers(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<Array<JsString>>> for HeadersInit {
+    fn from(value: Vec<Array<JsString>>) -> Self {
+        Self::VecOfVecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<Array<JsString>>> for HeadersInit {
+    fn from(value: &Vec<Array<JsString>>) -> Self {
+        Self::VecOfVecOfString(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Object<JsString>> for HeadersInit {
+    fn from(value: Object<JsString>) -> Self {
+        Self::Record(value)
+    }
+}
+impl ::core::convert::From<&Object<JsString>> for HeadersInit {
+    fn from(value: &Object<JsString>) -> Self {
+        Self::Record(::core::clone::Clone::clone(value))
     }
 }
 pub mod cloudflare {
@@ -615,10 +629,44 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ServiceWorkerGlobalScope;
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum HeadersInit {
-    Headers(Headers),
-    VecOfVecOfString(Vec<Array<JsString>>),
-    Record(Object<JsString>),
+pub enum MessageKind {
+    String(String),
+    ArrayBuffer(ArrayBuffer),
+}
+impl ::core::convert::From<&str> for MessageKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for MessageKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for MessageKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for MessageKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for MessageKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<ArrayBuffer> for MessageKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for MessageKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
 }

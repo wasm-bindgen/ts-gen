@@ -297,37 +297,6 @@ held(h: Held<f64>, a: arr<Grow<str>>);
     }
 }
 
-/// A union is laid out from its name too (§8), so its name spells a
-/// growing back-edge as its arm's does.
-#[test]
-fn a_union_names_a_growing_back_edge_erased() {
-    let src = "type Grow<T> = fn(Grow<arr<T>>);
-type Feed<T> = fn(Feed<arr<T>> | str);
-pick(x: str | Grow<f64>, f: Feed<f64>);
-";
-    assert_eq!(errors(src), Vec::<String>::new());
-    assert_eq!(
-        keys(src),
-        ["pick(str|fn(Grow<arr<f64>>),fn(Feed<arr<f64>>|str))"]
-    );
-    let ir = parse(src);
-    let p = Profile::parse("all-linear").unwrap();
-    let l = Layouts::new(&ir, &p);
-    let sig = l.member(&l.keys.members()[0], &[]).unwrap();
-    let named = |r: &ts_gen_abi::layout::Repr| {
-        let Kind::Enum { layout, .. } = &r.kind else {
-            panic!("{r:?}")
-        };
-        assert_eq!(layout.path, r.ty);
-        layout.path.clone()
-    };
-    assert_eq!(named(&sig.params[0].repr), "str|fn(Grow<Any>)");
-    let Kind::Fn { sig: feed, .. } = &sig.params[1].repr.kind else {
-        panic!("{sig:?}")
-    };
-    assert_eq!(named(&feed.params[0]), "fn(Feed<Any>|str)|str");
-}
-
 #[test]
 fn recursion_lays_out_or_is_invalid() {
     for src in [

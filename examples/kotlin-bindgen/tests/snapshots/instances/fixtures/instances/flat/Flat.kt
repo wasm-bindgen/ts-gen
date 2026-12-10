@@ -35,9 +35,9 @@ external fun Fail_set_reason_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Fail_get_reason(p0: JsAny?): JsAny?
 
-/** tw:js/global Pending.new("queued"|"running") */
+/** tw:js/global Pending.new(PendingKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Pending_new_queued_running(p0: Int): JsAny?
+external fun Pending_new_PendingKind(p0: Int): JsAny?
 
 /** tw:js/global Pending#get:kind() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -147,47 +147,55 @@ external fun fatal(): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun shape(): Int
 
-/** tw:js/global send(Ok|Fail) */
+/** tw:js/global send(OutcomeKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun send_Ok_Fail(p0: Int, p1: JsAny?)
+external fun send_OutcomeKind(p0: Int, p1: JsAny?)
 
-/** tw:unbox "queued"|"running" */
+/** tw:unbox PendingKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_queued_running(p0: JsAny?): Int
+external fun unbox_PendingKind(p0: JsAny?): Int
 
-/** tw:box "queued"|"running" */
+/** tw:box PendingKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_queued_running(p0: Int): JsAny?
+external fun box_PendingKind(p0: Int): JsAny?
 
-/** tw:unbox Ok|Fail */
+/** tw:unbox ResultKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Ok_Fail(p0: JsAny?): Int
+external fun unbox_ResultKind(p0: JsAny?): Int
 
-/** tw:box Ok|Fail */
+/** tw:box ResultKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Ok_Fail(p0: Int, p1: JsAny?): JsAny?
+external fun box_ResultKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox Ok|Pending|Plain */
+/** tw:unbox PollKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Ok_Pending_Plain(p0: JsAny?): Int
+external fun unbox_PollKind(p0: JsAny?): Int
 
-/** tw:box Ok|Pending|Plain */
+/** tw:box PollKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Ok_Pending_Plain(p0: Int, p1: JsAny?): JsAny?
+external fun box_PollKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox Ok|Fatal */
+/** tw:unbox FatalKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Ok_Fatal(p0: JsAny?): Int
+external fun unbox_FatalKind(p0: JsAny?): Int
 
-/** tw:box Ok|Fatal */
+/** tw:box FatalKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Ok_Fatal(p0: Int, p1: JsAny?): JsAny?
+external fun box_FatalKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox Shape|Square */
+/** tw:unbox ShapeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Shape_Square(p0: JsAny?): Int
+external fun unbox_ShapeKind(p0: JsAny?): Int
 
-/** tw:box Shape|Square */
+/** tw:box ShapeKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Shape_Square(p0: Int, p1: JsAny?): JsAny?
+external fun box_ShapeKind(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox OutcomeKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_OutcomeKind(p0: JsAny?): Int
+
+/** tw:box OutcomeKind */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_OutcomeKind(p0: Int, p1: JsAny?): JsAny?
 

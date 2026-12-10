@@ -15,9 +15,19 @@ module "x:shapes" {
     b() throws;
   }
 
-  list(): arr<str> | future<A | B> throws;
+  list(): StrArrayOrFuture throws;
 
   type Id = str;
+
+  enum AOrB {
+    A(A);
+    B(B);
+  }
+
+  enum StrArrayOrFuture {
+    StrArray(arr<str>);
+    Future(future<AOrB>);
+  }
 
   export { list, Base, A, B, Id };
 }

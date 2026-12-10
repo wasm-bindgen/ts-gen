@@ -10,11 +10,14 @@ interface IteratorReturnResult<TReturn> {
   get value(): TReturn;
 }
 
-type IteratorResult<T, TReturn = Any> = IteratorYieldResult<T> | IteratorReturnResult<TReturn>;
+enum IteratorResult {
+  IteratorYieldResult(IteratorYieldResult<Any>);
+  IteratorReturnResult(IteratorReturnResult<Any>);
+}
 
 interface Iterator<T> {
   @js(args = (...rest))
-  next(rest: arr<Any?>): IteratorResult<T, Any> throws;
+  next(rest: arr<Any?>): IteratorResult throws;
 }
 
 interface IterableIterator<T> extends Iterator<T> {

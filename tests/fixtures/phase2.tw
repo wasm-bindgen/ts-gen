@@ -15,11 +15,22 @@ enum Priority: i32 {
 send(body: BodyInit) throws;
 fetch(input: RequestInfo): future<Response>;
 
-type BodyInit = ReadableStream | str | ArrayBuffer | Blob;
+enum BodyInit {
+  ReadableStream(ReadableStream);
+  Str(str);
+  ArrayBuffer(ArrayBuffer);
+  Blob(Blob);
+}
 
-type RequestInfo = str | Request;
+enum RequestInfo {
+  Str(str);
+  Request(Request);
+}
 
-type StringOrNumber = str | f64;
+enum StringOrNumber {
+  Str(str);
+  F64(f64);
+}
 
 type WritableStream = Writable;
 

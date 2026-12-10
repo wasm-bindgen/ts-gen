@@ -9,8 +9,8 @@ module "discriminated-union-enum" {
     new inline(contentId: str);
     @js(object = { disposition = "attachment", filename = filename })
     new attachment(filename: str);
-    get disposition(): "inline" | "attachment";
-    set disposition(value: "inline" | "attachment");
+    get disposition(): DispositionKind;
+    set disposition(value: DispositionKind);
     get contentId(): str?;
     set contentId(value: str);
     get filename(): str?;
@@ -23,8 +23,8 @@ module "discriminated-union-enum" {
     new "200"(body: str);
     @js(object = { code = 404, reason = reason })
     new "404"(reason: str);
-    get code(): 200 | 404;
-    set code(value: 200 | 404);
+    get code(): CodeKind;
+    set code(value: CodeKind);
     get body(): str?;
     set body(value: str);
     get reason(): str?;
@@ -37,13 +37,33 @@ module "discriminated-union-enum" {
     new text(data: str);
     @js(object = { kind = "binary", data = data })
     new binary(data: ArrayBuffer);
-    get kind(): "text" | "binary";
-    set kind(value: "text" | "binary");
-    get data(): str | ArrayBuffer;
-    set data(value: union str | ArrayBuffer);
+    get kind(): PayloadKind;
+    set kind(value: PayloadKind);
+    get data(): DataKind;
+    set data(value: union DataKind);
   }
 
   send(attachment: Attachment, reply: Reply, payload: Payload) throws;
+
+  enum DispositionKind {
+    @js("inline") Inline;
+    @js("attachment") Attachment;
+  }
+
+  enum CodeKind: i32 {
+    V200 = 200;
+    V404 = 404;
+  }
+
+  enum PayloadKind {
+    @js("text") Text;
+    @js("binary") Binary;
+  }
+
+  enum DataKind {
+    Str(str);
+    ArrayBuffer(ArrayBuffer);
+  }
 
   export { send, Attachment, Reply, Payload };
 }

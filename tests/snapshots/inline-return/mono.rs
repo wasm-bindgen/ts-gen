@@ -14,7 +14,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn address<T>(this: &Cursor<T>) -> Result<CursorAddressReturn, JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn cost<T>(this: &Cursor<T>) -> Result<StrOrObject, JsValue>;
+    pub fn cost<T>(this: &Cursor<T>) -> Result<CostKind, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -110,7 +110,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageOptions;
     #[wasm_bindgen(method, getter)]
-    pub fn border(this: &ImageOptions) -> Option<Object>;
+    pub fn border(this: &ImageOptions) -> Option<BorderKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_border(this: &ImageOptions, val: &ImageOptionsBorderWidth);
     #[wasm_bindgen(method, setter, js_name = "border")]
@@ -239,7 +239,105 @@ impl ImageOptionsBorderTop {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOrObject {
+pub enum CostKind {
     String(String),
     Object(Object),
+}
+impl ::core::convert::From<&str> for CostKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for CostKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for CostKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for CostKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for CostKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Object> for CostKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for CostKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<CursorCostReturnTotal> for CostKind {
+    fn from(value: CursorCostReturnTotal) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CursorCostReturnTotal> for CostKind {
+    fn from(value: &CursorCostReturnTotal) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<CursorCostReturnPerItem> for CostKind {
+    fn from(value: CursorCostReturnPerItem) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CursorCostReturnPerItem> for CostKind {
+    fn from(value: &CursorCostReturnPerItem) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum BorderKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for BorderKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for BorderKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ImageOptionsBorderWidth> for BorderKind {
+    fn from(value: ImageOptionsBorderWidth) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ImageOptionsBorderWidth> for BorderKind {
+    fn from(value: &ImageOptionsBorderWidth) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ImageOptionsBorderTop> for BorderKind {
+    fn from(value: ImageOptionsBorderTop) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ImageOptionsBorderTop> for BorderKind {
+    fn from(value: &ImageOptionsBorderTop) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
 }

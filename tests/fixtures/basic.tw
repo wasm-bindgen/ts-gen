@@ -65,7 +65,12 @@ interface ResponseInit {
   set headers(value: union HeadersInit);
 }
 
-type QueueContentType = "text" | "bytes" | "json" | "v8";
+enum QueueContentType {
+  @js("text") Text;
+  @js("bytes") Bytes;
+  @js("json") Json;
+  @js("v8") V8;
+}
 
 class DurableObject {
   get ctx(): DurableObjectState;
@@ -73,7 +78,7 @@ class DurableObject {
   get env(): Record<Any>;
   set env(value: Record<Any>);
   alarm(): future<unit>;
-  webSocketMessage(ws: WebSocket, message: union str | ArrayBuffer): future<unit>;
+  webSocketMessage(ws: WebSocket, message: union MessageKind): future<unit>;
 }
 
 namespace WebAssembly {
@@ -99,9 +104,20 @@ btoa(data: str): str throws;
 get navigator(): Navigator;
 get self(): ServiceWorkerGlobalScope;
 
-type BodyInit = ReadableStream | str | ArrayBuffer | Blob | URLSearchParams | FormData;
+enum BodyInit {
+  ReadableStream(ReadableStream);
+  Str(str);
+  ArrayBuffer(ArrayBuffer);
+  Blob(Blob);
+  URLSearchParams(URLSearchParams);
+  FormData(FormData);
+}
 
-type HeadersInit = Headers | arr<arr<str>> | Record<Str>;
+enum HeadersInit {
+  Headers(Headers);
+  StrArrayArray(arr<arr<str>>);
+  Record(Record<Str>);
+}
 
 module "cloudflare:sockets" {
   connect(address: str): Socket throws;
@@ -158,3 +174,8 @@ class RequestInit {}
 class Navigator {}
 
 class ServiceWorkerGlobalScope {}
+
+enum MessageKind {
+  Str(str);
+  ArrayBuffer(ArrayBuffer);
+}

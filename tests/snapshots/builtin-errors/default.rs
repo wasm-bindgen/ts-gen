@@ -6,6 +6,51 @@ use ::js_sys::UriError as URIError;
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+pub mod intl {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum LocalesArgument {
+        String(String),
+        VecOfString(Vec<String>),
+    }
+    impl ::core::convert::From<&str> for LocalesArgument {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for LocalesArgument {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for LocalesArgument {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for LocalesArgument {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for LocalesArgument {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<Vec<String>> for LocalesArgument {
+        fn from(value: Vec<String>) -> Self {
+            Self::VecOfString(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<String>> for LocalesArgument {
+        fn from(value: &Vec<String>) -> Self {
+            Self::VecOfString(::core::clone::Clone::clone(value))
+        }
+    }
+}
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -173,7 +218,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FormatSettings;
     #[wasm_bindgen(method, getter)]
-    pub fn locales(this: &FormatSettings) -> Option<StrOrStrArray>;
+    pub fn locales(this: &FormatSettings) -> Option<intl::LocalesArgument>;
     #[wasm_bindgen(method, setter)]
     pub fn set_locales(this: &FormatSettings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "locales")]
@@ -231,10 +276,4 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "settings")]
     pub fn try_settings(value: &FormatSettings) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrStrArray {
-    String(String),
-    VecOfString(Vec<String>),
 }

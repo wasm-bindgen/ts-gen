@@ -3,19 +3,19 @@ ir 1;
 with std;
 
 module "primitive-unions-mono" {
-  setValue(value: union str | f64) throws;
-  setFlag(value: union bool | bigint) throws;
-  setAny(value: union bigint | bool | f64 | str | Symbol) throws;
-  setKeyed(value: union str | Symbol) throws;
+  setValue(value: union Id) throws;
+  setFlag(value: union SetFlagValueKind) throws;
+  setAny(value: union SetAnyValueKind) throws;
+  setKeyed(value: union SetKeyedValueKind) throws;
   setLevel(level: f64) throws;
   @js(args = ("auto"))
   setLevel() throws;
-  setNullable(value: union (str | f64)!) throws;
+  setNullable(value: union Id!) throws;
   setMaybe() throws;
-  setMaybe(value: union str | f64) throws;
+  setMaybe(value: union Id) throws;
   lookup(id: Id) throws;
-  hasKey(key: union str | f64 | Symbol): bool throws;
-  hasKeyExplicit(key: union str | f64 | Symbol): bool throws;
+  hasKey(key: union KeyKind): bool throws;
+  hasKeyExplicit(key: union KeyKind): bool throws;
 
   interface Target {
     @js(object = { name = name })
@@ -24,30 +24,91 @@ module "primitive-unions-mono" {
     set name(value: str);
   }
 
-  send(to: union Target | str | f64) throws;
-  setMode(mode: "a" | "b" | Str) throws;
-  current(): str | f64 throws;
+  send(to: union ToKind) throws;
+  setMode(mode: ModeKind) throws;
+  current(): Id throws;
 
   class Store {
-    new(key: union str | f64 | Symbol) throws;
-    get(key: union str | f64): str throws;
-    static of(value: union bool | f64): Store throws;
+    new(key: union KeyKind) throws;
+    get(key: union Id): str throws;
+    static of(value: union StoreValueKind): Store throws;
   }
 
   interface Settings {
     @js(object = { level = level, id = id, from = from })
-    new(level: union "low" | "high" | f64, id: union str | f64, from: union Target | str | bool);
-    get level(): "low" | "high" | f64;
-    set level(value: union "low" | "high" | f64);
-    get id(): str | f64;
-    set id(value: union str | f64);
-    get label(): (str | bool)?;
-    set label(value: union str | bool);
-    get from(): Target | str | bool;
-    set from(value: union Target | str | bool);
+    new(level: union LevelKind, id: union Id, from: union FromKind);
+    get level(): LevelKind;
+    set level(value: union LevelKind);
+    get id(): Id;
+    set id(value: union Id);
+    get label(): LabelKind?;
+    set label(value: union LabelKind);
+    get from(): FromKind;
+    set from(value: union FromKind);
   }
 
-  type Id = str | f64;
+  enum Id {
+    Str(str);
+    F64(f64);
+  }
+
+  enum SetFlagValueKind {
+    Bool(bool);
+    BigInt(bigint);
+  }
+
+  enum SetAnyValueKind {
+    BigInt(bigint);
+    Bool(bool);
+    F64(f64);
+    Str(str);
+    Symbol(Symbol);
+  }
+
+  enum SetKeyedValueKind {
+    Str(str);
+    Symbol(Symbol);
+  }
+
+  enum KeyKind {
+    Str(str);
+    F64(f64);
+    Symbol(Symbol);
+  }
+
+  enum ToKind {
+    Target(Target);
+    Str(str);
+    F64(f64);
+  }
+
+  enum ModeKind {
+    @js("a") A;
+    @js("b") B;
+    @fallback Other(Str);
+  }
+
+  enum StoreValueKind {
+    Bool(bool);
+    F64(f64);
+  }
+
+  enum LevelKind {
+    @js("low") Low;
+    @js("high") High;
+    F64(f64);
+  }
+
+  enum FromKind {
+    Target(Target);
+    Str(str);
+    Bool(bool);
+  }
+
+  enum LabelKind {
+    Str(str);
+    Bool(bool);
+  }
 
   export { setValue, setFlag, setAny, setKeyed, setLevel, setNullable, setMaybe, lookup, hasKey, hasKeyExplicit, send, setMode, current, Store, Id, Target, Settings };
 }

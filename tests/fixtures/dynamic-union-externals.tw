@@ -4,8 +4,18 @@ ir 1;
 
 module "dynamic-union-externals" {
   interface Foo {
-    worker(): Worker | str throws;
-    widget(): Widget | f64 throws;
+    worker(): WorkerKind throws;
+    widget(): WidgetKind throws;
+  }
+
+  enum WorkerKind {
+    Worker(Worker);
+    Str(str);
+  }
+
+  enum WidgetKind {
+    Widget(Widget);
+    F64(f64);
   }
 
   export { Foo };

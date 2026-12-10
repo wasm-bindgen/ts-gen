@@ -78,6 +78,6 @@ impl Either {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Code {
-    N200 = 200u32,
-    N404 = 404u32,
+    V200 = 200u32,
+    V404 = 404u32,
 }

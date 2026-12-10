@@ -18,7 +18,7 @@ module "union-alias-reads" {
     until(other: DayLike): f64 throws;
     until(other: DayLike, options: FromOptions): f64 throws;
     shift(offset: Offset): Day throws;
-    step(direction: "next" | "previous", other: DayLike): str throws;
+    step(direction: DirectionKind, other: DayLike): str throws;
     pick(): str throws;
     pick(other: DayLike): str throws;
     between(start: DayLike?, end: DayLike): str throws;
@@ -42,15 +42,15 @@ module "union-alias-reads" {
   interface FromOptions {
     @js(object)
     new();
-    get overflow(): ("constrain" | "reject")?;
-    set overflow(value: "constrain" | "reject");
+    get overflow(): OverflowKind?;
+    set overflow(value: OverflowKind);
   }
 
   interface RelativeOptions {
     @js(object = { zone = zone, fields = fields })
     new(zone: Zone, fields: Fields);
     /// Two aliases sharing `Zoned` and `string`, with a dictionary each.
-    get relativeTo(): (ZonedLike | DayLike)?;
+    get relativeTo(): RelativeToKind?;
     set relativeTo(value: ZonedLike);
     set relativeTo(value: DayLike);
     /// A union alias read whole.
@@ -76,24 +76,63 @@ module "union-alias-reads" {
   /// Options whose `relativeTo` holds the kind of value named.
   options(kind: str): RelativeOptions throws;
   /// The kind of value named, as a function return.
-  relativeTo(kind: str): ZonedLike | DayLike throws;
+  relativeTo(kind: str): RelativeToKind throws;
   /// The arm the item reached JS as, and its day.
   describe(item: DayLike): str throws;
   describeSpan(span: Span): str throws;
   describeFields(fields: Fields): str throws;
-  either(item: union Day | str): str throws;
+  either(item: union ItemKind): str throws;
 
-  type DayLike = Day | Zoned | DayFields | str;
+  enum DayLike {
+    Day(Day);
+    Zoned(Zoned);
+    DayFields(DayFields);
+    Str(str);
+  }
 
-  type Offset = f64 | str | bool;
+  enum Offset {
+    F64(f64);
+    Str(str);
+    Bool(bool);
+  }
 
-  type ZonedLike = Zoned | ZonedFields | str;
+  enum ZonedLike {
+    Zoned(Zoned);
+    ZonedFields(ZonedFields);
+    Str(str);
+  }
 
-  type Zone = Zoned | str;
+  enum Zone {
+    Zoned(Zoned);
+    Str(str);
+  }
 
-  type Fields = ZonedFields | DayFields;
+  enum Fields {
+    ZonedFields(ZonedFields);
+    DayFields(DayFields);
+  }
 
   type MaybeDay = DayLike?;
+
+  enum DirectionKind {
+    @js("next") Next;
+    @js("previous") Previous;
+  }
+
+  enum OverflowKind {
+    @js("constrain") Constrain;
+    @js("reject") Reject;
+  }
+
+  enum RelativeToKind {
+    ZonedLike(ZonedLike);
+    DayLike(DayLike);
+  }
+
+  enum ItemKind {
+    Day(Day);
+    Str(str);
+  }
 
   export { Zoned, Day, options, relativeTo, describe, describeSpan, describeFields, either, ZonedFields, DayFields, FromOptions, ZonedLike, DayLike, Zone, Fields, Offset, MaybeDay, RelativeOptions, Span };
 }

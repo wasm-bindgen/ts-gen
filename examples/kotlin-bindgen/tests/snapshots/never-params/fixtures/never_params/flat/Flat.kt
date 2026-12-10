@@ -15,11 +15,11 @@ external fun ret_externref(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun kept_str(p0: JsAny?)
 
-/** tw:unbox "a"|"b" */
+/** tw:unbox Unit_ */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Unit(p0: JsAny?): Int
 
-/** tw:box "a"|"b" */
+/** tw:box Unit_ */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Unit(p0: Int): JsAny?
 

@@ -10,6 +10,17 @@ export sealed class Intl_LocalesArgument {
   case Intl_LocalesArgumentStrArray(value: FixedArray<String>)
 }
 
+export enum StyleKind {
+  Long = 1,
+  Short = 2,
+}
+
+export sealed class KKind {
+  case KKindStr(value: String)
+  case KKindF64(value: f64)
+  case KKindSymbol(value: Symbol)
+}
+
 export extension class Entry on externref {
   body: Uint8Array {
     get {
@@ -117,17 +128,6 @@ export extension class FormDataIterator<T> extends IteratorObject<T> {
 export extension class WeakRef<T> on externref {
 }
 
-export enum LongOrShort {
-  Long = 1,
-  Short = 2,
-}
-
-export sealed class StrOrF64OrSymbol {
-  case StrOrF64OrSymbolStr(value: String)
-  case StrOrF64OrSymbolF64(value: f64)
-  case StrOrF64OrSymbolSymbol(value: Symbol)
-}
-
 @external("tw:js/global", "Entry.new(Date,Map<Str,F64>,Uint8Array,RegExp!,WeakRef<Entry>)", "tw")
 declare function __Entry_new(p0: Date, p1: Map<String, f64>, p2: Uint8Array, p3: RegExp | null, p4: WeakRef<Entry>): externref;
 
@@ -155,13 +155,13 @@ declare function __Error_new(p0: f64): externref;
 @external("tw:js/global", "Error#get:code()", "tw")
 declare function __Error_code(p0: externref): f64;
 
-@external("tw:js/global", "FormatSettings.new((str|arr<str>)?,(str|arr<str>)?)", "tw")
+@external("tw:js/global", "FormatSettings.new(Intl.LocalesArgument?,Intl.LocalesArgument?)", "tw")
 declare function __FormatSettings_new(p0: i32, p1: externref | null, p2: array<var externref | null> | null, p3: i32, p4: externref | null, p5: array<var externref | null> | null): externref;
 
 @external("tw:js/global", "FormatSettings#get:locales()", "tw")
 declare function __FormatSettings_locales(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
 
-@external("tw:js/global", "FormatSettings#set:locales(str|arr<str>)", "tw")
+@external("tw:js/global", "FormatSettings#set:locales(Intl.LocalesArgument)", "tw")
 declare function __FormatSettings_locales2(p0: externref, p1: i32, p2: externref | null, p3: array<var externref | null> | null): void;
 
 @external("tw:js/global", "FormatSettings#set:locales(str)", "tw")
@@ -173,7 +173,7 @@ declare function __FormatSettings_locales4(p0: externref, p1: array<var externre
 @external("tw:js/global", "FormatSettings#get:required()", "tw")
 declare function __FormatSettings_required(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
 
-@external("tw:js/global", "FormatSettings#set:required(str|arr<str>)", "tw")
+@external("tw:js/global", "FormatSettings#set:required(Intl.LocalesArgument)", "tw")
 declare function __FormatSettings_required2(p0: externref, p1: i32, p2: externref | null, p3: array<var externref | null> | null): void;
 
 @external("tw:js/global", "FormatSettings#set:required(str)", "tw")
@@ -185,7 +185,7 @@ declare function __FormatSettings_required4(p0: externref, p1: array<var externr
 @external("tw:js/global", "FormatSettings#get:nullable()", "tw")
 declare function __FormatSettings_nullable(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
 
-@external("tw:js/global", "FormatSettings#set:nullable((str|arr<str>)!)", "tw")
+@external("tw:js/global", "FormatSettings#set:nullable(Intl.LocalesArgument!)", "tw")
 declare function __FormatSettings_nullable2(p0: externref, p1: i32, p2: externref | null, p3: array<var externref | null> | null): void;
 
 @external("tw:js/global", "FormatSettings#set:nullable(str!)", "tw")
@@ -203,8 +203,8 @@ declare function __FormDataIterator_iterator<T>(p0: externref): FormDataIterator
 @external("tw:js/global", "fail(str)", "tw, throws:err")
 declare function __fail(p0: String): Error2;
 
-@external("tw:js/global", "display(\"long\"|\"short\")", "tw, throws:err")
-declare function __display(p0: LongOrShort): void;
+@external("tw:js/global", "display(StyleKind)", "tw, throws:err")
+declare function __display(p0: StyleKind): void;
 
 @external("tw:js/global", "store(Store<unit>)", "tw")
 declare function __store(p0: Store<void>): externref;
@@ -212,7 +212,7 @@ declare function __store(p0: Store<void>): externref;
 @external("tw:js/global", "describe(Symbol)", "tw, throws:err")
 declare function __describe(p0: Symbol): String;
 
-@external("tw:js/global", "keyOf(str|f64|Symbol)", "tw, throws:err")
+@external("tw:js/global", "keyOf(KKind)", "tw, throws:err")
 declare function __keyOf(p0: i32, p1: externref | null, p2: f64): void;
 
 @external("tw:js/global", "get:tag()", "tw")
@@ -255,11 +255,11 @@ export function __Intl_LocalesArgument_decode(arm: i32, s0: externref | null, s1
   return null;
 }
 
-export function __StrOrF64OrSymbol_encode(v: StrOrF64OrSymbol | null): inline (i32, externref | null, f64) {
+export function __KKind_encode(v: KKind | null): inline (i32, externref | null, f64) {
   if (v == null) { return (0, null, 0.0); }
-  if (v is StrOrF64OrSymbolStr) { return (1, (v as StrOrF64OrSymbolStr).value.handle, 0.0); }
-  if (v is StrOrF64OrSymbolF64) { return (2, null, (v as StrOrF64OrSymbolF64).value); }
-  if (v is StrOrF64OrSymbolSymbol) { return (3, ((v as StrOrF64OrSymbolSymbol).value as externref), 0.0); }
+  if (v is KKindStr) { return (1, (v as KKindStr).value.handle, 0.0); }
+  if (v is KKindF64) { return (2, null, (v as KKindF64).value); }
+  if (v is KKindSymbol) { return (3, ((v as KKindSymbol).value as externref), 0.0); }
   return (0, null, 0.0);
 }
 
@@ -267,7 +267,7 @@ export function fail(reason: String): Error2 {
   return __fail(reason);
 }
 
-export function display(style: LongOrShort): void {
+export function display(style: StyleKind): void {
   __display(style);
 }
 
@@ -280,8 +280,8 @@ export function describe(s: Symbol): String {
   return __describe(s);
 }
 
-export function keyOf(k: StrOrF64OrSymbol): void {
-  let (t16, t17, t18) = __StrOrF64OrSymbol_encode(k);
+export function keyOf(k: KKind): void {
+  let (t16, t17, t18) = __KKind_encode(k);
   __keyOf(t16, t17, t18);
 }
 

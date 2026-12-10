@@ -1,8 +1,8 @@
 #![cfg(target_arch = "wasm32")]
 
 use ts_gen_integration_tests::mixed_literal_factory::{
-    BoolOrStrings, BoolOrXOrY, F64OrXOrY, Level, Mixed, NumberOrStrings, Open, Optional,
-    V0OrV1OrV2, XOrY, XOrYOrF64OrBool,
+    BoolOrStrings, BoolOrStringsModeKind, Level, LevelKind, Mixed, MixedModeKind, NumberOrStrings,
+    NumberOrStringsModeKind, Open, OpenModeKind, Optional, XOrY,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -12,24 +12,24 @@ use ts_gen_integration_tests::mixed_literal_factory::{
 fn mixed_literal_factory_compile() {
     let bool_or_strings = BoolOrStrings::new(XOrY::Y);
     bool_or_strings.set_mode_with_bool(true);
-    bool_or_strings.set_mode(BoolOrXOrY::X);
-    bool_or_strings.set_mode(bool_or_strings.mode());
+    bool_or_strings.set_mode(&BoolOrStringsModeKind::X);
+    bool_or_strings.set_mode(&bool_or_strings.mode());
 
     let number_or_strings = NumberOrStrings::new(XOrY::X);
     number_or_strings.set_mode_with_f64(0.0);
-    number_or_strings.set_mode(F64OrXOrY::Y);
+    number_or_strings.set_mode(&NumberOrStringsModeKind::Y);
 
     let mixed = Mixed::new(2.0);
-    mixed.set_mode(XOrYOrF64OrBool::X);
+    mixed.set_mode(&MixedModeKind::X);
     mixed.set_mode_with_f64(1.0);
     mixed.set_mode_with_bool(false);
-    mixed.set_mode(mixed.mode());
+    mixed.set_mode(&mixed.mode());
 
-    let level = Level::new(V0OrV1OrV2::N0);
-    level.set_level(V0OrV1OrV2::N2);
+    let level = Level::new(LevelKind::V0);
+    level.set_level(LevelKind::V2);
 
-    let _: Open = Open::new("x");
-    let _: Open = Open::new("z");
+    let _: Open = Open::new(&OpenModeKind::X);
+    let _: Open = Open::new(&"z".into());
 
     let optional = Optional::builder().mode(XOrY::X).build();
     if let Some(mode) = optional.mode() {

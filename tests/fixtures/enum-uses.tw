@@ -2,20 +2,35 @@
 ir 1;
 
 interface Reasoning {
-  get generateSummary(): ("auto" | "concise")?;
-  set generateSummary(value: "auto" | "concise");
-  get summary(): ("auto" | "concise")?;
-  set summary(value: "auto" | "concise");
+  get generateSummary(): AutoOrConcise?;
+  set generateSummary(value: AutoOrConcise);
+  get summary(): AutoOrConcise?;
+  set summary(value: AutoOrConcise);
   /// The same name under the same owner shares the property's enum.
-  retry(summary: "auto" | "concise") throws;
-  swap(mode: "fast" | "slow"): "fast" | "slow" throws;
+  retry(summary: AutoOrConcise) throws;
+  swap(mode: FastOrSlow): FastOrSlow throws;
 }
 
 class Pen {
-  static get tip(): "fine" | "broad";
-  static set tip(value: "fine" | "broad");
-  static get cap(): "fine" | "broad";
-  static set cap(value: "fine" | "broad");
-  get ink(): "fine" | "broad";
-  set ink(value: "fine" | "broad");
+  static get tip(): FineOrBroad;
+  static set tip(value: FineOrBroad);
+  static get cap(): FineOrBroad;
+  static set cap(value: FineOrBroad);
+  get ink(): FineOrBroad;
+  set ink(value: FineOrBroad);
+}
+
+enum AutoOrConcise {
+  @js("auto") Auto;
+  @js("concise") Concise;
+}
+
+enum FastOrSlow {
+  @js("fast") Fast;
+  @js("slow") Slow;
+}
+
+enum FineOrBroad {
+  @js("fine") Fine;
+  @js("broad") Broad;
 }

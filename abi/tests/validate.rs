@@ -162,10 +162,11 @@ fn bounds() {
         "`T` bounds `E` by an enum",
     );
     // An element is a type, however it's spelled.
-    ok("enum Hour { @js(\"hour\") Hour; }\nclass A<T in (\"hour\" | \"day\", \"day\" | \"hour\", Hour)> {}");
+    let units = "enum Hour { @js(\"hour\") Hour; }\nenum Unit_ { @js(\"hour\") Hour; @js(\"day\") Day; }\ntype Same = Unit_;\n";
+    ok(&format!("{units}class A<T in (Unit_, Hour)> {{}}"));
     bad(
-        "type Unit_ = \"hour\" | \"day\";\nclass A<T in (Unit_, \"hour\" | \"day\")> {}",
-        "`T in (..)` lists `\"hour\" | \"day\"` twice",
+        &format!("{units}class A<T in (Unit_, Same)> {{}}"),
+        "`T in (..)` lists `Same` twice",
     );
 }
 
@@ -918,46 +919,54 @@ interface O {{ @js(index) at(key: str): Any?; @js(object = {{ {fill} }}) new({pa
 interface D { @js(object = { body = n }) new(n: f64); get body(): Body; }",
         "the property `body` is `Body`, which doesn't hold `n: f64`",
     );
-    // A union's arms are the property's, inline or through an alias, and
-    // a recursive alias is the type it spells.
+    // An enum's arms are the property's, and a recursive alias is the
+    // type it spells.
     ok("type Next = fn(Next);
-type Pick = \"a\" | \"b\";
+enum Pick { @js(\"a\") A; @js(\"b\") B; }
+enum Whole { F64(f64); @js(\"auto\") Auto; }
+enum From { Str(str); Bytes(u8[]); }
+enum To { Next(Next); Str(str); }
 interface U {
   @js(object = { kind = \"a\", pick = \"b\", from = text, to = n, on = next, all = whole })
-  new(text: str, n: Next, next: Next, whole: f64 | \"auto\");
-  get kind(): \"a\" | \"b\";
+  new(text: str, n: Next, next: Next, whole: Whole);
+  get kind(): Pick;
   get pick(): Pick?;
-  get from(): (str | u8[])?;
-  get to(): Next | str;
+  get from(): From?;
+  get to(): To;
   get on(): Next;
-  get all(): f64 | \"auto\";
+  get all(): Whole;
 }");
     bad(
-        "interface D { @js(object = { kind = \"c\" }) new(); get kind(): \"a\" | \"b\"; }",
-        "the property `kind` is `\"a\"|\"b\"`, which doesn't hold `\"c\"`",
+        "enum V { Str(str); F64(f64); }
+interface D { @js(object = { v = n }) new(n: bool); get v(): V; }",
+        "the property `v` is `V`, which doesn't hold `n: bool`",
     );
-    bad(
-        "interface D { @js(object = { v = n }) new(n: bool); get v(): str | f64; }",
-        "the property `v` is `str|f64`, which doesn't hold `n: bool`",
-    );
-    // Several of its arms are held as the union of them, in place or
-    // through an alias, and a typed array as the copy of it.
-    ok("type Code = \"a\" | \"b\";
-type Floats = Float32Array | arr<f64>;
+    // Several of its arms are held as an enum of them, and a typed array
+    // as the copy of it.
+    ok("enum Code { @js(\"a\") A; @js(\"b\") B; }
+enum Floats { Float32Array(Float32Array); Arr(arr<f64>); }
 class Float32Array {}
 class Uint8Array {}
+enum XY { @js(\"x\") X; @js(\"y\") Y; }
+enum Mode { Bool(bool); @js(\"x\") X; @js(\"y\") Y; }
+enum CodeOrF64 { Code(Code); F64(f64); }
+enum StrOrF64 { Str(str); F64(f64); }
+enum Some { Str(str); F64(f64); Floats(Floats); }
+enum Bytes { Str(str); Uint8Array(Uint8Array); }
 interface S {
   @js(object = { mode = mode, code = code, some = some, bytes = bytes, weights = weights })
-  new(mode: \"x\" | \"y\", code: Code, some: str | f64, bytes: u8[], weights: f32[]);
-  get mode(): bool | \"x\" | \"y\";
-  get code(): Code | f64;
-  get some(): str | f64 | Floats;
-  get bytes(): str | Uint8Array;
+  new(mode: XY, code: Code, some: StrOrF64, bytes: u8[], weights: f32[]);
+  get mode(): Mode;
+  get code(): CodeOrF64;
+  get some(): Some;
+  get bytes(): Bytes;
   get weights(): Floats;
 }");
     bad(
-        "interface D { @js(object = { v = n }) new(n: \"a\" | \"c\"); get v(): \"a\" | \"b\" | f64; }",
-        "the property `v` is `\"a\"|\"b\"|f64`, which doesn't hold `n: \"a\"|\"c\"`",
+        "enum AC { @js(\"a\") A; @js(\"c\") C; }
+enum V { @js(\"a\") A; @js(\"b\") B; F64(f64); }
+interface D { @js(object = { v = n }) new(n: AC); get v(): V; }",
+        "the property `v` is `V`, which doesn't hold `n: AC`",
     );
     bad(
         "class Uint8Array {}
@@ -1210,13 +1219,80 @@ fn associated_types_cover_their_bound() {
     );
 }
 
+/// A lookup by a key left open states what it reads as erased (§13):
+/// the type of every property it reads, an enum with each as an arm, or
+/// a class each extends.
+#[test]
+fn a_lookup_states_what_every_property_is() {
+    let m = "class Event {}
+class Message extends Event {}
+class Close extends Event {}
+class Other {}
+enum Value { F64(f64); Str(str); }
+enum Narrow { F64(f64); }
+interface Sizes { get width(): f64; get label(): str; }
+interface Events { get message(): Message; get close(): Close?; }
+interface Models { get one(): Sizes; get two(): Sizes; }
+interface Open<V> { @js(index) at(key: str): V?; }
+";
+    let f = |ty: &str| format!("{m}f<K in keyof Sizes>(k: K): {ty};");
+    ok(&f("Sizes[K] = Value"));
+    ok(&f("Sizes[K] = Value?"));
+    ok(&f("Sizes[K] = Any"));
+    ok(&f("fn(Sizes[K] = Value)"));
+    ok(&f("arr<Sizes[K] = Value>"));
+    ok(&f("(Sizes[K] = Value)?"));
+    bad(
+        &f("Sizes[K]"),
+        "`Sizes[K]`: a lookup by a key left open states what it reads as, `Sizes[K] = T`",
+    );
+    bad(
+        &f("Sizes[K] = f64"),
+        "`Sizes[K] = f64`: a property is `str`, which `f64` isn't, nor has as an arm",
+    );
+    bad(
+        &f("Sizes[K] = Narrow"),
+        "a property is `str`, which `Narrow` isn't, nor has as an arm",
+    );
+    bad(&f("Sizes[K] = Missing"), "`Missing` isn't declared");
+    let g = |ty: &str| format!("{m}g<K in keyof Events>(k: K): {ty};");
+    ok(&g("Events[K] = Event?"));
+    ok(&g("Events[K] = Any"));
+    bad(
+        &g("Events[K] = Event"),
+        "a property is `Close?`, which `Event` isn't, nor has as an arm",
+    );
+    bad(
+        &g("Events[K] = Other?"),
+        "a property is `Message`, which `Other?` isn't, nor has as an arm",
+    );
+    let h = |ty: &str| format!("{m}h<K in keyof Models>(k: K): {ty};");
+    ok(&h("Models[K] = Sizes"));
+    ok(&h("Models[K][\"width\"] = f64"));
+    bad(
+        &h("Models[K][\"width\"]"),
+        "a lookup by a key left open states what it reads as",
+    );
+    bad(
+        &h("(Models[K] = Sizes)[\"width\"] = f64"),
+        "only the last index of a lookup states what it reads as",
+    );
+    ok(&format!(
+        "{m}class C<N: Open<Event>> {{ on<K in keyof N>(k: K): N[K] = Event; }}"
+    ));
+    bad(
+        &format!("{m}class C<N: Open<Event>> {{ on<K in keyof N>(k: K): N[K] = Message; }}"),
+        "a property is `Event`, which `Message` isn't, nor has as an arm",
+    );
+}
+
 #[test]
 fn keys_are_of_a_map() {
     let m = "interface M { get a(): f64; }\n";
     ok(&format!(
-        "{m}class C {{ f<K in keyof M>(k: K): M[K]; g(): M[\"a\"]; }}"
+        "{m}class C {{ f<K in keyof M>(k: K): M[K] = f64; g(): M[\"a\"]; }}"
     ));
-    ok("interface R<V> { @js(index) at(key: str): V?; }\nclass C<N: R<f64>> { f<K in keyof N>(k: K): N[K]; }");
+    ok("interface R<V> { @js(index) at(key: str): V?; }\nclass C<N: R<f64>> { f<K in keyof N>(k: K): N[K] = f64; }");
     bad(
         "class C<N> { f<K in keyof N>(k: K); }",
         "isn't a class or an interface",
@@ -1257,8 +1333,6 @@ type Two = One;
 }",
         // An index key.
         "f(): M[\"a\"];",
-        // A union's arm, written or through an alias.
-        "f(a: \"a\" | \"b\", b: 200 | 404, c: \"auto\" | f64): One | f64;",
         // An alias's own type.
         "type A = \"a\";\ntype N = 1;\ntype T = true;",
         // What a type parameter is instantiated to: a key, a class's argument.
@@ -1284,7 +1358,7 @@ type Two = One;
         ("enum E { A(\"a\"); B(u8); }", "\"a\"", "str"),
         ("f(a: \"a\"?);", "\"a\"", "str"),
         ("f(): 1!;", "1", "f64"),
-        ("f(a: (\"a\" | \"b\") | arr<\"a\">);", "\"a\"", "str"),
+        ("enum E { A(arr<\"a\">); B(u8); }", "\"a\"", "str"),
         // Through an alias, which is its type where it's used.
         ("f(a: One);", "One", "str"),
         ("f(): Two;", "Two", "str"),
@@ -1304,57 +1378,30 @@ type Two = One;
 }
 
 #[test]
-fn unions() {
-    let decls = "class Blob {}\nclass Foo {}\ntype Body = str | Blob;\ntype M = Foo?;\n";
+fn a_union_type_is_no_type() {
+    let decls = "class Blob {}\nclass Foo {}\ninterface M { get a(): str; get b(): Blob; }\nenum Body { Str(str); Blob(Blob); }\n";
     let ok = |src: &str| ok(&format!("{decls}{src}"));
-    let bad = |src: &str, needle: &str| bad(&format!("{decls}{src}"), needle);
-    ok("f(a: str | Blob, b: Body?, c: arr<Body>, d: (Body | f64)?!): \"auto\" | f64;");
-    ok("f(a: \"start\" | \"end\", b: 200 | 404, c: \"fast\" | \"slow\" | Str);");
-    ok("f(a: M | str, b: fn(Body) -> Body | f64);");
-    ok("class C<T> {\n  f(a: T | arr<f64>): OneOf<T>;\n}\ntype OneOf<T = str | Blob> = T | arr<f64>;");
-    // An arm has no empty of its own.
-    bad(
-        "f(a: str? | Blob);",
-        "`str? | Blob`: a union's empties are written on the union",
-    );
-    bad(
-        "f(a: unit | str);",
-        "an arm isn't `unit`, `never` or a view",
-    );
-    bad("type U = unit;\nf(a: U | str);", "an arm isn't `unit`");
-    bad(
-        "f(): never | str;",
-        "an arm isn't `unit`, `never` or a view",
-    );
-    bad(
-        "f(a: *u8[] | str);",
-        "an arm isn't `unit`, `never` or a view",
-    );
-    // A number or boolean literal is an arm only of integer literals.
-    bad(
-        "f(a: 404 | str);",
-        "`404` is an arm only of integer literals alone",
-    );
-    bad(
-        "f(a: true | false);",
-        "`true` is an arm only of integer literals alone",
-    );
-    bad("f(a: \"a\" | \"a\");", "a union has at least two arms");
-    // A union's arm is the alias still.
-    bad(
-        "type A = A | str;\nf(a: A);",
-        "reaches itself without a type constructor",
-    );
-    bad(
-        "type A = B;\ntype B = (A | str) | f64;\nf(a: A);",
-        "reaches itself without a type constructor",
-    );
-    bad(
-        "type Json = str | arr<Json>;\nf(a: Json);",
-        "`Json` reaches itself but isn't a function type",
-    );
-    ok("type H = fn(H | str);\nf(a: H);");
-    // A union is no enum to throw.
-    bad("f() throws Body;", "isn't an enum");
-    bad("f(): future<str, Body>;", "isn't an enum");
+    let bad = |src: &str| {
+        bad(
+            &format!("{decls}{src}"),
+            "a union is a declared enum: declare an `enum` of its arms and name it",
+        )
+    };
+    ok("f(a: union Body, b: Body?, c: arr<Body>): Body;");
+    bad("f(a: str | Blob);");
+    bad("f(): \"auto\" | f64;");
+    bad("f(a: union str | Blob);");
+    bad("type U = str | Blob;");
+    bad("f(a: arr<str | Blob>);");
+    bad("f(a: Map<Str, Str | Blob>);");
+    bad("f(a: fn(str | Blob));");
+    bad("f(): future<str | Blob>;");
+    bad("class C<T: Foo | Blob> {}");
+    bad("class C<T = Foo | Blob> {}");
+    bad("class C<T in (Foo | Blob, Str)> {}");
+    bad("enum E { A(str | Blob); B(Foo); }");
+    bad("f<K in keyof M>(k: K): M[K] = str | Blob;");
+    bad("f(a: (str | Blob)?);");
+    // A runtime test's alternatives are no type.
+    ok("@js(instance = [kind = \"a\"] | [kind = \"b\"])\ninterface Tagged { get kind(): str; }");
 }

@@ -307,6 +307,16 @@ export enum Minute {
   Minute = 1,
 }
 
+export sealed class LineKind {
+  case LineKindF64(value: f64)
+  case LineKindAuto
+}
+
+export enum SnapKind {
+  Auto = 1,
+  PublicKey = 2,
+}
+
 export enum HourOrMinute {
   Hour = 1,
   Minute = 2,
@@ -376,31 +386,21 @@ export extension class PublicKeyCredentialDescriptor on externref {
   new(id: ArrayBuffer) : super(__PublicKeyCredentialDescriptor_new(id));
 }
 
-export sealed class F64OrAuto {
-  case F64OrAutoF64(value: f64)
-  case F64OrAutoAuto
-}
-
-export enum AutoOrPublicKey {
-  Auto = 1,
-  PublicKey = 2,
-}
-
 export extension class Cue on externref {
-  line: F64OrAuto {
+  line: LineKind {
     get {
       let (r0, r1) = __Cue_line((this as externref));
-      return (__F64OrAuto_decode(r0, r1) as F64OrAuto);
+      return (__LineKind_decode(r0, r1) as LineKind);
     }
     set(value) {
-      let (t3, t4) = __F64OrAuto_encode(value);
+      let (t3, t4) = __LineKind_encode(value);
       __Cue_line2((this as externref), t3, t4);
     }
   }
   setLine(value: f64): void {
     __Cue_line3((this as externref), value);
   }
-  snap: AutoOrPublicKey {
+  snap: SnapKind {
     get {
       return __Cue_snap((this as externref));
     }
@@ -408,15 +408,15 @@ export extension class Cue on externref {
       __Cue_snap2((this as externref), value);
     }
   }
-  new(line: F64OrAuto, snap: AutoOrPublicKey) : super(__Cue_new2(line, snap));
+  new(line: LineKind, snap: SnapKind) : super(__Cue_new2(line, snap));
 }
 
 export extension class Rounding<U> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("Rounding<\"hour\" | \"minute\">")
-export extension class Rounding_hour_____minute_ extends Rounding<HourOrMinute> {
+@spelling("Rounding<HourOrMinute>")
+export extension class RoundingHourOrMinute extends Rounding<HourOrMinute> {
   smallest: Option<HourOrMinute> {
     get {
       let r0 = __Rounding_smallest((this as externref));
@@ -496,31 +496,31 @@ declare function __PublicKeyCredentialDescriptor_hint(p0: externref): String | n
 @external("tw:js/global", "PublicKeyCredentialDescriptor#set:hintPublicKey()", "tw")
 declare function __PublicKeyCredentialDescriptor_hintPublicKey(p0: externref): void;
 
-@external("tw:js/global", "Cue.new(f64|\"auto\",\"auto\"|\"public-key\")", "tw")
-declare function __Cue_new(p0: i32, p1: f64, p2: AutoOrPublicKey): externref;
+@external("tw:js/global", "Cue.new(LineKind,SnapKind)", "tw")
+declare function __Cue_new(p0: i32, p1: f64, p2: SnapKind): externref;
 
 @external("tw:js/global", "Cue#get:line()", "tw")
 declare function __Cue_line(p0: externref): inline (i32, f64);
 
-@external("tw:js/global", "Cue#set:line(f64|\"auto\")", "tw")
+@external("tw:js/global", "Cue#set:line(LineKind)", "tw")
 declare function __Cue_line2(p0: externref, p1: i32, p2: f64): void;
 
 @external("tw:js/global", "Cue#set:line(f64)", "tw")
 declare function __Cue_line3(p0: externref, p1: f64): void;
 
 @external("tw:js/global", "Cue#get:snap()", "tw")
-declare function __Cue_snap(p0: externref): AutoOrPublicKey;
+declare function __Cue_snap(p0: externref): SnapKind;
 
-@external("tw:js/global", "Cue#set:snap(\"auto\"|\"public-key\")", "tw")
-declare function __Cue_snap2(p0: externref, p1: AutoOrPublicKey): void;
+@external("tw:js/global", "Cue#set:snap(SnapKind)", "tw")
+declare function __Cue_snap2(p0: externref, p1: SnapKind): void;
 
-@external("tw:js/global", "Rounding.new<\"hour\" | \"minute\">()", "tw")
+@external("tw:js/global", "Rounding.new<HourOrMinute>()", "tw")
 declare function __Rounding_new(): externref;
 
-@external("tw:js/global", "Rounding#get:smallest<\"hour\" | \"minute\">()", "tw")
+@external("tw:js/global", "Rounding#get:smallest<HourOrMinute>()", "tw")
 declare function __Rounding_smallest(p0: externref): i32;
 
-@external("tw:js/global", "Rounding#set:smallest<\"hour\" | \"minute\">(U)", "tw")
+@external("tw:js/global", "Rounding#set:smallest<HourOrMinute>(U)", "tw")
 declare function __Rounding_smallest2(p0: externref, p1: HourOrMinute): void;
 
 @external("tw:js/global", "Rounding.new<Hour>()", "tw")
@@ -565,21 +565,21 @@ declare function __toHourly(p0: RoundingHour): void;
 @external("tw:js/global", "only(Only)", "tw, throws:err")
 declare function __only(p0: Only): Only;
 
-export function __F64OrAuto_encode(v: F64OrAuto | null): inline (i32, f64) {
+export function __LineKind_encode(v: LineKind | null): inline (i32, f64) {
   if (v == null) { return (0, 0.0); }
-  if (v is F64OrAutoF64) { return (1, (v as F64OrAutoF64).value); }
-  if (v is F64OrAutoAuto) { return (2, 0.0); }
+  if (v is LineKindF64) { return (1, (v as LineKindF64).value); }
+  if (v is LineKindAuto) { return (2, 0.0); }
   return (0, 0.0);
 }
 
-export function __Cue_new2(line: F64OrAuto, snap: AutoOrPublicKey): externref {
-  let (t1, t2) = __F64OrAuto_encode(line);
+export function __Cue_new2(line: LineKind, snap: SnapKind): externref {
+  let (t1, t2) = __LineKind_encode(line);
   return __Cue_new(t1, t2, snap);
 }
 
-export function __F64OrAuto_decode(arm: i32, s0: f64): F64OrAuto | null {
-  if (arm == 1) { return new F64OrAutoF64(s0); }
-  if (arm == 2) { return new F64OrAutoAuto(); }
+export function __LineKind_decode(arm: i32, s0: f64): LineKind | null {
+  if (arm == 1) { return new LineKindF64(s0); }
+  if (arm == 2) { return new LineKindAuto(); }
   return null;
 }
 

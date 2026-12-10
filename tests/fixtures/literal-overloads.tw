@@ -21,7 +21,7 @@ module "literal-overloads" {
     @js(name = "get", args = (key, "json"))
     getJson(key: arr<str>): future<Map<Str, Any>>;
     /// A literal union is one overload with several arms.
-    mode(kind: "fast" | "safe"): bool throws;
+    mode(kind: KVNamespaceKind): bool throws;
   }
 
   interface Headers {
@@ -56,13 +56,13 @@ module "literal-overloads" {
     resetHard(): str throws;
     @js(name = "reset", args = (null))
     resetWithNull(): str throws;
-    write(data: union "eof" | ArrayBuffer): str throws;
+    write(data: union EofOrArrayBuffer): str throws;
     @js(args = ("pdf", options))
     act(options: str): str throws;
     @js(args = ("png", scale))
     act(scale: f64): str throws;
     @js(args = ("raw", data))
-    put(data: union str | f64): str throws;
+    put(data: union StrOrF64): str throws;
     put(format: f64, data: str, extractable: bool): str throws;
     /// A `buffer` result still reads as its bytes, beside its handle.
     @js(args = ("all"))
@@ -85,7 +85,7 @@ module "literal-overloads" {
   class SubtleCrypto {
     @js(args = ("jwk", key))
     exportKey(key: str): future<Object>;
-    exportKey(format: "raw" | "pkcs8" | "spki", key: str): future<ArrayBuffer>;
+    exportKey(format: FormatKind, key: str): future<ArrayBuffer>;
     @js(name = "describe", args = ("jwk"))
     static describeJwk(): str throws;
     @js(name = "describe", args = ("raw"))
@@ -98,43 +98,43 @@ module "literal-overloads" {
     @js(name = "get", args = (key, "json"))
     getJson<ExpectedValue = Any>(key: Key): future<ExpectedValue!>;
     /// A `null` arm on a generic receiver keeps the receiver's `Key`.
-    put(key: Key, kind: "a" | "b", value: str!) throws;
+    put(key: Key, kind: AOrB, value: str!) throws;
   }
 
   class Picker {
-    pick(kind: "a" | "b", x: ArrayBuffer!) throws;
-    static make(kind: "a" | "b", x: str!): Picker throws;
+    pick(kind: AOrB, x: ArrayBuffer!) throws;
+    static make(kind: AOrB, x: str!): Picker throws;
     /// The `null` arm's wrappers and extern drop `T`, which only it named.
-    put<T>(kind: "a" | "b", x: T!) throws;
+    put<T>(kind: AOrB, x: T!) throws;
     /// Under mono, each `null` arm has a `_js_string` sibling.
-    name(kind: "a" | "b", x: ArrayBuffer!): str throws;
+    name(kind: AOrB, x: ArrayBuffer!): str throws;
     /// Each `null` arm is its own promise.
-    load(kind: "a" | "b", x: ArrayBuffer!): future<str!>;
+    load(kind: AOrB, x: ArrayBuffer!): future<str!>;
   }
 
   interface Clash {
-    mode(kind: ("x" | "y")!) throws;
+    mode(kind: ClashKind!) throws;
     f(x: ArrayBuffer!) throws;
-    f(kind: "a" | "b", x: ArrayBuffer!) throws;
+    f(kind: AOrB, x: ArrayBuffer!) throws;
   }
 
   interface Repeats {
-    tag(m: "a" | "b"): str throws;
-    tag(m: "b" | "c"): str throws;
+    tag(m: AOrB): str throws;
+    tag(m: BOrC): str throws;
   }
 
   class Boxed<T = Any> {
-    new(kind: "a" | "b") throws;
-    static label(kind: "a" | "b"): str throws;
-    static of<T>(kind: "a" | "b", value: T): Boxed<T> throws;
+    new(kind: AOrB) throws;
+    static label(kind: AOrB): str throws;
+    static of<T>(kind: AOrB, value: T): Boxed<T> throws;
     /// A static's `null` arm lands where its return puts it.
-    static from<T>(kind: "a" | "b", value: T!): Boxed<T> throws;
+    static from<T>(kind: AOrB, value: T!): Boxed<T> throws;
   }
 
-  pickFree<T>(kind: "a" | "b", x: T!) throws;
+  pickFree<T>(kind: AOrB, x: T!) throws;
 
   class Opener {
-    new(kind: "a" | "b", x: ArrayBuffer!) throws;
+    new(kind: AOrB, x: ArrayBuffer!) throws;
   }
 
   interface GetOptions<Type> {
@@ -215,6 +215,42 @@ module "literal-overloads" {
     parseTextPlain(options: GetOptions<Any>?): str throws;
     @js(name = "parse", args = (options? { type = "image/*" }))
     parseImage(options: GetOptions<Any>?): f64 throws;
+  }
+
+  enum KVNamespaceKind {
+    @js("fast") Fast;
+    @js("safe") Safe;
+  }
+
+  enum EofOrArrayBuffer {
+    @js("eof") Eof;
+    ArrayBuffer(ArrayBuffer);
+  }
+
+  enum StrOrF64 {
+    Str(str);
+    F64(f64);
+  }
+
+  enum FormatKind {
+    @js("raw") Raw;
+    @js("pkcs8") Pkcs8;
+    @js("spki") Spki;
+  }
+
+  enum AOrB {
+    @js("a") A;
+    @js("b") B;
+  }
+
+  enum ClashKind {
+    @js("x") X;
+    @js("y") Y;
+  }
+
+  enum BOrC {
+    @js("b") B;
+    @js("c") C;
   }
 
   export { lone, LoneClass, loneFree, SubtleCrypto, Picker, Boxed, pickFree, Opener, store, KVNamespace, Headers, Lone, KVStore, Clash, Repeats, GetOptions, Store, Markup };

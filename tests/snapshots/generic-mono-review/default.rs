@@ -95,12 +95,12 @@ extern "C" {
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
     #[wasm_bindgen(js_name = "literalUnion")]
-    pub fn literal_union() -> AOrB;
+    pub fn literal_union() -> LiteralUnionKind;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "literalUnion")]
-    pub fn try_literal_union() -> Result<AOrB, JsValue>;
+    pub fn try_literal_union() -> Result<LiteralUnionKind, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
@@ -116,6 +116,12 @@ extern "C" {
 }
 #[allow(dead_code)]
 pub type Id = JsString;
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LiteralUnionKind {
+    A = "a",
+    B = "b",
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AOrB {

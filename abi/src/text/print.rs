@@ -319,14 +319,20 @@ fn tparams(ps: &[TypeParam]) -> String {
     let ps: Vec<String> = ps
         .iter()
         .map(|p| {
+            // A lookup that ends a bound would read a default as what it
+            // states.
+            let bound = |t: &Type| match p.default.is_some() && ends_open(t) {
+                true => format!("({})", ty(t)),
+                false => ty(t),
+            };
             let head = match &p.bound {
                 None => p.name.clone(),
-                Some(Bound::Subtype(t)) => format!("{}: {}", p.name, ty(t)),
+                Some(Bound::Subtype(t)) => format!("{}: {}", p.name, bound(t)),
                 Some(Bound::In(set)) => {
                     let set: Vec<String> = set.iter().map(ty).collect();
                     format!("{} in ({})", p.name, set.join(", "))
                 }
-                Some(Bound::KeyOf(m)) => format!("{} in keyof {}", p.name, ty(m)),
+                Some(Bound::KeyOf(m)) => format!("{} in keyof {}", p.name, bound(m)),
             };
             match &p.default {
                 Some(d) => format!("{head} = {}", ty(d)),
@@ -388,6 +394,18 @@ fn list(ts: &[Type]) -> String {
     ts.join(", ")
 }
 
+/// Whether `t` ends in a lookup by a key left open that states no type:
+/// an `=` after it would be read as stating one.
+fn ends_open(t: &Type) -> bool {
+    match t {
+        Type::Index(_, _, None) => crate::keyed::open(t),
+        Type::Index(_, _, Some(top)) => ends_open(top),
+        Type::Fn(f) => f.throws.is_none() && f.result != Type::Unit && ends_open(&f.result),
+        Type::Union(arms) => arms.last().is_some_and(ends_open),
+        _ => false,
+    }
+}
+
 /// Whether a type is safe where the grammar wants a `primary`.
 fn is_primary(t: &Type) -> bool {
     !matches!(
@@ -424,6 +442,7 @@ fn absorbs_throws(t: &Type) -> bool {
     match t {
         Type::Fn(f) => takes_throws(f),
         Type::Union(arms) => arms.last().is_some_and(absorbs_throws),
+        Type::Index(_, _, Some(top)) => absorbs_throws(top),
         _ => false,
     }
 }
@@ -433,7 +452,7 @@ fn absorbs_throws(t: &Type) -> bool {
 fn operand(t: &Type) -> String {
     match t {
         Type::Fn(f) if f.result != Type::Unit || f.throws.is_some() => format!("({})", ty(t)),
-        Type::Union(_) => format!("({})", ty(t)),
+        Type::Union(_) | Type::Index(_, _, Some(_)) => format!("({})", ty(t)),
         _ => ty(t),
     }
 }
@@ -445,7 +464,7 @@ fn union(arms: &[Type]) -> String {
         .iter()
         .enumerate()
         .map(|(i, t)| match t {
-            Type::Union(_) => format!("({})", ty(t)),
+            Type::Union(_) | Type::Index(_, _, Some(_)) => format!("({})", ty(t)),
             Type::Fn(f) if i + 1 < arms.len() && f.result != Type::Unit && f.throws.is_none() => {
                 format!("({})", ty(t))
             }
@@ -515,7 +534,8 @@ pub(super) fn ty(t: &Type) -> String {
         }
         Type::Named(r) => typeref(r),
         Type::Lit(l) => literal(l),
-        Type::Index(m, k) => format!("{}[{}]", operand(m), ty(k)),
+        Type::Index(m, k, None) => format!("{}[{}]", operand(m), ty(k)),
+        Type::Index(m, k, Some(top)) => format!("{}[{}] = {}", operand(m), ty(k), ty(top)),
         Type::Union(arms) => union(arms),
     }
 }

@@ -21,20 +21,20 @@ interface Part {
 send(body: Body) throws;
 sendMaybe() throws;
 sendMaybe(body: Body) throws;
-sendAny(body: union str | Blob) throws;
+sendAny(body: union BodyKind) throws;
 sendPiece(piece: Piece) throws;
 sendPayload(body: Body) throws;
 sendLoose(body: Body) throws;
 wrapDefault(w: Wrapped) throws;
-wrapBlob(w: Wrapped<Blob>) throws;
-tagged(t: Tagged<str>) throws;
+wrapBlob(w: WKind) throws;
+tagged(t: Tagged) throws;
 
 interface Handler {
   receive(body: Body) throws;
   take(piece: Piece) throws;
 }
 
-scalar(v: union (str | f64)!) throws;
+scalar(v: union VKind!) throws;
 sendRest(body: union Body) throws;
 
 interface Settings {
@@ -58,29 +58,33 @@ interface Universal {
 }
 
 configure(s: Universal) throws;
-compare(operand: union str | f64 | bool) throws;
+compare(operand: union OperandKind) throws;
 
 interface Filter {
   @js(object)
   new();
-  get eq(): (str | f64 | bool)?;
-  set eq(value: union (str | f64 | bool)!);
-  get ne(): (str | f64 | bool)?;
-  set ne(value: union str | f64 | bool);
+  get eq(): StrOrF64OrBool?;
+  set eq(value: union StrOrF64OrBool!);
+  get ne(): StrOrF64OrBool?;
+  set ne(value: union StrOrF64OrBool);
 }
 
 namespace Flag {
-  type Value = str | bool | arr<str>;
+  enum Value {
+    Str(str);
+    Bool(bool);
+    StrArray(arr<str>);
+  }
 }
 
 interface Flagged {
   @js(object)
   new();
-  get flag(): (str | bool)?;
-  set flag(value: union str | bool);
+  get flag(): FlagKind?;
+  set flag(value: union FlagKind);
 }
 
-flagged(flag: union str | bool) throws;
+flagged(flag: union FlagKind) throws;
 
 class Box<T> {
   get value(): T;
@@ -88,12 +92,12 @@ class Box<T> {
 }
 
 digest(data: buffer): ArrayBuffer throws;
-store(key: str, value: union str | buffer) throws;
-storeBlob(value: union Blob | buffer | str) throws;
+store(key: str, value: union StoreValueKind) throws;
+storeBlob(value: union StoreBlobValueKind) throws;
 load(): buffer! throws;
-loadText(): buffer | str throws;
+loadText(): LoadTextKind throws;
 join(parts: arr<buffer>): future<buffer>;
-boxed(): Box<ArrayBuffer | ArrayBufferView> throws;
+boxed(): Box<BoxedKind> throws;
 /// * `data`
 hash(data: buffer) throws;
 /// * `data`
@@ -118,23 +122,35 @@ interface Frame {
   new(payload: buffer);
   get payload(): buffer;
   set payload(value: buffer);
-  get tag(): (buffer | str)?;
-  set tag(value: union buffer | str);
+  get tag(): TagKind?;
+  set tag(value: union TagKind);
 }
 
-type Body = str | Blob | Stream;
+enum Body {
+  Str(str);
+  Blob(Blob);
+  Stream(Stream);
+}
 
-type Piece = Chunk | Part;
-
-type Wrapped<T = Chunk> = T | Part;
-
-type Tagged<M = Any> = Blob | Stream;
+enum Piece {
+  Chunk(Chunk);
+  Part(Part);
+}
 
 type Payload = Body;
 
-type Value = str | f64 | arr<str>;
+enum Value {
+  Str(str);
+  F64(f64);
+  StrArray(arr<str>);
+}
 
-type Scalar = str | f64 | bool | arr<str>;
+enum Scalar {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+  StrArray(arr<str>);
+}
 
 type BufferSource = buffer;
 
@@ -149,3 +165,71 @@ class ArrayBuffer {}
 interface ArrayBufferView {}
 
 class Uint8Array {}
+
+enum BodyKind {
+  Str(str);
+  Blob(Blob);
+}
+
+enum Wrapped {
+  Chunk(.Chunk);
+  Part(.Part);
+}
+
+enum WKind {
+  Blob(Blob);
+  Part(.Part);
+}
+
+enum Tagged {
+  Blob(.Blob);
+  Stream(.Stream);
+}
+
+enum VKind {
+  Str(str);
+  F64(f64);
+}
+
+enum OperandKind {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum StrOrF64OrBool {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum FlagKind {
+  Str(str);
+  Bool(bool);
+}
+
+enum StoreValueKind {
+  Str(str);
+  Buffer(buffer);
+}
+
+enum StoreBlobValueKind {
+  Blob(Blob);
+  Buffer(buffer);
+  Str(str);
+}
+
+enum LoadTextKind {
+  Buffer(buffer);
+  Str(str);
+}
+
+enum BoxedKind {
+  ArrayBuffer(ArrayBuffer);
+  ArrayBufferView(ArrayBufferView);
+}
+
+enum TagKind {
+  Buffer(buffer);
+  Str(str);
+}

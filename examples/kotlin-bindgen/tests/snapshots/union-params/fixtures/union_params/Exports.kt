@@ -6,7 +6,7 @@ package fixtures.union_params
 import kotlin.wasm.WasmExport
 
 @JsExport
-@JsName("default.receive(str|Blob|Stream)")
+@JsName("default.receive(Body)")
 fun export_default_receive_Body(p0: Int, p1: JsAny?) {
     try {
         fixtures.union_params.app.receive(decodeBody(p0, p1)!!)

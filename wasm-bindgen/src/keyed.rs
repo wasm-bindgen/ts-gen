@@ -70,7 +70,7 @@ fn bare(t: &Type, name: &str) -> bool {
 /// union, which the plain binding takes another way.
 fn stateable(t: &Type, k: &str) -> bool {
     match t {
-        Type::Index(m, key) => !matches!(**m, Type::Index(..)) && bare(key, k),
+        Type::Index(m, key, _) => !matches!(**m, Type::Index(..)) && bare(key, k),
         Type::Nullable(t, _) => stateable(t, k),
         Type::Fn(f) => !f.rest && f.params.iter().chain([&f.result]).all(|t| stateable(t, k)),
         Type::Named(r) => r.args.iter().all(|t| stateable(t, k)),
@@ -111,25 +111,6 @@ impl<'a> Gen<'a> {
         };
         let has = self.symbols.lib_of(&r.path, cx).is_some() || self.surface.ty(&loc).is_some();
         (r.args.is_empty() && loc.module.is_none() && has).then_some(loc)
-    }
-
-    /// `t`, a lookup, as an erasing reading has it: where its values
-    /// are classes, their nearest ancestor whatever arguments one is
-    /// given, which the handle of each of them is.
-    pub(crate) fn erased_value(&self, t: &Type, cx: &Context<'_>) -> Type {
-        let erased = keyed::erased(&self.symbols, t, cx);
-        let Type::Union(arms) = &erased else {
-            return erased;
-        };
-        let bare = |a: &Type| match a {
-            Type::Named(r) => Type::Named(TypeRef {
-                path: r.path.clone(),
-                args: Vec::new(),
-            }),
-            a => a.clone(),
-        };
-        let arms: Vec<Type> = arms.iter().map(bare).collect();
-        self.lub(&arms, cx).unwrap_or(erased)
     }
 
     /// `m[k]` as the value of the marker `k`: a type parameter that is no
@@ -234,6 +215,15 @@ impl<'a> Gen<'a> {
                 else {
                     return None;
                 };
+                // An enum the lookup states is no handle to cast to.
+                let (top, ..) = sym.empties(&keyed::erased(sym, &p.ty, cx), cx);
+                let decl = match &top {
+                    Type::Named(r) => sym.resolve_decl(&r.path, cx),
+                    _ => None,
+                };
+                if matches!(decl, Some((_, TypeDecl::Enum(_)))) {
+                    return None;
+                }
                 // The plain binding takes the erased handle, by reference:
                 // one it hoists an argument of, no cast infers.
                 let shape = |t: &TokenStream| {
@@ -478,7 +468,7 @@ mod tests {
 
     #[test]
     fn a_keyed_member_has_a_twin_wrapping_its_plain_binding() {
-        let ir = format!("{MAP}class Port {{ on<T in keyof Signals>(type: T, handler: fn(Signals[T]), once: bool) throws; }}\non<T in keyof Signals>(type: T, handler: fn(Signals[T])): future<unit>;");
+        let ir = format!("{MAP}class Port {{ on<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any), once: bool) throws; }}\non<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any)): future<unit>;");
         let out = rust(&ir, &GenerateOptions::new());
         has(&out, "impl Port { pub fn on_typed<K: MapKey<Signals>>( &self, handler: &Function<fn(<K as MapKey<Signals>>::Value) -> Undefined>, once: bool, ) { self.on( <K as MapKey<Signals>>::KEY, ::wasm_bindgen::JsCast::unchecked_ref(handler), once, ) }");
         has(&out, "pub fn try_on_typed<K: MapKey<Signals>>(");
@@ -489,26 +479,35 @@ mod tests {
 
     #[test]
     fn the_twins_of_each_callable_are_an_impl_of_their_own() {
-        let ir = format!("{MAP}type Either = Signal | str;\nclass Port {{ on<T in keyof Signals>(type: T, handler: fn(Signals[T])); on(type: str, other: Either); off<T in keyof Signals>(type: T, handler: fn(Signals[T])); }}");
+        let ir = format!("{MAP}class Port {{ on<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any)); on(type: str, other: Signal!); off<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any)); }}");
         let out = rust(&ir, &GenerateOptions::new());
-        has(&out, "impl Port { pub fn on_with_other(");
+        has(&out, "impl Port { pub fn on_with_null(");
         has(&out, "} impl Port { pub fn on_typed<K: MapKey<Signals>>(");
         has(&out, "} impl Port { pub fn off_typed<K: MapKey<Signals>>(");
     }
 
     #[test]
-    fn an_erased_lookup_is_the_ancestor_of_its_values_whatever_their_arguments() {
-        let ir = "ir 1;\nclass Signal {}\nclass Done extends Signal {}\nclass Progress<T> extends Signal {}\ninterface Signals { get done(): Done; get progress(): Progress<str>; }\non<T in keyof Signals>(type: T, handler: fn(Signals[T]));";
+    fn an_erased_lookup_is_the_type_it_states() {
+        let ir = "ir 1;\nclass Signal {}\nclass Done extends Signal {}\nclass Progress<T> extends Signal {}\ninterface Signals { get done(): Done; get progress(): Progress<str>; get count(): f64; }\ninterface Handles { get done(): Done; get progress(): Progress<str>; }\nenum SignalsKind { Done(Done); Progress(Progress<str>); F64(f64); }\non<T in keyof Handles>(type: T, handler: fn(Handles[T] = Signal));\nlast<T in keyof Signals>(type: T): Signals[T] = SignalsKind;\nput<T in keyof Signals>(type: T, value: Signals[T] = SignalsKind);\nset<T in keyof Handles>(type: T, value: Handles[T] = Signal);";
         let out = rust(ir, &GenerateOptions::new());
         has(
             &out,
             "pub fn on(r#type: &str, handler: &Function<fn(Signal) -> Undefined>);",
         );
+        has(&out, "pub fn last(r#type: &str) -> SignalsKind;");
+        has(&out, "pub fn put(r#type: &str, value: &SignalsKind);");
+        has(&out, "pub fn set(r#type: &str, value: &Signal);");
+        // A marker's value casts to a handle, which an enum isn't.
+        has(
+            &out,
+            "pub fn set_typed<K: MapKey<Handles>>(value: &<K as MapKey<Handles>>::Value) {",
+        );
+        assert!(!out.contains("put_typed"), "{out}");
     }
 
     #[test]
     fn a_declared_map_has_a_marker_for_each_property_a_handle_types() {
-        let ir = format!("{MAP}on<T in keyof Signals>(type: T, handler: fn(Signals[T]));");
+        let ir = format!("{MAP}on<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any));");
         let out = rust(&ir, &GenerateOptions::new());
         has(&out, "pub trait MapKey<M: ?Sized> { type Value: ::wasm_bindgen::JsGeneric; const KEY: &'static str; }");
         // A marker of the value's own name stands before it in the module.
@@ -522,7 +521,7 @@ mod tests {
 
     #[test]
     fn a_subclass_has_the_twin_over_the_map_it_gives_its_parent() {
-        let ir = format!("{MAP}class Target<M = Any> {{ on<T in keyof M>(type: T, handler: fn(M[T])); }}\nclass Port extends Target<Signals> {{}}\nclass Open extends Target {{}}");
+        let ir = format!("{MAP}class Target<M = Any> {{ on<T in keyof M>(type: T, handler: fn(M[T] = Any)); }}\nclass Port extends Target<Signals> {{}}\nclass Open extends Target {{}}");
         let out = rust(&ir, &GenerateOptions::new());
         has(&out, "impl<M: ::wasm_bindgen::JsGeneric> Target<M> { pub fn on_typed<K: MapKey<M>>( &self, handler: &Function<fn(<K as MapKey<M>>::Value) -> Undefined>, ) {");
         has(&out, "impl Port { pub fn on_typed<K: MapKey<Signals>>( &self, handler: &Function<fn(<K as MapKey<Signals>>::Value) -> Undefined>, ) { self.on(");
@@ -539,25 +538,25 @@ mod tests {
     #[test]
     fn a_member_no_twin_states_keeps_the_plain_name_alone() {
         for member in [
-            "last<T in keyof Signals>(type: T): Signals[T];",
-            "on<T in keyof Signals>(type: T, handler: fn(Signals[T][\"kind\"]));",
-            "on<T in keyof Signals>(type: T, handlers: arr<fn(Signals[T])>);",
+            "last<T in keyof Signals>(type: T): Signals[T] = Any;",
+            "on<T in keyof Signals>(type: T, handler: fn(Signals[T][\"kind\"] = Any));",
+            "on<T in keyof Signals>(type: T, handlers: arr<fn(Signals[T] = Any)>);",
             "on<T in keyof Signals>(type: T, handler: fn(Signals[\"close\"]));",
-            "on<T in keyof Signals, U>(type: T, handler: fn(Signals[T])): U;",
+            "on<T in keyof Signals, U>(type: T, handler: fn(Signals[T] = Any)): U;",
         ] {
             let ir = format!("{MAP}class Port {{ {member} }}");
             let out = rust(&ir, &GenerateOptions::new());
             assert!(!out.contains("MapKey"), "{member}:\n{out}");
         }
         let ir = format!(
-            "{MAP}namespace NS {{ on<T in keyof Signals>(type: T, handler: fn(Signals[T])); }}"
+            "{MAP}namespace NS {{ on<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any)); }}"
         );
         assert!(!rust(&ir, &GenerateOptions::new()).contains("MapKey"));
     }
 
     #[test]
     fn the_key_named_outside_an_index_is_its_string_in_the_twin() {
-        let ir = format!("{MAP}pick<K in keyof Signals>(key: K, handler: fn(Signals[K]) -> K);\nall<K in keyof Signals>(key: K, others: arr<K>, value: Signals[K]);");
+        let ir = format!("{MAP}pick<K in keyof Signals>(key: K, handler: fn(Signals[K] = Any) -> K);\nall<K in keyof Signals>(key: K, others: arr<K>, value: Signals[K] = Any);");
         let out = rust(&ir, &GenerateOptions::new());
         has(&out, "pub fn pick_typed<K: MapKey<Signals>>( handler: &Function<fn(<K as MapKey<Signals>>::Value) -> JsString>, ) {");
         has(&out, "pub fn all_typed<K: MapKey<Signals>>(others: &[String], value: &<K as MapKey<Signals>>::Value) {");
@@ -568,25 +567,25 @@ mod tests {
 
     #[test]
     fn an_optional_argument_naming_a_key_stays_optional() {
-        let ir = format!("{MAP}class Port {{ on<T in keyof Signals>(type: T, handler: fn(Signals[T])?); f<K in keyof Signals>(key: K, w: K?, x: Signals[K]?); g<K in keyof Signals>(key: K, x: arr<K>?); }}\nclass Target<M = Any> {{ on<T in keyof M>(type: T, handler: fn(M[T])?); p<T in keyof M>(type: T, v: M[T]?, w: M?); }}");
+        let ir = format!("{MAP}interface Handles {{ get message(): Message; get close(): Signal; }}\nclass Port {{ on<T in keyof Signals>(type: T, handler: fn(Signals[T] = Any)?); f<K in keyof Handles>(key: K, w: K?, x: (Handles[K] = Signal)?); g<K in keyof Signals>(key: K, x: arr<K>?); }}\nclass Target<M = Any> {{ on<T in keyof M>(type: T, handler: fn(M[T] = Any)?); p<T in keyof M>(type: T, v: (M[T] = Any)?, w: M?); }}");
         let out = rust(&ir, &GenerateOptions::new());
         has(&out, "pub fn on(this: &Port, r#type: &str, handler: Option<&Function<fn(JsValue) -> Undefined>>);");
         has(
             &out,
-            "pub fn f(this: &Port, key: &str, w: Option<&str>, x: Option<&JsValue>);",
+            "pub fn f(this: &Port, key: &str, w: Option<&str>, x: Option<&Signal>);",
         );
         has(
             &out,
             "pub fn g(this: &Port, key: &str, x: Option<&[String]>);",
         );
         has(&out, "pub fn on_typed<K: MapKey<Signals>>( &self, handler: Option<&Function<fn(<K as MapKey<Signals>>::Value) -> Undefined>>, ) { self.on( <K as MapKey<Signals>>::KEY, handler.map(::wasm_bindgen::JsCast::unchecked_ref), ) }");
-        has(&out, "pub fn f_typed<K: MapKey<Signals>>( &self, w: Option<&str>, x: Option<&<K as MapKey<Signals>>::Value>, ) {");
+        has(&out, "pub fn f_typed<K: MapKey<Handles>>( &self, w: Option<&str>, x: Option<&<K as MapKey<Handles>>::Value>, ) {");
         // An open map's value is any value, which is `undefined` itself,
         // and a parameter that is no key stays open.
         has(&out, "pub fn on<M: ::wasm_bindgen::JsGeneric>( this: &Target<M>, r#type: &str, handler: Option<&Function<fn(JsValue) -> Undefined>>, );");
         has(&out, "pub fn p<M: ::wasm_bindgen::JsGeneric>(this: &Target<M>, r#type: &str, v: &JsValue, w: &M);");
         let mono = GenerateOptions::new().experimental_generic_mono(true);
         let out = rust(&ir, &mono);
-        has(&out, "pub fn f( this: &Port, key: impl ::wasm_bindgen::JsStringLike, w: Option<&str>, x: Option<&JsValue>, );");
+        has(&out, "pub fn f( this: &Port, key: impl ::wasm_bindgen::JsStringLike, w: Option<&str>, x: Option<&Signal>, );");
     }
 }

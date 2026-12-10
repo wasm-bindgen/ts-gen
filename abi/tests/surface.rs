@@ -125,7 +125,7 @@ fn a_module_holds_its_exports_and_what_they_reach() {
   interface Secret {}
   interface Local { get s(): Secret; }
   interface Unused { get u(): _Foo; }
-  type Either = _Foo | Local;
+  enum Either { Foo(_Foo); Local(Local); }
   enum Mode { @js("a") A; }
   namespace Types { interface Inner {} }
   make(): _Foo;
@@ -355,13 +355,8 @@ fn each_type_position_reaches() {
         types("type Alias = arr<A>;\nroot(a: Alias);"),
         ["type A", "type Alias"]
     );
-    assert_eq!(types("root(a: A | str);"), ["type A"]);
     assert_eq!(
-        types("class B {}\nroot(a: (A | arr<B>)?): fn(str | B) -> \"a\" | A;"),
-        ["type A", "type B"]
-    );
-    assert_eq!(
-        types("type U = A | str;\nroot(a: arr<U>);"),
+        types("enum U { A(A); Str(str); }\nroot(a: arr<U>);"),
         ["type A", "type U"]
     );
     assert_eq!(types("root<T = A>(t: T);"), ["type A"]);
@@ -534,8 +529,8 @@ module "other" { interface Port { @js(new = .MessagePort) new(); } type Ports = 
     assert_eq!(held(src, &[Root::Module("other".into())]), other);
 }
 
-/// An erasing reading of `M[K]` is the union of the types of `M`'s
-/// properties (§13), which `M` names: its parents' and an argument's
+/// An erasing reading of `M[K]` is the type it states (§13), and `M`
+/// names the types of its properties: its parents' and an argument's
 /// among them.
 #[test]
 fn an_index_reaches_what_it_reads_as() {
@@ -552,7 +547,8 @@ interface Outputs<T, U = Video> extends Base {
   get video(): U;
   static make(): Unread;
 }
-run<K in keyof Outputs<Text, Clip>>(kind: K): Outputs<Text, Clip>[K];
+enum Output { Text(Text); Image(Image); Clip(Clip); Audio(Audio); }
+run<K in keyof Outputs<Text, Clip>>(kind: K): Outputs<Text, Clip>[K] = Output;
 ";
     assert_eq!(
         held(src, &[decl("run")]),
@@ -561,6 +557,7 @@ run<K in keyof Outputs<Text, Clip>>(kind: K): Outputs<Text, Clip>[K];
             "type Base",
             "type Clip",
             "type Image",
+            "type Output",
             "type Outputs",
             "type Text",
             "type Video",
@@ -574,32 +571,7 @@ run<K in keyof Outputs<Text, Clip>>(kind: K): Outputs<Text, Clip>[K];
     let sym = Symbols::new(&ir);
     let cx = Context::default().with_tparams(&run.tparams);
     let erased = keyed::erased(&sym, &run.result, &cx);
-    assert_eq!(text::print_type(&erased), ".Text | .Image | .Clip | .Audio");
-}
-
-/// A union alias is a type as any alias is (§3): a use names it, and it
-/// names its arms, an argument and a default among them.
-#[test]
-fn a_union_alias_reaches_its_arms() {
-    let src = "class A {}
-class B {}
-class C {}
-class D {}
-class Unused {}
-type OneOf<T, U = C> = T | U | B | arr<f64>;
-root(a: OneOf<A>, b: OneOf<A, D>?);
-";
-    assert_eq!(
-        held(src, &[decl("root")]),
-        [
-            "type A",
-            "type B",
-            "type C",
-            "type D",
-            "type OneOf",
-            "root()"
-        ]
-    );
+    assert_eq!(text::print_type(&erased), "Output");
 }
 
 /// A `buffer` is also passed as each class it is one of (§7).

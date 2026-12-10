@@ -31,4 +31,7 @@ interface Either {
   set code(value: Code);
 }
 
-type Code = 200 | 404;
+enum Code: i32 {
+  V200 = 200;
+  V404 = 404;
+}

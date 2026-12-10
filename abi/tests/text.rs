@@ -504,9 +504,9 @@ fn keys_and_literal_types_round_trip() {
     let src = r#"ir 1;
 interface M { get a(): f64; }
 class C<N: M> {
-  f<K in keyof N>(key: K): N[K];
+  f<K in keyof N>(key: K): N[K] = f64;
   g(key: "a", n: 1, on: true): arr<M["a"]>?;
-  h<K in keyof M>(key: K): M[K]["x"][];
+  h<K in keyof M>(key: K): (M[K]["x"] = Any)[];
   i(x: ."a-b"[]);
 }
 "#;
@@ -517,7 +517,11 @@ class C<N: M> {
     let n = Type::named(["N"]);
     let k = Type::named(["K"]);
     assert_eq!(c.members[0].tparams[0].bound, Some(Bound::KeyOf(n.clone())));
-    assert_eq!(c.members[0].result, Type::Index(Box::new(n), Box::new(k)));
+    let top = Some(Box::new(Type::Scalar(Scalar::F64)));
+    assert_eq!(
+        c.members[0].result,
+        Type::Index(Box::new(n), Box::new(k), top)
+    );
     let lits: Vec<&Type> = c.members[1].params.iter().map(|p| &p.ty).collect();
     assert_eq!(
         lits,
@@ -528,7 +532,7 @@ class C<N: M> {
         ]
     );
     assert!(
-        text.contains(r#"h<K in keyof M>(key: K): M[K]["x"][];"#),
+        text.contains(r#"h<K in keyof M>(key: K): (M[K]["x"] = Any)[];"#),
         "{text}"
     );
     assert!(text.contains(r#"i(x: ."a-b"[]);"#), "{text}");
@@ -541,9 +545,109 @@ fn type_reads_back(t: Type) {
     assert_eq!(back, t, "{s}");
 }
 
+/// `M[K] = T` states what a lookup by a key left open reads as: the
+/// rest of its slot, on the last index of a chain. A lookup by literals
+/// states none, so an `=` after one in a bound is the default.
+#[test]
+fn a_lookup_states_what_it_reads_as() {
+    let (m, k) = (Type::named(["M"]), Type::named(["K"]));
+    let index = |m: &Type, k: &Type, top: Option<Type>| {
+        Type::Index(Box::new(m.clone()), Box::new(k.clone()), top.map(Box::new))
+    };
+    let a = Type::Lit(Literal::Str("a".into()));
+    let open = index(&m, &k, None);
+    let top = Type::Nullable(Box::new(Type::named(["Top"])), false);
+    let stated = index(&m, &k, Some(top.clone()));
+    for (text, t) in [
+        ("M[K] = Top?", stated.clone()),
+        (
+            "(M[K] = Top?)?",
+            Type::Nullable(Box::new(stated.clone()), false),
+        ),
+        ("(M[K] = Top?)[]", Type::Vec(Box::new(stated.clone()))),
+        ("arr<M[K] = Top?>", Type::Array(Box::new(stated.clone()))),
+        (
+            "(M[K] = Top?, str)",
+            Type::Tuple(vec![stated.clone(), Type::Str]),
+        ),
+        (r#"M[K]["a"] = Top?"#, index(&open, &a, Some(top.clone()))),
+        (
+            r#"M["a"][K] = Top?"#,
+            index(&index(&m, &a, None), &k, Some(top.clone())),
+        ),
+        (
+            "M[K] = N[K] = Top?",
+            index(
+                &m,
+                &k,
+                Some(index(&Type::named(["N"]), &k, Some(top.clone()))),
+            ),
+        ),
+        (
+            "(M[K] = Top?) | str",
+            Type::Union(vec![stated.clone(), Type::Str]),
+        ),
+        (
+            "M[K] = Top? | str",
+            index(&m, &k, Some(Type::Union(vec![top.clone(), Type::Str]))),
+        ),
+    ] {
+        assert_eq!(text::print_type(&t), text);
+        type_reads_back(t);
+    }
+    let f = |result: Type| {
+        Type::Fn(Box::new(FnType {
+            params: vec![stated.clone()],
+            rest: false,
+            result,
+            throws: None,
+        }))
+    };
+    assert_eq!(
+        text::print_type(&f(stated.clone())),
+        "fn(M[K] = Top?) -> M[K] = Top?"
+    );
+    type_reads_back(f(stated.clone()));
+    type_reads_back(f(Type::Unit));
+
+    let src = r#"ir 1;
+
+type A<K in keyof M, V: M[K] = Top = Top> = V;
+
+type B<K in keyof M, V: (M[K]) = Top> = V;
+
+type C<V: M["a"] = Top> = V;
+
+type D<K in keyof M, F: (fn() -> M[K]) = Top> = F;
+
+f<K in keyof M>(x: M[K] = Top, y: K): M[K] = Top throws;
+"#;
+    let ir = parse(src);
+    assert_eq!(text::print(&ir).trim(), src.trim());
+    let bound = |name: &str| {
+        let Some(Decl::Alias(a)) = ir.items.iter().find(|d| d.name() == Some(name)) else {
+            panic!("no alias `{name}`");
+        };
+        let p = a.tparams.last().unwrap();
+        (p.bound.clone(), p.default.clone())
+    };
+    let top = Type::named(["Top"]);
+    let plain = index(&m, &k, Some(top.clone()));
+    assert_eq!(bound("A"), (Some(Bound::Subtype(plain)), Some(top.clone())));
+    assert_eq!(bound("B"), (Some(Bound::Subtype(open)), Some(top.clone())));
+    assert_eq!(
+        bound("C"),
+        (Some(Bound::Subtype(index(&m, &a, None))), Some(top))
+    );
+}
+
 #[test]
 fn an_index_is_parenthesized_as_a_whole_vec() {
-    let index = Type::Index(Box::new(Type::named(["M"])), Box::new(Type::named(["K"])));
+    let index = Type::Index(
+        Box::new(Type::named(["M"])),
+        Box::new(Type::named(["K"])),
+        None,
+    );
     for mutable in [false, true] {
         type_reads_back(Type::View {
             mutable,
@@ -826,7 +930,7 @@ fn unions_print_as_they_read() {
         Type::Vec(Box::new(ab.clone())),
         Type::Array(Box::new(ab.clone())),
         Type::Tuple(vec![ab.clone()]),
-        Type::Index(Box::new(ab.clone()), Box::new(Type::named(["K"]))),
+        Type::Index(Box::new(ab.clone()), Box::new(Type::named(["K"])), None),
         Type::View {
             mutable: true,
             elem: Box::new(ab.clone()),

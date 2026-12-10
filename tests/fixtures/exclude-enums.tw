@@ -17,143 +17,240 @@
 ir 1;
 
 namespace Inner {
-  grade(g: 0 | 1 | 2): 0 | 1 | 2 throws;
+  grade(g: V0OrV1OrV2): V0OrV1OrV2 throws;
 
   class Dial {
-    new(g: 0 | 1 | 2) throws;
-    turn(g: 0 | 1 | 2) throws;
-    static get start(): 0 | 1 | 2;
-    static set start(value: 0 | 1 | 2);
+    new(g: V0OrV1OrV2) throws;
+    turn(g: V0OrV1OrV2) throws;
+    static get start(): V0OrV1OrV2;
+    static set start(value: V0OrV1OrV2);
   }
 
   interface Graded {
     @js(object = { grade = grade })
-    new(grade: 0 | 1 | 2);
-    get grade(): 0 | 1 | 2;
-    set grade(value: 0 | 1 | 2);
+    new(grade: V0OrV1OrV2);
+    get grade(): V0OrV1OrV2;
+    set grade(value: V0OrV1OrV2);
   }
 
-  value(v: union str | f64) throws;
+  value(v: union VKind) throws;
 
   interface Valued {
     @js(object = { value = value })
-    new(value: union str | f64);
-    get value(): str | f64;
-    set value(value: union str | f64);
+    new(value: union ValueKind);
+    get value(): ValueKind;
+    set value(value: union ValueKind);
   }
 
-  type Value = str | f64 | arr<str>;
+  enum Value {
+    Str(str);
+    F64(f64);
+    StrArray(arr<str>);
+  }
+
+  enum V0OrV1OrV2: i32 {
+    V0 = 0;
+    V1 = 1;
+    V2 = 2;
+  }
+
+  enum VKind {
+    Str(str);
+    F64(f64);
+  }
+
+  enum ValueKind {
+    Str(str);
+    F64(f64);
+  }
 }
 
-grade(g: 0 | 1 | 2): 0 | 1 | 2 throws;
+grade(g: V0OrV1OrV2): V0OrV1OrV2 throws;
 
 interface Graded {
   @js(object = { grade = grade })
-  new(grade: 0 | 1 | 2);
-  get grade(): 0 | 1 | 2;
-  set grade(value: 0 | 1 | 2);
+  new(grade: V0OrV1OrV2);
+  get grade(): V0OrV1OrV2;
+  set grade(value: V0OrV1OrV2);
 }
 
-value(v: union str | f64) throws;
+value(v: union ValueVKind) throws;
 
 namespace Fine {
   namespace Scale {
-    type Grade = f64 | "auto";
+    enum Grade {
+      F64(f64);
+      @js("auto") Auto;
+    }
   }
 
-  grade(g: 0 | 5 | 10): 0 | 5 | 10 throws;
+  grade(g: V0OrV5OrV10): V0OrV5OrV10 throws;
 
   interface Graded {
     @js(object = { grade = grade })
-    new(grade: 0 | 5 | 10);
-    get grade(): 0 | 5 | 10;
-    set grade(value: 0 | 5 | 10);
+    new(grade: V0OrV5OrV10);
+    get grade(): V0OrV5OrV10;
+    set grade(value: V0OrV5OrV10);
+  }
+
+  enum V0OrV5OrV10: i32 {
+    V0 = 0;
+    V5 = 5;
+    V10 = 10;
   }
 }
 
-level(l: 0 | 1): 0 | 1 throws;
+level(l: V0OrV1): V0OrV1 throws;
 
 interface Levelled {
   @js(object = { level = level })
-  new(level: 0 | 1);
-  get level(): 0 | 1;
-  set level(value: 0 | 1);
+  new(level: V0OrV1);
+  get level(): V0OrV1;
+  set level(value: V0OrV1);
 }
 
 namespace Steep {
-  level(l: 0 | 7): 0 | 7 throws;
+  level(l: V0OrV7): V0OrV7 throws;
 
   interface Levelled {
     @js(object = { level = level })
-    new(level: 0 | 7);
-    get level(): 0 | 7;
-    set level(value: 0 | 7);
+    new(level: V0OrV7);
+    get level(): V0OrV7;
+    set level(value: V0OrV7);
   }
 
-  type Level = f64 | "top";
+  enum Level {
+    F64(f64);
+    @js("top") Top;
+  }
+
+  enum V0OrV7: i32 {
+    V0 = 0;
+    V7 = 7;
+  }
 }
 
 namespace Coarse {
   namespace Scale {
-    type Grade = f64 | "auto";
+    enum Grade {
+      F64(f64);
+      @js("auto") Auto;
+    }
   }
 
   namespace Wide {
-    type Grade = f64 | "auto";
+    enum Grade {
+      F64(f64);
+      @js("auto") Auto;
+    }
   }
 
-  grade(): 0 | 50 throws;
-  wide(): 0 | 100 throws;
+  grade(): GradeKind throws;
+  wide(): WideKind throws;
+
+  enum GradeKind: i32 {
+    V0 = 0;
+    V50 = 50;
+  }
+
+  enum WideKind: i32 {
+    V0 = 0;
+    V100 = 100;
+  }
 }
 
 namespace Mixed {
   namespace Scale {
-    type Grade = f64 | "auto";
+    enum Grade {
+      F64(f64);
+      @js("auto") Auto;
+    }
   }
 
-  grade(): 0 | 9 throws;
-  root(): 0 | 1 | 2 throws;
+  grade(): GradeGradeKind throws;
+  root(): RootKind throws;
 
   interface Graded {
     @js(object = { grade = grade })
-    new(grade: 0 | 1 | 2);
-    get grade(): 0 | 1 | 2;
-    set grade(value: 0 | 1 | 2);
+    new(grade: GradedGradeKind);
+    get grade(): GradedGradeKind;
+    set grade(value: GradedGradeKind);
+  }
+
+  enum GradeGradeKind: i32 {
+    V0 = 0;
+    V9 = 9;
+  }
+
+  enum RootKind: i32 {
+    V0 = 0;
+    V1 = 1;
+    V2 = 2;
+  }
+
+  enum GradedGradeKind: i32 {
+    V0 = 0;
+    V1 = 1;
+    V2 = 2;
   }
 }
 
 namespace Near {
-  range(r: 0 | 1): 0 | 1 throws;
+  range(r: V0OrV1): V0OrV1 throws;
 
-  type Range = f64 | "any";
+  enum Range {
+    F64(f64);
+    @js("any") Any;
+  }
+
+  enum V0OrV1: i32 {
+    V0 = 0;
+    V1 = 1;
+  }
 }
 
 namespace Far {
-  range(r: 0 | 9): 0 | 9 throws;
+  range(r: V0OrV9): V0OrV9 throws;
 
   interface Ranged {
     @js(object = { range = range })
-    new(range: 0 | 9);
-    get range(): 0 | 9;
-    set range(value: 0 | 9);
+    new(range: V0OrV9);
+    get range(): V0OrV9;
+    set range(value: V0OrV9);
   }
 
-  type Range = f64 | "any";
+  enum Range {
+    F64(f64);
+    @js("any") Any;
+  }
+
+  enum V0OrV9: i32 {
+    V0 = 0;
+    V9 = 9;
+  }
 }
 
 namespace Fi {
   namespace ne {
     namespace Scale {
-      type Grade = f64 | "auto";
+      enum Grade {
+        F64(f64);
+        @js("auto") Auto;
+      }
     }
 
-    grade(): 0 | 3 throws;
+    grade(): GradeKind throws;
 
     interface Graded {
       @js(object = { grade = grade })
-      new(grade: 0 | 3);
-      get grade(): 0 | 3;
-      set grade(value: 0 | 3);
+      new(grade: GradeKind);
+      get grade(): GradeKind;
+      set grade(value: GradeKind);
+    }
+
+    enum GradeKind: i32 {
+      V0 = 0;
+      V3 = 3;
     }
   }
 }
@@ -167,10 +264,18 @@ interface DeepExcludeGradeAuto {
 
 namespace Deep {
   namespace Scale {
-    type Grade = f64 | "auto";
+    enum Grade {
+      F64(f64);
+      @js("auto") Auto;
+    }
   }
 
-  grade(): 0 | 4 throws;
+  grade(): GradeKind throws;
+
+  enum GradeKind: i32 {
+    V0 = 0;
+    V4 = 4;
+  }
 }
 
 interface ExcludeSpeedMax {
@@ -183,41 +288,107 @@ interface ExcludeSpeedMax {
 namespace Engine {
   interface Geared {
     @js(object = { gear = gear })
-    new(gear: 0 | 1);
-    get gear(): 0 | 1;
-    set gear(value: 0 | 1);
+    new(gear: GearKind);
+    get gear(): GearKind;
+    set gear(value: GearKind);
+  }
+
+  enum GearKind: i32 {
+    V0 = 0;
+    V1 = 1;
   }
 }
 
-type ExcludePaceMax = "slow" | "fast";
+enum ExcludePaceMax {
+  @js("slow") Slow;
+  @js("fast") Fast;
+}
 
 pace(): ExcludePaceMax throws;
 
 namespace Runner {
   interface Paced {
     @js(object = { pace = pace })
-    new(pace: 0 | 2);
-    get pace(): 0 | 2;
-    set pace(value: 0 | 2);
+    new(pace: PaceKind);
+    get pace(): PaceKind;
+    set pace(value: PaceKind);
+  }
+
+  enum PaceKind: i32 {
+    V0 = 0;
+    V2 = 2;
   }
 }
 
 namespace Other {
-  type Value = str | bool | arr<str>;
+  enum Value {
+    Str(str);
+    Bool(bool);
+    StrArray(arr<str>);
+  }
 }
 
-other(v: union str | bool) throws;
-tone(t: "soft" | "loud") throws;
+other(v: union OtherVKind) throws;
+tone(t: TKind) throws;
 @js(args = (true))
 tone() throws;
-toned(): "soft" | "loud" | bool throws;
+toned(): TonedKind throws;
 
-type Grade = f64 | "auto";
+enum Grade {
+  F64(f64);
+  @js("auto") Auto;
+}
 
-type Level = f64 | "top";
+enum Level {
+  F64(f64);
+  @js("top") Top;
+}
 
-type Speed = f64 | "max";
+enum Speed {
+  F64(f64);
+  @js("max") Max;
+}
 
-type Pace = f64 | "max";
+enum Pace {
+  F64(f64);
+  @js("max") Max;
+}
 
-type Tone = "soft" | "loud" | bool | "off";
+enum Tone {
+  @js("soft") Soft;
+  @js("loud") Loud;
+  Bool(bool);
+  @js("off") Off;
+}
+
+enum V0OrV1OrV2: i32 {
+  V0 = 0;
+  V1 = 1;
+  V2 = 2;
+}
+
+enum ValueVKind {
+  Str(str);
+  F64(f64);
+}
+
+enum V0OrV1: i32 {
+  V0 = 0;
+  V1 = 1;
+}
+
+enum OtherVKind {
+  Str(str);
+  Bool(bool);
+}
+
+enum TKind {
+  @js("soft") Soft;
+  @js("loud") Loud;
+}
+
+enum TonedKind {
+  @js("soft") Soft;
+  @js("loud") Loud;
+  Bool(bool);
+}

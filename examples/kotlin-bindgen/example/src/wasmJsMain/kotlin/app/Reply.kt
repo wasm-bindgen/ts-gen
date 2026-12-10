@@ -1,8 +1,8 @@
 // What the routes share.
 package app
 
+import std.IteratorResult
 import std.IteratorYieldResult
-import std.IteratorYieldResultOrIteratorReturnResult
 import std.Uint8Array
 import std.at
 import std.length
@@ -39,6 +39,6 @@ fun Uint8Array.hex(): String =
  */
 fun <T : JsAny?> std.Iterator<T>.values(): Sequence<T> =
     generateSequence {
-        val step = next() as? IteratorYieldResultOrIteratorReturnResult.IteratorYieldResult
+        val step = next() as? IteratorResult.IteratorYieldResult
         step?.value?.unsafeCast<IteratorYieldResult<T>>()
     }.map { it.value }

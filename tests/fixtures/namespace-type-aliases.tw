@@ -29,8 +29,6 @@ namespace Events {
 
   type Listener<E> = fn(E);
 
-  type Loose<T> = T | f64;
-
   type Name = str;
 
   type Label = str;
@@ -53,13 +51,18 @@ module "namespace-type-aliases" {
   emit(name: str, options: Events.Options): str throws;
   onEvent(listener: Events.Listener<str>) throws;
   outerPair(r: (f64, str)) throws;
-  loose(x: Events.Loose<str>) throws;
+  loose(x: XKind) throws;
 
   class Holder<T> {
     on(listener: Events.Listener<T>) throws;
   }
 
   tagged(t: (f64, Events.Shadowed)) throws;
+
+  enum XKind {
+    Str(str);
+    F64(f64);
+  }
 
   export { emit, onEvent, outerPair, loose, Holder, tagged };
 }

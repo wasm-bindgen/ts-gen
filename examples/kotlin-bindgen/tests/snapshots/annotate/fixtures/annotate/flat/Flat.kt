@@ -198,9 +198,9 @@ external fun Request_get_cf(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun get_Request_Any_Incoming(p0: JsAny?): Int
 
-/** tw:js/global fetch(Request<Any,Incoming>|str) */
+/** tw:js/global fetch(RequestInfo) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun fetch_Request_Any_Incoming_str(p0: Int, p1: JsAny?): JsAny?
+external fun fetch_RequestInfo(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:js/global Lookup#get:cached() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -222,21 +222,21 @@ external fun unbox_TypeErr(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_TypeErr(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox Incoming|Outgoing */
+/** tw:unbox CfProperties */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_CfProperties(p0: JsAny?): Int
 
-/** tw:box Incoming|Outgoing */
+/** tw:box CfProperties */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_CfProperties(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox Request<Any,Incoming>|str */
+/** tw:unbox RequestInfo */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Request_Any_Incoming_str(p0: JsAny?): Int
+external fun unbox_RequestInfo(p0: JsAny?): Int
 
-/** tw:box Request<Any,Incoming>|str */
+/** tw:box RequestInfo */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Request_Any_Incoming_str(p0: Int, p1: JsAny?): JsAny?
+external fun box_RequestInfo(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:box fn() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

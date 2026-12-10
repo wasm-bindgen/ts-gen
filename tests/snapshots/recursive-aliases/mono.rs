@@ -8,8 +8,6 @@ pub mod tree {
     #[allow(unused_imports)]
     use super::*;
     #[allow(dead_code)]
-    pub type Node = JsValue;
-    #[allow(dead_code)]
     pub type Leaf = Function<fn(Leaf) -> Undefined>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -62,3 +60,29 @@ pub type Wrapped = Function<fn(Array<Wrapped>) -> Undefined>;
 pub type Step = Next<f64>;
 #[allow(dead_code)]
 pub type Boxed<T> = Array<T>;
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum Node {
+    Function(Function<fn(JsValue) -> Undefined>),
+    Object(Object),
+}
+impl ::core::convert::From<Function<fn(JsValue) -> Undefined>> for Node {
+    fn from(value: Function<fn(JsValue) -> Undefined>) -> Self {
+        Self::Function(value)
+    }
+}
+impl ::core::convert::From<&Function<fn(JsValue) -> Undefined>> for Node {
+    fn from(value: &Function<fn(JsValue) -> Undefined>) -> Self {
+        Self::Function(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Object> for Node {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Node {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}

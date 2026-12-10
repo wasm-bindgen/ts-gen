@@ -21,14 +21,24 @@ module "nested-arrays" {
   nullableRows(rows: arr<arr<str>!>): arr<arr<str>!> throws;
   flags(values: arr<bool>): arr<bool> throws;
   ids(values: arr<str>): arr<str> throws;
-  modes(values: arr<"a" | "b">): arr<"a" | "b"> throws;
-  counts(values: arr<1 | 2>): arr<1 | 2> throws;
+  modes(values: arr<AOrB>): arr<AOrB> throws;
+  counts(values: arr<V1OrV2>): arr<V1OrV2> throws;
   bigints(values: arr<bigint>): arr<bigint> throws;
   grids(values: arr<Grid>): arr<Grid> throws;
 
   type Row = arr<str>;
 
   type Id = str;
+
+  enum AOrB {
+    @js("a") A;
+    @js("b") B;
+  }
+
+  enum V1OrV2: i32 {
+    V1 = 1;
+    V2 = 2;
+  }
 
   export { Grid, deep, putDeep, readonlyRows, genericRows, aliasRows, maybeRows, forEachRow, nullableStrings, nullableRows, flags, ids, modes, counts, bigints, grids, Row, Id };
 }

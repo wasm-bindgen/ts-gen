@@ -250,17 +250,31 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn values(this: &Program) -> Float32List;
 }
-#[wasm_bindgen]
-extern "C" {
-    # [wasm_bindgen (extends = Object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Float16Array;
-}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum Float32List {
     Float32Array(Float32Array),
     VecOfF64(Vec<f64>),
+}
+impl ::core::convert::From<Float32Array> for Float32List {
+    fn from(value: Float32Array) -> Self {
+        Self::Float32Array(value)
+    }
+}
+impl ::core::convert::From<&Float32Array> for Float32List {
+    fn from(value: &Float32Array) -> Self {
+        Self::Float32Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for Float32List {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for Float32List {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -269,9 +283,80 @@ pub enum Label {
     VecOfF64(Vec<f64>),
     String(String),
 }
+impl ::core::convert::From<Float32Array> for Label {
+    fn from(value: Float32Array) -> Self {
+        Self::Float32Array(value)
+    }
+}
+impl ::core::convert::From<&Float32Array> for Label {
+    fn from(value: &Float32Array) -> Self {
+        Self::Float32Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for Label {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for Label {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for Label {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Label {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Label {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Label {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Label {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum Float16List {
     Float16Array(Float16Array),
     VecOfF64(Vec<f64>),
+}
+impl ::core::convert::From<Float16Array> for Float16List {
+    fn from(value: Float16Array) -> Self {
+        Self::Float16Array(value)
+    }
+}
+impl ::core::convert::From<&Float16Array> for Float16List {
+    fn from(value: &Float16Array) -> Self {
+        Self::Float16Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for Float16List {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for Float16List {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Float16Array;
 }

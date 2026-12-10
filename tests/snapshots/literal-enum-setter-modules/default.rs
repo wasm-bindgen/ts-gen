@@ -23,7 +23,7 @@ pub mod uses {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Held;
         #[wasm_bindgen(method, getter)]
-        pub fn code(this: &Held) -> Option<CodeOrF64>;
+        pub fn code(this: &Held) -> Option<CodeKind>;
         #[wasm_bindgen(method, setter)]
         pub fn set_code(this: &Held, val: super::codes::Code);
         #[wasm_bindgen(method, setter, js_name = "code")]
@@ -56,10 +56,25 @@ pub mod uses {
     }
     #[allow(dead_code)]
     pub type Maybe<T> = JsNullable<T>;
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum CodeOrF64 {
-    Code(codes::Code),
-    F64(f64),
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum CodeKind {
+        Code(super::codes::Code),
+        F64(f64),
+    }
+    impl ::core::convert::From<super::codes::Code> for CodeKind {
+        fn from(value: super::codes::Code) -> Self {
+            Self::Code(value)
+        }
+    }
+    impl ::core::convert::From<&super::codes::Code> for CodeKind {
+        fn from(value: &super::codes::Code) -> Self {
+            Self::Code(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<f64> for CodeKind {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
 }

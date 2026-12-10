@@ -44,6 +44,10 @@ pub(crate) enum Pos {
 /// What a type or member has no binding for, as its warning says it.
 pub(crate) type Unbound = String;
 
+/// Why a union written where a type is has no binding: every union Rust
+/// binds is an enum the IR declares.
+pub(crate) const UNDECLARED: &str = "a union the IR declares no enum for";
+
 impl<'a> Gen<'a> {
     fn mono(&self) -> bool {
         self.options.experimental_generic_mono
@@ -84,19 +88,17 @@ impl<'a> Gen<'a> {
             Type::Never => Ok(handle(quote! { JsValue }, pos)),
             Type::BigInt | Type::BigIntBox => Ok(handle(quote! { BigInt }, pos)),
             Type::UnitBox => Err("the type `Unit`".into()),
-            Type::Buffer => self.buffer(at, pos),
+            Type::Buffer => self.buffer(pos),
             Type::Vec(_) | Type::VecBox(_) | Type::View { .. } => self.typed_array(t, pos),
             Type::Tuple(elems) | Type::TupleBox(elems) => self.tuple(elems, cx, at, pos),
             Type::Fn(f) => self.function(f, cx, at, pos),
             Type::Lit(l) => self.ty(&keyed::base(l), cx, at, pos),
-            Type::Index(m, k) => match self.marker_value(m, k, cx, at) {
+            // With its key erased, a lookup is the type the IR states.
+            Type::Index(m, k, _) => match self.marker_value(m, k, cx, at) {
                 Some(value) => Ok(handle(value, pos)),
-                None => self.ty(&self.erased_value(t, cx), cx, at, pos),
+                None => self.ty(&keyed::erased(&self.symbols, t, cx), cx, at, pos),
             },
-            Type::Union(_) => match self.declared(t, cx) {
-                Some(alias) => self.ty(&alias, &Context::default(), at, pos),
-                None => self.union(t, cx, at, pos),
-            },
+            Type::Union(_) => Err(UNDECLARED.into()),
         }
     }
 
@@ -173,13 +175,7 @@ impl<'a> Gen<'a> {
                 let (_, undefined, null) = self.symbols.empties(elem, cx);
                 let at_elem = match (pos, self.mono()) {
                     (Pos::Arg, true) => Pos::ElemArg,
-                    // An optional list holds an argument enum as a list
-                    // given does; its strings stay named.
-                    (Pos::Opt, true)
-                        if null && !undefined || self.whole_arm(elem, cx, at).is_some() =>
-                    {
-                        Pos::ElemArg
-                    }
+                    (Pos::Opt, true) if null && !undefined => Pos::ElemArg,
                     _ => Pos::Elem,
                 };
                 Ok(listed(self.ty(elem, cx, at, at_elem)?))
@@ -251,10 +247,7 @@ impl<'a> Gen<'a> {
                     }
                     TypeDecl::Enum(e) => match self.numeric(loc, lib, e) {
                         Some(numbers) => self.enum_at(path, numbers, cx, at, pos),
-                        None => {
-                            let arms = self.as_arms(loc, lib, e);
-                            self.ty(&arms, &Context::default(), at, pos)
-                        }
+                        None => self.payload_enum_at(path, loc, lib, e, cx, at, pos),
                     },
                     TypeDecl::Alias(_) => unreachable!("an alias is read before its path"),
                 }
@@ -271,6 +264,35 @@ impl<'a> Gen<'a> {
         }
     }
 
+    /// An enum that is no unit enum, named `path`, at `pos`: itself where
+    /// it crosses as its value, borrowed as a parameter, and any value
+    /// elsewhere. One of numbers that don't fit is a number, and one with
+    /// an arm no binding states any value.
+    #[allow(clippy::too_many_arguments)]
+    fn payload_enum_at(
+        &self,
+        path: TokenStream,
+        loc: &ts_gen_abi::resolve::Location,
+        lib: Option<usize>,
+        e: &'a ts_gen_abi::ir::Enum,
+        cx: &Context<'_>,
+        at: &At<'_>,
+        pos: Pos,
+    ) -> Result<TokenStream, Unbound> {
+        if self.wide_enum(loc, lib, e) {
+            return self.ty(&Type::Scalar(Scalar::F64), cx, at, pos);
+        }
+        let any = handle(quote! { JsValue }, pos);
+        if self.reading_enum(loc) || self.payload_arms(loc, lib, e).is_none() {
+            return Ok(any);
+        }
+        Ok(match pos {
+            Pos::Ret | Pos::RetJs | Pos::Arg | Pos::Opt => handle(path, pos),
+            Pos::Elem | Pos::ElemArg => path,
+            _ => any,
+        })
+    }
+
     /// The default `d` of a type parameter, as the declaration states it
     /// and a use at the default names it: nothing, or an empty, is the
     /// handle holding it, and a box the class of its value. An `element`
@@ -282,17 +304,12 @@ impl<'a> Gen<'a> {
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<TokenStream, Unbound> {
-        let d = self.passed(&unboxed(d), cx);
-        let named = self.default_named(&d, cx);
-        match d {
+        match unboxed(d) {
             d @ (Type::Unit | Type::Nullable(..)) => self.ty(&d, cx, at, Pos::Inner),
-            _ if !element && named == Some(false) => self.ty(&Type::Str, cx, at, Pos::Param),
             // Only a primitive is native under mono: an enum declared as
             // the default is the string it is without it.
-            d if !element && (named.is_some() || self.is_enum(&d, cx)) => {
-                self.ty(&d, cx, at, Pos::Inner)
-            }
-            d => self.ty(&self.element(&d, cx), cx, at, Pos::Param),
+            d if !element && self.is_enum(&d, cx) => self.ty(&d, cx, at, Pos::Inner),
+            d => self.ty(&d, cx, at, Pos::Param),
         }
     }
 

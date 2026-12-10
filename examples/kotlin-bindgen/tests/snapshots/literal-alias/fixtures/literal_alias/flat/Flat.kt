@@ -67,25 +67,25 @@ external fun PublicKeyCredentialDescriptor_get_hint(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun PublicKeyCredentialDescriptor_set_hintPublicKey(p0: JsAny?)
 
-/** tw:js/global Cue.new(f64|"auto","auto"|"public-key") */
+/** tw:js/global Cue.new(LineKind,SnapKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Cue_new_f64_auto_auto_public_key(p0: Int, p1: Double, p2: Int): JsAny?
+external fun Cue_new_LineKind_SnapKind(p0: Int, p1: Double, p2: Int): JsAny?
 
 /** tw:ret f64 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_f64(): Double
 
-/** tw:js/global Cue#set:line(f64|"auto") */
+/** tw:js/global Cue#set:line(LineKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Cue_set_line_f64_auto(p0: JsAny?, p1: Int, p2: Double)
+external fun Cue_set_line_LineKind(p0: JsAny?, p1: Int, p2: Double)
 
 /** tw:js/global Cue#get:line() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Cue_get_line(p0: JsAny?): Int
 
-/** tw:js/global Cue#set:snap("auto"|"public-key") */
+/** tw:js/global Cue#set:snap(SnapKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Cue_set_snap_auto_public_key(p0: JsAny?, p1: Int)
+external fun Cue_set_snap_SnapKind(p0: JsAny?, p1: Int)
 
 /** tw:js/global Cue#get:snap() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -163,21 +163,29 @@ external fun unbox_Minute(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Minute(p0: Int): JsAny?
 
-/** tw:unbox f64|"auto" */
+/** tw:unbox LineKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_f64_auto(p0: JsAny?): Int
+external fun unbox_LineKind(p0: JsAny?): Int
 
-/** tw:box f64|"auto" */
+/** tw:box LineKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_f64_auto(p0: Int, p1: Double): JsAny?
+external fun box_LineKind(p0: Int, p1: Double): JsAny?
 
-/** tw:unbox "auto"|"public-key" */
+/** tw:unbox SnapKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_auto_public_key(p0: JsAny?): Int
+external fun unbox_SnapKind(p0: JsAny?): Int
 
-/** tw:box "auto"|"public-key" */
+/** tw:box SnapKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_auto_public_key(p0: Int): JsAny?
+external fun box_SnapKind(p0: Int): JsAny?
+
+/** tw:unbox HourOrMinute */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_HourOrMinute(p0: JsAny?): Int
+
+/** tw:box HourOrMinute */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HourOrMinute(p0: Int): JsAny?
 
 /** tw:box fn(str)->str */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

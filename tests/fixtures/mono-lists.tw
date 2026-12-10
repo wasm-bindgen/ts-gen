@@ -54,7 +54,7 @@ module "mono-lists" {
   }
 
   describeOptions(options: LabelOptions): str throws;
-  getValue(): str | arr<bool> throws;
+  getValue(): GetValueKind throws;
 
   class Total {
     @js(args = (...values))
@@ -67,16 +67,16 @@ module "mono-lists" {
     get text(): str;
   }
 
-  marks(): arr<Mark | str> throws;
-  maybeMarks(): arr<(Mark | str)!> throws;
-  describeMarks(values: arr<Mark | str>): str throws;
-  describeMaybeMarks(values: arr<(Mark | str)!>): str throws;
+  marks(): arr<Part> throws;
+  maybeMarks(): arr<Part!> throws;
+  describeMarks(values: arr<Part>): str throws;
+  describeMaybeMarks(values: arr<Part!>): str throws;
 
   interface MarkOptions {
     @js(object)
     new();
-    get marks(): arr<Mark | str>?;
-    set marks(value: arr<Mark | str>);
+    get marks(): arr<Part>?;
+    set marks(value: arr<Part>);
   }
 
   describeMarkOptions(options: MarkOptions): str throws;
@@ -84,8 +84,8 @@ module "mono-lists" {
   interface MarkRoute {
     @js(object)
     new();
-    get to(): (Mark | str | arr<Mark | str>)?;
-    set to(value: union Mark | str | arr<Mark | str>);
+    get to(): ToKind?;
+    set to(value: union ToKind);
   }
 
   route(): MarkRoute throws;
@@ -93,30 +93,62 @@ module "mono-lists" {
   parts(): arr<Part> throws;
   describeParts(values: arr<Part>): str throws;
 
-  type Mode = "fast" | "slow";
+  enum Mode {
+    @js("fast") Fast;
+    @js("slow") Slow;
+  }
 
   modes(values: arr<Mode>): arr<Mode> throws;
-  levels(values: arr<1 | 2>): arr<1 | 2> throws;
-  maybeKinds(values: arr<("x" | "y")!>): arr<("x" | "y")!> throws;
+  levels(values: arr<V1OrV2>): arr<V1OrV2> throws;
+  maybeKinds(values: arr<XOrY!>): arr<XOrY!> throws;
 
   interface ModeOptions {
     @js(object)
     new();
     get modes(): arr<Mode>?;
     set modes(value: arr<Mode>);
-    get kinds(): arr<"x" | "y">?;
-    set kinds(value: arr<"x" | "y">);
-    get levels(): arr<1 | 2>?;
-    set levels(value: arr<1 | 2>);
+    get kinds(): arr<KindsKind>?;
+    set kinds(value: arr<KindsKind>);
+    get levels(): arr<V1OrV2>?;
+    set levels(value: arr<V1OrV2>);
   }
 
   describeModeOptions(options: ModeOptions): str throws;
 
-  type Part = Mark | str;
+  enum Part {
+    Mark(Mark);
+    Str(str);
+  }
 
   type Tag = str;
 
   type Tags = arr<str>;
+
+  enum GetValueKind {
+    Str(str);
+    BoolArray(arr<bool>);
+  }
+
+  enum ToKind {
+    Mark(Mark);
+    Str(str);
+    PartArray(arr<Part>);
+  }
+
+  enum V1OrV2: i32 {
+    V1 = 1;
+    V2 = 2;
+  }
+
+  enum XOrY {
+    @js("x") X;
+    @js("y") Y;
+  }
+
+  enum KindsKind {
+    @js("x") X;
+    @js("y") Y;
+  }
 
   export { tags, tagged, tagsLike, flags, join, sum, bagOf, Bag, rows, unique, lookup, joinTags, awaitTag, firstTag, nextTag, getTags, getMaybeTags, getFlags, fetchTags, fetchMaybeTags, Labels, describeOptions, getValue, Total, Mark, marks, maybeMarks, describeMarks, describeMaybeMarks, describeMarkOptions, route, describeRoute, parts, describeParts, modes, levels, maybeKinds, describeModeOptions, Tag, Tags, LabelOptions, MarkOptions, MarkRoute, Part, Mode, ModeOptions };
 }

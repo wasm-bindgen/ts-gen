@@ -350,7 +350,7 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 
   ```ts
   interface Sizes { get "a>b"(): str; }
-  f<K in keyof Sizes>(key: K): Sizes[K];
+  f<K in keyof Sizes>(key: K): Sizes[K] = str;
   // importing ("tw:js/global", "f<\"a>b\">(K)"): "no IR member or protocol operation has this name"
   ```
 
@@ -376,7 +376,7 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 
   ```ts
   interface Sizes { get small(): u8; }
-  export read<K in keyof Sizes>(key: K): Sizes[K];
+  export read<K in keyof Sizes>(key: K): Sizes[K] = u8;
   // exporting `read<"small">(K)`: "unsupported: an arm test for `"small"`"
   ```
 

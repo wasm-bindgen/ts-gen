@@ -27,6 +27,11 @@ export enum Day {
   Day = 1,
 }
 
+export enum DayOrWeek {
+  Day = 1,
+  Week = 2,
+}
+
 export enum AOrB {
   A = 1,
   B = 2,
@@ -41,11 +46,6 @@ export enum AOrBOrC {
   A = 1,
   B = 2,
   C = 3,
-}
-
-export enum DayOrWeek {
-  Day = 1,
-  Week = 2,
 }
 
 export enum XOrY {
@@ -68,8 +68,8 @@ export extension class Opts<U = A> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("Opts<\"a\" | \"b\">")
-export extension class Opts_a_____b_ extends Opts<AOrB> {
+@spelling("Opts<AOrB>")
+export extension class OptsAOrB extends Opts<AOrB> {
   value: AOrB {
     get {
       return __Opts_value((this as externref));
@@ -111,8 +111,8 @@ export extension class Level<L = Low> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("Level<\"low\" | \"high\">")
-export extension class Level_low_____high_ extends Level<LowOrHigh> {
+@spelling("Level<LowOrHigh>")
+export extension class LevelLowOrHigh extends Level<LowOrHigh> {
   level: LowOrHigh {
     get {
       return __Level_level((this as externref));
@@ -141,8 +141,8 @@ export extension class Both<U = AOrB> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("Both<\"a\" | \"b\">")
-export extension class Both_a_____b_ extends Both<AOrB> {
+@spelling("Both<AOrB>")
+export extension class BothAOrB extends Both<AOrB> {
   value: AOrB {
     get {
       return __Both_value((this as externref));
@@ -159,8 +159,8 @@ export extension class Some2<U = AOrB> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("Some<\"a\" | \"b\" | \"c\">")
-export extension class Some2_a_____b_____c_ extends Some2<AOrBOrC> {
+@spelling("Some<AOrBOrC>")
+export extension class Some2AOrBOrC extends Some2<AOrBOrC> {
   value: AOrBOrC {
     get {
       return __Some_value((this as externref));
@@ -172,8 +172,8 @@ export extension class Some2_a_____b_____c_ extends Some2<AOrBOrC> {
   new(value: AOrBOrC) : super.__wrap(__Some_new(value));
 }
 
-@spelling("Some<\"a\" | \"b\">")
-export extension class Some2_a_____b_ extends Some2<AOrB> {
+@spelling("Some<AOrB>")
+export extension class Some2AOrB extends Some2<AOrB> {
   value: AOrB {
     get {
       return __Some_value3((this as externref));
@@ -189,8 +189,8 @@ export extension class Unused<U = Y> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("Unused<\"x\" | \"y\">")
-export extension class Unused_x_____y_ extends Unused<XOrY> {
+@spelling("Unused<XOrY>")
+export extension class UnusedXOrY extends Unused<XOrY> {
   value: XOrY {
     get {
       return __Unused_value((this as externref));
@@ -219,8 +219,8 @@ export extension class UnusedSome<U = YOrZ> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("UnusedSome<\"x\" | \"y\" | \"z\">")
-export extension class UnusedSome_x_____y_____z_ extends UnusedSome<XOrYOrZ> {
+@spelling("UnusedSome<XOrYOrZ>")
+export extension class UnusedSomeXOrYOrZ extends UnusedSome<XOrYOrZ> {
   value: XOrYOrZ {
     get {
       return __UnusedSome_value((this as externref));
@@ -232,8 +232,8 @@ export extension class UnusedSome_x_____y_____z_ extends UnusedSome<XOrYOrZ> {
   new(value: XOrYOrZ) : super.__wrap(__UnusedSome_new(value));
 }
 
-@spelling("UnusedSome<\"y\" | \"z\">")
-export extension class UnusedSome_y_____z_ extends UnusedSome<YOrZ> {
+@spelling("UnusedSome<YOrZ>")
+export extension class UnusedSomeYOrZ extends UnusedSome<YOrZ> {
   value: YOrZ {
     get {
       return __UnusedSome_value3((this as externref));
@@ -274,8 +274,8 @@ export extension class Units_Span<U = Units_Day> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("Units.Span<\"day\" | \"week\">")
-export extension class Units_Span_day_____week_ extends Units_Span<DayOrWeek> {
+@spelling("Units.Span<DayOrWeek>")
+export extension class Units_SpanDayOrWeek extends Units_Span<DayOrWeek> {
   unit: DayOrWeek {
     get {
       return __Span_unit((this as externref));
@@ -326,13 +326,13 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-@external("tw:js/global", "Opts.new<\"a\" | \"b\">(U)", "tw")
+@external("tw:js/global", "Opts.new<AOrB>(U)", "tw")
 declare function __Opts_new(p0: AOrB): externref;
 
-@external("tw:js/global", "Opts#get:value<\"a\" | \"b\">()", "tw")
+@external("tw:js/global", "Opts#get:value<AOrB>()", "tw")
 declare function __Opts_value(p0: externref): AOrB;
 
-@external("tw:js/global", "Opts#set:value<\"a\" | \"b\">(U)", "tw")
+@external("tw:js/global", "Opts#set:value<AOrB>(U)", "tw")
 declare function __Opts_value2(p0: externref, p1: AOrB): void;
 
 @external("tw:js/global", "Opts.new<A>(U)", "tw")
@@ -353,13 +353,13 @@ declare function __Opts_value5(p0: externref): B;
 @external("tw:js/global", "Opts#set:value<B>(U)", "tw")
 declare function __Opts_value6(p0: externref, p1: B): void;
 
-@external("tw:js/global", "Level.new<\"low\" | \"high\">(L)", "tw")
+@external("tw:js/global", "Level.new<LowOrHigh>(L)", "tw")
 declare function __Level_new(p0: LowOrHigh): externref;
 
-@external("tw:js/global", "Level#get:level<\"low\" | \"high\">()", "tw")
+@external("tw:js/global", "Level#get:level<LowOrHigh>()", "tw")
 declare function __Level_level(p0: externref): LowOrHigh;
 
-@external("tw:js/global", "Level#set:level<\"low\" | \"high\">(L)", "tw")
+@external("tw:js/global", "Level#set:level<LowOrHigh>(L)", "tw")
 declare function __Level_level2(p0: externref, p1: LowOrHigh): void;
 
 @external("tw:js/global", "Level.new<Low>(L)", "tw")
@@ -371,40 +371,40 @@ declare function __Level_level3(p0: externref): Low;
 @external("tw:js/global", "Level#set:level<Low>(L)", "tw")
 declare function __Level_level4(p0: externref, p1: Low): void;
 
-@external("tw:js/global", "Both.new<\"a\" | \"b\">(U)", "tw")
+@external("tw:js/global", "Both.new<AOrB>(U)", "tw")
 declare function __Both_new(p0: AOrB): externref;
 
-@external("tw:js/global", "Both#get:value<\"a\" | \"b\">()", "tw")
+@external("tw:js/global", "Both#get:value<AOrB>()", "tw")
 declare function __Both_value(p0: externref): AOrB;
 
-@external("tw:js/global", "Both#set:value<\"a\" | \"b\">(U)", "tw")
+@external("tw:js/global", "Both#set:value<AOrB>(U)", "tw")
 declare function __Both_value2(p0: externref, p1: AOrB): void;
 
-@external("tw:js/global", "Some.new<\"a\" | \"b\" | \"c\">(U)", "tw")
+@external("tw:js/global", "Some.new<AOrBOrC>(U)", "tw")
 declare function __Some_new(p0: AOrBOrC): externref;
 
-@external("tw:js/global", "Some#get:value<\"a\" | \"b\" | \"c\">()", "tw")
+@external("tw:js/global", "Some#get:value<AOrBOrC>()", "tw")
 declare function __Some_value(p0: externref): AOrBOrC;
 
-@external("tw:js/global", "Some#set:value<\"a\" | \"b\" | \"c\">(U)", "tw")
+@external("tw:js/global", "Some#set:value<AOrBOrC>(U)", "tw")
 declare function __Some_value2(p0: externref, p1: AOrBOrC): void;
 
-@external("tw:js/global", "Some.new<\"a\" | \"b\">(U)", "tw")
+@external("tw:js/global", "Some.new<AOrB>(U)", "tw")
 declare function __Some_new2(p0: AOrB): externref;
 
-@external("tw:js/global", "Some#get:value<\"a\" | \"b\">()", "tw")
+@external("tw:js/global", "Some#get:value<AOrB>()", "tw")
 declare function __Some_value3(p0: externref): AOrB;
 
-@external("tw:js/global", "Some#set:value<\"a\" | \"b\">(U)", "tw")
+@external("tw:js/global", "Some#set:value<AOrB>(U)", "tw")
 declare function __Some_value4(p0: externref, p1: AOrB): void;
 
-@external("tw:js/global", "Unused.new<\"x\" | \"y\">(U)", "tw")
+@external("tw:js/global", "Unused.new<XOrY>(U)", "tw")
 declare function __Unused_new(p0: XOrY): externref;
 
-@external("tw:js/global", "Unused#get:value<\"x\" | \"y\">()", "tw")
+@external("tw:js/global", "Unused#get:value<XOrY>()", "tw")
 declare function __Unused_value(p0: externref): XOrY;
 
-@external("tw:js/global", "Unused#set:value<\"x\" | \"y\">(U)", "tw")
+@external("tw:js/global", "Unused#set:value<XOrY>(U)", "tw")
 declare function __Unused_value2(p0: externref, p1: XOrY): void;
 
 @external("tw:js/global", "Unused.new<Y>(U)", "tw")
@@ -416,22 +416,22 @@ declare function __Unused_value3(p0: externref): Y;
 @external("tw:js/global", "Unused#set:value<Y>(U)", "tw")
 declare function __Unused_value4(p0: externref, p1: Y): void;
 
-@external("tw:js/global", "UnusedSome.new<\"x\" | \"y\" | \"z\">(U)", "tw")
+@external("tw:js/global", "UnusedSome.new<XOrYOrZ>(U)", "tw")
 declare function __UnusedSome_new(p0: XOrYOrZ): externref;
 
-@external("tw:js/global", "UnusedSome#get:value<\"x\" | \"y\" | \"z\">()", "tw")
+@external("tw:js/global", "UnusedSome#get:value<XOrYOrZ>()", "tw")
 declare function __UnusedSome_value(p0: externref): XOrYOrZ;
 
-@external("tw:js/global", "UnusedSome#set:value<\"x\" | \"y\" | \"z\">(U)", "tw")
+@external("tw:js/global", "UnusedSome#set:value<XOrYOrZ>(U)", "tw")
 declare function __UnusedSome_value2(p0: externref, p1: XOrYOrZ): void;
 
-@external("tw:js/global", "UnusedSome.new<\"y\" | \"z\">(U)", "tw")
+@external("tw:js/global", "UnusedSome.new<YOrZ>(U)", "tw")
 declare function __UnusedSome_new2(p0: YOrZ): externref;
 
-@external("tw:js/global", "UnusedSome#get:value<\"y\" | \"z\">()", "tw")
+@external("tw:js/global", "UnusedSome#get:value<YOrZ>()", "tw")
 declare function __UnusedSome_value3(p0: externref): YOrZ;
 
-@external("tw:js/global", "UnusedSome#set:value<\"y\" | \"z\">(U)", "tw")
+@external("tw:js/global", "UnusedSome#set:value<YOrZ>(U)", "tw")
 declare function __UnusedSome_value4(p0: externref, p1: YOrZ): void;
 
 @external("tw:js/global", "Count.new(f64)", "tw")
@@ -452,13 +452,13 @@ declare function __Plain_value<T>(p0: externref): T;
 @external("tw:js/global", "Plain#set:value<{T}>(T)", "tw")
 declare function __Plain_value2<T>(p0: externref, p1: T): void;
 
-@external("tw:js/global", "Units.Span.new<\"day\" | \"week\">(U)", "tw")
+@external("tw:js/global", "Units.Span.new<DayOrWeek>(U)", "tw")
 declare function __Span_new(p0: DayOrWeek): externref;
 
-@external("tw:js/global", "Units.Span#get:unit<\"day\" | \"week\">()", "tw")
+@external("tw:js/global", "Units.Span#get:unit<DayOrWeek>()", "tw")
 declare function __Span_unit(p0: externref): DayOrWeek;
 
-@external("tw:js/global", "Units.Span#set:unit<\"day\" | \"week\">(U)", "tw")
+@external("tw:js/global", "Units.Span#set:unit<DayOrWeek>(U)", "tw")
 declare function __Span_unit2(p0: externref, p1: DayOrWeek): void;
 
 @external("tw:js/global", "Units.Span.new<Units.Day>(U)", "tw")
@@ -491,11 +491,11 @@ declare function __useB(p0: OptsB): void;
 @external("tw:js/global", "level(Level<Low>)", "tw, throws:err")
 declare function __level(p0: LevelLow): void;
 
-@external("tw:js/global", "both(Both<\"a\"|\"b\">)", "tw, throws:err")
-declare function __both(p0: Both_a_____b_): void;
+@external("tw:js/global", "both(Both<AOrB>)", "tw, throws:err")
+declare function __both(p0: BothAOrB): void;
 
-@external("tw:js/global", "some(Some<\"a\"|\"b\">)", "tw, throws:err")
-declare function __some(p0: Some2_a_____b_): void;
+@external("tw:js/global", "some(Some<AOrB>)", "tw, throws:err")
+declare function __some(p0: Some2AOrB): void;
 
 @external("tw:js/global", "count(Count)", "tw, throws:err")
 declare function __count(p0: Count): void;
@@ -525,11 +525,11 @@ export function level(l: LevelLow): void {
   __level(l);
 }
 
-export function both(o: Both_a_____b_): void {
+export function both(o: BothAOrB): void {
   __both(o);
 }
 
-export function some2(o: Some2_a_____b_): void {
+export function some2(o: Some2AOrB): void {
   __some(o);
 }
 

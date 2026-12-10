@@ -26,7 +26,7 @@ extern "C" {
     #[doc = " Set color support for this `Console` instance."]
     #[doc = " @default 'auto'"]
     #[wasm_bindgen(method, getter, js_name = "colorMode")]
-    pub fn color_mode(this: &ConsoleOptions) -> Option<BoolOrStr>;
+    pub fn color_mode(this: &ConsoleOptions) -> Option<ColorModeKind>;
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
     pub fn set_color_mode(this: &ConsoleOptions, val: bool);
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
@@ -323,7 +323,37 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BoolOrStr {
+pub enum ColorModeKind {
     Bool(bool),
     String(String),
+}
+impl ::core::convert::From<bool> for ColorModeKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<&str> for ColorModeKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ColorModeKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ColorModeKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ColorModeKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ColorModeKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
 }

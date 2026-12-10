@@ -126,7 +126,7 @@ interface SignalMap {
 }
 
 class Emitter {
-  on<K in keyof SignalMap>(kind: K, listener: fn(SignalMap[K]) -> Any) throws;
+  on<K in keyof SignalMap>(kind: K, listener: fn(SignalMap[K] = Signal) -> Any) throws;
 }
 
 type Outside = NS.G<D>;

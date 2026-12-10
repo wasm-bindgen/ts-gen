@@ -3,8 +3,7 @@
 use js_sys::{Function, Symbol, Undefined};
 
 use ts_gen_integration_tests::symbol::{
-    all, create, describe, find, for_each, lookup, set_key, set_key_with_symbol, StrOrSymbol,
-    Tagged,
+    all, create, describe, find, for_each, lookup, set_key, set_key_with_symbol, LookupKind, Tagged,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -20,8 +19,8 @@ fn symbol_signatures_compile(symbol: &Symbol, callback: &Function<fn(Symbol) -> 
     set_key("key");
     set_key_with_symbol(symbol);
     match lookup() {
-        StrOrSymbol::String(_) => {}
-        StrOrSymbol::Symbol(_) => {}
+        LookupKind::String(_) => {}
+        LookupKind::Symbol(_) => {}
     }
 
     let tagged = Tagged::builder(symbol).alias(symbol).build();

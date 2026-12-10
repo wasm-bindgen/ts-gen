@@ -41,9 +41,9 @@ pub mod temporal {
         #[wasm_bindgen(method, setter)]
         pub fn set_day(this: &DateLikeObject, val: f64);
         #[wasm_bindgen(method, getter)]
-        pub fn calendar(this: &DateLikeObject) -> Option<CalendarLikeKind>;
+        pub fn calendar(this: &DateLikeObject) -> Option<CalendarLike>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_calendar(this: &DateLikeObject, val: impl CalendarLike);
+        pub fn set_calendar(this: &DateLikeObject, val: &CalendarLike);
     }
     impl DateLikeObject {
         pub fn new(day: f64) -> DateLikeObject {
@@ -79,7 +79,7 @@ pub mod temporal {
             self.inner.set_month_code(val);
             self
         }
-        pub fn calendar(self, val: impl CalendarLike) -> Self {
+        pub fn calendar(self, val: &CalendarLike) -> Self {
             self.inner.set_calendar(val);
             self
         }
@@ -156,7 +156,7 @@ pub mod temporal {
             self.inner.set_month_code(val);
             self
         }
-        pub fn calendar(self, val: impl CalendarLike) -> Self {
+        pub fn calendar(self, val: &CalendarLike) -> Self {
             self.inner.set_calendar(val);
             self
         }
@@ -419,9 +419,9 @@ pub mod temporal {
         #[wasm_bindgen(method, setter, js_name = "monthCode")]
         pub fn set_month_code(this: &YearMonthLikeObject, val: impl ::wasm_bindgen::JsStringLike);
         #[wasm_bindgen(method, getter)]
-        pub fn calendar(this: &YearMonthLikeObject) -> Option<CalendarLikeKind>;
+        pub fn calendar(this: &YearMonthLikeObject) -> Option<CalendarLike>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_calendar(this: &YearMonthLikeObject, val: impl CalendarLike);
+        pub fn set_calendar(this: &YearMonthLikeObject, val: &CalendarLike);
     }
     impl YearMonthLikeObject {
         pub fn new() -> YearMonthLikeObject {
@@ -462,7 +462,7 @@ pub mod temporal {
             self.inner.set_month_code(val);
             self
         }
-        pub fn calendar(self, val: impl CalendarLike) -> Self {
+        pub fn calendar(self, val: &CalendarLike) -> Self {
             self.inner.set_calendar(val);
             self
         }
@@ -481,9 +481,9 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ZonedDateTimeLikeObject;
         #[wasm_bindgen(method, getter, js_name = "timeZone")]
-        pub fn time_zone(this: &ZonedDateTimeLikeObject) -> TimeZoneLikeKind;
+        pub fn time_zone(this: &ZonedDateTimeLikeObject) -> TimeZoneLike;
         #[wasm_bindgen(method, setter, js_name = "timeZone")]
-        pub fn set_time_zone(this: &ZonedDateTimeLikeObject, val: impl TimeZoneLike);
+        pub fn set_time_zone(this: &ZonedDateTimeLikeObject, val: &TimeZoneLike);
         #[wasm_bindgen(method, getter)]
         pub fn offset(this: &ZonedDateTimeLikeObject) -> Option<String>;
         #[wasm_bindgen(method, getter, js_name = "offset")]
@@ -492,10 +492,10 @@ pub mod temporal {
         pub fn set_offset(this: &ZonedDateTimeLikeObject, val: impl ::wasm_bindgen::JsStringLike);
     }
     impl ZonedDateTimeLikeObject {
-        pub fn new(day: f64, time_zone: impl TimeZoneLike) -> ZonedDateTimeLikeObject {
+        pub fn new(day: f64, time_zone: &TimeZoneLike) -> ZonedDateTimeLikeObject {
             Self::builder(day, time_zone).build()
         }
-        pub fn builder(day: f64, time_zone: impl TimeZoneLike) -> ZonedDateTimeLikeObjectBuilder {
+        pub fn builder(day: f64, time_zone: &TimeZoneLike) -> ZonedDateTimeLikeObjectBuilder {
             let inner: ZonedDateTimeLikeObject = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_day(day);
             inner.set_time_zone(time_zone);
@@ -526,7 +526,7 @@ pub mod temporal {
             self.inner.set_month_code(val);
             self
         }
-        pub fn calendar(self, val: impl CalendarLike) -> Self {
+        pub fn calendar(self, val: &CalendarLike) -> Self {
             self.inner.set_calendar(val);
             self
         }
@@ -615,14 +615,9 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DisambiguationOptions;
         #[wasm_bindgen(method, getter)]
-        pub fn disambiguation(
-            this: &DisambiguationOptions,
-        ) -> Option<CompatibleOrEarlierOrLaterOrReject>;
+        pub fn disambiguation(this: &DisambiguationOptions) -> Option<DisambiguationKind>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_disambiguation(
-            this: &DisambiguationOptions,
-            val: CompatibleOrEarlierOrLaterOrReject,
-        );
+        pub fn set_disambiguation(this: &DisambiguationOptions, val: DisambiguationKind);
     }
     impl DisambiguationOptions {
         pub fn new() -> DisambiguationOptions {
@@ -643,7 +638,7 @@ pub mod temporal {
         inner: DisambiguationOptions,
     }
     impl DisambiguationOptionsBuilder {
-        pub fn disambiguation(self, val: CompatibleOrEarlierOrLaterOrReject) -> Self {
+        pub fn disambiguation(self, val: DisambiguationKind) -> Self {
             self.inner.set_disambiguation(val);
             self
         }
@@ -662,9 +657,9 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type OverflowOptions;
         #[wasm_bindgen(method, getter)]
-        pub fn overflow(this: &OverflowOptions) -> Option<ConstrainOrReject>;
+        pub fn overflow(this: &OverflowOptions) -> Option<OverflowKind>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_overflow(this: &OverflowOptions, val: ConstrainOrReject);
+        pub fn set_overflow(this: &OverflowOptions, val: OverflowKind);
     }
     impl OverflowOptions {
         pub fn new() -> OverflowOptions {
@@ -685,7 +680,7 @@ pub mod temporal {
         inner: OverflowOptions,
     }
     impl OverflowOptionsBuilder {
-        pub fn overflow(self, val: ConstrainOrReject) -> Self {
+        pub fn overflow(self, val: OverflowKind) -> Self {
             self.inner.set_overflow(val);
             self
         }
@@ -704,12 +699,12 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type TransitionOptions;
         #[wasm_bindgen(method, getter)]
-        pub fn direction(this: &TransitionOptions) -> NextOrPrevious;
+        pub fn direction(this: &TransitionOptions) -> DirectionKind;
         #[wasm_bindgen(method, setter)]
-        pub fn set_direction(this: &TransitionOptions, val: NextOrPrevious);
+        pub fn set_direction(this: &TransitionOptions, val: DirectionKind);
     }
     impl TransitionOptions {
-        pub fn new(direction: NextOrPrevious) -> TransitionOptions {
+        pub fn new(direction: DirectionKind) -> TransitionOptions {
             let inner: TransitionOptions = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_direction(direction);
             inner
@@ -717,9 +712,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type RoundingOptions<Units = YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More>;
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)] # [derive (Debug , Clone , PartialEq , Eq)] pub type RoundingOptions < Units = super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > ;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<Units: RoundingOptionsUnits>(
             this: &RoundingOptions<Units>,
@@ -744,11 +737,11 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
         pub fn rounding_mode<Units: RoundingOptionsUnits>(
             this: &RoundingOptions<Units>,
-        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More>;
+        ) -> Option<RoundingModeKind>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
         pub fn set_rounding_mode<Units: RoundingOptionsUnits>(
             this: &RoundingOptions<Units>,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
+            val: RoundingModeKind,
         );
     }
     impl<Units: ::wasm_bindgen::convert::IntoWasmAbi + RoundingOptionsUnits> RoundingOptions<Units> {
@@ -761,15 +754,7 @@ pub mod temporal {
             }
         }
     }
-    impl RoundingOptions<YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More> {
-        pub fn new() -> Self {
-            Self::new_typed()
-        }
-        pub fn builder(
-        ) -> RoundingOptionsBuilder<YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More> {
-            Self::builder_typed()
-        }
-    }
+    impl RoundingOptions < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > { pub fn new () -> Self { Self :: new_typed () } pub fn builder () -> RoundingOptionsBuilder < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > { Self :: builder_typed () } }
     impl<Units: ::wasm_bindgen::convert::IntoWasmAbi + RoundingOptionsUnits> Default
         for RoundingOptions<Units>
     {
@@ -791,10 +776,7 @@ pub mod temporal {
             self.inner.set_rounding_increment(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -815,32 +797,30 @@ pub mod temporal {
             + ::wasm_bindgen::convert::OptionIntoWasmAbi
             + ::wasm_bindgen::convert::OptionFromWasmAbi;
     }
-    impl RoundingOptionsUnits for YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More {
-        type PluralizeUnits = PluralizeUnit;
-    }
+    impl RoundingOptionsUnits for super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond { type PluralizeUnits = PluralizeUnit ; }
     impl RoundingOptionsUnits for TimeUnit {
         type PluralizeUnits = HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More;
     }
-    impl RoundingOptionsUnits for HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay {
+    impl RoundingOptionsUnits
+        for super::HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay
+    {
         type PluralizeUnits = DayOrHourOrMinuteOrSecondOrMillisecondOr9More;
     }
     impl RoundingOptionsUnits for DateUnit {
         type PluralizeUnits = YearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays;
     }
-    impl RoundingOptionsUnits for YearOrMonth {
+    impl RoundingOptionsUnits for super::YearOrMonth {
         type PluralizeUnits = YearOrMonthOrYearsOrMonths;
     }
-    impl RoundingOptionsUnits for MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond {
+    impl RoundingOptionsUnits for super::MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond {
         type PluralizeUnits = MinuteOrSecondOrMillisecondOrMicrosecondOr6More;
     }
-    impl RoundingOptionsUnits for SecondOrMillisecondOrMicrosecondOrNanosecond {
+    impl RoundingOptionsUnits for super::SecondOrMillisecondOrMicrosecondOrNanosecond {
         type PluralizeUnits = SecondOrMillisecondOrMicrosecondOrNanosecondOr4More;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , extends = RoundingOptions :: < Units > , no_deref , is_type_of = JsValue :: is_object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type RoundToOptions<Units = YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More>;
+        # [wasm_bindgen (extends = Object , extends = RoundingOptions :: < Units > , no_deref , is_type_of = JsValue :: is_object)] # [derive (Debug , Clone , PartialEq , Eq)] pub type RoundToOptions < Units = super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > ;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<Units: RoundingOptionsUnits>(
             this: &RoundToOptions<Units>,
@@ -880,10 +860,7 @@ pub mod temporal {
             self.inner.set_rounding_increment(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -900,11 +877,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , extends = RoundingOptions :: < Units > , no_deref , is_type_of = JsValue :: is_object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type RoundingOptionsWithLargestUnit<
-            Units = YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-        >;
+        # [wasm_bindgen (extends = Object , extends = RoundingOptions :: < Units > , no_deref , is_type_of = JsValue :: is_object)] # [derive (Debug , Clone , PartialEq , Eq)] pub type RoundingOptionsWithLargestUnit < Units = super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > ;
         #[wasm_bindgen(method, getter, js_name = "largestUnit")]
         pub fn largest_unit<Units: RoundingOptionsWithLargestUnitUnits>(
             this: &RoundingOptionsWithLargestUnit<Units>,
@@ -936,16 +909,7 @@ pub mod temporal {
             }
         }
     }
-    impl RoundingOptionsWithLargestUnit<YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More> {
-        pub fn new() -> Self {
-            Self::new_typed()
-        }
-        pub fn builder() -> RoundingOptionsWithLargestUnitBuilder<
-            YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-        > {
-            Self::builder_typed()
-        }
-    }
+    impl RoundingOptionsWithLargestUnit < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > { pub fn new () -> Self { Self :: new_typed () } pub fn builder () -> RoundingOptionsWithLargestUnitBuilder < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > { Self :: builder_typed () } }
     impl<Units: ::wasm_bindgen::convert::IntoWasmAbi + RoundingOptionsWithLargestUnitUnits> Default
         for RoundingOptionsWithLargestUnit<Units>
     {
@@ -967,10 +931,7 @@ pub mod temporal {
             self.inner.set_rounding_increment(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -996,25 +957,19 @@ pub mod temporal {
             + ::wasm_bindgen::convert::OptionIntoWasmAbi
             + ::wasm_bindgen::convert::OptionFromWasmAbi;
     }
-    impl RoundingOptionsWithLargestUnitUnits for YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More {
-        type LargestUnit = AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More;
-    }
+    impl RoundingOptionsWithLargestUnitUnits for super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond { type LargestUnit = AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More ; }
     impl RoundingOptionsWithLargestUnitUnits for DateUnit {
         type LargestUnit = AutoOrYearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays;
     }
     impl RoundingOptionsWithLargestUnitUnits for TimeUnit {
         type LargestUnit = AutoOrHourOrMinuteOrSecondOrMillisecondOr8More;
     }
-    impl RoundingOptionsWithLargestUnitUnits for YearOrMonth {
+    impl RoundingOptionsWithLargestUnitUnits for super::YearOrMonth {
         type LargestUnit = AutoOrYearOrMonthOrYearsOrMonths;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type ToStringRoundingOptions<
-            Units = YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-        >;
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)] # [derive (Debug , Clone , PartialEq , Eq)] pub type ToStringRoundingOptions < Units = super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > ;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<Units: RoundingOptionsUnits>(
             this: &ToStringRoundingOptions<Units>,
@@ -1030,11 +985,11 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
         pub fn rounding_mode<Units: RoundingOptionsUnits>(
             this: &ToStringRoundingOptions<Units>,
-        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More>;
+        ) -> Option<RoundingModeKind>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
         pub fn set_rounding_mode<Units: RoundingOptionsUnits>(
             this: &ToStringRoundingOptions<Units>,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
+            val: RoundingModeKind,
         );
     }
     impl<Units: ::wasm_bindgen::convert::IntoWasmAbi + RoundingOptionsUnits>
@@ -1049,16 +1004,7 @@ pub mod temporal {
             }
         }
     }
-    impl ToStringRoundingOptions<YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More> {
-        pub fn new() -> Self {
-            Self::new_typed()
-        }
-        pub fn builder(
-        ) -> ToStringRoundingOptionsBuilder<YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More>
-        {
-            Self::builder_typed()
-        }
-    }
+    impl ToStringRoundingOptions < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > { pub fn new () -> Self { Self :: new_typed () } pub fn builder () -> ToStringRoundingOptionsBuilder < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > { Self :: builder_typed () } }
     impl<Units: ::wasm_bindgen::convert::IntoWasmAbi + RoundingOptionsUnits> Default
         for ToStringRoundingOptions<Units>
     {
@@ -1076,10 +1022,7 @@ pub mod temporal {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -1096,19 +1039,15 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , extends = ToStringRoundingOptions :: < Units > , no_deref , is_type_of = JsValue :: is_object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type ToStringRoundingOptionsWithFractionalSeconds<
-            Units = YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-        >;
+        # [wasm_bindgen (extends = Object , extends = ToStringRoundingOptions :: < Units > , no_deref , is_type_of = JsValue :: is_object)] # [derive (Debug , Clone , PartialEq , Eq)] pub type ToStringRoundingOptionsWithFractionalSeconds < Units = super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > ;
         #[wasm_bindgen(method, getter, js_name = "fractionalSecondDigits")]
         pub fn fractional_second_digits<Units: RoundingOptionsUnits>(
             this: &ToStringRoundingOptionsWithFractionalSeconds<Units>,
-        ) -> Option<AutoOrF64>;
+        ) -> Option<FractionalSecondDigitsKind>;
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
         pub fn set_fractional_second_digits<Units: RoundingOptionsUnits>(
             this: &ToStringRoundingOptionsWithFractionalSeconds<Units>,
-            val: AutoOrF64,
+            val: &FractionalSecondDigitsKind,
         );
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
         pub fn set_fractional_second_digits_with_f64<Units: RoundingOptionsUnits>(
@@ -1134,20 +1073,7 @@ pub mod temporal {
             }
         }
     }
-    impl
-        ToStringRoundingOptionsWithFractionalSeconds<
-            YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-        >
-    {
-        pub fn new() -> Self {
-            Self::new_typed()
-        }
-        pub fn builder() -> ToStringRoundingOptionsWithFractionalSecondsBuilder<
-            YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-        > {
-            Self::builder_typed()
-        }
-    }
+    impl ToStringRoundingOptionsWithFractionalSeconds < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > { pub fn new () -> Self { Self :: new_typed () } pub fn builder () -> ToStringRoundingOptionsWithFractionalSecondsBuilder < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > { Self :: builder_typed () } }
     impl<Units: ::wasm_bindgen::convert::IntoWasmAbi + RoundingOptionsUnits> Default
         for ToStringRoundingOptionsWithFractionalSeconds<Units>
     {
@@ -1165,14 +1091,11 @@ pub mod temporal {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: AutoOrF64) -> Self {
+        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -1222,7 +1145,7 @@ pub mod temporal {
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (catch , js_name = "plainDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
             pub fn plain_date_time_iso_with_time_zone(
-                time_zone: impl super::TimeZoneLike,
+                time_zone: &super::TimeZoneLike,
             ) -> Result<super::PlainDateTime, RangeError>;
         }
         #[wasm_bindgen(experimental_generic_mono)]
@@ -1237,7 +1160,7 @@ pub mod temporal {
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (catch , js_name = "zonedDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
             pub fn zoned_date_time_iso_with_time_zone(
-                time_zone: impl super::TimeZoneLike,
+                time_zone: &super::TimeZoneLike,
             ) -> Result<super::ZonedDateTime, RangeError>;
         }
         #[wasm_bindgen(experimental_generic_mono)]
@@ -1252,7 +1175,7 @@ pub mod temporal {
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (catch , js_name = "plainDateISO" , js_namespace = ["Temporal" , "Now"])]
             pub fn plain_date_iso_with_time_zone(
-                time_zone: impl super::TimeZoneLike,
+                time_zone: &super::TimeZoneLike,
             ) -> Result<super::PlainDate, RangeError>;
         }
         #[wasm_bindgen(experimental_generic_mono)]
@@ -1267,7 +1190,7 @@ pub mod temporal {
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (catch , js_name = "plainTimeISO" , js_namespace = ["Temporal" , "Now"])]
             pub fn plain_time_iso_with_time_zone(
-                time_zone: impl super::TimeZoneLike,
+                time_zone: &super::TimeZoneLike,
             ) -> Result<super::PlainTime, RangeError>;
         }
     }
@@ -1277,14 +1200,9 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PlainDateToStringOptions;
         #[wasm_bindgen(method, getter, js_name = "calendarName")]
-        pub fn calendar_name(
-            this: &PlainDateToStringOptions,
-        ) -> Option<AutoOrAlwaysOrNeverOrCritical>;
+        pub fn calendar_name(this: &PlainDateToStringOptions) -> Option<CalendarNameKind>;
         #[wasm_bindgen(method, setter, js_name = "calendarName")]
-        pub fn set_calendar_name(
-            this: &PlainDateToStringOptions,
-            val: AutoOrAlwaysOrNeverOrCritical,
-        );
+        pub fn set_calendar_name(this: &PlainDateToStringOptions, val: CalendarNameKind);
     }
     impl PlainDateToStringOptions {
         pub fn new() -> PlainDateToStringOptions {
@@ -1305,7 +1223,7 @@ pub mod temporal {
         inner: PlainDateToStringOptions,
     }
     impl PlainDateToStringOptionsBuilder {
-        pub fn calendar_name(self, val: AutoOrAlwaysOrNeverOrCritical) -> Self {
+        pub fn calendar_name(self, val: CalendarNameKind) -> Self {
             self.inner.set_calendar_name(val);
             self
         }
@@ -1324,19 +1242,19 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PlainDateToZonedDateTimeOptions;
         #[wasm_bindgen(method, getter, js_name = "plainTime")]
-        pub fn plain_time(this: &PlainDateToZonedDateTimeOptions) -> Option<PlainTimeLikeKind>;
+        pub fn plain_time(this: &PlainDateToZonedDateTimeOptions) -> Option<PlainTimeLike>;
         #[wasm_bindgen(method, setter, js_name = "plainTime")]
-        pub fn set_plain_time(this: &PlainDateToZonedDateTimeOptions, val: impl PlainTimeLike);
+        pub fn set_plain_time(this: &PlainDateToZonedDateTimeOptions, val: &PlainTimeLike);
         #[wasm_bindgen(method, getter, js_name = "timeZone")]
-        pub fn time_zone(this: &PlainDateToZonedDateTimeOptions) -> TimeZoneLikeKind;
+        pub fn time_zone(this: &PlainDateToZonedDateTimeOptions) -> TimeZoneLike;
         #[wasm_bindgen(method, setter, js_name = "timeZone")]
-        pub fn set_time_zone(this: &PlainDateToZonedDateTimeOptions, val: impl TimeZoneLike);
+        pub fn set_time_zone(this: &PlainDateToZonedDateTimeOptions, val: &TimeZoneLike);
     }
     impl PlainDateToZonedDateTimeOptions {
-        pub fn new(time_zone: impl TimeZoneLike) -> PlainDateToZonedDateTimeOptions {
+        pub fn new(time_zone: &TimeZoneLike) -> PlainDateToZonedDateTimeOptions {
             Self::builder(time_zone).build()
         }
-        pub fn builder(time_zone: impl TimeZoneLike) -> PlainDateToZonedDateTimeOptionsBuilder {
+        pub fn builder(time_zone: &TimeZoneLike) -> PlainDateToZonedDateTimeOptionsBuilder {
             let inner: PlainDateToZonedDateTimeOptions =
                 JsCast::unchecked_into(js_sys::Object::new());
             inner.set_time_zone(time_zone);
@@ -1347,7 +1265,7 @@ pub mod temporal {
         inner: PlainDateToZonedDateTimeOptions,
     }
     impl PlainDateToZonedDateTimeOptionsBuilder {
-        pub fn plain_time(self, val: impl PlainTimeLike) -> Self {
+        pub fn plain_time(self, val: &PlainTimeLike) -> Self {
             self.inner.set_plain_time(val);
             self
         }
@@ -1385,14 +1303,14 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch)]
-        pub fn from(item: impl PlainDateLike) -> Result<PlainDate, Error>;
+        pub fn from(item: &PlainDateLike) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn from_with_options(
-            item: impl PlainDateLike,
+            item: &PlainDateLike,
             options: &OverflowOptions,
         ) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
@@ -1400,7 +1318,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch)]
-        pub fn compare(one: impl PlainDateLike, two: impl PlainDateLike) -> Result<f64, Error>;
+        pub fn compare(one: &PlainDateLike, two: &PlainDateLike) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
         pub fn calendar_id(this: &PlainDate) -> String;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
@@ -1448,7 +1366,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn add(this: &PlainDate, duration: impl DurationLike) -> Result<PlainDate, Error>;
+        pub fn add(this: &PlainDate, duration: &DurationLike) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -1456,7 +1374,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "add")]
         pub fn add_with_options(
             this: &PlainDate,
-            duration: impl DurationLike,
+            duration: &DurationLike,
             options: &OverflowOptions,
         ) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
@@ -1464,7 +1382,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn subtract(this: &PlainDate, duration: impl DurationLike) -> Result<PlainDate, Error>;
+        pub fn subtract(this: &PlainDate, duration: &DurationLike) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -1472,7 +1390,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn subtract_with_options(
             this: &PlainDate,
-            duration: impl DurationLike,
+            duration: &DurationLike,
             options: &OverflowOptions,
         ) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
@@ -1500,14 +1418,14 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "withCalendar")]
         pub fn with_calendar(
             this: &PlainDate,
-            calendar_like: impl CalendarLike,
+            calendar_like: &CalendarLike,
         ) -> Result<PlainDate, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn until(this: &PlainDate, other: impl PlainDateLike) -> Result<Duration, Error>;
+        pub fn until(this: &PlainDate, other: &PlainDateLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -1515,7 +1433,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn until_with_options(
             this: &PlainDate,
-            other: impl PlainDateLike,
+            other: &PlainDateLike,
             options: &RoundingOptionsWithLargestUnit<DateUnit>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -1523,7 +1441,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn since(this: &PlainDate, other: impl PlainDateLike) -> Result<Duration, Error>;
+        pub fn since(this: &PlainDate, other: &PlainDateLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -1531,7 +1449,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn since_with_options(
             this: &PlainDate,
-            other: impl PlainDateLike,
+            other: &PlainDateLike,
             options: &RoundingOptionsWithLargestUnit<DateUnit>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -1539,7 +1457,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn equals(this: &PlainDate, other: impl PlainDateLike) -> Result<bool, Error>;
+        pub fn equals(this: &PlainDate, other: &PlainDateLike) -> Result<bool, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the result is out of range"]
@@ -1552,7 +1470,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "toPlainDateTime")]
         pub fn to_plain_date_time_with_time(
             this: &PlainDate,
-            time: impl PlainTimeLike,
+            time: &PlainTimeLike,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -1560,7 +1478,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "toZonedDateTime")]
         pub fn to_zoned_date_time(
             this: &PlainDate,
-            time_zone: impl TimeZoneLike,
+            time_zone: &TimeZoneLike,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -1687,18 +1605,18 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , extends = ToStringRoundingOptionsWithFractionalSeconds :: < MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > , no_deref , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , extends = ToStringRoundingOptionsWithFractionalSeconds :: < super :: MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond > , no_deref , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PlainTimeToStringOptions;
     }
     impl ::core::ops::Deref for PlainTimeToStringOptions {
         type Target = ToStringRoundingOptionsWithFractionalSeconds<
-            MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond,
+            super::MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond,
         >;
         fn deref(
             &self,
         ) -> &ToStringRoundingOptionsWithFractionalSeconds<
-            MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond,
+            super::MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond,
         > {
             JsCast::unchecked_ref(self)
         }
@@ -1726,14 +1644,11 @@ pub mod temporal {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: AutoOrF64) -> Self {
+        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -1820,14 +1735,14 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch)]
-        pub fn from(item: impl PlainTimeLike) -> Result<PlainTime, Error>;
+        pub fn from(item: &PlainTimeLike) -> Result<PlainTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn from_with_options(
-            item: impl PlainTimeLike,
+            item: &PlainTimeLike,
             options: &OverflowOptions,
         ) -> Result<PlainTime, Error>;
         #[doc = " ## Errors"]
@@ -1835,7 +1750,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch)]
-        pub fn compare(one: impl PlainTimeLike, two: impl PlainTimeLike) -> Result<f64, Error>;
+        pub fn compare(one: &PlainTimeLike, two: &PlainTimeLike) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter)]
         pub fn hour(this: &PlainTime) -> f64;
         #[wasm_bindgen(method, getter)]
@@ -1853,13 +1768,13 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn add(this: &PlainTime, duration: impl DurationLike) -> Result<PlainTime, Error>;
+        pub fn add(this: &PlainTime, duration: &DurationLike) -> Result<PlainTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn subtract(this: &PlainTime, duration: impl DurationLike) -> Result<PlainTime, Error>;
+        pub fn subtract(this: &PlainTime, duration: &DurationLike) -> Result<PlainTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a field is out of range"]
@@ -1881,7 +1796,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn until(this: &PlainTime, other: impl PlainTimeLike) -> Result<Duration, Error>;
+        pub fn until(this: &PlainTime, other: &PlainTimeLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
@@ -1889,7 +1804,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn until_with_options(
             this: &PlainTime,
-            other: impl PlainTimeLike,
+            other: &PlainTimeLike,
             options: &RoundingOptionsWithLargestUnit<TimeUnit>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -1897,7 +1812,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn since(this: &PlainTime, other: impl PlainTimeLike) -> Result<Duration, Error>;
+        pub fn since(this: &PlainTime, other: &PlainTimeLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
@@ -1905,7 +1820,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn since_with_options(
             this: &PlainTime,
-            other: impl PlainTimeLike,
+            other: &PlainTimeLike,
             options: &RoundingOptionsWithLargestUnit<TimeUnit>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -1913,15 +1828,12 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn equals(this: &PlainTime, other: impl PlainTimeLike) -> Result<bool, Error>;
+        pub fn equals(this: &PlainTime, other: &PlainTimeLike) -> Result<bool, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method, catch)]
-        pub fn round(
-            this: &PlainTime,
-            round_to: HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More,
-        ) -> Result<PlainTime, RangeError>;
+        pub fn round(this: &PlainTime, round_to: RoundToKind) -> Result<PlainTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
@@ -2065,18 +1977,18 @@ pub mod temporal {
             val: MinuteOrSecondOrMillisecondOrMicrosecondOr6More,
         );
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
-        pub fn rounding_mode(
-            this: &PlainDateTimeToStringOptions,
-        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More>;
+        pub fn rounding_mode(this: &PlainDateTimeToStringOptions) -> Option<RoundingModeKind>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
-        pub fn set_rounding_mode(
-            this: &PlainDateTimeToStringOptions,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        );
+        pub fn set_rounding_mode(this: &PlainDateTimeToStringOptions, val: RoundingModeKind);
         #[wasm_bindgen(method, getter, js_name = "fractionalSecondDigits")]
-        pub fn fractional_second_digits(this: &PlainDateTimeToStringOptions) -> Option<AutoOrF64>;
+        pub fn fractional_second_digits(
+            this: &PlainDateTimeToStringOptions,
+        ) -> Option<FractionalSecondDigitsKind>;
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
-        pub fn set_fractional_second_digits(this: &PlainDateTimeToStringOptions, val: AutoOrF64);
+        pub fn set_fractional_second_digits(
+            this: &PlainDateTimeToStringOptions,
+            val: &FractionalSecondDigitsKind,
+        );
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
         pub fn set_fractional_second_digits_with_f64(this: &PlainDateTimeToStringOptions, val: f64);
     }
@@ -2099,7 +2011,7 @@ pub mod temporal {
         inner: PlainDateTimeToStringOptions,
     }
     impl PlainDateTimeToStringOptionsBuilder {
-        pub fn calendar_name(self, val: AutoOrAlwaysOrNeverOrCritical) -> Self {
+        pub fn calendar_name(self, val: CalendarNameKind) -> Self {
             self.inner.set_calendar_name(val);
             self
         }
@@ -2107,14 +2019,11 @@ pub mod temporal {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: AutoOrF64) -> Self {
+        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -2241,14 +2150,14 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch)]
-        pub fn from(item: impl PlainDateTimeLike) -> Result<PlainDateTime, Error>;
+        pub fn from(item: &PlainDateTimeLike) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn from_with_options(
-            item: impl PlainDateTimeLike,
+            item: &PlainDateTimeLike,
             options: &OverflowOptions,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
@@ -2256,10 +2165,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch)]
-        pub fn compare(
-            one: impl PlainDateTimeLike,
-            two: impl PlainDateTimeLike,
-        ) -> Result<f64, Error>;
+        pub fn compare(one: &PlainDateTimeLike, two: &PlainDateTimeLike) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
         pub fn calendar_id(this: &PlainDateTime) -> String;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
@@ -2341,7 +2247,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
         pub fn with_plain_time_with_plain_time(
             this: &PlainDateTime,
-            plain_time: impl PlainTimeLike,
+            plain_time: &PlainTimeLike,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2349,17 +2255,14 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "withCalendar")]
         pub fn with_calendar(
             this: &PlainDateTime,
-            calendar: impl CalendarLike,
+            calendar: &CalendarLike,
         ) -> Result<PlainDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn add(
-            this: &PlainDateTime,
-            duration: impl DurationLike,
-        ) -> Result<PlainDateTime, Error>;
+        pub fn add(this: &PlainDateTime, duration: &DurationLike) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -2367,7 +2270,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "add")]
         pub fn add_with_options(
             this: &PlainDateTime,
-            duration: impl DurationLike,
+            duration: &DurationLike,
             options: &OverflowOptions,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
@@ -2377,7 +2280,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch)]
         pub fn subtract(
             this: &PlainDateTime,
-            duration: impl DurationLike,
+            duration: &DurationLike,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2386,7 +2289,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn subtract_with_options(
             this: &PlainDateTime,
-            duration: impl DurationLike,
+            duration: &DurationLike,
             options: &OverflowOptions,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
@@ -2394,10 +2297,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn until(
-            this: &PlainDateTime,
-            other: impl PlainDateTimeLike,
-        ) -> Result<Duration, Error>;
+        pub fn until(this: &PlainDateTime, other: &PlainDateTimeLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -2405,20 +2305,15 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn until_with_options(
             this: &PlainDateTime,
-            other: impl PlainDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit<
-                YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-            >,
+            other: &PlainDateTimeLike,
+            options : & RoundingOptionsWithLargestUnit < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond >,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn since(
-            this: &PlainDateTime,
-            other: impl PlainDateTimeLike,
-        ) -> Result<Duration, Error>;
+        pub fn since(this: &PlainDateTime, other: &PlainDateTimeLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -2426,10 +2321,8 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn since_with_options(
             this: &PlainDateTime,
-            other: impl PlainDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit<
-                YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-            >,
+            other: &PlainDateTimeLike,
+            options : & RoundingOptionsWithLargestUnit < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond >,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2446,7 +2339,7 @@ pub mod temporal {
         pub fn round_with_round_to(
             this: &PlainDateTime,
             round_to: &RoundToOptions<
-                HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay,
+                super::HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay,
             >,
         ) -> Result<PlainDateTime, RangeError>;
         #[doc = " ## Errors"]
@@ -2454,7 +2347,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn equals(this: &PlainDateTime, other: impl PlainDateTimeLike) -> Result<bool, Error>;
+        pub fn equals(this: &PlainDateTime, other: &PlainDateTimeLike) -> Result<bool, Error>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &PlainDateTime) -> Result<String, JsValue>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
@@ -2575,7 +2468,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "toZonedDateTime")]
         pub fn to_zoned_date_time(
             this: &PlainDateTime,
-            time_zone: impl TimeZoneLike,
+            time_zone: &TimeZoneLike,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2583,7 +2476,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "toZonedDateTime")]
         pub fn to_zoned_date_time_with_options(
             this: &PlainDateTime,
-            time_zone: impl TimeZoneLike,
+            time_zone: &TimeZoneLike,
             options: &DisambiguationOptions,
         ) -> Result<ZonedDateTime, RangeError>;
         #[wasm_bindgen(method, catch, js_name = "toPlainDate")]
@@ -2602,14 +2495,23 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ZonedDateTimeToStringOptions;
         #[wasm_bindgen(method, getter)]
-        pub fn offset(this: &ZonedDateTimeToStringOptions) -> Option<AutoOrNever>;
+        pub fn offset(
+            this: &ZonedDateTimeToStringOptions,
+        ) -> Option<ZonedDateTimeToStringOptionsOffsetKind>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_offset(this: &ZonedDateTimeToStringOptions, val: AutoOrNever);
+        pub fn set_offset(
+            this: &ZonedDateTimeToStringOptions,
+            val: ZonedDateTimeToStringOptionsOffsetKind,
+        );
         #[wasm_bindgen(method, getter, js_name = "timeZoneName")]
-        pub fn time_zone_name(this: &ZonedDateTimeToStringOptions)
-            -> Option<AutoOrNeverOrCritical>;
+        pub fn time_zone_name(
+            this: &ZonedDateTimeToStringOptions,
+        ) -> Option<ZonedDateTimeToStringOptionsTimeZoneNameKind>;
         #[wasm_bindgen(method, setter, js_name = "timeZoneName")]
-        pub fn set_time_zone_name(this: &ZonedDateTimeToStringOptions, val: AutoOrNeverOrCritical);
+        pub fn set_time_zone_name(
+            this: &ZonedDateTimeToStringOptions,
+            val: ZonedDateTimeToStringOptionsTimeZoneNameKind,
+        );
     }
     impl ZonedDateTimeToStringOptions {
         pub fn new() -> ZonedDateTimeToStringOptions {
@@ -2630,7 +2532,7 @@ pub mod temporal {
         inner: ZonedDateTimeToStringOptions,
     }
     impl ZonedDateTimeToStringOptionsBuilder {
-        pub fn calendar_name(self, val: AutoOrAlwaysOrNeverOrCritical) -> Self {
+        pub fn calendar_name(self, val: CalendarNameKind) -> Self {
             self.inner.set_calendar_name(val);
             self
         }
@@ -2638,14 +2540,11 @@ pub mod temporal {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: AutoOrF64) -> Self {
+        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -2653,11 +2552,11 @@ pub mod temporal {
             self.inner.set_fractional_second_digits_with_f64(val);
             self
         }
-        pub fn offset(self, val: AutoOrNever) -> Self {
+        pub fn offset(self, val: ZonedDateTimeToStringOptionsOffsetKind) -> Self {
             self.inner.set_offset(val);
             self
         }
-        pub fn time_zone_name(self, val: AutoOrNeverOrCritical) -> Self {
+        pub fn time_zone_name(self, val: ZonedDateTimeToStringOptionsTimeZoneNameKind) -> Self {
             self.inner.set_time_zone_name(val);
             self
         }
@@ -2676,18 +2575,15 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ZonedDateTimeFromOptions;
         #[wasm_bindgen(method, getter)]
-        pub fn disambiguation(
-            this: &ZonedDateTimeFromOptions,
-        ) -> Option<CompatibleOrEarlierOrLaterOrReject>;
+        pub fn disambiguation(this: &ZonedDateTimeFromOptions) -> Option<DisambiguationKind>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_disambiguation(
-            this: &ZonedDateTimeFromOptions,
-            val: CompatibleOrEarlierOrLaterOrReject,
-        );
+        pub fn set_disambiguation(this: &ZonedDateTimeFromOptions, val: DisambiguationKind);
         #[wasm_bindgen(method, getter)]
-        pub fn offset(this: &ZonedDateTimeFromOptions) -> Option<UseOrIgnoreOrPreferOrReject>;
+        pub fn offset(
+            this: &ZonedDateTimeFromOptions,
+        ) -> Option<ZonedDateTimeFromOptionsOffsetKind>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_offset(this: &ZonedDateTimeFromOptions, val: UseOrIgnoreOrPreferOrReject);
+        pub fn set_offset(this: &ZonedDateTimeFromOptions, val: ZonedDateTimeFromOptionsOffsetKind);
     }
     impl ZonedDateTimeFromOptions {
         pub fn new() -> ZonedDateTimeFromOptions {
@@ -2708,15 +2604,15 @@ pub mod temporal {
         inner: ZonedDateTimeFromOptions,
     }
     impl ZonedDateTimeFromOptionsBuilder {
-        pub fn overflow(self, val: ConstrainOrReject) -> Self {
+        pub fn overflow(self, val: OverflowKind) -> Self {
             self.inner.set_overflow(val);
             self
         }
-        pub fn disambiguation(self, val: CompatibleOrEarlierOrLaterOrReject) -> Self {
+        pub fn disambiguation(self, val: DisambiguationKind) -> Self {
             self.inner.set_disambiguation(val);
             self
         }
-        pub fn offset(self, val: UseOrIgnoreOrPreferOrReject) -> Self {
+        pub fn offset(self, val: ZonedDateTimeFromOptionsOffsetKind) -> Self {
             self.inner.set_offset(val);
             self
         }
@@ -2756,14 +2652,14 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch)]
-        pub fn from(item: impl ZonedDateTimeLike) -> Result<ZonedDateTime, Error>;
+        pub fn from(item: &ZonedDateTimeLike) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn from_with_options(
-            item: impl ZonedDateTimeLike,
+            item: &ZonedDateTimeLike,
             options: &ZonedDateTimeFromOptions,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
@@ -2771,10 +2667,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch)]
-        pub fn compare(
-            one: impl ZonedDateTimeLike,
-            two: impl ZonedDateTimeLike,
-        ) -> Result<f64, Error>;
+        pub fn compare(one: &ZonedDateTimeLike, two: &ZonedDateTimeLike) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
         pub fn calendar_id(this: &ZonedDateTime) -> String;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
@@ -2875,7 +2768,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
         pub fn with_plain_time_with_plain_time(
             this: &ZonedDateTime,
-            plain_time: impl PlainTimeLike,
+            plain_time: &PlainTimeLike,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2883,7 +2776,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "withTimeZone")]
         pub fn with_time_zone(
             this: &ZonedDateTime,
-            time_zone: impl TimeZoneLike,
+            time_zone: &TimeZoneLike,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2891,17 +2784,14 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "withCalendar")]
         pub fn with_calendar(
             this: &ZonedDateTime,
-            calendar: impl CalendarLike,
+            calendar: &CalendarLike,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn add(
-            this: &ZonedDateTime,
-            duration: impl DurationLike,
-        ) -> Result<ZonedDateTime, Error>;
+        pub fn add(this: &ZonedDateTime, duration: &DurationLike) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -2909,7 +2799,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "add")]
         pub fn add_with_options(
             this: &ZonedDateTime,
-            duration: impl DurationLike,
+            duration: &DurationLike,
             options: &OverflowOptions,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
@@ -2919,7 +2809,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch)]
         pub fn subtract(
             this: &ZonedDateTime,
-            duration: impl DurationLike,
+            duration: &DurationLike,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2928,7 +2818,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn subtract_with_options(
             this: &ZonedDateTime,
-            duration: impl DurationLike,
+            duration: &DurationLike,
             options: &OverflowOptions,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
@@ -2936,10 +2826,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn until(
-            this: &ZonedDateTime,
-            other: impl ZonedDateTimeLike,
-        ) -> Result<Duration, Error>;
+        pub fn until(this: &ZonedDateTime, other: &ZonedDateTimeLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
@@ -2947,20 +2834,15 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn until_with_options(
             this: &ZonedDateTime,
-            other: impl ZonedDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit<
-                YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-            >,
+            other: &ZonedDateTimeLike,
+            options : & RoundingOptionsWithLargestUnit < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond >,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn since(
-            this: &ZonedDateTime,
-            other: impl ZonedDateTimeLike,
-        ) -> Result<Duration, Error>;
+        pub fn since(this: &ZonedDateTime, other: &ZonedDateTimeLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
@@ -2968,10 +2850,8 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn since_with_options(
             this: &ZonedDateTime,
-            other: impl ZonedDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit<
-                YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More,
-            >,
+            other: &ZonedDateTimeLike,
+            options : & RoundingOptionsWithLargestUnit < super :: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond >,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2988,7 +2868,7 @@ pub mod temporal {
         pub fn round_with_round_to(
             this: &ZonedDateTime,
             round_to: &RoundToOptions<
-                HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay,
+                super::HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay,
             >,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
@@ -2996,7 +2876,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn equals(this: &ZonedDateTime, other: impl ZonedDateTimeLike) -> Result<bool, Error>;
+        pub fn equals(this: &ZonedDateTime, other: &ZonedDateTimeLike) -> Result<bool, Error>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &ZonedDateTime) -> Result<String, JsValue>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
@@ -3119,7 +2999,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "getTimeZoneTransition")]
         pub fn get_time_zone_transition(
             this: &ZonedDateTime,
-            direction: NextOrPrevious,
+            direction: DirectionKind,
         ) -> Result<Option<ZonedDateTime>, JsValue>;
         #[wasm_bindgen(method, catch, js_name = "getTimeZoneTransition")]
         pub fn get_time_zone_transition_with_direction(
@@ -3146,15 +3026,13 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DurationRelativeToOptions;
         #[wasm_bindgen(method, getter, js_name = "relativeTo")]
-        pub fn relative_to(
-            this: &DurationRelativeToOptions,
-        ) -> Option<ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject>;
+        pub fn relative_to(this: &DurationRelativeToOptions) -> Option<RelativeToKind>;
         #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-        pub fn set_relative_to(this: &DurationRelativeToOptions, val: impl ZonedDateTimeLike);
+        pub fn set_relative_to(this: &DurationRelativeToOptions, val: &ZonedDateTimeLike);
         #[wasm_bindgen(method, setter, js_name = "relativeTo")]
         pub fn set_relative_to_with_plain_date_like(
             this: &DurationRelativeToOptions,
-            val: impl PlainDateLike,
+            val: &PlainDateLike,
         );
     }
     impl DurationRelativeToOptions {
@@ -3176,11 +3054,11 @@ pub mod temporal {
         inner: DurationRelativeToOptions,
     }
     impl DurationRelativeToOptionsBuilder {
-        pub fn relative_to(self, val: impl ZonedDateTimeLike) -> Self {
+        pub fn relative_to(self, val: &ZonedDateTimeLike) -> Self {
             self.inner.set_relative_to(val);
             self
         }
-        pub fn relative_to_with_plain_date_like(self, val: impl PlainDateLike) -> Self {
+        pub fn relative_to_with_plain_date_like(self, val: &PlainDateLike) -> Self {
             self.inner.set_relative_to_with_plain_date_like(val);
             self
         }
@@ -3207,14 +3085,9 @@ pub mod temporal {
         #[wasm_bindgen(method, setter, js_name = "roundingIncrement")]
         pub fn set_rounding_increment(this: &DurationRoundingOptions, val: f64);
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
-        pub fn rounding_mode(
-            this: &DurationRoundingOptions,
-        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More>;
+        pub fn rounding_mode(this: &DurationRoundingOptions) -> Option<RoundingModeKind>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
-        pub fn set_rounding_mode(
-            this: &DurationRoundingOptions,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        );
+        pub fn set_rounding_mode(this: &DurationRoundingOptions, val: RoundingModeKind);
         #[wasm_bindgen(method, getter, js_name = "largestUnit")]
         pub fn largest_unit(
             this: &DurationRoundingOptions,
@@ -3244,11 +3117,11 @@ pub mod temporal {
         inner: DurationRoundingOptions,
     }
     impl DurationRoundingOptionsBuilder {
-        pub fn relative_to(self, val: impl ZonedDateTimeLike) -> Self {
+        pub fn relative_to(self, val: &ZonedDateTimeLike) -> Self {
             self.inner.set_relative_to(val);
             self
         }
-        pub fn relative_to_with_plain_date_like(self, val: impl PlainDateLike) -> Self {
+        pub fn relative_to_with_plain_date_like(self, val: &PlainDateLike) -> Self {
             self.inner.set_relative_to_with_plain_date_like(val);
             self
         }
@@ -3260,10 +3133,7 @@ pub mod temporal {
             self.inner.set_rounding_increment(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -3282,18 +3152,18 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , extends = ToStringRoundingOptionsWithFractionalSeconds :: < SecondOrMillisecondOrMicrosecondOrNanosecond > , no_deref , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , extends = ToStringRoundingOptionsWithFractionalSeconds :: < super :: SecondOrMillisecondOrMicrosecondOrNanosecond > , no_deref , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DurationToStringOptions;
     }
     impl ::core::ops::Deref for DurationToStringOptions {
         type Target = ToStringRoundingOptionsWithFractionalSeconds<
-            SecondOrMillisecondOrMicrosecondOrNanosecond,
+            super::SecondOrMillisecondOrMicrosecondOrNanosecond,
         >;
         fn deref(
             &self,
         ) -> &ToStringRoundingOptionsWithFractionalSeconds<
-            SecondOrMillisecondOrMicrosecondOrNanosecond,
+            super::SecondOrMillisecondOrMicrosecondOrNanosecond,
         > {
             JsCast::unchecked_ref(self)
         }
@@ -3324,14 +3194,11 @@ pub mod temporal {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: AutoOrF64) -> Self {
+        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -3372,11 +3239,11 @@ pub mod temporal {
         inner: DurationTotalOptions,
     }
     impl DurationTotalOptionsBuilder {
-        pub fn relative_to(self, val: impl ZonedDateTimeLike) -> Self {
+        pub fn relative_to(self, val: &ZonedDateTimeLike) -> Self {
             self.inner.set_relative_to(val);
             self
         }
-        pub fn relative_to_with_plain_date_like(self, val: impl PlainDateLike) -> Self {
+        pub fn relative_to_with_plain_date_like(self, val: &PlainDateLike) -> Self {
             self.inner.set_relative_to_with_plain_date_like(val);
             self
         }
@@ -3517,21 +3384,21 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch)]
-        pub fn from(item: impl DurationLike) -> Result<Duration, Error>;
+        pub fn from(item: &DurationLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch)]
-        pub fn compare(one: impl DurationLike, two: impl DurationLike) -> Result<f64, Error>;
+        pub fn compare(one: &DurationLike, two: &DurationLike) -> Result<f64, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
         pub fn compare_with_options(
-            one: impl DurationLike,
-            two: impl DurationLike,
+            one: &DurationLike,
+            two: &DurationLike,
             options: &DurationRelativeToOptions,
         ) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter)]
@@ -3574,13 +3441,13 @@ pub mod temporal {
         #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn add(this: &Duration, other: impl DurationLike) -> Result<Duration, Error>;
+        pub fn add(this: &Duration, other: &DurationLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn subtract(this: &Duration, other: impl DurationLike) -> Result<Duration, Error>;
+        pub fn subtract(this: &Duration, other: &DurationLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`"]
@@ -3731,9 +3598,9 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type InstantToStringOptions;
         #[wasm_bindgen(method, getter, js_name = "timeZone")]
-        pub fn time_zone(this: &InstantToStringOptions) -> Option<TimeZoneLikeKind>;
+        pub fn time_zone(this: &InstantToStringOptions) -> Option<TimeZoneLike>;
         #[wasm_bindgen(method, setter, js_name = "timeZone")]
-        pub fn set_time_zone(this: &InstantToStringOptions, val: impl TimeZoneLike);
+        pub fn set_time_zone(this: &InstantToStringOptions, val: &TimeZoneLike);
     }
     impl InstantToStringOptions {
         pub fn new() -> InstantToStringOptions {
@@ -3758,14 +3625,11 @@ pub mod temporal {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(
-            self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
-        ) -> Self {
+        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: AutoOrF64) -> Self {
+        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -3773,7 +3637,7 @@ pub mod temporal {
             self.inner.set_fractional_second_digits_with_f64(val);
             self
         }
-        pub fn time_zone(self, val: impl TimeZoneLike) -> Self {
+        pub fn time_zone(self, val: &TimeZoneLike) -> Self {
             self.inner.set_time_zone(val);
             self
         }
@@ -3800,7 +3664,7 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
         # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch)]
-        pub fn from(item: impl InstantLike) -> Result<Instant, RangeError>;
+        pub fn from(item: &InstantLike) -> Result<Instant, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the instant is outside the representable range"]
@@ -3815,7 +3679,7 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
         # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch)]
-        pub fn compare(one: impl InstantLike, two: impl InstantLike) -> Result<f64, RangeError>;
+        pub fn compare(one: &InstantLike, two: &InstantLike) -> Result<f64, RangeError>;
         #[wasm_bindgen(method, getter, js_name = "epochMilliseconds")]
         pub fn epoch_milliseconds(this: &Instant) -> f64;
         #[wasm_bindgen(method, getter, js_name = "epochNanoseconds")]
@@ -3825,49 +3689,46 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn add(this: &Instant, duration: impl DurationLike) -> Result<Instant, Error>;
+        pub fn add(this: &Instant, duration: &DurationLike) -> Result<Instant, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn subtract(this: &Instant, duration: impl DurationLike) -> Result<Instant, Error>;
+        pub fn subtract(this: &Instant, duration: &DurationLike) -> Result<Instant, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method, catch)]
-        pub fn until(this: &Instant, other: impl InstantLike) -> Result<Duration, RangeError>;
+        pub fn until(this: &Instant, other: &InstantLike) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn until_with_options(
             this: &Instant,
-            other: impl InstantLike,
+            other: &InstantLike,
             options: &RoundingOptionsWithLargestUnit<TimeUnit>,
         ) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method, catch)]
-        pub fn since(this: &Instant, other: impl InstantLike) -> Result<Duration, RangeError>;
+        pub fn since(this: &Instant, other: &InstantLike) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn since_with_options(
             this: &Instant,
-            other: impl InstantLike,
+            other: &InstantLike,
             options: &RoundingOptionsWithLargestUnit<TimeUnit>,
         ) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method, catch)]
-        pub fn round(
-            this: &Instant,
-            round_to: HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More,
-        ) -> Result<Instant, RangeError>;
+        pub fn round(this: &Instant, round_to: RoundToKind) -> Result<Instant, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
@@ -3880,7 +3741,7 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
         #[wasm_bindgen(method, catch)]
-        pub fn equals(this: &Instant, other: impl InstantLike) -> Result<bool, RangeError>;
+        pub fn equals(this: &Instant, other: &InstantLike) -> Result<bool, RangeError>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &Instant) -> Result<String, JsValue>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
@@ -4001,7 +3862,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "toZonedDateTimeISO")]
         pub fn to_zoned_date_time_iso(
             this: &Instant,
-            time_zone: impl TimeZoneLike,
+            time_zone: &TimeZoneLike,
         ) -> Result<ZonedDateTime, RangeError>;
     }
     impl core::fmt::Display for Instant {
@@ -4061,14 +3922,14 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch)]
-        pub fn from(item: impl PlainYearMonthLike) -> Result<PlainYearMonth, Error>;
+        pub fn from(item: &PlainYearMonthLike) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn from_with_options(
-            item: impl PlainYearMonthLike,
+            item: &PlainYearMonthLike,
             options: &OverflowOptions,
         ) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
@@ -4076,10 +3937,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch)]
-        pub fn compare(
-            one: impl PlainYearMonthLike,
-            two: impl PlainYearMonthLike,
-        ) -> Result<f64, Error>;
+        pub fn compare(one: &PlainYearMonthLike, two: &PlainYearMonthLike) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
         pub fn calendar_id(this: &PlainYearMonth) -> String;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
@@ -4130,10 +3988,8 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn add(
-            this: &PlainYearMonth,
-            duration: impl DurationLike,
-        ) -> Result<PlainYearMonth, Error>;
+        pub fn add(this: &PlainYearMonth, duration: &DurationLike)
+            -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -4141,7 +3997,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "add")]
         pub fn add_with_options(
             this: &PlainYearMonth,
-            duration: impl DurationLike,
+            duration: &DurationLike,
             options: &OverflowOptions,
         ) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
@@ -4151,7 +4007,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch)]
         pub fn subtract(
             this: &PlainYearMonth,
-            duration: impl DurationLike,
+            duration: &DurationLike,
         ) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -4160,7 +4016,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn subtract_with_options(
             this: &PlainYearMonth,
-            duration: impl DurationLike,
+            duration: &DurationLike,
             options: &OverflowOptions,
         ) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
@@ -4168,10 +4024,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn until(
-            this: &PlainYearMonth,
-            other: impl PlainYearMonthLike,
-        ) -> Result<Duration, Error>;
+        pub fn until(this: &PlainYearMonth, other: &PlainYearMonthLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -4179,18 +4032,15 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn until_with_options(
             this: &PlainYearMonth,
-            other: impl PlainYearMonthLike,
-            options: &RoundingOptionsWithLargestUnit<YearOrMonth>,
+            other: &PlainYearMonthLike,
+            options: &RoundingOptionsWithLargestUnit<super::YearOrMonth>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn since(
-            this: &PlainYearMonth,
-            other: impl PlainYearMonthLike,
-        ) -> Result<Duration, Error>;
+        pub fn since(this: &PlainYearMonth, other: &PlainYearMonthLike) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -4198,16 +4048,15 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn since_with_options(
             this: &PlainYearMonth,
-            other: impl PlainYearMonthLike,
-            options: &RoundingOptionsWithLargestUnit<YearOrMonth>,
+            other: &PlainYearMonthLike,
+            options: &RoundingOptionsWithLargestUnit<super::YearOrMonth>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn equals(this: &PlainYearMonth, other: impl PlainYearMonthLike)
-            -> Result<bool, Error>;
+        pub fn equals(this: &PlainYearMonth, other: &PlainYearMonthLike) -> Result<bool, Error>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &PlainYearMonth) -> Result<String, JsValue>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
@@ -4427,14 +4276,14 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , catch)]
-        pub fn from(item: impl PlainMonthDayLike) -> Result<PlainMonthDay, Error>;
+        pub fn from(item: &PlainMonthDayLike) -> Result<PlainMonthDay, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn from_with_options(
-            item: impl PlainMonthDayLike,
+            item: &PlainMonthDayLike,
             options: &OverflowOptions,
         ) -> Result<PlainMonthDay, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
@@ -4471,7 +4320,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch)]
-        pub fn equals(this: &PlainMonthDay, other: impl PlainMonthDayLike) -> Result<bool, Error>;
+        pub fn equals(this: &PlainMonthDay, other: &PlainMonthDayLike) -> Result<bool, Error>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &PlainMonthDay) -> Result<String, JsValue>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
@@ -5052,32 +4901,9 @@ pub mod temporal {
             Self { inner }
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `CalendarLike`",
-        label = "expected PlainDate, PlainDateTime, PlainMonthDay, PlainYearMonth, ZonedDateTime or string"
-    )]
-    pub trait CalendarLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl CalendarLike for PlainDate {}
-    impl CalendarLike for &PlainDate {}
-    impl CalendarLike for PlainDateTime {}
-    impl CalendarLike for &PlainDateTime {}
-    impl CalendarLike for PlainMonthDay {}
-    impl CalendarLike for &PlainMonthDay {}
-    impl CalendarLike for PlainYearMonth {}
-    impl CalendarLike for &PlainYearMonth {}
-    impl CalendarLike for ZonedDateTime {}
-    impl CalendarLike for &ZonedDateTime {}
-    impl CalendarLike for &str {}
-    impl CalendarLike for ::std::string::String {}
-    impl CalendarLike for &::std::string::String {}
-    impl CalendarLike for &::std::boxed::Box<str> {}
-    impl CalendarLike for &::std::borrow::Cow<'_, str> {}
-    impl CalendarLike for ::js_sys::JsString {}
-    impl CalendarLike for &::js_sys::JsString {}
-    impl CalendarLike for CalendarLikeKind {}
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum CalendarLikeKind {
+    pub enum CalendarLike {
         PlainDate(PlainDate),
         PlainDateTime(PlainDateTime),
         PlainMonthDay(PlainMonthDay),
@@ -5085,804 +4911,984 @@ pub mod temporal {
         ZonedDateTime(ZonedDateTime),
         String(String),
     }
-    impl ::core::convert::From<PlainDate> for CalendarLikeKind {
+    impl ::core::convert::From<PlainDate> for CalendarLike {
         fn from(value: PlainDate) -> Self {
             Self::PlainDate(value)
         }
     }
-    impl ::core::convert::From<&PlainDate> for CalendarLikeKind {
+    impl ::core::convert::From<&PlainDate> for CalendarLike {
         fn from(value: &PlainDate) -> Self {
-            Self::PlainDate(value.clone())
+            Self::PlainDate(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<PlainDateTime> for CalendarLikeKind {
+    impl ::core::convert::From<PlainDateTime> for CalendarLike {
         fn from(value: PlainDateTime) -> Self {
             Self::PlainDateTime(value)
         }
     }
-    impl ::core::convert::From<&PlainDateTime> for CalendarLikeKind {
+    impl ::core::convert::From<&PlainDateTime> for CalendarLike {
         fn from(value: &PlainDateTime) -> Self {
-            Self::PlainDateTime(value.clone())
+            Self::PlainDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<PlainMonthDay> for CalendarLikeKind {
+    impl ::core::convert::From<PlainMonthDay> for CalendarLike {
         fn from(value: PlainMonthDay) -> Self {
             Self::PlainMonthDay(value)
         }
     }
-    impl ::core::convert::From<&PlainMonthDay> for CalendarLikeKind {
+    impl ::core::convert::From<&PlainMonthDay> for CalendarLike {
         fn from(value: &PlainMonthDay) -> Self {
-            Self::PlainMonthDay(value.clone())
+            Self::PlainMonthDay(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<PlainYearMonth> for CalendarLikeKind {
+    impl ::core::convert::From<PlainYearMonth> for CalendarLike {
         fn from(value: PlainYearMonth) -> Self {
             Self::PlainYearMonth(value)
         }
     }
-    impl ::core::convert::From<&PlainYearMonth> for CalendarLikeKind {
+    impl ::core::convert::From<&PlainYearMonth> for CalendarLike {
         fn from(value: &PlainYearMonth) -> Self {
-            Self::PlainYearMonth(value.clone())
+            Self::PlainYearMonth(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<ZonedDateTime> for CalendarLikeKind {
+    impl ::core::convert::From<ZonedDateTime> for CalendarLike {
         fn from(value: ZonedDateTime) -> Self {
             Self::ZonedDateTime(value)
         }
     }
-    impl ::core::convert::From<&ZonedDateTime> for CalendarLikeKind {
+    impl ::core::convert::From<&ZonedDateTime> for CalendarLike {
         fn from(value: &ZonedDateTime) -> Self {
-            Self::ZonedDateTime(value.clone())
+            Self::ZonedDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for CalendarLikeKind {
+    impl ::core::convert::From<&str> for CalendarLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for CalendarLikeKind {
+    impl ::core::convert::From<::std::string::String> for CalendarLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for CalendarLikeKind {
+    impl ::core::convert::From<&::std::string::String> for CalendarLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for CalendarLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for CalendarLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for CalendarLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for CalendarLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `TimeZoneLike`",
-        label = "expected ZonedDateTime or string"
-    )]
-    pub trait TimeZoneLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl TimeZoneLike for ZonedDateTime {}
-    impl TimeZoneLike for &ZonedDateTime {}
-    impl TimeZoneLike for &str {}
-    impl TimeZoneLike for ::std::string::String {}
-    impl TimeZoneLike for &::std::string::String {}
-    impl TimeZoneLike for &::std::boxed::Box<str> {}
-    impl TimeZoneLike for &::std::borrow::Cow<'_, str> {}
-    impl TimeZoneLike for ::js_sys::JsString {}
-    impl TimeZoneLike for &::js_sys::JsString {}
-    impl TimeZoneLike for TimeZoneLikeKind {}
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum TimeZoneLikeKind {
+    pub enum TimeZoneLike {
         ZonedDateTime(ZonedDateTime),
         String(String),
     }
-    impl ::core::convert::From<ZonedDateTime> for TimeZoneLikeKind {
+    impl ::core::convert::From<ZonedDateTime> for TimeZoneLike {
         fn from(value: ZonedDateTime) -> Self {
             Self::ZonedDateTime(value)
         }
     }
-    impl ::core::convert::From<&ZonedDateTime> for TimeZoneLikeKind {
+    impl ::core::convert::From<&ZonedDateTime> for TimeZoneLike {
         fn from(value: &ZonedDateTime) -> Self {
-            Self::ZonedDateTime(value.clone())
+            Self::ZonedDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for TimeZoneLikeKind {
+    impl ::core::convert::From<&str> for TimeZoneLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for TimeZoneLikeKind {
+    impl ::core::convert::From<::std::string::String> for TimeZoneLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for TimeZoneLikeKind {
+    impl ::core::convert::From<&::std::string::String> for TimeZoneLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for TimeZoneLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for TimeZoneLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for TimeZoneLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for TimeZoneLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `PlainTimeLike`",
-        label = "expected PlainTime, PlainDateTime, ZonedDateTime, string or TimeLikeObject"
-    )]
-    pub trait PlainTimeLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl PlainTimeLike for PlainTime {}
-    impl PlainTimeLike for &PlainTime {}
-    impl PlainTimeLike for PlainDateTime {}
-    impl PlainTimeLike for &PlainDateTime {}
-    impl PlainTimeLike for ZonedDateTime {}
-    impl PlainTimeLike for &ZonedDateTime {}
-    impl PlainTimeLike for &str {}
-    impl PlainTimeLike for ::std::string::String {}
-    impl PlainTimeLike for &::std::string::String {}
-    impl PlainTimeLike for &::std::boxed::Box<str> {}
-    impl PlainTimeLike for &::std::borrow::Cow<'_, str> {}
-    impl PlainTimeLike for ::js_sys::JsString {}
-    impl PlainTimeLike for &::js_sys::JsString {}
-    impl PlainTimeLike for TimeLikeObject {}
-    impl PlainTimeLike for &TimeLikeObject {}
-    impl PlainTimeLike for PlainTimeLikeKind {}
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum PlainTimeLikeKind {
+    pub enum PlainTimeLike {
         PlainTime(PlainTime),
         PlainDateTime(PlainDateTime),
         ZonedDateTime(ZonedDateTime),
         String(String),
         TimeLikeObject(TimeLikeObject),
     }
-    impl ::core::convert::From<PlainTime> for PlainTimeLikeKind {
+    impl ::core::convert::From<PlainTime> for PlainTimeLike {
         fn from(value: PlainTime) -> Self {
             Self::PlainTime(value)
         }
     }
-    impl ::core::convert::From<&PlainTime> for PlainTimeLikeKind {
+    impl ::core::convert::From<&PlainTime> for PlainTimeLike {
         fn from(value: &PlainTime) -> Self {
-            Self::PlainTime(value.clone())
+            Self::PlainTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<PlainDateTime> for PlainTimeLikeKind {
+    impl ::core::convert::From<PlainDateTime> for PlainTimeLike {
         fn from(value: PlainDateTime) -> Self {
             Self::PlainDateTime(value)
         }
     }
-    impl ::core::convert::From<&PlainDateTime> for PlainTimeLikeKind {
+    impl ::core::convert::From<&PlainDateTime> for PlainTimeLike {
         fn from(value: &PlainDateTime) -> Self {
-            Self::PlainDateTime(value.clone())
+            Self::PlainDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<ZonedDateTime> for PlainTimeLikeKind {
+    impl ::core::convert::From<ZonedDateTime> for PlainTimeLike {
         fn from(value: ZonedDateTime) -> Self {
             Self::ZonedDateTime(value)
         }
     }
-    impl ::core::convert::From<&ZonedDateTime> for PlainTimeLikeKind {
+    impl ::core::convert::From<&ZonedDateTime> for PlainTimeLike {
         fn from(value: &ZonedDateTime) -> Self {
-            Self::ZonedDateTime(value.clone())
+            Self::ZonedDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for PlainTimeLikeKind {
+    impl ::core::convert::From<&str> for PlainTimeLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for PlainTimeLikeKind {
+    impl ::core::convert::From<::std::string::String> for PlainTimeLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for PlainTimeLikeKind {
+    impl ::core::convert::From<&::std::string::String> for PlainTimeLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for PlainTimeLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for PlainTimeLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for PlainTimeLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for PlainTimeLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<TimeLikeObject> for PlainTimeLikeKind {
+    impl ::core::convert::From<TimeLikeObject> for PlainTimeLike {
         fn from(value: TimeLikeObject) -> Self {
             Self::TimeLikeObject(value)
         }
     }
-    impl ::core::convert::From<&TimeLikeObject> for PlainTimeLikeKind {
+    impl ::core::convert::From<&TimeLikeObject> for PlainTimeLike {
         fn from(value: &TimeLikeObject) -> Self {
-            Self::TimeLikeObject(value.clone())
+            Self::TimeLikeObject(::core::clone::Clone::clone(value))
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `PlainDateLike`",
-        label = "expected PlainDate, ZonedDateTime, PlainDateTime, string or DateLikeObject"
-    )]
-    pub trait PlainDateLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl PlainDateLike for PlainDate {}
-    impl PlainDateLike for &PlainDate {}
-    impl PlainDateLike for ZonedDateTime {}
-    impl PlainDateLike for &ZonedDateTime {}
-    impl PlainDateLike for PlainDateTime {}
-    impl PlainDateLike for &PlainDateTime {}
-    impl PlainDateLike for &str {}
-    impl PlainDateLike for ::std::string::String {}
-    impl PlainDateLike for &::std::string::String {}
-    impl PlainDateLike for &::std::boxed::Box<str> {}
-    impl PlainDateLike for &::std::borrow::Cow<'_, str> {}
-    impl PlainDateLike for ::js_sys::JsString {}
-    impl PlainDateLike for &::js_sys::JsString {}
-    impl PlainDateLike for DateLikeObject {}
-    impl PlainDateLike for &DateLikeObject {}
-    impl PlainDateLike for PlainDateLikeKind {}
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum PlainDateLikeKind {
+    pub enum PlainDateLike {
         PlainDate(PlainDate),
         ZonedDateTime(ZonedDateTime),
         PlainDateTime(PlainDateTime),
         String(String),
         DateLikeObject(DateLikeObject),
     }
-    impl ::core::convert::From<PlainDate> for PlainDateLikeKind {
+    impl ::core::convert::From<PlainDate> for PlainDateLike {
         fn from(value: PlainDate) -> Self {
             Self::PlainDate(value)
         }
     }
-    impl ::core::convert::From<&PlainDate> for PlainDateLikeKind {
+    impl ::core::convert::From<&PlainDate> for PlainDateLike {
         fn from(value: &PlainDate) -> Self {
-            Self::PlainDate(value.clone())
+            Self::PlainDate(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<ZonedDateTime> for PlainDateLikeKind {
+    impl ::core::convert::From<ZonedDateTime> for PlainDateLike {
         fn from(value: ZonedDateTime) -> Self {
             Self::ZonedDateTime(value)
         }
     }
-    impl ::core::convert::From<&ZonedDateTime> for PlainDateLikeKind {
+    impl ::core::convert::From<&ZonedDateTime> for PlainDateLike {
         fn from(value: &ZonedDateTime) -> Self {
-            Self::ZonedDateTime(value.clone())
+            Self::ZonedDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<PlainDateTime> for PlainDateLikeKind {
+    impl ::core::convert::From<PlainDateTime> for PlainDateLike {
         fn from(value: PlainDateTime) -> Self {
             Self::PlainDateTime(value)
         }
     }
-    impl ::core::convert::From<&PlainDateTime> for PlainDateLikeKind {
+    impl ::core::convert::From<&PlainDateTime> for PlainDateLike {
         fn from(value: &PlainDateTime) -> Self {
-            Self::PlainDateTime(value.clone())
+            Self::PlainDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for PlainDateLikeKind {
+    impl ::core::convert::From<&str> for PlainDateLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for PlainDateLikeKind {
+    impl ::core::convert::From<::std::string::String> for PlainDateLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for PlainDateLikeKind {
+    impl ::core::convert::From<&::std::string::String> for PlainDateLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for PlainDateLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for PlainDateLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for PlainDateLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for PlainDateLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<DateLikeObject> for PlainDateLikeKind {
+    impl ::core::convert::From<DateLikeObject> for PlainDateLike {
         fn from(value: DateLikeObject) -> Self {
             Self::DateLikeObject(value)
         }
     }
-    impl ::core::convert::From<&DateLikeObject> for PlainDateLikeKind {
+    impl ::core::convert::From<&DateLikeObject> for PlainDateLike {
         fn from(value: &DateLikeObject) -> Self {
-            Self::DateLikeObject(value.clone())
+            Self::DateLikeObject(::core::clone::Clone::clone(value))
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `DurationLike`",
-        label = "expected Duration, string or DurationLikeObject"
-    )]
-    pub trait DurationLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl DurationLike for Duration {}
-    impl DurationLike for &Duration {}
-    impl DurationLike for &str {}
-    impl DurationLike for ::std::string::String {}
-    impl DurationLike for &::std::string::String {}
-    impl DurationLike for &::std::boxed::Box<str> {}
-    impl DurationLike for &::std::borrow::Cow<'_, str> {}
-    impl DurationLike for ::js_sys::JsString {}
-    impl DurationLike for &::js_sys::JsString {}
-    impl DurationLike for DurationLikeObject {}
-    impl DurationLike for &DurationLikeObject {}
-    impl DurationLike for DurationLikeKind {}
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum DurationLikeKind {
+    pub enum DurationLike {
         Duration(Duration),
         String(String),
         DurationLikeObject(DurationLikeObject),
     }
-    impl ::core::convert::From<Duration> for DurationLikeKind {
+    impl ::core::convert::From<Duration> for DurationLike {
         fn from(value: Duration) -> Self {
             Self::Duration(value)
         }
     }
-    impl ::core::convert::From<&Duration> for DurationLikeKind {
+    impl ::core::convert::From<&Duration> for DurationLike {
         fn from(value: &Duration) -> Self {
-            Self::Duration(value.clone())
+            Self::Duration(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for DurationLikeKind {
+    impl ::core::convert::From<&str> for DurationLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for DurationLikeKind {
+    impl ::core::convert::From<::std::string::String> for DurationLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for DurationLikeKind {
+    impl ::core::convert::From<&::std::string::String> for DurationLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for DurationLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for DurationLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for DurationLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for DurationLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<DurationLikeObject> for DurationLikeKind {
+    impl ::core::convert::From<DurationLikeObject> for DurationLike {
         fn from(value: DurationLikeObject) -> Self {
             Self::DurationLikeObject(value)
         }
     }
-    impl ::core::convert::From<&DurationLikeObject> for DurationLikeKind {
+    impl ::core::convert::From<&DurationLikeObject> for DurationLike {
         fn from(value: &DurationLikeObject) -> Self {
-            Self::DurationLikeObject(value.clone())
+            Self::DurationLikeObject(::core::clone::Clone::clone(value))
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `PlainDateTimeLike`",
-        label = "expected PlainDateTime, ZonedDateTime, PlainDate, string or DateTimeLikeObject"
-    )]
-    pub trait PlainDateTimeLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl PlainDateTimeLike for PlainDateTime {}
-    impl PlainDateTimeLike for &PlainDateTime {}
-    impl PlainDateTimeLike for ZonedDateTime {}
-    impl PlainDateTimeLike for &ZonedDateTime {}
-    impl PlainDateTimeLike for PlainDate {}
-    impl PlainDateTimeLike for &PlainDate {}
-    impl PlainDateTimeLike for &str {}
-    impl PlainDateTimeLike for ::std::string::String {}
-    impl PlainDateTimeLike for &::std::string::String {}
-    impl PlainDateTimeLike for &::std::boxed::Box<str> {}
-    impl PlainDateTimeLike for &::std::borrow::Cow<'_, str> {}
-    impl PlainDateTimeLike for ::js_sys::JsString {}
-    impl PlainDateTimeLike for &::js_sys::JsString {}
-    impl PlainDateTimeLike for DateTimeLikeObject {}
-    impl PlainDateTimeLike for &DateTimeLikeObject {}
-    impl PlainDateTimeLike for PlainDateTimeLikeKind {}
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum PlainDateTimeLikeKind {
+    pub enum PlainDateTimeLike {
         PlainDateTime(PlainDateTime),
         ZonedDateTime(ZonedDateTime),
         PlainDate(PlainDate),
         String(String),
         DateTimeLikeObject(DateTimeLikeObject),
     }
-    impl ::core::convert::From<PlainDateTime> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<PlainDateTime> for PlainDateTimeLike {
         fn from(value: PlainDateTime) -> Self {
             Self::PlainDateTime(value)
         }
     }
-    impl ::core::convert::From<&PlainDateTime> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<&PlainDateTime> for PlainDateTimeLike {
         fn from(value: &PlainDateTime) -> Self {
-            Self::PlainDateTime(value.clone())
+            Self::PlainDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<ZonedDateTime> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<ZonedDateTime> for PlainDateTimeLike {
         fn from(value: ZonedDateTime) -> Self {
             Self::ZonedDateTime(value)
         }
     }
-    impl ::core::convert::From<&ZonedDateTime> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<&ZonedDateTime> for PlainDateTimeLike {
         fn from(value: &ZonedDateTime) -> Self {
-            Self::ZonedDateTime(value.clone())
+            Self::ZonedDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<PlainDate> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<PlainDate> for PlainDateTimeLike {
         fn from(value: PlainDate) -> Self {
             Self::PlainDate(value)
         }
     }
-    impl ::core::convert::From<&PlainDate> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<&PlainDate> for PlainDateTimeLike {
         fn from(value: &PlainDate) -> Self {
-            Self::PlainDate(value.clone())
+            Self::PlainDate(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<&str> for PlainDateTimeLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<::std::string::String> for PlainDateTimeLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<&::std::string::String> for PlainDateTimeLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for PlainDateTimeLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for PlainDateTimeLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<DateTimeLikeObject> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<DateTimeLikeObject> for PlainDateTimeLike {
         fn from(value: DateTimeLikeObject) -> Self {
             Self::DateTimeLikeObject(value)
         }
     }
-    impl ::core::convert::From<&DateTimeLikeObject> for PlainDateTimeLikeKind {
+    impl ::core::convert::From<&DateTimeLikeObject> for PlainDateTimeLike {
         fn from(value: &DateTimeLikeObject) -> Self {
-            Self::DateTimeLikeObject(value.clone())
+            Self::DateTimeLikeObject(::core::clone::Clone::clone(value))
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `ZonedDateTimeLike`",
-        label = "expected ZonedDateTime, string or ZonedDateTimeLikeObject"
-    )]
-    pub trait ZonedDateTimeLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl ZonedDateTimeLike for ZonedDateTime {}
-    impl ZonedDateTimeLike for &ZonedDateTime {}
-    impl ZonedDateTimeLike for &str {}
-    impl ZonedDateTimeLike for ::std::string::String {}
-    impl ZonedDateTimeLike for &::std::string::String {}
-    impl ZonedDateTimeLike for &::std::boxed::Box<str> {}
-    impl ZonedDateTimeLike for &::std::borrow::Cow<'_, str> {}
-    impl ZonedDateTimeLike for ::js_sys::JsString {}
-    impl ZonedDateTimeLike for &::js_sys::JsString {}
-    impl ZonedDateTimeLike for ZonedDateTimeLikeObject {}
-    impl ZonedDateTimeLike for &ZonedDateTimeLikeObject {}
-    impl ZonedDateTimeLike for ZonedDateTimeLikeKind {}
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum ZonedDateTimeLikeKind {
+    pub enum ZonedDateTimeLike {
         ZonedDateTime(ZonedDateTime),
         String(String),
         ZonedDateTimeLikeObject(ZonedDateTimeLikeObject),
     }
-    impl ::core::convert::From<ZonedDateTime> for ZonedDateTimeLikeKind {
+    impl ::core::convert::From<ZonedDateTime> for ZonedDateTimeLike {
         fn from(value: ZonedDateTime) -> Self {
             Self::ZonedDateTime(value)
         }
     }
-    impl ::core::convert::From<&ZonedDateTime> for ZonedDateTimeLikeKind {
+    impl ::core::convert::From<&ZonedDateTime> for ZonedDateTimeLike {
         fn from(value: &ZonedDateTime) -> Self {
-            Self::ZonedDateTime(value.clone())
+            Self::ZonedDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for ZonedDateTimeLikeKind {
+    impl ::core::convert::From<&str> for ZonedDateTimeLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for ZonedDateTimeLikeKind {
+    impl ::core::convert::From<::std::string::String> for ZonedDateTimeLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for ZonedDateTimeLikeKind {
+    impl ::core::convert::From<&::std::string::String> for ZonedDateTimeLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for ZonedDateTimeLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for ZonedDateTimeLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for ZonedDateTimeLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for ZonedDateTimeLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<ZonedDateTimeLikeObject> for ZonedDateTimeLikeKind {
+    impl ::core::convert::From<ZonedDateTimeLikeObject> for ZonedDateTimeLike {
         fn from(value: ZonedDateTimeLikeObject) -> Self {
             Self::ZonedDateTimeLikeObject(value)
         }
     }
-    impl ::core::convert::From<&ZonedDateTimeLikeObject> for ZonedDateTimeLikeKind {
+    impl ::core::convert::From<&ZonedDateTimeLikeObject> for ZonedDateTimeLike {
         fn from(value: &ZonedDateTimeLikeObject) -> Self {
-            Self::ZonedDateTimeLikeObject(value.clone())
+            Self::ZonedDateTimeLikeObject(::core::clone::Clone::clone(value))
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `InstantLike`",
-        label = "expected Instant, ZonedDateTime or string"
-    )]
-    pub trait InstantLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl InstantLike for Instant {}
-    impl InstantLike for &Instant {}
-    impl InstantLike for ZonedDateTime {}
-    impl InstantLike for &ZonedDateTime {}
-    impl InstantLike for &str {}
-    impl InstantLike for ::std::string::String {}
-    impl InstantLike for &::std::string::String {}
-    impl InstantLike for &::std::boxed::Box<str> {}
-    impl InstantLike for &::std::borrow::Cow<'_, str> {}
-    impl InstantLike for ::js_sys::JsString {}
-    impl InstantLike for &::js_sys::JsString {}
-    impl InstantLike for InstantLikeKind {}
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum InstantLikeKind {
+    pub enum InstantLike {
         Instant(Instant),
         ZonedDateTime(ZonedDateTime),
         String(String),
     }
-    impl ::core::convert::From<Instant> for InstantLikeKind {
+    impl ::core::convert::From<Instant> for InstantLike {
         fn from(value: Instant) -> Self {
             Self::Instant(value)
         }
     }
-    impl ::core::convert::From<&Instant> for InstantLikeKind {
+    impl ::core::convert::From<&Instant> for InstantLike {
         fn from(value: &Instant) -> Self {
-            Self::Instant(value.clone())
+            Self::Instant(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<ZonedDateTime> for InstantLikeKind {
+    impl ::core::convert::From<ZonedDateTime> for InstantLike {
         fn from(value: ZonedDateTime) -> Self {
             Self::ZonedDateTime(value)
         }
     }
-    impl ::core::convert::From<&ZonedDateTime> for InstantLikeKind {
+    impl ::core::convert::From<&ZonedDateTime> for InstantLike {
         fn from(value: &ZonedDateTime) -> Self {
-            Self::ZonedDateTime(value.clone())
+            Self::ZonedDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for InstantLikeKind {
+    impl ::core::convert::From<&str> for InstantLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for InstantLikeKind {
+    impl ::core::convert::From<::std::string::String> for InstantLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for InstantLikeKind {
+    impl ::core::convert::From<&::std::string::String> for InstantLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for InstantLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for InstantLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for InstantLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for InstantLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `PlainYearMonthLike`",
-        label = "expected PlainYearMonth, string or YearMonthLikeObject"
-    )]
-    pub trait PlainYearMonthLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl PlainYearMonthLike for PlainYearMonth {}
-    impl PlainYearMonthLike for &PlainYearMonth {}
-    impl PlainYearMonthLike for &str {}
-    impl PlainYearMonthLike for ::std::string::String {}
-    impl PlainYearMonthLike for &::std::string::String {}
-    impl PlainYearMonthLike for &::std::boxed::Box<str> {}
-    impl PlainYearMonthLike for &::std::borrow::Cow<'_, str> {}
-    impl PlainYearMonthLike for ::js_sys::JsString {}
-    impl PlainYearMonthLike for &::js_sys::JsString {}
-    impl PlainYearMonthLike for YearMonthLikeObject {}
-    impl PlainYearMonthLike for &YearMonthLikeObject {}
-    impl PlainYearMonthLike for PlainYearMonthLikeKind {}
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum PlainYearMonthLikeKind {
+    pub enum PlainYearMonthLike {
         PlainYearMonth(PlainYearMonth),
         String(String),
         YearMonthLikeObject(YearMonthLikeObject),
     }
-    impl ::core::convert::From<PlainYearMonth> for PlainYearMonthLikeKind {
+    impl ::core::convert::From<PlainYearMonth> for PlainYearMonthLike {
         fn from(value: PlainYearMonth) -> Self {
             Self::PlainYearMonth(value)
         }
     }
-    impl ::core::convert::From<&PlainYearMonth> for PlainYearMonthLikeKind {
+    impl ::core::convert::From<&PlainYearMonth> for PlainYearMonthLike {
         fn from(value: &PlainYearMonth) -> Self {
-            Self::PlainYearMonth(value.clone())
+            Self::PlainYearMonth(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for PlainYearMonthLikeKind {
+    impl ::core::convert::From<&str> for PlainYearMonthLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for PlainYearMonthLikeKind {
+    impl ::core::convert::From<::std::string::String> for PlainYearMonthLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for PlainYearMonthLikeKind {
+    impl ::core::convert::From<&::std::string::String> for PlainYearMonthLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for PlainYearMonthLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for PlainYearMonthLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for PlainYearMonthLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for PlainYearMonthLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<YearMonthLikeObject> for PlainYearMonthLikeKind {
+    impl ::core::convert::From<YearMonthLikeObject> for PlainYearMonthLike {
         fn from(value: YearMonthLikeObject) -> Self {
             Self::YearMonthLikeObject(value)
         }
     }
-    impl ::core::convert::From<&YearMonthLikeObject> for PlainYearMonthLikeKind {
+    impl ::core::convert::From<&YearMonthLikeObject> for PlainYearMonthLike {
         fn from(value: &YearMonthLikeObject) -> Self {
-            Self::YearMonthLikeObject(value.clone())
+            Self::YearMonthLikeObject(::core::clone::Clone::clone(value))
         }
     }
-    #[diagnostic::on_unimplemented(
-        message = "`{Self}` is not a `PlainMonthDayLike`",
-        label = "expected PlainMonthDay, string or DateLikeObject"
-    )]
-    pub trait PlainMonthDayLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-    impl PlainMonthDayLike for PlainMonthDay {}
-    impl PlainMonthDayLike for &PlainMonthDay {}
-    impl PlainMonthDayLike for &str {}
-    impl PlainMonthDayLike for ::std::string::String {}
-    impl PlainMonthDayLike for &::std::string::String {}
-    impl PlainMonthDayLike for &::std::boxed::Box<str> {}
-    impl PlainMonthDayLike for &::std::borrow::Cow<'_, str> {}
-    impl PlainMonthDayLike for ::js_sys::JsString {}
-    impl PlainMonthDayLike for &::js_sys::JsString {}
-    impl PlainMonthDayLike for DateLikeObject {}
-    impl PlainMonthDayLike for &DateLikeObject {}
-    impl PlainMonthDayLike for PlainMonthDayLikeKind {}
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum PlainMonthDayLikeKind {
+    pub enum PlainMonthDayLike {
         PlainMonthDay(PlainMonthDay),
         String(String),
         DateLikeObject(DateLikeObject),
     }
-    impl ::core::convert::From<PlainMonthDay> for PlainMonthDayLikeKind {
+    impl ::core::convert::From<PlainMonthDay> for PlainMonthDayLike {
         fn from(value: PlainMonthDay) -> Self {
             Self::PlainMonthDay(value)
         }
     }
-    impl ::core::convert::From<&PlainMonthDay> for PlainMonthDayLikeKind {
+    impl ::core::convert::From<&PlainMonthDay> for PlainMonthDayLike {
         fn from(value: &PlainMonthDay) -> Self {
-            Self::PlainMonthDay(value.clone())
+            Self::PlainMonthDay(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for PlainMonthDayLikeKind {
+    impl ::core::convert::From<&str> for PlainMonthDayLike {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for PlainMonthDayLikeKind {
+    impl ::core::convert::From<::std::string::String> for PlainMonthDayLike {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for PlainMonthDayLikeKind {
+    impl ::core::convert::From<&::std::string::String> for PlainMonthDayLike {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for PlainMonthDayLikeKind {
+    impl ::core::convert::From<::js_sys::JsString> for PlainMonthDayLike {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for PlainMonthDayLikeKind {
+    impl ::core::convert::From<&::js_sys::JsString> for PlainMonthDayLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<DateLikeObject> for PlainMonthDayLikeKind {
+    impl ::core::convert::From<DateLikeObject> for PlainMonthDayLike {
         fn from(value: DateLikeObject) -> Self {
             Self::DateLikeObject(value)
         }
     }
-    impl ::core::convert::From<&DateLikeObject> for PlainMonthDayLikeKind {
+    impl ::core::convert::From<&DateLikeObject> for PlainMonthDayLike {
         fn from(value: &DateLikeObject) -> Self {
-            Self::DateLikeObject(value.clone())
+            Self::DateLikeObject(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DisambiguationKind {
+        Compatible = "compatible",
+        Earlier = "earlier",
+        Later = "later",
+        Reject = "reject",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum OverflowKind {
+        Constrain = "constrain",
+        Reject = "reject",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DirectionKind {
+        Next = "next",
+        Previous = "previous",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More {
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DayOrHourOrMinuteOrSecondOrMillisecondOr9More {
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum YearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays {
+        Year = "year",
+        Month = "month",
+        Week = "week",
+        Day = "day",
+        Years = "years",
+        Months = "months",
+        Weeks = "weeks",
+        Days = "days",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum YearOrMonthOrYearsOrMonths {
+        Year = "year",
+        Month = "month",
+        Years = "years",
+        Months = "months",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum RoundingModeKind {
+        Ceil = "ceil",
+        Floor = "floor",
+        Expand = "expand",
+        Trunc = "trunc",
+        HalfCeil = "halfCeil",
+        HalfFloor = "halfFloor",
+        HalfExpand = "halfExpand",
+        HalfTrunc = "halfTrunc",
+        HalfEven = "halfEven",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More {
+        Auto = "auto",
+        Year = "year",
+        Month = "month",
+        Week = "week",
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Years = "years",
+        Months = "months",
+        Weeks = "weeks",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrYearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays {
+        Auto = "auto",
+        Year = "year",
+        Month = "month",
+        Week = "week",
+        Day = "day",
+        Years = "years",
+        Months = "months",
+        Weeks = "weeks",
+        Days = "days",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrHourOrMinuteOrSecondOrMillisecondOr8More {
+        Auto = "auto",
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrYearOrMonthOrYearsOrMonths {
+        Auto = "auto",
+        Year = "year",
+        Month = "month",
+        Years = "years",
+        Months = "months",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum MinuteOrSecondOrMillisecondOrMicrosecondOr6More {
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum SecondOrMillisecondOrMicrosecondOrNanosecondOr4More {
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum FractionalSecondDigitsKind {
+        Auto = "auto",
+        F64(f64),
+    }
+    impl ::core::convert::From<f64> for FractionalSecondDigitsKind {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum CalendarNameKind {
+        Auto = "auto",
+        Always = "always",
+        Never = "never",
+        Critical = "critical",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum RoundToKind {
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum ZonedDateTimeToStringOptionsOffsetKind {
+        Auto = "auto",
+        Never = "never",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum ZonedDateTimeToStringOptionsTimeZoneNameKind {
+        Auto = "auto",
+        Never = "never",
+        Critical = "critical",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum ZonedDateTimeFromOptionsOffsetKind {
+        Use = "use",
+        Ignore = "ignore",
+        Prefer = "prefer",
+        Reject = "reject",
+    }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum RelativeToKind {
+        ZonedDateTime(ZonedDateTime),
+        String(String),
+        PlainDate(PlainDate),
+        PlainDateTime(PlainDateTime),
+        Object(Object),
+    }
+    impl ::core::convert::From<ZonedDateTime> for RelativeToKind {
+        fn from(value: ZonedDateTime) -> Self {
+            Self::ZonedDateTime(value)
+        }
+    }
+    impl ::core::convert::From<&ZonedDateTime> for RelativeToKind {
+        fn from(value: &ZonedDateTime) -> Self {
+            Self::ZonedDateTime(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<&str> for RelativeToKind {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for RelativeToKind {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for RelativeToKind {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for RelativeToKind {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for RelativeToKind {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<PlainDate> for RelativeToKind {
+        fn from(value: PlainDate) -> Self {
+            Self::PlainDate(value)
+        }
+    }
+    impl ::core::convert::From<&PlainDate> for RelativeToKind {
+        fn from(value: &PlainDate) -> Self {
+            Self::PlainDate(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<PlainDateTime> for RelativeToKind {
+        fn from(value: PlainDateTime) -> Self {
+            Self::PlainDateTime(value)
+        }
+    }
+    impl ::core::convert::From<&PlainDateTime> for RelativeToKind {
+        fn from(value: &PlainDateTime) -> Self {
+            Self::PlainDateTime(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Object> for RelativeToKind {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for RelativeToKind {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<ZonedDateTimeLikeObject> for RelativeToKind {
+        fn from(value: ZonedDateTimeLikeObject) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&ZonedDateTimeLikeObject> for RelativeToKind {
+        fn from(value: &ZonedDateTimeLikeObject) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<DateLikeObject> for RelativeToKind {
+        fn from(value: DateLikeObject) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&DateLikeObject> for RelativeToKind {
+        fn from(value: &DateLikeObject) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+}
+pub mod intl {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum LocalesArgument {
+        String(String),
+        VecOfString(Vec<String>),
+    }
+    impl ::core::convert::From<&str> for LocalesArgument {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for LocalesArgument {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for LocalesArgument {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for LocalesArgument {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for LocalesArgument {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<Vec<String>> for LocalesArgument {
+        fn from(value: Vec<String>) -> Self {
+            Self::VecOfString(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<String>> for LocalesArgument {
+        fn from(value: &Vec<String>) -> Self {
+            Self::VecOfString(::core::clone::Clone::clone(value))
         }
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CompatibleOrEarlierOrLaterOrReject {
-    Compatible = "compatible",
-    Earlier = "earlier",
-    Later = "later",
-    Reject = "reject",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ConstrainOrReject {
-    Constrain = "constrain",
-    Reject = "reject",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NextOrPrevious {
-    Next = "next",
-    Previous = "previous",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More {
-    Ceil = "ceil",
-    Floor = "floor",
-    Expand = "expand",
-    Trunc = "trunc",
-    HalfCeil = "halfCeil",
-    HalfFloor = "halfFloor",
-    HalfExpand = "halfExpand",
-    HalfTrunc = "halfTrunc",
-    HalfEven = "halfEven",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More {
+pub enum YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond {
     Year = "year",
     Month = "month",
     Week = "week",
@@ -5893,22 +5899,6 @@ pub enum YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More {
     Millisecond = "millisecond",
     Microsecond = "microsecond",
     Nanosecond = "nanosecond",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More {
-    Hour = "hour",
-    Minute = "minute",
-    Second = "second",
-    Millisecond = "millisecond",
-    Microsecond = "microsecond",
-    Nanosecond = "nanosecond",
-    Hours = "hours",
-    Minutes = "minutes",
-    Seconds = "seconds",
-    Milliseconds = "milliseconds",
-    Microseconds = "microseconds",
-    Nanoseconds = "nanoseconds",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -5923,47 +5913,9 @@ pub enum HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DayOrHourOrMinuteOrSecondOrMillisecondOr9More {
-    Day = "day",
-    Hour = "hour",
-    Minute = "minute",
-    Second = "second",
-    Millisecond = "millisecond",
-    Microsecond = "microsecond",
-    Nanosecond = "nanosecond",
-    Days = "days",
-    Hours = "hours",
-    Minutes = "minutes",
-    Seconds = "seconds",
-    Milliseconds = "milliseconds",
-    Microseconds = "microseconds",
-    Nanoseconds = "nanoseconds",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum YearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays {
-    Year = "year",
-    Month = "month",
-    Week = "week",
-    Day = "day",
-    Years = "years",
-    Months = "months",
-    Weeks = "weeks",
-    Days = "days",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum YearOrMonth {
     Year = "year",
     Month = "month",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum YearOrMonthOrYearsOrMonths {
-    Year = "year",
-    Month = "month",
-    Years = "years",
-    Months = "months",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -5976,143 +5928,9 @@ pub enum MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MinuteOrSecondOrMillisecondOrMicrosecondOr6More {
-    Minute = "minute",
-    Second = "second",
-    Millisecond = "millisecond",
-    Microsecond = "microsecond",
-    Nanosecond = "nanosecond",
-    Minutes = "minutes",
-    Seconds = "seconds",
-    Milliseconds = "milliseconds",
-    Microseconds = "microseconds",
-    Nanoseconds = "nanoseconds",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SecondOrMillisecondOrMicrosecondOrNanosecond {
     Second = "second",
     Millisecond = "millisecond",
     Microsecond = "microsecond",
     Nanosecond = "nanosecond",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SecondOrMillisecondOrMicrosecondOrNanosecondOr4More {
-    Second = "second",
-    Millisecond = "millisecond",
-    Microsecond = "microsecond",
-    Nanosecond = "nanosecond",
-    Seconds = "seconds",
-    Milliseconds = "milliseconds",
-    Microseconds = "microseconds",
-    Nanoseconds = "nanoseconds",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More {
-    Auto = "auto",
-    Year = "year",
-    Month = "month",
-    Week = "week",
-    Day = "day",
-    Hour = "hour",
-    Minute = "minute",
-    Second = "second",
-    Millisecond = "millisecond",
-    Microsecond = "microsecond",
-    Nanosecond = "nanosecond",
-    Years = "years",
-    Months = "months",
-    Weeks = "weeks",
-    Days = "days",
-    Hours = "hours",
-    Minutes = "minutes",
-    Seconds = "seconds",
-    Milliseconds = "milliseconds",
-    Microseconds = "microseconds",
-    Nanoseconds = "nanoseconds",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrYearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays {
-    Auto = "auto",
-    Year = "year",
-    Month = "month",
-    Week = "week",
-    Day = "day",
-    Years = "years",
-    Months = "months",
-    Weeks = "weeks",
-    Days = "days",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrHourOrMinuteOrSecondOrMillisecondOr8More {
-    Auto = "auto",
-    Hour = "hour",
-    Minute = "minute",
-    Second = "second",
-    Millisecond = "millisecond",
-    Microsecond = "microsecond",
-    Nanosecond = "nanosecond",
-    Hours = "hours",
-    Minutes = "minutes",
-    Seconds = "seconds",
-    Milliseconds = "milliseconds",
-    Microseconds = "microseconds",
-    Nanoseconds = "nanoseconds",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrYearOrMonthOrYearsOrMonths {
-    Auto = "auto",
-    Year = "year",
-    Month = "month",
-    Years = "years",
-    Months = "months",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum AutoOrF64 {
-    Auto = "auto",
-    F64(f64),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrAlwaysOrNeverOrCritical {
-    Auto = "auto",
-    Always = "always",
-    Never = "never",
-    Critical = "critical",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrNever {
-    Auto = "auto",
-    Never = "never",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrNeverOrCritical {
-    Auto = "auto",
-    Never = "never",
-    Critical = "critical",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UseOrIgnoreOrPreferOrReject {
-    Use = "use",
-    Ignore = "ignore",
-    Prefer = "prefer",
-    Reject = "reject",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject {
-    ZonedDateTime(temporal::ZonedDateTime),
-    String(String),
-    PlainDate(temporal::PlainDate),
-    PlainDateTime(temporal::PlainDateTime),
-    Object(Object),
 }

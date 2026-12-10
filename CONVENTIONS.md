@@ -46,7 +46,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 * [`@throws` JSDoc → typed error](#throws-jsdoc--typed-error)
 * [Inline wrappers](#inline-wrappers)
 * [`@tw-abi` JSDoc → Rust scalar](#tw-abi-jsdoc--rust-scalar)
-* [Subtyping LUB across unions](#subtyping-lub-across-unions)
+* [Unions](#unions)
 * [Module declarations and namespace nesting](#module-declarations-and-namespace-nesting)
 * [Type aliases and `export { X as Y }`](#type-aliases-and-export--x-as-y-)
 * [String and numeric enums](#string-and-numeric-enums)
@@ -120,18 +120,18 @@ are never emitted.
 ### Reads
 
 Getters, static getters, function and method returns (the `Ok` of a
-`catch` `Result` included), the awaited value of an async function and
-a [named union alias](#named-union-aliases) read whole are reads: `T?`
-and `T!` are both `Option<T>`, and `T?!` is `Option<Nullable<T>>`, so a
-caller that must tell a received `null` from a received `undefined` (a
-Node-style `lookup(): str?!` returning `null` for an unknown key) gets
-each state as itself. A read whose type erases to `JsValue` (a union
-with no useful bound, a type Rust doesn't bind) takes the same carrier
+`catch` `Result` included) and the awaited value of an async function
+are reads: `T?` and `T!` are both `Option<T>`, and `T?!` is
+`Option<Nullable<T>>`, so a caller that must tell a received `null` from
+a received `undefined` (a Node-style `lookup(): str?!` returning `null`
+for an unknown key) gets each state as itself. A read whose type erases
+to `JsValue` (a type Rust doesn't bind) takes the same carrier
 (`Option<JsValue>`, `Option<Nullable<JsValue>>`), so an absent field or
 a stored `null` reads as `None` there too. The top type is the one
 exception: `Any` holds `undefined` and `null` in-band (`is_undefined`,
 `is_null`), and an `Option` would only fold what the `JsValue` already
-tells apart, so `Any?` and `Any!` stay a bare `JsValue`.
+tells apart, so `Any?` and `Any!` stay a bare `JsValue`, as does an
+[enum that is any value](#enums-rust-declares-no-type-for).
 
 | IR                                  | Rust read                                       |
 | ----------------------------------- | ----------------------------------------------- |
@@ -159,7 +159,8 @@ reads its `T` as such).
 
 An empty over an alias that admits one is the IR's one type
 ([IR.md §9](IR.md#9-nullability)): a `?` replaces the empties
-under it, so with `type Rec = ("x" | "y")!` a `get r(): Rec?` reads
+under it, so with `type Rec = "x" | "y" | null`, the enum `Rec` used
+as `Rec!`, an optional `get r(): Rec?` reads
 `Option<Rec>` in either mode, and only a `Rec?!` keeps both empties.
 
 ### Writes
@@ -210,10 +211,10 @@ and `null` as the parameter's `!`
 | `f(x: T!)`                          | `f(x: &T)`, `f_with_null()`                                          |
 | `f()`, `f(x: T)`                    | `f()`, `f_with_x(x: &T)`                                             |
 | `f()`, `f(x: T!)`                   | `f()`, `f_with_x(x: &T)`, `f_with_null()`                            |
-| `f()`, `f(x: union str \| f64)`     | `f()`, `f_with_str(x: &str)`, `f_with_f64(x: f64)`                   |
+| `f()`, `f(x: union E)`, of `enum E { Str(str); F64(f64); }` | `f()`, `f_with_str(x: &str)`, `f_with_f64(x: f64)`  |
 | `f(a: T?, b: f64)`                  | `f(a: Option<&T>, b: f64)`                                           |
 | `f()`, `f(a: T)`, `f(a: T?, b: f64)` | `f()`, `f_with_a(a: &T)`, `f_with_a_and_b(a: Option<&T>, b: f64)`   |
-| `f()`, `f(a: union str \| arr<str>)`, `f(a: union (str \| arr<str>)?, b: U)` | `f()`, `f_with_str(a: &str)`, `f_with_slice(a: &[String])`, `f_with_str_and_b(a: Option<&str>, b: &U)`, `f_with_slice_and_b(a: &[String], b: &U)` |
+| `f()`, `f(a: union L)`, `f(a: union L?, b: U)`, of `enum L { Str(str); StrArray(arr<str>); }` | `f()`, `f_with_str(a: &str)`, `f_with_slice(a: &[String])`, `f_with_str_and_b(a: Option<&str>, b: &U)`, `f_with_slice_and_b(a: &[String], b: &U)` |
 | `set x(value: T)`                   | `set_x(&T)`, builder `.x(&T)`                                        |
 | `set x(value: T!)`                  | `set_x(&T)`, `set_x_with_null()`, builder `.x(&T)`, `.x_with_null()` |
 | `@js(args = (null)) f()`            | `f_with_null()`                                                      |
@@ -221,12 +222,14 @@ and `null` as the parameter's `!`
 
 * **Argument position**: after the `null` arm is split off, a `T?`
   that cannot be omitted is `Option<&T>` around the borrowed form
-  (`Option<f64>`, `Option<ModeKind>` for an enum, `Option<&[f64]>`
+  (`Option<f64>`, `Option<Mode>` for a string or numeric enum,
+  `Option<&E>` for any other, `Option<&[f64]>`
   keeping its slice mode). When `T` is a type parameter it is taken by
   value (`Option<T>`): the macro cannot borrow a generic. A `JsValue`
   inner (`Any`) collapses to `&JsValue` and has no `null` arm, as
-  `JsValue::NULL` is the empty. Union inners fan out as usual and the
-  `null` arm sits beside them: `g(body: union (str | Blob)!)` gives
+  `JsValue::NULL` is the empty. A `union` parameter fans out as usual and
+  the `null` arm sits beside its arms: `g(body: union Body!)`, of `enum
+  Body { Str(str); Blob(Blob); }`, gives
   `g(body: &str)`, `g_with_blob(body: &Blob)` and `g_with_null()`.
 * **The `null` arm** binds the import privately as `__<name>` taking
   `&JsValue` in that position (with `js_name` naming the JS member), and
@@ -321,14 +324,15 @@ too):
 
 wasm-bindgen has both a slice and a `Vec` ABI for Rust-native `String`,
 `f64` and `bool` elements and for JS handles. So an element that
-resolves, through aliases, unions and [enums](#string-and-numeric-enums),
-to a string, number or boolean keeps its return-position form; every
-other element takes its inner-position handle form:
+resolves, through aliases and [enums](#string-and-numeric-enums), to a
+string, number or boolean keeps its return-position form; every other
+element takes its inner-position handle form, but for
+[a union's enum](#unions):
 
 | Element                      | Slice / Vec element    |
 | ---------------------------- | ---------------------- |
-| `f64`, `1 \| 2`              | `f64`                  |
-| `str`, `"a" \| "b"`          | `String`               |
+| `f64`, a numeric enum        | `f64`                  |
+| `str`, a string enum         | `String`               |
 | `Foo` (named JS / Rust type) | `Foo`                  |
 | `Any`                        | `JsValue`              |
 | `bool`                       | `bool`                 |
@@ -347,24 +351,23 @@ Inside a built-in container (`Promise<Array<T>>`, `Map<K, Array<V>>`,
 both the stable js-sys API and `js_sys_unstable_apis`, where container
 elements are real generics.
 
-A union element with no common supertype erases to `JsValue`. Under
-[per-monomorphization](#per-monomorphization) it takes its
-[dynamic-union enum](#erased-return-position-unions-become-dynamic-union-enums)
-instead, read or written, so a list mixes its arms. A
-[named union alias](#named-union-aliases) that would erase is its own
-enum there (`type Part = Mark | string` gives `&[PartKind]`), read where
-its arms can be told apart. An element admitting
-`null` reads in `Option` and is written in `Nullable`, which crosses as
-`null`; one that can be `undefined` is in `Option` either way, and one
-that can be both in `Nullable<Option<..>>`. A union of literals alone takes its enum too, declared or
-anonymous, so a getter reads what its setter writes. Without the flag it
-crosses as its primitive. For `marks(): arr<Mark | str>` and
-`describe(values: arr<(Mark | str)!>): str`:
+An element that is the enum of a [union](#unions) is that enum, read or
+written, so a list mixes its arms. An element of it admitting an empty
+is `JsValue`, and under [per-monomorphization](#per-monomorphization)
+the enum in a carrier: one admitting `null` reads in `Option` and is
+written in `Nullable`, which crosses as `null`; one that can be
+`undefined` is in `Option` either way, and one that can be both in
+`Nullable<Option<..>>`. A string or numeric enum crosses as its
+primitive, and under per-monomorphization as itself, so a getter reads
+what its setter writes. For `marks(): arr<MarksKind>` and
+`describe(values: arr<ValuesKind!>): str`, two enums of a `Mark` and a
+`str`:
 ```rust
-pub fn marks() -> Vec<MarkOrStr>;
-pub fn describe(values: &[Nullable<MarkOrStr>]) -> String;
+pub fn marks() -> Vec<MarksKind>;
+pub fn describe(values: &[JsValue]) -> String;
+pub fn describe(values: &[Nullable<ValuesKind>]) -> String; // per-mono
 
-pub enum MarkOrStr {
+pub enum MarksKind {
     Mark(Mark),
     String(String),
 }
@@ -385,8 +388,8 @@ picks the copy shape instead:
 
 * An `arr<T>` parameter is a plain JS `Array` the callee may keep, so a
   slice of numbers (`&[f64]` or `Option<&[f64]>`)
-  gets `slice = "array"`, after resolving aliases, literal unions and
-  numeric enums. Under per-monomorphization a literal union or enum is
+  gets `slice = "array"`, after resolving aliases and numeric enums.
+  Under per-monomorphization a numeric enum is
   [the element itself](#array-and-slice-types), a slice of the enum,
   which takes no mode; numbers
   [no enum holds](#enums-rust-declares-no-type-for) stay `&[f64]` with
@@ -522,8 +525,8 @@ argument, `impl js_sys::BufferSourceLike`, suffixed `_with_buffer` beside
 other alternatives. Bytes (`&[u8]`, `Vec<u8>`) and every buffer class
 (`ArrayBuffer`, each typed array, `DataView`, owned or borrowed) cross
 through the one import, a class as itself (`digest(data: buffer)`,
-`put(key: str, value: union str | buffer)`, `join(parts: arr<buffer>):
-Blob`):
+`put(key: str, value: union ValueKind)` of `enum ValueKind { Str(str);
+Buffer(buffer); }`, `join(parts: arr<buffer>): Blob`):
 ```rs
 pub async fn digest(#[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike) -> Result<ArrayBuffer, JsValue>;
 pub fn put(key: impl ::wasm_bindgen::JsStringLike, value: impl ::wasm_bindgen::JsStringLike);
@@ -564,7 +567,7 @@ A named alias of the union is the same `buffer` in the IR, under any
 name (`type BufferSource = buffer`), so a parameter or setter typed by
 one binds as the union written out does: `digest(data: BufferSource)`
 above per monomorphization, and without the flag an overload per class
-and the bytes, not `impl Into<BufferSource>`:
+and the bytes:
 
 ```rs
 pub async fn digest(data: &ArrayBuffer) -> Result<ArrayBuffer, JsValue>;
@@ -572,14 +575,14 @@ pub async fn digest_with_typed_array(data: &Object) -> Result<ArrayBuffer, JsVal
 pub async fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<ArrayBuffer, JsValue>;
 ```
 
-The alias's own enum has the `buffer`'s arms in the IR's order, the
-`ArrayBuffer` first, however the alias writes them: `type BufferSource =
-ArrayBufferView | ArrayBuffer` is `pub enum BufferSource {
-ArrayBuffer(ArrayBuffer), Object(Object) }`.
+The alias itself is an alias of the enum a buffer's handle reads as,
+below: `pub type BufferSource = Buffer;`.
 
 A named union that holds the buffer beside other arms (`type Body =
-string | ArrayBuffer | ArrayBufferView`) is a union in the IR and keeps
-it without the flag ([`impl Into<Body>`](#named-union-aliases)).
+string | ArrayBuffer | ArrayBufferView`) is an enum in the IR, with the
+`buffer` as one arm, and a parameter of it takes [the enum](#unions) in
+both modes: `send(body: &Body)`, of `pub enum Body { String(String),
+ArrayBuffer(ArrayBuffer), Uint8Array(Uint8Array) }`.
 
 A buffer's bytes are one slice, a copy or the `{@slice view}` hint's
 view: the IR states the view as an overload beside the `buffer`'s
@@ -605,7 +608,10 @@ pub fn read_js_buffer(key: &str) -> Option<Buffer>;
 
 This is a function's, method's or getter's own result, under `Option`,
 `Result` and `async`. A `buffer` inside a list, another union's enum or
-a `Promise<T>` handle stays the two classes. The helper that reads the
+a `Promise<T>` handle stays the two classes. A variable is a `static`,
+which reads no bytes, so one of a `buffer` is `JsValue`, with a warning
+that `ArrayBuffer | ArrayBufferView` has no common supertype. The helper
+that reads the
 bytes is declared once, at the root of the output, which every module's
 `use super::*` reaches.
 
@@ -882,9 +888,8 @@ only `export declare function reveal(): Hidden` reaches is
 `#[wasm_bindgen(extends = Object, is_type_of = JsValue::is_object)] pub
 type Hidden;` with `m` alone.
 
-In a [dynamic-union enum](#erased-return-position-unions-become-dynamic-union-enums)
-a shape arm would take every object listed after it, so shape arms
-dispatch last; see [Shape arms go last](#shape-arms-go-last).
+In a [union's enum](#variants) a shape arm would take every object
+listed after it, so shape arms dispatch last.
 
 ### Inherited members
 
@@ -1026,11 +1031,11 @@ let init = ResponseInit::default();  // the same
 If every property is required (no optionals), the builder would carry
 only `build()` and is suppressed — only `new(reqs)` is emitted, with
 construction inlined. A required field typed as a union of literals is
-one such argument, of [the enum its getter reads](#literal-union-setters):
+one such argument, of [the enum its getter reads](#union-setters):
 
 ```rust
 impl TransitionOptions {
-    pub fn new(direction: NextOrPrevious) -> TransitionOptions {
+    pub fn new(direction: DirectionKind) -> TransitionOptions {
         let inner: TransitionOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_direction(direction);
         inner
@@ -1143,7 +1148,7 @@ takes the constant's primitive: `inner.set_kind("user")`,
 `inner.set_done(false)`, and a number as a float literal matching the
 `f64` setter, `inner.set_code(200.0)`. Where the property has no such
 setter, because its setter takes an enum (`disposition` above reads and
-writes `InlineOrAttachment`) or it is `readonly`, the constant goes
+writes its `DispositionKind`) or it is `readonly`, the constant goes
 through a private `__set_<field>_<str|f64|bool|null>` setter, declared
 in a private `extern "C"` block after the `impl`:
 
@@ -1163,19 +1168,19 @@ spelled out: `code: 200 | -1` across two branches is `new_200` and
 
 A required property typed as a *union* of literals (`direction: "next"
 | "previous"`) is a value the caller chooses: it is one parameter, of
-[the enum its getter reads](#literal-union-setters)
-(`TransitionOptions::new(direction: NextOrPrevious)`), and no factory is
+[the enum its getter reads](#union-setters)
+(`TransitionOptions::new(direction: DirectionKind)`), and no factory is
 named for a literal of it. It is one parameter however the other fields
 expand: when a dictionary's factory cartesian goes over 64 combinations
 and each union-typed field is cut to its first option, the literal
 union still takes every literal.
 
 A union with a `string` member beside its literals (`disposition:
-"inline" | string`) takes what its setter does, the `&str` that already
-covers the literals, or `impl JsStringLike` under per-monomorphization:
+"inline" | string`) is an enum the IR takes whole, which the factory
+borrows as its setter does, in both modes:
 
 ```rust
-EmailAttachment::new(disposition: &str, content, filename, r#type)
+EmailAttachment::new(disposition: &DispositionKind, content, filename, r#type)
 ```
 
 Number literals beside a string literal are one `f64` parameter in the
@@ -1183,21 +1188,20 @@ IR, beside a constructor filling the string, so `digits: "auto" | 0 | 1
 | 2` has `new(digits: f64)` and `new_auto()`: a factory that fills a
 literal where `new` is taken is named for the literals it fills. A
 `readonly count: 1 | 2 | "auto"` beside `width: number | "auto"`, whose
-`width` is a `union` parameter, has `new(count: f64, width: F64OrAuto)`
+`width` is a `union` parameter, has `new(count: f64, width: &F64OrAuto)`
 and `new_with_f64(count: f64, width: f64)`, and `new_auto(width:
-F64OrAuto)` and `new_auto_with_f64(width: f64)`, which write `"auto"`
+&F64OrAuto)` and `new_auto_with_f64(width: f64)`, which write `"auto"`
 through the private `__set_count_str`.
 
 A boolean literal beside string literals is told the same way: `mode:
 true | "x" | "y"` has `new(mode: XOrY)` and `new_true()`. The first
-takes the enum of the literals its constructor does, not the
-`BoolOrXOrY` the getter reads, whose `Bool(false)` the property doesn't
-hold, and writes it through a private `__set_mode(XOrY)`. So is a
-literal beside an enum that already holds it: `code: Code | "a"` has
-`new(code: Code)` and `new_a()`. Constructors that fill the same
-literals and differ by what they take are named apart as overloads are:
-`mode: "x" | "y" | number | false` has `new(mode: f64)`,
-`new_with_x_or_y(mode: XOrY)` and `new_false()`.
+takes the enum of the literals its constructor does, as the setter
+does. So is a literal beside an enum that already holds it: `code: Code
+| "a"` has `new(code: Code)` and `new_a()`. A `union` parameter whose
+enum has string literals takes the enum first, which holds each
+literal, and then its other arms, [as its setter does](#union-setters):
+`mode: "x" | "y" | number | false` has `new(mode: &ModeKind)`,
+`new_with_f64(mode: f64)` and `new_with_bool(mode: bool)`.
 
 A dictionary whose constructors the IR leaves open
 ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)) has `new()` alone, and
@@ -1235,82 +1239,75 @@ extern "C" {
 A union-typed `readonly` field expands as a writable one does (`new`,
 `new_with_array_buffer`), each over a private setter of its own, and a
 wrapper over a private setter is a private `fn` too: `readonly value:
--1 | 1 | null` has `new(value: Neg1OrV1)` and `new_with_null()` and no
-public `set_value_with_null`, and the `impl Into<DayLike>` wrapper of a
-`readonly start: DayLike` is private the same way. The
+-1 | 1 | null` has `new(value: ValueKind)` and `new_with_null()` and no
+public `set_value_with_null`. The
 builder wrapper has the writable optional fields (`note` above): an
 optional `readonly` field has no builder method, and a dictionary with
 no other optional field has no builder.
 
-### Optional-property union setters
+### Union setters
 
-When an *optional* property's setter is a `union`, each arm becomes a
-distinct builder method with the standard `_with_<type>` suffix:
-`headers?: Headers | string[][] | Record<string, string>` has `headers`,
-`headers_with_slice` and `headers_with_record`. Calling more than one of
-them on the same builder overwrites earlier values.
-
-### Literal union setters
-
-A property's getter returns the
-[synthesised enum](#erased-return-position-unions-become-dynamic-union-enums)
-for a union of literals, so its unsuffixed setter and its builder method
-take that same enum, and the getter's value can be passed straight back.
-A factory's parameter for it is that enum where its constructor takes
-every literal (`inline`, `level` below), and the enum of the literals
-the constructor takes where another fills the rest (`mode`). The
-enum stands for the literal members it keeps as their own variants:
-string literals, and every member of a C-style integer enum. The other
-members keep their `_with_<type>` overloads after it.
+A setter takes what the IR's setter does
+([LOWERING.md](LOWERING.md#a-setters-union)). A `union` value is a
+setter per arm, and a builder method per arm of an optional property,
+with the standard `_with_<type>` suffix: `headers?: Headers | string[][]
+| Record<string, string>` has `headers`, `headers_with_slice` and
+`headers_with_record`. Calling more than one of them on the same builder
+overwrites earlier values. A value the IR takes whole is the
+[enum](#unions) the getter reads, by value where it is one of literals
+alone and borrowed otherwise, so the getter's value can be passed
+straight back.
 
 ```ts
 interface Options {
   mode: true | "x" | "y";
   inline: "x" | "y";
   level: 0 | 1 | 2;
+  digits?: "auto" | 0 | 1 | 2 | 3;
+  open?: "x" | string;
 }
 ```
 
 ```rust
-pub fn mode(this: &Options) -> BoolOrXOrY;
-pub fn set_mode(this: &Options, val: BoolOrXOrY);
+pub fn mode(this: &Options) -> ModeKind;
+pub fn set_mode(this: &Options, val: &ModeKind);
+pub fn set_mode_with_x_or_y(this: &Options, val: XOrY);
 pub fn set_mode_with_bool(this: &Options, val: bool);
 pub fn set_inline(this: &Options, val: XOrY);
-pub fn set_level(this: &Options, val: V0OrV1OrV2);
+pub fn set_level(this: &Options, val: LevelKind);
+pub fn digits(this: &Options) -> Option<DigitsKind>;
+pub fn set_digits(this: &Options, val: &DigitsKind);
+pub fn set_digits_with_f64(this: &Options, val: f64);
+pub fn set_open(this: &Options, val: &OpenKind);
 ```
 
 * A widened `&str` or `f64` setter would accept values outside the union,
   the enum does not.
-* String literals covered by a `string` member stay on the `&str` setter,
-  which is already exact: `mode: "x" | string` keeps `set_mode(&str)`.
-* Number and boolean literals in a mixed union widen inside the enum too
-  (`F64(f64)`, `Bool(bool)`). However many there are, they share one
-  `f64` / `bool` overload: `digits?: "auto" | 0 | 1 | … | 9` gives
-  `set_digits(AutoOrF64)` and `set_digits_with_f64(f64)`, where the
-  ten literals as separate alternatives would overflow the fan-out limit
-  and leave only a `&JsValue` setter.
-* A named literal enum beside more literals reads as one enum of them
-  all, named by its members, and in the IR the property is written as
-  that union: `country?: Code | "T1"` has
-  `set country(value: Code | "T1")`,
-  which Rust takes as `set_country(CodeOrT1)` beside
-  `set_country_with_code(Code)`. A parameter has no read to match: it
-  takes `Code` and keeps `"T1"` as a constant. A literal that `Code`
-  already holds (`Code | "US"`) merges nothing, and stays a constant
-  beside `Code` in a property too, whichever enum of `Code`'s literals
-  the property reads as.
-* Two named literal enums are one in the IR the same way:
-  `unit: DateUnit | TimeUnit` has `set unit(value: DateUnit | TimeUnit)`,
-  where Rust keeps `set_unit(DateUnit)` and
-  `set_unit_with_time_unit(TimeUnit)`. Where one of them holds the
-  other's literals, that one is the IR's type and Rust has its setter
-  alone: `size: Small | Big` gives only `set_size(Big)`, and
-  `size: Code | Small`, two of the same literals, only `set_size(Code)`.
-* Literals of more than one kind don't merge in the IR, where the setter
-  differs from the getter: `mode` above reads `"x" | "y" | bool` there
-  and is written as `set mode(value: "x" | "y")`, beside a constant
-  `true`.
-* Unions without literal members keep their per-type overloads.
+* A field's string literals are variants of the enum it reads. Where the
+  IR writes them apart from the field's other values, as constants
+  (`set digits(value: f64)` beside a constant `"auto"`) or as arms of a
+  `union` value (`width: number | "auto"`), the unsuffixed setter takes
+  that enum in their place and the other values follow it:
+  `set_digits(&DigitsKind)` and `set_digits_with_f64(f64)`,
+  `set_width(&WidthKind)` and `set_width_with_f64(f64)`. However many
+  number literals there are, they share the one `f64` overload.
+* A number or boolean literal the IR writes as a constant is set as its
+  primitive: `mode` above is `set mode(value: XOrY)` beside a constant
+  `true` in the IR, and `set_mode_with_bool(bool)` in Rust. The two
+  write every arm of `ModeKind` between them, so the unsuffixed setter
+  takes it, `set_mode(&ModeKind)`, and the enum of the literals follows
+  as `set_mode_with_x_or_y(XOrY)`.
+* A `string` beside the literals takes them all. One the IR takes whole
+  is its enum (`set_open(&OpenKind)`), and a `union` value of `type Fill
+  = Base | string`, over `type Base = "off" | "on"`, has `set_a(&str)`
+  alone.
+* A literal that an enum beside it already holds merges nothing, and is
+  set as a string: `code: Code | "a"` reads `Code`, and has
+  `set_code(Code)` and `set_code_with_str(&str)`.
+* Literal enums beside each other, or beside more literals, are one
+  enum of them all in the IR, and one setter: `country?: Code | "T1"` has
+  `set_country(CountryKind)`, and `unit?: DateUnit | TimeUnit` has
+  `set_unit(UnitKind)`.
 * Builder methods for optional fields follow their setter.
 
 ## Anonymous interface synthesis
@@ -1352,10 +1349,10 @@ wasm-bindgen reads as `Parent<JsValue>`; the type still derives `Eq`
 generics](#type-level-generics-propagate-to-every-binding-site)).
 
 Two literals in a property's union are an interface each, shapes a
-read can't tell apart ([Shape arms go last](#shape-arms-go-last)): an
-optional property typed `{ … } | { … }` reads `Option<Object>`, and `{ …
-} | { … } | string` the two-variant `StrOrObject`, with a warning. Its
-setters take each interface.
+read can't tell apart ([Variants](#variants)): an optional property `p`
+typed `{ … } | { … }` reads `Option<PKind>`, an enum of the one `Object`
+variant, and `{ … } | { … } | string` one of `String` and `Object`, with
+a warning. Its setters take each interface.
 
 ## Discriminated unions
 
@@ -1367,10 +1364,10 @@ the merged shape ([LOWERING.md](LOWERING.md#discriminated-unions)):
 ```
 interface EmailAttachment {
   @js(object = { disposition = "inline", contentId = contentId, … })
-  new inline(contentId: str, filename: str, type: str, content: union str | ArrayBuffer);
+  new inline(contentId: str, filename: str, type: str, content: union ContentKind);
   @js(object = { disposition = "attachment", … })
-  new attachment(filename: str, type: str, content: union str | ArrayBuffer);
-  get disposition(): "inline" | "attachment";
+  new attachment(filename: str, type: str, content: union ContentKind);
+  get disposition(): DispositionKind;
   get contentId(): str?;
   …
 }
@@ -1407,7 +1404,7 @@ goes through a private setter of its primitive, and a boolean
 discriminant, whose merged setter takes `bool`, through the public one:
 
 ```rust
-pub fn set_disposition(this: &EmailAttachment, val: InlineOrAttachment);
+pub fn set_disposition(this: &EmailAttachment, val: DispositionKind);
 fn __set_disposition_str(this: &EmailAttachment, val: &str);
 // in new_inline:
 inner.__set_disposition_str("inline");
@@ -1561,12 +1558,11 @@ For every JS callable, `ts-gen`:
 
 1. **Per-overload expansion**: Each overload gives one binding per
    combination of its parameters' arms. A `union` parameter has an arm
-   per arm of its enum (`(string | ArrayBuffer)` → `[(string),
-   (ArrayBuffer)]`), a literal arm being a constant of its binding; an
-   alias of string literals that is an arm is its literals, as the IR
-   lists them ([IR.md §8](IR.md#unions)), so `make(fill: union Fill)`
-   with `type Fill = Base | str` and `type Base = "off" | "on"` is
-   `make(&str)` beside the constants `make_off()` and `make_on()`; a
+   per arm of its enum (`enum Body { Str(str); ArrayBuffer(ArrayBuffer);
+   }` → `[(string), (ArrayBuffer)]`), a string literal arm being a
+   constant of its binding, so `make(fill: union Fill)` with `enum Fill
+   { @js("off") Off; @js("on") On; Str(str); }` is `make(&str)` beside
+   the constants `make_off()` and `make_on()`; a
    `buffer` has its classes and its bytes (see [Buffers](#buffers));
    every other parameter is the one arm. A trailing variadic stays
    trailing. Unions inside generic type arguments do not distribute:
@@ -1576,10 +1572,9 @@ For every JS callable, `ts-gen`:
    `undefined` (the `b: f64?` of `f(a: str, b: f64?, c: bool)`) takes
    `Option`, on its first arm alone where a shorter overload omits it
    (see [writes](#writes)). A
-   parameter the IR takes whole, one typed by a named union alias of
-   plain arms and so not flagged `union`, does not expand: it takes the
-   alias's enum, or its trait under `--experimental-generic-mono` (see
-   [named union aliases](#named-union-aliases)). The expansion is the
+   parameter of an enum the IR takes whole, one not flagged `union`,
+   does not expand: it takes the enum (see
+   [Unions](#reads-and-writes)). The expansion is the
    same under `--experimental-generic-mono` (see
    [primitive union arguments](#primitive-union-arguments)). An
    overload whose arms multiply past the binding limit takes each
@@ -1641,7 +1636,8 @@ pub fn f_with_b(a: &str, b: f64);
 pub fn f_with_b_and_c(a: &str, b: Option<f64>, c: bool); // `None` passes `undefined`
 ```
 
-A `union` parameter (`send(body: union str | ArrayBuffer)`):
+A `union` parameter (`send(body: union Body)`, of `enum Body { Str(str);
+ArrayBuffer(ArrayBuffer); }`):
 
 ```rust
 pub fn send(body: &str);
@@ -1664,9 +1660,10 @@ function show(): void;
 function show(value: string | number, opts?: ShowOpts): void;
 ```
 
-The IR states three overloads: `show()`, `show(value: union str | f64)`
-and `show(value: union str | f64, opts: ShowOpts)`. Step 1 expands the
-last two over the union's arms to four bindings: `(string)`, `(number)`,
+The IR states three overloads: `show()`, `show(value: union ValueKind)`
+and `show(value: union ValueKind, opts: ShowOpts)`, of `enum ValueKind {
+Str(str); F64(f64); }`. Step 1 expands the
+last two over the enum's arms to four bindings: `(string)`, `(number)`,
 `(string, opts)`, `(number, opts)`. Step 2 finds none the same as the
 empty `()`. Step 3 assigns suffixes:
 
@@ -1741,236 +1738,6 @@ beside `setTimeout<Args>(callback: (...args: Args) => void, msDelay?,
 A base name that already reads `with` (`with`, `set_with`) continues the
 suffix with `_and_`: `with(fields, options?)` gives `with` and
 `with_and_options`, not `with_with_options`.
-
-### Named union aliases
-
-A named alias of a union is one Rust type, not one binding per arm. The
-alias becomes a wasm-bindgen enum with a tuple variant per arm, which
-crosses the ABI as the arm's own value, with `From` conversions from
-each arm's natural Rust argument, and a parameter of the alias's type
-takes `impl Into<Alias>`. Where a read can tell the arms apart, the same
-enum is what a read of the alias returns, so a value read can be passed
-straight back:
-
-```ts
-declare namespace Temporal {
-  type PlainDateLike = PlainDate | ZonedDateTime | PlainDateTime | DateLikeObject | string;
-  type TimeZoneLike = ZonedDateTime | string;
-  interface PlainDateConstructor {
-    from(item: PlainDateLike, options?: OverflowOptions): PlainDate;
-    compare(one: PlainDateLike, two: PlainDateLike): number;
-  }
-  interface InstantToStringOptions {
-    timeZone?: TimeZoneLike | undefined;
-  }
-}
-```
-
-```rust
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum PlainDateLike {
-    PlainDate(PlainDate),
-    ZonedDateTime(ZonedDateTime),
-    PlainDateTime(PlainDateTime),
-    String(String),
-    DateLikeObject(DateLikeObject),
-}
-impl From<PlainDate> for PlainDateLike { /* … */ }
-impl From<&PlainDate> for PlainDateLike { /* a clone of the handle */ }
-// … each class and dictionary arm likewise
-impl From<&str> for PlainDateLike { /* … */ }
-impl From<String> for PlainDateLike { /* … */ }
-impl From<&String> for PlainDateLike { /* … */ }
-impl From<JsString> for PlainDateLike { /* … */ }
-impl From<&JsString> for PlainDateLike { /* … */ }
-
-extern "C" {
-    #[wasm_bindgen(static_method_of = PlainDate, js_name = "compare")]
-    fn __compare(one: PlainDateLike, two: PlainDateLike) -> f64;
-    // …
-    #[wasm_bindgen(method, getter, js_name = "timeZone")]
-    pub fn time_zone(this: &InstantToStringOptions) -> Option<TimeZoneLike>;
-    #[wasm_bindgen(method, setter, js_name = "timeZone")]
-    fn __set_time_zone(this: &InstantToStringOptions, val: TimeZoneLike);
-}
-impl PlainDate {
-    pub fn from(item: impl Into<PlainDateLike>) -> PlainDate { Self::__from(item.into()) }
-    pub fn from_with_options(item: impl Into<PlainDateLike>, options: &OverflowOptions) -> PlainDate;
-    pub fn compare(one: impl Into<PlainDateLike>, two: impl Into<PlainDateLike>) -> f64 {
-        Self::__compare(one.into(), two.into())
-    }
-}
-impl InstantToStringOptions {
-    pub fn set_time_zone(&self, val: impl Into<TimeZoneLike>) {
-        self.__set_time_zone(val.into())
-    }
-}
-```
-
-`PlainDate::compare(&date, "2024-01-01")` and
-`PlainDate::compare(DateLikeObject::new(1.0), &zoned)` both call the one
-binding, and `options.set_time_zone(other.time_zone().unwrap())` passes
-a read back.
-
-* **Which aliases.** A local, non-generic alias whose target, through
-  nested aliases, is a union of two to nine value arms once `null` and
-  `undefined` are set aside, each arm a string, number, boolean,
-  `bigint`, `symbol`, `object`, `ArrayBufferView`, or a class or
-  interface without type parameters that the output binds. Anything
-  else lowers as before: an anonymous union (`f(x: Foo | string)`), a
-  single-arm alias, a generic alias (`type Info<M> = Request<M> |
-  string`, see [type aliases](#type-aliases-and-export--x-as-y-)), a
-  union of string literals (an enum), or an alias with a literal, array
-  or function arm.
-* **Whole or expanded is the IR's to say**, as the parameter's `union`
-  flag ([IR.md §7](IR.md#union-parameters)), which the producer decides
-  once for every generator
-  ([LOWERING.md](LOWERING.md#whole-or-expanded)).
-
-  Rust binds a callable's parameter by the flag: `impl Into<Alias>`
-  without it, and with it a binding per arm, wherever the alias stands
-  in the parameter's type (`f(x: Big | null)` with `type Big = bigint |
-  string` is `f`, `f_with_str` and `f_with_null`). A recursive alias
-  expands beside other arms as it does alone (`count(query?:
-  IDBValidKey | IDBKeyRange)` binds `count_with_f64`, `count_with_str`,
-  and so on down to `count_with_idb_key_range`). A setter's value and a
-  dictionary factory's parameter bind by the flag too (`set_big(&BigInt)`
-  beside `set_big_with_str(&str)`, and `D::new(big: &BigInt)` beside
-  `D::new_with_str(big: &str)`). An alias the IR takes whole that Rust
-  declares no enum for binds per arm of the IR's union: a generic alias
-  used by its defaults (`wrapped(x: Wrapped)` with `type Wrapped<T =
-  Fields> = T | More` is `wrapped(&Fields)` and `wrapped_with_more(&More)`),
-  or one with an arm Rust doesn't bind or reads otherwise (an
-  intersection). An alias of `ArrayBuffer | ArrayBufferView` alone is
-  the IR's `buffer`, and binds as [a buffer](#buffers) does.
-* **Generic alias instances.** Where the IR takes an instance of a
-  generic alias whole (`loose(x: Events.Loose<string>)` with `type
-  Loose<T> = T | number`), the instance is an argument enum of its own,
-  named for the alias and its arguments and emitted at the top level:
-  `loose(x: impl Into<LooseStr>)`. The alias itself still lowers as
-  before. A result of the instance reads that enum too, where it can
-  tell the arms apart as below, whichever is declared first; one that
-  can't takes an enum named by its arms. An instance with an arm its
-  callable's scope can't name (another module's unexported type) binds
-  `&JsValue`. Inside a list the instance is its union, and declares no
-  enum: `all(xs: (Loose<string> | undefined)[])` is `&[JsValue]`, and
-  per monomorphization `&[Option<StrOrF64>]`, the enum its arms read as.
-* **Shared or argument-only.** The enum is the alias's read type too
-  when a read would [tell its arms apart](#arms-a-read-can-tell-apart)
-  as it would the union written out: classes by `instanceof`, primitives
-  by `typeof`, and at most one shape arm (a dictionary, `object`), which
-  goes last and makes the enum `#[wasm_bindgen(fallback)]`. An alias
-  with several shape arms (`type Fields = ZonedFields | DayFields`), or
-  whose arms share a named upper bound a read keeps instead
-  (`TypeError | RangeError` reads as `Error`), is an argument enum only,
-  and its reads resolve it to its members as before. An alias that is
-  only ever read still uses its enum; there is no separate read enum.
-* **Any other alias names the enum its union reads as.** A top-level
-  alias without type parameters whose union is no argument enum (an
-  array or literal arm) still gives its name to the enum a read of that
-  union takes ([Naming](#naming)). An alias the output leaves out names
-  no enum: where a module declares the alias and `--export` selects
-  neither the module nor a declaration that names the alias, the union
-  written in place is the enum of its arms. The enum keeps the alias's
-  name per monomorphization, with no trait, and a parameter typed by the
-  alias still expands per arm. So does one whose union has the alias as
-  an arm: with `type Base = "" | "off" | "on"`, `type FillF = Base |
-  number` and `type Deep = FillF | boolean`, `f(c: Deep)` binds
-  `f_empty()`, `f_off()`, `f_on()`, `f(c: f64)` and `f_with_bool(c:
-  bool)`, and none takes a `FillF`.
-* **Variants and conversions.** Variants and payloads are a
-  [dynamic union](#variant-kinds-and-naming)'s: a string arm is
-  `String(String)`, `number` and `boolean` are `F64(f64)` and
-  `Bool(bool)`, and two arms with the same payload are one variant. A
-  class, interface, `bigint`, `symbol` or `object` arm converts from the
-  handle and from a reference to it; a string arm from `&str`, `String`,
-  `&String`, `JsString` and `&JsString`; `number` and `boolean` from
-  `f64` and `bool`. An `ArrayBufferView` arm is an `Object(Object)`
-  variant, as an argument takes it, converting from `Object`, each typed
-  array and `DataView`; its reads are `Uint8Array`, so its enum is an
-  argument enum only (`send(body: impl Into<Body>)` with `type Body =
-  string | ArrayBuffer | ArrayBufferView`).
-* **Nullability.** The alias's empties follow the
-  [nullability model](#writes): `null` is a `_with_null` arm of its own,
-  and `undefined` omits a trailing parameter. A parameter that admits
-  `undefined` but cannot be omitted takes `Option<Alias>`, since `None`
-  would give an `impl Into` nothing to infer from. A read takes the
-  carrier for the empties of the use site and of the alias
-  (`Option<TimeZoneLike>`).
-* **Positions.** Every write position: function, method, static and
-  constructor parameters, setters, and the dictionary factories and
-  builders over them (`Span::new(start: impl Into<DayLike>)`). The
-  extern binding is private (`__<name>`) and takes the enum by value; a
-  [wrapper](#inline-wrappers) of the public name converts. Getters and
-  returns of the alias itself read its enum; the alias inside a generic
-  container (`Array<PlainDateLike>`) keeps its lowering.
-* **Anonymous unions of aliases.** `relativeTo?: ZonedDateTimeLike |
-  PlainDateLike` has no name of its own: its read is the
-  [flattened](#union-aliases-flatten-into-the-read)
-  `ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject`, named by the
-  arms it reads as, and its setter
-  expands per alias, each alias one
-  arm, `set_relative_to(impl Into<ZonedDateTimeLike>)` and
-  `set_relative_to_with_plain_date_like(impl Into<PlainDateLike>)`. The
-  read enum can't stand in for them: its two dictionaries share one
-  untyped `Object` arm, which would take any object.
-
-Under `--experimental-generic-mono` the alias's name is a trait instead,
-which each arm's own argument types implement, so an argument takes
-`impl Alias` and wasm-bindgen monomorphises each call to the arm's own
-ABI, with no conversion and no wrapper. The enum is `<Alias>Kind`,
-emitted for every such alias, readable or not, with the same variants
-and `From` conversions, and it implements the trait too, so a read, or
-an enum built explicitly, is accepted wherever the alias is. rustc lists
-only a few implementors in an unsatisfied-bound error, and a string arm
-alone has seven, so the trait's `on_unimplemented` names the alias's arms
-instead:
-
-```rust
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `PlainDateLike`",
-    label = "expected PlainDate, ZonedDateTime, PlainDateTime, string or DateLikeObject"
-)]
-pub trait PlainDateLike: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl PlainDateLike for PlainDate {}
-impl PlainDateLike for &PlainDate {}
-// … each class and dictionary arm likewise
-impl PlainDateLike for &str {}
-impl PlainDateLike for String {}
-impl PlainDateLike for &String {}
-impl PlainDateLike for &Box<str> {}
-impl PlainDateLike for &Cow<'_, str> {}
-impl PlainDateLike for JsString {}
-impl PlainDateLike for &JsString {}
-impl PlainDateLike for PlainDateLikeKind {}
-
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum PlainDateLikeKind { /* as above */ }
-
-extern "C" {
-    #[wasm_bindgen(static_method_of = PlainDate)]
-    pub fn compare(one: impl PlainDateLike, two: impl PlainDateLike) -> f64;
-    #[wasm_bindgen(method, getter, js_name = "timeZone")]
-    pub fn time_zone(this: &InstantToStringOptions) -> Option<TimeZoneLikeKind>;
-    #[wasm_bindgen(method, setter, js_name = "timeZone")]
-    pub fn set_time_zone(this: &InstantToStringOptions, val: impl TimeZoneLike);
-}
-```
-
-* A string arm takes what `JsStringLike` does; `number` and `boolean`
-  take `f64` and `bool`; every other arm takes the handle and a
-  reference to it. Nested aliases flatten into one implementation per
-  arm.
-* A parameter that admits `undefined` but cannot be omitted takes
-  `Option<AliasKind>`: the trait asks only `IntoWasmAbi` of its
-  implementations, since `f64` has no `OptionIntoWasmAbi`.
-* `<Alias>Kind` claims its name before any enum is named by its arms, so
-  an arm-spelled name that would collide is the one numbered. Two
-  aliases of one name are numbered from the root inwards, whichever is
-  declared first: a root `type Value` is `ValueKind`, and a namespace's
-  `Shadow.Value` is `ValueKind2`.
 
 ### `_with_<type>` suffix vocabulary
 
@@ -2329,7 +2096,7 @@ promise object itself, keeps the inside-generic wrappers:
 | `Promise<string \| null>`       | `Result<Option<String>, E>`   | `Promise<Option<String>>`     | `Promise<JsNullable<JsString>>` |
 | `Promise<number \| undefined>`  | `Result<Option<f64>, E>`      | `Promise<Option<f64>>`        | `Promise<JsOption<Number>>`  |
 | `Promise<Foo[]>`                | `Result<Vec<Foo>, E>`         | `Promise<Vec<Foo>>`           | `Promise<Array<Foo>>`        |
-| `Promise<A \| B>` (erased)      | `Result<AOrB, E>`             | `Promise<AOrB>`               | `Promise<JsValue>`           |
+| `Promise<A \| B>`, an enum `AB` | `Result<AB, E>`               | `Promise<AB>`                 | `Promise`, of any value      |
 | `Promise<Foo>` (named JS type)  | `Result<Foo, E>`              | `Promise<Foo>`                | `Promise<Foo>`               |
 
 The awaited value's own empties use the [read carrier](#reads)
@@ -2494,10 +2261,10 @@ where
 Concrete primitive arguments to locally declared generic types use native Rust
 ABIs in this mode: `Details<boolean>`, `Details<number>`, and `Details<string>`
 become `Details<bool>`, `Details<f64>`, and `Details<String>`. Aliases resolve
-first, so `Details<Id>` with `type Id = string` is also `Details<String>`, and
-a union with a single common type lowers as that type (`Details<"a" | "b">` is
-`Details<String>`). [Enums](#string-and-numeric-enums) are native leaves too,
-so they stay named (`Details<Mode>`, `Details<Level>`), and an awaited
+first, so `Details<Id>` with `type Id = string` is also `Details<String>`.
+[Enums](#string-and-numeric-enums) are native leaves too,
+so they stay named (`Details<Mode>`, `Details<Level>`, and `Details<"a" | "b">`
+is `Details<AOrB>`, the enum of its literals), and an awaited
 `Promise<Mode>` resolves to `Mode`. The IR's `unit` (`undefined`, `void`)
 is `()` (`Pair<(), ()>`), as `Promise<void>` awaits `()`. A type parameter that shadows an alias
 stays a type parameter. This native-leaf rule is deliberately limited to user
@@ -2543,9 +2310,8 @@ pub fn flag_key_js_string<T>(this: &EvaluationDetails<T>) -> JsString;
 No variant is generated when the return's only string leaves are inside
 built-in containers (a `Promise<Array<string>>` getter or
 [`_promise` form](#name_promise--the-un-awaited-form) keeps its single binding),
-except for a top-level string list (below), or when a top-level union becomes
-a [dynamic-union enum](#erased-return-position-unions-become-dynamic-union-enums):
-`"a" | "b"` returns its enum only.
+except for a top-level string list (below), or when the return is an
+[enum](#unions): `"a" | "b"` returns its enum only.
 
 Lists and built-in containers follow the same split between Rust strings and
 JS handles. In an argument, every string leaf reached through slices and
@@ -2687,7 +2453,11 @@ A type parameter bounded by `keyof` a map, where another argument is
 typed by an index of that map, ties a string to a type: the key passed
 picks the property that types the rest of the call. The plain name reads
 it erased, as it always has: the key is a `&str`, and the index is the
-type every key gives. A `_typed` twin states the relation. It takes the
+type the IR states for it, `M[K] = T`
+([LOWERING.md](LOWERING.md#what-a-lookup-reads-as-with-its-key-erased)):
+the one type the map's properties are, the class they extend, or the
+enum of them, which binds as any [enum](#unions) does. A `_typed` twin
+states the relation. It takes the
 key as a type argument in place of the string, a marker type that
 implements `MapKey` for the map, and reads each index as that marker's
 `Value`.
@@ -2745,7 +2515,9 @@ socket.add_event_listener("message", &on_event); // fn(Event), as before
   string is a key: the plain name is its only reading.
 * A member keeps the plain name alone where the twin couldn't state it:
   a keyed return, a chained or literal index
-  (`AiModelList[Name]["inputs"]`), a literal-keyed overload, a member
+  (`AiModelList[Name]["inputs"]`), an argument whose index states an
+  enum, which a marker's value doesn't cast to (`value: &SizesKind`), a
+  literal-keyed overload, a member
   of a declared module or namespace, and a callable that already has a
   `_typed` twin for an uninferrable parameter.
 
@@ -2767,7 +2539,7 @@ parameters thread through every site that mentions `Foo`:
   and in user code. A default lowers like an inner type argument
   (`string` → `JsString`, named types by reference, earlier parameters
   by name); when its target erases to `JsValue` (an unresolved name,
-  an alias of an erased union, a type argument with no binding) the
+  a [union's enum](#lists-and-inner-positions), a type argument with no binding) the
   whole default is `JsValue`, type arguments included. Under `--experimental-generic-mono` a `string`,
   `number` or `boolean` default is the native type a written argument
   is there: `declare class Foo<T = string>` is
@@ -2775,10 +2547,8 @@ parameters thread through every site that mentions `Foo`:
   `boolean` one `bool`, so the bare `Foo` reads its value as a
   `String`. Any other default is the same in both modes (`T = Date`,
   `T = unknown`): an enum declared as the default is the `JsString` it
-  is without the flag (`T = Kind` with `type Kind = "a" | "b"`), and a
-  union of string literals written in place is that enum's where an
-  alias names it, and otherwise declares none and is a `string`
-  default (`T = "x" | "y"` is `JsString`, and `String` there). Rust
+  is without the flag (`T = Kind` with `type Kind = "a" | "b"`, and `T =
+  "x" | "y"`, the enum of its literals). Rust
   accepts defaults only on the type
   definition, so dictionary builders and helper `impl`s keep the plain
   form.
@@ -2971,7 +2741,7 @@ parameters](#uninferrable-method-type-parameters).)
 
 In per-monomorphization mode, the erased `Key` therefore adds no
 `list_js_string` variant. An alias that keeps its parameters, `type
-Params<P = Any> = Record<str | arr<str>>;`, is `pub type Params =
+Params<P = Any> = Record<ParamsKind>;`, is `pub type Params =
 Object;`.
 
 ### Generic hoisting for parameters
@@ -2982,7 +2752,7 @@ CfProperties>` is expected, through covariance. The erased Rust form
 so a caller holding a `Request<MyMeta, MyCf>` would have to upcast it
 and lose its type. So when a parameter's own type is a generic class or
 class-like interface and one of its argument positions lowers to the
-top type `JsValue` (a default, `unknown`/`any`, an erased union), that
+top type `JsValue` (a default, `unknown`/`any`, a union's enum), that
 position takes a fresh type parameter on the binding instead:
 
 ```ts
@@ -3060,13 +2830,10 @@ pub fn send_with_str(to: impl ::wasm_bindgen::JsStringLike);
 pub fn send_with_f64(to: f64);
 ```
 
-A named alias of the union (`type Id = string | number`) is one
-binding instead, taking the alias's own trait (`lookup(id: impl Id)`,
-see [named union aliases](#named-union-aliases)). The `js_sys`
-primitive-union marker traits (`JsNumberOrStringLike` and the rest) are
-not emitted. Return positions are unchanged: an erased
-union still becomes a
-[dynamic-union enum](#erased-return-position-unions-become-dynamic-union-enums).
+A parameter the IR takes whole (`lookup(id: Id)` with `type Id = string
+| number`) is one binding in both modes, borrowing the enum (`lookup(id:
+&Id)`, see [Unions](#reads-and-writes)). The `js_sys` primitive-union
+marker traits (`JsNumberOrStringLike` and the rest) are not emitted.
 
 ## `@throws` JSDoc → typed error
 
@@ -3143,8 +2910,8 @@ pub fn consumed_text(this: &Body) -> Result<String, RangeError>;
 
 ### `--error-enum [NAME]` — `@throws` types become one enum
 
-Without the flag, `@throws {TypeError | RangeError}` lowers through the
-[subtyping LUB](#subtyping-lub-across-unions) to `Result<T, Error>`, and
+Without the flag, `@throws {TypeError | RangeError}` is the nearest
+class both are, `Result<T, Error>`, and
 the caller can no longer tell the two apart without `dyn_ref`. The
 `js_sys` error classes' `From<JsValue>` are unchecked casts, so no
 single `js_sys` type can carry a union faithfully. `--error-enum`
@@ -3279,18 +3046,11 @@ is emitted under a private name and a non-extern `pub fn` of the public
 name converts over it. The rule is narrow on purpose: a wrapper is
 never emitted for ergonomics, only where no extern signature can carry
 the type, and the extern form stays reachable (within the module) under
-a `__`-prefixed name (`__<name>`). Four constructs qualify today:
+a `__`-prefixed name (`__<name>`). Three constructs qualify today:
 
 * **`null` arms.** The extern ABI has no type that only admits `null`,
   so `f(x: T | null)`'s `f_with_null()` binds `__f_with_null(x:
   &JsValue)` and passes `&JsValue::NULL` (see [Writes](#writes)).
-* **Named union alias arguments.** An extern argument cannot be
-  `impl Into<T>`, so `f(x: PlainDateLike)` binds `__f(x: PlainDateLike)`
-  and the wrapper converts its `impl Into<PlainDateLike>` argument (see
-  [named union aliases](#named-union-aliases)). A literal or `null`
-  arm's wrapper converts the same way. Under
-  `--experimental-generic-mono` the extern takes the alias's trait,
-  `impl PlainDateLike`, itself, and needs no wrapper.
 * **Overloads keyed by a string literal**, below.
 * **Literal fields of a dictionary argument**, after it.
 
@@ -3344,15 +3104,15 @@ impl KVNamespace {
 * A **cohort** is the set of an overload set's bindings that each
   pass a string literal of their own, as the IR states them: one
   overload per literal (`@js(args = (_, "json")) get(key)`). One
-  overload's literal union is the IR's, taken whole
-  (`CompressionStream::new(format: GzipOrDeflateOrDeflateRaw)`), a
-  number literal union a C-style one (`enum V0OrV1 { N0 = 0, N1 = 1 }`),
+  overload's literal union is the IR's enum, taken whole
+  (`CompressionStream::new(format: FormatKind)`), a
+  number literal union a C-style one (`enum VKind { V0 = 0, V1 = 1 }`),
   and it stays whole beside another overload's lone literal:
   `exportKey(format: "jwk", …)` beside `exportKey(format: "raw" |
   "pkcs8" | "spki", …)` is `export_key_jwk(key)` and
-  `export_key(format: RawOrPkcs8OrSpki, key)`. A union holding a plain
-  `string` arm (`"a" | "b" | string`) keeps the plain `&str` binding,
-  since the plain form already covers it.
+  `export_key(format: FormatKind, key)`. A union holding a plain
+  `string` arm (`"a" | "b" | string`) is an enum the IR takes whole
+  too, which the binding borrows (`open(o: &OKind)`).
 * A **lone literal** is the cohort of one: the IR's constant of the
   call (`@js(args = ("Set-Cookie")) getAll()`), which the binding
   passes. One an alias names is the same constant: `request(type?:
@@ -3412,14 +3172,14 @@ impl KVNamespace {
   named among themselves, as they are beside any cohort, so the bare
   name is theirs even where the literal's overload is declared first:
   `import_key(format, …)` is the overload taking the other formats' enum. A `string` in
-  the literal's own union (`"a" | string`) covers it, and stays the one
-  `&str` parameter. Its extern is named after it (`__get_all`,
+  the literal's own union (`"a" | string`) makes it an enum the IR takes
+  whole, and no constant. Its extern is named after it (`__get_all`,
   `__close_now`). Constructors, statics and free functions follow, a
   `buffer` result still reads as its bytes beside its `_js_buffer`
   handle (see [Buffers](#buffers)), and an open generic class's
   constructor keeps its `_typed` twin (`LoneClass::<T>::new_typed()`).
 * Literal unions repeated across overloads (`tag(m: "a" | "b")` beside
-  `tag(m: "b" | "c")`) are an enum each, as the IR has a union each: `tag(m:
+  `tag(m: "b" | "c")`) are an enum each, as the IR has one each: `tag(m:
   AOrB)` and `tag_with_b_or_c(m: BOrC)`. A merged
   declaration's copy of an overload is the one overload.
 * Each wrapper is named `<base>_<literal>` in snake case, followed by
@@ -3447,8 +3207,8 @@ impl KVNamespace {
   rather than a suffix, keeps a private binding from reading as one of
   these public variants.
 * A plain `null` arm beside the enum keeps `_with_null` (see
-  [Writes](#writes)): `mode(kind: "x" | "y" | null)` gives `mode(kind:
-  XOrY)` and `mode_with_null()`.
+  [Writes](#writes)): `mode(m: "x" | "y" | null)` gives `mode(m:
+  MKind)` and `mode_with_null()`.
 * A generic receiver (`KVStore<Key>`) gives `impl<Key: JsGeneric>
   KVStore<Key>`; the method's own type parameters stay on the wrapper
   fn. A static's wrappers go where wasm-bindgen puts the static: one
@@ -3459,7 +3219,7 @@ impl KVNamespace {
   under `--experimental-generic-mono` (`Key: IntoWasmAbi`), and an
   awaited carrier's (`Option<ExpectedValue>: FromWasmAbi` on
   `get_json`).
-* A `null` arm beside the enum (`pick(kind: "a" | "b", x: T | null)`)
+* A `null` arm beside the enum (`pick(mode: "a" | "b", x: T | null)`)
   is named `_with_null` as a lone `null` arm is. Its wrapper drops the
   `null` parameter and passes `&JsValue::NULL`, over a
   `__pick_with_null` extern taking `&JsValue` there; a type parameter
@@ -3467,19 +3227,17 @@ impl KVNamespace {
 
   ```rust
   extern "C" {
-      pub fn pick(this: &Picker, kind: AOrB, x: &ArrayBuffer);
-      fn __pick_with_null(this: &Picker, kind: AOrB, x: &JsValue);
+      pub fn pick(this: &Picker, mode: ModeKind, x: &ArrayBuffer);
+      fn __pick_with_null(this: &Picker, mode: ModeKind, x: &JsValue);
   }
   impl Picker {
-      pub fn pick_with_null(&self, kind: AOrB) {
-          self.__pick_with_null(kind, &JsValue::NULL)
+      pub fn pick_with_null(&self, mode: ModeKind) {
+          self.__pick_with_null(mode, &JsValue::NULL)
       }
   }
   ```
 * Doc comments move to the wrappers; the extern binding is not `pub`.
-* Setters are exempt: `set_disposition("inline")` takes the value. A
-  setter taking a named union alias is wrapped like any binding
-  (`set_relative_to(&self, val: impl Into<ZonedDateTimeLike>)`).
+* Setters are exempt: `set_disposition("inline")` takes the value.
 
 **A literal a dictionary argument's type fixes.** `get(key, options:
 GetOptions<"json">)` and its `"arrayBuffer"` sibling take the same
@@ -3570,68 +3328,218 @@ pub async fn count(this: &Response) -> Result<u32, JsValue>;
   `SafeInteger<i64>`, which crosses as a number; `f16` stays `f64`,
   since Rust has no stable `f16`.
 
-## Subtyping LUB across unions
+## Unions
 
-The IR writes a union by its arms ([IR.md §8](IR.md#unions)). Where Rust
-reads one as a single type, it applies a Least Upper Bound across the
-arms (`Gen::lub` in `unions.rs`), over the parents the IR declares:
+A union is an `enum` declaration in the IR, which the producer names and
+declares once for the uses that share it
+([IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#unions)). Rust
+declares one enum for each IR enum, under the IR's name and where the IR
+declares it, a namespace's in its `pub mod`. It names, merges and drops
+none of its own: two IR enums of the same arms are two Rust enums.
+`null` and `undefined` are no arms but the empties of a use
+([Optional and nullable types](#optional-and-nullable-types)).
 
-```text
-TypeError                            -> Error
-TypeError | RangeError               -> Error      (both subclass Error)
-TypeError | string                   -> JsValue    (no shared ancestor below Object)
-BadRequestError | NotFoundError      -> StreamError (when both extend StreamError)
-"inline" | "attachment"              -> string     (literal-type widening)
-1 | 2 | 3                            -> number
-true | false                         -> boolean
-"foo" | string                       -> string     (literal joined with primitive)
+An enum whose arms are all string literals, or all integers that fit 32
+bits, is a [string or numeric enum](#string-and-numeric-enums). Any
+other holds a payload and is a wasm-bindgen
+[dynamic union](https://rustwasm.github.io/wasm-bindgen/reference/types/enums.html#dynamic-unions),
+which tries its variants in order as a value is read, but for one with
+an arm [no binding states](#enums-rust-declares-no-type-for), which is
+`JsValue`:
+
+```ts
+type TimeZoneLike = ZonedDateTime | string;
+interface Options {
+  timeZone?: TimeZoneLike;
+  to: string | string[];
+}
+declare function compare(one: TimeZoneLike, two: TimeZoneLike): number;
+declare function zones(all: TimeZoneLike[]): TimeZoneLike[];
 ```
 
-The lattice is built from:
-
-* A static `BUILTIN_PARENTS` table for JS Error / DOM / collection /
-  typed-array hierarchies.
-* User-declared `class extends X` / `interface extends X` chains, walked
-  through the codegen scope.
-
-When the deepest common ancestor is `Object` (no useful narrowing), the
-union erases to `JsValue` — the existing default — unless every member is
-a shape (a dictionary or interface with no runtime class), which nothing
-can tell apart: that union reads as the `Object` they all are, with a
-warning. Either warning spells the union as the IR does, its arms in
-the IR's types and each declaration by its names alone, however the
-union was reached: a variable `get key(): f64 | arr<str>;` warns of
-
-```text
-union `f64 | arr<str>` has no common supertype, erased to JsValue
+```
+enum TimeZoneLike { ZonedDateTime(ZonedDateTime); Str(str); }
+enum ToKind { Str(str); StrArray(arr<str>); }
+interface Options {
+  get timeZone(): TimeZoneLike?;
+  set timeZone(value: TimeZoneLike);
+  get to(): ToKind;
+  set to(value: union ToKind);
+}
+compare(one: TimeZoneLike, two: TimeZoneLike): f64 throws;
+zones(all: arr<TimeZoneLike>): arr<TimeZoneLike> throws;
 ```
 
-and one of two dictionaries, `get init(): Init | Opts;`, of
+```rust
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum TimeZoneLike {
+    ZonedDateTime(ZonedDateTime),
+    String(String),
+}
+impl From<ZonedDateTime> for TimeZoneLike { /* … */ }
+impl From<&ZonedDateTime> for TimeZoneLike { /* a clone of the handle */ }
+impl From<&str> for TimeZoneLike { /* … */ }
+// … and `String`, `&String`, `JsString`, `&JsString`
 
-```text
-union `Init | Opts` of shapes can't be told apart, read as Object
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ToKind {
+    String(String),
+    VecOfString(Vec<String>),
+}
+
+extern "C" {
+    pub fn time_zone(this: &Options) -> Option<TimeZoneLike>;
+    pub fn set_time_zone(this: &Options, val: &TimeZoneLike);
+    pub fn to(this: &Options) -> ToKind;
+    pub fn set_to(this: &Options, val: &str);
+    pub fn set_to_with_slice(this: &Options, val: &[String]);
+    pub fn compare(one: &TimeZoneLike, two: &TimeZoneLike) -> f64;
+    pub fn zones(all: &[TimeZoneLike]) -> Vec<TimeZoneLike>;
+}
 ```
 
-A user generic's type argument and a type parameter default keep
-`JsValue`, which any instantiation passes, wherever the union stands in
-them: `Holder<Init | Opts | undefined>` is `Holder` (the argument's own
-empties are stated under `--experimental-generic-mono`,
-`Holder<Option<JsValue>>`), `Holder<Array<Init | Opts>>` is
-`Holder<Array>`, and `T = (Init | Opts)[]` defaults to `Array`. An
-alias's type parameter is no argument of a class, so its default is the
-object each shape is, in the carrier of its empties: `type Handler<E =
-Init | Opts | undefined> = (e: Of<E>) => void` declares `E =
-JsOption<Object>`, and `E = Option<Object>` under the flag. This rule
-is universal:
-it applies to `@throws` unions and to any TS union return type.
-[`--error-enum`](#--error-enum-name--throws-types-become-one-enum) opts
-`@throws` unions out of the LUB in favour of a generated enum.
+`compare(&zoned.into(), &"UTC".into())` converts each argument, and
+`options.set_time_zone(&other.time_zone().unwrap())` passes a read back.
 
-This LUB rule applies when lowering an actual union type. It does not
-make generic containers distributive: `Array<TypeError | RangeError>`
-is still a single `Array<Error>` type, and `Record<string, string |
-number | boolean>` lowers as one `Object` binding rather than separate
-record overloads for each value type.
+### Variants
+
+A variant is an arm a read can tell from the others, in the IR's order.
+
+* A string literal arm is a unit variant whose discriminant is the
+  literal (`Auto = "auto"`), which wasm-bindgen routes as that value. It
+  is named for its value in PascalCase: two of one name are numbered
+  (`"a b"` and `"A_B"` are `AB` and `AB2`), a literal without a word is
+  its symbols spelled out (`"*"` is `Star`), and the empty string is
+  `Empty`. A string enum's variant of the same literal has the same
+  name.
+* Any other arm is a tuple variant of what a read of the arm's type
+  gives, named for that Rust type:
+
+  | IR arm                 | Payload                          | Variant                    |
+  | ---------------------- | -------------------------------- | -------------------------- |
+  | `str`                  | `String`                         | `String(String)`           |
+  | `f64`                  | `f64`                            | `F64(f64)`                 |
+  | `bigint`               | `BigInt`                         | `BigInt(BigInt)`           |
+  | `bool`                 | `bool`                           | `Bool(bool)`               |
+  | `Symbol`               | `Symbol`                         | `Symbol(Symbol)`           |
+  | `Foo` (named)          | `Foo`                            | `Foo(Foo)`                 |
+  | `Level`, a numeric enum | `Level`                         | `Level(Level)`             |
+  | `ArrayBufferView`      | `Uint8Array`                     | `Uint8Array(Uint8Array)`   |
+  | `buffer`               | its two classes                  | `ArrayBuffer(ArrayBuffer)`, `Uint8Array(Uint8Array)` |
+  | `arr<Foo>`             | `Vec<Foo>`                       | `VecOfFoo(Vec<Foo>)`       |
+  | `arr<Any>`             | `Vec<JsValue>`                   | `VecOfJsValue(Vec<JsValue>)` |
+  | `i16[]`                | `Vec<i16>`                       | `Int16Array(Vec<i16>)`     |
+  | `u53`                  | `SafeInteger<u64>`               | `SafeU64(SafeInteger<u64>)` |
+  | `(str, f64)`           | `ArrayTuple<(JsString, Number)>` | `Tuple(ArrayTuple<…>)`     |
+  | `Record<f64>`          | `Object<Number>`                 | `Record(Object<Number>)`   |
+  | `Any`                  | `JsValue`                        | `JsValue(JsValue)`         |
+
+  `ArrayBufferView` is the typed-array family and `DataView`, which no
+  one Rust type is: a read is the `Uint8Array`, the most useful of them,
+  which `JsCast::dyn_into` re-casts.
+* Arms of one Rust payload are one variant, the first (`str` and
+  `Str`).
+* A [shape](#shapes-have-no-runtime-class) or `Object` arm (`object`,
+  `Record<K, V>`, an inline object type) accepts any object, so it
+  would take the values of every arm after it, and goes after the
+  others. One such arm keeps its type and makes the enum
+  `#[wasm_bindgen(fallback)]`, which wasm-bindgen recommends for an arm
+  with no runtime witness: whatever the earlier arms don't take lands
+  there. Two or more can't be told apart, so they share one
+  `Object(Object)` variant, with a warning, and an enum of shapes alone
+  is that one variant.
+* An arm that reads as `JsValue` takes anything, so it is one variant,
+  last, and so does an arm of a type no crate declares, which is
+  `JsValue` under its name. The shape arm before it keeps its
+  `is_object` check and isn't the fallback.
+* An arm that is an enum with a payload is that enum's variants, in its
+  place, each once. JS tests such an arm as its own arms among the
+  others ([IR.md §8](IR.md#flattened-payload-enums)), and a variant
+  holding the inner enum would take everything its shape arm does:
+  over `enum ZonedLike { Zoned(Zoned); ZonedFields(ZonedFields);
+  Str(str); }` and `enum DayLike { Day(Day); Zoned(Zoned);
+  DayFields(DayFields); Str(str); }`, `enum UntilKind {
+  ZonedLike(ZonedLike); DayLike(DayLike); }` is `Zoned(Zoned)`,
+  `String(String)`, `Day(Day)` and `Object(Object)`, so a `Day` reads as
+  `Day`. A string or numeric enum that is an arm stays its own variant
+  (`Mode(Mode)`).
+* An arm that holds the enum itself holds `JsValue` there: `enum Tree {
+  Leaf(str); Branch(arr<Tree>); }` has `VecOfTree(Vec<JsValue>)`.
+
+```
+enum PickKind { RoundingOptions(RoundingOptions); Ticket(Ticket); }
+enum PickAnyKind { RoundingOptions(RoundingOptions); Init(Init); Ticket(Ticket); }
+```
+
+```rust
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum PickKind {
+    Ticket(Ticket),
+    RoundingOptions(RoundingOptions),
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum PickAnyKind {
+    Ticket(Ticket),
+    Object(Object),
+}
+```
+
+```text
+`RoundingOptions`, `Init` in one enum can't be told apart at runtime; they share one `Object` arm of `PickAnyKind`
+```
+
+An enum with a payload holds a `String` or a JS handle, so it derives
+`Clone, Debug`, where a [string or numeric enum](#string-and-numeric-enums)
+is a plain value deriving `Debug, Clone, Copy, PartialEq, Eq`.
+
+### Reads and writes
+
+* **A read is the enum**, in the [read carrier](#reads) of its empties
+  (`E`, `Option<E>`): a getter, a callable's result, an awaited value
+  and a variable alike. No arm stands for the others, so arms that
+  share a parent are still told apart: `head(): R2ObjectBody | R2Object`
+  reads its enum of the two, and `find(): string | ArrayBuffer | null`
+  an `Option` of its enum.
+* **A `union` parameter** binds one function per arm, named as
+  [signature flattening](#signature-flattening) names them, a string
+  literal arm being a constant of its binding. Whether a parameter is
+  `union` is the IR's to say ([IR.md §7](IR.md#union-parameters),
+  [LOWERING.md](LOWERING.md#whole-or-expanded)).
+* **A parameter that takes the enum whole** borrows it, `&E`, and is
+  `Option<&E>` where `undefined` can't be omitted, in default and
+  per-monomorphization mode alike. Its `null` is a `_with_null` arm
+  ([Writes](#writes)). A setter's value, a factory's parameter and a
+  builder's method take it the same way
+  ([Union setters](#union-setters)).
+* **A payload converts into the enum.** Each tuple variant has `impl
+  From<source> for E` for the Rust types that give its payload: `&str`,
+  `String`, `&String`, `JsString` and `&JsString` for a string arm, the
+  scalar itself for a number or a boolean, and the payload and a
+  reference to it (a clone of the handle) for any other. So a caller
+  writes `f(&"x".into())` or `f(&date.into())`, and a literal by its
+  variant, `f(&E::Auto)`. Arms of one payload being one variant, no two
+  conversions are from one source. Each shape that shares the `Object`
+  variant converts into it the same way.
+
+### Lists and inner positions
+
+A list of the enum holds it, in both modes: `Vec<E>` read, `&[E]`
+written ([Array and slice types](#array-and-slice-types) has an
+element's empties).
+
+wasm-bindgen asks `JsGeneric` of the type argument of a JS container,
+which an enum isn't, so there it is `JsValue`: a `Promise<E>` parameter
+or [`_promise` form](#name_promise--the-un-awaited-form) is a bare
+`Promise`, the elements of `Array<Array<E>>` are `Array`, `Map<string,
+E>` is `Map<JsString, JsValue>`, a callback over it is `Function`, and
+the argument of a user generic (`Holder<E>`) is the `JsValue` any
+instantiation passes. The awaited value of an `async fn` is a read, and
+is the enum: `strs(): Promise<string | number>` is `Result<StrsKind,
+JsValue>`.
 
 ### Intersections take their most specific member
 
@@ -3644,451 +3552,6 @@ pub fn covered(this: &Store, value: &Derived); // `value: Base & Derived`
 pub fn unrelated(this: &Store, value: &Derived); // `value: Derived & Unrelated`
 pub fn set_stamp(this: &Settings, val: &Moment); // `stamp?: Moment & Tagged`
 ```
-
-### Erased return-position unions become dynamic-union enums
-
-When a top-level return-position type is a union that would
-otherwise erase to `JsValue` (no useful LUB), ts-gen synthesises a
-`#[wasm_bindgen]` enum and uses it as the return type. The enum's
-variants are tuple variants — one per TS union member — whose
-payload type is the regular return-position lowering of that
-member. wasm-bindgen handles dispatch at the JS↔Rust boundary by
-trying the variants in source order; see [Dynamic Unions in the
-wasm-bindgen guide](https://rustwasm.github.io/wasm-bindgen/reference/types/enums.html#dynamic-unions).
-
-```ts
-interface EmailAttachment {
-  readonly content: string | ArrayBuffer | ArrayBufferView;
-}
-```
-
-emits:
-
-```rust
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrBuffer {
-    String(String),
-    ArrayBuffer(ArrayBuffer),
-    ArrayBufferView(Uint8Array),
-}
-
-// inside the extern block:
-pub fn content(this: &EmailAttachment) -> StrOrBuffer;
-```
-
-#### Derives
-
-A synthesised enum derives what a declared one does, so a read can be
-compared, printed and kept. One of only literal variants (`"a" | "b"`,
-`0 | 1 | 2`) is a plain value like a
-[string or numeric enum](#string-and-numeric-enums), deriving
-`Debug, Clone, Copy, PartialEq, Eq`; one with a tuple variant holds a
-`String` or a JS handle, so it derives `Clone, Debug`, as a
-[named union alias](#named-union-aliases) does.
-
-```rust
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ConstrainOrReject {
-    Constrain = "constrain",
-    Reject = "reject",
-}
-
-assert_eq!(options.overflow(), Some(ConstrainOrReject::Constrain));
-```
-
-#### Shape arms go last
-
-The tuple arms dispatch in order through `dyn_into`, and a
-[shape](#shapes-have-no-runtime-class) or `Object` arm (`object`,
-`Record<K, V>`, an inline object type) accepts any object, so it would take the values of every arm after it. Such an arm
-is moved after the others, before a trailing `JsValue` catch-all. One
-shape arm keeps its type and, as the last tuple arm, makes the enum
-`#[wasm_bindgen(fallback)]`, which wasm-bindgen recommends for an arm
-with no runtime witness: whatever the earlier arms don't take lands
-there. Two or more shape arms can't be told apart at runtime, so they
-collapse into one `Object(Object)` arm, with a warning. A union left
-with only that arm [erases](#arms-a-read-can-tell-apart) instead.
-
-```ts
-declare function pick(): RoundingOptions | Ticket;
-declare function pickAny(): RoundingOptions | Init | Ticket;
-```
-
-```rust
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum RoundingOptionsOrTicket {
-    Ticket(Ticket),
-    RoundingOptions(RoundingOptions),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum TicketOrObject {
-    Ticket(Ticket),
-    Object(Object),
-}
-```
-
-#### Naming
-
-The IR names no union ([IR.md §8](IR.md#unions)): it writes one by its
-arms where it's used, and a union alias where a use names the alias. The
-enum's name is Rust's.
-
-An enum is named by the first top-level `type` alias without type
-parameters whose target is its union, in declaration order, whichever
-use reads it first, and by its arms where no alias is of it.
-
-```ts
-type IDBValidKey = number | string | Date | any[];
-type L = "p" | 1;
-type KeepAlive = 0 | 1;
-interface Cursor {
-  readonly key: IDBValidKey;
-  readonly primary: number | string | Date | any[];
-  readonly l: L;
-  readonly keepAlive: KeepAlive;
-}
-```
-
-```rust
-pub fn key(this: &Cursor) -> IDBValidKey;
-pub fn primary(this: &Cursor) -> IDBValidKey;
-pub fn l(this: &Cursor) -> L;
-pub fn keep_alive(this: &Cursor) -> KeepAlive;
-
-pub enum IDBValidKey { F64(f64), String(String), Date(Date), VecOfJsValue(Vec<JsValue>) }
-pub enum L { P = "p", F64(f64) }
-#[repr(u32)]
-pub enum KeepAlive { N0 = 0u32, N1 = 1u32 }
-```
-
-* The union written in place with an alias's arms takes the alias's
-  enum (`primary` above): with `type Format = "gzip" | "deflate"`,
-  `format: Format` and a `"gzip" | "deflate"` written in place are both
-  `Format`.
-  The alias's union is the one the IR reads
-  ([IR.md §8](IR.md#unions)), an alias of string literals among its arms
-  being its literals: with `type Base = "" | "off" | "on"` and `type
-  FillF = Base | number`, a `"" | "off" | "on" | number` written in
-  place is `FillF` too, and a parameter or a setter of it expands as one
-  of `FillF` does (`set_a(Base)`, `set_a_with_f64(f64)`).
-* A later alias of the same union is a Rust alias of the first's enum:
-  a second `type Key = number | string | Date | any[]` is
-  `pub type Key = IDBValidKey;`.
-* The top level is the output's: the global scope and the `--lib-name`
-  module. An alias in a namespace, or in a module emitted as its own
-  `pub mod`, names no enum, so two modules each declaring a `Who` share
-  no name: under `--export pkg`, `module "pkg" { type Who = A | "anon";
-  f(): Who; }` binds `f() -> AOrAnon`, the enum its arms name.
-* An alias of integer literals alone is its own enum, as an alias of
-  string literals is, its variants named for the values (`N0`, `N1`,
-  `Neg1`) under the `#[repr(u32)]` / `#[repr(i32)]` their range asks.
-  Each such alias is an enum of its own, two of the same literals
-  included.
-* Under per-monomorphization an alias that is an
-  [argument enum](#named-union-aliases) (`type Body = string | Blob`)
-  keeps its trait under the alias's name and its enum as `<Alias>Kind`.
-
-A union no alias names is named by its arms, in the order written,
-joined with `Or`. The spelling is the IR's shared naming helper's, the
-one the Kotlin and Zena generators name the same union by, up to the
-length below:
-
-| Union                                      | Enum                 |
-| ------------------------------------------ | -------------------- |
-| `string \| Blob`                           | `StrOrBlob`          |
-| `string \| ArrayBuffer \| ArrayBufferView` | `StrOrBuffer`        |
-| `string \| any[]`                          | `StrOrAnyArray`      |
-| `Blob[] \| string`                         | `BlobArrayOrStr`     |
-| `Code \| "T1"`, `Code` an enum             | `CodeOrT1`           |
-| `"inline" \| "attachment"`                 | `InlineOrAttachment` |
-| `0 \| 1 \| 2`                              | `V0OrV1OrV2`         |
-| `-1 \| 0 \| 1`                             | `Neg1OrV0OrV1`       |
-| `"fast" \| "slow" \| string`               | `FastOrSlow`         |
-| `"minute" \| string`                       | `MinuteOrStr`        |
-| `"auto" \| 1`, `"auto" \| number`          | `AutoOrF64`          |
-| `true \| "x" \| "y"`                       | `BoolOrXOrY`         |
-
-* String literals beside `string` are named by the literals alone when
-  there are two or more, and with `Str` when there is one.
-* A word names every arm it spells once (`C<number> | C<string>` is
-  `C`), but for a `buffer`, which is no class `Buffer` beside it:
-  `buffer | str | Buffer` is `BufferOrStrOrBuffer`. A list of buffers
-  is named for the two classes one is, `ArrayBufferOrArrayBufferViewArray`,
-  and its variant `VecOfJsValue`, as a list of any union's is.
-* A number or boolean literal beside another kind of arm is named by
-  its primitive. Integer literals alone are named by their values.
-* A union whose shapes share the one `Object` arm
-  ([shape arms go last](#shape-arms-go-last)) is named by the arms it
-  reads as: `RoundingOptions | Init | Ticket` is `TicketOrObject`, and
-  `Alpha | string | Beta` and `Beta | Gamma | string`, over three
-  shapes, are the one `StrOrObject`.
-* A name over 64 characters keeps its leading arms, the first two
-  whatever their length and then as many as spell 48 characters with
-  them, and counts the rest: the eighteen codes of `"server_error" |
-  "rate_limit_exceeded" | "invalid_prompt" | "vector_store_timeout" |
-  …` are `ServerErrorOrRateLimitExceededOrInvalidPromptOr15More`,
-  where every arm spelled is 334 characters, and `string | Part[] |
-  Part` is `StrOrPartArrayOr1More` where `Part` is a long name. The
-  count is of the arms the name would spell, so not of the `string`
-  beside two literals or more. A name of two arms is spelled whole, as
-  is one the count wouldn't shorten (two long names and `string`) and
-  one of 64 characters, and an alias's name is never shortened. The
-  limit is Rust's: the Kotlin and Zena generators spell every arm.
-* A name already taken gets a digit suffix, a shortened one included:
-  `"code" | "T1"` beside
-  `Code | "T1"` is `CodeOrT12`. Unions whose arms name different
-  declarations are different enums, so `Foo | Bar` inside a namespace
-  declaring its own `Foo` is `FooOrBar2 { Foo(shadow::Foo), Bar(Bar) }`
-  beside the root's `FooOrBar`.
-* The name says nothing of where the union is used, and every use of
-  the same arms takes the one enum: two properties and a parameter of
-  `"auto" | "concise"` are all `AutoOrConcise`, and
-  `DecompressionStream`'s `format` takes `CompressionStream`'s
-  `GzipOrDeflateOrDeflateRaw`.
-* A literal type argument is named the same way
-  (`RoundingOptions<"year" | "month">` → `YearOrMonth`), and so is the
-  instantiation it names (`YearOrMonthOrYearsOrMonths`). An alias in
-  the argument counts as the literals it names (`B<M | "e">` with
-  `type M = "a" | "b"` → `B<AOrBOrE>`), and an argument whose literals
-  are exactly an alias's is that alias's enum (`"year" | "month"`
-  beside `type DateUnit = "year" | "month"` → `DateUnit`). Without
-  per-monomorphization such an argument is `JsString`.
-
-An enum's identity is the **ordered member list**, so two unions with
-the same members in the same order share a single synthesised enum
-(and hence a single name). Order matters at runtime — the wasm-bindgen
-dispatch tries variants in source order. The IR's union lists its arms in
-that order too, literals included (IR.md §8), so a name spelled by its
-arms follows it: `32 | "foo"` is `F64OrFoo`, and `Item | "auto"` beside
-`"auto" | Item` is an enum of its own. Literal discriminants don't
-dispatch by order, though the IR writes two literal unions of the same
-values in different orders as two types.
-
-An enum is of a union the IR writes. A union the IR
-doesn't write has none: a type parameter's union bound, which is dropped
-(`getRandomValues<T extends Int8Array | Uint8Array>`), the result of an
-overload another replaces, and a union over a lookup, which is an
-overload per arm (`handler: EventListenerOrEventListenerObject<Map[K]>`).
-An enum that only such an enum names goes with it, and so does the empty
-class standing for a lib type that nothing else names. The values of
-`Map[K]` keep their enum where the lookup is written
-(`createElement<K extends keyof HTMLElementTagNameMap>(tag: K):
-HTMLElementTagNameMap[K]`): it's what the lookup reads as erased (IR.md
-§13). What the source declares stays, named or not: a union alias read
-anywhere is its enum, under the alias's own name.
-
-A union a union utility leaves is written by its arms in the IR
-([LOWERING.md](LOWERING.md#a-setters-union)), and is the one enum of
-those arms in Rust wherever it is written (`StrOrF64OrBool`).
-
-A setter takes the union its getter returns, where the IR writes it so.
-The Rust setter of a union with a member that isn't a literal keeps
-its per-type overloads whatever the IR writes: `set_eq(&str)`,
-`set_eq_with_f64(f64)` and `set_eq_with_bool(bool)`.
-
-#### When synthesis fires
-
-wasm-bindgen enum discriminants are either all strings (optionally
-beside tuple variants) or all 32-bit integers (unit variants only).
-So a union made up entirely of distinct integer literals that fit `u32`
-(or `i32`, when any is negative) synthesises a C-style enum directly.
-Otherwise number literals first widen to `number` and boolean literals
-to `boolean`, then three layered rules decide:
-
-1. **A single remaining member** keeps its plain lowering:
-   `true | false` → `bool`, `number | 0` and `0.5 | 1` → `f64`.
-2. **Any string literal** ⇒ synthesise. Pure string-literal unions
-   (`"a" | "b"`) become string-discriminant enums; mixed
-   `"a" | string` becomes a dynamic union with literal variants + a
-   fallback tuple, and `true | "x" | "y"` gets a `Bool(bool)` tuple.
-3. **Otherwise**, fall back to the named LUB lattice — synthesise
-   only when there's no useful narrowing. Unions like
-   `TypeError | RangeError` keep the `Error` ancestor; mixed
-   `string | ArrayBuffer | ArrayBufferView` synthesises.
-
-Nested unions inside generics (e.g. `Array<32 | "foo">`, a
-`_promise` form's `Promise<32 | "foo">`) still go through the
-inner-position lowering — the synthesised-enum path doesn't reach into
-generic containers because wasm-bindgen requires `T: JsGeneric` for
-`Promise<T>` / `Map<K, V>` / etc. and a synthesised enum doesn't
-qualify. The awaited value of an `async fn` is a top-level return and
-does synthesise (`fetchValue(): Promise<32 | "foo">` →
-`Result<F64OrFoo, E>`).
-
-A read admitting an empty synthesises the enum for its other members,
-inside its [read carrier](#reads), for a getter, a callable's result and
-an awaited value alike: `find(): string | ArrayBuffer | null` →
-`Option<StrOrArrayBuffer>`.
-
-#### A variable names no enum
-
-A variable is a `static`, not a result a binding reads, so a union that
-is its type synthesises nothing: it is the type its arms share under the
-[LUB](#subtyping-lub-across-unions), `Object` for shapes alone and
-`JsValue` where they share none, with that rule's warning, inside the
-[read carrier](#reads) of its empties. A union alias an argument takes
-whole ([named union aliases](#named-union-aliases)) reads through to its
-arms the same way, and a `buffer` is its two classes, with no bytes
-read.
-
-An enum an alias names for every read of its arms is the variable's type
-too: an alias of literals, and a top-level alias, admitting no empty, of
-a union no argument takes whole, which [names](#naming) the enum that
-union reads as. The union written in place with that alias's arms is
-the same enum.
-
-```
-class A {}
-type Mode = "r" | "w";
-type Who = A | "anon";
-type Key = f64 | str;
-get level(): ("low" | "high")?;
-get mode(): "r" | "w";
-get who(): Who!;
-get owner(): (A | arr<str>)!;
-get key(): Key;
-get source(): buffer;
-find(): Key;
-```
-
-```rust
-pub static level: Option<String>;
-pub static mode: Mode;
-pub static who: Option<Who>;
-pub static owner: Option<JsValue>;   // warns: `A | arr<str>` has no common supertype
-pub static key: JsValue;             // warns: `f64 | str` has no common supertype
-pub static source: JsValue;          // warns: `ArrayBuffer | ArrayBufferView` …
-pub fn find() -> Key;                // a result is the alias's enum
-```
-
-#### Union aliases flatten into the read
-
-A read of a [named union alias](#named-union-aliases) whose arms it can
-tell apart is the alias's own enum. Otherwise a read resolves each union
-alias it names, at the top level or as a union member, to the alias's
-members, so nested aliases are one union in normal form, each member
-once. An alias whose members would read
-differently at the use site (a namespace shadowing one of them) stays
-whole, as it does for [writes](#type-aliases-and-export--x-as-y-). A
-read of `x: Mode | Foo` with `type Mode = 0 | 1` is the same read as
-`x: 0 | 1 | Foo`.
-
-An alias declared in a namespace flattens the same way, named inside
-the namespace or through a qualified reference: with `namespace NS {
-type Keyish = number | string | any[] }`, a `Keyish` property inside
-`NS`, an `NS.Keyish` property or result outside it, and the union
-written in place all read `F64OrStrOrAnyArray`.
-
-#### Arms a read can tell apart
-
-wasm-bindgen dispatches a read by trying each tuple arm's runtime check
-in order (`instanceof` for a class, `typeof` for a primitive), so the
-members become arms it can decide between:
-
-* Members lowering to the same Rust payload are one arm, the first.
-* Shapes and `Object` handles accept any object, so they are one arm,
-  after the others ([Shape arms go last](#shape-arms-go-last)).
-* A member lowering to `JsValue` takes anything, so it is one arm, last.
-  The shape arm before it keeps its `is_object` check and isn't the
-  fallback.
-* A union left with a single arm can't be told apart and keeps its
-  regular lowering, so a union of dictionaries reads as `Object`
-  (`Option<Object>` for an optional property), with a warning.
-
-```ts
-declare namespace Temporal {
-  type PlainDateLike = PlainDate | ZonedDateTime | PlainDateTime | DateLikeObject | string;
-  type ZonedDateTimeLike = ZonedDateTime | ZonedDateTimeLikeObject | string;
-  type TimeZoneLike = ZonedDateTime | string;
-  interface DurationRelativeToOptions {
-    relativeTo?: ZonedDateTimeLike | PlainDateLike | undefined;
-  }
-  interface InstantToStringOptions {
-    timeZone?: TimeZoneLike | undefined;
-  }
-}
-```
-
-```rust
-pub fn relative_to(this: &DurationRelativeToOptions) -> Option<ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject>;
-// The alias read whole is its own enum.
-pub fn time_zone(this: &InstantToStringOptions) -> Option<TimeZoneLike>;
-
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject {
-    ZonedDateTime(temporal::ZonedDateTime),
-    String(String),
-    PlainDate(temporal::PlainDate),
-    PlainDateTime(temporal::PlainDateTime),
-    Object(Object),
-}
-```
-
-#### Variant kinds and naming
-
-A synthesised enum can mix two variant forms in the same body:
-
-* **Literal-discriminant variants** for string literal members, and
-  integer literal members of a C-style enum. The variant name is
-  PascalCased from the literal value (`N1`, `Neg1` for numbers); the
-  discriminant is the literal itself, which wasm-bindgen routes as
-  the literal value at the FFI boundary. An alias of literals names
-  its variants as a union written in place does: two literals of one
-  PascalCased name are numbered (`"a b"` and `"A_B"` are `AB` and
-  `AB2`), and the empty string is `Empty`.
-  ```rs
-  pub enum UserOrAssistantOrSystem {
-      User = "user",
-      Assistant = "assistant",
-      System = "system",
-  }
-
-  pub enum Neg1OrV0OrV1 {
-      Neg1 = -1,
-      N0 = 0,
-      N1 = 1,
-  }
-  ```
-* **Tuple variants** for everything else. The variant name is the
-  Rust payload type; the payload is the regular return-position
-  lowering of the TS type:
-
-  | TypeScript        | Rust (return)   | Variant         |
-  | ----------------- | --------------- | --------------- |
-  | `string`          | `String`        | `String(String)` |
-  | `number`          | `f64`           | `F64(f64)`      |
-  | `bigint`          | `BigInt`        | `BigInt(BigInt)` |
-  | `boolean`         | `bool`          | `Bool(bool)`    |
-  | `symbol`          | `Symbol`        | `Symbol(Symbol)` |
-  | `ArrayBuffer`     | `ArrayBuffer`   | `ArrayBuffer(ArrayBuffer)` |
-  | `ArrayBufferView` | `Uint8Array`    | `Uint8Array(Uint8Array)` |
-  | `Array<Foo>`      | `Vec<Foo>`      | `VecOfFoo(Vec<Foo>)` |
-  | `Int16Array` (`i16[]`) | `Vec<i16>` | `Int16Array(Vec<i16>)` |
-  | `u53`             | `SafeInteger<u64>` | `SafeU64(SafeInteger<u64>)` |
-  | `[string, number]` | `ArrayTuple<(JsString, Number)>` | `Tuple(ArrayTuple<…>)` |
-  | `Foo` (named)     | `Foo`           | `Foo(Foo)`      |
-
-Mixed unions like `"user" | "system" | (string & NonNullable<unknown>)`
-emit literal variants for each named string + a tuple
-`JsValue(JsValue)` fallback for the residual — wasm-bindgen tries
-the literal arms first, and falls back through the tuple chain in
-declaration order.
-
-`ArrayBufferView` is a TS-only union alias for the typed-array
-family + `DataView`, so there's no single Rust type that captures
-the shape. We specialise:
-
-* Return position (including dynamic-union variants) →
-  `Uint8Array`. The most useful concrete typed-array; callers can
-  re-cast to a different typed-array via `JsCast::dyn_into` if
-  needed.
-* Argument position → `&Object`, with the dictionary-builder path
-  switching to a generic `<T: TypedArray>` when applicable.
 
 ## Module declarations and namespace nesting
 
@@ -4490,17 +3953,13 @@ and a `module` block lists what it exports, and under which names
   }
   pub fn on_event(name: &str, listener: &Function<fn(JsString) -> Undefined>);
   ```
-* A union alias the IR names with its arguments
-  (`send(input: union Info<Meta>)` for `type Info<M> = Request<M> |
-  string`) fans out exactly like the written union.
-
-  The alias itself is still emitted, as its
-  [enum](#named-union-aliases) when it names a union of value arms,
-  except a union alias without type
-  parameters that erases to `JsValue`: every use lowers through it to its
-  members, so `pub type Like = JsValue;` would name nothing. One that
-  reaches itself (below) is named by its uses and stays, and so does a
-  generic one, which an instantiation that isn't chased names. A Rust alias can't declare a type
+* An alias of an [enum](#unions) is `pub type X = E;`, and a reference
+  to it reads through to the enum: `type Chained = InnerOrName;` is `pub
+  type Chained = InnerOrName;`, and a parameter of it `&InnerOrName`. A
+  union alias with type parameters declares nothing in the IR, where
+  each use is the enum of its arguments
+  ([LOWERING.md](LOWERING.md#declared-and-named)).
+* A Rust alias can't declare a type
   parameter its target doesn't use (E0091), so a parameter the lowered
   target doesn't mention is dropped from the alias. This covers a target
   that never names it as well as one lowering erases; the trailing kept
@@ -4532,14 +3991,13 @@ and a `module` block lists what it exports, and under which names
 
   A path in the IR resolves where it is written
   ([IR.md §4](IR.md#paths)), and Rust qualifies it from where it is
-  used. A union alias the IR passes whole, since one of its arms means
-  something else at the use site (`use(a: Pair<.Inner, .Inner>, b:
-  InnerOrName)` in a `namespace Shadow` with an `Inner` of its own), is
-  `&JsValue`:
+  used, an enum by the path of its declaration (`use(a: Pair<.Inner,
+  .Inner>, b: InnerOrName)` in a `namespace Shadow` with an `Inner` of
+  its own):
   ```rust
   pub mod shadow {
       pub type Inner;
-      pub fn use_(a: &super::Pair<super::Inner, super::Inner>, b: &JsValue);
+      pub fn use_(a: &super::Pair<super::Inner, super::Inner>, b: &super::InnerOrName);
   }
   ```
 * A function alias that reaches itself (a back-edge,
@@ -4636,14 +4094,15 @@ and a `module` block lists what it exports, and under which names
 ## String and numeric enums
 
 A TypeScript `enum` is an `enum` declaration in the IR (`enum Color {
-@js("red") Red; @js("green") Green; }`), and a type alias over literals
-an alias of their union (`type Kind = "text" | "bytes";`;
-[IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#enums)).
-Both a string `enum` and a type alias over string literals emit a
+@js("red") Red; @js("green") Green; }`), and so is a union of literals,
+under its alias's name or the one the producer gives it (`type Kind =
+"text" | "bytes";` is `enum Kind { @js("text") Text; @js("bytes") Bytes;
+}`; [IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#enums),
+[Unions](#unions)). An enum of string literals alone is a
 wasm-bindgen string enum, whose variant discriminants are the JS
-string values. An alias of one string literal (`type WakeLockType =
-"screen"`) is the exception: it declares no enum, and each use reads as
-the literal written in its place
+string values and whose variants are the IR's arms. An alias of one
+string literal (`type WakeLockType = "screen"`) is the exception: it
+declares no enum, and each use reads as the literal written in its place
 ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)). A TypeScript `enum` of
 one member is still its enum.
 
@@ -4664,17 +4123,18 @@ pub enum Color {
 Numeric enums lower similarly with explicit discriminant values and a
 `#[repr(u32)]` / `#[repr(i32)]` chosen from the value range. A type
 alias over integer literals alone (`type KeepAlive = 0 | 1;`, `type Step
-= -1 | 0 | 1;`) is such an enum too, its variants named for the values:
+= -1 | 0 | 1;`) is such an enum too, its variants the arms the IR names
+for the values:
 ```rust
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum KeepAlive {
-    N0 = 0u32,
-    N1 = 1u32,
+    V0 = 0u32,
+    V1 = 1u32,
 }
 #[repr(i32)]
-pub enum Step { Neg1 = -1i32, N0 = 0i32, N1 = 1i32 }
+pub enum Step { Neg1 = -1i32, V0 = 0i32, V1 = 1i32 }
 ```
 
 ### Member aliases and constant initialisers
@@ -4737,15 +4197,17 @@ In [per-monomorphization mode](#in-scope-generic-type-parameters) a local
 generic argument and an awaited `Promise` are native positions, so there
 an enum stays named exactly as `string` stays `String`: `Holder<Kind>`,
 `Details<Option<Level>>`, `async fn next() -> Result<Kind, JsValue>`.
-Slices and `js_sys` containers are unchanged by the mode.
+A slice holds the enum there too (`&[Kind]`, `Vec<Level>`), and
+`js_sys` containers are unchanged by the mode.
 
-`Kind::from_js_value(&value)` converts back. A
-[dynamic union](#erased-return-position-unions-become-dynamic-union-enums)
-carries an enum as a payload, `Kind | number` → `Kind(Kind)`, `F64(f64)`,
-dispatched through the enum's `TryFromJsValue`.
+`Kind::from_js_value(&value)` converts back. A numeric enum that is an
+arm of a [union](#variants) is a payload of its enum, `Level | string` →
+`Level(Level)`, `String(String)`, dispatched through the enum's
+`TryFromJsValue`. A string enum that is one is its literals in the IR:
+`Kind | number` → `Text = "text"`, `Bytes = "bytes"`, `F64(f64)`.
 
 Generated enums describe values on the JS side, not anything the crate
-exports, so every string enum, numeric enum and dynamic union is
+exports, so every string enum, numeric enum and union's enum is
 `#[wasm_bindgen(private)]`: wasm-bindgen keeps it off the JS module's
 exports and lets same-named private copies coexist in one build. A
 numeric enum inside a namespace carries the namespace's `js_namespace`,
@@ -4768,39 +4230,40 @@ pub mod timing {
 
 ### Enums Rust declares no type for
 
-Rust declares an enum only for unit arms of strings, or of numbers that
-fit 32 bits ([IR.md §8](IR.md#8-enums)). Any other enum declares no
-type: one with a payload arm (`enum Value { Text(str); Count(f64); }`),
-with a unit arm of no literal, or of numbers too wide. Each use of it
-reads as the union of what its arms stand for, and binds as that union
-written in its place does; a `union` parameter of it binds an overload
-per arm.
+Two kinds of enum are no Rust type, and each use of one reads as what
+its arms are:
 
-| IR                                                  | Rust                                   |
-|-----------------------------------------------------|----------------------------------------|
-| `get value(): Value`                                | `fn value() -> StrOrF64`               |
-| `set(v: union Value)`                               | `set(v: &str)`, `set_with_f64(v: f64)` |
-| `enum Any2 { Pair(str, f64); }`, `get pair(): Any2` | `fn pair() -> JsValue`                 |
+* Numbers that don't fit 32 bits are a number: `f64`, and in a list
+  `&[f64]` under `slice = "array"`.
+* An enum with an arm no binding states is any value, `JsValue`: an arm
+  of several payloads, a unit arm of no literal, or a payload with no
+  Rust type. A `union` parameter of it has no arms to bind, so its
+  overload is skipped, with a warning.
 
-An enum with an arm that is no one type is any value, `JsValue`: an arm
-of several payloads, a unit arm of no literal, a payload with no Rust
-type, and an enum that holds itself. Its `static` members stay its
-namespace's functions either way.
+| IR                                                           | Rust                                           |
+|--------------------------------------------------------------|------------------------------------------------|
+| `enum Wide: i64 { Big = 9223372036854775807; }`, `get wide(): Wide` | `fn wide() -> f64`                      |
+| `enum Any2 { Pair(str, f64); }`, `get pair(): Any2?`         | `fn pair() -> JsValue`                         |
+| `take(p: Any2, q: arr<Any2>)`                                | `fn take(p: &JsValue, q: &[JsValue])`          |
+| `set(p: union Any2)`                                         | no binding for the `union` parameter `p`; skipped |
+
+An alias of one is an alias of what it reads as (`pub type T =
+JsValue;`), and its `static` members stay its namespace's functions
+either way.
 
 ## Type-level evaluation
 
 `keyof`, indexed access, mapped types and the object and union utilities
 are evaluated by the producer
 ([LOWERING.md](LOWERING.md#type-level-evaluation)), so the IR holds only
-their results: a dictionary interface under the name the producer gives
-it, or a union written by its arms. Rust binds each as it binds any
-other.
+their results: a dictionary interface or an enum, each under the name
+the producer gives it. Rust binds each as it binds any other.
 
 ```rust
-pub fn round_to(unit: MinuteOrSecond);
+pub fn round_to(unit: UnitKind);
 pub fn configure(partial: &PartialOptions, picked: &PickOptionsName);
 
-pub enum MinuteOrSecond { Minute = "minute", Second = "second" }
+pub enum UnitKind { Minute = "minute", Second = "second" }
 pub enum OptionKey { Name = "name", Size = "size", Fixed = "fixed" }
 
 // All-optional dictionaries with builders:
@@ -4809,13 +4272,6 @@ pub type PickOptionsName;  // name
 pub type Sized_;           // size? (`Sized` is in the prelude)
 ```
 
-* **A spelling names by its words.** The characters an identifier can't
-  hold separate the words of a literal, so `NonNullable<"text/plain" |
-  "a.b" | null>` is `TextPlainOrAB`. A literal without a
-  word is its symbols spelled out (`"*"` is `Star`), or `Empty`. Two
-  results whose spellings have the same words are numbered:
-  `Exclude<"b.c" | "d" | "e", "e">` is `BCOrD` and `Exclude<"b-c" | "d" |
-  "e", "e">` is `BCOrD2`.
 * **An alias to an evaluated type** is its declaration: `type Sized =
   Pick<…>` is the dictionary `Sized_`, and `type OptionKey = keyof
   Options` is the enum `OptionKey`. An alias the IR doesn't declare, one
@@ -4856,16 +4312,16 @@ The resolution order at each use site is:
    * The one `js_sys` class whose Rust spelling differs from TS,
      `URIError`, maps to `::js_sys::UriError`
      (`external_map::JS_SYS_RENAMES`).
-   * The lib's `IteratorResult<T>`, the object an iterator's `next()`
-     returns, is `js_sys::IteratorNext<T>`. The lib declares it an alias
-     of its yield and its return result, and js-sys has the one type for
-     both, with `done()` and `value()`: no union reads through it, and
-     `TReturn` has no place in it. `next(): IteratorResult<number>` is
-     `-> IteratorNext<Number>`, `type A = IteratorResult<number>` is
-     `pub type A = IteratorNext<Number>;`, and `IteratorResult<number> |
-     string` has the two arms `IteratorNext<Number>` and a string. js-sys
-     has no type for any other alias of the lib, and a member typed by
-     one has no binding.
+   * The lib's `IteratorResult`, the object an iterator's `next()`
+     returns, is `js_sys::IteratorNext`. The lib declares it an enum of
+     its yield and its return result, and js-sys has the one type for
+     both, with `done()` and `value()`: nothing reads its arms, as a
+     `union` parameter or as the arms of another enum. The enum has no
+     type parameters ([LOWERING.md](LOWERING.md#declared-and-named)), so
+     `next(): IteratorResult<number>` is `-> IteratorNext`, any value
+     yielded, `type A = IteratorResult<number>` is
+     `pub type A = IteratorNext;`, and `IteratorResult<number> | string`
+     has the two arms `IteratorNext` and a string.
    * The lib's `Intl` namespace: `Intl.<Name>` maps to
      `::js_sys::Intl::<Name>` for each type js-sys has there
      (`external_map::JS_SYS_INTL`): the `Collator`, `DateTimeFormat`,
@@ -4875,11 +4331,39 @@ The resolution order at each use site is:
      the few records around them (`SegmentData`, `Segments`, `WeekInfo`,
      `TextInfo`, `Duration`, `LocaleMatcherOptions`). js-sys's string
      enums (`Intl::LocaleMatcher`, …) aren't mapped: TypeScript spells
-     those as literal unions, which lower on their own.
+     those as literal unions, which are enums of the lib (below) or of
+     the input.
 
    The `js_sys` defaults survive `--no-web-sys`, as they need nothing
    beyond js-sys.
-4. **Fallback**: a lib name none of these maps (`ArrayIterator`) is a
+4. **An enum of the lib** that none of these maps is the output's to
+   declare, since no crate does: js-sys has none of std's. It is
+   declared once, at the end of the output's top level, as an
+   [enum](#string-and-numeric-enums) of the input's own is, and named
+   bare from every module, whose glob import of its parent brings it
+   in. `style: Intl.DurationFormatStyle` is
+
+   ```rust
+   pub fn style(this: &Walker) -> DurationFormatStyle;
+   // …
+   #[wasm_bindgen(private)]
+   #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+   pub enum DurationFormatStyle {
+       Long = "long",
+       Short = "short",
+       Narrow = "narrow",
+       Digital = "digital",
+   }
+   ```
+
+   Nothing is skipped and no `JsValue` stands in for it. Its name is its
+   own, numbered where a type of the output has it
+   (`DurationFormatStyle2`), and one that is only an arm of another is
+   declared too. A union the input writes with the same arms is the
+   input's own enum, beside it. With a mapping (step 2,
+   `Intl.DurationFormatStyle=::my_intl::Style`) it is that crate's type,
+   as a lib class is, and the output declares none.
+5. **Fallback**: a lib name none of these maps (`ArrayIterator`) is a
    `#[allow(dead_code)] use JsValue as Foo;` alias plus an error
    diagnostic, so the output still compiles while surfacing the missing
    mapping. A qualified name erases to `JsValue` in place.
@@ -4943,8 +4427,8 @@ parameter (`&str` and `&[String]`, or `impl JsStringLike` and
 `&[impl JsStringLike]` under mono). The
 lib's `Intl.Locale` arms are left out: one would add a `_with_locale`
 overload to every locales parameter, doubling the overloads with the
-trailing options, and in the list it would make the element a union that
-erases to `JsValue`. An `Intl::Locale` is passed as its `to_string()`.
+trailing options, and in the list it would make the element an enum of
+the two. An `Intl::Locale` is passed as its `to_string()`.
 
 An `--external` mapping of either path (or an `Intl.*` wildcard) replaces
 the alias, as a mapping of a bare builtin's name does: with

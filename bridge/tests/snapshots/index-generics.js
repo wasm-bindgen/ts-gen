@@ -461,7 +461,7 @@ function $h2(v, cx) {
     const t4 = t2[1];
     return [2, t3, t4];
   }
-  $fail("u32|str", v);
+  $fail("SizesKind", v);
 }
 
 function $h3(p, len) {

@@ -34,6 +34,11 @@ export enum Tail {
   Z = 2,
 }
 
+export enum Last {
+  Y = 1,
+  Z = 2,
+}
+
 export sealed class Fine_Grade {
   case Fine_GradeF64(value: f64)
   case Fine_GradeAuto
@@ -68,6 +73,11 @@ export sealed class Mode {
   case ModeOther(value: externref)
 }
 
+export sealed class Grade {
+  case GradeF64(value: f64)
+  case GradeAuto
+}
+
 export sealed class Span {
   case SpanHour
   case SpanMinute
@@ -95,36 +105,206 @@ export sealed class Tint {
   case TintOther(value: externref)
 }
 
-export enum AOrBOrZ {
+export enum WhereKind {
+  Start = 1,
+  End = 2,
+}
+
+export enum CKind {
+  V1 = 1,
+  V2 = 2,
+  V3 = 3,
+}
+
+export enum CodeKind {
   A = 1,
   B = 2,
   Z = 3,
 }
 
-export enum AOrBOrYOrZ {
+export enum PairKind {
   A = 1,
   B = 2,
   Y = 3,
   Z = 4,
 }
 
+export enum ZoneKind {
+  A = 1,
+  B = 2,
+  Z = 3,
+}
+
+export enum V0OrV1OrV2 {
+  V0 = 0,
+  V1 = 1,
+  V2 = 2,
+}
+
+export sealed class SpanKind {
+  case SpanKindMinute
+  case SpanKindOther(value: externref)
+}
+
+export sealed class MinuteOrStr {
+  case MinuteOrStrMinute
+  case MinuteOrStrOther(value: externref)
+}
+
+export enum SoftOrLoud {
+  Soft = 1,
+  Loud = 2,
+}
+
+export sealed class SoftOrLoudOrBool {
+  case SoftOrLoudOrBoolSoft
+  case SoftOrLoudOrBoolLoud
+  case SoftOrLoudOrBoolBool(value: boolean)
+}
+
+export enum RKind {
+  V1 = 1,
+  V2 = 2,
+}
+
+export sealed class RankedKind {
+  case RankedKindF64(value: f64)
+  case RankedKindBool(value: boolean)
+}
+
+export sealed class TKind {
+  case TKindWarm
+  case TKindCool
+  case TKindOther(value: externref)
+}
+
+export sealed class TintedKind {
+  case TintedKindWarm
+  case TintedKindCool
+  case TintedKindBool(value: boolean)
+  case TintedKindOther(value: externref)
+}
+
+export enum V0OrV5OrV10 {
+  V0 = 0,
+  V5 = 5,
+  V10 = 10,
+}
+
+export sealed class WeekOrStr {
+  case WeekOrStrWeek
+  case WeekOrStrOther(value: externref)
+}
+
+export sealed class SpeedHintKind {
+  case SpeedHintKindX
+  case SpeedHintKindOther(value: externref)
+}
+
+export sealed class TierKind {
+  case TierKindLo
+  case TierKindHi
+  case TierKindF64(value: f64)
+  case TierKindOther(value: externref)
+}
+
+export enum FormatKind {
+  Gzip = 1,
+  Deflate = 2,
+  DeflateRaw = 3,
+}
+
+export enum CoverOrContain {
+  Cover = 1,
+  Contain = 2,
+}
+
+export enum QualityKind {
+  V1 = 1,
+  V2 = 2,
+  V3 = 3,
+}
+
+export sealed class CanvasHintKind {
+  case CanvasHintKindAuto
+  case CanvasHintKindOther(value: externref)
+}
+
+export enum FillOrStroke {
+  Fill = 1,
+  Stroke = 2,
+}
+
+export enum DrawKind {
+  Done = 1,
+  Queued = 2,
+}
+
+export enum CanvasModeKind {
+  All = 1,
+  Dirty = 2,
+}
+
+export enum PaintKind {
+  Done = 1,
+  Queued = 2,
+}
+
+export enum ThemeKind {
+  Light = 1,
+  Dark = 2,
+}
+
+export sealed class HiddenKind {
+  case HiddenKindBool(value: boolean)
+  case HiddenKindUntilFound
+}
+
+export sealed class SizeKind {
+  case SizeKindF64(value: f64)
+  case SizeKindAuto
+  case SizeKindReadableStream(value: ReadableStream)
+}
+
+export sealed class FillKind {
+  case FillKindNone
+  case FillKindBuffer(value: FixedArray<u8>)
+  case FillKindAuto
+  case FillKindOther(value: externref)
+}
+
+export sealed class ToKind {
+  case ToKindF64(value: f64)
+  case ToKindStr(value: String)
+}
+
+export sealed class SpanOfKind {
+  case SpanOfKindReadableStream(value: ReadableStream)
+  case SpanOfKindAll
+}
+
+export sealed class UnspanOfKind {
+  case UnspanOfKindAll
+  case UnspanOfKindReadableStream(value: ReadableStream)
+}
+
 export extension class Region on externref {
-  code: Option<AOrBOrZ> {
+  code: Option<CodeKind> {
     get {
       let r0 = __Region_code((this as externref));
-      return (if (r0 == 0) none else some<AOrBOrZ>(r0 as AOrBOrZ));
+      return (if (r0 == 0) none else some<CodeKind>(r0 as CodeKind));
     }
   }
-  setCode(value: AOrBOrZ): void {
+  setCode(value: CodeKind): void {
     __Region_code2((this as externref), value);
   }
-  pair: Option<AOrBOrYOrZ> {
+  pair: Option<PairKind> {
     get {
       let r0 = __Region_pair((this as externref));
-      return (if (r0 == 0) none else some<AOrBOrYOrZ>(r0 as AOrBOrYOrZ));
+      return (if (r0 == 0) none else some<PairKind>(r0 as PairKind));
     }
   }
-  setPair(value: AOrBOrYOrZ): void {
+  setPair(value: PairKind): void {
     __Region_pair2((this as externref), value);
   }
   same: Option<Base> {
@@ -164,7 +344,7 @@ export extension class Region on externref {
 }
 
 export extension class Zones on externref {
-  static zone: AOrBOrZ {
+  static zone: ZoneKind {
     get {
       return __Zones_zone();
     }
@@ -172,12 +352,6 @@ export extension class Zones on externref {
       __Zones_zone2(value);
     }
   }
-}
-
-export enum V0OrV1OrV2 {
-  V0 = 0,
-  V1 = 1,
-  V2 = 2,
 }
 
 export extension class Scale on externref {
@@ -201,27 +375,11 @@ export extension class Scale on externref {
   new(grade: V0OrV1OrV2) : super(__Scale_new(grade));
 }
 
-export sealed class MinuteOrStr {
-  case MinuteOrStrMinute
-  case MinuteOrStrOther(value: externref)
-}
-
 export extension class Timer on externref {
-  setSpan(value: MinuteOrStr): void {
-    let (t1, t2) = __MinuteOrStr_encode(value);
+  setSpan(value: SpanKind): void {
+    let (t1, t2) = __SpanKind_encode(value);
     __Timer_span((this as externref), t1, t2);
   }
-}
-
-export enum SoftOrLoud {
-  Soft = 1,
-  Loud = 2,
-}
-
-export sealed class SoftOrLoudOrBool {
-  case SoftOrLoudOrBoolSoft
-  case SoftOrLoudOrBoolLoud
-  case SoftOrLoudOrBoolBool(value: boolean)
 }
 
 export extension class Mix on externref {
@@ -239,17 +397,6 @@ export extension class Mix on externref {
   }
   new(tone: SoftOrLoud) : super(__Mix_new(tone));
   new new2() : super(__Mix_new2());
-}
-
-export enum V0OrV5OrV10 {
-  V0 = 0,
-  V5 = 5,
-  V10 = 10,
-}
-
-export sealed class WeekOrStr {
-  case WeekOrStrWeek
-  case WeekOrStrOther(value: externref)
 }
 
 export extension class Marks on externref {
@@ -274,12 +421,6 @@ export extension class Marks on externref {
   new(grade: V0OrV5OrV10, span: WeekOrStr) : super(__Marks_new2(grade, span));
 }
 
-export enum GzipOrDeflateOrDeflateRaw {
-  Gzip = 1,
-  Deflate = 2,
-  DeflateRaw = 3,
-}
-
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -294,47 +435,16 @@ export class ErrException extends Error {
 }
 
 export extension class CompressionStream on externref {
-  new(format: GzipOrDeflateOrDeflateRaw) : super(__CompressionStream_new(format));
+  new(format: FormatKind) : super(__CompressionStream_new(format));
 }
 
 export extension class DecompressionStream on externref {
-  format: GzipOrDeflateOrDeflateRaw {
+  format: FormatKind {
     get {
       return __DecompressionStream_format((this as externref));
     }
   }
-  new(format: GzipOrDeflateOrDeflateRaw) : super(__DecompressionStream_new(format));
-}
-
-export enum CoverOrContain {
-  Cover = 1,
-  Contain = 2,
-}
-
-export enum V1OrV2OrV3 {
-  V1 = 1,
-  V2 = 2,
-  V3 = 3,
-}
-
-export sealed class AutoOrStr {
-  case AutoOrStrAuto
-  case AutoOrStrOther(value: externref)
-}
-
-export enum FillOrStroke {
-  Fill = 1,
-  Stroke = 2,
-}
-
-export enum DoneOrQueued {
-  Done = 1,
-  Queued = 2,
-}
-
-export enum AllOrDirty {
-  All = 1,
-  Dirty = 2,
+  new(format: FormatKind) : super(__DecompressionStream_new(format));
 }
 
 export extension class Canvas on externref {
@@ -354,17 +464,17 @@ export extension class Canvas on externref {
       __Canvas_fit2((this as externref), value);
     }
   }
-  hint: AutoOrStr {
+  hint: CanvasHintKind {
     get {
       let (r0, r1) = __Canvas_hint((this as externref));
-      return (__AutoOrStr_decode(r0, r1) as AutoOrStr);
+      return (__CanvasHintKind_decode(r0, r1) as CanvasHintKind);
     }
     set(value) {
-      let (t7, t8) = __AutoOrStr_encode(value);
+      let (t7, t8) = __CanvasHintKind_encode(value);
       __Canvas_hint2((this as externref), t7, t8);
     }
   }
-  quality: V1OrV2OrV3 {
+  quality: QualityKind {
     get {
       return __Canvas_quality((this as externref));
     }
@@ -372,43 +482,25 @@ export extension class Canvas on externref {
       __Canvas_quality2((this as externref), value);
     }
   }
-  draw(fit: CoverOrContain, mode: FillOrStroke): DoneOrQueued {
+  draw(fit: CoverOrContain, mode: FillOrStroke): DrawKind {
     return __Canvas_draw((this as externref), fit, mode);
   }
-  clear(mode: AllOrDirty): void {
+  clear(mode: CanvasModeKind): void {
     __Canvas_clear((this as externref), mode);
   }
-  clear(mode: AllOrDirty, quality: V1OrV2OrV3): void {
+  clear(mode: CanvasModeKind, quality: QualityKind): void {
     __Canvas_clear2((this as externref), mode, quality);
   }
 }
 
-export sealed class BoolOrUntilFound {
-  case BoolOrUntilFoundBool(value: boolean)
-  case BoolOrUntilFoundUntilFound
-}
-
-export sealed class F64OrAutoOrReadableStream {
-  case F64OrAutoOrReadableStreamF64(value: f64)
-  case F64OrAutoOrReadableStreamAuto
-  case F64OrAutoOrReadableStreamReadableStream(value: ReadableStream)
-}
-
-export sealed class NoneOrBufferOrAuto {
-  case NoneOrBufferOrAutoNone
-  case NoneOrBufferOrAutoBuffer(value: FixedArray<u8>)
-  case NoneOrBufferOrAutoAuto
-  case NoneOrBufferOrAutoOther(value: externref)
-}
-
 export extension class Shape on externref {
-  fill: NoneOrBufferOrAuto {
+  fill: FillKind {
     get {
       let (r0, r1, r2) = __Shape_fill((this as externref));
-      return (__NoneOrBufferOrAuto_decode(r0, r1, r2) as NoneOrBufferOrAuto);
+      return (__FillKind_decode(r0, r1, r2) as FillKind);
     }
     set(value) {
-      let (t22, t23, t24) = __NoneOrBufferOrAuto_encode(value);
+      let (t22, t23, t24) = __FillKind_encode(value);
       __Shape_fill2((this as externref), t22, t23, t24);
     }
   }
@@ -424,26 +516,26 @@ export extension class Shape on externref {
   setFill(value: externref): void {
     __Shape_fill6((this as externref), value);
   }
-  hidden: BoolOrUntilFound {
+  hidden: HiddenKind {
     get {
       let (r0, r1) = __Shape_hidden((this as externref));
-      return (__BoolOrUntilFound_decode(r0, r1) as BoolOrUntilFound);
+      return (__HiddenKind_decode(r0, r1) as HiddenKind);
     }
     set(value) {
-      let (t17, t18) = __BoolOrUntilFound_encode(value);
+      let (t17, t18) = __HiddenKind_encode(value);
       __Shape_hidden2((this as externref), t17, t18);
     }
   }
   setHidden(value: boolean): void {
     __Shape_hidden3((this as externref), value);
   }
-  size: F64OrAutoOrReadableStream {
+  size: SizeKind {
     get {
       let (r0, r1, r2) = __Shape_size((this as externref));
-      return (__F64OrAutoOrReadableStream_decode(r0, r1, r2) as F64OrAutoOrReadableStream);
+      return (__SizeKind_decode(r0, r1, r2) as SizeKind);
     }
     set(value) {
-      let (t19, t20, t21) = __F64OrAutoOrReadableStream_encode(value);
+      let (t19, t20, t21) = __SizeKind_encode(value);
       __Shape_size2((this as externref), t19, t20, t21);
     }
   }
@@ -453,7 +545,7 @@ export extension class Shape on externref {
   setSize(value: ReadableStream): void {
     __Shape_size4((this as externref), value);
   }
-  new(hidden: BoolOrUntilFound, size: F64OrAutoOrReadableStream, fill: NoneOrBufferOrAuto) : super(__Shape_new2(hidden, size, fill));
+  new(hidden: HiddenKind, size: SizeKind, fill: FillKind) : super(__Shape_new2(hidden, size, fill));
 }
 
 export extension class ArrayBuffer on externref {
@@ -465,91 +557,31 @@ export extension class ReadableStream on externref {
 export extension class ArrayBufferView on externref {
 }
 
-export enum StartOrEnd {
-  Start = 1,
-  End = 2,
-}
-
-export enum V1OrV2 {
-  V1 = 1,
-  V2 = 2,
-}
-
-export sealed class F64OrBool {
-  case F64OrBoolF64(value: f64)
-  case F64OrBoolBool(value: boolean)
-}
-
-export sealed class WarmOrCool {
-  case WarmOrCoolWarm
-  case WarmOrCoolCool
-  case WarmOrCoolOther(value: externref)
-}
-
-export sealed class WarmOrCoolOrBool {
-  case WarmOrCoolOrBoolWarm
-  case WarmOrCoolOrBoolCool
-  case WarmOrCoolOrBoolBool(value: boolean)
-  case WarmOrCoolOrBoolOther(value: externref)
-}
-
-export sealed class XOrStr {
-  case XOrStrX
-  case XOrStrOther(value: externref)
-}
-
-export sealed class LoOrHiOrF64 {
-  case LoOrHiOrF64Lo
-  case LoOrHiOrF64Hi
-  case LoOrHiOrF64F64(value: f64)
-  case LoOrHiOrF64Other(value: externref)
-}
-
-export enum LightOrDark {
-  Light = 1,
-  Dark = 2,
-}
-
-export sealed class F64OrStr {
-  case F64OrStrF64(value: f64)
-  case F64OrStrStr(value: String)
-}
-
-export sealed class ReadableStreamOrAll {
-  case ReadableStreamOrAllReadableStream(value: ReadableStream)
-  case ReadableStreamOrAllAll
-}
-
-export sealed class AllOrReadableStream {
-  case AllOrReadableStreamAll
-  case AllOrReadableStreamReadableStream(value: ReadableStream)
-}
-
 @external("tw:js/global", "Region.new()", "tw")
 declare function __Region_new(): externref;
 
 @external("tw:js/global", "Region#get:code()", "tw")
 declare function __Region_code(p0: externref): i32;
 
-@external("tw:js/global", "Region#set:code(\"a\"|\"b\"|\"z\")", "tw")
-declare function __Region_code2(p0: externref, p1: AOrBOrZ): void;
+@external("tw:js/global", "Region#set:code(CodeKind)", "tw")
+declare function __Region_code2(p0: externref, p1: CodeKind): void;
 
 @external("tw:js/global", "Region#get:pair()", "tw")
 declare function __Region_pair(p0: externref): i32;
 
-@external("tw:js/global", "Region#set:pair(\"a\"|\"b\"|\"y\"|\"z\")", "tw")
-declare function __Region_pair2(p0: externref, p1: AOrBOrYOrZ): void;
+@external("tw:js/global", "Region#set:pair(PairKind)", "tw")
+declare function __Region_pair2(p0: externref, p1: PairKind): void;
 
 @external("tw:js/global", "Region#get:wide()", "tw")
 declare function __Region_wide(p0: externref): i32;
 
-@external("tw:js/global", "Region#set:wide(\"a\"|\"b\"|\"c\")", "tw")
+@external("tw:js/global", "Region#set:wide(More)", "tw")
 declare function __Region_wide2(p0: externref, p1: More): void;
 
 @external("tw:js/global", "Region#get:same()", "tw")
 declare function __Region_same(p0: externref): i32;
 
-@external("tw:js/global", "Region#set:same(\"a\"|\"b\")", "tw")
+@external("tw:js/global", "Region#set:same(Base)", "tw")
 declare function __Region_same2(p0: externref, p1: Base): void;
 
 @external("tw:js/global", "Region#set:sameA()", "tw")
@@ -558,37 +590,37 @@ declare function __Region_sameA(p0: externref): void;
 @external("tw:js/global", "Region#get:twin()", "tw")
 declare function __Region_twin(p0: externref): i32;
 
-@external("tw:js/global", "Region#set:twin(\"y\"|\"z\")", "tw")
+@external("tw:js/global", "Region#set:twin(Tail)", "tw")
 declare function __Region_twin2(p0: externref, p1: Tail): void;
 
 @external("tw:js/global", "Region#set:twinY()", "tw")
 declare function __Region_twinY(p0: externref): void;
 
 @external("tw:js/global", "Zones.get:zone()", "tw")
-declare function __Zones_zone(): AOrBOrZ;
+declare function __Zones_zone(): ZoneKind;
 
-@external("tw:js/global", "Zones.set:zone(\"a\"|\"b\"|\"z\")", "tw")
-declare function __Zones_zone2(p0: AOrBOrZ): void;
+@external("tw:js/global", "Zones.set:zone(ZoneKind)", "tw")
+declare function __Zones_zone2(p0: ZoneKind): void;
 
-@external("tw:js/global", "Scale.new(0|1|2)", "tw")
+@external("tw:js/global", "Scale.new(V0OrV1OrV2)", "tw")
 declare function __Scale_new(p0: V0OrV1OrV2): externref;
 
 @external("tw:js/global", "Scale#get:grade()", "tw")
 declare function __Scale_grade(p0: externref): V0OrV1OrV2;
 
-@external("tw:js/global", "Scale#set:grade(0|1|2)", "tw")
+@external("tw:js/global", "Scale#set:grade(V0OrV1OrV2)", "tw")
 declare function __Scale_grade2(p0: externref, p1: V0OrV1OrV2): void;
 
 @external("tw:js/global", "Scale#get:maybe()", "tw")
 declare function __Scale_maybe(p0: externref): inline (i32, V0OrV1OrV2);
 
-@external("tw:js/global", "Scale#set:maybe((0|1|2)!)", "tw")
+@external("tw:js/global", "Scale#set:maybe(V0OrV1OrV2!)", "tw")
 declare function __Scale_maybe2(p0: externref, p1: i32, p2: V0OrV1OrV2): void;
 
-@external("tw:js/global", "Timer#set:span(\"minute\"|Str)", "tw")
+@external("tw:js/global", "Timer#set:span(SpanKind)", "tw")
 declare function __Timer_span(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "Mix.new(\"soft\"|\"loud\")", "tw")
+@external("tw:js/global", "Mix.new(SoftOrLoud)", "tw")
 declare function __Mix_new(p0: SoftOrLoud): externref;
 
 @external("tw:js/global", "Mix.new()", "tw")
@@ -597,76 +629,76 @@ declare function __Mix_new2(): externref;
 @external("tw:js/global", "Mix#get:tone()", "tw")
 declare function __Mix_tone(p0: externref): inline (i32, i32);
 
-@external("tw:js/global", "Mix#set:tone(\"soft\"|\"loud\")", "tw")
+@external("tw:js/global", "Mix#set:tone(SoftOrLoud)", "tw")
 declare function __Mix_tone2(p0: externref, p1: SoftOrLoud): void;
 
 @external("tw:js/global", "Mix#set:toneTrue()", "tw")
 declare function __Mix_toneTrue(p0: externref): void;
 
-@external("tw:js/global", "Marks.new(0|5|10,\"week\"|Str)", "tw")
+@external("tw:js/global", "Marks.new(V0OrV5OrV10,WeekOrStr)", "tw")
 declare function __Marks_new(p0: V0OrV5OrV10, p1: i32, p2: externref | null): externref;
 
 @external("tw:js/global", "Marks#get:grade()", "tw")
 declare function __Marks_grade(p0: externref): V0OrV5OrV10;
 
-@external("tw:js/global", "Marks#set:grade(0|5|10)", "tw")
+@external("tw:js/global", "Marks#set:grade(V0OrV5OrV10)", "tw")
 declare function __Marks_grade2(p0: externref, p1: V0OrV5OrV10): void;
 
 @external("tw:js/global", "Marks#get:span()", "tw")
 declare function __Marks_span(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Marks#set:span(\"week\"|Str)", "tw")
+@external("tw:js/global", "Marks#set:span(WeekOrStr)", "tw")
 declare function __Marks_span2(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "CompressionStream.new(\"gzip\"|\"deflate\"|\"deflate-raw\")", "tw, throws:err")
-declare function __CompressionStream_new(p0: GzipOrDeflateOrDeflateRaw): externref;
+@external("tw:js/global", "CompressionStream.new(FormatKind)", "tw, throws:err")
+declare function __CompressionStream_new(p0: FormatKind): externref;
 
-@external("tw:js/global", "DecompressionStream.new(\"gzip\"|\"deflate\"|\"deflate-raw\")", "tw, throws:err")
-declare function __DecompressionStream_new(p0: GzipOrDeflateOrDeflateRaw): externref;
+@external("tw:js/global", "DecompressionStream.new(FormatKind)", "tw, throws:err")
+declare function __DecompressionStream_new(p0: FormatKind): externref;
 
 @external("tw:js/global", "DecompressionStream#get:format()", "tw")
-declare function __DecompressionStream_format(p0: externref): GzipOrDeflateOrDeflateRaw;
+declare function __DecompressionStream_format(p0: externref): FormatKind;
 
 @external("tw:js/global", "Canvas#get:fit()", "tw")
 declare function __Canvas_fit(p0: externref): CoverOrContain;
 
-@external("tw:js/global", "Canvas#set:fit(\"cover\"|\"contain\")", "tw")
+@external("tw:js/global", "Canvas#set:fit(CoverOrContain)", "tw")
 declare function __Canvas_fit2(p0: externref, p1: CoverOrContain): void;
 
 @external("tw:js/global", "Canvas#get:crop()", "tw")
 declare function __Canvas_crop(p0: externref): CoverOrContain;
 
-@external("tw:js/global", "Canvas#set:crop(\"cover\"|\"contain\")", "tw")
+@external("tw:js/global", "Canvas#set:crop(CoverOrContain)", "tw")
 declare function __Canvas_crop2(p0: externref, p1: CoverOrContain): void;
 
 @external("tw:js/global", "Canvas#get:quality()", "tw")
-declare function __Canvas_quality(p0: externref): V1OrV2OrV3;
+declare function __Canvas_quality(p0: externref): QualityKind;
 
-@external("tw:js/global", "Canvas#set:quality(1|2|3)", "tw")
-declare function __Canvas_quality2(p0: externref, p1: V1OrV2OrV3): void;
+@external("tw:js/global", "Canvas#set:quality(QualityKind)", "tw")
+declare function __Canvas_quality2(p0: externref, p1: QualityKind): void;
 
 @external("tw:js/global", "Canvas#get:hint()", "tw")
 declare function __Canvas_hint(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Canvas#set:hint(\"auto\"|Str)", "tw")
+@external("tw:js/global", "Canvas#set:hint(CanvasHintKind)", "tw")
 declare function __Canvas_hint2(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "Canvas#draw(\"cover\"|\"contain\",\"fill\"|\"stroke\")", "tw, throws:err")
-declare function __Canvas_draw(p0: externref, p1: CoverOrContain, p2: FillOrStroke): DoneOrQueued;
+@external("tw:js/global", "Canvas#draw(CoverOrContain,FillOrStroke)", "tw, throws:err")
+declare function __Canvas_draw(p0: externref, p1: CoverOrContain, p2: FillOrStroke): DrawKind;
 
-@external("tw:js/global", "Canvas#clear(\"all\"|\"dirty\")", "tw, throws:err")
-declare function __Canvas_clear(p0: externref, p1: AllOrDirty): void;
+@external("tw:js/global", "Canvas#clear(CanvasModeKind)", "tw, throws:err")
+declare function __Canvas_clear(p0: externref, p1: CanvasModeKind): void;
 
-@external("tw:js/global", "Canvas#clear(\"all\"|\"dirty\",1|2|3)", "tw, throws:err")
-declare function __Canvas_clear2(p0: externref, p1: AllOrDirty, p2: V1OrV2OrV3): void;
+@external("tw:js/global", "Canvas#clear(CanvasModeKind,QualityKind)", "tw, throws:err")
+declare function __Canvas_clear2(p0: externref, p1: CanvasModeKind, p2: QualityKind): void;
 
-@external("tw:js/global", "Shape.new(bool|\"until-found\",f64|\"auto\"|ReadableStream,\"none\"|buffer|\"auto\"|Str)", "tw")
+@external("tw:js/global", "Shape.new(HiddenKind,SizeKind,FillKind)", "tw")
 declare function __Shape_new(p0: i32, p1: i32, p2: i32, p3: f64, p4: externref | null, p5: i32, p6: array<var u8> | null, p7: externref | null): externref;
 
 @external("tw:js/global", "Shape#get:hidden()", "tw")
 declare function __Shape_hidden(p0: externref): inline (i32, i32);
 
-@external("tw:js/global", "Shape#set:hidden(bool|\"until-found\")", "tw")
+@external("tw:js/global", "Shape#set:hidden(HiddenKind)", "tw")
 declare function __Shape_hidden2(p0: externref, p1: i32, p2: i32): void;
 
 @external("tw:js/global", "Shape#set:hidden(bool)", "tw")
@@ -675,7 +707,7 @@ declare function __Shape_hidden3(p0: externref, p1: boolean): void;
 @external("tw:js/global", "Shape#get:size()", "tw")
 declare function __Shape_size(p0: externref): inline (i32, f64, externref | null);
 
-@external("tw:js/global", "Shape#set:size(f64|\"auto\"|ReadableStream)", "tw")
+@external("tw:js/global", "Shape#set:size(SizeKind)", "tw")
 declare function __Shape_size2(p0: externref, p1: i32, p2: f64, p3: externref | null): void;
 
 @external("tw:js/global", "Shape#set:size(f64)", "tw")
@@ -687,7 +719,7 @@ declare function __Shape_size4(p0: externref, p1: ReadableStream): void;
 @external("tw:js/global", "Shape#get:fill()", "tw")
 declare function __Shape_fill(p0: externref): inline (i32, array<var u8> | null, externref | null);
 
-@external("tw:js/global", "Shape#set:fill(\"none\"|buffer|\"auto\"|Str)", "tw")
+@external("tw:js/global", "Shape#set:fill(FillKind)", "tw")
 declare function __Shape_fill2(p0: externref, p1: i32, p2: array<var u8> | null, p3: externref | null): void;
 
 @external("tw:js/global", "Shape#set:fill(buffer)", "tw")
@@ -702,10 +734,10 @@ declare function __Shape_fill5(p0: externref, p1: ArrayBufferView): void;
 @external("tw:js/global", "Shape#set:fill(Str)", "tw")
 declare function __Shape_fill6(p0: externref, p1: externref): void;
 
-@external("tw:js/global", "Time.add(f64,\"day\"|\"hour\")", "tw, throws:err")
+@external("tw:js/global", "Time.add(f64,Unit_)", "tw, throws:err")
 declare function __Time_add(p0: f64, p1: Unit_): void;
 
-@external("tw:js/global", "Time.send(str|ArrayBuffer|ReadableStream)", "tw, throws:err")
+@external("tw:js/global", "Time.send(Time.Body)", "tw, throws:err")
 declare function __Time_send(p0: i32, p1: externref | null): void;
 
 @external("tw:js/global", "Time.round<{U}>(U)", "tw, throws:err")
@@ -717,10 +749,10 @@ declare function __level(): Level;
 @external("tw:js/global", "format(Format)", "tw, throws:err")
 declare function __format(p0: Format): void;
 
-@external("tw:js/global", "align(\"start\"|\"end\")", "tw, throws:err")
-declare function __align(p0: StartOrEnd): void;
+@external("tw:js/global", "align(WhereKind)", "tw, throws:err")
+declare function __align(p0: WhereKind): void;
 
-@external("tw:js/global", "more(\"a\"|\"b\"|\"c\")", "tw, throws:err")
+@external("tw:js/global", "more(More)", "tw, throws:err")
 declare function __more(p0: More): void;
 
 @external("tw:js/global", "base()", "tw, throws:err")
@@ -729,32 +761,32 @@ declare function __base(): Base;
 @external("tw:js/global", "code()", "tw, throws:err")
 declare function __code(): Code;
 
-@external("tw:js/global", "retry(1|2|3)", "tw, throws:err")
-declare function __retry(p0: V1OrV2OrV3): void;
+@external("tw:js/global", "retry(CKind)", "tw, throws:err")
+declare function __retry(p0: CKind): void;
 
 @external("tw:js/global", "ratio()", "tw, throws:err")
 declare function __ratio(): f64;
 
-@external("tw:js/global", "region(\"a\"|\"b\")", "tw, throws:err")
+@external("tw:js/global", "region(Base)", "tw, throws:err")
 declare function __region(p0: Base): void;
 
 @external("tw:js/global", "region()", "tw, throws:err")
 declare function __region2(): void;
 
 @external("tw:js/global", "get:zone()", "tw")
-declare function __zone(): AOrBOrZ;
+declare function __zone(): ZoneKind;
 
-@external("tw:js/global", "set:zone(\"a\"|\"b\"|\"z\")", "tw")
-declare function __zone2(p0: AOrBOrZ): void;
+@external("tw:js/global", "set:zone(ZoneKind)", "tw")
+declare function __zone2(p0: ZoneKind): void;
 
-@external("tw:js/global", "grade(0|1|2)", "tw, throws:err")
+@external("tw:js/global", "grade(V0OrV1OrV2)", "tw, throws:err")
 declare function __grade(p0: V0OrV1OrV2): V0OrV1OrV2;
 
-@external("tw:js/global", "spanned(\"minute\"|Str)", "tw, throws:err")
+@external("tw:js/global", "spanned(MinuteOrStr)", "tw, throws:err")
 declare function __spanned(p0: i32, p1: externref | null): inline (i32, externref | null);
 
-@external("tw:js/global", "rank(1|2)", "tw, throws:err")
-declare function __rank(p0: V1OrV2): void;
+@external("tw:js/global", "rank(RKind)", "tw, throws:err")
+declare function __rank(p0: RKind): void;
 
 @external("tw:js/global", "rank()", "tw, throws:err")
 declare function __rank2(): void;
@@ -762,7 +794,7 @@ declare function __rank2(): void;
 @external("tw:js/global", "ranked()", "tw, throws:err")
 declare function __ranked(): inline (i32, f64, i32);
 
-@external("tw:js/global", "tint(\"warm\"|\"cool\"|Str)", "tw, throws:err")
+@external("tw:js/global", "tint(TKind)", "tw, throws:err")
 declare function __tint(p0: i32, p1: externref | null): void;
 
 @external("tw:js/global", "tint()", "tw, throws:err")
@@ -771,7 +803,7 @@ declare function __tint2(): void;
 @external("tw:js/global", "tinted()", "tw, throws:err")
 declare function __tinted(): inline (i32, i32, externref | null);
 
-@external("tw:js/global", "marks(0|5|10,\"week\"|Str)", "tw, throws:err")
+@external("tw:js/global", "marks(V0OrV5OrV10,WeekOrStr)", "tw, throws:err")
 declare function __marks(p0: V0OrV5OrV10, p1: i32, p2: externref | null): void;
 
 @external("tw:js/global", "Color.parse(str)", "tw, throws:err")
@@ -780,37 +812,37 @@ declare function __parse(p0: String): Color;
 @external("tw:js/global", "Color.get:all()", "tw")
 declare function __all(): array<var i32>;
 
-@external("tw:js/global", "mode(\"fast\"|\"slow\"|Str)", "tw, throws:err")
+@external("tw:js/global", "mode(Mode)", "tw, throws:err")
 declare function __mode(p0: i32, p1: externref | null): inline (i32, externref | null);
 
-@external("tw:js/global", "speed(\"fast\"|\"slow\"|Str)", "tw, throws:err")
+@external("tw:js/global", "speed(Mode)", "tw, throws:err")
 declare function __speed(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "speed(\"fast\"|\"slow\"|Str,\"x\"|Str)", "tw, throws:err")
+@external("tw:js/global", "speed(Mode,SpeedHintKind)", "tw, throws:err")
 declare function __speed2(p0: i32, p1: externref | null, p2: i32, p3: externref | null): void;
 
 @external("tw:js/global", "tier()", "tw, throws:err")
 declare function __tier(): inline (i32, f64, externref | null);
 
-@external("tw:js/global", "paint(\"fill\"|\"stroke\")", "tw, throws:err")
-declare function __paint(p0: FillOrStroke): DoneOrQueued;
+@external("tw:js/global", "paint(FillOrStroke)", "tw, throws:err")
+declare function __paint(p0: FillOrStroke): PaintKind;
 
 @external("tw:js/global", "get:theme()", "tw")
-declare function __theme(): LightOrDark;
+declare function __theme(): ThemeKind;
 
-@external("tw:js/global", "pad(f64|str)", "tw, throws:err")
+@external("tw:js/global", "pad(ToKind)", "tw, throws:err")
 declare function __pad(p0: i32, p1: f64, p2: externref | null): void;
 
-@external("tw:js/global", "span(ReadableStream|\"all\")", "tw, throws:err")
+@external("tw:js/global", "span(SpanOfKind)", "tw, throws:err")
 declare function __span(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "unspan(\"all\"|ReadableStream)", "tw, throws:err")
+@external("tw:js/global", "unspan(UnspanOfKind)", "tw, throws:err")
 declare function __unspan(p0: i32, p1: externref | null): void;
 
-export function __MinuteOrStr_encode(v: MinuteOrStr | null): inline (i32, externref | null) {
+export function __SpanKind_encode(v: SpanKind | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is MinuteOrStrMinute) { return (1, null); }
-  if (v is MinuteOrStrOther) { return (-1, ((v as MinuteOrStrOther).value as externref)); }
+  if (v is SpanKindMinute) { return (1, null); }
+  if (v is SpanKindOther) { return (-1, ((v as SpanKindOther).value as externref)); }
   return (0, null);
 }
 
@@ -838,67 +870,67 @@ export function __WeekOrStr_decode(arm: i32, s0: externref | null): WeekOrStr | 
   return new WeekOrStrOther((s0 as externref));
 }
 
-export function __AutoOrStr_decode(arm: i32, s0: externref | null): AutoOrStr | null {
-  if (arm == 1) { return new AutoOrStrAuto(); }
-  return new AutoOrStrOther((s0 as externref));
+export function __CanvasHintKind_decode(arm: i32, s0: externref | null): CanvasHintKind | null {
+  if (arm == 1) { return new CanvasHintKindAuto(); }
+  return new CanvasHintKindOther((s0 as externref));
 }
 
-export function __AutoOrStr_encode(v: AutoOrStr | null): inline (i32, externref | null) {
+export function __CanvasHintKind_encode(v: CanvasHintKind | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is AutoOrStrAuto) { return (1, null); }
-  if (v is AutoOrStrOther) { return (-1, ((v as AutoOrStrOther).value as externref)); }
+  if (v is CanvasHintKindAuto) { return (1, null); }
+  if (v is CanvasHintKindOther) { return (-1, ((v as CanvasHintKindOther).value as externref)); }
   return (0, null);
 }
 
-export function __BoolOrUntilFound_encode(v: BoolOrUntilFound | null): inline (i32, i32) {
+export function __HiddenKind_encode(v: HiddenKind | null): inline (i32, i32) {
   if (v == null) { return (0, 0); }
-  if (v is BoolOrUntilFoundBool) { return (1, (if ((v as BoolOrUntilFoundBool).value) 1 else 0)); }
-  if (v is BoolOrUntilFoundUntilFound) { return (2, 0); }
+  if (v is HiddenKindBool) { return (1, (if ((v as HiddenKindBool).value) 1 else 0)); }
+  if (v is HiddenKindUntilFound) { return (2, 0); }
   return (0, 0);
 }
 
-export function __F64OrAutoOrReadableStream_encode(v: F64OrAutoOrReadableStream | null): inline (i32, f64, externref | null) {
+export function __SizeKind_encode(v: SizeKind | null): inline (i32, f64, externref | null) {
   if (v == null) { return (0, 0.0, null); }
-  if (v is F64OrAutoOrReadableStreamF64) { return (1, (v as F64OrAutoOrReadableStreamF64).value, null); }
-  if (v is F64OrAutoOrReadableStreamAuto) { return (2, 0.0, null); }
-  if (v is F64OrAutoOrReadableStreamReadableStream) { return (3, 0.0, ((v as F64OrAutoOrReadableStreamReadableStream).value as externref)); }
+  if (v is SizeKindF64) { return (1, (v as SizeKindF64).value, null); }
+  if (v is SizeKindAuto) { return (2, 0.0, null); }
+  if (v is SizeKindReadableStream) { return (3, 0.0, ((v as SizeKindReadableStream).value as externref)); }
   return (0, 0.0, null);
 }
 
-export function __NoneOrBufferOrAuto_encode(v: NoneOrBufferOrAuto | null): inline (i32, array<var u8> | null, externref | null) {
+export function __FillKind_encode(v: FillKind | null): inline (i32, array<var u8> | null, externref | null) {
   if (v == null) { return (0, null, null); }
-  if (v is NoneOrBufferOrAutoNone) { return (1, null, null); }
-  if (v is NoneOrBufferOrAutoBuffer) { return (2, ((v as NoneOrBufferOrAutoBuffer).value as array<var u8>), null); }
-  if (v is NoneOrBufferOrAutoAuto) { return (3, null, null); }
-  if (v is NoneOrBufferOrAutoOther) { return (-1, null, ((v as NoneOrBufferOrAutoOther).value as externref)); }
+  if (v is FillKindNone) { return (1, null, null); }
+  if (v is FillKindBuffer) { return (2, ((v as FillKindBuffer).value as array<var u8>), null); }
+  if (v is FillKindAuto) { return (3, null, null); }
+  if (v is FillKindOther) { return (-1, null, ((v as FillKindOther).value as externref)); }
   return (0, null, null);
 }
 
-export function __Shape_new2(hidden: BoolOrUntilFound, size: F64OrAutoOrReadableStream, fill: NoneOrBufferOrAuto): externref {
-  let (t9, t10) = __BoolOrUntilFound_encode(hidden);
-  let (t11, t12, t13) = __F64OrAutoOrReadableStream_encode(size);
-  let (t14, t15, t16) = __NoneOrBufferOrAuto_encode(fill);
+export function __Shape_new2(hidden: HiddenKind, size: SizeKind, fill: FillKind): externref {
+  let (t9, t10) = __HiddenKind_encode(hidden);
+  let (t11, t12, t13) = __SizeKind_encode(size);
+  let (t14, t15, t16) = __FillKind_encode(fill);
   return __Shape_new(t9, t10, t11, t12, t13, t14, t15, t16);
 }
 
-export function __BoolOrUntilFound_decode(arm: i32, s0: i32): BoolOrUntilFound | null {
-  if (arm == 1) { return new BoolOrUntilFoundBool(s0 != 0); }
-  if (arm == 2) { return new BoolOrUntilFoundUntilFound(); }
+export function __HiddenKind_decode(arm: i32, s0: i32): HiddenKind | null {
+  if (arm == 1) { return new HiddenKindBool(s0 != 0); }
+  if (arm == 2) { return new HiddenKindUntilFound(); }
   return null;
 }
 
-export function __F64OrAutoOrReadableStream_decode(arm: i32, s0: f64, s1: externref | null): F64OrAutoOrReadableStream | null {
-  if (arm == 1) { return new F64OrAutoOrReadableStreamF64(s0); }
-  if (arm == 2) { return new F64OrAutoOrReadableStreamAuto(); }
-  if (arm == 3) { return new F64OrAutoOrReadableStreamReadableStream((s1 as ReadableStream)); }
+export function __SizeKind_decode(arm: i32, s0: f64, s1: externref | null): SizeKind | null {
+  if (arm == 1) { return new SizeKindF64(s0); }
+  if (arm == 2) { return new SizeKindAuto(); }
+  if (arm == 3) { return new SizeKindReadableStream((s1 as ReadableStream)); }
   return null;
 }
 
-export function __NoneOrBufferOrAuto_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): NoneOrBufferOrAuto | null {
-  if (arm == 1) { return new NoneOrBufferOrAutoNone(); }
-  if (arm == 2) { return new NoneOrBufferOrAutoBuffer((s0 as FixedArray<u8>)); }
-  if (arm == 3) { return new NoneOrBufferOrAutoAuto(); }
-  return new NoneOrBufferOrAutoOther((s1 as externref));
+export function __FillKind_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): FillKind | null {
+  if (arm == 1) { return new FillKindNone(); }
+  if (arm == 2) { return new FillKindBuffer((s0 as FixedArray<u8>)); }
+  if (arm == 3) { return new FillKindAuto(); }
+  return new FillKindOther((s1 as externref));
 }
 
 export function __Time_Body_encode(v: Time_Body | null): inline (i32, externref | null) {
@@ -909,30 +941,37 @@ export function __Time_Body_encode(v: Time_Body | null): inline (i32, externref 
   return (0, null);
 }
 
+export function __MinuteOrStr_encode(v: MinuteOrStr | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is MinuteOrStrMinute) { return (1, null); }
+  if (v is MinuteOrStrOther) { return (-1, ((v as MinuteOrStrOther).value as externref)); }
+  return (0, null);
+}
+
 export function __MinuteOrStr_decode(arm: i32, s0: externref | null): MinuteOrStr | null {
   if (arm == 1) { return new MinuteOrStrMinute(); }
   return new MinuteOrStrOther((s0 as externref));
 }
 
-export function __F64OrBool_decode(arm: i32, s0: f64, s1: i32): F64OrBool | null {
-  if (arm == 1) { return new F64OrBoolF64(s0); }
-  if (arm == 2) { return new F64OrBoolBool(s1 != 0); }
+export function __RankedKind_decode(arm: i32, s0: f64, s1: i32): RankedKind | null {
+  if (arm == 1) { return new RankedKindF64(s0); }
+  if (arm == 2) { return new RankedKindBool(s1 != 0); }
   return null;
 }
 
-export function __WarmOrCool_encode(v: WarmOrCool | null): inline (i32, externref | null) {
+export function __TKind_encode(v: TKind | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is WarmOrCoolWarm) { return (1, null); }
-  if (v is WarmOrCoolCool) { return (2, null); }
-  if (v is WarmOrCoolOther) { return (-1, ((v as WarmOrCoolOther).value as externref)); }
+  if (v is TKindWarm) { return (1, null); }
+  if (v is TKindCool) { return (2, null); }
+  if (v is TKindOther) { return (-1, ((v as TKindOther).value as externref)); }
   return (0, null);
 }
 
-export function __WarmOrCoolOrBool_decode(arm: i32, s0: i32, s1: externref | null): WarmOrCoolOrBool | null {
-  if (arm == 1) { return new WarmOrCoolOrBoolWarm(); }
-  if (arm == 2) { return new WarmOrCoolOrBoolCool(); }
-  if (arm == 3) { return new WarmOrCoolOrBoolBool(s0 != 0); }
-  return new WarmOrCoolOrBoolOther((s1 as externref));
+export function __TintedKind_decode(arm: i32, s0: i32, s1: externref | null): TintedKind | null {
+  if (arm == 1) { return new TintedKindWarm(); }
+  if (arm == 2) { return new TintedKindCool(); }
+  if (arm == 3) { return new TintedKindBool(s0 != 0); }
+  return new TintedKindOther((s1 as externref));
 }
 
 export function __Color_array_in(a: array<var i32>): FixedArray<Color> {
@@ -958,38 +997,38 @@ export function __Mode_decode(arm: i32, s0: externref | null): Mode | null {
   return new ModeOther((s0 as externref));
 }
 
-export function __XOrStr_encode(v: XOrStr | null): inline (i32, externref | null) {
+export function __SpeedHintKind_encode(v: SpeedHintKind | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is XOrStrX) { return (1, null); }
-  if (v is XOrStrOther) { return (-1, ((v as XOrStrOther).value as externref)); }
+  if (v is SpeedHintKindX) { return (1, null); }
+  if (v is SpeedHintKindOther) { return (-1, ((v as SpeedHintKindOther).value as externref)); }
   return (0, null);
 }
 
-export function __LoOrHiOrF64_decode(arm: i32, s0: f64, s1: externref | null): LoOrHiOrF64 | null {
-  if (arm == 1) { return new LoOrHiOrF64Lo(); }
-  if (arm == 2) { return new LoOrHiOrF64Hi(); }
-  if (arm == 3) { return new LoOrHiOrF64F64(s0); }
-  return new LoOrHiOrF64Other((s1 as externref));
+export function __TierKind_decode(arm: i32, s0: f64, s1: externref | null): TierKind | null {
+  if (arm == 1) { return new TierKindLo(); }
+  if (arm == 2) { return new TierKindHi(); }
+  if (arm == 3) { return new TierKindF64(s0); }
+  return new TierKindOther((s1 as externref));
 }
 
-export function __F64OrStr_encode(v: F64OrStr | null): inline (i32, f64, externref | null) {
+export function __ToKind_encode(v: ToKind | null): inline (i32, f64, externref | null) {
   if (v == null) { return (0, 0.0, null); }
-  if (v is F64OrStrF64) { return (1, (v as F64OrStrF64).value, null); }
-  if (v is F64OrStrStr) { return (2, 0.0, (v as F64OrStrStr).value.handle); }
+  if (v is ToKindF64) { return (1, (v as ToKindF64).value, null); }
+  if (v is ToKindStr) { return (2, 0.0, (v as ToKindStr).value.handle); }
   return (0, 0.0, null);
 }
 
-export function __ReadableStreamOrAll_encode(v: ReadableStreamOrAll | null): inline (i32, externref | null) {
+export function __SpanOfKind_encode(v: SpanOfKind | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is ReadableStreamOrAllReadableStream) { return (1, ((v as ReadableStreamOrAllReadableStream).value as externref)); }
-  if (v is ReadableStreamOrAllAll) { return (2, null); }
+  if (v is SpanOfKindReadableStream) { return (1, ((v as SpanOfKindReadableStream).value as externref)); }
+  if (v is SpanOfKindAll) { return (2, null); }
   return (0, null);
 }
 
-export function __AllOrReadableStream_encode(v: AllOrReadableStream | null): inline (i32, externref | null) {
+export function __UnspanOfKind_encode(v: UnspanOfKind | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is AllOrReadableStreamAll) { return (1, null); }
-  if (v is AllOrReadableStreamReadableStream) { return (2, ((v as AllOrReadableStreamReadableStream).value as externref)); }
+  if (v is UnspanOfKindAll) { return (1, null); }
+  if (v is UnspanOfKindReadableStream) { return (2, ((v as UnspanOfKindReadableStream).value as externref)); }
   return (0, null);
 }
 
@@ -1014,7 +1053,7 @@ export function format(f: Format): void {
   __format(f);
 }
 
-export function align(where: StartOrEnd): void {
+export function align(where: WhereKind): void {
   __align(where);
 }
 
@@ -1030,7 +1069,7 @@ export function code(): Code {
   return __code();
 }
 
-export function retry(c: V1OrV2OrV3): void {
+export function retry(c: CKind): void {
   __retry(c);
 }
 
@@ -1047,11 +1086,11 @@ export function region2(): void {
   __region2();
 }
 
-export function zone(): AOrBOrZ {
+export function zone(): ZoneKind {
   return __zone();
 }
 
-export function zoneWithValue(value: AOrBOrZ): void {
+export function zoneWithValue(value: ZoneKind): void {
   __zone2(value);
 }
 
@@ -1065,7 +1104,7 @@ export function spanned(s: MinuteOrStr): MinuteOrStr {
   return (__MinuteOrStr_decode(r0, r1) as MinuteOrStr);
 }
 
-export function rank(r: V1OrV2): void {
+export function rank(r: RKind): void {
   __rank(r);
 }
 
@@ -1073,13 +1112,13 @@ export function rank2(): void {
   __rank2();
 }
 
-export function ranked(): F64OrBool {
+export function ranked(): RankedKind {
   let (r0, r1, r2) = __ranked();
-  return (__F64OrBool_decode(r0, r1, r2) as F64OrBool);
+  return (__RankedKind_decode(r0, r1, r2) as RankedKind);
 }
 
-export function tint(t: WarmOrCool): void {
-  let (t29, t30) = __WarmOrCool_encode(t);
+export function tint(t: TKind): void {
+  let (t29, t30) = __TKind_encode(t);
   __tint(t29, t30);
 }
 
@@ -1087,9 +1126,9 @@ export function tint2(): void {
   __tint2();
 }
 
-export function tinted(): WarmOrCoolOrBool {
+export function tinted(): TintedKind {
   let (r0, r1, r2) = __tinted();
-  return (__WarmOrCoolOrBool_decode(r0, r1, r2) as WarmOrCoolOrBool);
+  return (__TintedKind_decode(r0, r1, r2) as TintedKind);
 }
 
 export function marks(g: V0OrV5OrV10, s: WeekOrStr): void {
@@ -1117,36 +1156,36 @@ export function speed(m: Mode): void {
   __speed(t35, t36);
 }
 
-export function speedWithHint(m: Mode, hint: XOrStr): void {
+export function speedWithHint(m: Mode, hint: SpeedHintKind): void {
   let (t37, t38) = __Mode_encode(m);
-  let (t39, t40) = __XOrStr_encode(hint);
+  let (t39, t40) = __SpeedHintKind_encode(hint);
   __speed2(t37, t38, t39, t40);
 }
 
-export function tier(): LoOrHiOrF64 | null {
+export function tier(): TierKind | null {
   let (r0, r1, r2) = __tier();
-  return __LoOrHiOrF64_decode(r0, r1, r2);
+  return __TierKind_decode(r0, r1, r2);
 }
 
-export function paint(mode: FillOrStroke): DoneOrQueued {
+export function paint(mode: FillOrStroke): PaintKind {
   return __paint(mode);
 }
 
-export function theme(): LightOrDark {
+export function theme(): ThemeKind {
   return __theme();
 }
 
-export function pad(to: F64OrStr): void {
-  let (t41, t42, t43) = __F64OrStr_encode(to);
+export function pad(to: ToKind): void {
+  let (t41, t42, t43) = __ToKind_encode(to);
   __pad(t41, t42, t43);
 }
 
-export function span(of: ReadableStreamOrAll): void {
-  let (t44, t45) = __ReadableStreamOrAll_encode(of);
+export function span(of: SpanOfKind): void {
+  let (t44, t45) = __SpanOfKind_encode(of);
   __span(t44, t45);
 }
 
-export function unspan(of: AllOrReadableStream): void {
-  let (t46, t47) = __AllOrReadableStream_encode(of);
+export function unspan(of: UnspanOfKind): void {
+  let (t46, t47) = __UnspanOfKind_encode(of);
   __unspan(t46, t47);
 }

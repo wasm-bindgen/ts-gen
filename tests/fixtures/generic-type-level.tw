@@ -20,8 +20,8 @@ interface EventListenerObject<E: Event = Event> {
 
 class EventTarget<EventMap: Record<Event> = Record<Event>> {
   new() throws;
-  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type]>) throws;
-  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type]>) throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>) throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>) throws;
   dispatchEvent(event: Event): bool throws;
 }
 
@@ -35,10 +35,24 @@ interface SocketEventMap {
 }
 
 class Socket extends EventTarget<SocketEventMap> {
-  last<Type in keyof SocketEventMap>(type: Type): SocketEventMap[Type] throws;
+  last<Type in keyof SocketEventMap>(type: Type): SocketEventMap[Type] = Event throws;
 }
 
-addEventListener<Type in keyof SocketEventMap>(type: Type, handler: EventListener<SocketEventMap[Type]>) throws;
+interface SettingMap {
+  @js(object = { retries = retries, label = label })
+  new(retries: f64, label: str);
+  get retries(): f64;
+  set retries(value: f64);
+  get label(): str;
+  set label(value: str);
+}
+
+class Settings {
+  get<Key in keyof SettingMap>(key: Key): SettingMap[Key] = SettingMapKind throws;
+  set<Key in keyof SettingMap>(key: Key, value: SettingMap[Key] = SettingMapKind) throws;
+}
+
+addEventListener<Type in keyof SocketEventMap>(type: Type, handler: EventListener<SocketEventMap[Type] = Event>) throws;
 
 class AbortSignal extends EventTarget<Record<Event>> {
   get aborted(): bool;
@@ -89,11 +103,14 @@ loadValue<T>(): future<T>;
 
 type EventListener<E = Event> = fn(E);
 
-type EventListenerOrEventListenerObject<E = Event> = EventListener<E> | EventListenerObject<E>;
-
 interface Record<V> {
   @js(index)
   at(key: str): V?;
   @js(index)
   setAt(key: str, value: V);
+}
+
+enum SettingMapKind {
+  F64(f64);
+  Str(str);
 }

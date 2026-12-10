@@ -291,6 +291,11 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
+export sealed class FetchKind {
+  case FetchKindResponse(value: Response)
+  case FetchKindFuture(value: Future<Response>)
+}
+
 export extension class Env on externref {
 }
 
@@ -309,11 +314,6 @@ export extension class DurableObjectState on externref {
   new(id: String) : super(__DurableObjectState_new(id));
 }
 
-export sealed class ResponseOrFuture {
-  case ResponseOrFutureResponse(value: Response)
-  case ResponseOrFutureFuture(value: Future<Response>)
-}
-
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -328,9 +328,9 @@ export class ErrException extends Error {
 }
 
 export extension class DurableObject on externref {
-  fetch(request: Request): ResponseOrFuture {
+  fetch(request: Request): FetchKind {
     let (r0, r1) = __DurableObject_fetch((this as externref), request);
-    return (__ResponseOrFuture_decode(r0, r1) as ResponseOrFuture);
+    return (__FetchKind_decode(r0, r1) as FetchKind);
   }
 }
 
@@ -349,9 +349,9 @@ declare function __Counter_new(p0: DurableObjectState, p1: Env): externref;
 @external("tw:unbox", "Counter", "tw")
 declare function __tw_unbox_Counter(p0: externref): anyref;
 
-export function __ResponseOrFuture_decode(arm: i32, s0: externref | null): ResponseOrFuture | null {
-  if (arm == 1) { return new ResponseOrFutureResponse((s0 as Response)); }
-  if (arm == 2) { return new ResponseOrFutureFuture(__tw_await<Response>(s0 as externref)); }
+export function __FetchKind_decode(arm: i32, s0: externref | null): FetchKind | null {
+  if (arm == 1) { return new FetchKindResponse((s0 as Response)); }
+  if (arm == 2) { return new FetchKindFuture(__tw_await<Response>(s0 as externref)); }
   return null;
 }
 

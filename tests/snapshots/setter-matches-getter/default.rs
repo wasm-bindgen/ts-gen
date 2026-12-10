@@ -10,15 +10,15 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DigitsOptions;
     #[wasm_bindgen(method, getter, js_name = "fractionalSecondDigits")]
-    pub fn fractional_second_digits(this: &DigitsOptions) -> Option<AutoOrF64>;
+    pub fn fractional_second_digits(this: &DigitsOptions) -> Option<FractionalSecondDigitsKind>;
     #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
-    pub fn set_fractional_second_digits(this: &DigitsOptions, val: AutoOrF64);
+    pub fn set_fractional_second_digits(this: &DigitsOptions, val: &FractionalSecondDigitsKind);
     #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
     pub fn set_fractional_second_digits_with_f64(this: &DigitsOptions, val: f64);
     #[wasm_bindgen(method, getter, js_name = "roundingMode")]
-    pub fn rounding_mode(this: &DigitsOptions) -> Option<CeilOrFloor>;
+    pub fn rounding_mode(this: &DigitsOptions) -> Option<RoundingModeKind>;
     #[wasm_bindgen(method, setter, js_name = "roundingMode")]
-    pub fn set_rounding_mode(this: &DigitsOptions, val: CeilOrFloor);
+    pub fn set_rounding_mode(this: &DigitsOptions, val: RoundingModeKind);
 }
 impl DigitsOptions {
     pub fn new() -> DigitsOptions {
@@ -39,7 +39,7 @@ pub struct DigitsOptionsBuilder {
     inner: DigitsOptions,
 }
 impl DigitsOptionsBuilder {
-    pub fn fractional_second_digits(self, val: AutoOrF64) -> Self {
+    pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
         self.inner.set_fractional_second_digits(val);
         self
     }
@@ -47,7 +47,7 @@ impl DigitsOptionsBuilder {
         self.inner.set_fractional_second_digits_with_f64(val);
         self
     }
-    pub fn rounding_mode(self, val: CeilOrFloor) -> Self {
+    pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
         self.inner.set_rounding_mode(val);
         self
     }
@@ -66,9 +66,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RequiredDigits;
     #[wasm_bindgen(method, getter)]
-    pub fn digits(this: &RequiredDigits) -> AutoOrF64;
+    pub fn digits(this: &RequiredDigits) -> DigitsKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_digits(this: &RequiredDigits, val: AutoOrF64);
+    pub fn set_digits(this: &RequiredDigits, val: &DigitsKind);
     #[wasm_bindgen(method, setter, js_name = "digits")]
     pub fn set_digits_with_f64(this: &RequiredDigits, val: f64);
 }
@@ -98,14 +98,16 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &Toggle) -> BoolOrXOrY;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Toggle, val: BoolOrXOrY);
+    pub fn set_mode(this: &Toggle, val: &BoolOrXOrY);
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    pub fn set_mode_with_x_or_y(this: &Toggle, val: XOrY);
     #[wasm_bindgen(method, setter, js_name = "mode")]
     pub fn set_mode_with_bool(this: &Toggle, val: bool);
 }
 impl Toggle {
     pub fn new(mode: XOrY) -> Toggle {
         let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
-        inner.__set_mode(mode);
+        inner.set_mode_with_x_or_y(mode);
         inner
     }
     #[doc = " Construct with `mode: true`."]
@@ -114,11 +116,6 @@ impl Toggle {
         inner.set_mode_with_bool(true);
         inner
     }
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode(this: &Toggle, val: XOrY);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -132,9 +129,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "effort")]
     fn __set_effort_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn verbosity(this: &Reasoning) -> Option<LowOrMediumOrHigh>;
+    pub fn verbosity(this: &Reasoning) -> Option<VerbosityKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_verbosity(this: &Reasoning, val: LowOrMediumOrHigh);
+    pub fn set_verbosity(this: &Reasoning, val: VerbosityKind);
     #[wasm_bindgen(method, setter, js_name = "verbosity")]
     fn __set_verbosity_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
 }
@@ -173,7 +170,7 @@ impl ReasoningBuilder {
         self.inner.set_effort_with_null();
         self
     }
-    pub fn verbosity(self, val: LowOrMediumOrHigh) -> Self {
+    pub fn verbosity(self, val: VerbosityKind) -> Self {
         self.inner.set_verbosity(val);
         self
     }
@@ -200,22 +197,31 @@ pub enum ReasoningEffort {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum AutoOrF64 {
+pub enum FractionalSecondDigitsKind {
     Auto = "auto",
     F64(f64),
 }
+impl ::core::convert::From<f64> for FractionalSecondDigitsKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CeilOrFloor {
+pub enum RoundingModeKind {
     Ceil = "ceil",
     Floor = "floor",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BoolOrXOrY {
-    Bool(bool),
-    X = "x",
-    Y = "y",
+pub enum DigitsKind {
+    Auto = "auto",
+    F64(f64),
+}
+impl ::core::convert::From<f64> for DigitsKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -224,8 +230,20 @@ pub enum XOrY {
     Y = "y",
 }
 #[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BoolOrXOrY {
+    Bool(bool),
+    X = "x",
+    Y = "y",
+}
+impl ::core::convert::From<bool> for BoolOrXOrY {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+#[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LowOrMediumOrHigh {
+pub enum VerbosityKind {
     Low = "low",
     Medium = "medium",
     High = "high",

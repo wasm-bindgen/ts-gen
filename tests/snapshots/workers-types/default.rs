@@ -870,6 +870,108 @@ pub mod web_assembly {
             #[wasm_bindgen(slice = "copy")] bytes: &[u8],
         ) -> Result<bool, JsValue>;
     }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum ExportValue {
+        Function(Function),
+        Global(Global_),
+        Memory(Memory),
+        Table(Table),
+    }
+    impl ::core::convert::From<Function> for ExportValue {
+        fn from(value: Function) -> Self {
+            Self::Function(value)
+        }
+    }
+    impl ::core::convert::From<&Function> for ExportValue {
+        fn from(value: &Function) -> Self {
+            Self::Function(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Global_> for ExportValue {
+        fn from(value: Global_) -> Self {
+            Self::Global(value)
+        }
+    }
+    impl ::core::convert::From<&Global_> for ExportValue {
+        fn from(value: &Global_) -> Self {
+            Self::Global(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Memory> for ExportValue {
+        fn from(value: Memory) -> Self {
+            Self::Memory(value)
+        }
+    }
+    impl ::core::convert::From<&Memory> for ExportValue {
+        fn from(value: &Memory) -> Self {
+            Self::Memory(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Table> for ExportValue {
+        fn from(value: Table) -> Self {
+            Self::Table(value)
+        }
+    }
+    impl ::core::convert::From<&Table> for ExportValue {
+        fn from(value: &Table) -> Self {
+            Self::Table(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum ImportValue {
+        Function(Function),
+        Global(Global_),
+        Memory(Memory),
+        Table(Table),
+        F64(f64),
+    }
+    impl ::core::convert::From<Function> for ImportValue {
+        fn from(value: Function) -> Self {
+            Self::Function(value)
+        }
+    }
+    impl ::core::convert::From<&Function> for ImportValue {
+        fn from(value: &Function) -> Self {
+            Self::Function(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Global_> for ImportValue {
+        fn from(value: Global_) -> Self {
+            Self::Global(value)
+        }
+    }
+    impl ::core::convert::From<&Global_> for ImportValue {
+        fn from(value: &Global_) -> Self {
+            Self::Global(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Memory> for ImportValue {
+        fn from(value: Memory) -> Self {
+            Self::Memory(value)
+        }
+    }
+    impl ::core::convert::From<&Memory> for ImportValue {
+        fn from(value: &Memory) -> Self {
+            Self::Memory(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Table> for ImportValue {
+        fn from(value: Table) -> Self {
+            Self::Table(value)
+        }
+    }
+    impl ::core::convert::From<&Table> for ImportValue {
+        fn from(value: &Table) -> Self {
+            Self::Table(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<f64> for ImportValue {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
     #[allow(dead_code)]
     pub type ModuleImports = Object;
     #[allow(dead_code)]
@@ -2623,7 +2725,9 @@ pub mod tail_stream {
         #[wasm_bindgen(method, getter, js_name = "type")]
         pub fn type_(this: &HibernatableWebSocketEventInfo) -> String;
         #[wasm_bindgen(method, getter)]
-        pub fn info(this: &HibernatableWebSocketEventInfo) -> Object;
+        pub fn info(
+            this: &HibernatableWebSocketEventInfo,
+        ) -> HibernatableWebSocketEventInfoInfoKind;
     }
     impl HibernatableWebSocketEventInfo {
         #[doc = " Construct with `type: \"hibernatableWebSocket\"`."]
@@ -2790,7 +2894,7 @@ pub mod tail_stream {
         #[wasm_bindgen(method, getter, js_name = "scriptVersion")]
         pub fn script_version(this: &Onset) -> Option<ScriptVersion>;
         #[wasm_bindgen(method, getter)]
-        pub fn info(this: &Onset) -> Object;
+        pub fn info(this: &Onset) -> OnsetInfoKind;
     }
     impl Onset {
         #[doc = " Construct with `type: \"onset\"`."]
@@ -3009,7 +3113,7 @@ pub mod tail_stream {
         #[wasm_bindgen(method, getter, js_name = "spanId")]
         pub fn span_id(this: &SpanOpen) -> String;
         #[wasm_bindgen(method, getter)]
-        pub fn info(this: &SpanOpen) -> Option<Object>;
+        pub fn info(this: &SpanOpen) -> Option<SpanOpenInfoKind>;
     }
     impl SpanOpen {
         #[doc = " Construct with `type: \"spanOpen\"`."]
@@ -3128,13 +3232,13 @@ pub mod tail_stream {
         #[wasm_bindgen(method, getter, js_name = "type")]
         pub fn type_(this: &Log) -> String;
         #[wasm_bindgen(method, getter)]
-        pub fn level(this: &Log) -> DebugOrErrorOrInfoOrLogOrWarn;
+        pub fn level(this: &Log) -> LevelKind;
         #[wasm_bindgen(method, getter)]
         pub fn message(this: &Log) -> Object;
     }
     impl Log {
         #[doc = " Construct with `type: \"log\"`."]
-        pub fn new(level: DebugOrErrorOrInfoOrLogOrWarn, message: &Object) -> Log {
+        pub fn new(level: LevelKind, message: &Object) -> Log {
             let inner: Log = JsCast::unchecked_into(js_sys::Object::new());
             inner.__set_type_str("log");
             inner.set_level(level);
@@ -3145,7 +3249,7 @@ pub mod tail_stream {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(method, setter)]
-        fn set_level(this: &Log, val: DebugOrErrorOrInfoOrLogOrWarn);
+        fn set_level(this: &Log, val: LevelKind);
         #[wasm_bindgen(method, setter)]
         fn set_message(this: &Log, val: &Object);
         #[wasm_bindgen(method, setter, js_name = "type")]
@@ -3239,7 +3343,7 @@ pub mod tail_stream {
         #[wasm_bindgen(method, getter)]
         pub fn name(this: &Attribute) -> String;
         #[wasm_bindgen(method, getter)]
-        pub fn value(this: &Attribute) -> StrOrStrArrayOrBoolOrBoolArrayOrF64OrF64ArrayOr2More;
+        pub fn value(this: &Attribute) -> ValueKind;
     }
     impl Attribute {
         pub fn new(name: &str, value: &str) -> Attribute {
@@ -3576,11 +3680,517 @@ pub mod tail_stream {
             Self { inner }
         }
     }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum EventType {
+        Object(Object),
+    }
+    impl ::core::convert::From<Object> for EventType {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for EventType {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Onset> for EventType {
+        fn from(value: Onset) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&Onset> for EventType {
+        fn from(value: &Onset) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<Outcome> for EventType {
+        fn from(value: Outcome) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&Outcome> for EventType {
+        fn from(value: &Outcome) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<SpanOpen> for EventType {
+        fn from(value: SpanOpen) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&SpanOpen> for EventType {
+        fn from(value: &SpanOpen) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<SpanClose> for EventType {
+        fn from(value: SpanClose) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&SpanClose> for EventType {
+        fn from(value: &SpanClose) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<DiagnosticChannelEvent> for EventType {
+        fn from(value: DiagnosticChannelEvent) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&DiagnosticChannelEvent> for EventType {
+        fn from(value: &DiagnosticChannelEvent) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<Exception> for EventType {
+        fn from(value: Exception) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&Exception> for EventType {
+        fn from(value: &Exception) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<Log> for EventType {
+        fn from(value: Log) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&Log> for EventType {
+        fn from(value: &Log) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<StreamDiagnostic> for EventType {
+        fn from(value: StreamDiagnostic) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&StreamDiagnostic> for EventType {
+        fn from(value: &StreamDiagnostic) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<Return> for EventType {
+        fn from(value: Return) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&Return> for EventType {
+        fn from(value: &Return) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<Attributes> for EventType {
+        fn from(value: Attributes) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&Attributes> for EventType {
+        fn from(value: &Attributes) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
     #[allow(dead_code)]
-    pub type EventType = Object;
-    #[allow(dead_code)]
-    pub type TailEventHandler<Event = Object> =
+    pub type TailEventHandler<Event = JsValue> =
         Function<fn(TailEvent<Event>) -> JsOption<Promise<Undefined>>>;
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum TailEventHandlerType {
+        Function(Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>),
+        TailEventHandlerObject(TailEventHandlerObject),
+    }
+    impl ::core::convert::From<Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>>
+        for TailEventHandlerType
+    {
+        fn from(value: Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>) -> Self {
+            Self::Function(value)
+        }
+    }
+    impl ::core::convert::From<&Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>>
+        for TailEventHandlerType
+    {
+        fn from(value: &Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>) -> Self {
+            Self::Function(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<TailEventHandlerObject> for TailEventHandlerType {
+        fn from(value: TailEventHandlerObject) -> Self {
+            Self::TailEventHandlerObject(value)
+        }
+    }
+    impl ::core::convert::From<&TailEventHandlerObject> for TailEventHandlerType {
+        fn from(value: &TailEventHandlerObject) -> Self {
+            Self::TailEventHandlerObject(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum HibernatableWebSocketEventInfoInfoKind {
+        Object(Object),
+    }
+    impl ::core::convert::From<Object> for HibernatableWebSocketEventInfoInfoKind {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for HibernatableWebSocketEventInfoInfoKind {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<HibernatableWebSocketEventInfoClose>
+        for HibernatableWebSocketEventInfoInfoKind
+    {
+        fn from(value: HibernatableWebSocketEventInfoClose) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&HibernatableWebSocketEventInfoClose>
+        for HibernatableWebSocketEventInfoInfoKind
+    {
+        fn from(value: &HibernatableWebSocketEventInfoClose) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<HibernatableWebSocketEventInfoError>
+        for HibernatableWebSocketEventInfoInfoKind
+    {
+        fn from(value: HibernatableWebSocketEventInfoError) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&HibernatableWebSocketEventInfoError>
+        for HibernatableWebSocketEventInfoInfoKind
+    {
+        fn from(value: &HibernatableWebSocketEventInfoError) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<HibernatableWebSocketEventInfoMessage>
+        for HibernatableWebSocketEventInfoInfoKind
+    {
+        fn from(value: HibernatableWebSocketEventInfoMessage) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&HibernatableWebSocketEventInfoMessage>
+        for HibernatableWebSocketEventInfoInfoKind
+    {
+        fn from(value: &HibernatableWebSocketEventInfoMessage) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum OnsetInfoKind {
+        Object(Object),
+    }
+    impl ::core::convert::From<Object> for OnsetInfoKind {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for OnsetInfoKind {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<FetchEventInfo> for OnsetInfoKind {
+        fn from(value: FetchEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&FetchEventInfo> for OnsetInfoKind {
+        fn from(value: &FetchEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<JsRpcEventInfo> for OnsetInfoKind {
+        fn from(value: JsRpcEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&JsRpcEventInfo> for OnsetInfoKind {
+        fn from(value: &JsRpcEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<ScheduledEventInfo> for OnsetInfoKind {
+        fn from(value: ScheduledEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&ScheduledEventInfo> for OnsetInfoKind {
+        fn from(value: &ScheduledEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<AlarmEventInfo> for OnsetInfoKind {
+        fn from(value: AlarmEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&AlarmEventInfo> for OnsetInfoKind {
+        fn from(value: &AlarmEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<QueueEventInfo> for OnsetInfoKind {
+        fn from(value: QueueEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&QueueEventInfo> for OnsetInfoKind {
+        fn from(value: &QueueEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<EmailEventInfo> for OnsetInfoKind {
+        fn from(value: EmailEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&EmailEventInfo> for OnsetInfoKind {
+        fn from(value: &EmailEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<TraceEventInfo> for OnsetInfoKind {
+        fn from(value: TraceEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&TraceEventInfo> for OnsetInfoKind {
+        fn from(value: &TraceEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<HibernatableWebSocketEventInfo> for OnsetInfoKind {
+        fn from(value: HibernatableWebSocketEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&HibernatableWebSocketEventInfo> for OnsetInfoKind {
+        fn from(value: &HibernatableWebSocketEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<CustomEventInfo> for OnsetInfoKind {
+        fn from(value: CustomEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&CustomEventInfo> for OnsetInfoKind {
+        fn from(value: &CustomEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum SpanOpenInfoKind {
+        Object(Object),
+    }
+    impl ::core::convert::From<Object> for SpanOpenInfoKind {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for SpanOpenInfoKind {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<FetchEventInfo> for SpanOpenInfoKind {
+        fn from(value: FetchEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&FetchEventInfo> for SpanOpenInfoKind {
+        fn from(value: &FetchEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<JsRpcEventInfo> for SpanOpenInfoKind {
+        fn from(value: JsRpcEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&JsRpcEventInfo> for SpanOpenInfoKind {
+        fn from(value: &JsRpcEventInfo) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<Attributes> for SpanOpenInfoKind {
+        fn from(value: Attributes) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&Attributes> for SpanOpenInfoKind {
+        fn from(value: &Attributes) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum LevelKind {
+        Debug = "debug",
+        Error = "error",
+        Info = "info",
+        Log = "log",
+        Warn = "warn",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum ValueKind {
+        String(String),
+        VecOfString(Vec<String>),
+        Bool(bool),
+        VecOfBool(Vec<bool>),
+        F64(f64),
+        VecOfF64(Vec<f64>),
+        BigInt(BigInt),
+        VecOfBigInt(Vec<BigInt>),
+    }
+    impl ::core::convert::From<&str> for ValueKind {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for ValueKind {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for ValueKind {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for ValueKind {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for ValueKind {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<Vec<String>> for ValueKind {
+        fn from(value: Vec<String>) -> Self {
+            Self::VecOfString(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<String>> for ValueKind {
+        fn from(value: &Vec<String>) -> Self {
+            Self::VecOfString(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<bool> for ValueKind {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
+    }
+    impl ::core::convert::From<Vec<bool>> for ValueKind {
+        fn from(value: Vec<bool>) -> Self {
+            Self::VecOfBool(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<bool>> for ValueKind {
+        fn from(value: &Vec<bool>) -> Self {
+            Self::VecOfBool(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<f64> for ValueKind {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for ValueKind {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for ValueKind {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<BigInt> for ValueKind {
+        fn from(value: BigInt) -> Self {
+            Self::BigInt(value)
+        }
+    }
+    impl ::core::convert::From<&BigInt> for ValueKind {
+        fn from(value: &BigInt) -> Self {
+            Self::BigInt(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<BigInt>> for ValueKind {
+        fn from(value: Vec<BigInt>) -> Self {
+            Self::VecOfBigInt(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<BigInt>> for ValueKind {
+        fn from(value: &Vec<BigInt>) -> Self {
+            Self::VecOfBigInt(::core::clone::Clone::clone(value))
+        }
+    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -4164,12 +4774,12 @@ extern "C" {
     pub fn fetch<CfHostMetadata: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>(
         this: &DurableObject,
         request: &Request<CfHostMetadata, Cf>,
-    ) -> ResponseOrPromise;
+    ) -> FetchKind;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn try_fetch<CfHostMetadata: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>(
         this: &DurableObject,
         request: &Request<CfHostMetadata, Cf>,
-    ) -> Result<ResponseOrPromise, JsValue>;
+    ) -> Result<FetchKind, JsValue>;
     #[wasm_bindgen(method)]
     pub fn alarm(this: &DurableObject) -> Option<Promise<Undefined>>;
     #[wasm_bindgen(method, catch, js_name = "alarm")]
@@ -6942,10 +7552,10 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Blob, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_type(r#type: &[JsValue]) -> Result<Blob, JsValue>;
+    pub fn new_with_type(r#type: &[BlobTypeKind]) -> Result<Blob, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_type_and_options(
-        r#type: Option<&[JsValue]>,
+        r#type: Option<&[BlobTypeKind]>,
         options: &BlobOptions,
     ) -> Result<Blob, JsValue>;
     #[doc = " The **`size`** read-only property of the Blob interface returns the size of the Blob or File in bytes."]
@@ -7101,10 +7711,10 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type File;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(bits: Option<&[JsValue]>, name: &str) -> Result<File, JsValue>;
+    pub fn new(bits: Option<&[BitsKind]>, name: &str) -> Result<File, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_options(
-        bits: Option<&[JsValue]>,
+        bits: Option<&[BitsKind]>,
         name: &str,
         options: &FileOptions,
     ) -> Result<File, JsValue>;
@@ -8316,7 +8926,7 @@ extern "C" {
         algorithm: &str,
         extractable: bool,
         key_usages: &[String],
-    ) -> Result<CryptoKeyOrCryptoKeyPair, JsValue>;
+    ) -> Result<GenerateKeyKind, JsValue>;
     #[doc = " The **`generateKey()`** method of the SubtleCrypto interface is used to generate a new key (for symmetric algorithms) or key pair (for public-key algorithms)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/generateKey)"]
@@ -8336,7 +8946,7 @@ extern "C" {
         algorithm: &SubtleCryptoGenerateKeyAlgorithm,
         extractable: bool,
         key_usages: &[String],
-    ) -> Result<CryptoKeyOrCryptoKeyPair, JsValue>;
+    ) -> Result<GenerateKeyKind, JsValue>;
     #[doc = " The **`generateKey()`** method of the SubtleCrypto interface is used to generate a new key (for symmetric algorithms) or key pair (for public-key algorithms)."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/generateKey)"]
@@ -8719,7 +9329,7 @@ extern "C" {
         this: &SubtleCrypto,
         format: &str,
         key: &CryptoKey,
-    ) -> Result<ArrayBufferOrJsonWebKey, JsValue>;
+    ) -> Result<ExportKeyKind, JsValue>;
     #[doc = " The **`exportKey()`** method of the SubtleCrypto interface exports a key: that is, it takes as input a CryptoKey object and gives you the key in an external, portable format."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/exportKey)"]
@@ -9229,7 +9839,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/CryptoKey/algorithm)"]
     #[wasm_bindgen(method, getter)]
-    pub fn algorithm(this: &CryptoKey) -> Object;
+    pub fn algorithm(this: &CryptoKey) -> CryptoKeyAlgorithmKind;
     #[doc = " The read-only **`usages`** property of the CryptoKey interface indicates what can be done with the key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/CryptoKey/usages)"]
@@ -9515,7 +10125,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_iterations(this: &SubtleCryptoDeriveKeyAlgorithm, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn hash(this: &SubtleCryptoDeriveKeyAlgorithm) -> Option<StrOrSubtleCryptoHashAlgorithm>;
+    pub fn hash(this: &SubtleCryptoDeriveKeyAlgorithm) -> Option<HashKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_hash(this: &SubtleCryptoDeriveKeyAlgorithm, val: &str);
     #[wasm_bindgen(method, setter, js_name = "hash")]
@@ -9806,7 +10416,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &SubtleCryptoGenerateKeyAlgorithm, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn hash(this: &SubtleCryptoGenerateKeyAlgorithm) -> Option<StrOrSubtleCryptoHashAlgorithm>;
+    pub fn hash(this: &SubtleCryptoGenerateKeyAlgorithm) -> Option<HashKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_hash(this: &SubtleCryptoGenerateKeyAlgorithm, val: &str);
     #[wasm_bindgen(method, setter, js_name = "hash")]
@@ -9931,7 +10541,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &SubtleCryptoImportKeyAlgorithm, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn hash(this: &SubtleCryptoImportKeyAlgorithm) -> Option<StrOrSubtleCryptoHashAlgorithm>;
+    pub fn hash(this: &SubtleCryptoImportKeyAlgorithm) -> Option<HashKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_hash(this: &SubtleCryptoImportKeyAlgorithm, val: &str);
     #[wasm_bindgen(method, setter, js_name = "hash")]
@@ -10005,7 +10615,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &SubtleCryptoSignAlgorithm, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn hash(this: &SubtleCryptoSignAlgorithm) -> Option<StrOrSubtleCryptoHashAlgorithm>;
+    pub fn hash(this: &SubtleCryptoSignAlgorithm) -> Option<HashKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_hash(this: &SubtleCryptoSignAlgorithm, val: &str);
     #[wasm_bindgen(method, setter, js_name = "hash")]
@@ -10333,7 +10943,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn digest(this: &DigestStream) -> Promise<ArrayBuffer>;
     #[wasm_bindgen(method, getter, js_name = "bytesWritten")]
-    pub fn bytes_written(this: &DigestStream) -> F64OrBigInt;
+    pub fn bytes_written(this: &DigestStream) -> BytesWrittenKind;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -10740,7 +11350,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MessageEventInit;
     #[wasm_bindgen(method, getter)]
-    pub fn data(this: &MessageEventInit) -> ArrayBufferOrStr;
+    pub fn data(this: &MessageEventInit) -> MessageEventInitDataKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_data(this: &MessageEventInit, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "data")]
@@ -10840,12 +11450,12 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/getAll)"]
     #[wasm_bindgen(method, js_name = "getAll")]
-    pub fn get_all(this: &FormData, name: &str) -> Vec<JsValue>;
+    pub fn get_all(this: &FormData, name: &str) -> Vec<FileOrStr>;
     #[doc = " The **`getAll()`** method of the FormData interface returns all the values associated with a given key from within a `FormData` object."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/getAll)"]
     #[wasm_bindgen(method, catch, js_name = "getAll")]
-    pub fn try_get_all(this: &FormData, name: &str) -> Result<Vec<JsValue>, JsValue>;
+    pub fn try_get_all(this: &FormData, name: &str) -> Result<Vec<FileOrStr>, JsValue>;
     #[doc = " The **`has()`** method of the FormData interface returns whether a `FormData` object contains a certain key."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/has)"]
@@ -12375,9 +12985,9 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Response/type)"]
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &Response) -> DefaultOrError;
+    pub fn type_(this: &Response) -> ResponseTypeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_type(this: &Response, val: DefaultOrError);
+    pub fn set_type(this: &Response, val: ResponseTypeKind);
 }
 impl Response {
     pub fn set_web_socket_with_null(&self) {
@@ -12416,9 +13026,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "webSocket")]
     fn __set_web_socket_with_null(this: &ResponseInit, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "encodeBody")]
-    pub fn encode_body(this: &ResponseInit) -> Option<AutomaticOrManual>;
+    pub fn encode_body(this: &ResponseInit) -> Option<EncodeBodyKind>;
     #[wasm_bindgen(method, setter, js_name = "encodeBody")]
-    pub fn set_encode_body(this: &ResponseInit, val: AutomaticOrManual);
+    pub fn set_encode_body(this: &ResponseInit, val: EncodeBodyKind);
 }
 impl ResponseInit {
     pub fn set_web_socket_with_null(&self) {
@@ -12476,7 +13086,7 @@ impl ResponseInitBuilder {
         self.inner.set_web_socket_with_null();
         self
     }
-    pub fn encode_body(self, val: AutomaticOrManual) -> Self {
+    pub fn encode_body(self, val: EncodeBodyKind) -> Self {
         self.inner.set_encode_body(val);
         self
     }
@@ -12703,11 +13313,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn cache<CfHostMetadata: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>(
         this: &Request<CfHostMetadata, Cf>,
-    ) -> Option<NoStoreOrNoCache>;
+    ) -> Option<CacheKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_cache<CfHostMetadata: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>(
         this: &Request<CfHostMetadata, Cf>,
-        val: NoStoreOrNoCache,
+        val: CacheKind,
     );
 }
 impl<CfHostMetadata: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>
@@ -12804,10 +13414,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_cf<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>, val: &Cf);
     #[wasm_bindgen(method, getter)]
-    pub fn cache<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>)
-        -> Option<NoStoreOrNoCache>;
+    pub fn cache<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>) -> Option<CacheKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_cache<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>, val: NoStoreOrNoCache);
+    pub fn set_cache<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>, val: CacheKind);
     #[wasm_bindgen(method, getter)]
     pub fn integrity<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -12824,11 +13433,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "encodeResponseBody")]
     pub fn encode_response_body<Cf: ::wasm_bindgen::JsGeneric>(
         this: &RequestInit<Cf>,
-    ) -> Option<AutomaticOrManual>;
+    ) -> Option<EncodeResponseBodyKind>;
     #[wasm_bindgen(method, setter, js_name = "encodeResponseBody")]
     pub fn set_encode_response_body<Cf: ::wasm_bindgen::JsGeneric>(
         this: &RequestInit<Cf>,
-        val: AutomaticOrManual,
+        val: EncodeResponseBodyKind,
     );
 }
 impl<Cf: ::wasm_bindgen::JsGeneric> RequestInit<Cf> {
@@ -12941,7 +13550,7 @@ impl<Cf: ::wasm_bindgen::JsGeneric> RequestInitBuilder<Cf> {
         self.inner.set_cf(val);
         self
     }
-    pub fn cache(self, val: NoStoreOrNoCache) -> Self {
+    pub fn cache(self, val: CacheKind) -> Self {
         self.inner.set_cache(val);
         self
     }
@@ -12957,7 +13566,7 @@ impl<Cf: ::wasm_bindgen::JsGeneric> RequestInitBuilder<Cf> {
         self.inner.set_signal_with_null();
         self
     }
-    pub fn encode_response_body(self, val: AutomaticOrManual) -> Self {
+    pub fn encode_response_body(self, val: EncodeResponseBodyKind) -> Self {
         self.inner.set_encode_response_body(val);
         self
     }
@@ -13069,45 +13678,406 @@ pub mod rpc {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Provider<T: ::wasm_bindgen::JsGeneric = JsValue>;
     }
-    #[wasm_bindgen(private)]
+    #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
     pub enum EntrypointBranded {
-        WorkerEntrypointBranded(WorkerEntrypointBranded),
-        DurableObjectBranded(DurableObjectBranded),
-        WorkflowEntrypointBranded(WorkflowEntrypointBranded),
+        Object(Object),
+    }
+    impl ::core::convert::From<Object> for EntrypointBranded {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for EntrypointBranded {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
     }
     impl ::core::convert::From<WorkerEntrypointBranded> for EntrypointBranded {
         fn from(value: WorkerEntrypointBranded) -> Self {
-            Self::WorkerEntrypointBranded(value)
+            Self::Object(::core::convert::Into::into(value))
         }
     }
     impl ::core::convert::From<&WorkerEntrypointBranded> for EntrypointBranded {
         fn from(value: &WorkerEntrypointBranded) -> Self {
-            Self::WorkerEntrypointBranded(value.clone())
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
         }
     }
     impl ::core::convert::From<DurableObjectBranded> for EntrypointBranded {
         fn from(value: DurableObjectBranded) -> Self {
-            Self::DurableObjectBranded(value)
+            Self::Object(::core::convert::Into::into(value))
         }
     }
     impl ::core::convert::From<&DurableObjectBranded> for EntrypointBranded {
         fn from(value: &DurableObjectBranded) -> Self {
-            Self::DurableObjectBranded(value.clone())
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
         }
     }
     impl ::core::convert::From<WorkflowEntrypointBranded> for EntrypointBranded {
         fn from(value: WorkflowEntrypointBranded) -> Self {
-            Self::WorkflowEntrypointBranded(value)
+            Self::Object(::core::convert::Into::into(value))
         }
     }
     impl ::core::convert::From<&WorkflowEntrypointBranded> for EntrypointBranded {
         fn from(value: &WorkflowEntrypointBranded) -> Self {
-            Self::WorkflowEntrypointBranded(value.clone())
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
         }
     }
-    #[allow(dead_code)]
-    pub type Serializable = JsValue;
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum Stubable {
+        Function(Function),
+        RpcTargetBranded(RpcTargetBranded),
+    }
+    impl ::core::convert::From<Function> for Stubable {
+        fn from(value: Function) -> Self {
+            Self::Function(value)
+        }
+    }
+    impl ::core::convert::From<&Function> for Stubable {
+        fn from(value: &Function) -> Self {
+            Self::Function(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<RpcTargetBranded> for Stubable {
+        fn from(value: RpcTargetBranded) -> Self {
+            Self::RpcTargetBranded(value)
+        }
+    }
+    impl ::core::convert::From<&RpcTargetBranded> for Stubable {
+        fn from(value: &RpcTargetBranded) -> Self {
+            Self::RpcTargetBranded(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum BaseType {
+        Bool(bool),
+        F64(f64),
+        BigInt(BigInt),
+        String(String),
+        Int8Array(Int8Array),
+        Uint8Array(Uint8Array),
+        Uint8ClampedArray(Uint8ClampedArray),
+        Int16Array(Int16Array),
+        Uint16Array(Uint16Array),
+        Int32Array(Int32Array),
+        Uint32Array(Uint32Array),
+        Float32Array(Float32Array),
+        Float64Array(Float64Array),
+        BigInt64Array(BigInt64Array),
+        BigUint64Array(BigUint64Array),
+        ArrayBuffer(ArrayBuffer),
+        DataView(DataView),
+        Date(Date),
+        Error(Error),
+        RegExp(RegExp),
+        ReadableStream(super::ReadableStream<Uint8Array>),
+        WritableStream(super::WritableStream<Uint8Array>),
+        Request(super::Request),
+        Response(super::Response),
+        Headers(super::Headers),
+    }
+    impl ::core::convert::From<bool> for BaseType {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
+    }
+    impl ::core::convert::From<f64> for BaseType {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+    impl ::core::convert::From<BigInt> for BaseType {
+        fn from(value: BigInt) -> Self {
+            Self::BigInt(value)
+        }
+    }
+    impl ::core::convert::From<&BigInt> for BaseType {
+        fn from(value: &BigInt) -> Self {
+            Self::BigInt(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<&str> for BaseType {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for BaseType {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for BaseType {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for BaseType {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for BaseType {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<Int8Array> for BaseType {
+        fn from(value: Int8Array) -> Self {
+            Self::Int8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Int8Array> for BaseType {
+        fn from(value: &Int8Array) -> Self {
+            Self::Int8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Uint8Array> for BaseType {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for BaseType {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Uint8ClampedArray> for BaseType {
+        fn from(value: Uint8ClampedArray) -> Self {
+            Self::Uint8ClampedArray(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8ClampedArray> for BaseType {
+        fn from(value: &Uint8ClampedArray) -> Self {
+            Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Int16Array> for BaseType {
+        fn from(value: Int16Array) -> Self {
+            Self::Int16Array(value)
+        }
+    }
+    impl ::core::convert::From<&Int16Array> for BaseType {
+        fn from(value: &Int16Array) -> Self {
+            Self::Int16Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Uint16Array> for BaseType {
+        fn from(value: Uint16Array) -> Self {
+            Self::Uint16Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint16Array> for BaseType {
+        fn from(value: &Uint16Array) -> Self {
+            Self::Uint16Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Int32Array> for BaseType {
+        fn from(value: Int32Array) -> Self {
+            Self::Int32Array(value)
+        }
+    }
+    impl ::core::convert::From<&Int32Array> for BaseType {
+        fn from(value: &Int32Array) -> Self {
+            Self::Int32Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Uint32Array> for BaseType {
+        fn from(value: Uint32Array) -> Self {
+            Self::Uint32Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint32Array> for BaseType {
+        fn from(value: &Uint32Array) -> Self {
+            Self::Uint32Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Float32Array> for BaseType {
+        fn from(value: Float32Array) -> Self {
+            Self::Float32Array(value)
+        }
+    }
+    impl ::core::convert::From<&Float32Array> for BaseType {
+        fn from(value: &Float32Array) -> Self {
+            Self::Float32Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Float64Array> for BaseType {
+        fn from(value: Float64Array) -> Self {
+            Self::Float64Array(value)
+        }
+    }
+    impl ::core::convert::From<&Float64Array> for BaseType {
+        fn from(value: &Float64Array) -> Self {
+            Self::Float64Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<BigInt64Array> for BaseType {
+        fn from(value: BigInt64Array) -> Self {
+            Self::BigInt64Array(value)
+        }
+    }
+    impl ::core::convert::From<&BigInt64Array> for BaseType {
+        fn from(value: &BigInt64Array) -> Self {
+            Self::BigInt64Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<BigUint64Array> for BaseType {
+        fn from(value: BigUint64Array) -> Self {
+            Self::BigUint64Array(value)
+        }
+    }
+    impl ::core::convert::From<&BigUint64Array> for BaseType {
+        fn from(value: &BigUint64Array) -> Self {
+            Self::BigUint64Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<ArrayBuffer> for BaseType {
+        fn from(value: ArrayBuffer) -> Self {
+            Self::ArrayBuffer(value)
+        }
+    }
+    impl ::core::convert::From<&ArrayBuffer> for BaseType {
+        fn from(value: &ArrayBuffer) -> Self {
+            Self::ArrayBuffer(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<DataView> for BaseType {
+        fn from(value: DataView) -> Self {
+            Self::DataView(value)
+        }
+    }
+    impl ::core::convert::From<&DataView> for BaseType {
+        fn from(value: &DataView) -> Self {
+            Self::DataView(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Date> for BaseType {
+        fn from(value: Date) -> Self {
+            Self::Date(value)
+        }
+    }
+    impl ::core::convert::From<&Date> for BaseType {
+        fn from(value: &Date) -> Self {
+            Self::Date(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Error> for BaseType {
+        fn from(value: Error) -> Self {
+            Self::Error(value)
+        }
+    }
+    impl ::core::convert::From<&Error> for BaseType {
+        fn from(value: &Error) -> Self {
+            Self::Error(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<RegExp> for BaseType {
+        fn from(value: RegExp) -> Self {
+            Self::RegExp(value)
+        }
+    }
+    impl ::core::convert::From<&RegExp> for BaseType {
+        fn from(value: &RegExp) -> Self {
+            Self::RegExp(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::ReadableStream<Uint8Array>> for BaseType {
+        fn from(value: super::ReadableStream<Uint8Array>) -> Self {
+            Self::ReadableStream(value)
+        }
+    }
+    impl ::core::convert::From<&super::ReadableStream<Uint8Array>> for BaseType {
+        fn from(value: &super::ReadableStream<Uint8Array>) -> Self {
+            Self::ReadableStream(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::WritableStream<Uint8Array>> for BaseType {
+        fn from(value: super::WritableStream<Uint8Array>) -> Self {
+            Self::WritableStream(value)
+        }
+    }
+    impl ::core::convert::From<&super::WritableStream<Uint8Array>> for BaseType {
+        fn from(value: &super::WritableStream<Uint8Array>) -> Self {
+            Self::WritableStream(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::Request> for BaseType {
+        fn from(value: super::Request) -> Self {
+            Self::Request(value)
+        }
+    }
+    impl ::core::convert::From<&super::Request> for BaseType {
+        fn from(value: &super::Request) -> Self {
+            Self::Request(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::Response> for BaseType {
+        fn from(value: super::Response) -> Self {
+            Self::Response(value)
+        }
+    }
+    impl ::core::convert::From<&super::Response> for BaseType {
+        fn from(value: &super::Response) -> Self {
+            Self::Response(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::Headers> for BaseType {
+        fn from(value: super::Headers) -> Self {
+            Self::Headers(value)
+        }
+    }
+    impl ::core::convert::From<&super::Headers> for BaseType {
+        fn from(value: &super::Headers) -> Self {
+            Self::Headers(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum CfProperties {
+        Object(Object),
+    }
+    impl ::core::convert::From<Object> for CfProperties {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for CfProperties {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::IncomingRequestCfProperties> for CfProperties {
+        fn from(value: super::IncomingRequestCfProperties) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&super::IncomingRequestCfProperties> for CfProperties {
+        fn from(value: &super::IncomingRequestCfProperties) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<super::RequestInitCfProperties> for CfProperties {
+        fn from(value: super::RequestInitCfProperties) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&super::RequestInitCfProperties> for CfProperties {
+        fn from(value: &super::RequestInitCfProperties) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
 }
 pub mod cloudflare {
     #[allow(unused_imports)]
@@ -13173,7 +14143,7 @@ pub mod cloudflare {
             >(
                 this: &WorkerEntrypoint<Env, Props>,
                 request: &super::super::Request<CfHostMetadata, Cf>,
-            ) -> ResponseOrPromise;
+            ) -> FetchKind;
             #[wasm_bindgen(method, catch, js_name = "fetch")]
             pub fn try_fetch<
                 Env: ::wasm_bindgen::JsGeneric,
@@ -13183,7 +14153,7 @@ pub mod cloudflare {
             >(
                 this: &WorkerEntrypoint<Env, Props>,
                 request: &super::super::Request<CfHostMetadata, Cf>,
-            ) -> Result<ResponseOrPromise, JsValue>;
+            ) -> Result<FetchKind, JsValue>;
             #[wasm_bindgen(method)]
             pub fn queue<
                 Env: ::wasm_bindgen::JsGeneric,
@@ -13226,7 +14196,7 @@ pub mod cloudflare {
             pub fn tail_stream<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
                 this: &WorkerEntrypoint<Env, Props>,
                 event: &super::super::tail_stream::TailEvent<super::super::tail_stream::Onset>,
-            ) -> TailEventHandlerTypeOrPromise;
+            ) -> TailStreamKind;
             #[wasm_bindgen(method, catch, js_name = "tailStream")]
             pub fn try_tail_stream<
                 Env: ::wasm_bindgen::JsGeneric,
@@ -13234,7 +14204,7 @@ pub mod cloudflare {
             >(
                 this: &WorkerEntrypoint<Env, Props>,
                 event: &super::super::tail_stream::TailEvent<super::super::tail_stream::Onset>,
-            ) -> Result<TailEventHandlerTypeOrPromise, JsValue>;
+            ) -> Result<TailStreamKind, JsValue>;
             #[wasm_bindgen(method)]
             pub fn test<Env: ::wasm_bindgen::JsGeneric, Props: ::wasm_bindgen::JsGeneric>(
                 this: &WorkerEntrypoint<Env, Props>,
@@ -13315,7 +14285,7 @@ pub mod cloudflare {
             >(
                 this: &DurableObject<Env, Props>,
                 request: &super::super::Request<CfHostMetadata, Cf>,
-            ) -> ResponseOrPromise;
+            ) -> FetchKind;
             #[wasm_bindgen(method, catch, js_name = "fetch")]
             pub fn try_fetch<
                 Env: ::wasm_bindgen::JsGeneric,
@@ -13325,7 +14295,7 @@ pub mod cloudflare {
             >(
                 this: &DurableObject<Env, Props>,
                 request: &super::super::Request<CfHostMetadata, Cf>,
-            ) -> Result<ResponseOrPromise, JsValue>;
+            ) -> Result<FetchKind, JsValue>;
             #[wasm_bindgen(method, js_name = "webSocketMessage")]
             pub fn web_socket_message<
                 Env: ::wasm_bindgen::JsGeneric,
@@ -13432,13 +14402,8 @@ pub mod cloudflare {
             pub fn set_retries(this: &WorkflowStepConfig, val: &WorkflowStepConfigRetries);
             #[wasm_bindgen(method, getter)]
             pub fn timeout(this: &WorkflowStepConfig) -> Option<WorkflowSleepDuration>;
-            #[wasm_bindgen(method, setter, js_name = "timeout")]
-            fn __set_timeout(this: &WorkflowStepConfig, val: WorkflowSleepDuration);
-        }
-        impl WorkflowStepConfig {
-            pub fn set_timeout(&self, val: impl ::core::convert::Into<WorkflowSleepDuration>) {
-                self.__set_timeout(val.into())
-            }
+            #[wasm_bindgen(method, setter)]
+            pub fn set_timeout(this: &WorkflowStepConfig, val: &WorkflowSleepDuration);
         }
         impl WorkflowStepConfig {
             pub fn new() -> WorkflowStepConfig {
@@ -13463,7 +14428,7 @@ pub mod cloudflare {
                 self.inner.set_retries(val);
                 self
             }
-            pub fn timeout(self, val: impl ::core::convert::Into<WorkflowSleepDuration>) -> Self {
+            pub fn timeout(self, val: &WorkflowSleepDuration) -> Self {
                 self.inner.set_timeout(val);
                 self
             }
@@ -13640,13 +14605,8 @@ pub mod cloudflare {
             pub fn set_type(this: &WorkflowStepOptions, val: &str);
             #[wasm_bindgen(method, getter)]
             pub fn timeout(this: &WorkflowStepOptions) -> Option<WorkflowSleepDuration>;
-            #[wasm_bindgen(method, setter, js_name = "timeout")]
-            fn __set_timeout(this: &WorkflowStepOptions, val: WorkflowSleepDuration);
-        }
-        impl WorkflowStepOptions {
-            pub fn set_timeout(&self, val: impl ::core::convert::Into<WorkflowSleepDuration>) {
-                self.__set_timeout(val.into())
-            }
+            #[wasm_bindgen(method, setter)]
+            pub fn set_timeout(this: &WorkflowStepOptions, val: &WorkflowSleepDuration);
         }
         impl WorkflowStepOptions {
             pub fn new(r#type: &str) -> WorkflowStepOptions {
@@ -13662,7 +14622,7 @@ pub mod cloudflare {
             inner: WorkflowStepOptions,
         }
         impl WorkflowStepOptionsBuilder {
-            pub fn timeout(self, val: impl ::core::convert::Into<WorkflowSleepDuration>) -> Self {
+            pub fn timeout(self, val: &WorkflowSleepDuration) -> Self {
                 self.inner.set_timeout(val);
                 self
             }
@@ -13801,28 +14761,20 @@ pub mod cloudflare {
             pub fn set_limit(this: &WorkflowStepConfigRetries, val: f64);
             #[wasm_bindgen(method, getter)]
             pub fn delay(this: &WorkflowStepConfigRetries) -> WorkflowSleepDuration;
-            #[wasm_bindgen(method, setter, js_name = "delay")]
-            fn __set_delay(this: &WorkflowStepConfigRetries, val: WorkflowSleepDuration);
+            #[wasm_bindgen(method, setter)]
+            pub fn set_delay(this: &WorkflowStepConfigRetries, val: &WorkflowSleepDuration);
             #[wasm_bindgen(method, getter)]
             pub fn backoff(this: &WorkflowStepConfigRetries) -> Option<WorkflowBackoff>;
             #[wasm_bindgen(method, setter)]
             pub fn set_backoff(this: &WorkflowStepConfigRetries, val: WorkflowBackoff);
         }
         impl WorkflowStepConfigRetries {
-            pub fn set_delay(&self, val: impl ::core::convert::Into<WorkflowSleepDuration>) {
-                self.__set_delay(val.into())
-            }
-        }
-        impl WorkflowStepConfigRetries {
-            pub fn new(
-                limit: f64,
-                delay: impl ::core::convert::Into<WorkflowSleepDuration>,
-            ) -> WorkflowStepConfigRetries {
+            pub fn new(limit: f64, delay: &WorkflowSleepDuration) -> WorkflowStepConfigRetries {
                 Self::builder(limit, delay).build()
             }
             pub fn builder(
                 limit: f64,
-                delay: impl ::core::convert::Into<WorkflowSleepDuration>,
+                delay: &WorkflowSleepDuration,
             ) -> WorkflowStepConfigRetriesBuilder {
                 let inner: WorkflowStepConfigRetries =
                     JsCast::unchecked_into(js_sys::Object::new());
@@ -13886,110 +14838,190 @@ pub mod cloudflare {
         }
         #[allow(dead_code)]
         pub type RpcStub<T> = super::super::rpc::Stub<T>;
-        #[wasm_bindgen(private)]
+        #[allow(dead_code)]
+        pub type WorkflowDelayDuration = WorkflowSleepDuration;
+        #[allow(dead_code)]
+        pub type WorkflowTimeoutDuration = WorkflowSleepDuration;
+        #[allow(dead_code)]
+        pub type WorkflowRetentionDuration = WorkflowSleepDuration;
+        #[wasm_bindgen(private, fallback)]
         #[derive(Clone, Debug)]
-        pub enum WorkflowDelayDuration {
-            String(String),
-            F64(f64),
+        pub enum CfProperties {
+            Object(Object),
         }
-        impl ::core::convert::From<&str> for WorkflowDelayDuration {
-            fn from(value: &str) -> Self {
-                Self::String(::std::string::String::from(value))
+        impl ::core::convert::From<Object> for CfProperties {
+            fn from(value: Object) -> Self {
+                Self::Object(value)
             }
         }
-        impl ::core::convert::From<::std::string::String> for WorkflowDelayDuration {
-            fn from(value: ::std::string::String) -> Self {
-                Self::String(value)
+        impl ::core::convert::From<&Object> for CfProperties {
+            fn from(value: &Object) -> Self {
+                Self::Object(::core::clone::Clone::clone(value))
             }
         }
-        impl ::core::convert::From<&::std::string::String> for WorkflowDelayDuration {
-            fn from(value: &::std::string::String) -> Self {
-                Self::String(value.clone())
+        impl ::core::convert::From<super::super::IncomingRequestCfProperties> for CfProperties {
+            fn from(value: super::super::IncomingRequestCfProperties) -> Self {
+                Self::Object(::core::convert::Into::into(value))
             }
         }
-        impl ::core::convert::From<::js_sys::JsString> for WorkflowDelayDuration {
-            fn from(value: ::js_sys::JsString) -> Self {
-                Self::String(::std::string::String::from(value))
+        impl ::core::convert::From<&super::super::IncomingRequestCfProperties> for CfProperties {
+            fn from(value: &super::super::IncomingRequestCfProperties) -> Self {
+                Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                    value,
+                )))
             }
         }
-        impl ::core::convert::From<&::js_sys::JsString> for WorkflowDelayDuration {
-            fn from(value: &::js_sys::JsString) -> Self {
-                Self::String(::std::string::String::from(value))
+        impl ::core::convert::From<super::super::RequestInitCfProperties> for CfProperties {
+            fn from(value: super::super::RequestInitCfProperties) -> Self {
+                Self::Object(::core::convert::Into::into(value))
             }
         }
-        impl ::core::convert::From<f64> for WorkflowDelayDuration {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
-        }
-        #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
-        pub enum WorkflowTimeoutDuration {
-            String(String),
-            F64(f64),
-        }
-        impl ::core::convert::From<&str> for WorkflowTimeoutDuration {
-            fn from(value: &str) -> Self {
-                Self::String(::std::string::String::from(value))
-            }
-        }
-        impl ::core::convert::From<::std::string::String> for WorkflowTimeoutDuration {
-            fn from(value: ::std::string::String) -> Self {
-                Self::String(value)
-            }
-        }
-        impl ::core::convert::From<&::std::string::String> for WorkflowTimeoutDuration {
-            fn from(value: &::std::string::String) -> Self {
-                Self::String(value.clone())
-            }
-        }
-        impl ::core::convert::From<::js_sys::JsString> for WorkflowTimeoutDuration {
-            fn from(value: ::js_sys::JsString) -> Self {
-                Self::String(::std::string::String::from(value))
-            }
-        }
-        impl ::core::convert::From<&::js_sys::JsString> for WorkflowTimeoutDuration {
-            fn from(value: &::js_sys::JsString) -> Self {
-                Self::String(::std::string::String::from(value))
-            }
-        }
-        impl ::core::convert::From<f64> for WorkflowTimeoutDuration {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
+        impl ::core::convert::From<&super::super::RequestInitCfProperties> for CfProperties {
+            fn from(value: &super::super::RequestInitCfProperties) -> Self {
+                Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                    value,
+                )))
             }
         }
         #[wasm_bindgen(private)]
         #[derive(Clone, Debug)]
-        pub enum WorkflowRetentionDuration {
-            String(String),
-            F64(f64),
+        pub enum FetchKind {
+            Response(super::super::Response),
+            Promise(Promise<super::super::Response>),
         }
-        impl ::core::convert::From<&str> for WorkflowRetentionDuration {
+        impl ::core::convert::From<super::super::Response> for FetchKind {
+            fn from(value: super::super::Response) -> Self {
+                Self::Response(value)
+            }
+        }
+        impl ::core::convert::From<&super::super::Response> for FetchKind {
+            fn from(value: &super::super::Response) -> Self {
+                Self::Response(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<Promise<super::super::Response>> for FetchKind {
+            fn from(value: Promise<super::super::Response>) -> Self {
+                Self::Promise(value)
+            }
+        }
+        impl ::core::convert::From<&Promise<super::super::Response>> for FetchKind {
+            fn from(value: &Promise<super::super::Response>) -> Self {
+                Self::Promise(::core::clone::Clone::clone(value))
+            }
+        }
+        #[wasm_bindgen(private, fallback)]
+        #[derive(Clone, Debug)]
+        pub enum TailStreamKind {
+            Function(
+                Function<fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>,
+            ),
+            Promise(Promise),
+            TailEventHandlerObject(super::super::tail_stream::TailEventHandlerObject),
+        }
+        impl
+            ::core::convert::From<
+                Function<fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>,
+            > for TailStreamKind
+        {
+            fn from(
+                value: Function<
+                    fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>,
+                >,
+            ) -> Self {
+                Self::Function(value)
+            }
+        }
+        impl
+            ::core::convert::From<
+                &Function<fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>,
+            > for TailStreamKind
+        {
+            fn from(
+                value: &Function<
+                    fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>,
+                >,
+            ) -> Self {
+                Self::Function(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<Promise> for TailStreamKind {
+            fn from(value: Promise) -> Self {
+                Self::Promise(value)
+            }
+        }
+        impl ::core::convert::From<&Promise> for TailStreamKind {
+            fn from(value: &Promise) -> Self {
+                Self::Promise(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<super::super::tail_stream::TailEventHandlerObject> for TailStreamKind {
+            fn from(value: super::super::tail_stream::TailEventHandlerObject) -> Self {
+                Self::TailEventHandlerObject(value)
+            }
+        }
+        impl ::core::convert::From<&super::super::tail_stream::TailEventHandlerObject> for TailStreamKind {
+            fn from(value: &super::super::tail_stream::TailEventHandlerObject) -> Self {
+                Self::TailEventHandlerObject(::core::clone::Clone::clone(value))
+            }
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum MessageKind {
+            String(String),
+            ArrayBuffer(ArrayBuffer),
+        }
+        impl ::core::convert::From<&str> for MessageKind {
             fn from(value: &str) -> Self {
                 Self::String(::std::string::String::from(value))
             }
         }
-        impl ::core::convert::From<::std::string::String> for WorkflowRetentionDuration {
+        impl ::core::convert::From<::std::string::String> for MessageKind {
             fn from(value: ::std::string::String) -> Self {
                 Self::String(value)
             }
         }
-        impl ::core::convert::From<&::std::string::String> for WorkflowRetentionDuration {
+        impl ::core::convert::From<&::std::string::String> for MessageKind {
             fn from(value: &::std::string::String) -> Self {
                 Self::String(value.clone())
             }
         }
-        impl ::core::convert::From<::js_sys::JsString> for WorkflowRetentionDuration {
+        impl ::core::convert::From<::js_sys::JsString> for MessageKind {
             fn from(value: ::js_sys::JsString) -> Self {
                 Self::String(::std::string::String::from(value))
             }
         }
-        impl ::core::convert::From<&::js_sys::JsString> for WorkflowRetentionDuration {
+        impl ::core::convert::From<&::js_sys::JsString> for MessageKind {
             fn from(value: &::js_sys::JsString) -> Self {
                 Self::String(::std::string::String::from(value))
             }
         }
-        impl ::core::convert::From<f64> for WorkflowRetentionDuration {
+        impl ::core::convert::From<ArrayBuffer> for MessageKind {
+            fn from(value: ArrayBuffer) -> Self {
+                Self::ArrayBuffer(value)
+            }
+        }
+        impl ::core::convert::From<&ArrayBuffer> for MessageKind {
+            fn from(value: &ArrayBuffer) -> Self {
+                Self::ArrayBuffer(::core::clone::Clone::clone(value))
+            }
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum SleepUntilKind {
+            Date(Date),
+            F64(f64),
+        }
+        impl ::core::convert::From<Date> for SleepUntilKind {
+            fn from(value: Date) -> Self {
+                Self::Date(value)
+            }
+        }
+        impl ::core::convert::From<&Date> for SleepUntilKind {
+            fn from(value: &Date) -> Self {
+                Self::Date(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<f64> for SleepUntilKind {
             fn from(value: f64) -> Self {
                 Self::F64(value)
             }
@@ -14029,6 +15061,47 @@ pub mod cloudflare {
             #[doc = " Envelope To attribute of the email message."]
             #[wasm_bindgen(method, getter)]
             pub fn to(this: &EmailMessage) -> String;
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum RawKind {
+            ReadableStream(super::super::ReadableStream),
+            String(String),
+        }
+        impl ::core::convert::From<super::super::ReadableStream> for RawKind {
+            fn from(value: super::super::ReadableStream) -> Self {
+                Self::ReadableStream(value)
+            }
+        }
+        impl ::core::convert::From<&super::super::ReadableStream> for RawKind {
+            fn from(value: &super::super::ReadableStream) -> Self {
+                Self::ReadableStream(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<&str> for RawKind {
+            fn from(value: &str) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<::std::string::String> for RawKind {
+            fn from(value: ::std::string::String) -> Self {
+                Self::String(value)
+            }
+        }
+        impl ::core::convert::From<&::std::string::String> for RawKind {
+            fn from(value: &::std::string::String) -> Self {
+                Self::String(value.clone())
+            }
+        }
+        impl ::core::convert::From<::js_sys::JsString> for RawKind {
+            fn from(value: ::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<&::js_sys::JsString> for RawKind {
+            fn from(value: &::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
         }
     }
     pub mod node {
@@ -14352,6 +15425,47 @@ pub mod cloudflare {
                 address: &super::super::SocketAddress,
                 options: &super::super::SocketOptions,
             ) -> Result<super::super::Socket, JsValue>;
+        }
+        #[wasm_bindgen(private, fallback)]
+        #[derive(Clone, Debug)]
+        pub enum AddressKind {
+            String(String),
+            SocketAddress(super::super::SocketAddress),
+        }
+        impl ::core::convert::From<&str> for AddressKind {
+            fn from(value: &str) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<::std::string::String> for AddressKind {
+            fn from(value: ::std::string::String) -> Self {
+                Self::String(value)
+            }
+        }
+        impl ::core::convert::From<&::std::string::String> for AddressKind {
+            fn from(value: &::std::string::String) -> Self {
+                Self::String(value.clone())
+            }
+        }
+        impl ::core::convert::From<::js_sys::JsString> for AddressKind {
+            fn from(value: ::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<&::js_sys::JsString> for AddressKind {
+            fn from(value: &::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<super::super::SocketAddress> for AddressKind {
+            fn from(value: super::super::SocketAddress) -> Self {
+                Self::SocketAddress(value)
+            }
+        }
+        impl ::core::convert::From<&super::super::SocketAddress> for AddressKind {
+            fn from(value: &super::super::SocketAddress) -> Self {
+                Self::SocketAddress(::core::clone::Clone::clone(value))
+            }
         }
     }
     pub mod workflows {
@@ -17423,13 +18537,13 @@ extern "C" {
         this: &R2Bucket,
         key: &str,
         options: &R2BucketOptions,
-    ) -> Result<Option<R2Object>, JsValue>;
+    ) -> Result<Option<GetKind>, JsValue>;
     #[wasm_bindgen(method, js_name = "get")]
     pub fn get_with_r2_bucket_options_promise(
         this: &R2Bucket,
         key: &str,
         options: &R2BucketOptions,
-    ) -> Promise<JsNullable<R2Object>>;
+    ) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_r2_get_options(
         this: &R2Bucket,
@@ -17834,7 +18948,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2BucketOptions;
     #[wasm_bindgen(method, getter, js_name = "onlyIf")]
-    pub fn only_if(this: &R2BucketOptions) -> R2ConditionalOrHeaders;
+    pub fn only_if(this: &R2BucketOptions) -> OnlyIfKind;
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if(this: &R2BucketOptions, val: &R2Conditional);
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
@@ -17893,7 +19007,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2BucketPutOptions;
     #[wasm_bindgen(method, getter, js_name = "onlyIf")]
-    pub fn only_if(this: &R2BucketPutOptions) -> R2ConditionalOrHeaders;
+    pub fn only_if(this: &R2BucketPutOptions) -> OnlyIfKind;
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if(this: &R2BucketPutOptions, val: &R2Conditional);
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
@@ -18444,19 +19558,19 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2GetOptions;
     #[wasm_bindgen(method, getter, js_name = "onlyIf")]
-    pub fn only_if(this: &R2GetOptions) -> Option<R2ConditionalOrHeaders>;
+    pub fn only_if(this: &R2GetOptions) -> Option<OnlyIfKind>;
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if(this: &R2GetOptions, val: &R2Conditional);
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if_with_headers(this: &R2GetOptions, val: &Headers);
     #[wasm_bindgen(method, getter)]
-    pub fn range(this: &R2GetOptions) -> Option<R2RangeOrHeaders>;
+    pub fn range(this: &R2GetOptions) -> Option<RangeKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_range(this: &R2GetOptions, val: &R2Range);
     #[wasm_bindgen(method, setter, js_name = "range")]
     pub fn set_range_with_headers(this: &R2GetOptions, val: &Headers);
     #[wasm_bindgen(method, getter, js_name = "ssecKey")]
-    pub fn ssec_key(this: &R2GetOptions) -> Option<ArrayBufferOrStr>;
+    pub fn ssec_key(this: &R2GetOptions) -> Option<SsecKeyKind>;
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
     pub fn set_ssec_key(this: &R2GetOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
@@ -18520,13 +19634,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2PutOptions;
     #[wasm_bindgen(method, getter, js_name = "onlyIf")]
-    pub fn only_if(this: &R2PutOptions) -> Option<R2ConditionalOrHeaders>;
+    pub fn only_if(this: &R2PutOptions) -> Option<OnlyIfKind>;
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if(this: &R2PutOptions, val: &R2Conditional);
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if_with_headers(this: &R2PutOptions, val: &Headers);
     #[wasm_bindgen(method, getter, js_name = "httpMetadata")]
-    pub fn http_metadata(this: &R2PutOptions) -> Option<R2HTTPMetadataOrHeaders>;
+    pub fn http_metadata(this: &R2PutOptions) -> Option<HttpMetadataKind>;
     #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
     pub fn set_http_metadata(this: &R2PutOptions, val: &R2HTTPMetadata);
     #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
@@ -18590,7 +19704,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "storageClass")]
     pub fn set_storage_class(this: &R2PutOptions, val: &str);
     #[wasm_bindgen(method, getter, js_name = "ssecKey")]
-    pub fn ssec_key(this: &R2PutOptions) -> Option<ArrayBufferOrStr>;
+    pub fn ssec_key(this: &R2PutOptions) -> Option<SsecKeyKind>;
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
     pub fn set_ssec_key(this: &R2PutOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
@@ -18742,7 +19856,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2MultipartOptions;
     #[wasm_bindgen(method, getter, js_name = "httpMetadata")]
-    pub fn http_metadata(this: &R2MultipartOptions) -> Option<R2HTTPMetadataOrHeaders>;
+    pub fn http_metadata(this: &R2MultipartOptions) -> Option<HttpMetadataKind>;
     #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
     pub fn set_http_metadata(this: &R2MultipartOptions, val: &R2HTTPMetadata);
     #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
@@ -18756,7 +19870,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "storageClass")]
     pub fn set_storage_class(this: &R2MultipartOptions, val: &str);
     #[wasm_bindgen(method, getter, js_name = "ssecKey")]
-    pub fn ssec_key(this: &R2MultipartOptions) -> Option<ArrayBufferOrStr>;
+    pub fn ssec_key(this: &R2MultipartOptions) -> Option<SsecKeyKind>;
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
     pub fn set_ssec_key(this: &R2MultipartOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
@@ -19051,7 +20165,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2UploadPartOptions;
     #[wasm_bindgen(method, getter, js_name = "ssecKey")]
-    pub fn ssec_key(this: &R2UploadPartOptions) -> Option<ArrayBufferOrStr>;
+    pub fn ssec_key(this: &R2UploadPartOptions) -> Option<SsecKeyKind>;
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
     pub fn set_ssec_key(this: &R2UploadPartOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
@@ -19435,7 +20549,7 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "expectedLength")]
     pub fn expected_length<R: ::wasm_bindgen::JsGeneric>(
         this: &UnderlyingSource<R>,
-    ) -> Option<F64OrBigInt>;
+    ) -> Option<ExpectedLengthKind>;
     #[wasm_bindgen(method, setter, js_name = "expectedLength")]
     pub fn set_expected_length<R: ::wasm_bindgen::JsGeneric>(this: &UnderlyingSource<R>, val: f64);
     #[wasm_bindgen(method, setter, js_name = "expectedLength")]
@@ -21223,7 +22337,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TraceItem;
     #[wasm_bindgen(method, getter)]
-    pub fn event(this: &TraceItem) -> Option<Object>;
+    pub fn event(this: &TraceItem) -> Option<TraceItemEventKind>;
     #[wasm_bindgen(method, getter, js_name = "eventTimestamp")]
     pub fn event_timestamp(this: &TraceItem) -> Option<f64>;
     #[wasm_bindgen(method, getter)]
@@ -22609,7 +23723,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TraceItemHibernatableWebSocketEventInfo;
     #[wasm_bindgen(method, getter, js_name = "getWebSocketEvent")]
-    pub fn get_web_socket_event(this: &TraceItemHibernatableWebSocketEventInfo) -> Object;
+    pub fn get_web_socket_event(
+        this: &TraceItemHibernatableWebSocketEventInfo,
+    ) -> GetWebSocketEventKind;
 }
 impl TraceItemHibernatableWebSocketEventInfo {
     pub fn new(
@@ -23545,9 +24661,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type URLPatternResult;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &URLPatternResult) -> Vec<JsValue>;
+    pub fn inputs(this: &URLPatternResult) -> Vec<InputsKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(this: &URLPatternResult, val: &[JsValue]);
+    pub fn set_inputs(this: &URLPatternResult, val: &[InputsKind]);
     #[wasm_bindgen(method, getter)]
     pub fn protocol(this: &URLPatternResult) -> URLPatternComponentResult;
     #[wasm_bindgen(method, setter)]
@@ -23583,7 +24699,7 @@ extern "C" {
 }
 impl URLPatternResult {
     pub fn new(
-        inputs: &[JsValue],
+        inputs: &[InputsKind],
         protocol: &URLPatternComponentResult,
         username: &URLPatternComponentResult,
         password: &URLPatternComponentResult,
@@ -23932,9 +25048,9 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/binaryType)"]
     #[wasm_bindgen(method, getter, js_name = "binaryType")]
-    pub fn binary_type(this: &WebSocket) -> BlobOrArraybuffer;
+    pub fn binary_type(this: &WebSocket) -> BinaryTypeKind;
     #[wasm_bindgen(method, setter, js_name = "binaryType")]
-    pub fn set_binary_type(this: &WebSocket, val: BlobOrArraybuffer);
+    pub fn set_binary_type(this: &WebSocket, val: BinaryTypeKind);
 }
 impl WebSocket {
     pub fn set_url_with_null(&self) {
@@ -24201,7 +25317,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn upgraded(this: &Socket) -> bool;
     #[wasm_bindgen(method, getter, js_name = "secureTransport")]
-    pub fn secure_transport(this: &Socket) -> OnOrOffOrStarttls;
+    pub fn secure_transport(this: &Socket) -> SecureTransportKind;
     #[wasm_bindgen(method, catch)]
     pub async fn close(this: &Socket) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "close")]
@@ -24593,7 +25709,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_env(this: &ContainerStartupOptions, val: &Object<JsString>);
     #[wasm_bindgen(method, getter, js_name = "hardTimeout")]
-    pub fn hard_timeout(this: &ContainerStartupOptions) -> Option<F64OrBigInt>;
+    pub fn hard_timeout(this: &ContainerStartupOptions) -> Option<HardTimeoutKind>;
     #[wasm_bindgen(method, setter, js_name = "hardTimeout")]
     pub fn set_hard_timeout(this: &ContainerStartupOptions, val: f64);
     #[wasm_bindgen(method, setter, js_name = "hardTimeout")]
@@ -25671,7 +26787,7 @@ extern "C" {
     pub async fn chat_completions(
         this: &AiSearchInstanceService,
         params: &AiSearchChatCompletionsRequest,
-    ) -> Result<ResponseOrObject, JsValue>;
+    ) -> Result<ChatCompletionsKind, JsValue>;
     #[doc = " Generate chat completions with AI Search context."]
     #[doc = ""]
     #[doc = " * `params` - Chat completions request with optional streaming"]
@@ -26511,9 +27627,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RoleScopedChatInput;
     #[wasm_bindgen(method, getter)]
-    pub fn role(this: &RoleScopedChatInput) -> UserOrAssistantOrSystemOrTool;
+    pub fn role(this: &RoleScopedChatInput) -> RoleScopedChatInputRoleKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_role(this: &RoleScopedChatInput, val: &str);
+    pub fn set_role(this: &RoleScopedChatInput, val: &RoleScopedChatInputRoleKind);
     #[wasm_bindgen(method, getter)]
     pub fn content(this: &RoleScopedChatInput) -> String;
     #[wasm_bindgen(method, setter)]
@@ -26524,10 +27640,13 @@ extern "C" {
     pub fn set_name(this: &RoleScopedChatInput, val: &str);
 }
 impl RoleScopedChatInput {
-    pub fn new(role: &str, content: &str) -> RoleScopedChatInput {
+    pub fn new(role: &RoleScopedChatInputRoleKind, content: &str) -> RoleScopedChatInput {
         Self::builder(role, content).build()
     }
-    pub fn builder(role: &str, content: &str) -> RoleScopedChatInputBuilder {
+    pub fn builder(
+        role: &RoleScopedChatInputRoleKind,
+        content: &str,
+    ) -> RoleScopedChatInputBuilder {
         let inner: RoleScopedChatInput = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
         inner.set_content(content);
@@ -26608,9 +27727,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AiTextGenerationToolInput;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &AiTextGenerationToolInput) -> FunctionOrStr;
+    pub fn type_(this: &AiTextGenerationToolInput) -> AiTextGenerationToolInputTypeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_type(this: &AiTextGenerationToolInput, val: &str);
+    pub fn set_type(this: &AiTextGenerationToolInput, val: &AiTextGenerationToolInputTypeKind);
     #[wasm_bindgen(method, getter)]
     pub fn function(this: &AiTextGenerationToolInput) -> AiTextGenerationToolInputFunction;
     #[wasm_bindgen(method, setter)]
@@ -26618,7 +27737,7 @@ extern "C" {
 }
 impl AiTextGenerationToolInput {
     pub fn new(
-        r#type: &str,
+        r#type: &AiTextGenerationToolInputTypeKind,
         function: &AiTextGenerationToolInputFunction,
     ) -> AiTextGenerationToolInput {
         let inner: AiTextGenerationToolInput = JsCast::unchecked_into(js_sys::Object::new());
@@ -26748,9 +27867,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_response_format(this: &AiTextGenerationInput, val: &AiTextGenerationResponseFormat);
     #[wasm_bindgen(method, getter)]
-    pub fn tools(
-        this: &AiTextGenerationInput,
-    ) -> Option<AiTextGenerationToolInputArrayOrAiTextGenerationToolLegacyInputArrayOr1More>;
+    pub fn tools(this: &AiTextGenerationInput) -> Option<AiTextGenerationInputToolsKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_tools(this: &AiTextGenerationInput, val: &[AiTextGenerationToolInput]);
     #[wasm_bindgen(method, setter, js_name = "tools")]
@@ -27071,15 +28188,7 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &BaseAiTextToSpeech) -> AiTextToSpeechOutput;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    fn __set_post_processed_outputs(this: &BaseAiTextToSpeech, val: AiTextToSpeechOutput);
-}
-impl BaseAiTextToSpeech {
-    pub fn set_post_processed_outputs(
-        &self,
-        val: impl ::core::convert::Into<AiTextToSpeechOutput>,
-    ) {
-        self.__set_post_processed_outputs(val.into())
-    }
+    pub fn set_post_processed_outputs(this: &BaseAiTextToSpeech, val: &AiTextToSpeechOutput);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -27322,7 +28431,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "background")]
     fn __set_background_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn conversation(this: &ResponsesInput) -> Option<StrOrResponseConversationParam>;
+    pub fn conversation(this: &ResponsesInput) -> Option<ConversationKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_conversation(this: &ResponsesInput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "conversation")]
@@ -27339,11 +28448,11 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "include")]
     fn __set_include_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn input(this: &ResponsesInput) -> Option<StrOrResponseInputItemArray>;
+    pub fn input(this: &ResponsesInput) -> Option<ResponsesInputInputKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_input(this: &ResponsesInput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "input")]
-    pub fn set_input_with_slice(this: &ResponsesInput, val: &[Object]);
+    pub fn set_input_with_slice(this: &ResponsesInput, val: &[ResponseInputItem]);
     #[wasm_bindgen(method, getter)]
     pub fn instructions(this: &ResponsesInput) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -27383,9 +28492,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_safety_identifier(this: &ResponsesInput, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn service_tier(this: &ResponsesInput) -> Option<AutoOrDefaultOrFlexOrScaleOrPriority>;
+    pub fn service_tier(this: &ResponsesInput) -> Option<ServiceTierKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_service_tier(this: &ResponsesInput, val: AutoOrDefaultOrFlexOrScaleOrPriority);
+    pub fn set_service_tier(this: &ResponsesInput, val: ServiceTierKind);
     #[wasm_bindgen(method, setter, js_name = "service_tier")]
     fn __set_service_tier_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -27411,9 +28520,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_text(this: &ResponsesInput, val: &ResponseTextConfig);
     #[wasm_bindgen(method, getter)]
-    pub fn tool_choice(this: &ResponsesInput) -> Option<NoneOrToolChoiceFunction>;
+    pub fn tool_choice(this: &ResponsesInput) -> Option<ToolChoiceKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tool_choice(this: &ResponsesInput, val: NoneOrToolChoiceFunction);
+    pub fn set_tool_choice(this: &ResponsesInput, val: &ToolChoiceKind);
     #[wasm_bindgen(method, setter, js_name = "tool_choice")]
     pub fn set_tool_choice_with_tool_choice_function(
         this: &ResponsesInput,
@@ -27430,9 +28539,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "top_p")]
     fn __set_top_p_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn truncation(this: &ResponsesInput) -> Option<AutoOrDisabled>;
+    pub fn truncation(this: &ResponsesInput) -> Option<TruncationKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_truncation(this: &ResponsesInput, val: AutoOrDisabled);
+    pub fn set_truncation(this: &ResponsesInput, val: TruncationKind);
     #[wasm_bindgen(method, setter, js_name = "truncation")]
     fn __set_truncation_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
 }
@@ -27535,7 +28644,7 @@ impl ResponsesInputBuilder {
         self.inner.set_input(val);
         self
     }
-    pub fn input_with_slice(self, val: &[Object]) -> Self {
+    pub fn input_with_slice(self, val: &[ResponseInputItem]) -> Self {
         self.inner.set_input_with_slice(val);
         self
     }
@@ -27587,7 +28696,7 @@ impl ResponsesInputBuilder {
         self.inner.set_safety_identifier(val);
         self
     }
-    pub fn service_tier(self, val: AutoOrDefaultOrFlexOrScaleOrPriority) -> Self {
+    pub fn service_tier(self, val: ServiceTierKind) -> Self {
         self.inner.set_service_tier(val);
         self
     }
@@ -27623,7 +28732,7 @@ impl ResponsesInputBuilder {
         self.inner.set_text(val);
         self
     }
-    pub fn tool_choice(self, val: NoneOrToolChoiceFunction) -> Self {
+    pub fn tool_choice(self, val: &ToolChoiceKind) -> Self {
         self.inner.set_tool_choice(val);
         self
     }
@@ -27643,7 +28752,7 @@ impl ResponsesInputBuilder {
         self.inner.set_top_p_with_null();
         self
     }
-    pub fn truncation(self, val: AutoOrDisabled) -> Self {
+    pub fn truncation(self, val: TruncationKind) -> Self {
         self.inner.set_truncation(val);
         self
     }
@@ -27690,11 +28799,11 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "incomplete_details")]
     fn __set_incomplete_details_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn instructions(this: &ResponsesOutput) -> Option<StrOrResponseInputItemArray>;
+    pub fn instructions(this: &ResponsesOutput) -> Option<InstructionsKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_instructions(this: &ResponsesOutput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "instructions")]
-    pub fn set_instructions_with_slice(this: &ResponsesOutput, val: &[Object]);
+    pub fn set_instructions_with_slice(this: &ResponsesOutput, val: &[ResponseInputItem]);
     #[wasm_bindgen(method, setter, js_name = "instructions")]
     fn __set_instructions_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -27702,9 +28811,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_object(this: &ResponsesOutput, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn output(this: &ResponsesOutput) -> Option<Vec<Object>>;
+    pub fn output(this: &ResponsesOutput) -> Option<Vec<ResponseOutputItem>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_output(this: &ResponsesOutput, val: &[Object]);
+    pub fn set_output(this: &ResponsesOutput, val: &[ResponseOutputItem]);
     #[wasm_bindgen(method, getter)]
     pub fn parallel_tool_calls(this: &ResponsesOutput) -> Option<bool>;
     #[wasm_bindgen(method, setter)]
@@ -27716,9 +28825,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "temperature")]
     fn __set_temperature_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn tool_choice(this: &ResponsesOutput) -> Option<NoneOrToolChoiceFunction>;
+    pub fn tool_choice(this: &ResponsesOutput) -> Option<ToolChoiceKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tool_choice(this: &ResponsesOutput, val: NoneOrToolChoiceFunction);
+    pub fn set_tool_choice(this: &ResponsesOutput, val: &ToolChoiceKind);
     #[wasm_bindgen(method, setter, js_name = "tool_choice")]
     pub fn set_tool_choice_with_tool_choice_function(
         this: &ResponsesOutput,
@@ -27763,9 +28872,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_safety_identifier(this: &ResponsesOutput, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn service_tier(this: &ResponsesOutput) -> Option<AutoOrDefaultOrFlexOrScaleOrPriority>;
+    pub fn service_tier(this: &ResponsesOutput) -> Option<ServiceTierKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_service_tier(this: &ResponsesOutput, val: AutoOrDefaultOrFlexOrScaleOrPriority);
+    pub fn set_service_tier(this: &ResponsesOutput, val: ServiceTierKind);
     #[wasm_bindgen(method, setter, js_name = "service_tier")]
     fn __set_service_tier_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -27777,9 +28886,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_text(this: &ResponsesOutput, val: &ResponseTextConfig);
     #[wasm_bindgen(method, getter)]
-    pub fn truncation(this: &ResponsesOutput) -> Option<AutoOrDisabled>;
+    pub fn truncation(this: &ResponsesOutput) -> Option<TruncationKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_truncation(this: &ResponsesOutput, val: AutoOrDisabled);
+    pub fn set_truncation(this: &ResponsesOutput, val: TruncationKind);
     #[wasm_bindgen(method, setter, js_name = "truncation")]
     fn __set_truncation_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -27873,7 +28982,7 @@ impl ResponsesOutputBuilder {
         self.inner.set_instructions(val);
         self
     }
-    pub fn instructions_with_slice(self, val: &[Object]) -> Self {
+    pub fn instructions_with_slice(self, val: &[ResponseInputItem]) -> Self {
         self.inner.set_instructions_with_slice(val);
         self
     }
@@ -27885,7 +28994,7 @@ impl ResponsesOutputBuilder {
         self.inner.set_object(val);
         self
     }
-    pub fn output(self, val: &[Object]) -> Self {
+    pub fn output(self, val: &[ResponseOutputItem]) -> Self {
         self.inner.set_output(val);
         self
     }
@@ -27901,7 +29010,7 @@ impl ResponsesOutputBuilder {
         self.inner.set_temperature_with_null();
         self
     }
-    pub fn tool_choice(self, val: NoneOrToolChoiceFunction) -> Self {
+    pub fn tool_choice(self, val: &ToolChoiceKind) -> Self {
         self.inner.set_tool_choice(val);
         self
     }
@@ -27957,7 +29066,7 @@ impl ResponsesOutputBuilder {
         self.inner.set_safety_identifier(val);
         self
     }
-    pub fn service_tier(self, val: AutoOrDefaultOrFlexOrScaleOrPriority) -> Self {
+    pub fn service_tier(self, val: ServiceTierKind) -> Self {
         self.inner.set_service_tier(val);
         self
     }
@@ -27973,7 +29082,7 @@ impl ResponsesOutputBuilder {
         self.inner.set_text(val);
         self
     }
-    pub fn truncation(self, val: AutoOrDisabled) -> Self {
+    pub fn truncation(self, val: TruncationKind) -> Self {
         self.inner.set_truncation(val);
         self
     }
@@ -28000,42 +29109,39 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EasyInputMessage;
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &EasyInputMessage) -> StrOrResponseInputContentArray;
+    pub fn content(this: &EasyInputMessage) -> EasyInputMessageContentKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(this: &EasyInputMessage, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_slice(this: &EasyInputMessage, val: &[Object]);
+    pub fn set_content_with_slice(this: &EasyInputMessage, val: &[ResponseInputContent]);
     #[wasm_bindgen(method, getter)]
-    pub fn role(this: &EasyInputMessage) -> UserOrAssistantOrSystemOrDeveloper;
+    pub fn role(this: &EasyInputMessage) -> EasyInputMessageRoleKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_role(this: &EasyInputMessage, val: UserOrAssistantOrSystemOrDeveloper);
+    pub fn set_role(this: &EasyInputMessage, val: EasyInputMessageRoleKind);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &EasyInputMessage) -> Option<String>;
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &EasyInputMessage, val: &str);
 }
 impl EasyInputMessage {
-    pub fn new(content: &str, role: UserOrAssistantOrSystemOrDeveloper) -> EasyInputMessage {
+    pub fn new(content: &str, role: EasyInputMessageRoleKind) -> EasyInputMessage {
         Self::builder(content, role).build()
     }
     pub fn new_with_slice(
-        content: &[Object],
-        role: UserOrAssistantOrSystemOrDeveloper,
+        content: &[ResponseInputContent],
+        role: EasyInputMessageRoleKind,
     ) -> EasyInputMessage {
         Self::builder_with_slice(content, role).build()
     }
-    pub fn builder(
-        content: &str,
-        role: UserOrAssistantOrSystemOrDeveloper,
-    ) -> EasyInputMessageBuilder {
+    pub fn builder(content: &str, role: EasyInputMessageRoleKind) -> EasyInputMessageBuilder {
         let inner: EasyInputMessage = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content(content);
         inner.set_role(role);
         EasyInputMessageBuilder { inner }
     }
     pub fn builder_with_slice(
-        content: &[Object],
-        role: UserOrAssistantOrSystemOrDeveloper,
+        content: &[ResponseInputContent],
+        role: EasyInputMessageRoleKind,
     ) -> EasyInputMessageBuilder {
         let inner: EasyInputMessage = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_slice(content);
@@ -28189,9 +29295,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseIncompleteDetails;
     #[wasm_bindgen(method, getter)]
-    pub fn reason(this: &ResponseIncompleteDetails) -> Option<MaxOutputTokensOrContentFilter>;
+    pub fn reason(this: &ResponseIncompleteDetails) -> Option<ReasonKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_reason(this: &ResponseIncompleteDetails, val: MaxOutputTokensOrContentFilter);
+    pub fn set_reason(this: &ResponseIncompleteDetails, val: ReasonKind);
 }
 impl ResponseIncompleteDetails {
     pub fn new() -> ResponseIncompleteDetails {
@@ -28212,7 +29318,7 @@ pub struct ResponseIncompleteDetailsBuilder {
     inner: ResponseIncompleteDetails,
 }
 impl ResponseIncompleteDetailsBuilder {
-    pub fn reason(self, val: MaxOutputTokensOrContentFilter) -> Self {
+    pub fn reason(self, val: ReasonKind) -> Self {
         self.inner.set_reason(val);
         self
     }
@@ -28459,11 +29565,13 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_call_id(this: &ResponseCustomToolCallOutput, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn output(this: &ResponseCustomToolCallOutput) -> StrOrResponseInputContentArray;
+    pub fn output(
+        this: &ResponseCustomToolCallOutput,
+    ) -> StrOrResponseInputTextOrResponseInputImageArray;
     #[wasm_bindgen(method, setter)]
     pub fn set_output(this: &ResponseCustomToolCallOutput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_slice(this: &ResponseCustomToolCallOutput, val: &[Object]);
+    pub fn set_output_with_slice(this: &ResponseCustomToolCallOutput, val: &[ResponseInputContent]);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseCustomToolCallOutput) -> String;
     #[wasm_bindgen(method, setter)]
@@ -28479,7 +29587,10 @@ impl ResponseCustomToolCallOutput {
         Self::builder(call_id, output).build()
     }
     #[doc = " Construct with `type: \"custom_tool_call_output\"`."]
-    pub fn new_with_slice(call_id: &str, output: &[Object]) -> ResponseCustomToolCallOutput {
+    pub fn new_with_slice(
+        call_id: &str,
+        output: &[ResponseInputContent],
+    ) -> ResponseCustomToolCallOutput {
         Self::builder_with_slice(call_id, output).build()
     }
     #[doc = " Start a builder with `type: \"custom_tool_call_output\"`."]
@@ -28493,7 +29604,7 @@ impl ResponseCustomToolCallOutput {
     #[doc = " Start a builder with `type: \"custom_tool_call_output\"`."]
     pub fn builder_with_slice(
         call_id: &str,
-        output: &[Object],
+        output: &[ResponseInputContent],
     ) -> ResponseCustomToolCallOutputBuilder {
         let inner: ResponseCustomToolCallOutput = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_call_id(call_id);
@@ -28525,22 +29636,16 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseError;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &ResponseError) -> ServerErrorOrRateLimitExceededOrInvalidPromptOr15More;
+    pub fn code(this: &ResponseError) -> CodeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(
-        this: &ResponseError,
-        val: ServerErrorOrRateLimitExceededOrInvalidPromptOr15More,
-    );
+    pub fn set_code(this: &ResponseError, val: CodeKind);
     #[wasm_bindgen(method, getter)]
     pub fn message(this: &ResponseError) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_message(this: &ResponseError, val: &str);
 }
 impl ResponseError {
-    pub fn new(
-        code: ServerErrorOrRateLimitExceededOrInvalidPromptOr15More,
-        message: &str,
-    ) -> ResponseError {
+    pub fn new(code: CodeKind, message: &str) -> ResponseError {
         let inner: ResponseError = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_code(code);
         inner.set_message(message);
@@ -29015,11 +30120,16 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_call_id(this: &ResponseFunctionToolCallOutputItem, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn output(this: &ResponseFunctionToolCallOutputItem) -> StrOrResponseInputContentArray;
+    pub fn output(
+        this: &ResponseFunctionToolCallOutputItem,
+    ) -> StrOrResponseInputTextOrResponseInputImageArray;
     #[wasm_bindgen(method, setter)]
     pub fn set_output(this: &ResponseFunctionToolCallOutputItem, val: &str);
     #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_slice(this: &ResponseFunctionToolCallOutputItem, val: &[Object]);
+    pub fn set_output_with_slice(
+        this: &ResponseFunctionToolCallOutputItem,
+        val: &[ResponseInputContent],
+    );
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseFunctionToolCallOutputItem) -> String;
     #[wasm_bindgen(method, setter)]
@@ -29043,7 +30153,7 @@ impl ResponseFunctionToolCallOutputItem {
     pub fn new_with_slice(
         id: &str,
         call_id: &str,
-        output: &[Object],
+        output: &[ResponseInputContent],
     ) -> ResponseFunctionToolCallOutputItem {
         Self::builder_with_slice(id, call_id, output).build()
     }
@@ -29065,7 +30175,7 @@ impl ResponseFunctionToolCallOutputItem {
     pub fn builder_with_slice(
         id: &str,
         call_id: &str,
-        output: &[Object],
+        output: &[ResponseInputContent],
     ) -> ResponseFunctionToolCallOutputItemBuilder {
         let inner: ResponseFunctionToolCallOutputItem =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -29096,8 +30206,8 @@ impl From<ResponseFunctionToolCallOutputItem> for ResponseFunctionToolCallOutput
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResponseIncludable {
-    MessageinputImageimageUrl = "message.input_image.image_url",
-    MessageoutputTextlogprobs = "message.output_text.logprobs",
+    MessageInputImageImageUrl = "message.input_image.image_url",
+    MessageOutputTextLogprobs = "message.output_text.logprobs",
 }
 #[wasm_bindgen]
 extern "C" {
@@ -29133,9 +30243,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputImage;
     #[wasm_bindgen(method, getter)]
-    pub fn detail(this: &ResponseInputImage) -> LowOrHighOrAuto;
+    pub fn detail(this: &ResponseInputImage) -> DetailKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_detail(this: &ResponseInputImage, val: LowOrHighOrAuto);
+    pub fn set_detail(this: &ResponseInputImage, val: DetailKind);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseInputImage) -> String;
     #[wasm_bindgen(method, setter)]
@@ -29155,11 +30265,11 @@ impl ResponseInputImage {
 }
 impl ResponseInputImage {
     #[doc = " Construct with `type: \"input_image\"`."]
-    pub fn new(detail: LowOrHighOrAuto) -> ResponseInputImage {
+    pub fn new(detail: DetailKind) -> ResponseInputImage {
         Self::builder(detail).build()
     }
     #[doc = " Start a builder with `type: \"input_image\"`."]
-    pub fn builder(detail: LowOrHighOrAuto) -> ResponseInputImageBuilder {
+    pub fn builder(detail: DetailKind) -> ResponseInputImageBuilder {
         let inner: ResponseInputImage = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_detail(detail);
         inner.set_type("input_image");
@@ -29197,9 +30307,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseInputImageContent, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn detail(this: &ResponseInputImageContent) -> Option<LowOrHighOrAuto>;
+    pub fn detail(this: &ResponseInputImageContent) -> Option<DetailKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_detail(this: &ResponseInputImageContent, val: LowOrHighOrAuto);
+    pub fn set_detail(this: &ResponseInputImageContent, val: DetailKind);
     #[wasm_bindgen(method, setter, js_name = "detail")]
     fn __set_detail_with_null(this: &ResponseInputImageContent, val: &::wasm_bindgen::JsValue);
     #[doc = " Base64 encoded image"]
@@ -29239,7 +30349,7 @@ pub struct ResponseInputImageContentBuilder {
     inner: ResponseInputImageContent,
 }
 impl ResponseInputImageContentBuilder {
-    pub fn detail(self, val: LowOrHighOrAuto) -> Self {
+    pub fn detail(self, val: DetailKind) -> Self {
         self.inner.set_detail(val);
         self
     }
@@ -29276,11 +30386,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn output(
         this: &ResponseInputItemFunctionCallOutput,
-    ) -> StrOrResponseFunctionCallOutputItemArray;
+    ) -> ResponseInputItemFunctionCallOutputOutputKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_output(this: &ResponseInputItemFunctionCallOutput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_slice(this: &ResponseInputItemFunctionCallOutput, val: &[Object]);
+    pub fn set_output_with_slice(
+        this: &ResponseInputItemFunctionCallOutput,
+        val: &[ResponseFunctionCallOutputItem],
+    );
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseInputItemFunctionCallOutput) -> String;
     #[wasm_bindgen(method, setter)]
@@ -29323,7 +30436,10 @@ impl ResponseInputItemFunctionCallOutput {
         Self::builder(call_id, output).build()
     }
     #[doc = " Construct with `type: \"function_call_output\"`."]
-    pub fn new_with_slice(call_id: &str, output: &[Object]) -> ResponseInputItemFunctionCallOutput {
+    pub fn new_with_slice(
+        call_id: &str,
+        output: &[ResponseFunctionCallOutputItem],
+    ) -> ResponseInputItemFunctionCallOutput {
         Self::builder_with_slice(call_id, output).build()
     }
     #[doc = " Start a builder with `type: \"function_call_output\"`."]
@@ -29338,7 +30454,7 @@ impl ResponseInputItemFunctionCallOutput {
     #[doc = " Start a builder with `type: \"function_call_output\"`."]
     pub fn builder_with_slice(
         call_id: &str,
-        output: &[Object],
+        output: &[ResponseFunctionCallOutputItem],
     ) -> ResponseInputItemFunctionCallOutputBuilder {
         let inner: ResponseInputItemFunctionCallOutput =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -29383,9 +30499,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputItemMessage;
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &ResponseInputItemMessage) -> Vec<Object>;
+    pub fn content(this: &ResponseInputItemMessage) -> Vec<ResponseInputContent>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &ResponseInputItemMessage, val: &[Object]);
+    pub fn set_content(this: &ResponseInputItemMessage, val: &[ResponseInputContent]);
     #[wasm_bindgen(method, getter)]
     pub fn role(this: &ResponseInputItemMessage) -> UserOrSystemOrDeveloper;
     #[wasm_bindgen(method, setter)]
@@ -29400,11 +30516,14 @@ extern "C" {
     pub fn set_type(this: &ResponseInputItemMessage, val: &str);
 }
 impl ResponseInputItemMessage {
-    pub fn new(content: &[Object], role: UserOrSystemOrDeveloper) -> ResponseInputItemMessage {
+    pub fn new(
+        content: &[ResponseInputContent],
+        role: UserOrSystemOrDeveloper,
+    ) -> ResponseInputItemMessage {
         Self::builder(content, role).build()
     }
     pub fn builder(
-        content: &[Object],
+        content: &[ResponseInputContent],
         role: UserOrSystemOrDeveloper,
     ) -> ResponseInputItemMessageBuilder {
         let inner: ResponseInputItemMessage = JsCast::unchecked_into(js_sys::Object::new());
@@ -29444,9 +30563,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_id(this: &ResponseInputMessageItem, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &ResponseInputMessageItem) -> Vec<Object>;
+    pub fn content(this: &ResponseInputMessageItem) -> Vec<ResponseInputContent>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &ResponseInputMessageItem, val: &[Object]);
+    pub fn set_content(this: &ResponseInputMessageItem, val: &[ResponseInputContent]);
     #[wasm_bindgen(method, getter)]
     pub fn role(this: &ResponseInputMessageItem) -> UserOrSystemOrDeveloper;
     #[wasm_bindgen(method, setter)]
@@ -29463,14 +30582,14 @@ extern "C" {
 impl ResponseInputMessageItem {
     pub fn new(
         id: &str,
-        content: &[Object],
+        content: &[ResponseInputContent],
         role: UserOrSystemOrDeveloper,
     ) -> ResponseInputMessageItem {
         Self::builder(id, content, role).build()
     }
     pub fn builder(
         id: &str,
-        content: &[Object],
+        content: &[ResponseInputContent],
         role: UserOrSystemOrDeveloper,
     ) -> ResponseInputMessageItemBuilder {
         let inner: ResponseInputMessageItem = JsCast::unchecked_into(js_sys::Object::new());
@@ -29553,9 +30672,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputItemAddedEvent;
     #[wasm_bindgen(method, getter)]
-    pub fn item(this: &ResponseOutputItemAddedEvent) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "item")]
-    fn __set_item(this: &ResponseOutputItemAddedEvent, val: ResponseOutputItem);
+    pub fn item(this: &ResponseOutputItemAddedEvent) -> ResponseOutputItem;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_item(this: &ResponseOutputItemAddedEvent, val: &ResponseOutputItem);
     #[wasm_bindgen(method, getter)]
     pub fn output_index(this: &ResponseOutputItemAddedEvent) -> f64;
     #[wasm_bindgen(method, setter)]
@@ -29570,14 +30689,9 @@ extern "C" {
     pub fn set_type(this: &ResponseOutputItemAddedEvent, val: &str);
 }
 impl ResponseOutputItemAddedEvent {
-    pub fn set_item(&self, val: impl ::core::convert::Into<ResponseOutputItem>) {
-        self.__set_item(val.into())
-    }
-}
-impl ResponseOutputItemAddedEvent {
     #[doc = " Construct with `type: \"response.output_item.added\"`."]
     pub fn new(
-        item: impl ::core::convert::Into<ResponseOutputItem>,
+        item: &ResponseOutputItem,
         output_index: f64,
         sequence_number: f64,
     ) -> ResponseOutputItemAddedEvent {
@@ -29595,9 +30709,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputItemDoneEvent;
     #[wasm_bindgen(method, getter)]
-    pub fn item(this: &ResponseOutputItemDoneEvent) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "item")]
-    fn __set_item(this: &ResponseOutputItemDoneEvent, val: ResponseOutputItem);
+    pub fn item(this: &ResponseOutputItemDoneEvent) -> ResponseOutputItem;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_item(this: &ResponseOutputItemDoneEvent, val: &ResponseOutputItem);
     #[wasm_bindgen(method, getter)]
     pub fn output_index(this: &ResponseOutputItemDoneEvent) -> f64;
     #[wasm_bindgen(method, setter)]
@@ -29612,14 +30726,9 @@ extern "C" {
     pub fn set_type(this: &ResponseOutputItemDoneEvent, val: &str);
 }
 impl ResponseOutputItemDoneEvent {
-    pub fn set_item(&self, val: impl ::core::convert::Into<ResponseOutputItem>) {
-        self.__set_item(val.into())
-    }
-}
-impl ResponseOutputItemDoneEvent {
     #[doc = " Construct with `type: \"response.output_item.done\"`."]
     pub fn new(
-        item: impl ::core::convert::Into<ResponseOutputItem>,
+        item: &ResponseOutputItem,
         output_index: f64,
         sequence_number: f64,
     ) -> ResponseOutputItemDoneEvent {
@@ -29641,9 +30750,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_id(this: &ResponseOutputMessage, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &ResponseOutputMessage) -> Vec<Object>;
+    pub fn content(this: &ResponseOutputMessage) -> Vec<ResponseOutputMessageContentKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &ResponseOutputMessage, val: &[Object]);
+    pub fn set_content(this: &ResponseOutputMessage, val: &[ResponseOutputMessageContentKind]);
     #[wasm_bindgen(method, getter)]
     pub fn role(this: &ResponseOutputMessage) -> String;
     #[wasm_bindgen(method, setter)]
@@ -29661,7 +30770,7 @@ impl ResponseOutputMessage {
     #[doc = " Construct with `role: \"assistant\"` and `type: \"message\"`."]
     pub fn new(
         id: &str,
-        content: &[Object],
+        content: &[ResponseOutputMessageContentKind],
         status: InProgressOrCompletedOrIncomplete,
     ) -> ResponseOutputMessage {
         let inner: ResponseOutputMessage = JsCast::unchecked_into(js_sys::Object::new());
@@ -30116,20 +31225,17 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseTextConfig;
     #[wasm_bindgen(method, getter)]
-    pub fn format(this: &ResponseTextConfig) -> Option<Object>;
-    #[wasm_bindgen(method, setter, js_name = "format")]
-    fn __set_format(this: &ResponseTextConfig, val: ResponseFormatTextConfig);
-    #[wasm_bindgen(method, getter)]
-    pub fn verbosity(this: &ResponseTextConfig) -> Option<LowOrMediumOrHigh>;
+    pub fn format(this: &ResponseTextConfig) -> Option<ResponseFormatTextConfig>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_verbosity(this: &ResponseTextConfig, val: LowOrMediumOrHigh);
+    pub fn set_format(this: &ResponseTextConfig, val: &ResponseFormatTextConfig);
+    #[wasm_bindgen(method, getter)]
+    pub fn verbosity(this: &ResponseTextConfig) -> Option<VerbosityKind>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_verbosity(this: &ResponseTextConfig, val: VerbosityKind);
     #[wasm_bindgen(method, setter, js_name = "verbosity")]
     fn __set_verbosity_with_null(this: &ResponseTextConfig, val: &::wasm_bindgen::JsValue);
 }
 impl ResponseTextConfig {
-    pub fn set_format(&self, val: impl ::core::convert::Into<ResponseFormatTextConfig>) {
-        self.__set_format(val.into())
-    }
     pub fn set_verbosity_with_null(&self) {
         self.__set_verbosity_with_null(&::wasm_bindgen::JsValue::NULL)
     }
@@ -30153,11 +31259,11 @@ pub struct ResponseTextConfigBuilder {
     inner: ResponseTextConfig,
 }
 impl ResponseTextConfigBuilder {
-    pub fn format(self, val: impl ::core::convert::Into<ResponseFormatTextConfig>) -> Self {
+    pub fn format(self, val: &ResponseFormatTextConfig) -> Self {
         self.inner.set_format(val);
         self
     }
-    pub fn verbosity(self, val: LowOrMediumOrHigh) -> Self {
+    pub fn verbosity(self, val: VerbosityKind) -> Self {
         self.inner.set_verbosity(val);
         self
     }
@@ -30485,9 +31591,9 @@ extern "C" {
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input, val: &[String]);
     #[doc = " The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy."]
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input, val: PoolingKind);
     #[doc = " Batch of the embeddings requests to run using async-queue"]
     #[wasm_bindgen(method, getter)]
     pub fn requests(
@@ -30526,7 +31632,7 @@ impl Ai_Cf_Baai_Bge_Base_En_V1_5_InputBuilder {
         self.inner.set_text_with_slice(val);
         self
     }
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -30601,20 +31707,14 @@ extern "C" {
         val: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
-    pub fn post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    fn __set_post_processed_outputs(
+    pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5,
-        val: Ai_Cf_Baai_Bge_Base_En_V1_5_Output,
-    );
-}
-impl Base_Ai_Cf_Baai_Bge_Base_En_V1_5 {
+    ) -> Ai_Cf_Baai_Bge_Base_En_V1_5_Output;
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Baai_Bge_Base_En_V1_5_Output>,
-    ) {
-        self.__set_post_processed_outputs(val.into())
-    }
+        this: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5,
+        val: &Ai_Cf_Baai_Bge_Base_En_V1_5_Output,
+    );
 }
 #[wasm_bindgen]
 extern "C" {
@@ -30685,8 +31785,8 @@ extern "C" {
     pub type Base_Ai_Cf_Openai_Whisper;
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Openai_Whisper) -> Ai_Cf_Openai_Whisper_Input;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(this: &Base_Ai_Cf_Openai_Whisper, val: Ai_Cf_Openai_Whisper_Input);
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(this: &Base_Ai_Cf_Openai_Whisper, val: &Ai_Cf_Openai_Whisper_Input);
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &Base_Ai_Cf_Openai_Whisper) -> Ai_Cf_Openai_Whisper_Output;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
@@ -30694,11 +31794,6 @@ extern "C" {
         this: &Base_Ai_Cf_Openai_Whisper,
         val: &Ai_Cf_Openai_Whisper_Output,
     );
-}
-impl Base_Ai_Cf_Openai_Whisper {
-    pub fn set_inputs(&self, val: impl ::core::convert::Into<Ai_Cf_Openai_Whisper_Input>) {
-        self.__set_inputs(val.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -30828,20 +31923,14 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_inputs(this: &Base_Ai_Cf_Meta_M2M100_1_2B, val: &Ai_Cf_Meta_M2M100_1_2B_Input);
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
-    pub fn post_processed_outputs(this: &Base_Ai_Cf_Meta_M2M100_1_2B) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    fn __set_post_processed_outputs(
+    pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Meta_M2M100_1_2B,
-        val: Ai_Cf_Meta_M2M100_1_2B_Output,
-    );
-}
-impl Base_Ai_Cf_Meta_M2M100_1_2B {
+    ) -> Ai_Cf_Meta_M2M100_1_2B_Output;
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Meta_M2M100_1_2B_Output>,
-    ) {
-        self.__set_post_processed_outputs(val.into())
-    }
+        this: &Base_Ai_Cf_Meta_M2M100_1_2B,
+        val: &Ai_Cf_Meta_M2M100_1_2B_Output,
+    );
 }
 #[wasm_bindgen]
 extern "C" {
@@ -30856,9 +31945,9 @@ extern "C" {
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input, val: &[String]);
     #[doc = " The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy."]
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input, val: PoolingKind);
     #[doc = " Batch of the embeddings requests to run using async-queue"]
     #[wasm_bindgen(method, getter)]
     pub fn requests(
@@ -30897,7 +31986,7 @@ impl Ai_Cf_Baai_Bge_Small_En_V1_5_InputBuilder {
         self.inner.set_text_with_slice(val);
         self
     }
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -30972,20 +32061,14 @@ extern "C" {
         val: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
-    pub fn post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    fn __set_post_processed_outputs(
+    pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5,
-        val: Ai_Cf_Baai_Bge_Small_En_V1_5_Output,
-    );
-}
-impl Base_Ai_Cf_Baai_Bge_Small_En_V1_5 {
+    ) -> Ai_Cf_Baai_Bge_Small_En_V1_5_Output;
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Baai_Bge_Small_En_V1_5_Output>,
-    ) {
-        self.__set_post_processed_outputs(val.into())
-    }
+        this: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5,
+        val: &Ai_Cf_Baai_Bge_Small_En_V1_5_Output,
+    );
 }
 #[wasm_bindgen]
 extern "C" {
@@ -31000,9 +32083,9 @@ extern "C" {
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input, val: &[String]);
     #[doc = " The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy."]
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input, val: PoolingKind);
     #[doc = " Batch of the embeddings requests to run using async-queue"]
     #[wasm_bindgen(method, getter)]
     pub fn requests(
@@ -31041,7 +32124,7 @@ impl Ai_Cf_Baai_Bge_Large_En_V1_5_InputBuilder {
         self.inner.set_text_with_slice(val);
         self
     }
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -31116,20 +32199,14 @@ extern "C" {
         val: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
-    pub fn post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    fn __set_post_processed_outputs(
+    pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5,
-        val: Ai_Cf_Baai_Bge_Large_En_V1_5_Output,
-    );
-}
-impl Base_Ai_Cf_Baai_Bge_Large_En_V1_5 {
+    ) -> Ai_Cf_Baai_Bge_Large_En_V1_5_Output;
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Baai_Bge_Large_En_V1_5_Output>,
-    ) {
-        self.__set_post_processed_outputs(val.into())
-    }
+        this: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5,
+        val: &Ai_Cf_Baai_Bge_Large_En_V1_5_Output,
+    );
 }
 #[wasm_bindgen]
 extern "C" {
@@ -31184,10 +32261,10 @@ extern "C" {
     pub fn inputs(
         this: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M,
     ) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_Input;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
         this: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M,
-        val: Ai_Cf_Unum_Uform_Gen2_Qwen_500M_Input,
+        val: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -31198,14 +32275,6 @@ extern "C" {
         this: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M,
         val: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_Output,
     );
-}
-impl Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M {
-    pub fn set_inputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Unum_Uform_Gen2_Qwen_500M_Input>,
-    ) {
-        self.__set_inputs(val.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -31280,10 +32349,10 @@ extern "C" {
     pub type Base_Ai_Cf_Openai_Whisper_Tiny_En;
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Openai_Whisper_Tiny_En) -> Ai_Cf_Openai_Whisper_Tiny_En_Input;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
         this: &Base_Ai_Cf_Openai_Whisper_Tiny_En,
-        val: Ai_Cf_Openai_Whisper_Tiny_En_Input,
+        val: &Ai_Cf_Openai_Whisper_Tiny_En_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -31294,11 +32363,6 @@ extern "C" {
         this: &Base_Ai_Cf_Openai_Whisper_Tiny_En,
         val: &Ai_Cf_Openai_Whisper_Tiny_En_Output,
     );
-}
-impl Base_Ai_Cf_Openai_Whisper_Tiny_En {
-    pub fn set_inputs(&self, val: impl ::core::convert::Into<Ai_Cf_Openai_Whisper_Tiny_En_Input>) {
-        self.__set_inputs(val.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -31804,9 +32868,9 @@ extern "C" {
     );
     #[doc = " The pooling method used in the embedding process."]
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts {
     pub fn new() -> Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts {
@@ -31835,7 +32899,7 @@ impl Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_ContextsBuilder {
         self.inner.set_shape(val);
         self
     }
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -31869,9 +32933,9 @@ extern "C" {
     pub fn set_data(this: &Ai_Cf_Baai_Bge_M3_Ouput_Embedding, val: &[Array<Number>]);
     #[doc = " The pooling method used in the embedding process."]
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_M3_Ouput_Embedding) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_M3_Ouput_Embedding) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_M3_Ouput_Embedding, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_M3_Ouput_Embedding, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_M3_Ouput_Embedding {
     pub fn new() -> Ai_Cf_Baai_Bge_M3_Ouput_Embedding {
@@ -31900,7 +32964,7 @@ impl Ai_Cf_Baai_Bge_M3_Ouput_EmbeddingBuilder {
         self.inner.set_data(val);
         self
     }
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -31962,24 +33026,16 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Baai_Bge_M3;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Baai_Bge_M3) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(this: &Base_Ai_Cf_Baai_Bge_M3, val: Ai_Cf_Baai_Bge_M3_Input);
+    pub fn inputs(this: &Base_Ai_Cf_Baai_Bge_M3) -> Ai_Cf_Baai_Bge_M3_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(this: &Base_Ai_Cf_Baai_Bge_M3, val: &Ai_Cf_Baai_Bge_M3_Input);
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
-    pub fn post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_M3) -> Object;
+    pub fn post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_M3) -> Ai_Cf_Baai_Bge_M3_Output;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    fn __set_post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_M3, val: Ai_Cf_Baai_Bge_M3_Output);
-}
-impl Base_Ai_Cf_Baai_Bge_M3 {
-    pub fn set_inputs(&self, val: impl ::core::convert::Into<Ai_Cf_Baai_Bge_M3_Input>) {
-        self.__set_inputs(val.into())
-    }
     pub fn set_post_processed_outputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Baai_Bge_M3_Output>,
-    ) {
-        self.__set_post_processed_outputs(val.into())
-    }
+        this: &Base_Ai_Cf_Baai_Bge_M3,
+        val: &Ai_Cf_Baai_Bge_M3_Output,
+    );
 }
 #[wasm_bindgen]
 extern "C" {
@@ -32292,9 +33348,14 @@ extern "C" {
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages) -> Option<Vec<Object>>;
+    pub fn tools(
+        this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages,
+    ) -> Option<Vec<AiCfMetaLlama3211BVisionInstructMessagesToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages, val: &[Object]);
+    pub fn set_tools(
+        this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages,
+        val: &[AiCfMetaLlama3211BVisionInstructMessagesToolsKind],
+    );
     #[doc = " If true, the response will be streamed back incrementally."]
     #[wasm_bindgen(method, getter)]
     pub fn stream(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages) -> Option<bool>;
@@ -32389,7 +33450,7 @@ impl Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfMetaLlama3211BVisionInstructMessagesToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -32508,11 +33569,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    pub fn inputs(
         this: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct,
-        val: Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input,
+    ) -> Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
+        this: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct,
+        val: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -32523,14 +33586,6 @@ extern "C" {
         this: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct,
         val: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Output,
     );
-}
-impl Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct {
-    pub fn set_inputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input>,
-    ) {
-        self.__set_inputs(val.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -32784,10 +33839,14 @@ extern "C" {
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages)
-        -> Option<Vec<Object>>;
+    pub fn tools(
+        this: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages,
+    ) -> Option<Vec<AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages, val: &[Object]);
+    pub fn set_tools(
+        this: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages,
+        val: &[AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind],
+    );
     #[wasm_bindgen(method, getter)]
     pub fn response_format(
         this: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages,
@@ -32891,7 +33950,7 @@ impl Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -33181,35 +34240,23 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    pub fn inputs(
         this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
-        val: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input,
+    ) -> Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
+        this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
+        val: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
-    ) -> StrOrObject;
+    ) -> Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    fn __set_post_processed_outputs(
-        this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
-        val: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output,
-    );
-}
-impl Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast {
-    pub fn set_inputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input>,
-    ) {
-        self.__set_inputs(val.into())
-    }
     pub fn set_post_processed_outputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output>,
-    ) {
-        self.__set_post_processed_outputs(val.into())
-    }
+        this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
+        val: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output,
+    );
 }
 #[wasm_bindgen]
 extern "C" {
@@ -33295,9 +34342,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Meta_Llama_Guard_3_8B_Output;
     #[wasm_bindgen(method, getter)]
-    pub fn response(
-        this: &Ai_Cf_Meta_Llama_Guard_3_8B_Output,
-    ) -> Option<StrOrAiCfMetaLlamaGuard38BOutputResponse>;
+    pub fn response(this: &Ai_Cf_Meta_Llama_Guard_3_8B_Output) -> Option<ResponseKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_response(this: &Ai_Cf_Meta_Llama_Guard_3_8B_Output, val: &str);
     #[wasm_bindgen(method, setter, js_name = "response")]
@@ -33740,9 +34785,14 @@ extern "C" {
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages) -> Option<Vec<Object>>;
+    pub fn tools(
+        this: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages,
+    ) -> Option<Vec<AiCfQwenQwen25Coder32BInstructMessagesToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages, val: &[Object]);
+    pub fn set_tools(
+        this: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages,
+        val: &[AiCfQwenQwen25Coder32BInstructMessagesToolsKind],
+    );
     #[wasm_bindgen(method, getter)]
     pub fn response_format(
         this: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages,
@@ -33832,7 +34882,7 @@ impl Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfQwenQwen25Coder32BInstructMessagesToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -34021,11 +35071,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    pub fn inputs(
         this: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct,
-        val: Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input,
+    ) -> Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
+        this: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct,
+        val: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -34036,14 +35088,6 @@ extern "C" {
         this: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct,
         val: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Output,
     );
-}
-impl Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct {
-    pub fn set_inputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input>,
-    ) {
-        self.__set_inputs(val.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -34205,9 +35249,11 @@ extern "C" {
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &Ai_Cf_Qwen_Qwq_32B_Messages) -> Option<Vec<Object>>;
+    pub fn tools(
+        this: &Ai_Cf_Qwen_Qwq_32B_Messages,
+    ) -> Option<Vec<AiCfQwenQwq32BMessagesToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Qwen_Qwq_32B_Messages, val: &[Object]);
+    pub fn set_tools(this: &Ai_Cf_Qwen_Qwq_32B_Messages, val: &[AiCfQwenQwq32BMessagesToolsKind]);
     #[doc = " JSON schema that should be fulfilled for the response."]
     #[wasm_bindgen(method, getter)]
     pub fn guided_json(this: &Ai_Cf_Qwen_Qwq_32B_Messages) -> Option<Object>;
@@ -34286,7 +35332,7 @@ impl Ai_Cf_Qwen_Qwq_32B_MessagesBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfQwenQwq32BMessagesToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -34408,9 +35454,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Qwen_Qwq_32B;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Qwen_Qwq_32B) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(this: &Base_Ai_Cf_Qwen_Qwq_32B, val: Ai_Cf_Qwen_Qwq_32B_Input);
+    pub fn inputs(this: &Base_Ai_Cf_Qwen_Qwq_32B) -> Ai_Cf_Qwen_Qwq_32B_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(this: &Base_Ai_Cf_Qwen_Qwq_32B, val: &Ai_Cf_Qwen_Qwq_32B_Input);
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &Base_Ai_Cf_Qwen_Qwq_32B) -> Ai_Cf_Qwen_Qwq_32B_Output;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
@@ -34418,11 +35464,6 @@ extern "C" {
         this: &Base_Ai_Cf_Qwen_Qwq_32B,
         val: &Ai_Cf_Qwen_Qwq_32B_Output,
     );
-}
-impl Base_Ai_Cf_Qwen_Qwq_32B {
-    pub fn set_inputs(&self, val: impl ::core::convert::Into<Ai_Cf_Qwen_Qwq_32B_Input>) {
-        self.__set_inputs(val.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -34611,11 +35652,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn tools(
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Messages,
-    ) -> Option<Vec<Object>>;
+    ) -> Option<Vec<AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_tools(
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Messages,
-        val: &[Object],
+        val: &[AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind],
     );
     #[doc = " JSON schema that should be fulfilled for the response."]
     #[wasm_bindgen(method, getter)]
@@ -34728,7 +35769,7 @@ impl Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -34863,11 +35904,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    pub fn inputs(
         this: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct,
-        val: Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input,
+    ) -> Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
+        this: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct,
+        val: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -34878,14 +35921,6 @@ extern "C" {
         this: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct,
         val: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Output,
     );
-}
-impl Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct {
-    pub fn set_inputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input>,
-    ) {
-        self.__set_inputs(val.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -35049,9 +36084,14 @@ extern "C" {
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &Ai_Cf_Google_Gemma_3_12B_It_Messages) -> Option<Vec<Object>>;
+    pub fn tools(
+        this: &Ai_Cf_Google_Gemma_3_12B_It_Messages,
+    ) -> Option<Vec<AiCfGoogleGemma312BItMessagesToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Google_Gemma_3_12B_It_Messages, val: &[Object]);
+    pub fn set_tools(
+        this: &Ai_Cf_Google_Gemma_3_12B_It_Messages,
+        val: &[AiCfGoogleGemma312BItMessagesToolsKind],
+    );
     #[doc = " JSON schema that should be fulfilled for the response."]
     #[wasm_bindgen(method, getter)]
     pub fn guided_json(this: &Ai_Cf_Google_Gemma_3_12B_It_Messages) -> Option<Object>;
@@ -35133,7 +36173,7 @@ impl Ai_Cf_Google_Gemma_3_12B_It_MessagesBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfGoogleGemma312BItMessagesToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -35261,11 +36301,11 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Google_Gemma_3_12B_It;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Google_Gemma_3_12B_It) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    pub fn inputs(this: &Base_Ai_Cf_Google_Gemma_3_12B_It) -> Ai_Cf_Google_Gemma_3_12B_It_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
         this: &Base_Ai_Cf_Google_Gemma_3_12B_It,
-        val: Ai_Cf_Google_Gemma_3_12B_It_Input,
+        val: &Ai_Cf_Google_Gemma_3_12B_It_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -35276,11 +36316,6 @@ extern "C" {
         this: &Base_Ai_Cf_Google_Gemma_3_12B_It,
         val: &Ai_Cf_Google_Gemma_3_12B_It_Output,
     );
-}
-impl Base_Ai_Cf_Google_Gemma_3_12B_It {
-    pub fn set_inputs(&self, val: impl ::core::convert::Into<Ai_Cf_Google_Gemma_3_12B_It_Input>) {
-        self.__set_inputs(val.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -35530,9 +36565,14 @@ extern "C" {
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages) -> Option<Vec<Object>>;
+    pub fn tools(
+        this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages,
+    ) -> Option<Vec<AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages, val: &[Object]);
+    pub fn set_tools(
+        this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages,
+        val: &[AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind],
+    );
     #[wasm_bindgen(method, getter)]
     pub fn response_format(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages,
@@ -35642,7 +36682,7 @@ impl Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -35714,15 +36754,19 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch;
     #[wasm_bindgen(method, getter)]
-    pub fn requests(this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch) -> Vec<Object>;
+    pub fn requests(
+        this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch,
+    ) -> Vec<AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_requests(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch,
-        val: &[Object],
+        val: &[AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind],
     );
 }
 impl Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch {
-    pub fn new(requests: &[Object]) -> Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch {
+    pub fn new(
+        requests: &[AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind],
+    ) -> Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch {
         let inner: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_requests(requests);
@@ -35934,11 +36978,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn tools(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_Inner,
-    ) -> Option<Vec<Object>>;
+    ) -> Option<Vec<AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_tools(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_Inner,
-        val: &[Object],
+        val: &[AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind],
     );
     #[wasm_bindgen(method, getter)]
     pub fn response_format(
@@ -36063,7 +37107,7 @@ impl Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -36205,11 +37249,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    pub fn inputs(
         this: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct,
-        val: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input,
+    ) -> Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
+        this: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct,
+        val: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -36220,14 +37266,6 @@ extern "C" {
         this: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct,
         val: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Output,
     );
-}
-impl Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct {
-    pub fn set_inputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input>,
-    ) {
-        self.__set_inputs(val.into())
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -36456,9 +37494,14 @@ extern "C" {
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages) -> Option<Vec<Object>>;
+    pub fn tools(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages,
+    ) -> Option<Vec<AiCfQwenQwen330BA3BFp8MessagesToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages, val: &[Object]);
+    pub fn set_tools(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages,
+        val: &[AiCfQwenQwen330BA3BFp8MessagesToolsKind],
+    );
     #[wasm_bindgen(method, getter)]
     pub fn response_format(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages,
@@ -36544,7 +37587,7 @@ impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfQwenQwen330BA3BFp8MessagesToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -36660,12 +37703,19 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch;
     #[wasm_bindgen(method, getter)]
-    pub fn requests(this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch) -> Vec<Object>;
+    pub fn requests(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch,
+    ) -> Vec<AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_requests(this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch, val: &[Object]);
+    pub fn set_requests(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch,
+        val: &[AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind],
+    );
 }
 impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch {
-    pub fn new(requests: &[Object]) -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch {
+    pub fn new(
+        requests: &[AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind],
+    ) -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch {
         let inner: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_requests(requests);
@@ -36900,9 +37950,14 @@ extern "C" {
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1) -> Option<Vec<Object>>;
+    pub fn tools(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1,
+    ) -> Option<Vec<AiCfQwenQwen330BA3BFp8Messages1ToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1, val: &[Object]);
+    pub fn set_tools(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1,
+        val: &[AiCfQwenQwen330BA3BFp8Messages1ToolsKind],
+    );
     #[wasm_bindgen(method, getter)]
     pub fn response_format(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1,
@@ -36988,7 +38043,7 @@ impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1Builder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfQwenQwen330BA3BFp8Messages1ToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -37385,30 +38440,21 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    pub fn inputs(this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8) -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
         this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
-        val: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input,
+        val: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
-    pub fn post_processed_outputs(this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8) -> StrOrObject;
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    fn __set_post_processed_outputs(
+    pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
-        val: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output,
-    );
-}
-impl Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8 {
-    pub fn set_inputs(&self, val: impl ::core::convert::Into<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input>) {
-        self.__set_inputs(val.into())
-    }
+    ) -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output;
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output>,
-    ) {
-        self.__set_post_processed_outputs(val.into())
-    }
+        this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
+        val: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output,
+    );
 }
 #[wasm_bindgen]
 extern "C" {
@@ -37463,11 +38509,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn encoding(
         this: &Ai_Cf_Deepgram_Nova_3_Input,
-    ) -> Option<Linear16OrFlacOrMulawOrAmrNbOrAmrWbOrOpusOrSpeexOrG729>;
+    ) -> Option<AiCfDeepgramNova3InputEncodingKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_encoding(
         this: &Ai_Cf_Deepgram_Nova_3_Input,
-        val: Linear16OrFlacOrMulawOrAmrNbOrAmrWbOrOpusOrSpeexOrG729,
+        val: AiCfDeepgramNova3InputEncodingKind,
     );
     #[doc = " Arbitrary key-value pairs that are attached to the API response for usage in downstream processing"]
     #[wasm_bindgen(method, getter)]
@@ -37506,9 +38552,9 @@ extern "C" {
     pub fn set_mip_opt_out(this: &Ai_Cf_Deepgram_Nova_3_Input, val: bool);
     #[doc = " Mode of operation for the model representing broad area of topic that will be talked about in the supplied audio"]
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Ai_Cf_Deepgram_Nova_3_Input) -> Option<GeneralOrMedicalOrFinance>;
+    pub fn mode(this: &Ai_Cf_Deepgram_Nova_3_Input) -> Option<AiCfDeepgramNova3InputModeKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Ai_Cf_Deepgram_Nova_3_Input, val: GeneralOrMedicalOrFinance);
+    pub fn set_mode(this: &Ai_Cf_Deepgram_Nova_3_Input, val: AiCfDeepgramNova3InputModeKind);
     #[doc = " Transcribe each audio channel independently."]
     #[wasm_bindgen(method, getter)]
     pub fn multichannel(this: &Ai_Cf_Deepgram_Nova_3_Input) -> Option<bool>;
@@ -37646,7 +38692,7 @@ impl Ai_Cf_Deepgram_Nova_3_InputBuilder {
         self.inner.set_dictation(val);
         self
     }
-    pub fn encoding(self, val: Linear16OrFlacOrMulawOrAmrNbOrAmrWbOrOpusOrSpeexOrG729) -> Self {
+    pub fn encoding(self, val: AiCfDeepgramNova3InputEncodingKind) -> Self {
         self.inner.set_encoding(val);
         self
     }
@@ -37678,7 +38724,7 @@ impl Ai_Cf_Deepgram_Nova_3_InputBuilder {
         self.inner.set_mip_opt_out(val);
         self
     }
-    pub fn mode(self, val: GeneralOrMedicalOrFinance) -> Self {
+    pub fn mode(self, val: AiCfDeepgramNova3InputModeKind) -> Self {
         self.inner.set_mode(val);
         self
     }
@@ -38000,9 +39046,7 @@ extern "C" {
     pub type Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input;
     #[doc = " readable stream with audio data and content-type specified for that data"]
     #[wasm_bindgen(method, getter)]
-    pub fn audio(
-        this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input,
-    ) -> AiCfPipecatAiSmartTurnV2InputAudioOrStr;
+    pub fn audio(this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input) -> AudioKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_audio(
         this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input,
@@ -38012,9 +39056,9 @@ extern "C" {
     pub fn set_audio_with_str(this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input, val: &str);
     #[doc = " type of data PCM data that's sent to the inference server as raw array"]
     #[wasm_bindgen(method, getter)]
-    pub fn dtype(this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input) -> Option<Uint8OrFloat32OrFloat64>;
+    pub fn dtype(this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input) -> Option<DtypeKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_dtype(this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input, val: Uint8OrFloat32OrFloat64);
+    pub fn set_dtype(this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input, val: DtypeKind);
 }
 impl Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input {
     #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
@@ -38048,7 +39092,7 @@ pub struct Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder {
     inner: Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input,
 }
 impl Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder {
-    pub fn dtype(self, val: Uint8OrFloat32OrFloat64) -> Self {
+    pub fn dtype(self, val: DtypeKind) -> Self {
         self.inner.set_dtype(val);
         self
     }
@@ -38435,14 +39479,10 @@ extern "C" {
     pub type Ai_Cf_Deepgram_Aura_1_Input;
     #[doc = " Speaker used to produce the audio."]
     #[wasm_bindgen(method, getter)]
-    pub fn speaker(
-        this: &Ai_Cf_Deepgram_Aura_1_Input,
-    ) -> Option<AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOr6More>;
+    pub fn speaker(this: &Ai_Cf_Deepgram_Aura_1_Input)
+        -> Option<AiCfDeepgramAura1InputSpeakerKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_speaker(
-        this: &Ai_Cf_Deepgram_Aura_1_Input,
-        val: AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOr6More,
-    );
+    pub fn set_speaker(this: &Ai_Cf_Deepgram_Aura_1_Input, val: AiCfDeepgramAura1InputSpeakerKind);
     #[doc = " Encoding of the output audio."]
     #[wasm_bindgen(method, getter)]
     pub fn encoding(
@@ -38455,9 +39495,9 @@ extern "C" {
     );
     #[doc = " Container specifies the file format wrapper for the output audio. The available options depend on the encoding type.."]
     #[wasm_bindgen(method, getter)]
-    pub fn container(this: &Ai_Cf_Deepgram_Aura_1_Input) -> Option<NoneOrWavOrOgg>;
+    pub fn container(this: &Ai_Cf_Deepgram_Aura_1_Input) -> Option<ContainerKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_container(this: &Ai_Cf_Deepgram_Aura_1_Input, val: NoneOrWavOrOgg);
+    pub fn set_container(this: &Ai_Cf_Deepgram_Aura_1_Input, val: ContainerKind);
     #[doc = " The text content to be converted to speech"]
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Deepgram_Aura_1_Input) -> String;
@@ -38490,7 +39530,7 @@ pub struct Ai_Cf_Deepgram_Aura_1_InputBuilder {
     inner: Ai_Cf_Deepgram_Aura_1_Input,
 }
 impl Ai_Cf_Deepgram_Aura_1_InputBuilder {
-    pub fn speaker(self, val: AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOr6More) -> Self {
+    pub fn speaker(self, val: AiCfDeepgramAura1InputSpeakerKind) -> Self {
         self.inner.set_speaker(val);
         self
     }
@@ -38498,7 +39538,7 @@ impl Ai_Cf_Deepgram_Aura_1_InputBuilder {
         self.inner.set_encoding(val);
         self
     }
-    pub fn container(self, val: NoneOrWavOrOgg) -> Self {
+    pub fn container(self, val: ContainerKind) -> Self {
         self.inner.set_container(val);
         self
     }
@@ -38552,11 +39592,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn target_language(
         this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input,
-    ) -> AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More;
+    ) -> TargetLanguageKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_target_language(
         this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input,
-        val: AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More,
+        val: TargetLanguageKind,
     );
 }
 impl Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
@@ -38564,7 +39604,7 @@ impl Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
     #[doc = " * `target_language` - Target language to translate to"]
     pub fn new(
         text: &str,
-        target_language: AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More,
+        target_language: TargetLanguageKind,
     ) -> Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
         let inner: Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -38576,7 +39616,7 @@ impl Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
     #[doc = " * `target_language` - Target language to translate to"]
     pub fn new_with_slice(
         text: &[String],
-        target_language: AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More,
+        target_language: TargetLanguageKind,
     ) -> Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
         let inner: Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -38881,10 +39921,14 @@ extern "C" {
     );
     #[doc = " A list of tools available for the assistant to use."]
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages)
-        -> Option<Vec<Object>>;
+    pub fn tools(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages,
+    ) -> Option<Vec<AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages, val: &[Object]);
+    pub fn set_tools(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages,
+        val: &[AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind],
+    );
     #[wasm_bindgen(method, getter)]
     pub fn response_format(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages,
@@ -38988,7 +40032,7 @@ impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesBuilder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -39116,15 +40160,19 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch;
     #[wasm_bindgen(method, getter)]
-    pub fn requests(this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch) -> Vec<Object>;
+    pub fn requests(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch,
+    ) -> Vec<AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_requests(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch,
-        val: &[Object],
+        val: &[AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind],
     );
 }
 impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch {
-    pub fn new(requests: &[Object]) -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch {
+    pub fn new(
+        requests: &[AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind],
+    ) -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch {
         let inner: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_requests(requests);
@@ -39388,9 +40436,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn tools(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1,
-    ) -> Option<Vec<Object>>;
+    ) -> Option<Vec<AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1, val: &[Object]);
+    pub fn set_tools(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1,
+        val: &[AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind],
+    );
     #[wasm_bindgen(method, getter)]
     pub fn response_format(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1,
@@ -39495,7 +40546,7 @@ impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1Builder {
         self.inner.set_functions(val);
         self
     }
-    pub fn tools(self, val: &[Object]) -> Self {
+    pub fn tools(self, val: &[AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind]) -> Self {
         self.inner.set_tools(val);
         self
     }
@@ -39953,35 +41004,23 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It;
     #[wasm_bindgen(method, getter)]
-    pub fn inputs(this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It) -> Object;
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    fn __set_inputs(
+    pub fn inputs(
         this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
-        val: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input,
+    ) -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inputs(
+        this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
+        val: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
-    ) -> StrOrObject;
+    ) -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    fn __set_post_processed_outputs(
-        this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
-        val: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output,
-    );
-}
-impl Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It {
-    pub fn set_inputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input>,
-    ) {
-        self.__set_inputs(val.into())
-    }
     pub fn set_post_processed_outputs(
-        &self,
-        val: impl ::core::convert::Into<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output>,
-    ) {
-        self.__set_post_processed_outputs(val.into())
-    }
+        this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
+        val: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output,
+    );
 }
 #[wasm_bindgen]
 extern "C" {
@@ -40112,9 +41151,9 @@ extern "C" {
     pub fn set_keyterm(this: &Ai_Cf_Deepgram_Flux_Input, val: &str);
     #[doc = " Opts out requests from the Deepgram Model Improvement Program. Refer to Deepgram Docs for pricing impacts before setting this to true. https://dpgr.am/deepgram-mip"]
     #[wasm_bindgen(method, getter)]
-    pub fn mip_opt_out(this: &Ai_Cf_Deepgram_Flux_Input) -> Option<TrueOrFalse>;
+    pub fn mip_opt_out(this: &Ai_Cf_Deepgram_Flux_Input) -> Option<MipOptOutKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mip_opt_out(this: &Ai_Cf_Deepgram_Flux_Input, val: TrueOrFalse);
+    pub fn set_mip_opt_out(this: &Ai_Cf_Deepgram_Flux_Input, val: MipOptOutKind);
     #[doc = " Label your requests for the purpose of identification during usage reporting"]
     #[wasm_bindgen(method, getter)]
     pub fn tag(this: &Ai_Cf_Deepgram_Flux_Input) -> Option<String>;
@@ -40170,7 +41209,7 @@ impl Ai_Cf_Deepgram_Flux_InputBuilder {
         self.inner.set_keyterm(val);
         self
     }
-    pub fn mip_opt_out(self, val: TrueOrFalse) -> Self {
+    pub fn mip_opt_out(self, val: MipOptOutKind) -> Self {
         self.inner.set_mip_opt_out(val);
         self
     }
@@ -40204,14 +41243,9 @@ extern "C" {
     pub fn set_sequence_id(this: &Ai_Cf_Deepgram_Flux_Output, val: f64);
     #[doc = " The type of event being reported."]
     #[wasm_bindgen(method, getter)]
-    pub fn event(
-        this: &Ai_Cf_Deepgram_Flux_Output,
-    ) -> Option<UpdateOrStartOfTurnOrEagerEndOfTurnOrTurnResumedOrEndOfTurn>;
+    pub fn event(this: &Ai_Cf_Deepgram_Flux_Output) -> Option<AiCfDeepgramFluxOutputEventKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_event(
-        this: &Ai_Cf_Deepgram_Flux_Output,
-        val: UpdateOrStartOfTurnOrEagerEndOfTurnOrTurnResumedOrEndOfTurn,
-    );
+    pub fn set_event(this: &Ai_Cf_Deepgram_Flux_Output, val: AiCfDeepgramFluxOutputEventKind);
     #[doc = " The index of the current turn"]
     #[wasm_bindgen(method, getter)]
     pub fn turn_index(this: &Ai_Cf_Deepgram_Flux_Output) -> Option<f64>;
@@ -40271,7 +41305,7 @@ impl Ai_Cf_Deepgram_Flux_OutputBuilder {
         self.inner.set_sequence_id(val);
         self
     }
-    pub fn event(self, val: UpdateOrStartOfTurnOrEagerEndOfTurnOrTurnResumedOrEndOfTurn) -> Self {
+    pub fn event(self, val: AiCfDeepgramFluxOutputEventKind) -> Self {
         self.inner.set_event(val);
         self
     }
@@ -40334,11 +41368,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn speaker(
         this: &Ai_Cf_Deepgram_Aura_2_En_Input,
-    ) -> Option<AmaltheaOrAndromedaOrApolloOrArcasOrAriesOr35More>;
+    ) -> Option<AiCfDeepgramAura2EnInputSpeakerKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_speaker(
         this: &Ai_Cf_Deepgram_Aura_2_En_Input,
-        val: AmaltheaOrAndromedaOrApolloOrArcasOrAriesOr35More,
+        val: AiCfDeepgramAura2EnInputSpeakerKind,
     );
     #[doc = " Encoding of the output audio."]
     #[wasm_bindgen(method, getter)]
@@ -40352,9 +41386,9 @@ extern "C" {
     );
     #[doc = " Container specifies the file format wrapper for the output audio. The available options depend on the encoding type.."]
     #[wasm_bindgen(method, getter)]
-    pub fn container(this: &Ai_Cf_Deepgram_Aura_2_En_Input) -> Option<NoneOrWavOrOgg>;
+    pub fn container(this: &Ai_Cf_Deepgram_Aura_2_En_Input) -> Option<ContainerKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_container(this: &Ai_Cf_Deepgram_Aura_2_En_Input, val: NoneOrWavOrOgg);
+    pub fn set_container(this: &Ai_Cf_Deepgram_Aura_2_En_Input, val: ContainerKind);
     #[doc = " The text content to be converted to speech"]
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Deepgram_Aura_2_En_Input) -> String;
@@ -40387,7 +41421,7 @@ pub struct Ai_Cf_Deepgram_Aura_2_En_InputBuilder {
     inner: Ai_Cf_Deepgram_Aura_2_En_Input,
 }
 impl Ai_Cf_Deepgram_Aura_2_En_InputBuilder {
-    pub fn speaker(self, val: AmaltheaOrAndromedaOrApolloOrArcasOrAriesOr35More) -> Self {
+    pub fn speaker(self, val: AiCfDeepgramAura2EnInputSpeakerKind) -> Self {
         self.inner.set_speaker(val);
         self
     }
@@ -40395,7 +41429,7 @@ impl Ai_Cf_Deepgram_Aura_2_En_InputBuilder {
         self.inner.set_encoding(val);
         self
     }
-    pub fn container(self, val: NoneOrWavOrOgg) -> Self {
+    pub fn container(self, val: ContainerKind) -> Self {
         self.inner.set_container(val);
         self
     }
@@ -40439,11 +41473,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn speaker(
         this: &Ai_Cf_Deepgram_Aura_2_Es_Input,
-    ) -> Option<SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOr4More>;
+    ) -> Option<AiCfDeepgramAura2EsInputSpeakerKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_speaker(
         this: &Ai_Cf_Deepgram_Aura_2_Es_Input,
-        val: SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOr4More,
+        val: AiCfDeepgramAura2EsInputSpeakerKind,
     );
     #[doc = " Encoding of the output audio."]
     #[wasm_bindgen(method, getter)]
@@ -40457,9 +41491,9 @@ extern "C" {
     );
     #[doc = " Container specifies the file format wrapper for the output audio. The available options depend on the encoding type.."]
     #[wasm_bindgen(method, getter)]
-    pub fn container(this: &Ai_Cf_Deepgram_Aura_2_Es_Input) -> Option<NoneOrWavOrOgg>;
+    pub fn container(this: &Ai_Cf_Deepgram_Aura_2_Es_Input) -> Option<ContainerKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_container(this: &Ai_Cf_Deepgram_Aura_2_Es_Input, val: NoneOrWavOrOgg);
+    pub fn set_container(this: &Ai_Cf_Deepgram_Aura_2_Es_Input, val: ContainerKind);
     #[doc = " The text content to be converted to speech"]
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Deepgram_Aura_2_Es_Input) -> String;
@@ -40492,7 +41526,7 @@ pub struct Ai_Cf_Deepgram_Aura_2_Es_InputBuilder {
     inner: Ai_Cf_Deepgram_Aura_2_Es_Input,
 }
 impl Ai_Cf_Deepgram_Aura_2_Es_InputBuilder {
-    pub fn speaker(self, val: SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOr4More) -> Self {
+    pub fn speaker(self, val: AiCfDeepgramAura2EsInputSpeakerKind) -> Self {
         self.inner.set_speaker(val);
         self
     }
@@ -40500,7 +41534,7 @@ impl Ai_Cf_Deepgram_Aura_2_Es_InputBuilder {
         self.inner.set_encoding(val);
         self
     }
-    pub fn container(self, val: NoneOrWavOrOgg) -> Self {
+    pub fn container(self, val: ContainerKind) -> Self {
         self.inner.set_container(val);
         self
     }
@@ -41682,17 +42716,17 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type GatewayRetries;
     #[wasm_bindgen(method, getter, js_name = "maxAttempts")]
-    pub fn max_attempts(this: &GatewayRetries) -> Option<V1OrV2OrV3OrV4OrV5>;
+    pub fn max_attempts(this: &GatewayRetries) -> Option<MaxAttemptsKind>;
     #[wasm_bindgen(method, setter, js_name = "maxAttempts")]
-    pub fn set_max_attempts(this: &GatewayRetries, val: V1OrV2OrV3OrV4OrV5);
+    pub fn set_max_attempts(this: &GatewayRetries, val: MaxAttemptsKind);
     #[wasm_bindgen(method, getter, js_name = "retryDelayMs")]
     pub fn retry_delay_ms(this: &GatewayRetries) -> Option<f64>;
     #[wasm_bindgen(method, setter, js_name = "retryDelayMs")]
     pub fn set_retry_delay_ms(this: &GatewayRetries, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn backoff(this: &GatewayRetries) -> Option<cloudflare::workers::WorkflowBackoff>;
+    pub fn backoff(this: &GatewayRetries) -> Option<BackoffKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_backoff(this: &GatewayRetries, val: cloudflare::workers::WorkflowBackoff);
+    pub fn set_backoff(this: &GatewayRetries, val: BackoffKind);
 }
 impl GatewayRetries {
     pub fn new() -> GatewayRetries {
@@ -41713,7 +42747,7 @@ pub struct GatewayRetriesBuilder {
     inner: GatewayRetries,
 }
 impl GatewayRetriesBuilder {
-    pub fn max_attempts(self, val: V1OrV2OrV3OrV4OrV5) -> Self {
+    pub fn max_attempts(self, val: MaxAttemptsKind) -> Self {
         self.inner.set_max_attempts(val);
         self
     }
@@ -41721,7 +42755,7 @@ impl GatewayRetriesBuilder {
         self.inner.set_retry_delay_ms(val);
         self
     }
-    pub fn backoff(self, val: cloudflare::workers::WorkflowBackoff) -> Self {
+    pub fn backoff(self, val: BackoffKind) -> Self {
         self.inner.set_backoff(val);
         self
     }
@@ -41950,9 +42984,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "score")]
     fn __set_score_with_null(this: &AiGatewayPatchLog, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn feedback(this: &AiGatewayPatchLog) -> Option<Neg1OrV1>;
+    pub fn feedback(this: &AiGatewayPatchLog) -> Option<FeedbackKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_feedback(this: &AiGatewayPatchLog, val: Neg1OrV1);
+    pub fn set_feedback(this: &AiGatewayPatchLog, val: FeedbackKind);
     #[wasm_bindgen(method, setter, js_name = "feedback")]
     fn __set_feedback_with_null(this: &AiGatewayPatchLog, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -42000,7 +43034,7 @@ impl AiGatewayPatchLogBuilder {
         self.inner.set_score_with_null();
         self
     }
-    pub fn feedback(self, val: Neg1OrV1) -> Self {
+    pub fn feedback(self, val: FeedbackKind) -> Self {
         self.inner.set_feedback(val);
         self
     }
@@ -42293,7 +43327,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
     pub fn set_cf_aig_metadata_with_str(this: &AIGatewayHeaders, val: &str);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-custom-cost")]
-    pub fn cf_aig_custom_cost(this: &AIGatewayHeaders) -> StrOrObject;
+    pub fn cf_aig_custom_cost(this: &AIGatewayHeaders) -> CfAigCustomCostKind;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
     pub fn set_cf_aig_custom_cost(
         this: &AIGatewayHeaders,
@@ -42466,7 +43500,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AIGatewayUniversalRequest;
     #[wasm_bindgen(method, getter)]
-    pub fn provider(this: &AIGatewayUniversalRequest) -> AIGatewayProvidersOrStr;
+    pub fn provider(this: &AIGatewayUniversalRequest) -> ProviderKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_provider(this: &AIGatewayUniversalRequest, val: AIGatewayProviders);
     #[wasm_bindgen(method, setter, js_name = "provider")]
@@ -42689,11 +43723,11 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_key(this: &ComparisonFilter, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &ComparisonFilter) -> EqOrNeOrGtOrGteOrLtOrLte;
+    pub fn type_(this: &ComparisonFilter) -> ComparisonFilterTypeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_type(this: &ComparisonFilter, val: EqOrNeOrGtOrGteOrLtOrLte);
+    pub fn set_type(this: &ComparisonFilter, val: ComparisonFilterTypeKind);
     #[wasm_bindgen(method, getter)]
-    pub fn value(this: &ComparisonFilter) -> StrOrF64OrBool;
+    pub fn value(this: &ComparisonFilter) -> ComparisonFilterValueKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_value(this: &ComparisonFilter, val: &str);
     #[wasm_bindgen(method, setter, js_name = "value")]
@@ -42702,7 +43736,7 @@ extern "C" {
     pub fn set_value_with_bool(this: &ComparisonFilter, val: bool);
 }
 impl ComparisonFilter {
-    pub fn new(key: &str, r#type: EqOrNeOrGtOrGteOrLtOrLte, value: &str) -> ComparisonFilter {
+    pub fn new(key: &str, r#type: ComparisonFilterTypeKind, value: &str) -> ComparisonFilter {
         let inner: ComparisonFilter = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_key(key);
         inner.set_type(r#type);
@@ -42711,7 +43745,7 @@ impl ComparisonFilter {
     }
     pub fn new_with_f64(
         key: &str,
-        r#type: EqOrNeOrGtOrGteOrLtOrLte,
+        r#type: ComparisonFilterTypeKind,
         value: f64,
     ) -> ComparisonFilter {
         let inner: ComparisonFilter = JsCast::unchecked_into(js_sys::Object::new());
@@ -42722,7 +43756,7 @@ impl ComparisonFilter {
     }
     pub fn new_with_bool(
         key: &str,
-        r#type: EqOrNeOrGtOrGteOrLtOrLte,
+        r#type: ComparisonFilterTypeKind,
         value: bool,
     ) -> ComparisonFilter {
         let inner: ComparisonFilter = JsCast::unchecked_into(js_sys::Object::new());
@@ -42738,16 +43772,16 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CompoundFilter;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &CompoundFilter) -> AndOrOr;
+    pub fn type_(this: &CompoundFilter) -> CompoundFilterTypeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_type(this: &CompoundFilter, val: AndOrOr);
+    pub fn set_type(this: &CompoundFilter, val: CompoundFilterTypeKind);
     #[wasm_bindgen(method, getter)]
     pub fn filters(this: &CompoundFilter) -> Vec<ComparisonFilter>;
     #[wasm_bindgen(method, setter)]
     pub fn set_filters(this: &CompoundFilter, val: &[ComparisonFilter]);
 }
 impl CompoundFilter {
-    pub fn new(r#type: AndOrOr, filters: &[ComparisonFilter]) -> CompoundFilter {
+    pub fn new(r#type: CompoundFilterTypeKind, filters: &[ComparisonFilter]) -> CompoundFilter {
         let inner: CompoundFilter = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type(r#type);
         inner.set_filters(filters);
@@ -42764,7 +43798,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_query(this: &AutoRagSearchRequest, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn filters(this: &AutoRagSearchRequest) -> Option<Object>;
+    pub fn filters(this: &AutoRagSearchRequest) -> Option<FiltersKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_filters(this: &AutoRagSearchRequest, val: &CompoundFilter);
     #[wasm_bindgen(method, setter, js_name = "filters")]
@@ -42925,7 +43959,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_query(this: &AutoRagAiSearchRequestStreaming, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn filters(this: &AutoRagAiSearchRequestStreaming) -> Option<Object>;
+    pub fn filters(this: &AutoRagAiSearchRequestStreaming) -> Option<FiltersKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_filters(this: &AutoRagAiSearchRequestStreaming, val: &CompoundFilter);
     #[wasm_bindgen(method, setter, js_name = "filters")]
@@ -43221,14 +44255,9 @@ extern "C" {
     #[doc = "  - squeeze: Stretches and deforms to the width and height given, even if it"]
     #[doc = "    breaks aspect ratio"]
     #[wasm_bindgen(method, getter)]
-    pub fn fit(
-        this: &BasicImageTransformations,
-    ) -> Option<ScaleDownOrContainOrCoverOrCropOrPadOrSqueeze>;
+    pub fn fit(this: &BasicImageTransformations) -> Option<BasicImageTransformationsFitKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_fit(
-        this: &BasicImageTransformations,
-        val: ScaleDownOrContainOrCoverOrCropOrPadOrSqueeze,
-    );
+    pub fn set_fit(this: &BasicImageTransformations, val: BasicImageTransformationsFitKind);
     #[doc = " Image segmentation using artificial intelligence models. Sets pixels not"]
     #[doc = " within selected segment area to transparent e.g \"foreground\" sets every"]
     #[doc = " background pixel as transparent."]
@@ -43249,11 +44278,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn gravity(
         this: &BasicImageTransformations,
-    ) -> Option<FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More>;
+    ) -> Option<BasicImageTransformationsGravityKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_gravity(
         this: &BasicImageTransformations,
-        val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More,
+        val: &BasicImageTransformationsGravityKind,
     );
     #[wasm_bindgen(method, setter, js_name = "gravity")]
     pub fn set_gravity_with_basic_image_transformations_gravity_coordinates(
@@ -43270,9 +44299,9 @@ extern "C" {
     #[doc = " Number of degrees (90, 180, 270) to rotate the image by. width and height"]
     #[doc = " options refer to axes after rotation."]
     #[wasm_bindgen(method, getter)]
-    pub fn rotate(this: &BasicImageTransformations) -> Option<V0OrV90OrV180OrV270OrV360>;
+    pub fn rotate(this: &BasicImageTransformations) -> Option<BasicImageTransformationsRotateKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_rotate(this: &BasicImageTransformations, val: V0OrV90OrV180OrV270OrV360);
+    pub fn set_rotate(this: &BasicImageTransformations, val: BasicImageTransformationsRotateKind);
 }
 impl BasicImageTransformations {
     pub fn new() -> BasicImageTransformations {
@@ -43301,7 +44330,7 @@ impl BasicImageTransformationsBuilder {
         self.inner.set_height(val);
         self
     }
-    pub fn fit(self, val: ScaleDownOrContainOrCoverOrCropOrPadOrSqueeze) -> Self {
+    pub fn fit(self, val: BasicImageTransformationsFitKind) -> Self {
         self.inner.set_fit(val);
         self
     }
@@ -43309,7 +44338,7 @@ impl BasicImageTransformationsBuilder {
         self.inner.set_segment(val);
         self
     }
-    pub fn gravity(self, val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More) -> Self {
+    pub fn gravity(self, val: &BasicImageTransformationsGravityKind) -> Self {
         self.inner.set_gravity(val);
         self
     }
@@ -43325,7 +44354,7 @@ impl BasicImageTransformationsBuilder {
         self.inner.set_background(val);
         self
     }
-    pub fn rotate(self, val: V0OrV90OrV180OrV270OrV360) -> Self {
+    pub fn rotate(self, val: BasicImageTransformationsRotateKind) -> Self {
         self.inner.set_rotate(val);
         self
     }
@@ -43460,9 +44489,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_mirage(this: &RequestInitCfProperties, val: bool);
     #[wasm_bindgen(method, getter)]
-    pub fn polish(this: &RequestInitCfProperties) -> Option<LossyOrLosslessOrOff>;
+    pub fn polish(this: &RequestInitCfProperties) -> Option<PolishKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_polish(this: &RequestInitCfProperties, val: LossyOrLosslessOrOff);
+    pub fn set_polish(this: &RequestInitCfProperties, val: PolishKind);
     #[wasm_bindgen(method, getter)]
     pub fn r2(this: &RequestInitCfProperties) -> Option<RequestInitCfPropertiesR2>;
     #[wasm_bindgen(method, setter)]
@@ -43542,7 +44571,7 @@ impl RequestInitCfPropertiesBuilder {
         self.inner.set_mirage(val);
         self
     }
-    pub fn polish(self, val: LossyOrLosslessOrOff) -> Self {
+    pub fn polish(self, val: PolishKind) -> Self {
         self.inner.set_polish(val);
         self
     }
@@ -43590,7 +44619,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn repeat(this: &RequestInitCfPropertiesImageDraw) -> Option<BoolOrXOrY>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_repeat(this: &RequestInitCfPropertiesImageDraw, val: BoolOrXOrY);
+    pub fn set_repeat(this: &RequestInitCfPropertiesImageDraw, val: &BoolOrXOrY);
+    #[wasm_bindgen(method, setter, js_name = "repeat")]
+    pub fn set_repeat_with_x_or_y(this: &RequestInitCfPropertiesImageDraw, val: XOrY);
     #[wasm_bindgen(method, setter, js_name = "repeat")]
     pub fn set_repeat_with_bool(this: &RequestInitCfPropertiesImageDraw, val: bool);
     #[doc = " Position of the overlay image relative to a given edge. Each property is"]
@@ -43647,7 +44678,7 @@ impl RequestInitCfPropertiesImageDrawBuilder {
         self.inner.set_height(val);
         self
     }
-    pub fn fit(self, val: ScaleDownOrContainOrCoverOrCropOrPadOrSqueeze) -> Self {
+    pub fn fit(self, val: BasicImageTransformationsFitKind) -> Self {
         self.inner.set_fit(val);
         self
     }
@@ -43655,7 +44686,7 @@ impl RequestInitCfPropertiesImageDrawBuilder {
         self.inner.set_segment(val);
         self
     }
-    pub fn gravity(self, val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More) -> Self {
+    pub fn gravity(self, val: &BasicImageTransformationsGravityKind) -> Self {
         self.inner.set_gravity(val);
         self
     }
@@ -43671,7 +44702,7 @@ impl RequestInitCfPropertiesImageDrawBuilder {
         self.inner.set_background(val);
         self
     }
-    pub fn rotate(self, val: V0OrV90OrV180OrV270OrV360) -> Self {
+    pub fn rotate(self, val: BasicImageTransformationsRotateKind) -> Self {
         self.inner.set_rotate(val);
         self
     }
@@ -43679,8 +44710,12 @@ impl RequestInitCfPropertiesImageDrawBuilder {
         self.inner.set_opacity(val);
         self
     }
-    pub fn repeat(self, val: BoolOrXOrY) -> Self {
+    pub fn repeat(self, val: &BoolOrXOrY) -> Self {
         self.inner.set_repeat(val);
+        self
+    }
+    pub fn repeat_with_x_or_y(self, val: XOrY) -> Self {
+        self.inner.set_repeat_with_x_or_y(val);
         self
     }
     pub fn repeat_with_bool(self, val: bool) -> Self {
@@ -43739,11 +44774,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn trim(
         this: &RequestInitCfPropertiesImage,
-    ) -> Option<BorderOrRequestInitCfPropertiesImageTrim>;
+    ) -> Option<RequestInitCfPropertiesImageTrimKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_trim(
         this: &RequestInitCfPropertiesImage,
-        val: BorderOrRequestInitCfPropertiesImageTrim,
+        val: &RequestInitCfPropertiesImageTrimKind,
     );
     #[wasm_bindgen(method, setter, js_name = "trim")]
     pub fn set_trim_with_request_init_cf_properties_image_trim(
@@ -43754,14 +44789,9 @@ extern "C" {
     #[doc = " make images look worse, but load faster. The default is 85. It applies only"]
     #[doc = " to JPEG and WebP images. It doesnâ€™t have any effect on PNG."]
     #[wasm_bindgen(method, getter)]
-    pub fn quality(
-        this: &RequestInitCfPropertiesImage,
-    ) -> Option<F64OrLowOrMediumLowOrMediumHighOrHigh>;
+    pub fn quality(this: &RequestInitCfPropertiesImage) -> Option<QualityKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_quality(
-        this: &RequestInitCfPropertiesImage,
-        val: F64OrLowOrMediumLowOrMediumHighOrHigh,
-    );
+    pub fn set_quality(this: &RequestInitCfPropertiesImage, val: &QualityKind);
     #[wasm_bindgen(method, setter, js_name = "quality")]
     pub fn set_quality_with_f64(this: &RequestInitCfPropertiesImage, val: f64);
     #[doc = " Output format to generate. It can be:"]
@@ -43776,11 +44806,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn format(
         this: &RequestInitCfPropertiesImage,
-    ) -> Option<AvifOrWebpOrJsonOrJpegOrPngOrBaselineJpegOrPngForceOrSvg>;
+    ) -> Option<RequestInitCfPropertiesImageFormatKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_format(
         this: &RequestInitCfPropertiesImage,
-        val: AvifOrWebpOrJsonOrJpegOrPngOrBaselineJpegOrPngForceOrSvg,
+        val: RequestInitCfPropertiesImageFormatKind,
     );
     #[doc = " Whether to preserve animation frames from input files. Default is true."]
     #[doc = " Setting it to false reduces animations to still images. This setting is"]
@@ -43804,9 +44834,14 @@ extern "C" {
     #[doc = "  - none: Discard all invisible EXIF metadata. Currently WebP and PNG"]
     #[doc = "    output formats always discard metadata."]
     #[wasm_bindgen(method, getter)]
-    pub fn metadata(this: &RequestInitCfPropertiesImage) -> Option<KeepOrCopyrightOrNone>;
+    pub fn metadata(
+        this: &RequestInitCfPropertiesImage,
+    ) -> Option<RequestInitCfPropertiesImageMetadataKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_metadata(this: &RequestInitCfPropertiesImage, val: KeepOrCopyrightOrNone);
+    pub fn set_metadata(
+        this: &RequestInitCfPropertiesImage,
+        val: RequestInitCfPropertiesImageMetadataKind,
+    );
     #[doc = " Strength of sharpening filter to apply to the image. Floating-point"]
     #[doc = " number between 0 (no sharpening, default) and 10 (maximum). 1.0 is a"]
     #[doc = " recommended value for downscaled images."]
@@ -43839,7 +44874,9 @@ extern "C" {
     #[doc = " width takes dpr into account, and can be specified either using a single"]
     #[doc = " width property, or individually for each side."]
     #[wasm_bindgen(method, getter)]
-    pub fn border(this: &RequestInitCfPropertiesImage) -> Option<Object>;
+    pub fn border(
+        this: &RequestInitCfPropertiesImage,
+    ) -> Option<RequestInitCfPropertiesImageBorderKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_border(
         this: &RequestInitCfPropertiesImage,
@@ -43881,9 +44918,9 @@ extern "C" {
     #[doc = " rotation, so if you apply flip=h,rotate=90 then the image will be flipped"]
     #[doc = " horizontally, then rotated by 90 degrees."]
     #[wasm_bindgen(method, getter)]
-    pub fn flip(this: &RequestInitCfPropertiesImage) -> Option<HOrVOrHv>;
+    pub fn flip(this: &RequestInitCfPropertiesImage) -> Option<FlipKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_flip(this: &RequestInitCfPropertiesImage, val: HOrVOrHv);
+    pub fn set_flip(this: &RequestInitCfPropertiesImage, val: FlipKind);
     #[doc = " Slightly reduces latency on a cache miss by selecting a"]
     #[doc = " quickest-to-compress file format, at a cost of increased file size and"]
     #[doc = " lower image quality. It will usually override the format option and choose"]
@@ -43922,7 +44959,7 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_height(val);
         self
     }
-    pub fn fit(self, val: ScaleDownOrContainOrCoverOrCropOrPadOrSqueeze) -> Self {
+    pub fn fit(self, val: BasicImageTransformationsFitKind) -> Self {
         self.inner.set_fit(val);
         self
     }
@@ -43930,7 +44967,7 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_segment(val);
         self
     }
-    pub fn gravity(self, val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More) -> Self {
+    pub fn gravity(self, val: &BasicImageTransformationsGravityKind) -> Self {
         self.inner.set_gravity(val);
         self
     }
@@ -43946,7 +44983,7 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_background(val);
         self
     }
-    pub fn rotate(self, val: V0OrV90OrV180OrV270OrV360) -> Self {
+    pub fn rotate(self, val: BasicImageTransformationsRotateKind) -> Self {
         self.inner.set_rotate(val);
         self
     }
@@ -43954,7 +44991,7 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_dpr(val);
         self
     }
-    pub fn trim(self, val: BorderOrRequestInitCfPropertiesImageTrim) -> Self {
+    pub fn trim(self, val: &RequestInitCfPropertiesImageTrimKind) -> Self {
         self.inner.set_trim(val);
         self
     }
@@ -43966,7 +45003,7 @@ impl RequestInitCfPropertiesImageBuilder {
             .set_trim_with_request_init_cf_properties_image_trim(val);
         self
     }
-    pub fn quality(self, val: F64OrLowOrMediumLowOrMediumHighOrHigh) -> Self {
+    pub fn quality(self, val: &QualityKind) -> Self {
         self.inner.set_quality(val);
         self
     }
@@ -43974,7 +45011,7 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_quality_with_f64(val);
         self
     }
-    pub fn format(self, val: AvifOrWebpOrJsonOrJpegOrPngOrBaselineJpegOrPngForceOrSvg) -> Self {
+    pub fn format(self, val: RequestInitCfPropertiesImageFormatKind) -> Self {
         self.inner.set_format(val);
         self
     }
@@ -43982,7 +45019,7 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_anim(val);
         self
     }
-    pub fn metadata(self, val: KeepOrCopyrightOrNone) -> Self {
+    pub fn metadata(self, val: RequestInitCfPropertiesImageMetadataKind) -> Self {
         self.inner.set_metadata(val);
         self
     }
@@ -44030,7 +45067,7 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_saturation(val);
         self
     }
-    pub fn flip(self, val: HOrVOrHv) -> Self {
+    pub fn flip(self, val: FlipKind) -> Self {
         self.inner.set_flip(val);
         self
     }
@@ -44200,16 +45237,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn country<HostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &IncomingRequestCfProperties<HostMetadata>,
-    ) -> Option<Iso3166Alpha2CodeOrT1>;
+    ) -> Option<CountryKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_country<HostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &IncomingRequestCfProperties<HostMetadata>,
-        val: Iso3166Alpha2CodeOrT1,
-    );
-    #[wasm_bindgen(method, setter, js_name = "country")]
-    pub fn set_country_with_iso3166_alpha2_code<HostMetadata: ::wasm_bindgen::JsGeneric>(
-        this: &IncomingRequestCfProperties<HostMetadata>,
-        val: Iso3166Alpha2Code,
+        val: CountryKind,
     );
     #[doc = " If present, this property indicates that the request originated in the EU"]
     #[doc = ""]
@@ -44348,7 +45380,7 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "tlsClientAuth")]
     pub fn tls_client_auth<HostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &IncomingRequestCfProperties<HostMetadata>,
-    ) -> Object;
+    ) -> TlsClientAuthKind;
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
     pub fn set_tls_client_auth<HostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &IncomingRequestCfProperties<HostMetadata>,
@@ -44939,12 +45971,8 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfPropertiesBuilder
         self.inner.set_host_metadata(val);
         self
     }
-    pub fn country(self, val: Iso3166Alpha2CodeOrT1) -> Self {
+    pub fn country(self, val: CountryKind) -> Self {
         self.inner.set_country(val);
-        self
-    }
-    pub fn country_with_iso3166_alpha2_code(self, val: Iso3166Alpha2Code) -> Self {
-        self.inner.set_country_with_iso3166_alpha2_code(val);
         self
     }
     pub fn is_eu_country(self, val: &str) -> Self {
@@ -45459,8 +46487,9 @@ extern "C" {
     #[doc = " The property `certPresented` will be set to `\"1\"` when"]
     #[doc = " the object is populated (i.e. the above conditions were met)."]
     #[wasm_bindgen(method, getter, js_name = "tlsClientAuth")]
-    pub fn tls_client_auth(this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield)
-        -> Object;
+    pub fn tls_client_auth(
+        this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield,
+    ) -> TlsClientAuthKind;
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
     pub fn set_tls_client_auth(
         this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield,
@@ -45613,19 +46642,9 @@ extern "C" {
     #[doc = ""]
     #[doc = " @example \"GB\""]
     #[wasm_bindgen(method, getter)]
-    pub fn country(
-        this: &IncomingRequestCfPropertiesGeographicInformation,
-    ) -> Option<Iso3166Alpha2CodeOrT1>;
+    pub fn country(this: &IncomingRequestCfPropertiesGeographicInformation) -> Option<CountryKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_country(
-        this: &IncomingRequestCfPropertiesGeographicInformation,
-        val: Iso3166Alpha2CodeOrT1,
-    );
-    #[wasm_bindgen(method, setter, js_name = "country")]
-    pub fn set_country_with_iso3166_alpha2_code(
-        this: &IncomingRequestCfPropertiesGeographicInformation,
-        val: Iso3166Alpha2Code,
-    );
+    pub fn set_country(this: &IncomingRequestCfPropertiesGeographicInformation, val: CountryKind);
     #[doc = " If present, this property indicates that the request originated in the EU"]
     #[doc = ""]
     #[doc = " @example \"1\""]
@@ -45724,12 +46743,8 @@ pub struct IncomingRequestCfPropertiesGeographicInformationBuilder {
     inner: IncomingRequestCfPropertiesGeographicInformation,
 }
 impl IncomingRequestCfPropertiesGeographicInformationBuilder {
-    pub fn country(self, val: Iso3166Alpha2CodeOrT1) -> Self {
+    pub fn country(self, val: CountryKind) -> Self {
         self.inner.set_country(val);
-        self
-    }
-    pub fn country_with_iso3166_alpha2_code(self, val: Iso3166Alpha2Code) -> Self {
-        self.inner.set_country_with_iso3166_alpha2_code(val);
         self
     }
     pub fn is_eu_country(self, val: &str) -> Self {
@@ -45797,22 +46812,20 @@ extern "C" {
     #[doc = ""]
     #[doc = " @example \"FAILED:self signed certificate\""]
     #[wasm_bindgen(method, getter, js_name = "certVerified")]
-    pub fn cert_verified(
-        this: &IncomingRequestCfPropertiesTLSClientAuth,
-    ) -> SUCCESSOrFAILEDSelfSignedCertificateOr4More;
+    pub fn cert_verified(this: &IncomingRequestCfPropertiesTLSClientAuth) -> CertVerifiedKind;
     #[wasm_bindgen(method, setter, js_name = "certVerified")]
     pub fn set_cert_verified(
         this: &IncomingRequestCfPropertiesTLSClientAuth,
-        val: SUCCESSOrFAILEDSelfSignedCertificateOr4More,
+        val: CertVerifiedKind,
     );
     #[doc = " The presented certificate's revokation status."]
     #[doc = ""]
     #[doc = " - A value of `\"1\"` indicates the certificate has been revoked"]
     #[doc = " - A value of `\"0\"` indicates the certificate has not been revoked"]
     #[wasm_bindgen(method, getter, js_name = "certRevoked")]
-    pub fn cert_revoked(this: &IncomingRequestCfPropertiesTLSClientAuth) -> V1OrV0;
+    pub fn cert_revoked(this: &IncomingRequestCfPropertiesTLSClientAuth) -> CertRevokedKind;
     #[wasm_bindgen(method, setter, js_name = "certRevoked")]
-    pub fn set_cert_revoked(this: &IncomingRequestCfPropertiesTLSClientAuth, val: V1OrV0);
+    pub fn set_cert_revoked(this: &IncomingRequestCfPropertiesTLSClientAuth, val: CertRevokedKind);
     #[doc = " The certificate issuer's [distinguished name](https://knowledge.digicert.com/generalinformation/INFO1745.html)"]
     #[doc = ""]
     #[doc = " @example \"CN=cloudflareaccess.com, C=US, ST=Texas, L=Austin, O=Cloudflare\""]
@@ -45963,8 +46976,8 @@ impl IncomingRequestCfPropertiesTLSClientAuth {
     #[doc = ""]
     #[doc = " @example \"Dec 22 19:39:00 2018 GMT\""]
     pub fn new(
-        cert_verified: SUCCESSOrFAILEDSelfSignedCertificateOr4More,
-        cert_revoked: V1OrV0,
+        cert_verified: CertVerifiedKind,
+        cert_revoked: CertRevokedKind,
         cert_issuer_dn: &str,
         cert_subject_dn: &str,
         cert_issuer_dnrfc2253: &str,
@@ -46161,277 +47174,277 @@ impl Default for IncomingRequestCfPropertiesTLSClientAuthPlaceholder {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CertVerificationStatus {
-    Success = "SUCCESS",
-    None = "NONE",
-    FailedselfSignedCertificate = "FAILED:self signed certificate",
-    FailedunableToVerifyTheFirstCertificate = "FAILED:unable to verify the first certificate",
-    FailedcertificateIsNotYetValid = "FAILED:certificate is not yet valid",
-    FailedcertificateHasExpired = "FAILED:certificate has expired",
-    Failed = "FAILED",
+    SUCCESS = "SUCCESS",
+    NONE = "NONE",
+    FAILEDSelfSignedCertificate = "FAILED:self signed certificate",
+    FAILEDUnableToVerifyTheFirstCertificate = "FAILED:unable to verify the first certificate",
+    FAILEDCertificateIsNotYetValid = "FAILED:certificate is not yet valid",
+    FAILEDCertificateHasExpired = "FAILED:certificate has expired",
+    FAILED = "FAILED",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Iso3166Alpha2Code {
-    Ad = "AD",
-    Ae = "AE",
-    Af = "AF",
-    Ag = "AG",
-    Ai = "AI",
-    Al = "AL",
-    Am = "AM",
-    Ao = "AO",
-    Aq = "AQ",
-    Ar = "AR",
-    As = "AS",
-    At = "AT",
-    Au = "AU",
-    Aw = "AW",
-    Ax = "AX",
-    Az = "AZ",
-    Ba = "BA",
-    Bb = "BB",
-    Bd = "BD",
-    Be = "BE",
-    Bf = "BF",
-    Bg = "BG",
-    Bh = "BH",
-    Bi = "BI",
-    Bj = "BJ",
-    Bl = "BL",
-    Bm = "BM",
-    Bn = "BN",
-    Bo = "BO",
-    Bq = "BQ",
-    Br = "BR",
-    Bs = "BS",
-    Bt = "BT",
-    Bv = "BV",
-    Bw = "BW",
-    By = "BY",
-    Bz = "BZ",
-    Ca = "CA",
-    Cc = "CC",
-    Cd = "CD",
-    Cf = "CF",
-    Cg = "CG",
-    Ch = "CH",
-    Ci = "CI",
-    Ck = "CK",
-    Cl = "CL",
-    Cm = "CM",
-    Cn = "CN",
-    Co = "CO",
-    Cr = "CR",
-    Cu = "CU",
-    Cv = "CV",
-    Cw = "CW",
-    Cx = "CX",
-    Cy = "CY",
-    Cz = "CZ",
-    De = "DE",
-    Dj = "DJ",
-    Dk = "DK",
-    Dm = "DM",
-    Do = "DO",
-    Dz = "DZ",
-    Ec = "EC",
-    Ee = "EE",
-    Eg = "EG",
-    Eh = "EH",
-    Er = "ER",
-    Es = "ES",
-    Et = "ET",
-    Fi = "FI",
-    Fj = "FJ",
-    Fk = "FK",
-    Fm = "FM",
-    Fo = "FO",
-    Fr = "FR",
-    Ga = "GA",
-    Gb = "GB",
-    Gd = "GD",
-    Ge = "GE",
-    Gf = "GF",
-    Gg = "GG",
-    Gh = "GH",
-    Gi = "GI",
-    Gl = "GL",
-    Gm = "GM",
-    Gn = "GN",
-    Gp = "GP",
-    Gq = "GQ",
-    Gr = "GR",
-    Gs = "GS",
-    Gt = "GT",
-    Gu = "GU",
-    Gw = "GW",
-    Gy = "GY",
-    Hk = "HK",
-    Hm = "HM",
-    Hn = "HN",
-    Hr = "HR",
-    Ht = "HT",
-    Hu = "HU",
-    Id = "ID",
-    Ie = "IE",
-    Il = "IL",
-    Im = "IM",
-    In = "IN",
-    Io = "IO",
-    Iq = "IQ",
-    Ir = "IR",
-    Is = "IS",
-    It = "IT",
-    Je = "JE",
-    Jm = "JM",
-    Jo = "JO",
-    Jp = "JP",
-    Ke = "KE",
-    Kg = "KG",
-    Kh = "KH",
-    Ki = "KI",
-    Km = "KM",
-    Kn = "KN",
-    Kp = "KP",
-    Kr = "KR",
-    Kw = "KW",
-    Ky = "KY",
-    Kz = "KZ",
-    La = "LA",
-    Lb = "LB",
-    Lc = "LC",
-    Li = "LI",
-    Lk = "LK",
-    Lr = "LR",
-    Ls = "LS",
-    Lt = "LT",
-    Lu = "LU",
-    Lv = "LV",
-    Ly = "LY",
-    Ma = "MA",
-    Mc = "MC",
-    Md = "MD",
-    Me = "ME",
-    Mf = "MF",
-    Mg = "MG",
-    Mh = "MH",
-    Mk = "MK",
-    Ml = "ML",
-    Mm = "MM",
-    Mn = "MN",
-    Mo = "MO",
-    Mp = "MP",
-    Mq = "MQ",
-    Mr = "MR",
-    Ms = "MS",
-    Mt = "MT",
-    Mu = "MU",
-    Mv = "MV",
-    Mw = "MW",
-    Mx = "MX",
-    My = "MY",
-    Mz = "MZ",
-    Na = "NA",
-    Nc = "NC",
-    Ne = "NE",
-    Nf = "NF",
-    Ng = "NG",
-    Ni = "NI",
-    Nl = "NL",
-    No = "NO",
-    Np = "NP",
-    Nr = "NR",
-    Nu = "NU",
-    Nz = "NZ",
-    Om = "OM",
-    Pa = "PA",
-    Pe = "PE",
-    Pf = "PF",
-    Pg = "PG",
-    Ph = "PH",
-    Pk = "PK",
-    Pl = "PL",
-    Pm = "PM",
-    Pn = "PN",
-    Pr = "PR",
-    Ps = "PS",
-    Pt = "PT",
-    Pw = "PW",
-    Py = "PY",
-    Qa = "QA",
-    Re = "RE",
-    Ro = "RO",
-    Rs = "RS",
-    Ru = "RU",
-    Rw = "RW",
-    Sa = "SA",
-    Sb = "SB",
-    Sc = "SC",
-    Sd = "SD",
-    Se = "SE",
-    Sg = "SG",
-    Sh = "SH",
-    Si = "SI",
-    Sj = "SJ",
-    Sk = "SK",
-    Sl = "SL",
-    Sm = "SM",
-    Sn = "SN",
-    So = "SO",
-    Sr = "SR",
-    Ss = "SS",
-    St = "ST",
-    Sv = "SV",
-    Sx = "SX",
-    Sy = "SY",
-    Sz = "SZ",
-    Tc = "TC",
-    Td = "TD",
-    Tf = "TF",
-    Tg = "TG",
-    Th = "TH",
-    Tj = "TJ",
-    Tk = "TK",
-    Tl = "TL",
-    Tm = "TM",
-    Tn = "TN",
-    To = "TO",
-    Tr = "TR",
-    Tt = "TT",
-    Tv = "TV",
-    Tw = "TW",
-    Tz = "TZ",
-    Ua = "UA",
-    Ug = "UG",
-    Um = "UM",
-    Us = "US",
-    Uy = "UY",
-    Uz = "UZ",
-    Va = "VA",
-    Vc = "VC",
-    Ve = "VE",
-    Vg = "VG",
-    Vi = "VI",
-    Vn = "VN",
-    Vu = "VU",
-    Wf = "WF",
-    Ws = "WS",
-    Ye = "YE",
-    Yt = "YT",
-    Za = "ZA",
-    Zm = "ZM",
-    Zw = "ZW",
+    AD = "AD",
+    AE = "AE",
+    AF = "AF",
+    AG = "AG",
+    AI = "AI",
+    AL = "AL",
+    AM = "AM",
+    AO = "AO",
+    AQ = "AQ",
+    AR = "AR",
+    AS = "AS",
+    AT = "AT",
+    AU = "AU",
+    AW = "AW",
+    AX = "AX",
+    AZ = "AZ",
+    BA = "BA",
+    BB = "BB",
+    BD = "BD",
+    BE = "BE",
+    BF = "BF",
+    BG = "BG",
+    BH = "BH",
+    BI = "BI",
+    BJ = "BJ",
+    BL = "BL",
+    BM = "BM",
+    BN = "BN",
+    BO = "BO",
+    BQ = "BQ",
+    BR = "BR",
+    BS = "BS",
+    BT = "BT",
+    BV = "BV",
+    BW = "BW",
+    BY = "BY",
+    BZ = "BZ",
+    CA = "CA",
+    CC = "CC",
+    CD = "CD",
+    CF = "CF",
+    CG = "CG",
+    CH = "CH",
+    CI = "CI",
+    CK = "CK",
+    CL = "CL",
+    CM = "CM",
+    CN = "CN",
+    CO = "CO",
+    CR = "CR",
+    CU = "CU",
+    CV = "CV",
+    CW = "CW",
+    CX = "CX",
+    CY = "CY",
+    CZ = "CZ",
+    DE = "DE",
+    DJ = "DJ",
+    DK = "DK",
+    DM = "DM",
+    DO = "DO",
+    DZ = "DZ",
+    EC = "EC",
+    EE = "EE",
+    EG = "EG",
+    EH = "EH",
+    ER = "ER",
+    ES = "ES",
+    ET = "ET",
+    FI = "FI",
+    FJ = "FJ",
+    FK = "FK",
+    FM = "FM",
+    FO = "FO",
+    FR = "FR",
+    GA = "GA",
+    GB = "GB",
+    GD = "GD",
+    GE = "GE",
+    GF = "GF",
+    GG = "GG",
+    GH = "GH",
+    GI = "GI",
+    GL = "GL",
+    GM = "GM",
+    GN = "GN",
+    GP = "GP",
+    GQ = "GQ",
+    GR = "GR",
+    GS = "GS",
+    GT = "GT",
+    GU = "GU",
+    GW = "GW",
+    GY = "GY",
+    HK = "HK",
+    HM = "HM",
+    HN = "HN",
+    HR = "HR",
+    HT = "HT",
+    HU = "HU",
+    ID = "ID",
+    IE = "IE",
+    IL = "IL",
+    IM = "IM",
+    IN = "IN",
+    IO = "IO",
+    IQ = "IQ",
+    IR = "IR",
+    IS = "IS",
+    IT = "IT",
+    JE = "JE",
+    JM = "JM",
+    JO = "JO",
+    JP = "JP",
+    KE = "KE",
+    KG = "KG",
+    KH = "KH",
+    KI = "KI",
+    KM = "KM",
+    KN = "KN",
+    KP = "KP",
+    KR = "KR",
+    KW = "KW",
+    KY = "KY",
+    KZ = "KZ",
+    LA = "LA",
+    LB = "LB",
+    LC = "LC",
+    LI = "LI",
+    LK = "LK",
+    LR = "LR",
+    LS = "LS",
+    LT = "LT",
+    LU = "LU",
+    LV = "LV",
+    LY = "LY",
+    MA = "MA",
+    MC = "MC",
+    MD = "MD",
+    ME = "ME",
+    MF = "MF",
+    MG = "MG",
+    MH = "MH",
+    MK = "MK",
+    ML = "ML",
+    MM = "MM",
+    MN = "MN",
+    MO = "MO",
+    MP = "MP",
+    MQ = "MQ",
+    MR = "MR",
+    MS = "MS",
+    MT = "MT",
+    MU = "MU",
+    MV = "MV",
+    MW = "MW",
+    MX = "MX",
+    MY = "MY",
+    MZ = "MZ",
+    NA = "NA",
+    NC = "NC",
+    NE = "NE",
+    NF = "NF",
+    NG = "NG",
+    NI = "NI",
+    NL = "NL",
+    NO = "NO",
+    NP = "NP",
+    NR = "NR",
+    NU = "NU",
+    NZ = "NZ",
+    OM = "OM",
+    PA = "PA",
+    PE = "PE",
+    PF = "PF",
+    PG = "PG",
+    PH = "PH",
+    PK = "PK",
+    PL = "PL",
+    PM = "PM",
+    PN = "PN",
+    PR = "PR",
+    PS = "PS",
+    PT = "PT",
+    PW = "PW",
+    PY = "PY",
+    QA = "QA",
+    RE = "RE",
+    RO = "RO",
+    RS = "RS",
+    RU = "RU",
+    RW = "RW",
+    SA = "SA",
+    SB = "SB",
+    SC = "SC",
+    SD = "SD",
+    SE = "SE",
+    SG = "SG",
+    SH = "SH",
+    SI = "SI",
+    SJ = "SJ",
+    SK = "SK",
+    SL = "SL",
+    SM = "SM",
+    SN = "SN",
+    SO = "SO",
+    SR = "SR",
+    SS = "SS",
+    ST = "ST",
+    SV = "SV",
+    SX = "SX",
+    SY = "SY",
+    SZ = "SZ",
+    TC = "TC",
+    TD = "TD",
+    TF = "TF",
+    TG = "TG",
+    TH = "TH",
+    TJ = "TJ",
+    TK = "TK",
+    TL = "TL",
+    TM = "TM",
+    TN = "TN",
+    TO = "TO",
+    TR = "TR",
+    TT = "TT",
+    TV = "TV",
+    TW = "TW",
+    TZ = "TZ",
+    UA = "UA",
+    UG = "UG",
+    UM = "UM",
+    US = "US",
+    UY = "UY",
+    UZ = "UZ",
+    VA = "VA",
+    VC = "VC",
+    VE = "VE",
+    VG = "VG",
+    VI = "VI",
+    VN = "VN",
+    VU = "VU",
+    WF = "WF",
+    WS = "WS",
+    YE = "YE",
+    YT = "YT",
+    ZA = "ZA",
+    ZM = "ZM",
+    ZW = "ZW",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContinentCode {
-    Af = "AF",
-    An = "AN",
-    As = "AS",
-    Eu = "EU",
-    Na = "NA",
-    Oc = "OC",
-    Sa = "SA",
+    AF = "AF",
+    AN = "AN",
+    AS = "AS",
+    EU = "EU",
+    NA = "NA",
+    OC = "OC",
+    SA = "SA",
 }
 #[wasm_bindgen]
 extern "C" {
@@ -47087,9 +48100,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EmailAttachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &EmailAttachment) -> InlineOrAttachment;
+    pub fn disposition(this: &EmailAttachment) -> DispositionKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &EmailAttachment, val: InlineOrAttachment);
+    pub fn set_disposition(this: &EmailAttachment, val: DispositionKind);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &EmailAttachment) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "contentId")]
@@ -47103,7 +48116,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &EmailAttachment, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &EmailAttachment) -> StrOrBuffer;
+    pub fn content(this: &EmailAttachment) -> EmailAttachmentContentKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(this: &EmailAttachment, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -47606,9 +48619,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageInfoResponse;
     #[wasm_bindgen(method, getter)]
-    pub fn format(this: &ImageInfoResponse) -> ImageSvgXmlOrStr;
+    pub fn format(this: &ImageInfoResponse) -> ImageInfoResponseFormatKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_format(this: &ImageInfoResponse, val: &str);
+    pub fn set_format(this: &ImageInfoResponse, val: &ImageInfoResponseFormatKind);
     #[wasm_bindgen(method, getter, js_name = "fileSize")]
     pub fn file_size(this: &ImageInfoResponse) -> Option<f64>;
     #[wasm_bindgen(method, setter, js_name = "fileSize")]
@@ -47623,10 +48636,10 @@ extern "C" {
     pub fn set_height(this: &ImageInfoResponse, val: f64);
 }
 impl ImageInfoResponse {
-    pub fn new(format: &str) -> ImageInfoResponse {
+    pub fn new(format: &ImageInfoResponseFormatKind) -> ImageInfoResponse {
         Self::builder(format).build()
     }
-    pub fn builder(format: &str) -> ImageInfoResponseBuilder {
+    pub fn builder(format: &ImageInfoResponseFormatKind) -> ImageInfoResponseBuilder {
         let inner: ImageInfoResponse = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_format(format);
         ImageInfoResponseBuilder { inner }
@@ -47679,7 +48692,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_blur(this: &ImageTransform, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn border(this: &ImageTransform) -> Option<Object>;
+    pub fn border(this: &ImageTransform) -> Option<ImageTransformBorderKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_border(this: &ImageTransform, val: &ImageTransformBorderColor);
     #[wasm_bindgen(method, setter, js_name = "border")]
@@ -47696,13 +48709,13 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_contrast(this: &ImageTransform, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn fit(this: &ImageTransform) -> Option<ScaleDownOrContainOrPadOrSqueezeOrCoverOrCrop>;
+    pub fn fit(this: &ImageTransform) -> Option<ImageTransformFitKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_fit(this: &ImageTransform, val: ScaleDownOrContainOrPadOrSqueezeOrCoverOrCrop);
+    pub fn set_fit(this: &ImageTransform, val: ImageTransformFitKind);
     #[wasm_bindgen(method, getter)]
-    pub fn flip(this: &ImageTransform) -> Option<HOrVOrHv>;
+    pub fn flip(this: &ImageTransform) -> Option<FlipKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_flip(this: &ImageTransform, val: HOrVOrHv);
+    pub fn set_flip(this: &ImageTransform, val: FlipKind);
     #[wasm_bindgen(method, getter)]
     pub fn gamma(this: &ImageTransform) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -47712,23 +48725,18 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_segment(this: &ImageTransform, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn gravity(
-        this: &ImageTransform,
-    ) -> Option<FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More2>;
+    pub fn gravity(this: &ImageTransform) -> Option<ImageTransformGravityKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_gravity(
-        this: &ImageTransform,
-        val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More2,
-    );
+    pub fn set_gravity(this: &ImageTransform, val: &ImageTransformGravityKind);
     #[wasm_bindgen(method, setter, js_name = "gravity")]
     pub fn set_gravity_with_image_transform_gravity(
         this: &ImageTransform,
         val: &ImageTransformGravity,
     );
     #[wasm_bindgen(method, getter)]
-    pub fn rotate(this: &ImageTransform) -> Option<V0OrV90OrV180OrV270>;
+    pub fn rotate(this: &ImageTransform) -> Option<ImageTransformRotateKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_rotate(this: &ImageTransform, val: V0OrV90OrV180OrV270);
+    pub fn set_rotate(this: &ImageTransform, val: ImageTransformRotateKind);
     #[wasm_bindgen(method, getter)]
     pub fn saturation(this: &ImageTransform) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -47738,9 +48746,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_sharpen(this: &ImageTransform, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn trim(this: &ImageTransform) -> Option<BorderOrImageTransformTrim>;
+    pub fn trim(this: &ImageTransform) -> Option<ImageTransformTrimKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_trim(this: &ImageTransform, val: BorderOrImageTransformTrim);
+    pub fn set_trim(this: &ImageTransform, val: &ImageTransformTrimKind);
     #[wasm_bindgen(method, setter, js_name = "trim")]
     pub fn set_trim_with_image_transform_trim(this: &ImageTransform, val: &ImageTransformTrim);
 }
@@ -47795,11 +48803,11 @@ impl ImageTransformBuilder {
         self.inner.set_contrast(val);
         self
     }
-    pub fn fit(self, val: ScaleDownOrContainOrPadOrSqueezeOrCoverOrCrop) -> Self {
+    pub fn fit(self, val: ImageTransformFitKind) -> Self {
         self.inner.set_fit(val);
         self
     }
-    pub fn flip(self, val: HOrVOrHv) -> Self {
+    pub fn flip(self, val: FlipKind) -> Self {
         self.inner.set_flip(val);
         self
     }
@@ -47811,7 +48819,7 @@ impl ImageTransformBuilder {
         self.inner.set_segment(val);
         self
     }
-    pub fn gravity(self, val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More2) -> Self {
+    pub fn gravity(self, val: &ImageTransformGravityKind) -> Self {
         self.inner.set_gravity(val);
         self
     }
@@ -47819,7 +48827,7 @@ impl ImageTransformBuilder {
         self.inner.set_gravity_with_image_transform_gravity(val);
         self
     }
-    pub fn rotate(self, val: V0OrV90OrV180OrV270) -> Self {
+    pub fn rotate(self, val: ImageTransformRotateKind) -> Self {
         self.inner.set_rotate(val);
         self
     }
@@ -47831,7 +48839,7 @@ impl ImageTransformBuilder {
         self.inner.set_sharpen(val);
         self
     }
-    pub fn trim(self, val: BorderOrImageTransformTrim) -> Self {
+    pub fn trim(self, val: &ImageTransformTrimKind) -> Self {
         self.inner.set_trim(val);
         self
     }
@@ -47858,7 +48866,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_opacity(this: &ImageDrawOptions, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn repeat(this: &ImageDrawOptions) -> Option<BoolOrStr>;
+    pub fn repeat(this: &ImageDrawOptions) -> Option<ImageDrawOptionsRepeatKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_repeat(this: &ImageDrawOptions, val: bool);
     #[wasm_bindgen(method, setter, js_name = "repeat")]
@@ -47984,14 +48992,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageOutputOptions;
     #[wasm_bindgen(method, getter)]
-    pub fn format(
-        this: &ImageOutputOptions,
-    ) -> ImageJpegOrImagePngOrImageGifOrImageWebpOrImageAvifOrRgbOrRgba;
+    pub fn format(this: &ImageOutputOptions) -> ImageOutputOptionsFormatKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_format(
-        this: &ImageOutputOptions,
-        val: ImageJpegOrImagePngOrImageGifOrImageWebpOrImageAvifOrRgbOrRgba,
-    );
+    pub fn set_format(this: &ImageOutputOptions, val: ImageOutputOptionsFormatKind);
     #[wasm_bindgen(method, getter)]
     pub fn quality(this: &ImageOutputOptions) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -48006,14 +49009,10 @@ extern "C" {
     pub fn set_anim(this: &ImageOutputOptions, val: bool);
 }
 impl ImageOutputOptions {
-    pub fn new(
-        format: ImageJpegOrImagePngOrImageGifOrImageWebpOrImageAvifOrRgbOrRgba,
-    ) -> ImageOutputOptions {
+    pub fn new(format: ImageOutputOptionsFormatKind) -> ImageOutputOptions {
         Self::builder(format).build()
     }
-    pub fn builder(
-        format: ImageJpegOrImagePngOrImageGifOrImageWebpOrImageAvifOrRgbOrRgba,
-    ) -> ImageOutputOptionsBuilder {
+    pub fn builder(format: ImageOutputOptionsFormatKind) -> ImageOutputOptionsBuilder {
         let inner: ImageOutputOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_format(format);
         ImageOutputOptionsBuilder { inner }
@@ -48285,9 +49284,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_cursor(this: &ImageListOptions, val: &str);
     #[wasm_bindgen(method, getter, js_name = "sortOrder")]
-    pub fn sort_order(this: &ImageListOptions) -> Option<AscOrDesc>;
+    pub fn sort_order(this: &ImageListOptions) -> Option<SortOrderKind>;
     #[wasm_bindgen(method, setter, js_name = "sortOrder")]
-    pub fn set_sort_order(this: &ImageListOptions, val: AscOrDesc);
+    pub fn set_sort_order(this: &ImageListOptions, val: SortOrderKind);
     #[wasm_bindgen(method, getter)]
     pub fn creator(this: &ImageListOptions) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -48320,7 +49319,7 @@ impl ImageListOptionsBuilder {
         self.inner.set_cursor(val);
         self
     }
-    pub fn sort_order(self, val: AscOrDesc) -> Self {
+    pub fn sort_order(self, val: SortOrderKind) -> Self {
         self.inner.set_sort_order(val);
         self
     }
@@ -49158,9 +50157,14 @@ extern "C" {
     pub type MediaTransformationInputOptions;
     #[doc = " How the media should be resized to fit the specified dimensions"]
     #[wasm_bindgen(method, getter)]
-    pub fn fit(this: &MediaTransformationInputOptions) -> Option<ContainOrCoverOrScaleDown>;
+    pub fn fit(
+        this: &MediaTransformationInputOptions,
+    ) -> Option<MediaTransformationInputOptionsFitKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_fit(this: &MediaTransformationInputOptions, val: ContainOrCoverOrScaleDown);
+    pub fn set_fit(
+        this: &MediaTransformationInputOptions,
+        val: MediaTransformationInputOptionsFitKind,
+    );
     #[doc = " Target width in pixels"]
     #[wasm_bindgen(method, getter)]
     pub fn width(this: &MediaTransformationInputOptions) -> Option<f64>;
@@ -49191,7 +50195,7 @@ pub struct MediaTransformationInputOptionsBuilder {
     inner: MediaTransformationInputOptions,
 }
 impl MediaTransformationInputOptionsBuilder {
-    pub fn fit(self, val: ContainOrCoverOrScaleDown) -> Self {
+    pub fn fit(self, val: MediaTransformationInputOptionsFitKind) -> Self {
         self.inner.set_fit(val);
         self
     }
@@ -49221,9 +50225,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn mode(
         this: &MediaTransformationOutputOptions,
-    ) -> Option<VideoOrSpritesheetOrFrameOrAudio>;
+    ) -> Option<MediaTransformationOutputOptionsModeKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &MediaTransformationOutputOptions, val: VideoOrSpritesheetOrFrameOrAudio);
+    pub fn set_mode(
+        this: &MediaTransformationOutputOptions,
+        val: MediaTransformationOutputOptionsModeKind,
+    );
     #[doc = " Whether to include audio in the output"]
     #[wasm_bindgen(method, getter)]
     pub fn audio(this: &MediaTransformationOutputOptions) -> Option<bool>;
@@ -49246,9 +50253,14 @@ extern "C" {
     pub fn set_image_count(this: &MediaTransformationOutputOptions, val: f64);
     #[doc = " Output format for the generated media."]
     #[wasm_bindgen(method, getter)]
-    pub fn format(this: &MediaTransformationOutputOptions) -> Option<JpgOrPngOrM4a>;
+    pub fn format(
+        this: &MediaTransformationOutputOptions,
+    ) -> Option<MediaTransformationOutputOptionsFormatKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_format(this: &MediaTransformationOutputOptions, val: JpgOrPngOrM4a);
+    pub fn set_format(
+        this: &MediaTransformationOutputOptions,
+        val: MediaTransformationOutputOptionsFormatKind,
+    );
 }
 impl MediaTransformationOutputOptions {
     pub fn new() -> MediaTransformationOutputOptions {
@@ -49269,7 +50281,7 @@ pub struct MediaTransformationOutputOptionsBuilder {
     inner: MediaTransformationOutputOptions,
 }
 impl MediaTransformationOutputOptionsBuilder {
-    pub fn mode(self, val: VideoOrSpritesheetOrFrameOrAudio) -> Self {
+    pub fn mode(self, val: MediaTransformationOutputOptionsModeKind) -> Self {
         self.inner.set_mode(val);
         self
     }
@@ -49289,7 +50301,7 @@ impl MediaTransformationOutputOptionsBuilder {
         self.inner.set_image_count(val);
         self
     }
-    pub fn format(self, val: JpgOrPngOrM4a) -> Self {
+    pub fn format(self, val: MediaTransformationOutputOptionsFormatKind) -> Self {
         self.inner.set_format(val);
         self
     }
@@ -49655,7 +50667,7 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "payloadFormatIndicator")]
     pub fn payload_format_indicator(this: &PubSubMessage) -> f64;
     #[wasm_bindgen(method, getter)]
-    pub fn payload(this: &PubSubMessage) -> StrOrUint8Array;
+    pub fn payload(this: &PubSubMessage) -> PayloadKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_payload(this: &PubSubMessage, val: &str);
     #[wasm_bindgen(method, setter, js_name = "payload")]
@@ -52899,9 +53911,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "mimeType")]
     pub fn set_mime_type(this: &ConversionResponse, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn format(this: &ConversionResponse) -> MarkdownOrError;
+    pub fn format(this: &ConversionResponse) -> ConversionResponseFormatKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_format(this: &ConversionResponse, val: MarkdownOrError);
+    pub fn set_format(this: &ConversionResponse, val: ConversionResponseFormatKind);
     #[wasm_bindgen(method, getter)]
     pub fn tokens(this: &ConversionResponse) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -52999,9 +54011,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageConversionOptions;
     #[wasm_bindgen(method, getter, js_name = "descriptionLanguage")]
-    pub fn description_language(this: &ImageConversionOptions) -> Option<EnOrEsOrFrOrItOrPtOrDe>;
+    pub fn description_language(this: &ImageConversionOptions) -> Option<DescriptionLanguageKind>;
     #[wasm_bindgen(method, setter, js_name = "descriptionLanguage")]
-    pub fn set_description_language(this: &ImageConversionOptions, val: EnOrEsOrFrOrItOrPtOrDe);
+    pub fn set_description_language(this: &ImageConversionOptions, val: DescriptionLanguageKind);
 }
 impl ImageConversionOptions {
     pub fn new() -> ImageConversionOptions {
@@ -53022,7 +54034,7 @@ pub struct ImageConversionOptionsBuilder {
     inner: ImageConversionOptions,
 }
 impl ImageConversionOptionsBuilder {
-    pub fn description_language(self, val: EnOrEsOrFrOrItOrPtOrDe) -> Self {
+    pub fn description_language(self, val: DescriptionLanguageKind) -> Self {
         self.inner.set_description_language(val);
         self
     }
@@ -53068,7 +54080,7 @@ pub struct EmbeddedImageConversionOptionsBuilder {
     inner: EmbeddedImageConversionOptions,
 }
 impl EmbeddedImageConversionOptionsBuilder {
-    pub fn description_language(self, val: EnOrEsOrFrOrItOrPtOrDe) -> Self {
+    pub fn description_language(self, val: DescriptionLanguageKind) -> Self {
         self.inner.set_description_language(val);
         self
     }
@@ -53333,18 +54345,18 @@ impl From<VectorizeError> for VectorizeErrorBuilder {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VectorizeVectorMetadataFilterOp {
-    eq = "$eq",
-    ne = "$ne",
-    lt = "$lt",
-    lte = "$lte",
-    gt = "$gt",
-    gte = "$gte",
+    Eq = "$eq",
+    Ne = "$ne",
+    Lt = "$lt",
+    Lte = "$lte",
+    Gt = "$gt",
+    Gte = "$gte",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VectorizeVectorMetadataFilterCollectionOp {
-    r#in = "$in",
-    nin = "$nin",
+    In = "$in",
+    Nin = "$nin",
 }
 #[wasm_bindgen]
 extern "C" {
@@ -53384,11 +54396,11 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "returnValues")]
     pub fn set_return_values(this: &VectorizeQueryOptions, val: bool);
     #[wasm_bindgen(method, getter, js_name = "returnMetadata")]
-    pub fn return_metadata(
-        this: &VectorizeQueryOptions,
-    ) -> Option<BoolOrVectorizeMetadataRetrievalLevel>;
+    pub fn return_metadata(this: &VectorizeQueryOptions) -> Option<ReturnMetadataKind>;
     #[wasm_bindgen(method, setter, js_name = "returnMetadata")]
-    pub fn set_return_metadata(this: &VectorizeQueryOptions, val: bool);
+    pub fn set_return_metadata(this: &VectorizeQueryOptions, val: &ReturnMetadataKind);
+    #[wasm_bindgen(method, setter, js_name = "returnMetadata")]
+    pub fn set_return_metadata_with_bool(this: &VectorizeQueryOptions, val: bool);
     #[wasm_bindgen(method, setter, js_name = "returnMetadata")]
     pub fn set_return_metadata_with_vectorize_metadata_retrieval_level(
         this: &VectorizeQueryOptions,
@@ -53430,8 +54442,12 @@ impl VectorizeQueryOptionsBuilder {
         self.inner.set_return_values(val);
         self
     }
-    pub fn return_metadata(self, val: bool) -> Self {
+    pub fn return_metadata(self, val: &ReturnMetadataKind) -> Self {
         self.inner.set_return_metadata(val);
+        self
+    }
+    pub fn return_metadata_with_bool(self, val: bool) -> Self {
+        self.inner.set_return_metadata_with_bool(val);
         self
     }
     pub fn return_metadata_with_vectorize_metadata_retrieval_level(
@@ -53652,9 +54668,9 @@ extern "C" {
     pub fn set_id(this: &VectorizeVector, val: &str);
     #[doc = " The vector values"]
     #[wasm_bindgen(method, getter)]
-    pub fn values(this: &VectorizeVector) -> VectorFloatArrayOrF64Array;
-    #[wasm_bindgen(method, setter, js_name = "values")]
-    fn __set_values(this: &VectorizeVector, val: VectorFloatArray);
+    pub fn values(this: &VectorizeVector) -> ValuesKind;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_values(this: &VectorizeVector, val: &VectorFloatArray);
     #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_slice(
         this: &VectorizeVector,
@@ -53672,14 +54688,9 @@ extern "C" {
     pub fn set_metadata(this: &VectorizeVector, val: &Object);
 }
 impl VectorizeVector {
-    pub fn set_values(&self, val: impl ::core::convert::Into<VectorFloatArray>) {
-        self.__set_values(val.into())
-    }
-}
-impl VectorizeVector {
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     #[doc = " * `values` - The vector values"]
-    pub fn new(id: &str, values: impl ::core::convert::Into<VectorFloatArray>) -> VectorizeVector {
+    pub fn new(id: &str, values: &VectorFloatArray) -> VectorizeVector {
         Self::builder(id, values).build()
     }
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
@@ -53689,10 +54700,7 @@ impl VectorizeVector {
     }
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     #[doc = " * `values` - The vector values"]
-    pub fn builder(
-        id: &str,
-        values: impl ::core::convert::Into<VectorFloatArray>,
-    ) -> VectorizeVectorBuilder {
+    pub fn builder(id: &str, values: &VectorFloatArray) -> VectorizeVectorBuilder {
         let inner: VectorizeVector = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
         inner.set_values(values);
@@ -53740,9 +54748,9 @@ extern "C" {
     pub fn set_score(this: &VectorizeMatch, val: f64);
     #[doc = " The vector values"]
     #[wasm_bindgen(method, getter)]
-    pub fn values(this: &VectorizeMatch) -> Option<VectorFloatArrayOrF64Array>;
-    #[wasm_bindgen(method, setter, js_name = "values")]
-    fn __set_values(this: &VectorizeMatch, val: VectorFloatArray);
+    pub fn values(this: &VectorizeMatch) -> Option<ValuesKind>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_values(this: &VectorizeMatch, val: &VectorFloatArray);
     #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_slice(
         this: &VectorizeMatch,
@@ -53765,11 +54773,6 @@ extern "C" {
     pub fn set_metadata(this: &VectorizeMatch, val: &Object);
 }
 impl VectorizeMatch {
-    pub fn set_values(&self, val: impl ::core::convert::Into<VectorFloatArray>) {
-        self.__set_values(val.into())
-    }
-}
-impl VectorizeMatch {
     #[doc = " * `score` - The score or rank for similarity, when returned as a result"]
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     pub fn new(score: f64, id: &str) -> VectorizeMatch {
@@ -53788,7 +54791,7 @@ pub struct VectorizeMatchBuilder {
     inner: VectorizeMatch,
 }
 impl VectorizeMatchBuilder {
-    pub fn values(self, val: impl ::core::convert::Into<VectorFloatArray>) -> Self {
+    pub fn values(self, val: &VectorFloatArray) -> Self {
         self.inner.set_values(val);
         self
     }
@@ -53891,15 +54894,27 @@ extern "C" {
     #[doc = " Returns: A promise that resolves with information about the current index."]
     #[wasm_bindgen(method, js_name = "describe")]
     pub fn describe_promise(this: &VectorizeIndex) -> Promise<VectorizeIndexDetails>;
-    #[wasm_bindgen(method, catch, js_name = "query")]
-    async fn __query(
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, catch)]
+    pub async fn query(
         this: &VectorizeIndex,
-        vector: VectorFloatArray,
+        vector: &VectorFloatArray,
     ) -> Result<VectorizeMatches, JsValue>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, js_name = "query")]
-    fn __query_promise(
+    pub fn query_promise(
         this: &VectorizeIndex,
-        vector: VectorFloatArray,
+        vector: &VectorFloatArray,
     ) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
     #[doc = ""]
@@ -53923,16 +54938,28 @@ extern "C" {
         this: &VectorizeIndex,
         #[wasm_bindgen(slice = "array")] vector: &[f64],
     ) -> Promise<VectorizeMatches>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, catch, js_name = "query")]
-    async fn __query_with_options(
+    pub async fn query_with_options(
         this: &VectorizeIndex,
-        vector: VectorFloatArray,
+        vector: &VectorFloatArray,
         options: &VectorizeQueryOptions,
     ) -> Result<VectorizeMatches, JsValue>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, js_name = "query")]
-    fn __query_with_options_promise(
+    pub fn query_with_options_promise(
         this: &VectorizeIndex,
-        vector: VectorFloatArray,
+        vector: &VectorFloatArray,
         options: &VectorizeQueryOptions,
     ) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
@@ -54040,58 +55067,6 @@ extern "C" {
         ids: &[String],
     ) -> Promise<Array<VectorizeVector>>;
 }
-impl VectorizeIndex {
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    pub async fn query(
-        &self,
-        vector: impl ::core::convert::Into<VectorFloatArray>,
-    ) -> Result<VectorizeMatches, JsValue> {
-        self.__query(vector.into()).await
-    }
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    pub fn query_promise(
-        &self,
-        vector: impl ::core::convert::Into<VectorFloatArray>,
-    ) -> Promise<VectorizeMatches> {
-        self.__query_promise(vector.into())
-    }
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    pub async fn query_with_options(
-        &self,
-        vector: impl ::core::convert::Into<VectorFloatArray>,
-        options: &VectorizeQueryOptions,
-    ) -> Result<VectorizeMatches, JsValue> {
-        self.__query_with_options(vector.into(), options).await
-    }
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    pub fn query_with_options_promise(
-        &self,
-        vector: impl ::core::convert::Into<VectorFloatArray>,
-        options: &VectorizeQueryOptions,
-    ) -> Promise<VectorizeMatches> {
-        self.__query_with_options_promise(vector.into(), options)
-    }
-}
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -54107,13 +55082,25 @@ extern "C" {
     #[doc = " Returns: A promise that resolves with information about the current index."]
     #[wasm_bindgen(method, js_name = "describe")]
     pub fn describe_promise(this: &Vectorize) -> Promise<VectorizeIndexInfo>;
-    #[wasm_bindgen(method, catch, js_name = "query")]
-    async fn __query(
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, catch)]
+    pub async fn query(
         this: &Vectorize,
-        vector: VectorFloatArray,
+        vector: &VectorFloatArray,
     ) -> Result<VectorizeMatches, JsValue>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, js_name = "query")]
-    fn __query_promise(this: &Vectorize, vector: VectorFloatArray) -> Promise<VectorizeMatches>;
+    pub fn query_promise(this: &Vectorize, vector: &VectorFloatArray) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
     #[doc = ""]
     #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
@@ -54136,16 +55123,28 @@ extern "C" {
         this: &Vectorize,
         #[wasm_bindgen(slice = "array")] vector: &[f64],
     ) -> Promise<VectorizeMatches>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, catch, js_name = "query")]
-    async fn __query_with_options(
+    pub async fn query_with_options(
         this: &Vectorize,
-        vector: VectorFloatArray,
+        vector: &VectorFloatArray,
         options: &VectorizeQueryOptions,
     ) -> Result<VectorizeMatches, JsValue>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, js_name = "query")]
-    fn __query_with_options_promise(
+    pub fn query_with_options_promise(
         this: &Vectorize,
-        vector: VectorFloatArray,
+        vector: &VectorFloatArray,
         options: &VectorizeQueryOptions,
     ) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
@@ -54292,58 +55291,6 @@ extern "C" {
     #[doc = " Returns: A promise that resolves with the raw unscored vectors matching the id set."]
     #[wasm_bindgen(method, js_name = "getByIds")]
     pub fn get_by_ids_promise(this: &Vectorize, ids: &[String]) -> Promise<Array<VectorizeVector>>;
-}
-impl Vectorize {
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    pub async fn query(
-        &self,
-        vector: impl ::core::convert::Into<VectorFloatArray>,
-    ) -> Result<VectorizeMatches, JsValue> {
-        self.__query(vector.into()).await
-    }
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    pub fn query_promise(
-        &self,
-        vector: impl ::core::convert::Into<VectorFloatArray>,
-    ) -> Promise<VectorizeMatches> {
-        self.__query_promise(vector.into())
-    }
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    pub async fn query_with_options(
-        &self,
-        vector: impl ::core::convert::Into<VectorFloatArray>,
-        options: &VectorizeQueryOptions,
-    ) -> Result<VectorizeMatches, JsValue> {
-        self.__query_with_options(vector.into(), options).await
-    }
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    pub fn query_with_options_promise(
-        &self,
-        vector: impl ::core::convert::Into<VectorFloatArray>,
-        options: &VectorizeQueryOptions,
-    ) -> Promise<VectorizeMatches> {
-        self.__query_with_options_promise(vector.into(), options)
-    }
 }
 #[wasm_bindgen]
 extern "C" {
@@ -54768,9 +55715,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type InstanceStatus;
     #[wasm_bindgen(method, getter)]
-    pub fn status(this: &InstanceStatus) -> cloudflare::workers::WorkflowInstanceStatus;
+    pub fn status(this: &InstanceStatus) -> InstanceStatusStatusKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_status(this: &InstanceStatus, val: cloudflare::workers::WorkflowInstanceStatus);
+    pub fn set_status(this: &InstanceStatus, val: InstanceStatusStatusKind);
     #[wasm_bindgen(method, getter)]
     pub fn error(this: &InstanceStatus) -> Option<InstanceStatusError>;
     #[wasm_bindgen(method, setter)]
@@ -54781,10 +55728,10 @@ extern "C" {
     pub fn set_output(this: &InstanceStatus, val: &JsValue);
 }
 impl InstanceStatus {
-    pub fn new(status: cloudflare::workers::WorkflowInstanceStatus) -> InstanceStatus {
+    pub fn new(status: InstanceStatusStatusKind) -> InstanceStatus {
         Self::builder(status).build()
     }
-    pub fn builder(status: cloudflare::workers::WorkflowInstanceStatus) -> InstanceStatusBuilder {
+    pub fn builder(status: InstanceStatusStatusKind) -> InstanceStatusBuilder {
         let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_status(status);
         InstanceStatusBuilder { inner }
@@ -55110,9 +56057,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_data(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject, val: &[Array<Number>]);
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject {
     pub fn new() -> Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject {
@@ -55141,7 +56088,7 @@ impl Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObjectBuilder {
         self.inner.set_data(val);
         self
     }
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -55235,9 +56182,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_data(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject, val: &[Array<Number>]);
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject {
     pub fn new() -> Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject {
@@ -55266,7 +56213,7 @@ impl Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObjectBuilder {
         self.inner.set_data(val);
         self
     }
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -55298,9 +56245,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_data(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject, val: &[Array<Number>]);
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject {
     pub fn new() -> Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject {
@@ -55329,7 +56276,7 @@ impl Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObjectBuilder {
         self.inner.set_data(val);
         self
     }
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -55493,12 +56440,17 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Baai_Bge_M3_InputObject;
     #[wasm_bindgen(method, getter)]
-    pub fn requests(this: &Ai_Cf_Baai_Bge_M3_InputObject) -> Vec<Object>;
+    pub fn requests(
+        this: &Ai_Cf_Baai_Bge_M3_InputObject,
+    ) -> Vec<AiCfBaaiBgeM3InputObjectRequestsKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_requests(this: &Ai_Cf_Baai_Bge_M3_InputObject, val: &[Object]);
+    pub fn set_requests(
+        this: &Ai_Cf_Baai_Bge_M3_InputObject,
+        val: &[AiCfBaaiBgeM3InputObjectRequestsKind],
+    );
 }
 impl Ai_Cf_Baai_Bge_M3_InputObject {
-    pub fn new(requests: &[Object]) -> Ai_Cf_Baai_Bge_M3_InputObject {
+    pub fn new(requests: &[AiCfBaaiBgeM3InputObjectRequestsKind]) -> Ai_Cf_Baai_Bge_M3_InputObject {
         let inner: Ai_Cf_Baai_Bge_M3_InputObject = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_requests(requests);
         inner
@@ -56159,7 +57111,7 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &AiTextGenerationToolLegacyInputParameters) -> ObjectOrStr;
     #[wasm_bindgen(method, setter)]
-    pub fn set_type(this: &AiTextGenerationToolLegacyInputParameters, val: &str);
+    pub fn set_type(this: &AiTextGenerationToolLegacyInputParameters, val: &ObjectOrStr);
     #[wasm_bindgen(method, getter)]
     pub fn properties(
         this: &AiTextGenerationToolLegacyInputParameters,
@@ -56176,7 +57128,7 @@ extern "C" {
 }
 impl AiTextGenerationToolLegacyInputParameters {
     pub fn new(
-        r#type: &str,
+        r#type: &ObjectOrStr,
         properties: &Object<AiTextGenerationToolLegacyInputParametersProperties>,
         required: &[String],
     ) -> AiTextGenerationToolLegacyInputParameters {
@@ -56242,7 +57194,7 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &AiTextGenerationToolInputFunctionParameters) -> ObjectOrStr;
     #[wasm_bindgen(method, setter)]
-    pub fn set_type(this: &AiTextGenerationToolInputFunctionParameters, val: &str);
+    pub fn set_type(this: &AiTextGenerationToolInputFunctionParameters, val: &ObjectOrStr);
     #[wasm_bindgen(method, getter)]
     pub fn properties(
         this: &AiTextGenerationToolInputFunctionParameters,
@@ -56259,7 +57211,7 @@ extern "C" {
 }
 impl AiTextGenerationToolInputFunctionParameters {
     pub fn new(
-        r#type: &str,
+        r#type: &ObjectOrStr,
         properties: &Object<AiTextGenerationToolInputFunctionParametersProperties>,
         required: &[String],
     ) -> AiTextGenerationToolInputFunctionParameters {
@@ -56358,9 +57310,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests, val: &[String]);
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
     pub fn new(text: &str) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
@@ -56386,7 +57338,7 @@ pub struct Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder {
     inner: Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests,
 }
 impl Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder {
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -56518,9 +57470,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests, val: &[String]);
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
     pub fn new(text: &str) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
@@ -56548,7 +57500,7 @@ pub struct Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder {
     inner: Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests,
 }
 impl Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder {
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -56575,9 +57527,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests, val: &[String]);
     #[wasm_bindgen(method, getter)]
-    pub fn pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests) -> Option<MeanOrCls>;
+    pub fn pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests, val: MeanOrCls);
+    pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
     pub fn new(text: &str) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
@@ -56605,7 +57557,7 @@ pub struct Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder {
     inner: Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests,
 }
 impl Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder {
-    pub fn pooling(self, val: MeanOrCls) -> Self {
+    pub fn pooling(self, val: PoolingKind) -> Self {
         self.inner.set_pooling(val);
         self
     }
@@ -57229,7 +58181,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
-    ) -> Option<StrOrAiCfMetaLlama3211BVisionInstructMessagesMessagesContentArrayOr1More>;
+    ) -> Option<AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -57996,16 +58948,24 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages;
     #[wasm_bindgen(method, getter)]
-    pub fn role(this: &Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages) -> UserOrAssistant;
+    pub fn role(
+        this: &Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages,
+    ) -> AiCfMetaLlamaGuard38BInputMessagesRoleKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_role(this: &Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages, val: UserOrAssistant);
+    pub fn set_role(
+        this: &Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages,
+        val: AiCfMetaLlamaGuard38BInputMessagesRoleKind,
+    );
     #[wasm_bindgen(method, getter)]
     pub fn content(this: &Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(this: &Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages, val: &str);
 }
 impl Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages {
-    pub fn new(role: UserOrAssistant, content: &str) -> Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages {
+    pub fn new(
+        role: AiCfMetaLlamaGuard38BInputMessagesRoleKind,
+        content: &str,
+    ) -> Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages {
         let inner: Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
@@ -58742,7 +59702,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages,
-    ) -> Option<StrOrAiCfQwenQwq32BMessagesMessagesContentArrayOr1More>;
+    ) -> Option<AiCfQwenQwq32BMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -59255,7 +60215,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
-    ) -> Option<StrOrAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentArrayOr1More>;
+    ) -> Option<AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
@@ -59818,7 +60778,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages,
-    ) -> Option<StrOrAiCfGoogleGemma312BItMessagesMessagesContentArray>;
+    ) -> Option<AiCfGoogleGemma312BItMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(this: &Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -60331,7 +61291,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
-    ) -> Option<StrOrAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentArrayOr1More>;
+    ) -> Option<AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
@@ -60781,7 +61741,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
-    ) -> Option<StrOrAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentArrayOr1More>;
+    ) -> Option<AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
@@ -64151,7 +65111,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
     pub fn set_cf_aig_metadata_with_str(this: &PartialAiGatewayHeaders, val: &str);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-custom-cost")]
-    pub fn cf_aig_custom_cost(this: &PartialAiGatewayHeaders) -> Option<StrOrObject>;
+    pub fn cf_aig_custom_cost(this: &PartialAiGatewayHeaders) -> Option<CfAigCustomCostKind>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
     pub fn set_cf_aig_custom_cost(
         this: &PartialAiGatewayHeaders,
@@ -64599,7 +65559,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn border(
         this: &RequestInitCfPropertiesImageTrim,
-    ) -> Option<BoolOrRequestInitCfPropertiesImageTrimBorder>;
+    ) -> Option<RequestInitCfPropertiesImageTrimBorderKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_border(this: &RequestInitCfPropertiesImageTrim, val: bool);
     #[wasm_bindgen(method, setter, js_name = "border")]
@@ -65073,7 +66033,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_height(this: &ImageTransformTrim, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn border(this: &ImageTransformTrim) -> Option<BoolOrImageTransformTrimBorder>;
+    pub fn border(this: &ImageTransformTrim) -> Option<ImageTransformTrimBorderKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_border(this: &ImageTransformTrim, val: bool);
     #[wasm_bindgen(method, setter, js_name = "border")]
@@ -65556,13 +66516,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type VectorizeVectorMetadataFilterCollectionOpMap;
     #[wasm_bindgen(method, getter, js_name = "$in")]
-    pub fn in_(this: &VectorizeVectorMetadataFilterCollectionOpMap) -> Option<Vec<JsValue>>;
+    pub fn in_(this: &VectorizeVectorMetadataFilterCollectionOpMap) -> Option<Vec<StrOrF64OrBool>>;
     #[wasm_bindgen(method, setter, js_name = "$in")]
-    pub fn set_in(this: &VectorizeVectorMetadataFilterCollectionOpMap, val: &[JsValue]);
+    pub fn set_in(this: &VectorizeVectorMetadataFilterCollectionOpMap, val: &[StrOrF64OrBool]);
     #[wasm_bindgen(method, getter, js_name = "$nin")]
-    pub fn nin(this: &VectorizeVectorMetadataFilterCollectionOpMap) -> Option<Vec<JsValue>>;
+    pub fn nin(this: &VectorizeVectorMetadataFilterCollectionOpMap) -> Option<Vec<StrOrF64OrBool>>;
     #[wasm_bindgen(method, setter, js_name = "$nin")]
-    pub fn set_nin(this: &VectorizeVectorMetadataFilterCollectionOpMap, val: &[JsValue]);
+    pub fn set_nin(this: &VectorizeVectorMetadataFilterCollectionOpMap, val: &[StrOrF64OrBool]);
 }
 impl VectorizeVectorMetadataFilterCollectionOpMap {
     pub fn new() -> VectorizeVectorMetadataFilterCollectionOpMap {
@@ -65583,11 +66543,11 @@ pub struct VectorizeVectorMetadataFilterCollectionOpMapBuilder {
     inner: VectorizeVectorMetadataFilterCollectionOpMap,
 }
 impl VectorizeVectorMetadataFilterCollectionOpMapBuilder {
-    pub fn in_(self, val: &[JsValue]) -> Self {
+    pub fn in_(self, val: &[StrOrF64OrBool]) -> Self {
         self.inner.set_in(val);
         self
     }
-    pub fn nin(self, val: &[JsValue]) -> Self {
+    pub fn nin(self, val: &[StrOrF64OrBool]) -> Self {
         self.inner.set_nin(val);
         self
     }
@@ -65612,27 +66572,19 @@ extern "C" {
         this: &WorkflowInstanceCreateOptionsRetention,
     ) -> Option<WorkflowSleepDuration>;
     #[wasm_bindgen(method, setter, js_name = "successRetention")]
-    fn __set_success_retention(
+    pub fn set_success_retention(
         this: &WorkflowInstanceCreateOptionsRetention,
-        val: WorkflowSleepDuration,
+        val: &WorkflowSleepDuration,
     );
     #[wasm_bindgen(method, getter, js_name = "errorRetention")]
     pub fn error_retention(
         this: &WorkflowInstanceCreateOptionsRetention,
     ) -> Option<WorkflowSleepDuration>;
     #[wasm_bindgen(method, setter, js_name = "errorRetention")]
-    fn __set_error_retention(
+    pub fn set_error_retention(
         this: &WorkflowInstanceCreateOptionsRetention,
-        val: WorkflowSleepDuration,
+        val: &WorkflowSleepDuration,
     );
-}
-impl WorkflowInstanceCreateOptionsRetention {
-    pub fn set_success_retention(&self, val: impl ::core::convert::Into<WorkflowSleepDuration>) {
-        self.__set_success_retention(val.into())
-    }
-    pub fn set_error_retention(&self, val: impl ::core::convert::Into<WorkflowSleepDuration>) {
-        self.__set_error_retention(val.into())
-    }
 }
 impl WorkflowInstanceCreateOptionsRetention {
     pub fn new() -> WorkflowInstanceCreateOptionsRetention {
@@ -65653,11 +66605,11 @@ pub struct WorkflowInstanceCreateOptionsRetentionBuilder {
     inner: WorkflowInstanceCreateOptionsRetention,
 }
 impl WorkflowInstanceCreateOptionsRetentionBuilder {
-    pub fn success_retention(self, val: impl ::core::convert::Into<WorkflowSleepDuration>) -> Self {
+    pub fn success_retention(self, val: &WorkflowSleepDuration) -> Self {
         self.inner.set_success_retention(val);
         self
     }
-    pub fn error_retention(self, val: impl ::core::convert::Into<WorkflowSleepDuration>) -> Self {
+    pub fn error_retention(self, val: &WorkflowSleepDuration) -> Self {
         self.inner.set_error_retention(val);
         self
     }
@@ -65695,10 +66647,6 @@ impl InstanceStatusError {
     }
 }
 #[allow(dead_code)]
-pub type CfProperties = Object;
-#[allow(dead_code)]
-pub type RequestInfo = JsValue;
-#[allow(dead_code)]
 pub type EventListener<EventType = Event> = Function<fn(EventType) -> Undefined>;
 #[allow(dead_code)]
 pub type ExportedHandlerFetchHandler<Env = JsValue, CfHostMetadata = JsValue, Props = JsValue> =
@@ -65735,6 +66683,150 @@ pub type ExportedHandlerQueueHandler<Env = JsValue, Message = JsValue, Props = J
 >;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
+pub enum BodyInit {
+    ReadableStream(ReadableStream<Uint8Array>),
+    String(String),
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+    Blob(Blob),
+    UrlSearchParams(URLSearchParams),
+    FormData(FormData),
+    JsValue(JsValue),
+}
+impl ::core::convert::From<ReadableStream<Uint8Array>> for BodyInit {
+    fn from(value: ReadableStream<Uint8Array>) -> Self {
+        Self::ReadableStream(value)
+    }
+}
+impl ::core::convert::From<&ReadableStream<Uint8Array>> for BodyInit {
+    fn from(value: &ReadableStream<Uint8Array>) -> Self {
+        Self::ReadableStream(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for BodyInit {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for BodyInit {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for BodyInit {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for BodyInit {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for BodyInit {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<ArrayBuffer> for BodyInit {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for BodyInit {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for BodyInit {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for BodyInit {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Blob> for BodyInit {
+    fn from(value: Blob) -> Self {
+        Self::Blob(value)
+    }
+}
+impl ::core::convert::From<&Blob> for BodyInit {
+    fn from(value: &Blob) -> Self {
+        Self::Blob(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<URLSearchParams> for BodyInit {
+    fn from(value: URLSearchParams) -> Self {
+        Self::UrlSearchParams(value)
+    }
+}
+impl ::core::convert::From<&URLSearchParams> for BodyInit {
+    fn from(value: &URLSearchParams) -> Self {
+        Self::UrlSearchParams(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<FormData> for BodyInit {
+    fn from(value: FormData) -> Self {
+        Self::FormData(value)
+    }
+}
+impl ::core::convert::From<&FormData> for BodyInit {
+    fn from(value: &FormData) -> Self {
+        Self::FormData(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<JsValue> for BodyInit {
+    fn from(value: JsValue) -> Self {
+        Self::JsValue(value)
+    }
+}
+impl ::core::convert::From<&JsValue> for BodyInit {
+    fn from(value: &JsValue) -> Self {
+        Self::JsValue(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum HeadersInit {
+    Headers(Headers),
+    Record(Object<JsString>),
+    JsValue(JsValue),
+}
+impl ::core::convert::From<Headers> for HeadersInit {
+    fn from(value: Headers) -> Self {
+        Self::Headers(value)
+    }
+}
+impl ::core::convert::From<&Headers> for HeadersInit {
+    fn from(value: &Headers) -> Self {
+        Self::Headers(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Object<JsString>> for HeadersInit {
+    fn from(value: Object<JsString>) -> Self {
+        Self::Record(value)
+    }
+}
+impl ::core::convert::From<&Object<JsString>> for HeadersInit {
+    fn from(value: &Object<JsString>) -> Self {
+        Self::Record(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<JsValue> for HeadersInit {
+    fn from(value: JsValue) -> Self {
+        Self::JsValue(value)
+    }
+}
+impl ::core::convert::From<&JsValue> for HeadersInit {
+    fn from(value: &JsValue) -> Self {
+        Self::JsValue(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
 pub enum SqlStorageValue {
     ArrayBuffer(ArrayBuffer),
     String(String),
@@ -65747,7 +66839,7 @@ impl ::core::convert::From<ArrayBuffer> for SqlStorageValue {
 }
 impl ::core::convert::From<&ArrayBuffer> for SqlStorageValue {
     fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value.clone())
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<&str> for SqlStorageValue {
@@ -65793,7 +66885,7 @@ impl ::core::convert::From<Uint8Array> for AiTextToSpeechOutput {
 }
 impl ::core::convert::From<&Uint8Array> for AiTextToSpeechOutput {
     fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(value.clone())
+        Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<AiTextToSpeechOutputObject> for AiTextToSpeechOutput {
@@ -65803,140 +66895,184 @@ impl ::core::convert::From<AiTextToSpeechOutputObject> for AiTextToSpeechOutput 
 }
 impl ::core::convert::From<&AiTextToSpeechOutputObject> for AiTextToSpeechOutput {
     fn from(value: &AiTextToSpeechOutputObject) -> Self {
-        Self::AiTextToSpeechOutputObject(value.clone())
+        Self::AiTextToSpeechOutputObject(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ResponseInputItem {
-    EasyInputMessage(EasyInputMessage),
-    ResponseInputItemMessage(ResponseInputItemMessage),
-    ResponseOutputMessage(ResponseOutputMessage),
-    ResponseFunctionToolCall(ResponseFunctionToolCall),
-    ResponseInputItemFunctionCallOutput(ResponseInputItemFunctionCallOutput),
-    ResponseReasoningItem(ResponseReasoningItem),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ResponseInputItem {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ResponseInputItem {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<EasyInputMessage> for ResponseInputItem {
     fn from(value: EasyInputMessage) -> Self {
-        Self::EasyInputMessage(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&EasyInputMessage> for ResponseInputItem {
     fn from(value: &EasyInputMessage) -> Self {
-        Self::EasyInputMessage(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseInputItemMessage> for ResponseInputItem {
     fn from(value: ResponseInputItemMessage) -> Self {
-        Self::ResponseInputItemMessage(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseInputItemMessage> for ResponseInputItem {
     fn from(value: &ResponseInputItemMessage) -> Self {
-        Self::ResponseInputItemMessage(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseOutputMessage> for ResponseInputItem {
     fn from(value: ResponseOutputMessage) -> Self {
-        Self::ResponseOutputMessage(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseOutputMessage> for ResponseInputItem {
     fn from(value: &ResponseOutputMessage) -> Self {
-        Self::ResponseOutputMessage(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseFunctionToolCall> for ResponseInputItem {
     fn from(value: ResponseFunctionToolCall) -> Self {
-        Self::ResponseFunctionToolCall(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseFunctionToolCall> for ResponseInputItem {
     fn from(value: &ResponseFunctionToolCall) -> Self {
-        Self::ResponseFunctionToolCall(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseInputItemFunctionCallOutput> for ResponseInputItem {
     fn from(value: ResponseInputItemFunctionCallOutput) -> Self {
-        Self::ResponseInputItemFunctionCallOutput(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseInputItemFunctionCallOutput> for ResponseInputItem {
     fn from(value: &ResponseInputItemFunctionCallOutput) -> Self {
-        Self::ResponseInputItemFunctionCallOutput(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseReasoningItem> for ResponseInputItem {
     fn from(value: ResponseReasoningItem) -> Self {
-        Self::ResponseReasoningItem(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseReasoningItem> for ResponseInputItem {
     fn from(value: &ResponseReasoningItem) -> Self {
-        Self::ResponseReasoningItem(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ResponseOutputItem {
-    ResponseOutputMessage(ResponseOutputMessage),
-    ResponseFunctionToolCall(ResponseFunctionToolCall),
-    ResponseReasoningItem(ResponseReasoningItem),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ResponseOutputItem {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ResponseOutputItem {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<ResponseOutputMessage> for ResponseOutputItem {
     fn from(value: ResponseOutputMessage) -> Self {
-        Self::ResponseOutputMessage(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseOutputMessage> for ResponseOutputItem {
     fn from(value: &ResponseOutputMessage) -> Self {
-        Self::ResponseOutputMessage(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseFunctionToolCall> for ResponseOutputItem {
     fn from(value: ResponseFunctionToolCall) -> Self {
-        Self::ResponseFunctionToolCall(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseFunctionToolCall> for ResponseOutputItem {
     fn from(value: &ResponseFunctionToolCall) -> Self {
-        Self::ResponseFunctionToolCall(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseReasoningItem> for ResponseOutputItem {
     fn from(value: ResponseReasoningItem) -> Self {
-        Self::ResponseReasoningItem(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseReasoningItem> for ResponseOutputItem {
     fn from(value: &ResponseReasoningItem) -> Self {
-        Self::ResponseReasoningItem(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ResponseInputContent {
-    ResponseInputText(ResponseInputText),
-    ResponseInputImage(ResponseInputImage),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ResponseInputContent {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ResponseInputContent {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<ResponseInputText> for ResponseInputContent {
     fn from(value: ResponseInputText) -> Self {
-        Self::ResponseInputText(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseInputText> for ResponseInputContent {
     fn from(value: &ResponseInputText) -> Self {
-        Self::ResponseInputText(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseInputImage> for ResponseInputContent {
     fn from(value: ResponseInputImage) -> Self {
-        Self::ResponseInputImage(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseInputImage> for ResponseInputContent {
     fn from(value: &ResponseInputImage) -> Self {
-        Self::ResponseInputImage(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 #[wasm_bindgen(private)]
@@ -65947,101 +67083,141 @@ pub enum ReasoningEffort {
     Medium = "medium",
     High = "high",
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ResponseFunctionCallOutputItem {
-    ResponseInputTextContent(ResponseInputTextContent),
-    ResponseInputImageContent(ResponseInputImageContent),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ResponseFunctionCallOutputItem {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ResponseFunctionCallOutputItem {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<ResponseInputTextContent> for ResponseFunctionCallOutputItem {
     fn from(value: ResponseInputTextContent) -> Self {
-        Self::ResponseInputTextContent(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseInputTextContent> for ResponseFunctionCallOutputItem {
     fn from(value: &ResponseInputTextContent) -> Self {
-        Self::ResponseInputTextContent(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseInputImageContent> for ResponseFunctionCallOutputItem {
     fn from(value: ResponseInputImageContent) -> Self {
-        Self::ResponseInputImageContent(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseInputImageContent> for ResponseFunctionCallOutputItem {
     fn from(value: &ResponseInputImageContent) -> Self {
-        Self::ResponseInputImageContent(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ResponseFormatTextConfig {
-    ResponseFormatText(ResponseFormatText),
-    ResponseFormatTextJsonSchemaConfig(ResponseFormatTextJSONSchemaConfig),
-    ResponseFormatJsonObject(ResponseFormatJSONObject),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ResponseFormatTextConfig {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ResponseFormatTextConfig {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<ResponseFormatText> for ResponseFormatTextConfig {
     fn from(value: ResponseFormatText) -> Self {
-        Self::ResponseFormatText(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseFormatText> for ResponseFormatTextConfig {
     fn from(value: &ResponseFormatText) -> Self {
-        Self::ResponseFormatText(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseFormatTextJSONSchemaConfig> for ResponseFormatTextConfig {
     fn from(value: ResponseFormatTextJSONSchemaConfig) -> Self {
-        Self::ResponseFormatTextJsonSchemaConfig(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseFormatTextJSONSchemaConfig> for ResponseFormatTextConfig {
     fn from(value: &ResponseFormatTextJSONSchemaConfig) -> Self {
-        Self::ResponseFormatTextJsonSchemaConfig(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseFormatJSONObject> for ResponseFormatTextConfig {
     fn from(value: ResponseFormatJSONObject) -> Self {
-        Self::ResponseFormatJsonObject(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseFormatJSONObject> for ResponseFormatTextConfig {
     fn from(value: &ResponseFormatJSONObject) -> Self {
-        Self::ResponseFormatJsonObject(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Baai_Bge_Base_En_V1_5_Output {
-    AiCfBaaiBgeBaseEnV15OutputObject(Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject),
-    AiCfBaaiBgeBaseEnV15AsyncResponse(Ai_Cf_Baai_Bge_Base_En_V1_5_AsyncResponse),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Baai_Bge_Base_En_V1_5_Output {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Baai_Bge_Base_En_V1_5_Output {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject>
     for Ai_Cf_Baai_Bge_Base_En_V1_5_Output
 {
     fn from(value: Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject) -> Self {
-        Self::AiCfBaaiBgeBaseEnV15OutputObject(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject>
     for Ai_Cf_Baai_Bge_Base_En_V1_5_Output
 {
     fn from(value: &Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject) -> Self {
-        Self::AiCfBaaiBgeBaseEnV15OutputObject(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_Base_En_V1_5_AsyncResponse>
     for Ai_Cf_Baai_Bge_Base_En_V1_5_Output
 {
     fn from(value: Ai_Cf_Baai_Bge_Base_En_V1_5_AsyncResponse) -> Self {
-        Self::AiCfBaaiBgeBaseEnV15AsyncResponse(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_Base_En_V1_5_AsyncResponse>
     for Ai_Cf_Baai_Bge_Base_En_V1_5_Output
 {
     fn from(value: &Ai_Cf_Baai_Bge_Base_En_V1_5_AsyncResponse) -> Self {
-        Self::AiCfBaaiBgeBaseEnV15AsyncResponse(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 #[wasm_bindgen(private, fallback)]
@@ -66082,103 +67258,142 @@ impl ::core::convert::From<Ai_Cf_Openai_Whisper_InputObject> for Ai_Cf_Openai_Wh
 }
 impl ::core::convert::From<&Ai_Cf_Openai_Whisper_InputObject> for Ai_Cf_Openai_Whisper_Input {
     fn from(value: &Ai_Cf_Openai_Whisper_InputObject) -> Self {
-        Self::AiCfOpenaiWhisperInputObject(value.clone())
+        Self::AiCfOpenaiWhisperInputObject(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Meta_M2M100_1_2B_Output {
-    AiCfMetaM2M10012BOutputObject(Ai_Cf_Meta_M2M100_1_2B_OutputObject),
-    AiCfMetaM2M10012BAsyncResponse(Ai_Cf_Meta_M2M100_1_2B_AsyncResponse),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Meta_M2M100_1_2B_Output {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Meta_M2M100_1_2B_Output {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Meta_M2M100_1_2B_OutputObject> for Ai_Cf_Meta_M2M100_1_2B_Output {
     fn from(value: Ai_Cf_Meta_M2M100_1_2B_OutputObject) -> Self {
-        Self::AiCfMetaM2M10012BOutputObject(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_M2M100_1_2B_OutputObject> for Ai_Cf_Meta_M2M100_1_2B_Output {
     fn from(value: &Ai_Cf_Meta_M2M100_1_2B_OutputObject) -> Self {
-        Self::AiCfMetaM2M10012BOutputObject(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Meta_M2M100_1_2B_AsyncResponse> for Ai_Cf_Meta_M2M100_1_2B_Output {
     fn from(value: Ai_Cf_Meta_M2M100_1_2B_AsyncResponse) -> Self {
-        Self::AiCfMetaM2M10012BAsyncResponse(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_M2M100_1_2B_AsyncResponse>
     for Ai_Cf_Meta_M2M100_1_2B_Output
 {
     fn from(value: &Ai_Cf_Meta_M2M100_1_2B_AsyncResponse) -> Self {
-        Self::AiCfMetaM2M10012BAsyncResponse(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Baai_Bge_Small_En_V1_5_Output {
-    AiCfBaaiBgeSmallEnV15OutputObject(Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject),
-    AiCfBaaiBgeSmallEnV15AsyncResponse(Ai_Cf_Baai_Bge_Small_En_V1_5_AsyncResponse),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Baai_Bge_Small_En_V1_5_Output {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Baai_Bge_Small_En_V1_5_Output {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject>
     for Ai_Cf_Baai_Bge_Small_En_V1_5_Output
 {
     fn from(value: Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject) -> Self {
-        Self::AiCfBaaiBgeSmallEnV15OutputObject(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject>
     for Ai_Cf_Baai_Bge_Small_En_V1_5_Output
 {
     fn from(value: &Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject) -> Self {
-        Self::AiCfBaaiBgeSmallEnV15OutputObject(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_Small_En_V1_5_AsyncResponse>
     for Ai_Cf_Baai_Bge_Small_En_V1_5_Output
 {
     fn from(value: Ai_Cf_Baai_Bge_Small_En_V1_5_AsyncResponse) -> Self {
-        Self::AiCfBaaiBgeSmallEnV15AsyncResponse(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_Small_En_V1_5_AsyncResponse>
     for Ai_Cf_Baai_Bge_Small_En_V1_5_Output
 {
     fn from(value: &Ai_Cf_Baai_Bge_Small_En_V1_5_AsyncResponse) -> Self {
-        Self::AiCfBaaiBgeSmallEnV15AsyncResponse(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Baai_Bge_Large_En_V1_5_Output {
-    AiCfBaaiBgeLargeEnV15OutputObject(Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject),
-    AiCfBaaiBgeLargeEnV15AsyncResponse(Ai_Cf_Baai_Bge_Large_En_V1_5_AsyncResponse),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Baai_Bge_Large_En_V1_5_Output {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Baai_Bge_Large_En_V1_5_Output {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject>
     for Ai_Cf_Baai_Bge_Large_En_V1_5_Output
 {
     fn from(value: Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject) -> Self {
-        Self::AiCfBaaiBgeLargeEnV15OutputObject(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject>
     for Ai_Cf_Baai_Bge_Large_En_V1_5_Output
 {
     fn from(value: &Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject) -> Self {
-        Self::AiCfBaaiBgeLargeEnV15OutputObject(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_Large_En_V1_5_AsyncResponse>
     for Ai_Cf_Baai_Bge_Large_En_V1_5_Output
 {
     fn from(value: Ai_Cf_Baai_Bge_Large_En_V1_5_AsyncResponse) -> Self {
-        Self::AiCfBaaiBgeLargeEnV15AsyncResponse(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_Large_En_V1_5_AsyncResponse>
     for Ai_Cf_Baai_Bge_Large_En_V1_5_Output
 {
     fn from(value: &Ai_Cf_Baai_Bge_Large_En_V1_5_AsyncResponse) -> Self {
-        Self::AiCfBaaiBgeLargeEnV15AsyncResponse(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 #[wasm_bindgen(private, fallback)]
@@ -66223,7 +67438,7 @@ impl ::core::convert::From<&Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject>
     for Ai_Cf_Unum_Uform_Gen2_Qwen_500M_Input
 {
     fn from(value: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject) -> Self {
-        Self::AiCfUnumUformGen2Qwen500MInputObject(value.clone())
+        Self::AiCfUnumUformGen2Qwen500MInputObject(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private, fallback)]
@@ -66268,207 +67483,242 @@ impl ::core::convert::From<&Ai_Cf_Openai_Whisper_Tiny_En_InputObject>
     for Ai_Cf_Openai_Whisper_Tiny_En_Input
 {
     fn from(value: &Ai_Cf_Openai_Whisper_Tiny_En_InputObject) -> Self {
-        Self::AiCfOpenaiWhisperTinyEnInputObject(value.clone())
+        Self::AiCfOpenaiWhisperTinyEnInputObject(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Baai_Bge_M3_Input {
-    AiCfBaaiBgeM3InputQueryAndContexts(Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts),
-    AiCfBaaiBgeM3InputEmbedding(Ai_Cf_Baai_Bge_M3_Input_Embedding),
-    AiCfBaaiBgeM3InputObject(Ai_Cf_Baai_Bge_M3_InputObject),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Baai_Bge_M3_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Baai_Bge_M3_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts> for Ai_Cf_Baai_Bge_M3_Input {
     fn from(value: Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts) -> Self {
-        Self::AiCfBaaiBgeM3InputQueryAndContexts(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts> for Ai_Cf_Baai_Bge_M3_Input {
     fn from(value: &Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts) -> Self {
-        Self::AiCfBaaiBgeM3InputQueryAndContexts(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_M3_Input_Embedding> for Ai_Cf_Baai_Bge_M3_Input {
     fn from(value: Ai_Cf_Baai_Bge_M3_Input_Embedding) -> Self {
-        Self::AiCfBaaiBgeM3InputEmbedding(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_M3_Input_Embedding> for Ai_Cf_Baai_Bge_M3_Input {
     fn from(value: &Ai_Cf_Baai_Bge_M3_Input_Embedding) -> Self {
-        Self::AiCfBaaiBgeM3InputEmbedding(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_M3_InputObject> for Ai_Cf_Baai_Bge_M3_Input {
     fn from(value: Ai_Cf_Baai_Bge_M3_InputObject) -> Self {
-        Self::AiCfBaaiBgeM3InputObject(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_M3_InputObject> for Ai_Cf_Baai_Bge_M3_Input {
     fn from(value: &Ai_Cf_Baai_Bge_M3_InputObject) -> Self {
-        Self::AiCfBaaiBgeM3InputObject(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Baai_Bge_M3_Output {
-    AiCfBaaiBgeM3OuputQuery(Ai_Cf_Baai_Bge_M3_Ouput_Query),
-    AiCfBaaiBgeM3OutputEmbeddingForContexts(Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts),
-    AiCfBaaiBgeM3OuputEmbedding(Ai_Cf_Baai_Bge_M3_Ouput_Embedding),
-    AiCfBaaiBgeM3AsyncResponse(Ai_Cf_Baai_Bge_M3_AsyncResponse),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Baai_Bge_M3_Output {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Baai_Bge_M3_Output {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_M3_Ouput_Query> for Ai_Cf_Baai_Bge_M3_Output {
     fn from(value: Ai_Cf_Baai_Bge_M3_Ouput_Query) -> Self {
-        Self::AiCfBaaiBgeM3OuputQuery(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_M3_Ouput_Query> for Ai_Cf_Baai_Bge_M3_Output {
     fn from(value: &Ai_Cf_Baai_Bge_M3_Ouput_Query) -> Self {
-        Self::AiCfBaaiBgeM3OuputQuery(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts>
     for Ai_Cf_Baai_Bge_M3_Output
 {
     fn from(value: Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts) -> Self {
-        Self::AiCfBaaiBgeM3OutputEmbeddingForContexts(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts>
     for Ai_Cf_Baai_Bge_M3_Output
 {
     fn from(value: &Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts) -> Self {
-        Self::AiCfBaaiBgeM3OutputEmbeddingForContexts(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_M3_Ouput_Embedding> for Ai_Cf_Baai_Bge_M3_Output {
     fn from(value: Ai_Cf_Baai_Bge_M3_Ouput_Embedding) -> Self {
-        Self::AiCfBaaiBgeM3OuputEmbedding(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_M3_Ouput_Embedding> for Ai_Cf_Baai_Bge_M3_Output {
     fn from(value: &Ai_Cf_Baai_Bge_M3_Ouput_Embedding) -> Self {
-        Self::AiCfBaaiBgeM3OuputEmbedding(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Baai_Bge_M3_AsyncResponse> for Ai_Cf_Baai_Bge_M3_Output {
     fn from(value: Ai_Cf_Baai_Bge_M3_AsyncResponse) -> Self {
-        Self::AiCfBaaiBgeM3AsyncResponse(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Baai_Bge_M3_AsyncResponse> for Ai_Cf_Baai_Bge_M3_Output {
     fn from(value: &Ai_Cf_Baai_Bge_M3_AsyncResponse) -> Self {
-        Self::AiCfBaaiBgeM3AsyncResponse(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input {
-    AiCfMetaLlama3211BVisionInstructPrompt(Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt),
-    AiCfMetaLlama3211BVisionInstructMessages(Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt>
     for Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input
 {
     fn from(value: Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt) -> Self {
-        Self::AiCfMetaLlama3211BVisionInstructPrompt(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt>
     for Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input
 {
     fn from(value: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt) -> Self {
-        Self::AiCfMetaLlama3211BVisionInstructPrompt(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages>
     for Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input
 {
     fn from(value: Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages) -> Self {
-        Self::AiCfMetaLlama3211BVisionInstructMessages(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages>
     for Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Input
 {
     fn from(value: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages) -> Self {
-        Self::AiCfMetaLlama3211BVisionInstructMessages(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input {
-    AiCfMetaLlama3370BInstructFp8FastPrompt(Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Prompt),
-    AiCfMetaLlama3370BInstructFp8FastMessages(Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages),
-    AiCfMetaLlama3370BInstructFp8FastAsyncBatch(
-        Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Async_Batch,
-    ),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Prompt>
     for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input
 {
     fn from(value: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Prompt) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastPrompt(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Prompt>
     for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input
 {
     fn from(value: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Prompt) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastPrompt(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages>
     for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input
 {
     fn from(value: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastMessages(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages>
     for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input
 {
     fn from(value: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastMessages(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Async_Batch>
     for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input
 {
     fn from(value: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Async_Batch) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastAsyncBatch(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Async_Batch>
     for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Input
 {
     fn from(value: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Async_Batch) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastAsyncBatch(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output {
-    AiCfMetaLlama3370BInstructFp8FastOutputObject(
-        Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject,
-    ),
     String(String),
-    AiCfMetaLlama3370BInstructFp8FastAsyncResponse(
-        Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_AsyncResponse,
-    ),
-}
-impl ::core::convert::From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject>
-    for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output
-{
-    fn from(value: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastOutputObject(value)
-    }
-}
-impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject>
-    for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output
-{
-    fn from(value: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastOutputObject(value.clone())
-    }
+    Object(Object),
 }
 impl ::core::convert::From<&str> for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output {
     fn from(value: &str) -> Self {
@@ -66503,291 +67753,359 @@ impl ::core::convert::From<&::js_sys::JsString>
         Self::String(::std::string::String::from(value))
     }
 }
+impl ::core::convert::From<Object> for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject>
+    for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output
+{
+    fn from(value: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject>
+    for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output
+{
+    fn from(value: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
 impl ::core::convert::From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_AsyncResponse>
     for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output
 {
     fn from(value: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_AsyncResponse) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastAsyncResponse(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_AsyncResponse>
     for Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output
 {
     fn from(value: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_AsyncResponse) -> Self {
-        Self::AiCfMetaLlama3370BInstructFp8FastAsyncResponse(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input {
-    AiCfQwenQwen25Coder32BInstructPrompt(Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Prompt),
-    AiCfQwenQwen25Coder32BInstructMessages(Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Prompt>
     for Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input
 {
     fn from(value: Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Prompt) -> Self {
-        Self::AiCfQwenQwen25Coder32BInstructPrompt(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Prompt>
     for Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input
 {
     fn from(value: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Prompt) -> Self {
-        Self::AiCfQwenQwen25Coder32BInstructPrompt(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages>
     for Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input
 {
     fn from(value: Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages) -> Self {
-        Self::AiCfQwenQwen25Coder32BInstructMessages(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages>
     for Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Input
 {
     fn from(value: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages) -> Self {
-        Self::AiCfQwenQwen25Coder32BInstructMessages(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Qwen_Qwq_32B_Input {
-    AiCfQwenQwq32BPrompt(Ai_Cf_Qwen_Qwq_32B_Prompt),
-    AiCfQwenQwq32BMessages(Ai_Cf_Qwen_Qwq_32B_Messages),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Qwen_Qwq_32B_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Qwen_Qwq_32B_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Qwen_Qwq_32B_Prompt> for Ai_Cf_Qwen_Qwq_32B_Input {
     fn from(value: Ai_Cf_Qwen_Qwq_32B_Prompt) -> Self {
-        Self::AiCfQwenQwq32BPrompt(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Qwen_Qwq_32B_Prompt> for Ai_Cf_Qwen_Qwq_32B_Input {
     fn from(value: &Ai_Cf_Qwen_Qwq_32B_Prompt) -> Self {
-        Self::AiCfQwenQwq32BPrompt(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Qwen_Qwq_32B_Messages> for Ai_Cf_Qwen_Qwq_32B_Input {
     fn from(value: Ai_Cf_Qwen_Qwq_32B_Messages) -> Self {
-        Self::AiCfQwenQwq32BMessages(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Qwen_Qwq_32B_Messages> for Ai_Cf_Qwen_Qwq_32B_Input {
     fn from(value: &Ai_Cf_Qwen_Qwq_32B_Messages) -> Self {
-        Self::AiCfQwenQwq32BMessages(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input {
-    AiCfMistralaiMistralSmall3124BInstructPrompt(
-        Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Prompt,
-    ),
-    AiCfMistralaiMistralSmall3124BInstructMessages(
-        Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Messages,
-    ),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Prompt>
     for Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input
 {
     fn from(value: Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Prompt) -> Self {
-        Self::AiCfMistralaiMistralSmall3124BInstructPrompt(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Prompt>
     for Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input
 {
     fn from(value: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Prompt) -> Self {
-        Self::AiCfMistralaiMistralSmall3124BInstructPrompt(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Messages>
     for Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input
 {
     fn from(value: Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Messages) -> Self {
-        Self::AiCfMistralaiMistralSmall3124BInstructMessages(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Messages>
     for Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Input
 {
     fn from(value: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Messages) -> Self {
-        Self::AiCfMistralaiMistralSmall3124BInstructMessages(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Google_Gemma_3_12B_It_Input {
-    AiCfGoogleGemma312BItPrompt(Ai_Cf_Google_Gemma_3_12B_It_Prompt),
-    AiCfGoogleGemma312BItMessages(Ai_Cf_Google_Gemma_3_12B_It_Messages),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Google_Gemma_3_12B_It_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Google_Gemma_3_12B_It_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Google_Gemma_3_12B_It_Prompt>
     for Ai_Cf_Google_Gemma_3_12B_It_Input
 {
     fn from(value: Ai_Cf_Google_Gemma_3_12B_It_Prompt) -> Self {
-        Self::AiCfGoogleGemma312BItPrompt(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Google_Gemma_3_12B_It_Prompt>
     for Ai_Cf_Google_Gemma_3_12B_It_Input
 {
     fn from(value: &Ai_Cf_Google_Gemma_3_12B_It_Prompt) -> Self {
-        Self::AiCfGoogleGemma312BItPrompt(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Google_Gemma_3_12B_It_Messages>
     for Ai_Cf_Google_Gemma_3_12B_It_Input
 {
     fn from(value: Ai_Cf_Google_Gemma_3_12B_It_Messages) -> Self {
-        Self::AiCfGoogleGemma312BItMessages(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Google_Gemma_3_12B_It_Messages>
     for Ai_Cf_Google_Gemma_3_12B_It_Input
 {
     fn from(value: &Ai_Cf_Google_Gemma_3_12B_It_Messages) -> Self {
-        Self::AiCfGoogleGemma312BItMessages(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input {
-    AiCfMetaLlama4Scout17B16EInstructPrompt(Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt),
-    AiCfMetaLlama4Scout17B16EInstructMessages(Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages),
-    AiCfMetaLlama4Scout17B16EInstructAsyncBatch(
-        Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch,
-    ),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt>
     for Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input
 {
     fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt) -> Self {
-        Self::AiCfMetaLlama4Scout17B16EInstructPrompt(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt>
     for Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input
 {
     fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt) -> Self {
-        Self::AiCfMetaLlama4Scout17B16EInstructPrompt(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages>
     for Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input
 {
     fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages) -> Self {
-        Self::AiCfMetaLlama4Scout17B16EInstructMessages(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages>
     for Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input
 {
     fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages) -> Self {
-        Self::AiCfMetaLlama4Scout17B16EInstructMessages(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch>
     for Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input
 {
     fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch) -> Self {
-        Self::AiCfMetaLlama4Scout17B16EInstructAsyncBatch(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch>
     for Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Input
 {
     fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch) -> Self {
-        Self::AiCfMetaLlama4Scout17B16EInstructAsyncBatch(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input {
-    AiCfQwenQwen330BA3BFp8Prompt(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt),
-    AiCfQwenQwen330BA3BFp8Messages(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages),
-    AiCfQwenQwen330BA3BFp8AsyncBatch(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt>
     for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input
 {
     fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8Prompt(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt>
     for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input
 {
     fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8Prompt(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages>
     for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input
 {
     fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8Messages(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages>
     for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input
 {
     fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8Messages(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch>
     for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input
 {
     fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8AsyncBatch(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch>
     for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Input
 {
     fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8AsyncBatch(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output {
-    AiCfQwenQwen330BA3BFp8ChatCompletionResponse(
-        Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response,
-    ),
-    AiCfQwenQwen330BA3BFp8TextCompletionResponse(
-        Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response,
-    ),
     String(String),
-    AiCfQwenQwen330BA3BFp8AsyncResponse(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_AsyncResponse),
-}
-impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response>
-    for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
-{
-    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8ChatCompletionResponse(value)
-    }
-}
-impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response>
-    for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
-{
-    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8ChatCompletionResponse(value.clone())
-    }
-}
-impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response>
-    for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
-{
-    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8TextCompletionResponse(value)
-    }
-}
-impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response>
-    for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
-{
-    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8TextCompletionResponse(value.clone())
-    }
+    Object(Object),
 }
 impl ::core::convert::From<&str> for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output {
     fn from(value: &str) -> Self {
@@ -66814,112 +68132,132 @@ impl ::core::convert::From<&::js_sys::JsString> for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8
         Self::String(::std::string::String::from(value))
     }
 }
+impl ::core::convert::From<Object> for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response>
+    for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
+{
+    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response>
+    for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response>
+    for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
+{
+    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response>
+    for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
 impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_AsyncResponse>
     for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
 {
     fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_AsyncResponse) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8AsyncResponse(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_AsyncResponse>
     for Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output
 {
     fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_AsyncResponse) -> Self {
-        Self::AiCfQwenQwen330BA3BFp8AsyncResponse(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input {
-    AiCfAisingaporeGemmaSeaLionV427BItPrompt(Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt),
-    AiCfAisingaporeGemmaSeaLionV427BItMessages(Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages),
-    AiCfAisingaporeGemmaSeaLionV427BItAsyncBatch(
-        Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch,
-    ),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt>
     for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input
 {
     fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItPrompt(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt>
     for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input
 {
     fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItPrompt(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages>
     for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input
 {
     fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItMessages(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages>
     for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input
 {
     fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItMessages(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch>
     for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input
 {
     fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItAsyncBatch(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch>
     for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Input
 {
     fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItAsyncBatch(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output {
-    AiCfAisingaporeGemmaSeaLionV427BItChatCompletionResponse(
-        Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response,
-    ),
-    AiCfAisingaporeGemmaSeaLionV427BItTextCompletionResponse(
-        Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response,
-    ),
     String(String),
-    AiCfAisingaporeGemmaSeaLionV427BItAsyncResponse(
-        Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_AsyncResponse,
-    ),
-}
-impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response>
-    for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
-{
-    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItChatCompletionResponse(value)
-    }
-}
-impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response>
-    for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
-{
-    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItChatCompletionResponse(value.clone())
-    }
-}
-impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response>
-    for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
-{
-    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItTextCompletionResponse(value)
-    }
-}
-impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response>
-    for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
-{
-    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItTextCompletionResponse(value.clone())
-    }
+    Object(Object),
 }
 impl ::core::convert::From<&str> for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output {
     fn from(value: &str) -> Self {
@@ -66954,34 +68292,203 @@ impl ::core::convert::From<&::js_sys::JsString>
         Self::String(::std::string::String::from(value))
     }
 }
+impl ::core::convert::From<Object> for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response>
+    for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
+{
+    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response>
+    for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
+{
+    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response>
+    for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
+{
+    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response>
+    for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
+{
+    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
 impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_AsyncResponse>
     for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
 {
     fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_AsyncResponse) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItAsyncResponse(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_AsyncResponse>
     for Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output
 {
     fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_AsyncResponse) -> Self {
-        Self::AiCfAisingaporeGemmaSeaLionV427BItAsyncResponse(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus {
-    N0 = 0u32,
-    N1 = 1u32,
-    N2 = 2u32,
-    N3 = 3u32,
-    N4 = 4u32,
-    N5 = 5u32,
+    V0 = 0u32,
+    V1 = 1u32,
+    V2 = 2u32,
+    V3 = 3u32,
+    V4 = 4u32,
+    V5 = 5u32,
 }
 #[allow(dead_code)]
 pub type PagesFunction<Env = JsValue, Data = Object> =
     Function<fn(EventContext<Env, Data>) -> JsValue>;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum TypedArray {
+    Int8Array(Int8Array),
+    Uint8Array(Uint8Array),
+    Uint8ClampedArray(Uint8ClampedArray),
+    Int16Array(Int16Array),
+    Uint16Array(Uint16Array),
+    Int32Array(Int32Array),
+    Uint32Array(Uint32Array),
+    Float32Array(Float32Array),
+    Float64Array(Float64Array),
+    BigInt64Array(BigInt64Array),
+    BigUint64Array(BigUint64Array),
+}
+impl ::core::convert::From<Int8Array> for TypedArray {
+    fn from(value: Int8Array) -> Self {
+        Self::Int8Array(value)
+    }
+}
+impl ::core::convert::From<&Int8Array> for TypedArray {
+    fn from(value: &Int8Array) -> Self {
+        Self::Int8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for TypedArray {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for TypedArray {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8ClampedArray> for TypedArray {
+    fn from(value: Uint8ClampedArray) -> Self {
+        Self::Uint8ClampedArray(value)
+    }
+}
+impl ::core::convert::From<&Uint8ClampedArray> for TypedArray {
+    fn from(value: &Uint8ClampedArray) -> Self {
+        Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Int16Array> for TypedArray {
+    fn from(value: Int16Array) -> Self {
+        Self::Int16Array(value)
+    }
+}
+impl ::core::convert::From<&Int16Array> for TypedArray {
+    fn from(value: &Int16Array) -> Self {
+        Self::Int16Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint16Array> for TypedArray {
+    fn from(value: Uint16Array) -> Self {
+        Self::Uint16Array(value)
+    }
+}
+impl ::core::convert::From<&Uint16Array> for TypedArray {
+    fn from(value: &Uint16Array) -> Self {
+        Self::Uint16Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Int32Array> for TypedArray {
+    fn from(value: Int32Array) -> Self {
+        Self::Int32Array(value)
+    }
+}
+impl ::core::convert::From<&Int32Array> for TypedArray {
+    fn from(value: &Int32Array) -> Self {
+        Self::Int32Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint32Array> for TypedArray {
+    fn from(value: Uint32Array) -> Self {
+        Self::Uint32Array(value)
+    }
+}
+impl ::core::convert::From<&Uint32Array> for TypedArray {
+    fn from(value: &Uint32Array) -> Self {
+        Self::Uint32Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Float32Array> for TypedArray {
+    fn from(value: Float32Array) -> Self {
+        Self::Float32Array(value)
+    }
+}
+impl ::core::convert::From<&Float32Array> for TypedArray {
+    fn from(value: &Float32Array) -> Self {
+        Self::Float32Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Float64Array> for TypedArray {
+    fn from(value: Float64Array) -> Self {
+        Self::Float64Array(value)
+    }
+}
+impl ::core::convert::From<&Float64Array> for TypedArray {
+    fn from(value: &Float64Array) -> Self {
+        Self::Float64Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<BigInt64Array> for TypedArray {
+    fn from(value: BigInt64Array) -> Self {
+        Self::BigInt64Array(value)
+    }
+}
+impl ::core::convert::From<&BigInt64Array> for TypedArray {
+    fn from(value: &BigInt64Array) -> Self {
+        Self::BigInt64Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<BigUint64Array> for TypedArray {
+    fn from(value: BigUint64Array) -> Self {
+        Self::BigUint64Array(value)
+    }
+}
+impl ::core::convert::From<&BigUint64Array> for TypedArray {
+    fn from(value: &BigUint64Array) -> Self {
+        Self::BigUint64Array(::core::clone::Clone::clone(value))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum VectorFloatArray {
@@ -66995,7 +68502,7 @@ impl ::core::convert::From<Float32Array> for VectorFloatArray {
 }
 impl ::core::convert::From<&Float32Array> for VectorFloatArray {
     fn from(value: &Float32Array) -> Self {
-        Self::Float32Array(value.clone())
+        Self::Float32Array(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<Float64Array> for VectorFloatArray {
@@ -67005,7 +68512,124 @@ impl ::core::convert::From<Float64Array> for VectorFloatArray {
 }
 impl ::core::convert::From<&Float64Array> for VectorFloatArray {
     fn from(value: &Float64Array) -> Self {
-        Self::Float64Array(value.clone())
+        Self::Float64Array(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum VectorizeVectorMetadataValue {
+    String(String),
+    F64(f64),
+    Bool(bool),
+    VecOfString(Vec<String>),
+}
+impl ::core::convert::From<&str> for VectorizeVectorMetadataValue {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for VectorizeVectorMetadataValue {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for VectorizeVectorMetadataValue {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for VectorizeVectorMetadataValue {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for VectorizeVectorMetadataValue {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for VectorizeVectorMetadataValue {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<bool> for VectorizeVectorMetadataValue {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<Vec<String>> for VectorizeVectorMetadataValue {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for VectorizeVectorMetadataValue {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum VectorizeVectorMetadata {
+    String(String),
+    F64(f64),
+    Bool(bool),
+    VecOfString(Vec<String>),
+    Record(Object),
+}
+impl ::core::convert::From<&str> for VectorizeVectorMetadata {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for VectorizeVectorMetadata {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for VectorizeVectorMetadata {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for VectorizeVectorMetadata {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for VectorizeVectorMetadata {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for VectorizeVectorMetadata {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<bool> for VectorizeVectorMetadata {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<Vec<String>> for VectorizeVectorMetadata {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for VectorizeVectorMetadata {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Object> for VectorizeVectorMetadata {
+    fn from(value: Object) -> Self {
+        Self::Record(value)
+    }
+}
+impl ::core::convert::From<&Object> for VectorizeVectorMetadata {
+    fn from(value: &Object) -> Self {
+        Self::Record(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
@@ -67044,154 +68668,8 @@ impl ::core::convert::From<f64> for WorkflowSleepDuration {
         Self::F64(value)
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BufferSource {
-    ArrayBuffer(ArrayBuffer),
-    Object(Object),
-}
-impl ::core::convert::From<ArrayBuffer> for BufferSource {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for BufferSource {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value.clone())
-    }
-}
-impl ::core::convert::From<Object> for BufferSource {
-    fn from(value: Object) -> Self {
-        Self::Object(value)
-    }
-}
-impl ::core::convert::From<&Object> for BufferSource {
-    fn from(value: &Object) -> Self {
-        Self::Object(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::Int8Array> for BufferSource {
-    fn from(value: ::js_sys::Int8Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Int8Array> for BufferSource {
-    fn from(value: &::js_sys::Int8Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Uint8Array> for BufferSource {
-    fn from(value: ::js_sys::Uint8Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Uint8Array> for BufferSource {
-    fn from(value: &::js_sys::Uint8Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Uint8ClampedArray> for BufferSource {
-    fn from(value: ::js_sys::Uint8ClampedArray) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Uint8ClampedArray> for BufferSource {
-    fn from(value: &::js_sys::Uint8ClampedArray) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Int16Array> for BufferSource {
-    fn from(value: ::js_sys::Int16Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Int16Array> for BufferSource {
-    fn from(value: &::js_sys::Int16Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Uint16Array> for BufferSource {
-    fn from(value: ::js_sys::Uint16Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Uint16Array> for BufferSource {
-    fn from(value: &::js_sys::Uint16Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Int32Array> for BufferSource {
-    fn from(value: ::js_sys::Int32Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Int32Array> for BufferSource {
-    fn from(value: &::js_sys::Int32Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Uint32Array> for BufferSource {
-    fn from(value: ::js_sys::Uint32Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Uint32Array> for BufferSource {
-    fn from(value: &::js_sys::Uint32Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Float32Array> for BufferSource {
-    fn from(value: ::js_sys::Float32Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Float32Array> for BufferSource {
-    fn from(value: &::js_sys::Float32Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Float64Array> for BufferSource {
-    fn from(value: ::js_sys::Float64Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Float64Array> for BufferSource {
-    fn from(value: &::js_sys::Float64Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::BigInt64Array> for BufferSource {
-    fn from(value: ::js_sys::BigInt64Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::BigInt64Array> for BufferSource {
-    fn from(value: &::js_sys::BigInt64Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::BigUint64Array> for BufferSource {
-    fn from(value: ::js_sys::BigUint64Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::BigUint64Array> for BufferSource {
-    fn from(value: &::js_sys::BigUint64Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::DataView> for BufferSource {
-    fn from(value: ::js_sys::DataView) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::DataView> for BufferSource {
-    fn from(value: &::js_sys::DataView) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
 #[allow(dead_code)]
-pub type EventListenerOrEventListenerObject = JsValue;
+pub type BufferSource = Buffer;
 #[allow(dead_code)]
 pub type AiSearchListResponse = Array<Object>;
 #[allow(dead_code)]
@@ -67204,121 +68682,345 @@ pub type AiSentenceSimilarityOutput = Array<Number>;
 pub type AiTextClassificationOutput = Array<AiTextClassificationOutputItem>;
 #[allow(dead_code)]
 pub type AiTextToImageOutput = ReadableStream<Uint8Array>;
-#[wasm_bindgen(private)]
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ResponseContent {
-    ResponseInputText(ResponseInputText),
-    ResponseInputImage(ResponseInputImage),
-    ResponseOutputText(ResponseOutputText),
-    ResponseOutputRefusal(ResponseOutputRefusal),
-    ResponseContentReasoningText(ResponseContentReasoningText),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ResponseContent {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ResponseContent {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<ResponseInputText> for ResponseContent {
     fn from(value: ResponseInputText) -> Self {
-        Self::ResponseInputText(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseInputText> for ResponseContent {
     fn from(value: &ResponseInputText) -> Self {
-        Self::ResponseInputText(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseInputImage> for ResponseContent {
     fn from(value: ResponseInputImage) -> Self {
-        Self::ResponseInputImage(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseInputImage> for ResponseContent {
     fn from(value: &ResponseInputImage) -> Self {
-        Self::ResponseInputImage(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseOutputText> for ResponseContent {
     fn from(value: ResponseOutputText) -> Self {
-        Self::ResponseOutputText(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseOutputText> for ResponseContent {
     fn from(value: &ResponseOutputText) -> Self {
-        Self::ResponseOutputText(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseOutputRefusal> for ResponseContent {
     fn from(value: ResponseOutputRefusal) -> Self {
-        Self::ResponseOutputRefusal(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseOutputRefusal> for ResponseContent {
     fn from(value: &ResponseOutputRefusal) -> Self {
-        Self::ResponseOutputRefusal(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseContentReasoningText> for ResponseContent {
     fn from(value: ResponseContentReasoningText) -> Self {
-        Self::ResponseContentReasoningText(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseContentReasoningText> for ResponseContent {
     fn from(value: &ResponseContentReasoningText) -> Self {
-        Self::ResponseContentReasoningText(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 #[allow(dead_code)]
-pub type ResponseFunctionCallOutputItemList = Array<Object>;
+pub type ResponseFunctionCallOutputItemList = Array;
 #[allow(dead_code)]
-pub type ResponseInput = Array<Object>;
+pub type ResponseInput = Array;
 #[allow(dead_code)]
-pub type ResponseInputMessageContentList = Array<Object>;
-#[wasm_bindgen(private)]
+pub type ResponseInputMessageContentList = Array;
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ResponseItem {
-    ResponseInputMessageItem(ResponseInputMessageItem),
-    ResponseOutputMessage(ResponseOutputMessage),
-    ResponseFunctionToolCallItem(ResponseFunctionToolCallItem),
-    ResponseFunctionToolCallOutputItem(ResponseFunctionToolCallOutputItem),
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ResponseItem {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ResponseItem {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<ResponseInputMessageItem> for ResponseItem {
     fn from(value: ResponseInputMessageItem) -> Self {
-        Self::ResponseInputMessageItem(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseInputMessageItem> for ResponseItem {
     fn from(value: &ResponseInputMessageItem) -> Self {
-        Self::ResponseInputMessageItem(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseOutputMessage> for ResponseItem {
     fn from(value: ResponseOutputMessage) -> Self {
-        Self::ResponseOutputMessage(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseOutputMessage> for ResponseItem {
     fn from(value: &ResponseOutputMessage) -> Self {
-        Self::ResponseOutputMessage(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseFunctionToolCallItem> for ResponseItem {
     fn from(value: ResponseFunctionToolCallItem) -> Self {
-        Self::ResponseFunctionToolCallItem(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseFunctionToolCallItem> for ResponseItem {
     fn from(value: &ResponseFunctionToolCallItem) -> Self {
-        Self::ResponseFunctionToolCallItem(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
 impl ::core::convert::From<ResponseFunctionToolCallOutputItem> for ResponseItem {
     fn from(value: ResponseFunctionToolCallOutputItem) -> Self {
-        Self::ResponseFunctionToolCallOutputItem(value)
+        Self::Object(::core::convert::Into::into(value))
     }
 }
 impl ::core::convert::From<&ResponseFunctionToolCallOutputItem> for ResponseItem {
     fn from(value: &ResponseFunctionToolCallOutputItem) -> Self {
-        Self::ResponseFunctionToolCallOutputItem(value.clone())
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
     }
 }
-#[allow(dead_code)]
-pub type ResponseStreamEvent = Object;
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ResponseStreamEvent {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ResponseStreamEvent {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ResponseStreamEvent {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseCompletedEvent> for ResponseStreamEvent {
+    fn from(value: ResponseCompletedEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseCompletedEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseCompletedEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseCreatedEvent> for ResponseStreamEvent {
+    fn from(value: ResponseCreatedEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseCreatedEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseCreatedEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseErrorEvent> for ResponseStreamEvent {
+    fn from(value: ResponseErrorEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseErrorEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseErrorEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseFunctionCallArgumentsDeltaEvent> for ResponseStreamEvent {
+    fn from(value: ResponseFunctionCallArgumentsDeltaEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseFunctionCallArgumentsDeltaEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseFunctionCallArgumentsDeltaEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseFunctionCallArgumentsDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseFunctionCallArgumentsDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseFunctionCallArgumentsDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseFunctionCallArgumentsDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseFailedEvent> for ResponseStreamEvent {
+    fn from(value: ResponseFailedEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseFailedEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseFailedEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseIncompleteEvent> for ResponseStreamEvent {
+    fn from(value: ResponseIncompleteEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseIncompleteEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseIncompleteEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseOutputItemAddedEvent> for ResponseStreamEvent {
+    fn from(value: ResponseOutputItemAddedEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseOutputItemAddedEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseOutputItemAddedEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseOutputItemDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseOutputItemDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseOutputItemDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseOutputItemDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseReasoningTextDeltaEvent> for ResponseStreamEvent {
+    fn from(value: ResponseReasoningTextDeltaEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseReasoningTextDeltaEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseReasoningTextDeltaEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseReasoningTextDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseReasoningTextDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseReasoningTextDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseReasoningTextDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseRefusalDeltaEvent> for ResponseStreamEvent {
+    fn from(value: ResponseRefusalDeltaEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseRefusalDeltaEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseRefusalDeltaEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseRefusalDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseRefusalDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseRefusalDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseRefusalDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseTextDeltaEvent> for ResponseStreamEvent {
+    fn from(value: ResponseTextDeltaEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseTextDeltaEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseTextDeltaEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseTextDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseTextDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseTextDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseTextDoneEvent) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
 #[allow(dead_code)]
 pub type Tool = ResponsesFunctionTool;
 #[allow(dead_code)]
@@ -67340,42 +69042,8 @@ pub type Params = Object;
 #[allow(dead_code)]
 pub type PagesPluginFunction<Env = JsValue, Data = Object, PluginArgs = JsValue> =
     Function<fn(EventPluginContext<Env, Data, PluginArgs>) -> JsValue>;
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum WorkflowRetentionDuration {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for WorkflowRetentionDuration {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for WorkflowRetentionDuration {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for WorkflowRetentionDuration {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for WorkflowRetentionDuration {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for WorkflowRetentionDuration {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<f64> for WorkflowRetentionDuration {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
+#[allow(dead_code)]
+pub type WorkflowRetentionDuration = WorkflowSleepDuration;
 pub mod assets {
     #[allow(unused_imports)]
     use super::*;
@@ -67384,6 +69052,6293 @@ pub mod assets {
         #[allow(non_upper_case_globals)]
         #[wasm_bindgen(thread_local_v2, js_name = "onRequest")]
         pub static on_request: Function<fn(super::EventContext<JsValue, Object>) -> JsValue>;
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum CfProperties {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for CfProperties {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for CfProperties {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<IncomingRequestCfProperties> for CfProperties {
+    fn from(value: IncomingRequestCfProperties) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&IncomingRequestCfProperties> for CfProperties {
+    fn from(value: &IncomingRequestCfProperties) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<RequestInitCfProperties> for CfProperties {
+    fn from(value: RequestInitCfProperties) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&RequestInitCfProperties> for CfProperties {
+    fn from(value: &RequestInitCfProperties) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum RequestInfo {
+    Request(Request),
+    String(String),
+}
+impl ::core::convert::From<Request> for RequestInfo {
+    fn from(value: Request) -> Self {
+        Self::Request(value)
+    }
+}
+impl ::core::convert::From<&Request> for RequestInfo {
+    fn from(value: &Request) -> Self {
+        Self::Request(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for RequestInfo {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for RequestInfo {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for RequestInfo {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for RequestInfo {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for RequestInfo {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum EventTargetAddEventListenerOptionsOrBool {
+    Bool(bool),
+    EventTargetAddEventListenerOptions(EventTargetAddEventListenerOptions),
+}
+impl ::core::convert::From<bool> for EventTargetAddEventListenerOptionsOrBool {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<EventTargetAddEventListenerOptions>
+    for EventTargetAddEventListenerOptionsOrBool
+{
+    fn from(value: EventTargetAddEventListenerOptions) -> Self {
+        Self::EventTargetAddEventListenerOptions(value)
+    }
+}
+impl ::core::convert::From<&EventTargetAddEventListenerOptions>
+    for EventTargetAddEventListenerOptionsOrBool
+{
+    fn from(value: &EventTargetAddEventListenerOptions) -> Self {
+        Self::EventTargetAddEventListenerOptions(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum EventTargetEventListenerOptionsOrBool {
+    Bool(bool),
+    EventTargetEventListenerOptions(EventTargetEventListenerOptions),
+}
+impl ::core::convert::From<bool> for EventTargetEventListenerOptionsOrBool {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<EventTargetEventListenerOptions>
+    for EventTargetEventListenerOptionsOrBool
+{
+    fn from(value: EventTargetEventListenerOptions) -> Self {
+        Self::EventTargetEventListenerOptions(value)
+    }
+}
+impl ::core::convert::From<&EventTargetEventListenerOptions>
+    for EventTargetEventListenerOptionsOrBool
+{
+    fn from(value: &EventTargetEventListenerOptions) -> Self {
+        Self::EventTargetEventListenerOptions(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum FetchKind {
+    Response(Response),
+    Promise(Promise<Response>),
+}
+impl ::core::convert::From<Response> for FetchKind {
+    fn from(value: Response) -> Self {
+        Self::Response(value)
+    }
+}
+impl ::core::convert::From<&Response> for FetchKind {
+    fn from(value: &Response) -> Self {
+        Self::Response(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Promise<Response>> for FetchKind {
+    fn from(value: Promise<Response>) -> Self {
+        Self::Promise(value)
+    }
+}
+impl ::core::convert::From<&Promise<Response>> for FetchKind {
+    fn from(value: &Promise<Response>) -> Self {
+        Self::Promise(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DurableObjectMessageKind {
+    String(String),
+    ArrayBuffer(ArrayBuffer),
+}
+impl ::core::convert::From<&str> for DurableObjectMessageKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for DurableObjectMessageKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for DurableObjectMessageKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for DurableObjectMessageKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for DurableObjectMessageKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<ArrayBuffer> for DurableObjectMessageKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for DurableObjectMessageKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum F64OrDate {
+    F64(f64),
+    Date(Date),
+}
+impl ::core::convert::From<f64> for F64OrDate {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<Date> for F64OrDate {
+    fn from(value: Date) -> Self {
+        Self::Date(value)
+    }
+}
+impl ::core::convert::From<&Date> for F64OrDate {
+    fn from(value: &Date) -> Self {
+        Self::Date(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ArrayBufferOrStr {
+    ArrayBuffer(ArrayBuffer),
+    String(String),
+}
+impl ::core::convert::From<ArrayBuffer> for ArrayBufferOrStr {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for ArrayBufferOrStr {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for ArrayBufferOrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ArrayBufferOrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ArrayBufferOrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ArrayBufferOrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ArrayBufferOrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BlobTypeKind {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+    String(String),
+    Blob(Blob),
+}
+impl ::core::convert::From<ArrayBuffer> for BlobTypeKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for BlobTypeKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for BlobTypeKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for BlobTypeKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for BlobTypeKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for BlobTypeKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for BlobTypeKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for BlobTypeKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for BlobTypeKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Blob> for BlobTypeKind {
+    fn from(value: Blob) -> Self {
+        Self::Blob(value)
+    }
+}
+impl ::core::convert::From<&Blob> for BlobTypeKind {
+    fn from(value: &Blob) -> Self {
+        Self::Blob(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BitsKind {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+    String(String),
+    Blob(Blob),
+}
+impl ::core::convert::From<ArrayBuffer> for BitsKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for BitsKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for BitsKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for BitsKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for BitsKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for BitsKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for BitsKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for BitsKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for BitsKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Blob> for BitsKind {
+    fn from(value: Blob) -> Self {
+        Self::Blob(value)
+    }
+}
+impl ::core::convert::From<&Blob> for BitsKind {
+    fn from(value: &Blob) -> Self {
+        Self::Blob(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum StrOrSubtleCryptoEncryptAlgorithm {
+    String(String),
+    SubtleCryptoEncryptAlgorithm(SubtleCryptoEncryptAlgorithm),
+}
+impl ::core::convert::From<&str> for StrOrSubtleCryptoEncryptAlgorithm {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrSubtleCryptoEncryptAlgorithm {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrSubtleCryptoEncryptAlgorithm {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrSubtleCryptoEncryptAlgorithm {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrSubtleCryptoEncryptAlgorithm {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<SubtleCryptoEncryptAlgorithm> for StrOrSubtleCryptoEncryptAlgorithm {
+    fn from(value: SubtleCryptoEncryptAlgorithm) -> Self {
+        Self::SubtleCryptoEncryptAlgorithm(value)
+    }
+}
+impl ::core::convert::From<&SubtleCryptoEncryptAlgorithm> for StrOrSubtleCryptoEncryptAlgorithm {
+    fn from(value: &SubtleCryptoEncryptAlgorithm) -> Self {
+        Self::SubtleCryptoEncryptAlgorithm(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum StrOrSubtleCryptoSignAlgorithm {
+    String(String),
+    SubtleCryptoSignAlgorithm(SubtleCryptoSignAlgorithm),
+}
+impl ::core::convert::From<&str> for StrOrSubtleCryptoSignAlgorithm {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrSubtleCryptoSignAlgorithm {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrSubtleCryptoSignAlgorithm {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrSubtleCryptoSignAlgorithm {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrSubtleCryptoSignAlgorithm {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<SubtleCryptoSignAlgorithm> for StrOrSubtleCryptoSignAlgorithm {
+    fn from(value: SubtleCryptoSignAlgorithm) -> Self {
+        Self::SubtleCryptoSignAlgorithm(value)
+    }
+}
+impl ::core::convert::From<&SubtleCryptoSignAlgorithm> for StrOrSubtleCryptoSignAlgorithm {
+    fn from(value: &SubtleCryptoSignAlgorithm) -> Self {
+        Self::SubtleCryptoSignAlgorithm(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum StrOrSubtleCryptoHashAlgorithm {
+    String(String),
+    SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm),
+}
+impl ::core::convert::From<&str> for StrOrSubtleCryptoHashAlgorithm {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrSubtleCryptoHashAlgorithm {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrSubtleCryptoHashAlgorithm {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrSubtleCryptoHashAlgorithm {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrSubtleCryptoHashAlgorithm {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<SubtleCryptoHashAlgorithm> for StrOrSubtleCryptoHashAlgorithm {
+    fn from(value: SubtleCryptoHashAlgorithm) -> Self {
+        Self::SubtleCryptoHashAlgorithm(value)
+    }
+}
+impl ::core::convert::From<&SubtleCryptoHashAlgorithm> for StrOrSubtleCryptoHashAlgorithm {
+    fn from(value: &SubtleCryptoHashAlgorithm) -> Self {
+        Self::SubtleCryptoHashAlgorithm(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum StrOrSubtleCryptoGenerateKeyAlgorithm {
+    String(String),
+    SubtleCryptoGenerateKeyAlgorithm(SubtleCryptoGenerateKeyAlgorithm),
+}
+impl ::core::convert::From<&str> for StrOrSubtleCryptoGenerateKeyAlgorithm {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrSubtleCryptoGenerateKeyAlgorithm {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrSubtleCryptoGenerateKeyAlgorithm {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrSubtleCryptoGenerateKeyAlgorithm {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrSubtleCryptoGenerateKeyAlgorithm {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<SubtleCryptoGenerateKeyAlgorithm>
+    for StrOrSubtleCryptoGenerateKeyAlgorithm
+{
+    fn from(value: SubtleCryptoGenerateKeyAlgorithm) -> Self {
+        Self::SubtleCryptoGenerateKeyAlgorithm(value)
+    }
+}
+impl ::core::convert::From<&SubtleCryptoGenerateKeyAlgorithm>
+    for StrOrSubtleCryptoGenerateKeyAlgorithm
+{
+    fn from(value: &SubtleCryptoGenerateKeyAlgorithm) -> Self {
+        Self::SubtleCryptoGenerateKeyAlgorithm(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum GenerateKeyKind {
+    CryptoKey(CryptoKey),
+    CryptoKeyPair(CryptoKeyPair),
+}
+impl ::core::convert::From<CryptoKey> for GenerateKeyKind {
+    fn from(value: CryptoKey) -> Self {
+        Self::CryptoKey(value)
+    }
+}
+impl ::core::convert::From<&CryptoKey> for GenerateKeyKind {
+    fn from(value: &CryptoKey) -> Self {
+        Self::CryptoKey(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<CryptoKeyPair> for GenerateKeyKind {
+    fn from(value: CryptoKeyPair) -> Self {
+        Self::CryptoKeyPair(value)
+    }
+}
+impl ::core::convert::From<&CryptoKeyPair> for GenerateKeyKind {
+    fn from(value: &CryptoKeyPair) -> Self {
+        Self::CryptoKeyPair(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum StrOrSubtleCryptoDeriveKeyAlgorithm {
+    String(String),
+    SubtleCryptoDeriveKeyAlgorithm(SubtleCryptoDeriveKeyAlgorithm),
+}
+impl ::core::convert::From<&str> for StrOrSubtleCryptoDeriveKeyAlgorithm {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrSubtleCryptoDeriveKeyAlgorithm {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrSubtleCryptoDeriveKeyAlgorithm {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrSubtleCryptoDeriveKeyAlgorithm {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrSubtleCryptoDeriveKeyAlgorithm {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<SubtleCryptoDeriveKeyAlgorithm> for StrOrSubtleCryptoDeriveKeyAlgorithm {
+    fn from(value: SubtleCryptoDeriveKeyAlgorithm) -> Self {
+        Self::SubtleCryptoDeriveKeyAlgorithm(value)
+    }
+}
+impl ::core::convert::From<&SubtleCryptoDeriveKeyAlgorithm>
+    for StrOrSubtleCryptoDeriveKeyAlgorithm
+{
+    fn from(value: &SubtleCryptoDeriveKeyAlgorithm) -> Self {
+        Self::SubtleCryptoDeriveKeyAlgorithm(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum StrOrSubtleCryptoImportKeyAlgorithm {
+    String(String),
+    SubtleCryptoImportKeyAlgorithm(SubtleCryptoImportKeyAlgorithm),
+}
+impl ::core::convert::From<&str> for StrOrSubtleCryptoImportKeyAlgorithm {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrSubtleCryptoImportKeyAlgorithm {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrSubtleCryptoImportKeyAlgorithm {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrSubtleCryptoImportKeyAlgorithm {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrSubtleCryptoImportKeyAlgorithm {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<SubtleCryptoImportKeyAlgorithm> for StrOrSubtleCryptoImportKeyAlgorithm {
+    fn from(value: SubtleCryptoImportKeyAlgorithm) -> Self {
+        Self::SubtleCryptoImportKeyAlgorithm(value)
+    }
+}
+impl ::core::convert::From<&SubtleCryptoImportKeyAlgorithm>
+    for StrOrSubtleCryptoImportKeyAlgorithm
+{
+    fn from(value: &SubtleCryptoImportKeyAlgorithm) -> Self {
+        Self::SubtleCryptoImportKeyAlgorithm(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ExportKeyKind {
+    ArrayBuffer(ArrayBuffer),
+    JsonWebKey(JsonWebKey),
+}
+impl ::core::convert::From<ArrayBuffer> for ExportKeyKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for ExportKeyKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<JsonWebKey> for ExportKeyKind {
+    fn from(value: JsonWebKey) -> Self {
+        Self::JsonWebKey(value)
+    }
+}
+impl ::core::convert::From<&JsonWebKey> for ExportKeyKind {
+    fn from(value: &JsonWebKey) -> Self {
+        Self::JsonWebKey(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum CryptoKeyAlgorithmKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for CryptoKeyAlgorithmKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for CryptoKeyAlgorithmKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<CryptoKeyKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: CryptoKeyKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CryptoKeyKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: &CryptoKeyKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<CryptoKeyAesKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: CryptoKeyAesKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CryptoKeyAesKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: &CryptoKeyAesKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<CryptoKeyHmacKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: CryptoKeyHmacKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CryptoKeyHmacKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: &CryptoKeyHmacKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<CryptoKeyRsaKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: CryptoKeyRsaKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CryptoKeyRsaKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: &CryptoKeyRsaKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<CryptoKeyEllipticKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: CryptoKeyEllipticKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CryptoKeyEllipticKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: &CryptoKeyEllipticKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<CryptoKeyArbitraryKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: CryptoKeyArbitraryKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CryptoKeyArbitraryKeyAlgorithm> for CryptoKeyAlgorithmKind {
+    fn from(value: &CryptoKeyArbitraryKeyAlgorithm) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum HashKind {
+    String(String),
+    SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm),
+}
+impl ::core::convert::From<&str> for HashKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for HashKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for HashKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for HashKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for HashKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<SubtleCryptoHashAlgorithm> for HashKind {
+    fn from(value: SubtleCryptoHashAlgorithm) -> Self {
+        Self::SubtleCryptoHashAlgorithm(value)
+    }
+}
+impl ::core::convert::From<&SubtleCryptoHashAlgorithm> for HashKind {
+    fn from(value: &SubtleCryptoHashAlgorithm) -> Self {
+        Self::SubtleCryptoHashAlgorithm(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DigestStreamKind {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+impl ::core::convert::From<ArrayBuffer> for DigestStreamKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for DigestStreamKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for DigestStreamKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for DigestStreamKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BytesWrittenKind {
+    F64(f64),
+    BigInt(BigInt),
+}
+impl ::core::convert::From<f64> for BytesWrittenKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<BigInt> for BytesWrittenKind {
+    fn from(value: BigInt) -> Self {
+        Self::BigInt(value)
+    }
+}
+impl ::core::convert::From<&BigInt> for BytesWrittenKind {
+    fn from(value: &BigInt) -> Self {
+        Self::BigInt(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum MessageEventInitDataKind {
+    ArrayBuffer(ArrayBuffer),
+    String(String),
+}
+impl ::core::convert::From<ArrayBuffer> for MessageEventInitDataKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for MessageEventInitDataKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for MessageEventInitDataKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for MessageEventInitDataKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for MessageEventInitDataKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for MessageEventInitDataKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for MessageEventInitDataKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum FormDataValueKind {
+    String(String),
+    Blob(Blob),
+}
+impl ::core::convert::From<&str> for FormDataValueKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for FormDataValueKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for FormDataValueKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for FormDataValueKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for FormDataValueKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Blob> for FormDataValueKind {
+    fn from(value: Blob) -> Self {
+        Self::Blob(value)
+    }
+}
+impl ::core::convert::From<&Blob> for FormDataValueKind {
+    fn from(value: &Blob) -> Self {
+        Self::Blob(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum FileOrStr {
+    File(File),
+    String(String),
+}
+impl ::core::convert::From<File> for FileOrStr {
+    fn from(value: File) -> Self {
+        Self::File(value)
+    }
+}
+impl ::core::convert::From<&File> for FileOrStr {
+    fn from(value: &File) -> Self {
+        Self::File(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for FileOrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for FileOrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for FileOrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for FileOrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for FileOrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StrOrReadableStreamOrResponse {
+    String(String),
+    ReadableStream(ReadableStream),
+    Response(Response),
+}
+impl ::core::convert::From<&str> for StrOrReadableStreamOrResponse {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrReadableStreamOrResponse {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrReadableStreamOrResponse {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrReadableStreamOrResponse {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrReadableStreamOrResponse {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<ReadableStream> for StrOrReadableStreamOrResponse {
+    fn from(value: ReadableStream) -> Self {
+        Self::ReadableStream(value)
+    }
+}
+impl ::core::convert::From<&ReadableStream> for StrOrReadableStreamOrResponse {
+    fn from(value: &ReadableStream) -> Self {
+        Self::ReadableStream(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Response> for StrOrReadableStreamOrResponse {
+    fn from(value: Response) -> Self {
+        Self::Response(value)
+    }
+}
+impl ::core::convert::From<&Response> for StrOrReadableStreamOrResponse {
+    fn from(value: &Response) -> Self {
+        Self::Response(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum PromiseKind {
+    Response(Response),
+    Promise(Promise<Response>),
+}
+impl ::core::convert::From<Response> for PromiseKind {
+    fn from(value: Response) -> Self {
+        Self::Response(value)
+    }
+}
+impl ::core::convert::From<&Response> for PromiseKind {
+    fn from(value: &Response) -> Self {
+        Self::Response(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Promise<Response>> for PromiseKind {
+    fn from(value: Promise<Response>) -> Self {
+        Self::Promise(value)
+    }
+}
+impl ::core::convert::From<&Promise<Response>> for PromiseKind {
+    fn from(value: &Promise<Response>) -> Self {
+        Self::Promise(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResponseTypeKind {
+    Default = "default",
+    Error = "error",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EncodeBodyKind {
+    Automatic = "automatic",
+    Manual = "manual",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum IncomingRequestCfPropertiesOrRequestInitCfProperties {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for IncomingRequestCfPropertiesOrRequestInitCfProperties {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for IncomingRequestCfPropertiesOrRequestInitCfProperties {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<IncomingRequestCfProperties>
+    for IncomingRequestCfPropertiesOrRequestInitCfProperties
+{
+    fn from(value: IncomingRequestCfProperties) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&IncomingRequestCfProperties>
+    for IncomingRequestCfPropertiesOrRequestInitCfProperties
+{
+    fn from(value: &IncomingRequestCfProperties) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<RequestInitCfProperties>
+    for IncomingRequestCfPropertiesOrRequestInitCfProperties
+{
+    fn from(value: RequestInitCfProperties) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&RequestInitCfProperties>
+    for IncomingRequestCfPropertiesOrRequestInitCfProperties
+{
+    fn from(value: &RequestInitCfProperties) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum RequestOrStr {
+    Request(Request),
+    String(String),
+}
+impl ::core::convert::From<Request> for RequestOrStr {
+    fn from(value: Request) -> Self {
+        Self::Request(value)
+    }
+}
+impl ::core::convert::From<&Request> for RequestOrStr {
+    fn from(value: &Request) -> Self {
+        Self::Request(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for RequestOrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for RequestOrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for RequestOrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for RequestOrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for RequestOrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CacheKind {
+    NoStore = "no-store",
+    NoCache = "no-cache",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EncodeResponseBodyKind {
+    Automatic = "automatic",
+    Manual = "manual",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AddressKind {
+    String(String),
+    SocketAddress(SocketAddress),
+}
+impl ::core::convert::From<&str> for AddressKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for AddressKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for AddressKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for AddressKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for AddressKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<SocketAddress> for AddressKind {
+    fn from(value: SocketAddress) -> Self {
+        Self::SocketAddress(value)
+    }
+}
+impl ::core::convert::From<&SocketAddress> for AddressKind {
+    fn from(value: &SocketAddress) -> Self {
+        Self::SocketAddress(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IncludeKind {
+    HttpMetadata = "httpMetadata",
+    CustomMetadata = "customMetadata",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum GetKind {
+    R2Object(R2Object),
+    R2ObjectBody(R2ObjectBody),
+}
+impl ::core::convert::From<R2Object> for GetKind {
+    fn from(value: R2Object) -> Self {
+        Self::R2Object(value)
+    }
+}
+impl ::core::convert::From<&R2Object> for GetKind {
+    fn from(value: &R2Object) -> Self {
+        Self::R2Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<R2ObjectBody> for GetKind {
+    fn from(value: R2ObjectBody) -> Self {
+        Self::R2ObjectBody(value)
+    }
+}
+impl ::core::convert::From<&R2ObjectBody> for GetKind {
+    fn from(value: &R2ObjectBody) -> Self {
+        Self::R2ObjectBody(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum KeysKind {
+    String(String),
+    VecOfString(Vec<String>),
+}
+impl ::core::convert::From<&str> for KeysKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for KeysKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for KeysKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for KeysKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for KeysKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<String>> for KeysKind {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for KeysKind {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum OnlyIfKind {
+    Headers(Headers),
+    R2Conditional(R2Conditional),
+}
+impl ::core::convert::From<Headers> for OnlyIfKind {
+    fn from(value: Headers) -> Self {
+        Self::Headers(value)
+    }
+}
+impl ::core::convert::From<&Headers> for OnlyIfKind {
+    fn from(value: &Headers) -> Self {
+        Self::Headers(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<R2Conditional> for OnlyIfKind {
+    fn from(value: R2Conditional) -> Self {
+        Self::R2Conditional(value)
+    }
+}
+impl ::core::convert::From<&R2Conditional> for OnlyIfKind {
+    fn from(value: &R2Conditional) -> Self {
+        Self::R2Conditional(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum RangeKind {
+    Headers(Headers),
+    R2Range(R2Range),
+}
+impl ::core::convert::From<Headers> for RangeKind {
+    fn from(value: Headers) -> Self {
+        Self::Headers(value)
+    }
+}
+impl ::core::convert::From<&Headers> for RangeKind {
+    fn from(value: &Headers) -> Self {
+        Self::Headers(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<R2Range> for RangeKind {
+    fn from(value: R2Range) -> Self {
+        Self::R2Range(value)
+    }
+}
+impl ::core::convert::From<&R2Range> for RangeKind {
+    fn from(value: &R2Range) -> Self {
+        Self::R2Range(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum SsecKeyKind {
+    ArrayBuffer(ArrayBuffer),
+    String(String),
+}
+impl ::core::convert::From<ArrayBuffer> for SsecKeyKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for SsecKeyKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for SsecKeyKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for SsecKeyKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for SsecKeyKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for SsecKeyKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for SsecKeyKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum HttpMetadataKind {
+    Headers(Headers),
+    R2HttpMetadata(R2HTTPMetadata),
+}
+impl ::core::convert::From<Headers> for HttpMetadataKind {
+    fn from(value: Headers) -> Self {
+        Self::Headers(value)
+    }
+}
+impl ::core::convert::From<&Headers> for HttpMetadataKind {
+    fn from(value: &Headers) -> Self {
+        Self::Headers(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<R2HTTPMetadata> for HttpMetadataKind {
+    fn from(value: R2HTTPMetadata) -> Self {
+        Self::R2HttpMetadata(value)
+    }
+}
+impl ::core::convert::From<&R2HTTPMetadata> for HttpMetadataKind {
+    fn from(value: &R2HTTPMetadata) -> Self {
+        Self::R2HttpMetadata(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BufferOrStr {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+    String(String),
+}
+impl ::core::convert::From<ArrayBuffer> for BufferOrStr {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for BufferOrStr {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for BufferOrStr {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for BufferOrStr {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for BufferOrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for BufferOrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for BufferOrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for BufferOrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for BufferOrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum F64OrBigInt {
+    F64(f64),
+    BigInt(BigInt),
+}
+impl ::core::convert::From<f64> for F64OrBigInt {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<BigInt> for F64OrBigInt {
+    fn from(value: BigInt) -> Self {
+        Self::BigInt(value)
+    }
+}
+impl ::core::convert::From<&BigInt> for F64OrBigInt {
+    fn from(value: &BigInt) -> Self {
+        Self::BigInt(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ExpectedLengthKind {
+    F64(f64),
+    BigInt(BigInt),
+}
+impl ::core::convert::From<f64> for ExpectedLengthKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<BigInt> for ExpectedLengthKind {
+    fn from(value: BigInt) -> Self {
+        Self::BigInt(value)
+    }
+}
+impl ::core::convert::From<&BigInt> for ExpectedLengthKind {
+    fn from(value: &BigInt) -> Self {
+        Self::BigInt(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum IdentityTransformStreamKind {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+impl ::core::convert::From<ArrayBuffer> for IdentityTransformStreamKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for IdentityTransformStreamKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for IdentityTransformStreamKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for IdentityTransformStreamKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum CompressionStreamKind {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+impl ::core::convert::From<ArrayBuffer> for CompressionStreamKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for CompressionStreamKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for CompressionStreamKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for CompressionStreamKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GzipOrDeflateOrDeflateRaw {
+    Gzip = "gzip",
+    Deflate = "deflate",
+    DeflateRaw = "deflate-raw",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DecompressionStreamKind {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+impl ::core::convert::From<ArrayBuffer> for DecompressionStreamKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for DecompressionStreamKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for DecompressionStreamKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for DecompressionStreamKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum TextDecoderStreamKind {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+impl ::core::convert::From<ArrayBuffer> for TextDecoderStreamKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for TextDecoderStreamKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for TextDecoderStreamKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for TextDecoderStreamKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum TraceItemEventKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for TraceItemEventKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for TraceItemEventKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<TraceItemFetchEventInfo> for TraceItemEventKind {
+    fn from(value: TraceItemFetchEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemFetchEventInfo> for TraceItemEventKind {
+    fn from(value: &TraceItemFetchEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemJsRpcEventInfo> for TraceItemEventKind {
+    fn from(value: TraceItemJsRpcEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemJsRpcEventInfo> for TraceItemEventKind {
+    fn from(value: &TraceItemJsRpcEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemScheduledEventInfo> for TraceItemEventKind {
+    fn from(value: TraceItemScheduledEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemScheduledEventInfo> for TraceItemEventKind {
+    fn from(value: &TraceItemScheduledEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemAlarmEventInfo> for TraceItemEventKind {
+    fn from(value: TraceItemAlarmEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemAlarmEventInfo> for TraceItemEventKind {
+    fn from(value: &TraceItemAlarmEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemQueueEventInfo> for TraceItemEventKind {
+    fn from(value: TraceItemQueueEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemQueueEventInfo> for TraceItemEventKind {
+    fn from(value: &TraceItemQueueEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemEmailEventInfo> for TraceItemEventKind {
+    fn from(value: TraceItemEmailEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemEmailEventInfo> for TraceItemEventKind {
+    fn from(value: &TraceItemEmailEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemTailEventInfo> for TraceItemEventKind {
+    fn from(value: TraceItemTailEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemTailEventInfo> for TraceItemEventKind {
+    fn from(value: &TraceItemTailEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemCustomEventInfo> for TraceItemEventKind {
+    fn from(value: TraceItemCustomEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemCustomEventInfo> for TraceItemEventKind {
+    fn from(value: &TraceItemCustomEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemHibernatableWebSocketEventInfo> for TraceItemEventKind {
+    fn from(value: TraceItemHibernatableWebSocketEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemHibernatableWebSocketEventInfo> for TraceItemEventKind {
+    fn from(value: &TraceItemHibernatableWebSocketEventInfo) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum GetWebSocketEventKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for GetWebSocketEventKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for GetWebSocketEventKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<TraceItemHibernatableWebSocketEventInfoMessage>
+    for GetWebSocketEventKind
+{
+    fn from(value: TraceItemHibernatableWebSocketEventInfoMessage) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemHibernatableWebSocketEventInfoMessage>
+    for GetWebSocketEventKind
+{
+    fn from(value: &TraceItemHibernatableWebSocketEventInfoMessage) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemHibernatableWebSocketEventInfoClose> for GetWebSocketEventKind {
+    fn from(value: TraceItemHibernatableWebSocketEventInfoClose) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemHibernatableWebSocketEventInfoClose>
+    for GetWebSocketEventKind
+{
+    fn from(value: &TraceItemHibernatableWebSocketEventInfoClose) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<TraceItemHibernatableWebSocketEventInfoError> for GetWebSocketEventKind {
+    fn from(value: TraceItemHibernatableWebSocketEventInfoError) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&TraceItemHibernatableWebSocketEventInfoError>
+    for GetWebSocketEventKind
+{
+    fn from(value: &TraceItemHibernatableWebSocketEventInfoError) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StrOrURL {
+    String(String),
+    Url(URL),
+}
+impl ::core::convert::From<&str> for StrOrURL {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrURL {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrURL {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrURL {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrURL {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<URL> for StrOrURL {
+    fn from(value: URL) -> Self {
+        Self::Url(value)
+    }
+}
+impl ::core::convert::From<&URL> for StrOrURL {
+    fn from(value: &URL) -> Self {
+        Self::Url(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ObjectKind {
+    File(File),
+    Blob(Blob),
+}
+impl ::core::convert::From<File> for ObjectKind {
+    fn from(value: File) -> Self {
+        Self::File(value)
+    }
+}
+impl ::core::convert::From<&File> for ObjectKind {
+    fn from(value: &File) -> Self {
+        Self::File(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Blob> for ObjectKind {
+    fn from(value: Blob) -> Self {
+        Self::Blob(value)
+    }
+}
+impl ::core::convert::From<&Blob> for ObjectKind {
+    fn from(value: &Blob) -> Self {
+        Self::Blob(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum URLPatternInputKind {
+    String(String),
+    UrlPatternInit(URLPatternInit),
+}
+impl ::core::convert::From<&str> for URLPatternInputKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for URLPatternInputKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for URLPatternInputKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for URLPatternInputKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for URLPatternInputKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<URLPatternInit> for URLPatternInputKind {
+    fn from(value: URLPatternInit) -> Self {
+        Self::UrlPatternInit(value)
+    }
+}
+impl ::core::convert::From<&URLPatternInit> for URLPatternInputKind {
+    fn from(value: &URLPatternInit) -> Self {
+        Self::UrlPatternInit(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum BaseURLKind {
+    String(String),
+    UrlPatternOptions(URLPatternOptions),
+}
+impl ::core::convert::From<&str> for BaseURLKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for BaseURLKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for BaseURLKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for BaseURLKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for BaseURLKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<URLPatternOptions> for BaseURLKind {
+    fn from(value: URLPatternOptions) -> Self {
+        Self::UrlPatternOptions(value)
+    }
+}
+impl ::core::convert::From<&URLPatternOptions> for BaseURLKind {
+    fn from(value: &URLPatternOptions) -> Self {
+        Self::UrlPatternOptions(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum InputsKind {
+    String(String),
+    UrlPatternInit(URLPatternInit),
+}
+impl ::core::convert::From<&str> for InputsKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for InputsKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for InputsKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for InputsKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for InputsKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<URLPatternInit> for InputsKind {
+    fn from(value: URLPatternInit) -> Self {
+        Self::UrlPatternInit(value)
+    }
+}
+impl ::core::convert::From<&URLPatternInit> for InputsKind {
+    fn from(value: &URLPatternInit) -> Self {
+        Self::UrlPatternInit(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ProtocolsKind {
+    VecOfString(Vec<String>),
+    String(String),
+}
+impl ::core::convert::From<Vec<String>> for ProtocolsKind {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for ProtocolsKind {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for ProtocolsKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ProtocolsKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ProtocolsKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ProtocolsKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ProtocolsKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum WebSocketMessageKind {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+    String(String),
+}
+impl ::core::convert::From<ArrayBuffer> for WebSocketMessageKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for WebSocketMessageKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for WebSocketMessageKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for WebSocketMessageKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for WebSocketMessageKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for WebSocketMessageKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for WebSocketMessageKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for WebSocketMessageKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for WebSocketMessageKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BinaryTypeKind {
+    Blob = "blob",
+    Arraybuffer = "arraybuffer",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SecureTransportKind {
+    On = "on",
+    Off = "off",
+    Starttls = "starttls",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DurationMsKind {
+    F64(f64),
+    BigInt(BigInt),
+}
+impl ::core::convert::From<f64> for DurationMsKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<BigInt> for DurationMsKind {
+    fn from(value: BigInt) -> Self {
+        Self::BigInt(value)
+    }
+}
+impl ::core::convert::From<&BigInt> for DurationMsKind {
+    fn from(value: &BigInt) -> Self {
+        Self::BigInt(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum HardTimeoutKind {
+    F64(f64),
+    BigInt(BigInt),
+}
+impl ::core::convert::From<f64> for HardTimeoutKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<BigInt> for HardTimeoutKind {
+    fn from(value: BigInt) -> Self {
+        Self::BigInt(value)
+    }
+}
+impl ::core::convert::From<&BigInt> for HardTimeoutKind {
+    fn from(value: &BigInt) -> Self {
+        Self::BigInt(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum MessagePortOptionsKind {
+    VecOfJsValue(Vec<JsValue>),
+    MessagePortPostMessageOptions(MessagePortPostMessageOptions),
+}
+impl ::core::convert::From<Vec<JsValue>> for MessagePortOptionsKind {
+    fn from(value: Vec<JsValue>) -> Self {
+        Self::VecOfJsValue(value)
+    }
+}
+impl ::core::convert::From<&Vec<JsValue>> for MessagePortOptionsKind {
+    fn from(value: &Vec<JsValue>) -> Self {
+        Self::VecOfJsValue(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<MessagePortPostMessageOptions> for MessagePortOptionsKind {
+    fn from(value: MessagePortPostMessageOptions) -> Self {
+        Self::MessagePortPostMessageOptions(value)
+    }
+}
+impl ::core::convert::From<&MessagePortPostMessageOptions> for MessagePortOptionsKind {
+    fn from(value: &MessagePortPostMessageOptions) -> Self {
+        Self::MessagePortPostMessageOptions(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum GetCodeKind {
+    Promise(Promise<WorkerLoaderWorkerCode>),
+    WorkerLoaderWorkerCode(WorkerLoaderWorkerCode),
+}
+impl ::core::convert::From<Promise<WorkerLoaderWorkerCode>> for GetCodeKind {
+    fn from(value: Promise<WorkerLoaderWorkerCode>) -> Self {
+        Self::Promise(value)
+    }
+}
+impl ::core::convert::From<&Promise<WorkerLoaderWorkerCode>> for GetCodeKind {
+    fn from(value: &Promise<WorkerLoaderWorkerCode>) -> Self {
+        Self::Promise(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<WorkerLoaderWorkerCode> for GetCodeKind {
+    fn from(value: WorkerLoaderWorkerCode) -> Self {
+        Self::WorkerLoaderWorkerCode(value)
+    }
+}
+impl ::core::convert::From<&WorkerLoaderWorkerCode> for GetCodeKind {
+    fn from(value: &WorkerLoaderWorkerCode) -> Self {
+        Self::WorkerLoaderWorkerCode(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ModulesKind {
+    String(String),
+    WorkerLoaderModule(WorkerLoaderModule),
+}
+impl ::core::convert::From<&str> for ModulesKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ModulesKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ModulesKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ModulesKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ModulesKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<WorkerLoaderModule> for ModulesKind {
+    fn from(value: WorkerLoaderModule) -> Self {
+        Self::WorkerLoaderModule(value)
+    }
+}
+impl ::core::convert::From<&WorkerLoaderModule> for ModulesKind {
+    fn from(value: &WorkerLoaderModule) -> Self {
+        Self::WorkerLoaderModule(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum R2OrWebCrawler {
+    R2 = "r2",
+    WebCrawler = "web-crawler",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ChatCompletionsKind {
+    Response(Response),
+    Object(Object),
+}
+impl ::core::convert::From<Response> for ChatCompletionsKind {
+    fn from(value: Response) -> Self {
+        Self::Response(value)
+    }
+}
+impl ::core::convert::From<&Response> for ChatCompletionsKind {
+    fn from(value: &Response) -> Self {
+        Self::Response(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Object> for ChatCompletionsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ChatCompletionsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StrOrStrArray {
+    String(String),
+    VecOfString(Vec<String>),
+}
+impl ::core::convert::From<&str> for StrOrStrArray {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrStrArray {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrStrArray {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrStrArray {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrStrArray {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<String>> for StrOrStrArray {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for StrOrStrArray {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum RoleScopedChatInputRoleKind {
+    User = "user",
+    Assistant = "assistant",
+    System = "system",
+    Tool = "tool",
+    String(String),
+}
+impl ::core::convert::From<&str> for RoleScopedChatInputRoleKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for RoleScopedChatInputRoleKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for RoleScopedChatInputRoleKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for RoleScopedChatInputRoleKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for RoleScopedChatInputRoleKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum AiTextGenerationToolInputTypeKind {
+    Function = "function",
+    String(String),
+}
+impl ::core::convert::From<&str> for AiTextGenerationToolInputTypeKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for AiTextGenerationToolInputTypeKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for AiTextGenerationToolInputTypeKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for AiTextGenerationToolInputTypeKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for AiTextGenerationToolInputTypeKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiTextGenerationInputToolsKind {
+    VecOfAiTextGenerationToolInput(Vec<AiTextGenerationToolInput>),
+    VecOfAiTextGenerationToolLegacyInput(Vec<AiTextGenerationToolLegacyInput>),
+    Object(Object),
+}
+impl ::core::convert::From<Vec<AiTextGenerationToolInput>> for AiTextGenerationInputToolsKind {
+    fn from(value: Vec<AiTextGenerationToolInput>) -> Self {
+        Self::VecOfAiTextGenerationToolInput(value)
+    }
+}
+impl ::core::convert::From<&Vec<AiTextGenerationToolInput>> for AiTextGenerationInputToolsKind {
+    fn from(value: &Vec<AiTextGenerationToolInput>) -> Self {
+        Self::VecOfAiTextGenerationToolInput(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<AiTextGenerationToolLegacyInput>>
+    for AiTextGenerationInputToolsKind
+{
+    fn from(value: Vec<AiTextGenerationToolLegacyInput>) -> Self {
+        Self::VecOfAiTextGenerationToolLegacyInput(value)
+    }
+}
+impl ::core::convert::From<&Vec<AiTextGenerationToolLegacyInput>>
+    for AiTextGenerationInputToolsKind
+{
+    fn from(value: &Vec<AiTextGenerationToolLegacyInput>) -> Self {
+        Self::VecOfAiTextGenerationToolLegacyInput(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Object> for AiTextGenerationInputToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiTextGenerationInputToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ConversationKind {
+    String(String),
+    ResponseConversationParam(ResponseConversationParam),
+}
+impl ::core::convert::From<&str> for ConversationKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ConversationKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ConversationKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ConversationKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ConversationKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<ResponseConversationParam> for ConversationKind {
+    fn from(value: ResponseConversationParam) -> Self {
+        Self::ResponseConversationParam(value)
+    }
+}
+impl ::core::convert::From<&ResponseConversationParam> for ConversationKind {
+    fn from(value: &ResponseConversationParam) -> Self {
+        Self::ResponseConversationParam(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponsesInputInputKind {
+    String(String),
+    VecOfResponseInputItem(Vec<ResponseInputItem>),
+}
+impl ::core::convert::From<&str> for ResponsesInputInputKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ResponsesInputInputKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ResponsesInputInputKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ResponsesInputInputKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ResponsesInputInputKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<ResponseInputItem>> for ResponsesInputInputKind {
+    fn from(value: Vec<ResponseInputItem>) -> Self {
+        Self::VecOfResponseInputItem(value)
+    }
+}
+impl ::core::convert::From<&Vec<ResponseInputItem>> for ResponsesInputInputKind {
+    fn from(value: &Vec<ResponseInputItem>) -> Self {
+        Self::VecOfResponseInputItem(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServiceTierKind {
+    Auto = "auto",
+    Default = "default",
+    Flex = "flex",
+    Scale = "scale",
+    Priority = "priority",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ToolChoiceKind {
+    None = "none",
+    ToolChoiceFunction(ToolChoiceFunction),
+}
+impl ::core::convert::From<ToolChoiceFunction> for ToolChoiceKind {
+    fn from(value: ToolChoiceFunction) -> Self {
+        Self::ToolChoiceFunction(value)
+    }
+}
+impl ::core::convert::From<&ToolChoiceFunction> for ToolChoiceKind {
+    fn from(value: &ToolChoiceFunction) -> Self {
+        Self::ToolChoiceFunction(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TruncationKind {
+    Auto = "auto",
+    Disabled = "disabled",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum InstructionsKind {
+    String(String),
+    VecOfResponseInputItem(Vec<ResponseInputItem>),
+}
+impl ::core::convert::From<&str> for InstructionsKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for InstructionsKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for InstructionsKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for InstructionsKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for InstructionsKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<ResponseInputItem>> for InstructionsKind {
+    fn from(value: Vec<ResponseInputItem>) -> Self {
+        Self::VecOfResponseInputItem(value)
+    }
+}
+impl ::core::convert::From<&Vec<ResponseInputItem>> for InstructionsKind {
+    fn from(value: &Vec<ResponseInputItem>) -> Self {
+        Self::VecOfResponseInputItem(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum EasyInputMessageContentKind {
+    String(String),
+    VecOfResponseInputContent(Vec<ResponseInputContent>),
+}
+impl ::core::convert::From<&str> for EasyInputMessageContentKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for EasyInputMessageContentKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for EasyInputMessageContentKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for EasyInputMessageContentKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for EasyInputMessageContentKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<ResponseInputContent>> for EasyInputMessageContentKind {
+    fn from(value: Vec<ResponseInputContent>) -> Self {
+        Self::VecOfResponseInputContent(value)
+    }
+}
+impl ::core::convert::From<&Vec<ResponseInputContent>> for EasyInputMessageContentKind {
+    fn from(value: &Vec<ResponseInputContent>) -> Self {
+        Self::VecOfResponseInputContent(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EasyInputMessageRoleKind {
+    User = "user",
+    Assistant = "assistant",
+    System = "system",
+    Developer = "developer",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReasonKind {
+    MaxOutputTokens = "max_output_tokens",
+    ContentFilter = "content_filter",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum VariablesKind {
+    String(String),
+    Object(Object),
+}
+impl ::core::convert::From<&str> for VariablesKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for VariablesKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for VariablesKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for VariablesKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for VariablesKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Object> for VariablesKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for VariablesKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseInputText> for VariablesKind {
+    fn from(value: ResponseInputText) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseInputText> for VariablesKind {
+    fn from(value: &ResponseInputText) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseInputImage> for VariablesKind {
+    fn from(value: ResponseInputImage) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseInputImage> for VariablesKind {
+    fn from(value: &ResponseInputImage) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoOrConciseOrDetailed {
+    Auto = "auto",
+    Concise = "concise",
+    Detailed = "detailed",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StrOrResponseInputTextOrResponseInputImageArray {
+    String(String),
+    VecOfResponseInputContent(Vec<ResponseInputContent>),
+}
+impl ::core::convert::From<&str> for StrOrResponseInputTextOrResponseInputImageArray {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String>
+    for StrOrResponseInputTextOrResponseInputImageArray
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String>
+    for StrOrResponseInputTextOrResponseInputImageArray
+{
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrResponseInputTextOrResponseInputImageArray {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString>
+    for StrOrResponseInputTextOrResponseInputImageArray
+{
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<ResponseInputContent>>
+    for StrOrResponseInputTextOrResponseInputImageArray
+{
+    fn from(value: Vec<ResponseInputContent>) -> Self {
+        Self::VecOfResponseInputContent(value)
+    }
+}
+impl ::core::convert::From<&Vec<ResponseInputContent>>
+    for StrOrResponseInputTextOrResponseInputImageArray
+{
+    fn from(value: &Vec<ResponseInputContent>) -> Self {
+        Self::VecOfResponseInputContent(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeKind {
+    ServerError = "server_error",
+    RateLimitExceeded = "rate_limit_exceeded",
+    InvalidPrompt = "invalid_prompt",
+    VectorStoreTimeout = "vector_store_timeout",
+    InvalidImage = "invalid_image",
+    InvalidImageFormat = "invalid_image_format",
+    InvalidBase64Image = "invalid_base64_image",
+    InvalidImageUrl = "invalid_image_url",
+    ImageTooLarge = "image_too_large",
+    ImageTooSmall = "image_too_small",
+    ImageParseError = "image_parse_error",
+    ImageContentPolicyViolation = "image_content_policy_violation",
+    InvalidImageMode = "invalid_image_mode",
+    ImageFileTooLarge = "image_file_too_large",
+    UnsupportedImageMediaType = "unsupported_image_media_type",
+    EmptyImageFile = "empty_image_file",
+    FailedToDownloadImage = "failed_to_download_image",
+    ImageFileNotFound = "image_file_not_found",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InProgressOrCompletedOrIncomplete {
+    InProgress = "in_progress",
+    Completed = "completed",
+    Incomplete = "incomplete",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DetailKind {
+    Low = "low",
+    High = "high",
+    Auto = "auto",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseInputItemFunctionCallOutputOutputKind {
+    String(String),
+    VecOfResponseFunctionCallOutputItem(Vec<ResponseFunctionCallOutputItem>),
+}
+impl ::core::convert::From<&str> for ResponseInputItemFunctionCallOutputOutputKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String>
+    for ResponseInputItemFunctionCallOutputOutputKind
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String>
+    for ResponseInputItemFunctionCallOutputOutputKind
+{
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ResponseInputItemFunctionCallOutputOutputKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ResponseInputItemFunctionCallOutputOutputKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<ResponseFunctionCallOutputItem>>
+    for ResponseInputItemFunctionCallOutputOutputKind
+{
+    fn from(value: Vec<ResponseFunctionCallOutputItem>) -> Self {
+        Self::VecOfResponseFunctionCallOutputItem(value)
+    }
+}
+impl ::core::convert::From<&Vec<ResponseFunctionCallOutputItem>>
+    for ResponseInputItemFunctionCallOutputOutputKind
+{
+    fn from(value: &Vec<ResponseFunctionCallOutputItem>) -> Self {
+        Self::VecOfResponseFunctionCallOutputItem(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UserOrSystemOrDeveloper {
+    User = "user",
+    System = "system",
+    Developer = "developer",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ResponseOutputMessageContentKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ResponseOutputMessageContentKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ResponseOutputMessageContentKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseOutputText> for ResponseOutputMessageContentKind {
+    fn from(value: ResponseOutputText) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseOutputText> for ResponseOutputMessageContentKind {
+    fn from(value: &ResponseOutputText) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ResponseOutputRefusal> for ResponseOutputMessageContentKind {
+    fn from(value: ResponseOutputRefusal) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ResponseOutputRefusal> for ResponseOutputMessageContentKind {
+    fn from(value: &ResponseOutputRefusal) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VerbosityKind {
+    Low = "low",
+    Medium = "medium",
+    High = "high",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PoolingKind {
+    Mean = "mean",
+    Cls = "cls",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum F64ArrayOrStr {
+    VecOfF64(Vec<f64>),
+    String(String),
+}
+impl ::core::convert::From<Vec<f64>> for F64ArrayOrStr {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for F64ArrayOrStr {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for F64ArrayOrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for F64ArrayOrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for F64ArrayOrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for F64ArrayOrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for F64ArrayOrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMetaLlama3211BVisionInstructMessagesToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfMetaLlama3211BVisionInstructMessagesToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfMetaLlama3211BVisionInstructMessagesToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesToolsName>
+    for AiCfMetaLlama3211BVisionInstructMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesToolsName>
+    for AiCfMetaLlama3211BVisionInstructMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesToolsType>
+    for AiCfMetaLlama3211BVisionInstructMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesToolsType>
+    for AiCfMetaLlama3211BVisionInstructMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JsonObjectOrJsonSchema {
+    JsonObject = "json_object",
+    JsonSchema = "json_schema",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesToolsName>
+    for AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesToolsName>
+    for AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesToolsType>
+    for AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesToolsType>
+    for AiCfMetaLlama3370BInstructFp8FastMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ResponseKind {
+    String(String),
+    AiCfMetaLlamaGuard38BOutputResponse(Ai_Cf_Meta_Llama_Guard_3_8B_OutputResponse),
+}
+impl ::core::convert::From<&str> for ResponseKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ResponseKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ResponseKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ResponseKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ResponseKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_Guard_3_8B_OutputResponse> for ResponseKind {
+    fn from(value: Ai_Cf_Meta_Llama_Guard_3_8B_OutputResponse) -> Self {
+        Self::AiCfMetaLlamaGuard38BOutputResponse(value)
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_Guard_3_8B_OutputResponse> for ResponseKind {
+    fn from(value: &Ai_Cf_Meta_Llama_Guard_3_8B_OutputResponse) -> Self {
+        Self::AiCfMetaLlamaGuard38BOutputResponse(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfQwenQwen25Coder32BInstructMessagesToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfQwenQwen25Coder32BInstructMessagesToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfQwenQwen25Coder32BInstructMessagesToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsName>
+    for AiCfQwenQwen25Coder32BInstructMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsName>
+    for AiCfQwenQwen25Coder32BInstructMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsType>
+    for AiCfQwenQwen25Coder32BInstructMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsType>
+    for AiCfQwenQwen25Coder32BInstructMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfQwenQwq32BMessagesToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfQwenQwq32BMessagesToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfQwenQwq32BMessagesToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwq_32B_MessagesToolsName>
+    for AiCfQwenQwq32BMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwq_32B_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwq_32B_MessagesToolsName>
+    for AiCfQwenQwq32BMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwq_32B_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwq_32B_MessagesToolsType>
+    for AiCfQwenQwq32BMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwq_32B_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwq_32B_MessagesToolsType>
+    for AiCfQwenQwq32BMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwq_32B_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesToolsName>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesToolsName>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesToolsType>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesToolsType>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfGoogleGemma312BItMessagesToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfGoogleGemma312BItMessagesToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfGoogleGemma312BItMessagesToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Google_Gemma_3_12B_It_MessagesToolsName>
+    for AiCfGoogleGemma312BItMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Google_Gemma_3_12B_It_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Google_Gemma_3_12B_It_MessagesToolsName>
+    for AiCfGoogleGemma312BItMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Google_Gemma_3_12B_It_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Google_Gemma_3_12B_It_MessagesToolsType>
+    for AiCfGoogleGemma312BItMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Google_Gemma_3_12B_It_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Google_Gemma_3_12B_It_MessagesToolsType>
+    for AiCfGoogleGemma312BItMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Google_Gemma_3_12B_It_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsName>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsName>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsType>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsType>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt_Inner>
+    for AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt_Inner) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt_Inner>
+    for AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt_Inner) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_Inner>
+    for AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_Inner) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_Inner>
+    for AiCfMetaLlama4Scout17B16EInstructAsyncBatchRequestsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_Inner) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerToolsName>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerToolsName>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerToolsType>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerToolsType>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfQwenQwen330BA3BFp8MessagesToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfQwenQwen330BA3BFp8MessagesToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfQwenQwen330BA3BFp8MessagesToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsName>
+    for AiCfQwenQwen330BA3BFp8MessagesToolsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsName>
+    for AiCfQwenQwen330BA3BFp8MessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsType>
+    for AiCfQwenQwen330BA3BFp8MessagesToolsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsType>
+    for AiCfQwenQwen330BA3BFp8MessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt_1>
+    for AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt_1) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt_1>
+    for AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt_1) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1>
+    for AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1>
+    for AiCfQwenQwen330BA3BFp8AsyncBatchRequestsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfQwenQwen330BA3BFp8Messages1ToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfQwenQwen330BA3BFp8Messages1ToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfQwenQwen330BA3BFp8Messages1ToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsName>
+    for AiCfQwenQwen330BA3BFp8Messages1ToolsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsName>
+    for AiCfQwenQwen330BA3BFp8Messages1ToolsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsType>
+    for AiCfQwenQwen330BA3BFp8Messages1ToolsKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsType>
+    for AiCfQwenQwen330BA3BFp8Messages1ToolsKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExtendedOrStrict {
+    Extended = "extended",
+    Strict = "strict",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiCfDeepgramNova3InputEncodingKind {
+    Linear16 = "linear16",
+    Flac = "flac",
+    Mulaw = "mulaw",
+    AmrNb = "amr-nb",
+    AmrWb = "amr-wb",
+    Opus = "opus",
+    Speex = "speex",
+    G729 = "g729",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiCfDeepgramNova3InputModeKind {
+    General = "general",
+    Medical = "medical",
+    Finance = "finance",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AudioKind {
+    String(String),
+    AiCfPipecatAiSmartTurnV2InputAudio(Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio),
+}
+impl ::core::convert::From<&str> for AudioKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for AudioKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for AudioKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for AudioKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for AudioKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio> for AudioKind {
+    fn from(value: Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio) -> Self {
+        Self::AiCfPipecatAiSmartTurnV2InputAudio(value)
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio> for AudioKind {
+    fn from(value: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio) -> Self {
+        Self::AiCfPipecatAiSmartTurnV2InputAudio(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DtypeKind {
+    Uint8 = "uint8",
+    Float32 = "float32",
+    Float64 = "float64",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiCfDeepgramAura1InputSpeakerKind {
+    Angus = "angus",
+    Asteria = "asteria",
+    Arcas = "arcas",
+    Orion = "orion",
+    Orpheus = "orpheus",
+    Athena = "athena",
+    Luna = "luna",
+    Zeus = "zeus",
+    Perseus = "perseus",
+    Helios = "helios",
+    Hera = "hera",
+    Stella = "stella",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Linear16OrFlacOrMulawOrAlawOrMp3OrOpusOrAac {
+    Linear16 = "linear16",
+    Flac = "flac",
+    Mulaw = "mulaw",
+    Alaw = "alaw",
+    Mp3 = "mp3",
+    Opus = "opus",
+    Aac = "aac",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContainerKind {
+    None = "none",
+    Wav = "wav",
+    Ogg = "ogg",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TargetLanguageKind {
+    AsmBeng = "asm_Beng",
+    AwaDeva = "awa_Deva",
+    BenBeng = "ben_Beng",
+    BhoDeva = "bho_Deva",
+    BrxDeva = "brx_Deva",
+    DoiDeva = "doi_Deva",
+    EngLatn = "eng_Latn",
+    GomDeva = "gom_Deva",
+    GonDeva = "gon_Deva",
+    GujGujr = "guj_Gujr",
+    HinDeva = "hin_Deva",
+    HneDeva = "hne_Deva",
+    KanKnda = "kan_Knda",
+    KasArab = "kas_Arab",
+    KasDeva = "kas_Deva",
+    KhaLatn = "kha_Latn",
+    LusLatn = "lus_Latn",
+    MagDeva = "mag_Deva",
+    MaiDeva = "mai_Deva",
+    MalMlym = "mal_Mlym",
+    MarDeva = "mar_Deva",
+    MniBeng = "mni_Beng",
+    MniMtei = "mni_Mtei",
+    NpiDeva = "npi_Deva",
+    OryOrya = "ory_Orya",
+    PanGuru = "pan_Guru",
+    SanDeva = "san_Deva",
+    SatOlck = "sat_Olck",
+    SndArab = "snd_Arab",
+    SndDeva = "snd_Deva",
+    TamTaml = "tam_Taml",
+    TelTelu = "tel_Telu",
+    UrdArab = "urd_Arab",
+    UnrDeva = "unr_Deva",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsName>
+    for AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsName>
+    for AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsType>
+    for AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind
+{
+    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsType>
+    for AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsKind
+{
+    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt_1>
+    for AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind
+{
+    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt_1) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt_1>
+    for AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind
+{
+    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt_1) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1>
+    for AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind
+{
+    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1>
+    for AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequestsKind
+{
+    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsName>
+    for AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind
+{
+    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsName>
+    for AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind
+{
+    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsName) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsType>
+    for AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind
+{
+    fn from(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsType>
+    for AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsKind
+{
+    fn from(value: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsType) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MipOptOutKind {
+    True = "true",
+    False = "false",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiCfDeepgramFluxOutputEventKind {
+    Update = "Update",
+    StartOfTurn = "StartOfTurn",
+    EagerEndOfTurn = "EagerEndOfTurn",
+    TurnResumed = "TurnResumed",
+    EndOfTurn = "EndOfTurn",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiCfDeepgramAura2EnInputSpeakerKind {
+    Amalthea = "amalthea",
+    Andromeda = "andromeda",
+    Apollo = "apollo",
+    Arcas = "arcas",
+    Aries = "aries",
+    Asteria = "asteria",
+    Athena = "athena",
+    Atlas = "atlas",
+    Aurora = "aurora",
+    Callista = "callista",
+    Cora = "cora",
+    Cordelia = "cordelia",
+    Delia = "delia",
+    Draco = "draco",
+    Electra = "electra",
+    Harmonia = "harmonia",
+    Helena = "helena",
+    Hera = "hera",
+    Hermes = "hermes",
+    Hyperion = "hyperion",
+    Iris = "iris",
+    Janus = "janus",
+    Juno = "juno",
+    Jupiter = "jupiter",
+    Luna = "luna",
+    Mars = "mars",
+    Minerva = "minerva",
+    Neptune = "neptune",
+    Odysseus = "odysseus",
+    Ophelia = "ophelia",
+    Orion = "orion",
+    Orpheus = "orpheus",
+    Pandora = "pandora",
+    Phoebe = "phoebe",
+    Pluto = "pluto",
+    Saturn = "saturn",
+    Thalia = "thalia",
+    Theia = "theia",
+    Vesta = "vesta",
+    Zeus = "zeus",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiCfDeepgramAura2EsInputSpeakerKind {
+    Sirio = "sirio",
+    Nestor = "nestor",
+    Carina = "carina",
+    Celeste = "celeste",
+    Alvaro = "alvaro",
+    Diana = "diana",
+    Aquila = "aquila",
+    Selena = "selena",
+    Estrella = "estrella",
+    Javier = "javier",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum MaxAttemptsKind {
+    V1 = 1u32,
+    V2 = 2u32,
+    V3 = 3u32,
+    V4 = 4u32,
+    V5 = 5u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BackoffKind {
+    Constant = "constant",
+    Linear = "linear",
+    Exponential = "exponential",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum F64OrStrOrBoolOrBigInt {
+    F64(f64),
+    String(String),
+    Bool(bool),
+    BigInt(BigInt),
+}
+impl ::core::convert::From<f64> for F64OrStrOrBoolOrBigInt {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<&str> for F64OrStrOrBoolOrBigInt {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for F64OrStrOrBoolOrBigInt {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for F64OrStrOrBoolOrBigInt {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for F64OrStrOrBoolOrBigInt {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for F64OrStrOrBoolOrBigInt {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<bool> for F64OrStrOrBoolOrBigInt {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<BigInt> for F64OrStrOrBoolOrBigInt {
+    fn from(value: BigInt) -> Self {
+        Self::BigInt(value)
+    }
+}
+impl ::core::convert::From<&BigInt> for F64OrStrOrBoolOrBigInt {
+    fn from(value: &BigInt) -> Self {
+        Self::BigInt(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i32)]
+pub enum FeedbackKind {
+    Neg1 = -1i32,
+    V1 = 1i32,
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum RecordOrStr {
+    String(String),
+    Record(Object),
+}
+impl ::core::convert::From<&str> for RecordOrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for RecordOrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for RecordOrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for RecordOrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for RecordOrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Object> for RecordOrStr {
+    fn from(value: Object) -> Self {
+        Self::Record(value)
+    }
+}
+impl ::core::convert::From<&Object> for RecordOrStr {
+    fn from(value: &Object) -> Self {
+        Self::Record(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum F64OrStr {
+    F64(f64),
+    String(String),
+}
+impl ::core::convert::From<f64> for F64OrStr {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<&str> for F64OrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for F64OrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for F64OrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for F64OrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for F64OrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BoolOrStr {
+    Bool(bool),
+    String(String),
+}
+impl ::core::convert::From<bool> for BoolOrStr {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<&str> for BoolOrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for BoolOrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for BoolOrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for BoolOrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for BoolOrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum CfAigCustomCostKind {
+    String(String),
+    Object(Object),
+}
+impl ::core::convert::From<&str> for CfAigCustomCostKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for CfAigCustomCostKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for CfAigCustomCostKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for CfAigCustomCostKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for CfAigCustomCostKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Object> for CfAigCustomCostKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for CfAigCustomCostKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<AIGatewayHeadersCfAigCustomCostPerTokenIn> for CfAigCustomCostKind {
+    fn from(value: AIGatewayHeadersCfAigCustomCostPerTokenIn) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&AIGatewayHeadersCfAigCustomCostPerTokenIn> for CfAigCustomCostKind {
+    fn from(value: &AIGatewayHeadersCfAigCustomCostPerTokenIn) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<AIGatewayHeadersCfAigCustomCostTotalCost> for CfAigCustomCostKind {
+    fn from(value: AIGatewayHeadersCfAigCustomCostTotalCost) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&AIGatewayHeadersCfAigCustomCostTotalCost> for CfAigCustomCostKind {
+    fn from(value: &AIGatewayHeadersCfAigCustomCostTotalCost) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum StrOrF64OrBoolOrObject {
+    String(String),
+    F64(f64),
+    Bool(bool),
+    Object(Object),
+}
+impl ::core::convert::From<&str> for StrOrF64OrBoolOrObject {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrF64OrBoolOrObject {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrF64OrBoolOrObject {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrF64OrBoolOrObject {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrF64OrBoolOrObject {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for StrOrF64OrBoolOrObject {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<bool> for StrOrF64OrBoolOrObject {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<Object> for StrOrF64OrBoolOrObject {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for StrOrF64OrBoolOrObject {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ProviderKind {
+    AiGatewayProviders(AIGatewayProviders),
+    String(String),
+}
+impl ::core::convert::From<AIGatewayProviders> for ProviderKind {
+    fn from(value: AIGatewayProviders) -> Self {
+        Self::AiGatewayProviders(value)
+    }
+}
+impl ::core::convert::From<&AIGatewayProviders> for ProviderKind {
+    fn from(value: &AIGatewayProviders) -> Self {
+        Self::AiGatewayProviders(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for ProviderKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ProviderKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ProviderKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ProviderKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ProviderKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiGatewayDataKind {
+    VecOfAIGatewayUniversalRequest(Vec<AIGatewayUniversalRequest>),
+    AiGatewayUniversalRequest(AIGatewayUniversalRequest),
+}
+impl ::core::convert::From<Vec<AIGatewayUniversalRequest>> for AiGatewayDataKind {
+    fn from(value: Vec<AIGatewayUniversalRequest>) -> Self {
+        Self::VecOfAIGatewayUniversalRequest(value)
+    }
+}
+impl ::core::convert::From<&Vec<AIGatewayUniversalRequest>> for AiGatewayDataKind {
+    fn from(value: &Vec<AIGatewayUniversalRequest>) -> Self {
+        Self::VecOfAIGatewayUniversalRequest(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<AIGatewayUniversalRequest> for AiGatewayDataKind {
+    fn from(value: AIGatewayUniversalRequest) -> Self {
+        Self::AiGatewayUniversalRequest(value)
+    }
+}
+impl ::core::convert::From<&AIGatewayUniversalRequest> for AiGatewayDataKind {
+    fn from(value: &AIGatewayUniversalRequest) -> Self {
+        Self::AiGatewayUniversalRequest(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ComparisonFilterTypeKind {
+    Eq = "eq",
+    Ne = "ne",
+    Gt = "gt",
+    Gte = "gte",
+    Lt = "lt",
+    Lte = "lte",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ComparisonFilterValueKind {
+    String(String),
+    F64(f64),
+    Bool(bool),
+}
+impl ::core::convert::From<&str> for ComparisonFilterValueKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ComparisonFilterValueKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ComparisonFilterValueKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ComparisonFilterValueKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ComparisonFilterValueKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for ComparisonFilterValueKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<bool> for ComparisonFilterValueKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CompoundFilterTypeKind {
+    And = "and",
+    Or = "or",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum FiltersKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for FiltersKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for FiltersKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<CompoundFilter> for FiltersKind {
+    fn from(value: CompoundFilter) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CompoundFilter> for FiltersKind {
+    fn from(value: &CompoundFilter) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ComparisonFilter> for FiltersKind {
+    fn from(value: ComparisonFilter) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ComparisonFilter> for FiltersKind {
+    fn from(value: &ComparisonFilter) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BasicImageTransformationsFitKind {
+    ScaleDown = "scale-down",
+    Contain = "contain",
+    Cover = "cover",
+    Crop = "crop",
+    Pad = "pad",
+    Squeeze = "squeeze",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum BasicImageTransformationsGravityKind {
+    Face = "face",
+    Left = "left",
+    Right = "right",
+    Top = "top",
+    Bottom = "bottom",
+    Center = "center",
+    Auto = "auto",
+    Entropy = "entropy",
+    BasicImageTransformationsGravityCoordinates(BasicImageTransformationsGravityCoordinates),
+}
+impl ::core::convert::From<BasicImageTransformationsGravityCoordinates>
+    for BasicImageTransformationsGravityKind
+{
+    fn from(value: BasicImageTransformationsGravityCoordinates) -> Self {
+        Self::BasicImageTransformationsGravityCoordinates(value)
+    }
+}
+impl ::core::convert::From<&BasicImageTransformationsGravityCoordinates>
+    for BasicImageTransformationsGravityKind
+{
+    fn from(value: &BasicImageTransformationsGravityCoordinates) -> Self {
+        Self::BasicImageTransformationsGravityCoordinates(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum BasicImageTransformationsRotateKind {
+    V0 = 0u32,
+    V90 = 90u32,
+    V180 = 180u32,
+    V270 = 270u32,
+    V360 = 360u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RemainderOrBoxCenter {
+    Remainder = "remainder",
+    BoxCenter = "box-center",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PolishKind {
+    Lossy = "lossy",
+    Lossless = "lossless",
+    Off = "off",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BoolOrXOrY {
+    Bool(bool),
+    X = "x",
+    Y = "y",
+}
+impl ::core::convert::From<bool> for BoolOrXOrY {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum XOrY {
+    X = "x",
+    Y = "y",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum RequestInitCfPropertiesImageTrimKind {
+    Border = "border",
+    RequestInitCfPropertiesImageTrim(RequestInitCfPropertiesImageTrim),
+}
+impl ::core::convert::From<RequestInitCfPropertiesImageTrim>
+    for RequestInitCfPropertiesImageTrimKind
+{
+    fn from(value: RequestInitCfPropertiesImageTrim) -> Self {
+        Self::RequestInitCfPropertiesImageTrim(value)
+    }
+}
+impl ::core::convert::From<&RequestInitCfPropertiesImageTrim>
+    for RequestInitCfPropertiesImageTrimKind
+{
+    fn from(value: &RequestInitCfPropertiesImageTrim) -> Self {
+        Self::RequestInitCfPropertiesImageTrim(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum QualityKind {
+    F64(f64),
+    Low = "low",
+    MediumLow = "medium-low",
+    MediumHigh = "medium-high",
+    High = "high",
+}
+impl ::core::convert::From<f64> for QualityKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RequestInitCfPropertiesImageFormatKind {
+    Avif = "avif",
+    Webp = "webp",
+    Json = "json",
+    Jpeg = "jpeg",
+    Png = "png",
+    BaselineJpeg = "baseline-jpeg",
+    PngForce = "png-force",
+    Svg = "svg",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RequestInitCfPropertiesImageMetadataKind {
+    Keep = "keep",
+    Copyright = "copyright",
+    None = "none",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum RequestInitCfPropertiesImageBorderKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for RequestInitCfPropertiesImageBorderKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for RequestInitCfPropertiesImageBorderKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<RequestInitCfPropertiesImageBorderWidth>
+    for RequestInitCfPropertiesImageBorderKind
+{
+    fn from(value: RequestInitCfPropertiesImageBorderWidth) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&RequestInitCfPropertiesImageBorderWidth>
+    for RequestInitCfPropertiesImageBorderKind
+{
+    fn from(value: &RequestInitCfPropertiesImageBorderWidth) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<RequestInitCfPropertiesImageBorderTop>
+    for RequestInitCfPropertiesImageBorderKind
+{
+    fn from(value: RequestInitCfPropertiesImageBorderTop) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&RequestInitCfPropertiesImageBorderTop>
+    for RequestInitCfPropertiesImageBorderKind
+{
+    fn from(value: &RequestInitCfPropertiesImageBorderTop) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FlipKind {
+    H = "h",
+    V = "v",
+    Hv = "hv",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum TlsClientAuthKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for TlsClientAuthKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for TlsClientAuthKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<IncomingRequestCfPropertiesTLSClientAuth> for TlsClientAuthKind {
+    fn from(value: IncomingRequestCfPropertiesTLSClientAuth) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&IncomingRequestCfPropertiesTLSClientAuth> for TlsClientAuthKind {
+    fn from(value: &IncomingRequestCfPropertiesTLSClientAuth) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<IncomingRequestCfPropertiesTLSClientAuthPlaceholder>
+    for TlsClientAuthKind
+{
+    fn from(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&IncomingRequestCfPropertiesTLSClientAuthPlaceholder>
+    for TlsClientAuthKind
+{
+    fn from(value: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CountryKind {
+    AD = "AD",
+    AE = "AE",
+    AF = "AF",
+    AG = "AG",
+    AI = "AI",
+    AL = "AL",
+    AM = "AM",
+    AO = "AO",
+    AQ = "AQ",
+    AR = "AR",
+    AS = "AS",
+    AT = "AT",
+    AU = "AU",
+    AW = "AW",
+    AX = "AX",
+    AZ = "AZ",
+    BA = "BA",
+    BB = "BB",
+    BD = "BD",
+    BE = "BE",
+    BF = "BF",
+    BG = "BG",
+    BH = "BH",
+    BI = "BI",
+    BJ = "BJ",
+    BL = "BL",
+    BM = "BM",
+    BN = "BN",
+    BO = "BO",
+    BQ = "BQ",
+    BR = "BR",
+    BS = "BS",
+    BT = "BT",
+    BV = "BV",
+    BW = "BW",
+    BY = "BY",
+    BZ = "BZ",
+    CA = "CA",
+    CC = "CC",
+    CD = "CD",
+    CF = "CF",
+    CG = "CG",
+    CH = "CH",
+    CI = "CI",
+    CK = "CK",
+    CL = "CL",
+    CM = "CM",
+    CN = "CN",
+    CO = "CO",
+    CR = "CR",
+    CU = "CU",
+    CV = "CV",
+    CW = "CW",
+    CX = "CX",
+    CY = "CY",
+    CZ = "CZ",
+    DE = "DE",
+    DJ = "DJ",
+    DK = "DK",
+    DM = "DM",
+    DO = "DO",
+    DZ = "DZ",
+    EC = "EC",
+    EE = "EE",
+    EG = "EG",
+    EH = "EH",
+    ER = "ER",
+    ES = "ES",
+    ET = "ET",
+    FI = "FI",
+    FJ = "FJ",
+    FK = "FK",
+    FM = "FM",
+    FO = "FO",
+    FR = "FR",
+    GA = "GA",
+    GB = "GB",
+    GD = "GD",
+    GE = "GE",
+    GF = "GF",
+    GG = "GG",
+    GH = "GH",
+    GI = "GI",
+    GL = "GL",
+    GM = "GM",
+    GN = "GN",
+    GP = "GP",
+    GQ = "GQ",
+    GR = "GR",
+    GS = "GS",
+    GT = "GT",
+    GU = "GU",
+    GW = "GW",
+    GY = "GY",
+    HK = "HK",
+    HM = "HM",
+    HN = "HN",
+    HR = "HR",
+    HT = "HT",
+    HU = "HU",
+    ID = "ID",
+    IE = "IE",
+    IL = "IL",
+    IM = "IM",
+    IN = "IN",
+    IO = "IO",
+    IQ = "IQ",
+    IR = "IR",
+    IS = "IS",
+    IT = "IT",
+    JE = "JE",
+    JM = "JM",
+    JO = "JO",
+    JP = "JP",
+    KE = "KE",
+    KG = "KG",
+    KH = "KH",
+    KI = "KI",
+    KM = "KM",
+    KN = "KN",
+    KP = "KP",
+    KR = "KR",
+    KW = "KW",
+    KY = "KY",
+    KZ = "KZ",
+    LA = "LA",
+    LB = "LB",
+    LC = "LC",
+    LI = "LI",
+    LK = "LK",
+    LR = "LR",
+    LS = "LS",
+    LT = "LT",
+    LU = "LU",
+    LV = "LV",
+    LY = "LY",
+    MA = "MA",
+    MC = "MC",
+    MD = "MD",
+    ME = "ME",
+    MF = "MF",
+    MG = "MG",
+    MH = "MH",
+    MK = "MK",
+    ML = "ML",
+    MM = "MM",
+    MN = "MN",
+    MO = "MO",
+    MP = "MP",
+    MQ = "MQ",
+    MR = "MR",
+    MS = "MS",
+    MT = "MT",
+    MU = "MU",
+    MV = "MV",
+    MW = "MW",
+    MX = "MX",
+    MY = "MY",
+    MZ = "MZ",
+    NA = "NA",
+    NC = "NC",
+    NE = "NE",
+    NF = "NF",
+    NG = "NG",
+    NI = "NI",
+    NL = "NL",
+    NO = "NO",
+    NP = "NP",
+    NR = "NR",
+    NU = "NU",
+    NZ = "NZ",
+    OM = "OM",
+    PA = "PA",
+    PE = "PE",
+    PF = "PF",
+    PG = "PG",
+    PH = "PH",
+    PK = "PK",
+    PL = "PL",
+    PM = "PM",
+    PN = "PN",
+    PR = "PR",
+    PS = "PS",
+    PT = "PT",
+    PW = "PW",
+    PY = "PY",
+    QA = "QA",
+    RE = "RE",
+    RO = "RO",
+    RS = "RS",
+    RU = "RU",
+    RW = "RW",
+    SA = "SA",
+    SB = "SB",
+    SC = "SC",
+    SD = "SD",
+    SE = "SE",
+    SG = "SG",
+    SH = "SH",
+    SI = "SI",
+    SJ = "SJ",
+    SK = "SK",
+    SL = "SL",
+    SM = "SM",
+    SN = "SN",
+    SO = "SO",
+    SR = "SR",
+    SS = "SS",
+    ST = "ST",
+    SV = "SV",
+    SX = "SX",
+    SY = "SY",
+    SZ = "SZ",
+    TC = "TC",
+    TD = "TD",
+    TF = "TF",
+    TG = "TG",
+    TH = "TH",
+    TJ = "TJ",
+    TK = "TK",
+    TL = "TL",
+    TM = "TM",
+    TN = "TN",
+    TO = "TO",
+    TR = "TR",
+    TT = "TT",
+    TV = "TV",
+    TW = "TW",
+    TZ = "TZ",
+    UA = "UA",
+    UG = "UG",
+    UM = "UM",
+    US = "US",
+    UY = "UY",
+    UZ = "UZ",
+    VA = "VA",
+    VC = "VC",
+    VE = "VE",
+    VG = "VG",
+    VI = "VI",
+    VN = "VN",
+    VU = "VU",
+    WF = "WF",
+    WS = "WS",
+    YE = "YE",
+    YT = "YT",
+    ZA = "ZA",
+    ZM = "ZM",
+    ZW = "ZW",
+    T1 = "T1",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CertVerifiedKind {
+    SUCCESS = "SUCCESS",
+    FAILEDSelfSignedCertificate = "FAILED:self signed certificate",
+    FAILEDUnableToVerifyTheFirstCertificate = "FAILED:unable to verify the first certificate",
+    FAILEDCertificateIsNotYetValid = "FAILED:certificate is not yet valid",
+    FAILEDCertificateHasExpired = "FAILED:certificate has expired",
+    FAILED = "FAILED",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CertRevokedKind {
+    V1 = "1",
+    V0 = "0",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum EmailAttachmentContentKind {
+    String(String),
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+impl ::core::convert::From<&str> for EmailAttachmentContentKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for EmailAttachmentContentKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for EmailAttachmentContentKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for EmailAttachmentContentKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for EmailAttachmentContentKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<ArrayBuffer> for EmailAttachmentContentKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for EmailAttachmentContentKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for EmailAttachmentContentKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for EmailAttachmentContentKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DispositionKind {
+    Inline = "inline",
+    Attachment = "attachment",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum StrOrEmailAddress {
+    String(String),
+    EmailAddress(EmailAddress),
+}
+impl ::core::convert::From<&str> for StrOrEmailAddress {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrEmailAddress {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrEmailAddress {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrEmailAddress {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrEmailAddress {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<EmailAddress> for StrOrEmailAddress {
+    fn from(value: EmailAddress) -> Self {
+        Self::EmailAddress(value)
+    }
+}
+impl ::core::convert::From<&EmailAddress> for StrOrEmailAddress {
+    fn from(value: &EmailAddress) -> Self {
+        Self::EmailAddress(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ImageInfoResponseFormatKind {
+    ImageSvgXml = "image/svg+xml",
+    String(String),
+}
+impl ::core::convert::From<&str> for ImageInfoResponseFormatKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ImageInfoResponseFormatKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ImageInfoResponseFormatKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ImageInfoResponseFormatKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ImageInfoResponseFormatKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ImageTransformBorderKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for ImageTransformBorderKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ImageTransformBorderKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ImageTransformBorderColor> for ImageTransformBorderKind {
+    fn from(value: ImageTransformBorderColor) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ImageTransformBorderColor> for ImageTransformBorderKind {
+    fn from(value: &ImageTransformBorderColor) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<ImageTransformBorderTop> for ImageTransformBorderKind {
+    fn from(value: ImageTransformBorderTop) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&ImageTransformBorderTop> for ImageTransformBorderKind {
+    fn from(value: &ImageTransformBorderTop) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageTransformFitKind {
+    ScaleDown = "scale-down",
+    Contain = "contain",
+    Pad = "pad",
+    Squeeze = "squeeze",
+    Cover = "cover",
+    Crop = "crop",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ImageTransformGravityKind {
+    Face = "face",
+    Left = "left",
+    Right = "right",
+    Top = "top",
+    Bottom = "bottom",
+    Center = "center",
+    Auto = "auto",
+    Entropy = "entropy",
+    ImageTransformGravity(ImageTransformGravity),
+}
+impl ::core::convert::From<ImageTransformGravity> for ImageTransformGravityKind {
+    fn from(value: ImageTransformGravity) -> Self {
+        Self::ImageTransformGravity(value)
+    }
+}
+impl ::core::convert::From<&ImageTransformGravity> for ImageTransformGravityKind {
+    fn from(value: &ImageTransformGravity) -> Self {
+        Self::ImageTransformGravity(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum ImageTransformRotateKind {
+    V0 = 0u32,
+    V90 = 90u32,
+    V180 = 180u32,
+    V270 = 270u32,
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ImageTransformTrimKind {
+    Border = "border",
+    ImageTransformTrim(ImageTransformTrim),
+}
+impl ::core::convert::From<ImageTransformTrim> for ImageTransformTrimKind {
+    fn from(value: ImageTransformTrim) -> Self {
+        Self::ImageTransformTrim(value)
+    }
+}
+impl ::core::convert::From<&ImageTransformTrim> for ImageTransformTrimKind {
+    fn from(value: &ImageTransformTrim) -> Self {
+        Self::ImageTransformTrim(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ImageDrawOptionsRepeatKind {
+    Bool(bool),
+    String(String),
+}
+impl ::core::convert::From<bool> for ImageDrawOptionsRepeatKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<&str> for ImageDrawOptionsRepeatKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ImageDrawOptionsRepeatKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ImageDrawOptionsRepeatKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ImageDrawOptionsRepeatKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ImageDrawOptionsRepeatKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageOutputOptionsFormatKind {
+    ImageJpeg = "image/jpeg",
+    ImagePng = "image/png",
+    ImageGif = "image/gif",
+    ImageWebp = "image/webp",
+    ImageAvif = "image/avif",
+    Rgb = "rgb",
+    Rgba = "rgba",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SortOrderKind {
+    Asc = "asc",
+    Desc = "desc",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum HostedImagesBindingImageKind {
+    ReadableStream(ReadableStream<Uint8Array>),
+    ArrayBuffer(ArrayBuffer),
+}
+impl ::core::convert::From<ReadableStream<Uint8Array>> for HostedImagesBindingImageKind {
+    fn from(value: ReadableStream<Uint8Array>) -> Self {
+        Self::ReadableStream(value)
+    }
+}
+impl ::core::convert::From<&ReadableStream<Uint8Array>> for HostedImagesBindingImageKind {
+    fn from(value: &ReadableStream<Uint8Array>) -> Self {
+        Self::ReadableStream(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ArrayBuffer> for HostedImagesBindingImageKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for HostedImagesBindingImageKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ImageTransformerImageKind {
+    ReadableStream(ReadableStream<Uint8Array>),
+    ImageTransformer(ImageTransformer),
+}
+impl ::core::convert::From<ReadableStream<Uint8Array>> for ImageTransformerImageKind {
+    fn from(value: ReadableStream<Uint8Array>) -> Self {
+        Self::ReadableStream(value)
+    }
+}
+impl ::core::convert::From<&ReadableStream<Uint8Array>> for ImageTransformerImageKind {
+    fn from(value: &ReadableStream<Uint8Array>) -> Self {
+        Self::ReadableStream(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ImageTransformer> for ImageTransformerImageKind {
+    fn from(value: ImageTransformer) -> Self {
+        Self::ImageTransformer(value)
+    }
+}
+impl ::core::convert::From<&ImageTransformer> for ImageTransformerImageKind {
+    fn from(value: &ImageTransformer) -> Self {
+        Self::ImageTransformer(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaTransformationInputOptionsFitKind {
+    Contain = "contain",
+    Cover = "cover",
+    ScaleDown = "scale-down",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaTransformationOutputOptionsModeKind {
+    Video = "video",
+    Spritesheet = "spritesheet",
+    Frame = "frame",
+    Audio = "audio",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaTransformationOutputOptionsFormatKind {
+    Jpg = "jpg",
+    Png = "png",
+    M4a = "m4a",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ParamsKind {
+    String(String),
+    VecOfString(Vec<String>),
+}
+impl ::core::convert::From<&str> for ParamsKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ParamsKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ParamsKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ParamsKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ParamsKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<String>> for ParamsKind {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for ParamsKind {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum PayloadKind {
+    String(String),
+    Uint8Array(Uint8Array),
+}
+impl ::core::convert::From<&str> for PayloadKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for PayloadKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for PayloadKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for PayloadKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for PayloadKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for PayloadKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for PayloadKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConversionResponseFormatKind {
+    Markdown = "markdown",
+    Error = "error",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DescriptionLanguageKind {
+    En = "en",
+    Es = "es",
+    Fr = "fr",
+    It = "it",
+    Pt = "pt",
+    De = "de",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum StrOrF64OrBoolOr2More {
+    String(String),
+    F64(f64),
+    Bool(bool),
+    Object(Object),
+}
+impl ::core::convert::From<&str> for StrOrF64OrBoolOr2More {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrF64OrBoolOr2More {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrF64OrBoolOr2More {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrF64OrBoolOr2More {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrF64OrBoolOr2More {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for StrOrF64OrBoolOr2More {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<bool> for StrOrF64OrBoolOr2More {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<Object> for StrOrF64OrBoolOr2More {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for StrOrF64OrBoolOr2More {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<VectorizeVectorMetadataFilterOpMap> for StrOrF64OrBoolOr2More {
+    fn from(value: VectorizeVectorMetadataFilterOpMap) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&VectorizeVectorMetadataFilterOpMap> for StrOrF64OrBoolOr2More {
+    fn from(value: &VectorizeVectorMetadataFilterOpMap) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<VectorizeVectorMetadataFilterCollectionOpMap> for StrOrF64OrBoolOr2More {
+    fn from(value: VectorizeVectorMetadataFilterCollectionOpMap) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&VectorizeVectorMetadataFilterCollectionOpMap>
+    for StrOrF64OrBoolOr2More
+{
+    fn from(value: &VectorizeVectorMetadataFilterCollectionOpMap) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ReturnMetadataKind {
+    Bool(bool),
+    VectorizeMetadataRetrievalLevel(VectorizeMetadataRetrievalLevel),
+}
+impl ::core::convert::From<bool> for ReturnMetadataKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<VectorizeMetadataRetrievalLevel> for ReturnMetadataKind {
+    fn from(value: VectorizeMetadataRetrievalLevel) -> Self {
+        Self::VectorizeMetadataRetrievalLevel(value)
+    }
+}
+impl ::core::convert::From<&VectorizeMetadataRetrievalLevel> for ReturnMetadataKind {
+    fn from(value: &VectorizeMetadataRetrievalLevel) -> Self {
+        Self::VectorizeMetadataRetrievalLevel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ValuesKind {
+    Float32Array(Float32Array),
+    Float64Array(Float64Array),
+    VecOfF64(Vec<f64>),
+}
+impl ::core::convert::From<Float32Array> for ValuesKind {
+    fn from(value: Float32Array) -> Self {
+        Self::Float32Array(value)
+    }
+}
+impl ::core::convert::From<&Float32Array> for ValuesKind {
+    fn from(value: &Float32Array) -> Self {
+        Self::Float32Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Float64Array> for ValuesKind {
+    fn from(value: Float64Array) -> Self {
+        Self::Float64Array(value)
+    }
+}
+impl ::core::convert::From<&Float64Array> for ValuesKind {
+    fn from(value: &Float64Array) -> Self {
+        Self::Float64Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for ValuesKind {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for ValuesKind {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstanceStatusStatusKind {
+    Queued = "queued",
+    Running = "running",
+    Paused = "paused",
+    Errored = "errored",
+    Terminated = "terminated",
+    Complete = "complete",
+    Waiting = "waiting",
+    WaitingForPause = "waitingForPause",
+    Unknown = "unknown",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfBaaiBgeM3InputObjectRequestsKind {
+    Object(Object),
+}
+impl ::core::convert::From<Object> for AiCfBaaiBgeM3InputObjectRequestsKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for AiCfBaaiBgeM3InputObjectRequestsKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts_1>
+    for AiCfBaaiBgeM3InputObjectRequestsKind
+{
+    fn from(value: Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts_1) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts_1>
+    for AiCfBaaiBgeM3InputObjectRequestsKind
+{
+    fn from(value: &Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts_1) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Baai_Bge_M3_Input_Embedding_1>
+    for AiCfBaaiBgeM3InputObjectRequestsKind
+{
+    fn from(value: Ai_Cf_Baai_Bge_M3_Input_Embedding_1) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Baai_Bge_M3_Input_Embedding_1>
+    for AiCfBaaiBgeM3InputObjectRequestsKind
+{
+    fn from(value: &Ai_Cf_Baai_Bge_M3_Input_Embedding_1) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SystemOrDeveloperOrUserOrAssistantOrTool {
+    System = "system",
+    Developer = "developer",
+    User = "user",
+    Assistant = "assistant",
+    Tool = "tool",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ObjectOrStr {
+    Object = "object",
+    String(String),
+}
+impl ::core::convert::From<&str> for ObjectOrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ObjectOrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ObjectOrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ObjectOrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ObjectOrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind {
+    String(String),
+    VecOfAiCfMetaLlama3211BVisionInstructMessagesMessagesContent(
+        Vec<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>,
+    ),
+    AiCfMetaLlama3211BVisionInstructMessagesMessagesContent(
+        Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent,
+    ),
+}
+impl ::core::convert::From<&str> for AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String>
+    for AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String>
+    for AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind
+{
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString>
+    for AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind
+{
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString>
+    for AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind
+{
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>>
+    for AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind
+{
+    fn from(value: Vec<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>) -> Self {
+        Self::VecOfAiCfMetaLlama3211BVisionInstructMessagesMessagesContent(value)
+    }
+}
+impl ::core::convert::From<&Vec<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>>
+    for AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind
+{
+    fn from(value: &Vec<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>) -> Self {
+        Self::VecOfAiCfMetaLlama3211BVisionInstructMessagesMessagesContent(
+            ::core::clone::Clone::clone(value),
+        )
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>
+    for AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent) -> Self {
+        Self::AiCfMetaLlama3211BVisionInstructMessagesMessagesContent(value)
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>
+    for AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent) -> Self {
+        Self::AiCfMetaLlama3211BVisionInstructMessagesMessagesContent(::core::clone::Clone::clone(
+            value,
+        ))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiCfMetaLlamaGuard38BInputMessagesRoleKind {
+    User = "user",
+    Assistant = "assistant",
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfQwenQwq32BMessagesMessagesContentKind {
+    String(String),
+    VecOfAiCfQwenQwq32BMessagesMessagesContent(Vec<Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent>),
+    AiCfQwenQwq32BMessagesMessagesContent(Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent),
+}
+impl ::core::convert::From<&str> for AiCfQwenQwq32BMessagesMessagesContentKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for AiCfQwenQwq32BMessagesMessagesContentKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for AiCfQwenQwq32BMessagesMessagesContentKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for AiCfQwenQwq32BMessagesMessagesContentKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for AiCfQwenQwq32BMessagesMessagesContentKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent>>
+    for AiCfQwenQwq32BMessagesMessagesContentKind
+{
+    fn from(value: Vec<Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent>) -> Self {
+        Self::VecOfAiCfQwenQwq32BMessagesMessagesContent(value)
+    }
+}
+impl ::core::convert::From<&Vec<Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent>>
+    for AiCfQwenQwq32BMessagesMessagesContentKind
+{
+    fn from(value: &Vec<Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent>) -> Self {
+        Self::VecOfAiCfQwenQwq32BMessagesMessagesContent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent>
+    for AiCfQwenQwq32BMessagesMessagesContentKind
+{
+    fn from(value: Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent) -> Self {
+        Self::AiCfQwenQwq32BMessagesMessagesContent(value)
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent>
+    for AiCfQwenQwq32BMessagesMessagesContentKind
+{
+    fn from(value: &Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent) -> Self {
+        Self::AiCfQwenQwq32BMessagesMessagesContent(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind {
+    String(String),
+    VecOfAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(
+        Vec<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>,
+    ),
+    AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(
+        Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent,
+    ),
+}
+impl ::core::convert::From<&str>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind
+{
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind
+{
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind
+{
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind
+{
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl
+    ::core::convert::From<
+        Vec<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>,
+    > for AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind
+{
+    fn from(
+        value: Vec<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>,
+    ) -> Self {
+        Self::VecOfAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(value)
+    }
+}
+impl
+    ::core::convert::From<
+        &Vec<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>,
+    > for AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind
+{
+    fn from(
+        value: &Vec<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>,
+    ) -> Self {
+        Self::VecOfAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(
+            ::core::clone::Clone::clone(value),
+        )
+    }
+}
+impl ::core::convert::From<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind
+{
+    fn from(value: Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent) -> Self {
+        Self::AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(value)
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>
+    for AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind
+{
+    fn from(
+        value: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent,
+    ) -> Self {
+        Self::AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(
+            ::core::clone::Clone::clone(value),
+        )
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum AiCfGoogleGemma312BItMessagesMessagesContentKind {
+    String(String),
+    VecOfAiCfGoogleGemma312BItMessagesMessagesContent(
+        Vec<Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesContent>,
+    ),
+}
+impl ::core::convert::From<&str> for AiCfGoogleGemma312BItMessagesMessagesContentKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String>
+    for AiCfGoogleGemma312BItMessagesMessagesContentKind
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String>
+    for AiCfGoogleGemma312BItMessagesMessagesContentKind
+{
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString>
+    for AiCfGoogleGemma312BItMessagesMessagesContentKind
+{
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString>
+    for AiCfGoogleGemma312BItMessagesMessagesContentKind
+{
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesContent>>
+    for AiCfGoogleGemma312BItMessagesMessagesContentKind
+{
+    fn from(value: Vec<Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesContent>) -> Self {
+        Self::VecOfAiCfGoogleGemma312BItMessagesMessagesContent(value)
+    }
+}
+impl ::core::convert::From<&Vec<Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesContent>>
+    for AiCfGoogleGemma312BItMessagesMessagesContentKind
+{
+    fn from(value: &Vec<Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesContent>) -> Self {
+        Self::VecOfAiCfGoogleGemma312BItMessagesMessagesContent(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind {
+    String(String),
+    VecOfAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(
+        Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>,
+    ),
+    AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(
+        Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent,
+    ),
+}
+impl ::core::convert::From<&str> for AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind
+{
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind
+{
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind
+{
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind
+{
+    fn from(value: Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>) -> Self {
+        Self::VecOfAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(value)
+    }
+}
+impl ::core::convert::From<&Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind
+{
+    fn from(
+        value: &Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>,
+    ) -> Self {
+        Self::VecOfAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(
+            ::core::clone::Clone::clone(value),
+        )
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind
+{
+    fn from(value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent) -> Self {
+        Self::AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(value)
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind
+{
+    fn from(value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent) -> Self {
+        Self::AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(::core::clone::Clone::clone(
+            value,
+        ))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind {
+    String(String),
+    VecOfAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(
+        Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>,
+    ),
+    AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(
+        Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent,
+    ),
+}
+impl ::core::convert::From<&str>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind
+{
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind
+{
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind
+{
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind
+{
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl
+    ::core::convert::From<
+        Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>,
+    > for AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind
+{
+    fn from(
+        value: Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>,
+    ) -> Self {
+        Self::VecOfAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(value)
+    }
+}
+impl
+    ::core::convert::From<
+        &Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>,
+    > for AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind
+{
+    fn from(
+        value: &Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>,
+    ) -> Self {
+        Self::VecOfAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(
+            ::core::clone::Clone::clone(value),
+        )
+    }
+}
+impl ::core::convert::From<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind
+{
+    fn from(
+        value: Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent,
+    ) -> Self {
+        Self::AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(value)
+    }
+}
+impl ::core::convert::From<&Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>
+    for AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind
+{
+    fn from(
+        value: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent,
+    ) -> Self {
+        Self::AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(
+            ::core::clone::Clone::clone(value),
+        )
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum AttributesKind {
+    String(String),
+    F64(f64),
+    Bool(bool),
+}
+impl ::core::convert::From<&str> for AttributesKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for AttributesKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for AttributesKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for AttributesKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for AttributesKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for AttributesKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<bool> for AttributesKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum RequestInitCfPropertiesImageTrimBorderKind {
+    Bool(bool),
+    RequestInitCfPropertiesImageTrimBorder(RequestInitCfPropertiesImageTrimBorder),
+}
+impl ::core::convert::From<bool> for RequestInitCfPropertiesImageTrimBorderKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<RequestInitCfPropertiesImageTrimBorder>
+    for RequestInitCfPropertiesImageTrimBorderKind
+{
+    fn from(value: RequestInitCfPropertiesImageTrimBorder) -> Self {
+        Self::RequestInitCfPropertiesImageTrimBorder(value)
+    }
+}
+impl ::core::convert::From<&RequestInitCfPropertiesImageTrimBorder>
+    for RequestInitCfPropertiesImageTrimBorderKind
+{
+    fn from(value: &RequestInitCfPropertiesImageTrimBorder) -> Self {
+        Self::RequestInitCfPropertiesImageTrimBorder(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ImageTransformTrimBorderKind {
+    Bool(bool),
+    ImageTransformTrimBorder(ImageTransformTrimBorder),
+}
+impl ::core::convert::From<bool> for ImageTransformTrimBorderKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<ImageTransformTrimBorder> for ImageTransformTrimBorderKind {
+    fn from(value: ImageTransformTrimBorder) -> Self {
+        Self::ImageTransformTrimBorder(value)
+    }
+}
+impl ::core::convert::From<&ImageTransformTrimBorder> for ImageTransformTrimBorderKind {
+    fn from(value: &ImageTransformTrimBorder) -> Self {
+        Self::ImageTransformTrimBorder(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StrOrF64OrBool {
+    String(String),
+    F64(f64),
+    Bool(bool),
+}
+impl ::core::convert::From<&str> for StrOrF64OrBool {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrF64OrBool {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrF64OrBool {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrF64OrBool {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrF64OrBool {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for StrOrF64OrBool {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<bool> for StrOrF64OrBool {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ExportedHandlerFetchHandlerKind {
+    Response(Response),
+    Promise(Promise<Response>),
+}
+impl ::core::convert::From<Response> for ExportedHandlerFetchHandlerKind {
+    fn from(value: Response) -> Self {
+        Self::Response(value)
+    }
+}
+impl ::core::convert::From<&Response> for ExportedHandlerFetchHandlerKind {
+    fn from(value: &Response) -> Self {
+        Self::Response(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Promise<Response>> for ExportedHandlerFetchHandlerKind {
+    fn from(value: Promise<Response>) -> Self {
+        Self::Promise(value)
+    }
+}
+impl ::core::convert::From<&Promise<Response>> for ExportedHandlerFetchHandlerKind {
+    fn from(value: &Promise<Response>) -> Self {
+        Self::Promise(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ExportedHandlerTailStreamHandlerKind {
+    Function(Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>),
+    Promise(Promise),
+    TailEventHandlerObject(tail_stream::TailEventHandlerObject),
+}
+impl ::core::convert::From<Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>>
+    for ExportedHandlerTailStreamHandlerKind
+{
+    fn from(value: Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>) -> Self {
+        Self::Function(value)
+    }
+}
+impl ::core::convert::From<&Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>>
+    for ExportedHandlerTailStreamHandlerKind
+{
+    fn from(value: &Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>) -> Self {
+        Self::Function(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Promise> for ExportedHandlerTailStreamHandlerKind {
+    fn from(value: Promise) -> Self {
+        Self::Promise(value)
+    }
+}
+impl ::core::convert::From<&Promise> for ExportedHandlerTailStreamHandlerKind {
+    fn from(value: &Promise) -> Self {
+        Self::Promise(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<tail_stream::TailEventHandlerObject>
+    for ExportedHandlerTailStreamHandlerKind
+{
+    fn from(value: tail_stream::TailEventHandlerObject) -> Self {
+        Self::TailEventHandlerObject(value)
+    }
+}
+impl ::core::convert::From<&tail_stream::TailEventHandlerObject>
+    for ExportedHandlerTailStreamHandlerKind
+{
+    fn from(value: &tail_stream::TailEventHandlerObject) -> Self {
+        Self::TailEventHandlerObject(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BodyInitKind {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+impl ::core::convert::From<ArrayBuffer> for BodyInitKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for BodyInitKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for BodyInitKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for BodyInitKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum PagesFunctionKind {
+    Response(Response),
+    Promise(Promise<Response>),
+}
+impl ::core::convert::From<Response> for PagesFunctionKind {
+    fn from(value: Response) -> Self {
+        Self::Response(value)
+    }
+}
+impl ::core::convert::From<&Response> for PagesFunctionKind {
+    fn from(value: &Response) -> Self {
+        Self::Response(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Promise<Response>> for PagesFunctionKind {
+    fn from(value: Promise<Response>) -> Self {
+        Self::Promise(value)
+    }
+}
+impl ::core::convert::From<&Promise<Response>> for PagesFunctionKind {
+    fn from(value: &Promise<Response>) -> Self {
+        Self::Promise(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum PagesPluginFunctionKind {
+    Response(Response),
+    Promise(Promise<Response>),
+}
+impl ::core::convert::From<Response> for PagesPluginFunctionKind {
+    fn from(value: Response) -> Self {
+        Self::Response(value)
+    }
+}
+impl ::core::convert::From<&Response> for PagesPluginFunctionKind {
+    fn from(value: &Response) -> Self {
+        Self::Response(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Promise<Response>> for PagesPluginFunctionKind {
+    fn from(value: Promise<Response>) -> Self {
+        Self::Promise(value)
+    }
+}
+impl ::core::convert::From<&Promise<Response>> for PagesPluginFunctionKind {
+    fn from(value: &Promise<Response>) -> Self {
+        Self::Promise(::core::clone::Clone::clone(value))
     }
 }
 #[doc = r" A key of the map `M`: the property it names, and the type"]
@@ -68154,1215 +76109,9 @@ impl WebSocket {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BodyInit {
-    ReadableStream(ReadableStream<Uint8Array>),
-    String(String),
-    ArrayBuffer(ArrayBuffer),
-    Uint8Array(Uint8Array),
-    Blob(Blob),
-    UrlSearchParams(URLSearchParams),
-    FormData(FormData),
-    JsValue(JsValue),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum HeadersInit {
-    Headers(Headers),
-    Record(Object<JsString>),
-    JsValue(JsValue),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum TypedArray {
-    Int8Array(Int8Array),
-    Uint8Array(Uint8Array),
-    Uint8ClampedArray(Uint8ClampedArray),
-    Int16Array(Int16Array),
-    Uint16Array(Uint16Array),
-    Int32Array(Int32Array),
-    Uint32Array(Uint32Array),
-    Float32Array(Float32Array),
-    Float64Array(Float64Array),
-    BigInt64Array(BigInt64Array),
-    BigUint64Array(BigUint64Array),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum VectorizeVectorMetadataValue {
-    String(String),
-    F64(f64),
-    Bool(bool),
-    VecOfString(Vec<String>),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum VectorizeVectorMetadata {
-    String(String),
-    F64(f64),
-    Bool(bool),
-    VecOfString(Vec<String>),
-    Record(Object),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DebugOrErrorOrInfoOrLogOrWarn {
-    Debug = "debug",
-    Error = "error",
-    Info = "info",
-    Log = "log",
-    Warn = "warn",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrStrArrayOrBoolOrBoolArrayOrF64OrF64ArrayOr2More {
-    String(String),
-    VecOfString(Vec<String>),
-    Bool(bool),
-    VecOfBool(Vec<bool>),
-    F64(f64),
-    VecOfF64(Vec<f64>),
-    BigInt(BigInt),
-    VecOfBigInt(Vec<BigInt>),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ResponseOrPromise {
-    Response(Response),
-    Promise(Promise<Response>),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum CryptoKeyOrCryptoKeyPair {
-    CryptoKey(CryptoKey),
-    CryptoKeyPair(CryptoKeyPair),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum ArrayBufferOrJsonWebKey {
-    ArrayBuffer(ArrayBuffer),
-    JsonWebKey(JsonWebKey),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
 pub enum Buffer {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrSubtleCryptoHashAlgorithm {
-    String(String),
-    SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum F64OrBigInt {
-    F64(f64),
-    BigInt(BigInt),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ArrayBufferOrStr {
-    ArrayBuffer(ArrayBuffer),
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum FileOrStr {
-    File(File),
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DefaultOrError {
-    Default = "default",
-    Error = "error",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutomaticOrManual {
-    Automatic = "automatic",
-    Manual = "manual",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoStoreOrNoCache {
-    NoStore = "no-store",
-    NoCache = "no-cache",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum R2ConditionalOrHeaders {
-    Headers(Headers),
-    R2Conditional(R2Conditional),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum R2RangeOrHeaders {
-    Headers(Headers),
-    R2Range(R2Range),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum R2HTTPMetadataOrHeaders {
-    Headers(Headers),
-    R2HttpMetadata(R2HTTPMetadata),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BufferOrStr {
-    ArrayBuffer(ArrayBuffer),
-    Uint8Array(Uint8Array),
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GzipOrDeflateOrDeflateRaw {
-    Gzip = "gzip",
-    Deflate = "deflate",
-    DeflateRaw = "deflate-raw",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BlobOrArraybuffer {
-    Blob = "blob",
-    Arraybuffer = "arraybuffer",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OnOrOffOrStarttls {
-    On = "on",
-    Off = "off",
-    Starttls = "starttls",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum R2OrWebCrawler {
-    R2 = "r2",
-    WebCrawler = "web-crawler",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum ResponseOrObject {
-    Response(Response),
-    Object(Object),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrStrArray {
-    String(String),
-    VecOfString(Vec<String>),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum UserOrAssistantOrSystemOrTool {
-    User = "user",
-    Assistant = "assistant",
-    System = "system",
-    Tool = "tool",
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum FunctionOrStr {
-    Function = "function",
-    String(String),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum AiTextGenerationToolInputArrayOrAiTextGenerationToolLegacyInputArrayOr1More {
-    VecOfAiTextGenerationToolInput(Vec<AiTextGenerationToolInput>),
-    VecOfAiTextGenerationToolLegacyInput(Vec<AiTextGenerationToolLegacyInput>),
-    Object(Object),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrResponseConversationParam {
-    String(String),
-    ResponseConversationParam(ResponseConversationParam),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrResponseInputItemArray {
-    String(String),
-    VecOfResponseInputItem(Vec<Object>),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrDefaultOrFlexOrScaleOrPriority {
-    Auto = "auto",
-    Default = "default",
-    Flex = "flex",
-    Scale = "scale",
-    Priority = "priority",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum NoneOrToolChoiceFunction {
-    None = "none",
-    ToolChoiceFunction(ToolChoiceFunction),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrDisabled {
-    Auto = "auto",
-    Disabled = "disabled",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrResponseInputContentArray {
-    String(String),
-    VecOfResponseInputContent(Vec<Object>),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UserOrAssistantOrSystemOrDeveloper {
-    User = "user",
-    Assistant = "assistant",
-    System = "system",
-    Developer = "developer",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MaxOutputTokensOrContentFilter {
-    MaxOutputTokens = "max_output_tokens",
-    ContentFilter = "content_filter",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrConciseOrDetailed {
-    Auto = "auto",
-    Concise = "concise",
-    Detailed = "detailed",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ServerErrorOrRateLimitExceededOrInvalidPromptOr15More {
-    ServerError = "server_error",
-    RateLimitExceeded = "rate_limit_exceeded",
-    InvalidPrompt = "invalid_prompt",
-    VectorStoreTimeout = "vector_store_timeout",
-    InvalidImage = "invalid_image",
-    InvalidImageFormat = "invalid_image_format",
-    InvalidBase64Image = "invalid_base64_image",
-    InvalidImageUrl = "invalid_image_url",
-    ImageTooLarge = "image_too_large",
-    ImageTooSmall = "image_too_small",
-    ImageParseError = "image_parse_error",
-    ImageContentPolicyViolation = "image_content_policy_violation",
-    InvalidImageMode = "invalid_image_mode",
-    ImageFileTooLarge = "image_file_too_large",
-    UnsupportedImageMediaType = "unsupported_image_media_type",
-    EmptyImageFile = "empty_image_file",
-    FailedToDownloadImage = "failed_to_download_image",
-    ImageFileNotFound = "image_file_not_found",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InProgressOrCompletedOrIncomplete {
-    InProgress = "in_progress",
-    Completed = "completed",
-    Incomplete = "incomplete",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LowOrHighOrAuto {
-    Low = "low",
-    High = "high",
-    Auto = "auto",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrResponseFunctionCallOutputItemArray {
-    String(String),
-    VecOfResponseFunctionCallOutputItem(Vec<Object>),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UserOrSystemOrDeveloper {
-    User = "user",
-    System = "system",
-    Developer = "developer",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LowOrMediumOrHigh {
-    Low = "low",
-    Medium = "medium",
-    High = "high",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MeanOrCls {
-    Mean = "mean",
-    Cls = "cls",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum F64ArrayOrStr {
-    VecOfF64(Vec<f64>),
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum JsonObjectOrJsonSchema {
-    JsonObject = "json_object",
-    JsonSchema = "json_schema",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrObject {
-    String(String),
-    Object(Object),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrAiCfMetaLlamaGuard38BOutputResponse {
-    String(String),
-    AiCfMetaLlamaGuard38BOutputResponse(Ai_Cf_Meta_Llama_Guard_3_8B_OutputResponse),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExtendedOrStrict {
-    Extended = "extended",
-    Strict = "strict",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Linear16OrFlacOrMulawOrAmrNbOrAmrWbOrOpusOrSpeexOrG729 {
-    Linear16 = "linear16",
-    Flac = "flac",
-    Mulaw = "mulaw",
-    AmrNb = "amr-nb",
-    AmrWb = "amr-wb",
-    Opus = "opus",
-    Speex = "speex",
-    G729 = "g729",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GeneralOrMedicalOrFinance {
-    General = "general",
-    Medical = "medical",
-    Finance = "finance",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum AiCfPipecatAiSmartTurnV2InputAudioOrStr {
-    String(String),
-    AiCfPipecatAiSmartTurnV2InputAudio(Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Uint8OrFloat32OrFloat64 {
-    Uint8 = "uint8",
-    Float32 = "float32",
-    Float64 = "float64",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOr6More {
-    Angus = "angus",
-    Asteria = "asteria",
-    Arcas = "arcas",
-    Orion = "orion",
-    Orpheus = "orpheus",
-    Athena = "athena",
-    Luna = "luna",
-    Zeus = "zeus",
-    Perseus = "perseus",
-    Helios = "helios",
-    Hera = "hera",
-    Stella = "stella",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Linear16OrFlacOrMulawOrAlawOrMp3OrOpusOrAac {
-    Linear16 = "linear16",
-    Flac = "flac",
-    Mulaw = "mulaw",
-    Alaw = "alaw",
-    Mp3 = "mp3",
-    Opus = "opus",
-    Aac = "aac",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoneOrWavOrOgg {
-    None = "none",
-    Wav = "wav",
-    Ogg = "ogg",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More {
-    AsmBeng = "asm_Beng",
-    AwaDeva = "awa_Deva",
-    BenBeng = "ben_Beng",
-    BhoDeva = "bho_Deva",
-    BrxDeva = "brx_Deva",
-    DoiDeva = "doi_Deva",
-    EngLatn = "eng_Latn",
-    GomDeva = "gom_Deva",
-    GonDeva = "gon_Deva",
-    GujGujr = "guj_Gujr",
-    HinDeva = "hin_Deva",
-    HneDeva = "hne_Deva",
-    KanKnda = "kan_Knda",
-    KasArab = "kas_Arab",
-    KasDeva = "kas_Deva",
-    KhaLatn = "kha_Latn",
-    LusLatn = "lus_Latn",
-    MagDeva = "mag_Deva",
-    MaiDeva = "mai_Deva",
-    MalMlym = "mal_Mlym",
-    MarDeva = "mar_Deva",
-    MniBeng = "mni_Beng",
-    MniMtei = "mni_Mtei",
-    NpiDeva = "npi_Deva",
-    OryOrya = "ory_Orya",
-    PanGuru = "pan_Guru",
-    SanDeva = "san_Deva",
-    SatOlck = "sat_Olck",
-    SndArab = "snd_Arab",
-    SndDeva = "snd_Deva",
-    TamTaml = "tam_Taml",
-    TelTelu = "tel_Telu",
-    UrdArab = "urd_Arab",
-    UnrDeva = "unr_Deva",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TrueOrFalse {
-    True = "true",
-    False = "false",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UpdateOrStartOfTurnOrEagerEndOfTurnOrTurnResumedOrEndOfTurn {
-    Update = "Update",
-    StartOfTurn = "StartOfTurn",
-    EagerEndOfTurn = "EagerEndOfTurn",
-    TurnResumed = "TurnResumed",
-    EndOfTurn = "EndOfTurn",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AmaltheaOrAndromedaOrApolloOrArcasOrAriesOr35More {
-    Amalthea = "amalthea",
-    Andromeda = "andromeda",
-    Apollo = "apollo",
-    Arcas = "arcas",
-    Aries = "aries",
-    Asteria = "asteria",
-    Athena = "athena",
-    Atlas = "atlas",
-    Aurora = "aurora",
-    Callista = "callista",
-    Cora = "cora",
-    Cordelia = "cordelia",
-    Delia = "delia",
-    Draco = "draco",
-    Electra = "electra",
-    Harmonia = "harmonia",
-    Helena = "helena",
-    Hera = "hera",
-    Hermes = "hermes",
-    Hyperion = "hyperion",
-    Iris = "iris",
-    Janus = "janus",
-    Juno = "juno",
-    Jupiter = "jupiter",
-    Luna = "luna",
-    Mars = "mars",
-    Minerva = "minerva",
-    Neptune = "neptune",
-    Odysseus = "odysseus",
-    Ophelia = "ophelia",
-    Orion = "orion",
-    Orpheus = "orpheus",
-    Pandora = "pandora",
-    Phoebe = "phoebe",
-    Pluto = "pluto",
-    Saturn = "saturn",
-    Thalia = "thalia",
-    Theia = "theia",
-    Vesta = "vesta",
-    Zeus = "zeus",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOr4More {
-    Sirio = "sirio",
-    Nestor = "nestor",
-    Carina = "carina",
-    Celeste = "celeste",
-    Alvaro = "alvaro",
-    Diana = "diana",
-    Aquila = "aquila",
-    Selena = "selena",
-    Estrella = "estrella",
-    Javier = "javier",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V1OrV2OrV3OrV4OrV5 {
-    N1 = 1,
-    N2 = 2,
-    N3 = 3,
-    N4 = 4,
-    N5 = 5,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Neg1OrV1 {
-    Neg1 = -1,
-    N1 = 1,
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum RecordOrStr {
-    String(String),
-    Record(Object),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum F64OrStr {
-    F64(f64),
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BoolOrStr {
-    Bool(bool),
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum AIGatewayProvidersOrStr {
-    AiGatewayProviders(AIGatewayProviders),
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EqOrNeOrGtOrGteOrLtOrLte {
-    Eq = "eq",
-    Ne = "ne",
-    Gt = "gt",
-    Gte = "gte",
-    Lt = "lt",
-    Lte = "lte",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrF64OrBool {
-    String(String),
-    F64(f64),
-    Bool(bool),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AndOrOr {
-    And = "and",
-    Or = "or",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScaleDownOrContainOrCoverOrCropOrPadOrSqueeze {
-    ScaleDown = "scale-down",
-    Contain = "contain",
-    Cover = "cover",
-    Crop = "crop",
-    Pad = "pad",
-    Squeeze = "squeeze",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More {
-    Face = "face",
-    Left = "left",
-    Right = "right",
-    Top = "top",
-    Bottom = "bottom",
-    Center = "center",
-    Auto = "auto",
-    Entropy = "entropy",
-    BasicImageTransformationsGravityCoordinates(BasicImageTransformationsGravityCoordinates),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV90OrV180OrV270OrV360 {
-    N0 = 0,
-    N90 = 90,
-    N180 = 180,
-    N270 = 270,
-    N360 = 360,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RemainderOrBoxCenter {
-    Remainder = "remainder",
-    BoxCenter = "box-center",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LossyOrLosslessOrOff {
-    Lossy = "lossy",
-    Lossless = "lossless",
-    Off = "off",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BoolOrXOrY {
-    Bool(bool),
-    X = "x",
-    Y = "y",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum BorderOrRequestInitCfPropertiesImageTrim {
-    Border = "border",
-    RequestInitCfPropertiesImageTrim(RequestInitCfPropertiesImageTrim),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum F64OrLowOrMediumLowOrMediumHighOrHigh {
-    F64(f64),
-    Low = "low",
-    MediumLow = "medium-low",
-    MediumHigh = "medium-high",
-    High = "high",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AvifOrWebpOrJsonOrJpegOrPngOrBaselineJpegOrPngForceOrSvg {
-    Avif = "avif",
-    Webp = "webp",
-    Json = "json",
-    Jpeg = "jpeg",
-    Png = "png",
-    BaselineJpeg = "baseline-jpeg",
-    PngForce = "png-force",
-    Svg = "svg",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KeepOrCopyrightOrNone {
-    Keep = "keep",
-    Copyright = "copyright",
-    None = "none",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HOrVOrHv {
-    H = "h",
-    V = "v",
-    Hv = "hv",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Iso3166Alpha2CodeOrT1 {
-    Ad = "AD",
-    Ae = "AE",
-    Af = "AF",
-    Ag = "AG",
-    Ai = "AI",
-    Al = "AL",
-    Am = "AM",
-    Ao = "AO",
-    Aq = "AQ",
-    Ar = "AR",
-    As = "AS",
-    At = "AT",
-    Au = "AU",
-    Aw = "AW",
-    Ax = "AX",
-    Az = "AZ",
-    Ba = "BA",
-    Bb = "BB",
-    Bd = "BD",
-    Be = "BE",
-    Bf = "BF",
-    Bg = "BG",
-    Bh = "BH",
-    Bi = "BI",
-    Bj = "BJ",
-    Bl = "BL",
-    Bm = "BM",
-    Bn = "BN",
-    Bo = "BO",
-    Bq = "BQ",
-    Br = "BR",
-    Bs = "BS",
-    Bt = "BT",
-    Bv = "BV",
-    Bw = "BW",
-    By = "BY",
-    Bz = "BZ",
-    Ca = "CA",
-    Cc = "CC",
-    Cd = "CD",
-    Cf = "CF",
-    Cg = "CG",
-    Ch = "CH",
-    Ci = "CI",
-    Ck = "CK",
-    Cl = "CL",
-    Cm = "CM",
-    Cn = "CN",
-    Co = "CO",
-    Cr = "CR",
-    Cu = "CU",
-    Cv = "CV",
-    Cw = "CW",
-    Cx = "CX",
-    Cy = "CY",
-    Cz = "CZ",
-    De = "DE",
-    Dj = "DJ",
-    Dk = "DK",
-    Dm = "DM",
-    Do = "DO",
-    Dz = "DZ",
-    Ec = "EC",
-    Ee = "EE",
-    Eg = "EG",
-    Eh = "EH",
-    Er = "ER",
-    Es = "ES",
-    Et = "ET",
-    Fi = "FI",
-    Fj = "FJ",
-    Fk = "FK",
-    Fm = "FM",
-    Fo = "FO",
-    Fr = "FR",
-    Ga = "GA",
-    Gb = "GB",
-    Gd = "GD",
-    Ge = "GE",
-    Gf = "GF",
-    Gg = "GG",
-    Gh = "GH",
-    Gi = "GI",
-    Gl = "GL",
-    Gm = "GM",
-    Gn = "GN",
-    Gp = "GP",
-    Gq = "GQ",
-    Gr = "GR",
-    Gs = "GS",
-    Gt = "GT",
-    Gu = "GU",
-    Gw = "GW",
-    Gy = "GY",
-    Hk = "HK",
-    Hm = "HM",
-    Hn = "HN",
-    Hr = "HR",
-    Ht = "HT",
-    Hu = "HU",
-    Id = "ID",
-    Ie = "IE",
-    Il = "IL",
-    Im = "IM",
-    In = "IN",
-    Io = "IO",
-    Iq = "IQ",
-    Ir = "IR",
-    Is = "IS",
-    It = "IT",
-    Je = "JE",
-    Jm = "JM",
-    Jo = "JO",
-    Jp = "JP",
-    Ke = "KE",
-    Kg = "KG",
-    Kh = "KH",
-    Ki = "KI",
-    Km = "KM",
-    Kn = "KN",
-    Kp = "KP",
-    Kr = "KR",
-    Kw = "KW",
-    Ky = "KY",
-    Kz = "KZ",
-    La = "LA",
-    Lb = "LB",
-    Lc = "LC",
-    Li = "LI",
-    Lk = "LK",
-    Lr = "LR",
-    Ls = "LS",
-    Lt = "LT",
-    Lu = "LU",
-    Lv = "LV",
-    Ly = "LY",
-    Ma = "MA",
-    Mc = "MC",
-    Md = "MD",
-    Me = "ME",
-    Mf = "MF",
-    Mg = "MG",
-    Mh = "MH",
-    Mk = "MK",
-    Ml = "ML",
-    Mm = "MM",
-    Mn = "MN",
-    Mo = "MO",
-    Mp = "MP",
-    Mq = "MQ",
-    Mr = "MR",
-    Ms = "MS",
-    Mt = "MT",
-    Mu = "MU",
-    Mv = "MV",
-    Mw = "MW",
-    Mx = "MX",
-    My = "MY",
-    Mz = "MZ",
-    Na = "NA",
-    Nc = "NC",
-    Ne = "NE",
-    Nf = "NF",
-    Ng = "NG",
-    Ni = "NI",
-    Nl = "NL",
-    No = "NO",
-    Np = "NP",
-    Nr = "NR",
-    Nu = "NU",
-    Nz = "NZ",
-    Om = "OM",
-    Pa = "PA",
-    Pe = "PE",
-    Pf = "PF",
-    Pg = "PG",
-    Ph = "PH",
-    Pk = "PK",
-    Pl = "PL",
-    Pm = "PM",
-    Pn = "PN",
-    Pr = "PR",
-    Ps = "PS",
-    Pt = "PT",
-    Pw = "PW",
-    Py = "PY",
-    Qa = "QA",
-    Re = "RE",
-    Ro = "RO",
-    Rs = "RS",
-    Ru = "RU",
-    Rw = "RW",
-    Sa = "SA",
-    Sb = "SB",
-    Sc = "SC",
-    Sd = "SD",
-    Se = "SE",
-    Sg = "SG",
-    Sh = "SH",
-    Si = "SI",
-    Sj = "SJ",
-    Sk = "SK",
-    Sl = "SL",
-    Sm = "SM",
-    Sn = "SN",
-    So = "SO",
-    Sr = "SR",
-    Ss = "SS",
-    St = "ST",
-    Sv = "SV",
-    Sx = "SX",
-    Sy = "SY",
-    Sz = "SZ",
-    Tc = "TC",
-    Td = "TD",
-    Tf = "TF",
-    Tg = "TG",
-    Th = "TH",
-    Tj = "TJ",
-    Tk = "TK",
-    Tl = "TL",
-    Tm = "TM",
-    Tn = "TN",
-    To = "TO",
-    Tr = "TR",
-    Tt = "TT",
-    Tv = "TV",
-    Tw = "TW",
-    Tz = "TZ",
-    Ua = "UA",
-    Ug = "UG",
-    Um = "UM",
-    Us = "US",
-    Uy = "UY",
-    Uz = "UZ",
-    Va = "VA",
-    Vc = "VC",
-    Ve = "VE",
-    Vg = "VG",
-    Vi = "VI",
-    Vn = "VN",
-    Vu = "VU",
-    Wf = "WF",
-    Ws = "WS",
-    Ye = "YE",
-    Yt = "YT",
-    Za = "ZA",
-    Zm = "ZM",
-    Zw = "ZW",
-    T1 = "T1",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SUCCESSOrFAILEDSelfSignedCertificateOr4More {
-    Success = "SUCCESS",
-    FailedselfSignedCertificate = "FAILED:self signed certificate",
-    FailedunableToVerifyTheFirstCertificate = "FAILED:unable to verify the first certificate",
-    FailedcertificateIsNotYetValid = "FAILED:certificate is not yet valid",
-    FailedcertificateHasExpired = "FAILED:certificate has expired",
-    Failed = "FAILED",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V1OrV0 {
-    _1 = "1",
-    _0 = "0",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InlineOrAttachment {
-    Inline = "inline",
-    Attachment = "attachment",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrBuffer {
-    String(String),
-    ArrayBuffer(ArrayBuffer),
-    Uint8Array(Uint8Array),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrEmailAddress {
-    String(String),
-    EmailAddress(EmailAddress),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ImageSvgXmlOrStr {
-    Imagesvgxml = "image/svg+xml",
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScaleDownOrContainOrPadOrSqueezeOrCoverOrCrop {
-    ScaleDown = "scale-down",
-    Contain = "contain",
-    Pad = "pad",
-    Squeeze = "squeeze",
-    Cover = "cover",
-    Crop = "crop",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More2 {
-    Face = "face",
-    Left = "left",
-    Right = "right",
-    Top = "top",
-    Bottom = "bottom",
-    Center = "center",
-    Auto = "auto",
-    Entropy = "entropy",
-    ImageTransformGravity(ImageTransformGravity),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV90OrV180OrV270 {
-    N0 = 0,
-    N90 = 90,
-    N180 = 180,
-    N270 = 270,
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum BorderOrImageTransformTrim {
-    Border = "border",
-    ImageTransformTrim(ImageTransformTrim),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImageJpegOrImagePngOrImageGifOrImageWebpOrImageAvifOrRgbOrRgba {
-    Imagejpeg = "image/jpeg",
-    Imagepng = "image/png",
-    Imagegif = "image/gif",
-    Imagewebp = "image/webp",
-    Imageavif = "image/avif",
-    Rgb = "rgb",
-    Rgba = "rgba",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AscOrDesc {
-    Asc = "asc",
-    Desc = "desc",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ContainOrCoverOrScaleDown {
-    Contain = "contain",
-    Cover = "cover",
-    ScaleDown = "scale-down",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum VideoOrSpritesheetOrFrameOrAudio {
-    Video = "video",
-    Spritesheet = "spritesheet",
-    Frame = "frame",
-    Audio = "audio",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum JpgOrPngOrM4a {
-    Jpg = "jpg",
-    Png = "png",
-    M4A = "m4a",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrUint8Array {
-    String(String),
-    Uint8Array(Uint8Array),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MarkdownOrError {
-    Markdown = "markdown",
-    Error = "error",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EnOrEsOrFrOrItOrPtOrDe {
-    En = "en",
-    Es = "es",
-    Fr = "fr",
-    It = "it",
-    Pt = "pt",
-    De = "de",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BoolOrVectorizeMetadataRetrievalLevel {
-    Bool(bool),
-    VectorizeMetadataRetrievalLevel(VectorizeMetadataRetrievalLevel),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum VectorFloatArrayOrF64Array {
-    Float32Array(Float32Array),
-    Float64Array(Float64Array),
-    VecOfF64(Vec<f64>),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SystemOrDeveloperOrUserOrAssistantOrTool {
-    System = "system",
-    Developer = "developer",
-    User = "user",
-    Assistant = "assistant",
-    Tool = "tool",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ObjectOrStr {
-    Object = "object",
-    String(String),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrAiCfMetaLlama3211BVisionInstructMessagesMessagesContentArrayOr1More {
-    String(String),
-    VecOfAiCfMetaLlama3211BVisionInstructMessagesMessagesContent(
-        Vec<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>,
-    ),
-    AiCfMetaLlama3211BVisionInstructMessagesMessagesContent(
-        Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent,
-    ),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UserOrAssistant {
-    User = "user",
-    Assistant = "assistant",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrAiCfQwenQwq32BMessagesMessagesContentArrayOr1More {
-    String(String),
-    VecOfAiCfQwenQwq32BMessagesMessagesContent(Vec<Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent>),
-    AiCfQwenQwq32BMessagesMessagesContent(Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentArrayOr1More {
-    String(String),
-    VecOfAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(
-        Vec<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>,
-    ),
-    AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(
-        Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent,
-    ),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrOrAiCfGoogleGemma312BItMessagesMessagesContentArray {
-    String(String),
-    VecOfAiCfGoogleGemma312BItMessagesMessagesContent(
-        Vec<Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesContent>,
-    ),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentArrayOr1More {
-    String(String),
-    VecOfAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(
-        Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>,
-    ),
-    AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(
-        Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent,
-    ),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StrOrAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentArrayOr1More {
-    String(String),
-    VecOfAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(
-        Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>,
-    ),
-    AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(
-        Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent,
-    ),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum BoolOrRequestInitCfPropertiesImageTrimBorder {
-    Bool(bool),
-    RequestInitCfPropertiesImageTrimBorder(RequestInitCfPropertiesImageTrimBorder),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum BoolOrImageTransformTrimBorder {
-    Bool(bool),
-    ImageTransformTrimBorder(ImageTransformTrimBorder),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum TailEventHandlerTypeOrPromise {
-    Function(Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>),
-    Promise(Promise),
-    TailEventHandlerObject(tail_stream::TailEventHandlerObject),
 }
 #[wasm_bindgen]
 extern "C" {

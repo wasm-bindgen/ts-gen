@@ -99,11 +99,19 @@ external fun StepConfigRetries_get_limit(p0: JsAny?): Double
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun peek(): Int
 
-/** tw:unbox str|ArrayBuffer|f64 */
+/** tw:unbox "sink".PeekKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_str_ArrayBuffer_f64(p0: JsAny?): Int
+external fun unbox_sink_PeekKind(p0: JsAny?): Int
 
-/** tw:box str|ArrayBuffer|f64 */
+/** tw:box "sink".PeekKind */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_str_ArrayBuffer_f64(p0: Int, p1: JsAny?, p2: Double): JsAny?
+external fun box_sink_PeekKind(p0: Int, p1: JsAny?, p2: Double): JsAny?
+
+/** tw:unbox ReadKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_ReadKind(p0: JsAny?): Int
+
+/** tw:box ReadKind */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_ReadKind(p0: Int, p1: JsAny?, p2: Double): JsAny?
 

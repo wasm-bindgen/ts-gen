@@ -29,6 +29,8 @@ import cloudflare:workers DurableObject#get:ctx(): (externref) -> (externref)
 import pc _Foo#get:a(): (externref) -> (f64)
 import pc Secret#get:a(): (externref) -> (f64)
 import pc make("pc".Secret): (externref) -> (externref)
+enum "pc".Either: (i32, externref)
+  enum "pc".Either: slots (externref); Foo=1[0] Secret=2[0]
 
 ## Lib IRs
 import tw:js/global Date#getTime(): (externref) -> (f64)
@@ -54,10 +56,11 @@ import tw:js/global Keep#set:c(f64): (externref, f64)
 import tw:js/global Disc.new:a(str): (i32, i32) -> (externref)
 import tw:js/global Disc.new:b(): () -> (externref)
 import tw:js/global Disc#get:kind(): (externref) -> (i32)
-  enum "a"|"b": index; A=1 B=2
-import tw:js/global Disc#set:kind("a"|"b"): (externref, i32)
+  enum Kind: index; A=1 B=2
+import tw:js/global Disc#set:kind(Kind): (externref, i32)
 import tw:js/global Disc#get:id(): (externref) -> (i32, i32)
 import tw:js/global Disc#set:id(str): (externref, i32, i32)
+enum Kind: (i32)
 
 ## Other `@js` entries
 import tw:js/global KVNamespace#getText(str): (externref, i32, i32) -> (externref)
@@ -77,20 +80,27 @@ enum Body: (i32, i32, i32, externref)
   enum Body: slots (i32, i32, externref); Text=1[0,1] Bytes=2[0,1] Stream=3[2]
 
 ## Unions
-import tw:js/global align("start"|"end"): (i32)
-  enum "start"|"end": index; Start=1 End=2
+import tw:js/global align(WhereKind): (i32)
+  enum WhereKind: index; Start=1 End=2
 import tw:js/global get:size(): () -> (i32, f64, externref)
-  enum f64|"auto"|ReadableStream: slots (f64, externref); F64=1[0] Auto=2 ReadableStream=3[1]
-import tw:js/global until((Zoned|ZonedFields|str)|(Day|Zoned|DayFields|str)): (i32, i32, externref, i32, i32) -> (externref)
-  enum Zoned|ZonedFields|str: slots (externref, i32, i32); Zoned=1[0] ZonedFields=2[0] Str=3[1,2]
-  enum Day|Zoned|DayFields|str: slots (externref, i32, i32); Day=1[0] Zoned=2[0] DayFields=3[0] Str=4[1,2]
-  enum (Zoned|ZonedFields|str)|(Day|Zoned|DayFields|str): slots (i32, externref, i32, i32); ZonedLike=1[0,1,2,3] DayLike=2[0,1,2,3]
+  enum SizeKind: slots (f64, externref); F64=1[0] Auto=2 ReadableStream=3[1]
+import tw:js/global until(OtherKind): (i32, i32, externref, i32, i32) -> (externref)
+  enum ZonedLike: slots (externref, i32, i32); Zoned=1[0] ZonedFields=2[0] Str=3[1,2]
+  enum DayLike: slots (externref, i32, i32); Day=1[0] Zoned=2[0] DayFields=3[0] Str=4[1,2]
+  enum OtherKind: slots (i32, externref, i32, i32); ZonedLike=1[0,1,2,3] DayLike=2[0,1,2,3]
+enum ZonedLike: (i32, externref, i32, i32)
+enum DayLike: (i32, externref, i32, i32)
+enum WhereKind: (i32)
+enum SizeKind: (i32, f64, externref)
+enum OtherKind: (i32, i32, externref, i32, i32)
 
 ## Flattened payload enums
 import tw:js/global Ok#get:kind(): (externref) -> (i32, i32)
 import tw:js/global Ok#get:value(): (externref) -> (i32, i32)
 import tw:js/global Fail#get:kind(): (externref) -> (i32, i32)
 import tw:js/global Fail#get:reason(): (externref) -> (i32, i32)
+enum OkOrFail: (i32, externref)
+  enum OkOrFail: slots (externref); Ok=1[0] Fail=2[0]
 
 ## Inheritance
 enum KvError: (i32, externref)
@@ -128,6 +138,8 @@ import tw:js/global D1PreparedStatement#all(): (externref) -> (externref)
   future future<D1Result<T>>: take (externref) error (i32, externref)
 
 ## Defaults
+enum CfProperties: (i32, externref)
+  enum CfProperties: slots (externref); Incoming=1[0] Init=2[0]
 
 ## Keys
 import tw:js/global Record#at(str): (externref, i32, i32) -> (externref)

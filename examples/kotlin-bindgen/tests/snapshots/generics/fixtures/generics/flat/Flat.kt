@@ -87,35 +87,35 @@ external fun RoundingOptions_set_largestUnit_LargestUnit(p0: JsAny?, p1: Int)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun TimeOptions_new(): JsAny?
 
-/** tw:js/global untilDate(RoundingOptions<"year"|"month"|"day">) */
+/** tw:js/global untilDate(RoundingOptions<DateUnit>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun untilDate_RoundingOptions_DateUnit(p0: JsAny?)
 
-/** tw:js/global untilTime(RoundingOptions<"hour"|"minute"|"second">) */
+/** tw:js/global untilTime(RoundingOptions<TimeUnit>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun untilTime_RoundingOptions_TimeUnit(p0: JsAny?)
 
-/** tw:js/global untilAny(RoundingOptions<"year"|"month"|"day"|"hour"|"minute"|"second">) */
+/** tw:js/global untilAny(RoundingOptions<YearOrMonthOrDayOrHourOrMinuteOrSecond>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun untilAny_RoundingOptions_DateUnit_TimeUnit(p0: JsAny?)
+external fun untilAny_RoundingOptions_YearOrMonthOrDayOrHourOrMinuteOrSecond(p0: JsAny?)
 
-/** tw:js/global untilMonth(RoundingOptions<"year"|"month">) */
+/** tw:js/global untilMonth(RoundingOptions<YearOrMonth>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun untilMonth_RoundingOptions_year_month(p0: JsAny?)
+external fun untilMonth_RoundingOptions_YearOrMonth(p0: JsAny?)
 
 /** tw:js/global untilHour(RoundingOptions<Hour>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun untilHour_RoundingOptions_Hour(p0: JsAny?)
 
-/** tw:js/global untilDay(RoundingOptions<"hour"|"minute"|"second"|"day">) */
+/** tw:js/global untilDay(RoundingOptions<HourOrMinuteOrSecondOrDay>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun untilDay_RoundingOptions_TimeUnit_day(p0: JsAny?)
+external fun untilDay_RoundingOptions_HourOrMinuteOrSecondOrDay(p0: JsAny?)
 
 /** tw:js/global format() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun format(): JsAny?
 
-/** tw:js/global format(str|arr<str>) */
+/** tw:js/global format(Intl.LocalesArgument) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun format_Intl_LocalesArgument(p0: Int, p1: JsAny?): JsAny?
 
@@ -131,9 +131,9 @@ external fun RoundToOptions_set_smallestUnit_Units(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun RoundToOptions_get_smallestUnit(p0: JsAny?): JsAny?
 
-/** tw:js/global round(RoundToOptions<"month"|"day">) */
+/** tw:js/global round(RoundToOptions<MonthOrDay>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun round_RoundToOptions_month_day(p0: JsAny?)
+external fun round_RoundToOptions_MonthOrDay(p0: JsAny?)
 
 /** tw:js/global Step.new(T) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -203,9 +203,9 @@ external fun Spanning_get_largestUnit(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Spanning_set_largestUnit_LargestUnit(p0: JsAny?, p1: Int)
 
-/** tw:js/global step(Stepped<"hour"|"minute">,Spanning<"hour"|"week">) */
+/** tw:js/global step(Stepped<HourOrMinute>,Spanning<HourOrWeek>) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun step_Stepped_hour_minute_Spanning_hour_week(p0: JsAny?, p1: JsAny?)
+external fun step_Stepped_HourOrMinute_Spanning_HourOrWeek(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global spanHour(Spanning<Hour>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -399,9 +399,9 @@ external fun Sizes_set_label_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Sizes_get_label(p0: JsAny?): JsAny?
 
-/** tw:future get<TextModelPostProcessedOutputs|ImageModelPostProcessedOutputs> */
+/** tw:future get<AiModelListPostProcessedOutputsKind> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun get_TextModelPostProcessedOutputs_ImageModelPostProcessedOutputs(p0: JsAny?): Int
+external fun get_AiModelListPostProcessedOutputsKind(p0: JsAny?): Int
 
 /** tw:ret i32 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -483,43 +483,43 @@ external fun Record_at_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Record_setAt_str_V(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
-/** tw:unbox "year"|"month"|"day" */
+/** tw:unbox DateUnit */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_DateUnit(p0: JsAny?): Int
 
-/** tw:box "year"|"month"|"day" */
+/** tw:box DateUnit */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_DateUnit(p0: Int): JsAny?
 
-/** tw:unbox "hour"|"minute"|"second" */
+/** tw:unbox TimeUnit */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_TimeUnit(p0: JsAny?): Int
 
-/** tw:box "hour"|"minute"|"second" */
+/** tw:box TimeUnit */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_TimeUnit(p0: Int): JsAny?
 
-/** tw:unbox "years"|"months"|"days"|"hours"|"minutes"|"seconds" */
+/** tw:unbox Plural */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Plural(p0: JsAny?): Int
 
-/** tw:box "years"|"months"|"days"|"hours"|"minutes"|"seconds" */
+/** tw:box Plural */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Plural(p0: Int): JsAny?
 
-/** tw:unbox "year"|"month"|"day"|"hour"|"minute"|"second"|"years"|"months"|"days"|"hours"|"minutes"|"seconds" */
+/** tw:unbox Pluralize */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Pluralize(p0: JsAny?): Int
 
-/** tw:box "year"|"month"|"day"|"hour"|"minute"|"second"|"years"|"months"|"days"|"hours"|"minutes"|"seconds" */
+/** tw:box Pluralize */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Pluralize(p0: Int): JsAny?
 
-/** tw:unbox str|arr<str> */
+/** tw:unbox Intl.LocalesArgument */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Intl_LocalesArgument(p0: JsAny?): Int
 
-/** tw:box str|arr<str> */
+/** tw:box Intl.LocalesArgument */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Intl_LocalesArgument(p0: Int, p1: JsAny?): JsAny?
 
@@ -539,61 +539,309 @@ external fun unbox_Hours(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Hours(p0: Int): JsAny?
 
-/** tw:unbox "auto"|"year"|"month"|"day"|"hour"|"minute"|"second"|"years"|"months"|"days"|"hours"|"minutes"|"seconds" */
+/** tw:unbox MinutesOrSeconds */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_auto_Pluralize(p0: JsAny?): Int
+external fun unbox_MinutesOrSeconds(p0: JsAny?): Int
 
-/** tw:box "auto"|"year"|"month"|"day"|"hour"|"minute"|"second"|"years"|"months"|"days"|"hours"|"minutes"|"seconds" */
+/** tw:box MinutesOrSeconds */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_auto_Pluralize(p0: Int): JsAny?
+external fun box_MinutesOrSeconds(p0: Int): JsAny?
 
-/** tw:unbox "auto"|"hour"|"week" */
+/** tw:unbox YearsOrMonthsOrDays */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_auto_hour_week(p0: JsAny?): Int
+external fun unbox_YearsOrMonthsOrDays(p0: JsAny?): Int
 
-/** tw:box "auto"|"hour"|"week" */
+/** tw:box YearsOrMonthsOrDays */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_auto_hour_week(p0: Int): JsAny?
+external fun box_YearsOrMonthsOrDays(p0: Int): JsAny?
 
-/** tw:unbox Signal|Halt */
+/** tw:unbox HoursOrMinutesOrSeconds */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Signal_Halt(p0: JsAny?): Int
+external fun unbox_HoursOrMinutesOrSeconds(p0: JsAny?): Int
 
-/** tw:box Signal|Halt */
+/** tw:box HoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HoursOrMinutesOrSeconds(p0: Int): JsAny?
+
+/** tw:unbox YearsOrMonths */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_YearsOrMonths(p0: JsAny?): Int
+
+/** tw:box YearsOrMonths */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_YearsOrMonths(p0: Int): JsAny?
+
+/** tw:unbox DaysOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_DaysOrHoursOrMinutesOrSeconds(p0: JsAny?): Int
+
+/** tw:box DaysOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_DaysOrHoursOrMinutesOrSeconds(p0: Int): JsAny?
+
+/** tw:unbox MonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_MonthsOrDays(p0: JsAny?): Int
+
+/** tw:box MonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_MonthsOrDays(p0: Int): JsAny?
+
+/** tw:unbox HoursOrMinutes */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_HoursOrMinutes(p0: JsAny?): Int
+
+/** tw:box HoursOrMinutes */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HoursOrMinutes(p0: Int): JsAny?
+
+/** tw:unbox MinuteOrSecondOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_MinuteOrSecondOrMinutesOrSeconds(p0: JsAny?): Int
+
+/** tw:box MinuteOrSecondOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_MinuteOrSecondOrMinutesOrSeconds(p0: Int): JsAny?
+
+/** tw:unbox YearOrMonthOrDayOrYearsOrMonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_YearOrMonthOrDayOrYearsOrMonthsOrDays(p0: JsAny?): Int
+
+/** tw:box YearOrMonthOrDayOrYearsOrMonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_YearOrMonthOrDayOrYearsOrMonthsOrDays(p0: Int): JsAny?
+
+/** tw:unbox HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds(p0: JsAny?): Int
+
+/** tw:box HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds(p0: Int): JsAny?
+
+/** tw:unbox YearOrMonthOrYearsOrMonths */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_YearOrMonthOrYearsOrMonths(p0: JsAny?): Int
+
+/** tw:box YearOrMonthOrYearsOrMonths */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_YearOrMonthOrYearsOrMonths(p0: Int): JsAny?
+
+/** tw:unbox HourOrHours */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_HourOrHours(p0: JsAny?): Int
+
+/** tw:box HourOrHours */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HourOrHours(p0: Int): JsAny?
+
+/** tw:unbox DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds(p0: JsAny?): Int
+
+/** tw:box DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds(p0: Int): JsAny?
+
+/** tw:unbox MonthOrDayOrMonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_MonthOrDayOrMonthsOrDays(p0: JsAny?): Int
+
+/** tw:box MonthOrDayOrMonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_MonthOrDayOrMonthsOrDays(p0: Int): JsAny?
+
+/** tw:unbox HourOrMinuteOrHoursOrMinutes */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_HourOrMinuteOrHoursOrMinutes(p0: JsAny?): Int
+
+/** tw:box HourOrMinuteOrHoursOrMinutes */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HourOrMinuteOrHoursOrMinutes(p0: Int): JsAny?
+
+/** tw:unbox AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More(p0: JsAny?): Int
+
+/** tw:box AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More(p0: Int): JsAny?
+
+/** tw:unbox AutoOrMinuteOrSecondOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoOrMinuteOrSecondOrMinutesOrSeconds(p0: JsAny?): Int
+
+/** tw:box AutoOrMinuteOrSecondOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoOrMinuteOrSecondOrMinutesOrSeconds(p0: Int): JsAny?
+
+/** tw:unbox AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays(p0: JsAny?): Int
+
+/** tw:box AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays(p0: Int): JsAny?
+
+/** tw:unbox AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds(p0: JsAny?): Int
+
+/** tw:box AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds(p0: Int): JsAny?
+
+/** tw:unbox AutoOrYearOrMonthOrYearsOrMonths */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoOrYearOrMonthOrYearsOrMonths(p0: JsAny?): Int
+
+/** tw:box AutoOrYearOrMonthOrYearsOrMonths */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoOrYearOrMonthOrYearsOrMonths(p0: Int): JsAny?
+
+/** tw:unbox AutoOrHourOrHours */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoOrHourOrHours(p0: JsAny?): Int
+
+/** tw:box AutoOrHourOrHours */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoOrHourOrHours(p0: Int): JsAny?
+
+/** tw:unbox AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds(p0: JsAny?): Int
+
+/** tw:box AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds(p0: Int): JsAny?
+
+/** tw:unbox AutoOrMonthOrDayOrMonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoOrMonthOrDayOrMonthsOrDays(p0: JsAny?): Int
+
+/** tw:box AutoOrMonthOrDayOrMonthsOrDays */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoOrMonthOrDayOrMonthsOrDays(p0: Int): JsAny?
+
+/** tw:unbox AutoOrHourOrMinuteOrHoursOrMinutes */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoOrHourOrMinuteOrHoursOrMinutes(p0: JsAny?): Int
+
+/** tw:box AutoOrHourOrMinuteOrHoursOrMinutes */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoOrHourOrMinuteOrHoursOrMinutes(p0: Int): JsAny?
+
+/** tw:unbox NextKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_NextKind(p0: JsAny?): Int
+
+/** tw:box NextKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Signal_Halt(p0: Int, p1: JsAny?): JsAny?
+external fun box_NextKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox MessageEvent|CloseEvent */
+/** tw:unbox AutoOrHourOrWeek */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_MessageEvent_CloseEvent(p0: JsAny?): Int
+external fun unbox_AutoOrHourOrWeek(p0: JsAny?): Int
 
-/** tw:box MessageEvent|CloseEvent */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_MessageEvent_CloseEvent(p0: Int, p1: JsAny?): JsAny?
-
-/** tw:unbox TextModelInputs|ImageModelInputs */
+/** tw:box AutoOrHourOrWeek */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_TextModelInputs_ImageModelInputs(p0: JsAny?): Int
+external fun box_AutoOrHourOrWeek(p0: Int): JsAny?
 
-/** tw:box TextModelInputs|ImageModelInputs */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_TextModelInputs_ImageModelInputs(p0: Int, p1: JsAny?): JsAny?
-
-/** tw:unbox TextModelPostProcessedOutputs|ImageModelPostProcessedOutputs */
+/** tw:unbox AutoOrHour */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_TextModelPostProcessedOutputs_ImageModelPostProcessedOutputs(p0: JsAny?): Int
+external fun unbox_AutoOrHour(p0: JsAny?): Int
 
-/** tw:box TextModelPostProcessedOutputs|ImageModelPostProcessedOutputs */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_TextModelPostProcessedOutputs_ImageModelPostProcessedOutputs(p0: Int, p1: JsAny?): JsAny?
-
-/** tw:unbox f64|str */
+/** tw:box AutoOrHour */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_f64_str(p0: JsAny?): Int
+external fun box_AutoOrHour(p0: Int): JsAny?
 
-/** tw:box f64|str */
+/** tw:unbox SizesKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_SizesKind(p0: JsAny?): Int
+
+/** tw:box SizesKind */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_f64_str(p0: Int, p1: Double, p2: JsAny?): JsAny?
+external fun box_SizesKind(p0: Int, p1: Double, p2: JsAny?): JsAny?
+
+/** tw:unbox YearOrMonthOrDayOrHourOrMinuteOrSecond */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_YearOrMonthOrDayOrHourOrMinuteOrSecond(p0: JsAny?): Int
+
+/** tw:box YearOrMonthOrDayOrHourOrMinuteOrSecond */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_YearOrMonthOrDayOrHourOrMinuteOrSecond(p0: Int): JsAny?
+
+/** tw:unbox MinuteOrSecond */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_MinuteOrSecond(p0: JsAny?): Int
+
+/** tw:box MinuteOrSecond */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_MinuteOrSecond(p0: Int): JsAny?
+
+/** tw:unbox YearOrMonth */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_YearOrMonth(p0: JsAny?): Int
+
+/** tw:box YearOrMonth */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_YearOrMonth(p0: Int): JsAny?
+
+/** tw:unbox HourOrMinuteOrSecondOrDay */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_HourOrMinuteOrSecondOrDay(p0: JsAny?): Int
+
+/** tw:box HourOrMinuteOrSecondOrDay */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HourOrMinuteOrSecondOrDay(p0: Int): JsAny?
+
+/** tw:unbox MonthOrDay */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_MonthOrDay(p0: JsAny?): Int
+
+/** tw:box MonthOrDay */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_MonthOrDay(p0: Int): JsAny?
+
+/** tw:unbox HourOrMinute */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_HourOrMinute(p0: JsAny?): Int
+
+/** tw:box HourOrMinute */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HourOrMinute(p0: Int): JsAny?
+
+/** tw:unbox HourOrWeek */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_HourOrWeek(p0: JsAny?): Int
+
+/** tw:box HourOrWeek */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HourOrWeek(p0: Int): JsAny?
+
+/** tw:unbox SignalMapKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_SignalMapKind(p0: JsAny?): Int
+
+/** tw:box SignalMapKind */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_SignalMapKind(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox AiModelListInputsKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AiModelListInputsKind(p0: JsAny?): Int
+
+/** tw:box AiModelListInputsKind */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AiModelListInputsKind(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox AiModelListPostProcessedOutputsKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AiModelListPostProcessedOutputsKind(p0: JsAny?): Int
+
+/** tw:box AiModelListPostProcessedOutputsKind */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AiModelListPostProcessedOutputsKind(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:box fn(Any)->Any */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -603,13 +851,13 @@ external fun box_fn_Any_Any(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn_Any_Any(p0: JsAny?): JsAny?
 
-/** tw:box fn(Signal|Halt) */
+/** tw:box fn(SignalMapKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fn_Signal_Halt(p0: JsAny?): JsAny?
+external fun box_fn_SignalMapKind(p0: JsAny?): JsAny?
 
-/** tw:unbox fn(Signal|Halt) */
+/** tw:unbox fn(SignalMapKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fn_Signal_Halt(p0: JsAny?): JsAny?
+external fun unbox_fn_SignalMapKind(p0: JsAny?): JsAny?
 
 /** tw:box fn(Event) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -618,12 +866,4 @@ external fun box_fn_Event(p0: JsAny?): JsAny?
 /** tw:unbox fn(Event) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn_Event(p0: JsAny?): JsAny?
-
-/** tw:box fn(MessageEvent|CloseEvent) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fn_MessageEvent_CloseEvent(p0: JsAny?): JsAny?
-
-/** tw:unbox fn(MessageEvent|CloseEvent) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fn_MessageEvent_CloseEvent(p0: JsAny?): JsAny?
 

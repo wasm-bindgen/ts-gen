@@ -30,6 +30,7 @@
 // `BigInt64Array.SymbolToStringTag`: the literal type `"BigInt64Array"` widens to `str`
 // `BigUint64Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
 // `BigUint64Array.SymbolToStringTag`: the literal type `"BigUint64Array"` widens to `str`
+// `IteratorResult`: the arm `.IteratorYieldResult<T>` of a union reads as `.IteratorYieldResult<Any>`
 ir 1;
 lib std;
 
@@ -504,7 +505,7 @@ class Date {
   ///
   /// * `TypeError` — If 'hint' was given something other than "number", "string", or "default".
   @js(symbol = toPrimitive)
-  toPrimitive(hint: str): str | f64 throws TypeErr;
+  toPrimitive(hint: str): ToPrimitiveKind throws TypeErr;
 }
 
 class RegExp {
@@ -5127,8 +5128,8 @@ namespace Intl {
   interface NumberFormatOptions {
     @js(object)
     new();
-    get localeMatcher(): ("lookup" | "best fit")?;
-    set localeMatcher(value: "lookup" | "best fit");
+    get localeMatcher(): DurationFormatLocaleMatcher?;
+    set localeMatcher(value: DurationFormatLocaleMatcher);
     get style(): NumberFormatOptionsStyle?;
     set style(value: NumberFormatOptionsStyle);
     get currency(): str?;
@@ -5149,61 +5150,61 @@ namespace Intl {
     set maximumSignificantDigits(value: f64);
     get numberingSystem(): str?;
     set numberingSystem(value: str);
-    get compactDisplay(): ("short" | "long")?;
-    set compactDisplay(value: "short" | "long");
-    get notation(): ("standard" | "scientific" | "engineering" | "compact")?;
-    set notation(value: "standard" | "scientific" | "engineering" | "compact");
+    get compactDisplay(): CompactDisplayKind?;
+    set compactDisplay(value: CompactDisplayKind);
+    get notation(): NotationKind?;
+    set notation(value: NotationKind);
     get signDisplay(): NumberFormatOptionsSignDisplay?;
     set signDisplay(value: NumberFormatOptionsSignDisplay);
     get unit(): str?;
     set unit(value: str);
-    get unitDisplay(): ("short" | "long" | "narrow")?;
-    set unitDisplay(value: "short" | "long" | "narrow");
-    get currencySign(): ("standard" | "accounting")?;
-    set currencySign(value: "standard" | "accounting");
+    get unitDisplay(): UnitDisplayKind?;
+    set unitDisplay(value: UnitDisplayKind);
+    get currencySign(): CurrencySignKind?;
+    set currencySign(value: CurrencySignKind);
   }
 
   interface DateTimeFormatOptions {
     @js(object)
     new();
-    get localeMatcher(): ("best fit" | "lookup")?;
-    set localeMatcher(value: "best fit" | "lookup");
-    get weekday(): ("long" | "short" | "narrow")?;
-    set weekday(value: "long" | "short" | "narrow");
-    get era(): ("long" | "short" | "narrow")?;
-    set era(value: "long" | "short" | "narrow");
-    get year(): ("numeric" | "2-digit")?;
-    set year(value: "numeric" | "2-digit");
-    get month(): ("numeric" | "2-digit" | "long" | "short" | "narrow")?;
-    set month(value: "numeric" | "2-digit" | "long" | "short" | "narrow");
-    get day(): ("numeric" | "2-digit")?;
-    set day(value: "numeric" | "2-digit");
-    get hour(): ("numeric" | "2-digit")?;
-    set hour(value: "numeric" | "2-digit");
-    get minute(): ("numeric" | "2-digit")?;
-    set minute(value: "numeric" | "2-digit");
-    get second(): ("numeric" | "2-digit")?;
-    set second(value: "numeric" | "2-digit");
-    get timeZoneName(): ("short" | "long" | "shortOffset" | "longOffset" | "shortGeneric" | "longGeneric")?;
-    set timeZoneName(value: "short" | "long" | "shortOffset" | "longOffset" | "shortGeneric" | "longGeneric");
-    get formatMatcher(): ("best fit" | "basic")?;
-    set formatMatcher(value: "best fit" | "basic");
+    get localeMatcher(): LocaleMatcherKind?;
+    set localeMatcher(value: LocaleMatcherKind);
+    get weekday(): LongOrShortOrNarrow?;
+    set weekday(value: LongOrShortOrNarrow);
+    get era(): LongOrShortOrNarrow?;
+    set era(value: LongOrShortOrNarrow);
+    get year(): NumericOrV2Digit?;
+    set year(value: NumericOrV2Digit);
+    get month(): MonthKind?;
+    set month(value: MonthKind);
+    get day(): NumericOrV2Digit?;
+    set day(value: NumericOrV2Digit);
+    get hour(): NumericOrV2Digit?;
+    set hour(value: NumericOrV2Digit);
+    get minute(): NumericOrV2Digit?;
+    set minute(value: NumericOrV2Digit);
+    get second(): NumericOrV2Digit?;
+    set second(value: NumericOrV2Digit);
+    get timeZoneName(): TimeZoneNameKind?;
+    set timeZoneName(value: TimeZoneNameKind);
+    get formatMatcher(): FormatMatcherKind?;
+    set formatMatcher(value: FormatMatcherKind);
     get hour12(): bool?;
     set hour12(value: bool);
     get timeZone(): str?;
     set timeZone(value: str);
     get calendar(): str?;
     set calendar(value: str);
-    get dayPeriod(): ("narrow" | "short" | "long")?;
-    set dayPeriod(value: "narrow" | "short" | "long");
+    get dayPeriod(): DayPeriodKind?;
+    set dayPeriod(value: DayPeriodKind);
     get numberingSystem(): str?;
     set numberingSystem(value: str);
-    get dateStyle(): ("full" | "long" | "medium" | "short")?;
-    set dateStyle(value: "full" | "long" | "medium" | "short");
-    get timeStyle(): ("full" | "long" | "medium" | "short")?;
-    set timeStyle(value: "full" | "long" | "medium" | "short");
-    get hourCycle(): ("h11" | "h12" | "h23" | "h24")?;
-    set hourCycle(value: "h11" | "h12" | "h23" | "h24");
+    get dateStyle(): FullOrLongOrMediumOrShort?;
+    set dateStyle(value: FullOrLongOrMediumOrShort);
+    get timeStyle(): FullOrLongOrMediumOrShort?;
+    set timeStyle(value: FullOrLongOrMediumOrShort);
+    get hourCycle(): HourCycleKind?;
+    set hourCycle(value: HourCycleKind);
   }
 
   /// Constructor creates [Intl.Locale](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale)
@@ -5251,70 +5252,205 @@ namespace Intl {
     set numberingSystem(value: str);
     get style(): DurationFormatStyle?;
     set style(value: DurationFormatStyle);
-    get years(): ("long" | "short" | "narrow")?;
-    set years(value: "long" | "short" | "narrow");
+    get years(): LongOrShortOrNarrow?;
+    set years(value: LongOrShortOrNarrow);
     get yearsDisplay(): DurationFormatDisplayOption?;
     set yearsDisplay(value: DurationFormatDisplayOption);
-    get months(): ("long" | "short" | "narrow")?;
-    set months(value: "long" | "short" | "narrow");
+    get months(): LongOrShortOrNarrow?;
+    set months(value: LongOrShortOrNarrow);
     get monthsDisplay(): DurationFormatDisplayOption?;
     set monthsDisplay(value: DurationFormatDisplayOption);
-    get weeks(): ("long" | "short" | "narrow")?;
-    set weeks(value: "long" | "short" | "narrow");
+    get weeks(): LongOrShortOrNarrow?;
+    set weeks(value: LongOrShortOrNarrow);
     get weeksDisplay(): DurationFormatDisplayOption?;
     set weeksDisplay(value: DurationFormatDisplayOption);
-    get days(): ("long" | "short" | "narrow")?;
-    set days(value: "long" | "short" | "narrow");
+    get days(): LongOrShortOrNarrow?;
+    set days(value: LongOrShortOrNarrow);
     get daysDisplay(): DurationFormatDisplayOption?;
     set daysDisplay(value: DurationFormatDisplayOption);
-    get hours(): ("long" | "short" | "narrow" | "numeric" | "2-digit")?;
-    set hours(value: "long" | "short" | "narrow" | "numeric" | "2-digit");
+    get hours(): LongOrShortOrNarrowOrNumericOrV2Digit?;
+    set hours(value: LongOrShortOrNarrowOrNumericOrV2Digit);
     get hoursDisplay(): DurationFormatDisplayOption?;
     set hoursDisplay(value: DurationFormatDisplayOption);
-    get minutes(): ("long" | "short" | "narrow" | "numeric" | "2-digit")?;
-    set minutes(value: "long" | "short" | "narrow" | "numeric" | "2-digit");
+    get minutes(): LongOrShortOrNarrowOrNumericOrV2Digit?;
+    set minutes(value: LongOrShortOrNarrowOrNumericOrV2Digit);
     get minutesDisplay(): DurationFormatDisplayOption?;
     set minutesDisplay(value: DurationFormatDisplayOption);
-    get seconds(): ("long" | "short" | "narrow" | "numeric" | "2-digit")?;
-    set seconds(value: "long" | "short" | "narrow" | "numeric" | "2-digit");
+    get seconds(): LongOrShortOrNarrowOrNumericOrV2Digit?;
+    set seconds(value: LongOrShortOrNarrowOrNumericOrV2Digit);
     get secondsDisplay(): DurationFormatDisplayOption?;
     set secondsDisplay(value: DurationFormatDisplayOption);
-    get milliseconds(): ("long" | "short" | "narrow" | "numeric")?;
-    set milliseconds(value: "long" | "short" | "narrow" | "numeric");
+    get milliseconds(): LongOrShortOrNarrowOrNumeric?;
+    set milliseconds(value: LongOrShortOrNarrowOrNumeric);
     get millisecondsDisplay(): DurationFormatDisplayOption?;
     set millisecondsDisplay(value: DurationFormatDisplayOption);
-    get microseconds(): ("long" | "short" | "narrow" | "numeric")?;
-    set microseconds(value: "long" | "short" | "narrow" | "numeric");
+    get microseconds(): LongOrShortOrNarrowOrNumeric?;
+    set microseconds(value: LongOrShortOrNarrowOrNumeric);
     get microsecondsDisplay(): DurationFormatDisplayOption?;
     set microsecondsDisplay(value: DurationFormatDisplayOption);
-    get nanoseconds(): ("long" | "short" | "narrow" | "numeric")?;
-    set nanoseconds(value: "long" | "short" | "narrow" | "numeric");
+    get nanoseconds(): LongOrShortOrNarrowOrNumeric?;
+    set nanoseconds(value: LongOrShortOrNarrowOrNumeric);
     get nanosecondsDisplay(): DurationFormatDisplayOption?;
     set nanosecondsDisplay(value: DurationFormatDisplayOption);
-    get fractionalDigits(): (0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)?;
-    set fractionalDigits(value: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9);
+    get fractionalDigits(): FractionalDigitsKind?;
+    set fractionalDigits(value: FractionalDigitsKind);
   }
 
-  type NumberFormatOptionsStyle = "decimal" | "percent" | "currency" | "unit";
+  enum NumberFormatOptionsStyle {
+    @js("decimal") Decimal;
+    @js("percent") Percent;
+    @js("currency") Currency;
+    @js("unit") Unit;
+  }
 
-  type NumberFormatOptionsCurrencyDisplay = "code" | "symbol" | "name" | "narrowSymbol";
+  enum NumberFormatOptionsCurrencyDisplay {
+    @js("code") Code;
+    @js("symbol") Symbol;
+    @js("name") Name;
+    @js("narrowSymbol") NarrowSymbol;
+  }
 
-  type NumberFormatOptionsSignDisplay = "auto" | "never" | "always" | "exceptZero";
+  enum NumberFormatOptionsSignDisplay {
+    @js("auto") Auto;
+    @js("never") Never;
+    @js("always") Always;
+    @js("exceptZero") ExceptZero;
+  }
 
   /// The locale matching algorithm to use.
   ///
   /// [MDN](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl#Locale_negotiation).
-  type DurationFormatLocaleMatcher = "lookup" | "best fit";
+  enum DurationFormatLocaleMatcher {
+    @js("lookup") Lookup;
+    @js("best fit") BestFit;
+  }
 
   /// The style of the formatted duration.
   ///
   /// [MDN](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/DurationFormat/DurationFormat#style).
-  type DurationFormatStyle = "long" | "short" | "narrow" | "digital";
+  enum DurationFormatStyle {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+    @js("digital") Digital;
+  }
 
   /// Whether to always display a unit, or only if it is non-zero.
   ///
   /// [MDN](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/DurationFormat/DurationFormat#display).
-  type DurationFormatDisplayOption = "always" | "auto";
+  enum DurationFormatDisplayOption {
+    @js("always") Always;
+    @js("auto") Auto;
+  }
+
+  enum CompactDisplayKind {
+    @js("short") Short;
+    @js("long") Long;
+  }
+
+  enum NotationKind {
+    @js("standard") Standard;
+    @js("scientific") Scientific;
+    @js("engineering") Engineering;
+    @js("compact") Compact;
+  }
+
+  enum UnitDisplayKind {
+    @js("short") Short;
+    @js("long") Long;
+    @js("narrow") Narrow;
+  }
+
+  enum CurrencySignKind {
+    @js("standard") Standard;
+    @js("accounting") Accounting;
+  }
+
+  enum LocaleMatcherKind {
+    @js("best fit") BestFit;
+    @js("lookup") Lookup;
+  }
+
+  enum LongOrShortOrNarrow {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+  }
+
+  enum NumericOrV2Digit {
+    @js("numeric") Numeric;
+    @js("2-digit") V2Digit;
+  }
+
+  enum MonthKind {
+    @js("numeric") Numeric;
+    @js("2-digit") V2Digit;
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+  }
+
+  enum TimeZoneNameKind {
+    @js("short") Short;
+    @js("long") Long;
+    @js("shortOffset") ShortOffset;
+    @js("longOffset") LongOffset;
+    @js("shortGeneric") ShortGeneric;
+    @js("longGeneric") LongGeneric;
+  }
+
+  enum FormatMatcherKind {
+    @js("best fit") BestFit;
+    @js("basic") Basic;
+  }
+
+  enum DayPeriodKind {
+    @js("narrow") Narrow;
+    @js("short") Short;
+    @js("long") Long;
+  }
+
+  enum FullOrLongOrMediumOrShort {
+    @js("full") Full;
+    @js("long") Long;
+    @js("medium") Medium;
+    @js("short") Short;
+  }
+
+  enum HourCycleKind {
+    @js("h11") H11;
+    @js("h12") H12;
+    @js("h23") H23;
+    @js("h24") H24;
+  }
+
+  enum LongOrShortOrNarrowOrNumericOrV2Digit {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+    @js("numeric") Numeric;
+    @js("2-digit") V2Digit;
+  }
+
+  enum LongOrShortOrNarrowOrNumeric {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+    @js("numeric") Numeric;
+  }
+
+  enum FractionalDigitsKind: i32 {
+    V0 = 0;
+    V1 = 1;
+    V2 = 2;
+    V3 = 3;
+    V4 = 4;
+    V5 = 5;
+    V6 = 6;
+    V7 = 7;
+    V8 = 8;
+    V9 = 9;
+  }
 }
 
 class Map<K, V> {
@@ -5408,11 +5544,11 @@ interface IteratorReturnResult<TReturn> {
 
 interface Iterator<T> {
   @js(args = (...rest))
-  next(rest: arr<Any | (Any,)>): IteratorResult<T, Any> throws;
-  return(): IteratorResult<T, Any> throws;
-  return(value: Any): IteratorResult<T, Any> throws;
-  throw(): IteratorResult<T, Any> throws;
-  throw(e: Any): IteratorResult<T, Any> throws;
+  next(rest: arr<RestKind>): IteratorResult throws;
+  return(): IteratorResult throws;
+  return(value: Any): IteratorResult throws;
+  throw(): IteratorResult throws;
+  throw(e: Any): IteratorResult throws;
 }
 
 interface Iterable<T> {
@@ -5449,12 +5585,12 @@ interface SetIterator<T> extends IteratorObject<T> {
 
 interface AsyncIterator<T> {
   @js(args = (...rest))
-  next(rest: arr<Any | (Any,)>): future<IteratorResult<T, Any>>;
-  return(): future<IteratorResult<T, Any>>;
-  return(value: Any): future<IteratorResult<T, Any>>;
-  return(value: future<Any>): future<IteratorResult<T, Any>>;
-  throw(): future<IteratorResult<T, Any>>;
-  throw(e: Any): future<IteratorResult<T, Any>>;
+  next(rest: arr<RestKind>): future<IteratorResult>;
+  return(): future<IteratorResult>;
+  return(value: Any): future<IteratorResult>;
+  return(value: future<Any>): future<IteratorResult>;
+  throw(): future<IteratorResult>;
+  throw(e: Any): future<IteratorResult>;
 }
 
 interface AsyncIterable<T> {
@@ -5815,7 +5951,7 @@ class BigInt64Array {
   /// Sorts the array.
   ///
   /// * `compareFn` - The function used to determine the order of the elements. If omitted, the elements are sorted in ascending order.
-  sort(compareFn: fn(i64, i64) -> f64 | bigint): BigInt64Array throws;
+  sort(compareFn: fn(i64, i64) -> CompareFnKind): BigInt64Array throws;
   /// Gets a new BigInt64Array view of the ArrayBuffer store for this array, referencing the elements
   /// at begin, inclusive, up to end, exclusive.
   ///
@@ -6273,7 +6409,7 @@ class BigUint64Array {
   /// Sorts the array.
   ///
   /// * `compareFn` - The function used to determine the order of the elements. If omitted, the elements are sorted in ascending order.
-  sort(compareFn: fn(u64, u64) -> f64 | bigint): BigUint64Array throws;
+  sort(compareFn: fn(u64, u64) -> CompareFnKind): BigUint64Array throws;
   /// Gets a new BigUint64Array view of the ArrayBuffer store for this array, referencing the elements
   /// at begin, inclusive, up to end, exclusive.
   ///
@@ -6407,8 +6543,6 @@ enum TypeErr {
   @fallback Error(Str);
 }
 
-type IteratorResult<T, TReturn = Any> = IteratorYieldResult<T> | IteratorReturnResult<TReturn>;
-
 interface RegExpExecArray {}
 
 interface RegExpMatchArray {}
@@ -6416,3 +6550,23 @@ interface RegExpMatchArray {}
 interface LocaleOptions {}
 
 interface AsyncDisposable {}
+
+enum ToPrimitiveKind {
+  Str(str);
+  F64(f64);
+}
+
+enum RestKind {
+  Any(Any);
+  Tuple((Any,));
+}
+
+enum IteratorResult {
+  IteratorYieldResult(.IteratorYieldResult<Any>);
+  IteratorReturnResult(.IteratorReturnResult<Any>);
+}
+
+enum CompareFnKind {
+  F64(f64);
+  BigInt(bigint);
+}

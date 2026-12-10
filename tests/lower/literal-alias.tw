@@ -38,11 +38,11 @@ interface PublicKeyCredentialDescriptor {
 
 interface Cue {
   @js(object = { line = line, snap = snap })
-  new(line: union f64 | "auto", snap: "auto" | "public-key");
-  get line(): f64 | "auto";
-  set line(value: union f64 | "auto");
-  get snap(): "auto" | "public-key";
-  set snap(value: "auto" | "public-key");
+  new(line: union LineKind, snap: SnapKind);
+  get line(): LineKind;
+  set line(value: union LineKind);
+  get snap(): SnapKind;
+  set snap(value: SnapKind);
 }
 
 kinds(): arr<str> throws;
@@ -51,7 +51,7 @@ each(callback: fn(str) -> str) throws;
 @js(args = ("screen"))
 lock(): str throws;
 
-interface Rounding<U in ("hour" | "minute", Hour, Minute)> {
+interface Rounding<U in (HourOrMinute, Hour, Minute)> {
   @js(object)
   new();
   get smallest(): U?;
@@ -81,3 +81,18 @@ type Lock = str;
 type Hourly = str;
 
 class ArrayBuffer {}
+
+enum LineKind {
+  F64(f64);
+  @js("auto") Auto;
+}
+
+enum SnapKind {
+  @js("auto") Auto;
+  @js("public-key") PublicKey;
+}
+
+enum HourOrMinute {
+  @js("hour") Hour;
+  @js("minute") Minute;
+}

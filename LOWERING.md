@@ -171,7 +171,9 @@ take(values: u8[]) throws;
 take64(values: BigInt64Array) throws;
 take64(values: i64[]) throws;
 take64(values: arr<bigint>) throws;
-fill(data: union Uint8ClampedArray | arr<f64>) throws;
+fill(data: union DataKind) throws;
+
+enum DataKind { Uint8ClampedArray(Uint8ClampedArray); F64Array(arr<f64>); }
 ```
 
 The pairing applies after aliases and optional parameters are flattened,
@@ -236,13 +238,15 @@ function read(key: string): ArrayBuffer | ArrayBufferView | undefined;
 
 ```
 digest(data: buffer): future<ArrayBuffer>;
-put(key: str, value: union str | buffer) throws;
+put(key: str, value: union ValueKind) throws;
 read(key: str): buffer? throws;
+
+enum ValueKind { Str(str); Buffer(buffer); }
 ```
 
 A named alias of the union is the same `buffer`, under any name (`type
 BufferSource = buffer`), and one that holds the buffer beside other arms
-is a union (`type Body = str | buffer`). A typed array named beside the
+is its enum (`enum Body { Str(str); Buffer(buffer); }`). A typed array named beside the
 buffer (`ArrayBuffer | ArrayBufferView | Uint8Array`) keeps an overload
 of its own and its copy (`buffer`, `Uint8Array`, `u8[]`), and a `{@slice
 view}` is an overload beside the buffer's (`peek(data: buffer)`,
@@ -250,9 +254,117 @@ view}` is an overload beside the buffer's (`peek(data: buffer)`,
 
 ## Unions
 
-A union lowers to its arms, in the order the TypeScript writes them
-([IR.md §8](IR.md#unions)), and `null` and `undefined` are its empties,
-never arms ([Optional and nullable types](#optional-and-nullable-types)).
+A union lowers to an `enum` of its arms, in the order the TypeScript
+writes them ([IR.md §8](IR.md#8-enums)). `null` and `undefined` are its
+empties, written on the use and never arms
+([Optional and nullable types](#optional-and-nullable-types)). The IR has
+no union type: a generator binds the declaration, and the producer alone
+decides which uses share one and what it is named.
+
+An arm that names a union alias is an arm of that alias's enum, a nested
+enum arm ([IR.md §8](IR.md#flattened-payload-enums)): `Zoned | Like` is
+`enum … { Zoned(Zoned); Like(Like); }`. A named set of string literals
+is one too beside another type, `Mode | number` being `Mode(Mode);
+F64(f64);`, and a literal the set holds isn't an arm again. Among
+literals alone its literals are listed in its place, since an enum of
+literals has no payload: `Mode | "x"` is `Fast`, `Slow`, `X`.
+
+### Declared and named
+
+A union an alias names is the enum of that name, and so is the same union
+written in place, where the container has one alias of its arms. Any other is declared
+after the declarations of the container it is written in (the top level, a
+namespace, a `module` block), as one enum for every use of the same arms
+that is linked to it: one of the same class, interface or function, or one
+of the same name, a property's, a parameter's, or a callable's for its
+result. Linking carries from use to use, so no order of declarations
+changes it.
+
+The enum is named for its uses:
+
+1. `<Use>Kind`, where every use has that one name and no other enum takes
+   it. A property named `kind` is its owner's (`ShapeKind`).
+2. Where another takes it too and its uses have one owner, that owner's
+   name before it: `MailContentKind`.
+3. Otherwise for its arms, `StrOrStrArray`, and every enum of those arms
+   named so is the one enum. A name over 64 characters keeps its leading
+   arms and counts the rest (`AOrBOr3More`), and two that still spell the
+   same are numbered.
+
+```ts
+interface Mail {
+  from: string | EmailAddress;
+  replyTo?: string | EmailAddress;
+  to: string | string[];
+  cc?: string | string[];
+  disposition: "inline" | "attachment";
+  content: string | ArrayBuffer;
+}
+interface Embed { text: string | string[]; queries?: string | string[] }
+interface Pool { pooling: "mean" | "cls" }
+interface Rank { queries: string | string[]; pooling: "mean" | "cls" }
+interface Kv { delete(keys: string | string[]): void }
+interface Page { content: string | Blob }
+```
+
+```
+interface Mail {
+  get from(): StrOrEmailAddress;
+  get replyTo(): StrOrEmailAddress?;
+  get to(): StrOrStrArray;
+  get cc(): StrOrStrArray?;
+  get disposition(): DispositionKind;
+  get content(): MailContentKind;
+}
+interface Embed { get text(): StrOrStrArray; get queries(): StrOrStrArray?; }
+interface Pool { get pooling(): PoolingKind; }
+interface Rank { get queries(): StrOrStrArray; get pooling(): PoolingKind; }
+interface Kv { delete(keys: union KeysKind) throws; }
+interface Page { get content(): PageContentKind; }
+enum StrOrStrArray { Str(str); StrArray(arr<str>); }
+enum KeysKind { Str(str); StrArray(arr<str>); }
+```
+
+`to` and `cc` share an owner and `queries` a name, so each is one enum of
+two names, named for its arms, and both are then the one `StrOrStrArray`.
+`keys` is linked to neither and is `KeysKind`. `pooling` is one enum of
+two owners, and the two `content`s, of different arms, take their owners'
+names.
+
+An enum has no type parameters. A union alias that has them declares
+nothing: each use is the enum of its arguments, named as the alias where
+they are the defaults (`Info`) and as any union the use writes otherwise,
+and an arm naming a type parameter still open there is `Any`. Literals
+alone as a type argument, an element of an `in` bound, or its default are
+the one enum of their set at the top level, named for the literals
+(`HourOrMinute`), since an argument is told to be in a bound by its name
+([IR.md §13](IR.md#bounds)).
+
+A lib (`--emit-lib`) states such an alias all the same, read there or
+not, as the one enum of its defaults: an input against the lib names the
+lib's declarations, and has no arms of the alias to make an enum of its
+own arguments from. std's `type IteratorResult<T, TReturn = any> =
+IteratorYieldResult<T> | IteratorReturnResult<TReturn>` is
+
+```
+enum IteratorResult {
+  IteratorYieldResult(.IteratorYieldResult<Any>);
+  IteratorReturnResult(.IteratorReturnResult<Any>);
+}
+```
+
+and an input's `next(): IteratorResult<string>` is `next():
+IteratorResult`. The arguments are dropped, and the producer warns of
+each such use once, as it is written (``` `IteratorResult<Str>`: the lib
+`std` declares `IteratorResult` as an enum, which takes no type
+arguments, so they are dropped ```), unless every one of them is `any`.
+
+A union the input writes is the input's own enum, even with the arms of
+an enum a `with` lib declares: only a use that names the lib's alias is
+the lib's enum. It is named apart from every name of its libs, so a use
+named `timeZoneName` in `ZonedDateTimeToStringOptions` is
+`ZonedDateTimeToStringOptionsTimeZoneNameKind` beside std's
+`Intl.TimeZoneNameKind`.
 
 ### Whole or expanded
 
@@ -283,14 +395,16 @@ whole(x: Whole) throws;
 generic(x: union Generic) throws;
 lists(x: union Lists) throws;
 nested(x: union Nested) throws;
-inline(x: union Blob | Fields | str) throws;
+inline(x: union XKind) throws;
 beside(x: union Generic) throws;
 beside(x: Blob) throws;
+
+enum XKind { Blob(Blob); Fields(Fields); Str(str); }
 ```
 
 An alias with any other arm (a generic class, an array, a function, a
 string literal, a `bigint`, another union alias) expands, and so does a
-union written inline, which takes no alias's name, and is an overload
+union written inline, which is the enum of its use, and is an overload
 per arm where the bridge can't tell two of its arms apart, as
 [a setter's](#a-setters-union) is. An alias of an array beside a typed array that pairs with a copy
 is no parameter's enum: it is written as its union written out, [an
@@ -311,21 +425,18 @@ union and an input against a lib of it to name.
 
 ### A setter's union
 
-A union a union utility leaves has no name in the IR, which writes it
-by its arms as it does any other
+A union a union utility leaves is declared as any other is
 ([type-level evaluation](#type-level-evaluation)):
-`eq?: Exclude<Value, string[]>` is `get eq(): (str | f64 | bool)?` and
-`set eq(value: union str | f64 | bool)`. What `Exclude` leaves of a
-literal union is written the same way, integers and open sets included
-(`0 | 1 | 2`, `"minute" | Str`). No union takes another's name: an
-anonymous union of the same members, before the utility or after it, in
-a namespace or at the root, is the one type in the IR.
+`eq?: Exclude<Value, string[]>` is `get eq(): EqKind?` and
+`set eq(value: union EqKind)`, with `enum EqKind { Str(str); F64(f64);
+Bool(bool); }`. What `Exclude` leaves of a literal union is declared the
+same way, integers and open sets included.
 
-A setter takes the union its getter returns. These are written arm by
+A setter takes the enum its getter returns. These are written arm by
 arm, as any anonymous union in their place is:
 
 * An export's setter over a member that isn't a literal. Over literals
-  alone it takes the union (`set g(value: "a" | "b")`).
+  alone it takes the enum (`set g(value: GKind)`).
 * Arms the bridge can't tell apart: with
   `type Either = Foo | Bar | string[]`, `fb: Exclude<Either, string[]>`
   has `set fb(value: Foo)` and `set fb(value: Bar)`.
@@ -336,9 +447,10 @@ arm, as any anonymous union in their place is:
 * A lib IR (`--emit-lib`): `set y(value: str)` beside
   `set y(value: bool)`.
 * Literals of more than one kind, which are written apart: with
-  `type Tone = "soft" | "loud" | true | "off"`, `Exclude<Tone, "off">`
-  reads `"soft" | "loud" | bool` and is written as `"soft" | "loud"`,
-  beside a constant `true`.
+  `type Tone = "soft" | "loud" | true | "off"`, `tone: Exclude<Tone,
+  "off">` reads `enum SoftOrLoudOrBool { @js("soft") Soft; @js("loud")
+  Loud; Bool(bool); }` and is written as `enum SoftOrLoud`, its two
+  strings, beside a constant `true`.
 
 ## Intersections take their most specific member
 
@@ -616,7 +728,7 @@ interface R2BucketOptions extends R2GetOptions {
   new(onlyIf: R2Conditional);
   @js(object = { onlyIf = onlyIf })
   new(onlyIf: Headers);
-  get onlyIf(): R2Conditional | Headers;
+  get onlyIf(): OnlyIfKind;
   set onlyIf(value: R2Conditional);
   set onlyIf(value: Headers);
 }
@@ -626,6 +738,7 @@ interface D1Result<T = Any> extends D1Response {
   get results(): arr<T>;
   set results(value: arr<T>);
 }
+enum OnlyIfKind { R2Conditional(R2Conditional); Headers(Headers); }
 ```
 
 Several literals in one intersection are merged with the **meet** of
@@ -695,7 +808,8 @@ argument, or an arm of a union. A property's is named
 on `I` is `INested` over `INestedInner`), an array's the same (`arr: { z:
 number }[]` on `Nested` holds `NestedArr`), each arm of a property's
 union by its first property too (`u: { a: 1 } | { b: 2 } | string` is
-`NestedUA | NestedUB | str`), and one a type argument holds by
+`enum UKind { NestedUA(NestedUA); NestedUB(NestedUB); Str(str); }`), and
+one a type argument holds by
 [the words of the reference](#type-level-evaluation) (`Record<string, {
 z: number }>` holds a `RecordStringZNumber`).
 
@@ -893,8 +1007,9 @@ exported by ([the export map](#the-export-map)):
 ```
 module "cloudflare:email" {
   class EmailMessage {
-    new(from: str, to: str, raw: union ReadableStream | str) throws;
+    new(from: str, to: str, raw: union RawKind) throws;
   }
+  enum RawKind { ReadableStream(ReadableStream); Str(str); }
   export { EmailMessage };
 }
 ```
@@ -974,9 +1089,11 @@ fetch(url: str, init: RequestInit): future<Response>;
 f(a: str) throws;
 f(a: str, b: f64) throws;
 f(a: str, b: f64?, c: bool) throws;
-send(body: union str | ArrayBuffer) throws;
+send(body: union BodyKind) throws;
 @js(args = (...args))
 log(args: arr<Any>) throws;
+
+enum BodyKind { Str(str); ArrayBuffer(ArrayBuffer); }
 ```
 
 A function's declarations are its overloads wherever they merge:
@@ -1028,7 +1145,7 @@ named by an alias of it, is a constant of the call and not a parameter
 ([IR.md §7](IR.md#jsargs--)). An overload the constant leaves with
 another's parameters is renamed for its literal
 ([IR.md §7](IR.md#overloads)). A union of literals stays a parameter,
-taken whole, and a `null` beside it its `!`:
+taken whole as its enum, and a `null` beside it its `!`:
 
 ```ts
 get(key: string): Promise<string | null>;
@@ -1051,9 +1168,16 @@ close() throws;
 closeNow() throws;
 @js(args = ("jwk", key))
 exportKey(key: str) throws;
-exportKey(format: "raw" | "pkcs8" | "spki", key: str) throws;
-mode(kind: ("x" | "y")!) throws;
+exportKey(format: FormatKind, key: str) throws;
+mode(kind: KVKind!) throws;
+
+enum FormatKind { @js("raw") Raw; @js("pkcs8") Pkcs8; @js("spki") Spki; }
+enum KVKind { @js("x") X; @js("y") Y; }
 ```
+
+The methods here are those of an `interface KV`: a parameter named
+`kind`, like [a property](#declared-and-named) of that name, is its
+owner's.
 
 A literal a dictionary argument's type fixes is a constant too, a field
 the call fills on a copy of the options
@@ -1104,7 +1228,50 @@ the IR's ([IR.md §13](IR.md#13-boxes-reference-wire-types-and-generics)):
 `pick<T: Cursor>(): T`, `class Chained<A = Str, B = A, C = F64>`. A
 parameter bounded by `keyof` a map that an indexed access reads is a
 [key](IR.md#keys): `addEventListener<Type in keyof EventMap>(type: Type,
-handler: fn(EventMap[Type]))`.
+handler: fn(EventMap[Type] = Event))`.
+
+### What a lookup reads as with its key erased
+
+An indexed access by a key parameter states the type of the value it
+reads where the key is erased, `M[K] = T`, from the properties it reads:
+
+| the properties are | `T` | as in |
+|---|---|---|
+| one type | that type | `Sizes[K] = f64` |
+| classes with a class in common, narrower than `Object` | the nearest one | `HTMLElementTagNameMap[K] = HTMLElement` |
+| anything else | an enum of them | `SignalMap[K] = SignalMapKind` |
+| any value among them, or none | `Any` | `Open[K] = Any` |
+
+```ts
+interface SignalMap { abort: Signal; halt: Halt; later?: Signal }
+declare function on<K extends keyof SignalMap>(k: K): SignalMap[K];
+```
+
+```ts
+on<K in keyof SignalMap>(k: K): SignalMap[K] = SignalMapKind? throws;
+
+enum SignalMapKind {
+  Signal(Signal);
+  Halt(Halt);
+}
+```
+
+* The enum is named for the map and, in PascalCase, the properties a
+  chain reads, with `Kind`: `AiModelList[Name]["inputs"]` is
+  `AiModelListInputsKind`. The one [union alias](#unions) in the map's
+  container with exactly those arms names it in its place, an enum of
+  that name with those arms is it, and a name otherwise taken is
+  numbered.
+* It is declared once, beside the map, and every lookup of that shape
+  names it. A lib's map has one in each container that looks it up.
+* Each property is read as it is erased: a nested lookup as what it
+  states, a type parameter of the map as any value, and a union as its
+  arms. An empty any property has is on `T`, not an arm.
+* An open map (`Record<string, V>`) reads its value's type, and a type
+  parameter as the class that bounds it.
+* Properties no enum can be declared of warn, and the lookup states
+  `Any`. An enum whose arms a read can't tell apart warns as a
+  [union](#unions) read does.
 
 ### Primitive-constrained parameters erase
 
@@ -1140,7 +1307,8 @@ Method-level parameters follow the same rule
 (`tag<Level extends "info" | "warn">(level: Level)` → `tag(level: str)`).
 An interface's parameter bounded by a union of literals is kept, as a
 [key](IR.md#keys) over them: `interface B<K extends "a" | "b"> { k: K }`
-is `interface B<K in ("a" | "b", A)>`, where `B<"a">` is `B<A>` over
+is `interface B<K in (AOrB, A)>`, where the bound is `enum AOrB {
+@js("a") A; @js("b") B; }` and `B<"a">` is `B<A>` over
 `enum A { @js("a") A; }`.
 
 The arguments are dropped once every input is parsed, before
@@ -1156,7 +1324,8 @@ evaluation instantiates the alias at its arguments, which reading `K` as
 string> = { [P in K]: boolean }` is a dictionary with `x` and `y`
 (`FlagsXOrY`). An alias that evaluation leaves alone keeps its
 parameters: `type Params<P extends string = any> = Record<P, string |
-string[]>` is `type Params<P = Any> = Record<str | arr<str>>;`. An
+string[]>` is `type Params<P = Any> = Record<ParamsKind>;` over `enum
+ParamsKind { Str(str); StrArray(arr<str>); }`. An
 object-type alias promoted to an interface (`type Shape<K extends
 string> = { key: K }`) is an interface, and erases like one.
 
@@ -1359,8 +1528,8 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
   makes the declaration `interface Request<Meta = Any, Cf = Incoming>`,
   so a bare `Request` reads `cf` as `Incoming`. Its `type
   RequestInfo<Meta = unknown, Cf = Incoming> = …` (whose target is
-  ignored) makes the alias `type RequestInfo<Meta = Any, Cf = Incoming>
-  = Request<Meta, Cf> | str;`, whose bare use is `Request` at its
+  ignored) makes a bare `RequestInfo` the `enum RequestInfo {
+  Request(.Request<Any, .Incoming>); Str(str); }`, `Request` at its
   defaults.
 * The side file may use `interface` for a class and need not repeat
   type parameters or parameter types other than tagged ones; only names
@@ -1727,8 +1896,9 @@ namespace Foo {
 ## Type aliases
 
 The IR declares every alias where it is written, with its parameters
-and their defaults. A use names a function alias or a union alias, and
-reads through any other, writing the alias's type with the arguments in
+and their defaults, and a union alias as [its enum](#declared-and-named).
+A use names a function alias or a union alias's enum, and reads through
+any other, writing the alias's type with the arguments in
 place ([IR.md §3](IR.md#type-aliases), which also lists the aliases
 that are left out). An alias inside a namespace is declared in the
 namespace.
@@ -1750,11 +1920,14 @@ onEvent(name: str, listener: Events.Listener<str>) throws;
 ```
 
 * A generic alias instantiation `Foo<A, B>` reads through to the target
-  with the parameters substituted, and one of a union alias names it
-  with its arguments: `type Info<M> = Request<M> | string` used as
-  `send(input: Info<Meta>)` is `send(input: union Info<Meta>)`. A bare
-  `Info` substitutes the parameter defaults (`any` when none is
-  declared), in order, so a default can name an earlier parameter. A
+  with the parameters substituted, and one of a union alias is the enum
+  of its arguments, which the use names: `type Info<M> = Request<M> |
+  string` used as `send(input: Info<Meta>)` is `send(input: union
+  InputKind)` over `enum InputKind { Request(.Request<Meta>); Str(str);
+  }`. A bare `Info` substitutes the parameter defaults (`any` when none
+  is declared), in order, so a default can name an earlier parameter,
+  and is named as the alias: `enum Info { Request(.Request<Any>);
+  Str(str); }`. A
   qualified instantiation (`Events.Result<number>` for `type Result<T> =
   Pair<T, string>` in `Events`) lowers where it is written, so the
   arguments keep their meaning. Each name in the target, or in a default
@@ -1772,9 +1945,8 @@ onEvent(name: str, listener: Events.Listener<str>) throws;
   the alias's meaning, and a bundler's re-export of a renamed declaration
   under its original name (`export { ns_Position as Position }` inside
   `ns`) reaches the declaration instead of naming itself again. A union
-  alias, bare or qualified (`Ns.Alias`), fans out into overloads only when
-  every alternative means the same at the use site; otherwise the
-  parameter keeps the alias whole:
+  alias names its enum, declared where the alias is, so its arms keep the
+  alias's meaning wherever it is used, bare or qualified (`Ns.Alias`):
 
   ```ts
   interface Inner { top: string; }
@@ -1789,6 +1961,8 @@ onEvent(name: str, listener: Events.Listener<str>) throws;
   ```
   // in `namespace Shadow`
   use(a: Pair<.Inner, .Inner>, b: InnerOrName) throws;
+  // at the top level
+  enum InnerOrName { Inner(Inner); Str(str); }
   ```
 * An alias that reaches itself, through its own target or a parameter
   default, directly or through other aliases, is never chased: expanding
@@ -1801,8 +1975,8 @@ onEvent(name: str, listener: Events.Listener<str>) throws;
 
 A TypeScript `enum` lowers to an `enum` declaration, of string literals
 or over a numeric carrier ([IR.md §8](IR.md#8-enums)). A type alias
-over literals is an alias of their union ([IR.md §8](IR.md#unions)),
-and an alias of one string literal declares nothing
+over literals is the enum of them, as any [union](#unions) an alias
+names is, and an alias of one string literal declares nothing
 ([IR lowering warnings](#ir-lowering-warnings)). A TypeScript `enum` of
 one member is still its enum.
 
@@ -1817,8 +1991,11 @@ enum Color {
   @js("red") Red;
   @js("green") Green;
 }
-type Kind = "text" | "bytes";
-type KeepAlive = 0 | 1;
+enum Kind {
+  @js("text") Text;
+  @js("bytes") Bytes;
+}
+enum KeepAlive: i32 { V0 = 0; V1 = 1; }
 ```
 
 ### Member aliases and constant initialisers
@@ -1931,9 +2108,10 @@ interface Named extends Omit<Options, "size"> { label?: string }
 lowers to:
 
 ```
-roundTo(unit: "minute" | "second") throws;
+roundTo(unit: UnitKind) throws;
 configure(partial: PartialOptions, picked: PickOptionsName) throws;
-type OptionKey = "name" | "size" | "fixed";
+enum OptionKey { @js("name") Name; @js("size") Size; @js("fixed") Fixed; }
+enum UnitKind { @js("minute") Minute; @js("second") Second; }
 
 // All-optional dictionaries:
 interface PartialOptions { … }   // name?, size?, fixed? (readonly)
@@ -1947,9 +2125,8 @@ interface Sized { … }            // size?
   spelling.** An object result named at a use site by a reference becomes
   a dictionary interface of that spelling, PascalCased with its
   arguments: `Partial<Options>` is `PartialOptions`. A literal result is
-  a union like any other, written by its literals
-  ([IR.md §8](IR.md#unions)): `Exclude<Unit, "hour">` is
-  `"minute" | "second"`.
+  a union like any other, the [enum of its use](#declared-and-named):
+  `Exclude<Unit, "hour">` is the `UnitKind` of `roundTo`'s `unit`.
   An object utility names its dictionary wherever it is written, not only
   where it is the whole type: `Partial<Options>[]`,
   `Promise<Partial<Options>>` and `() => Partial<Options>` hold the
@@ -2006,7 +2183,7 @@ interface Sized { … }            // size?
   the result names are declared: `Box<string>["q"]` declares a dictionary
   for `q` and none for `p`.
 * **An alias to an evaluated type is promoted.** `type Sized = Pick<…>`
-  is the dictionary `Sized`; `type OptionKey = keyof Options` is an alias
+  is the dictionary `Sized`; `type OptionKey = keyof Options` is the enum
   of the literals. A utility over such an alias reads it evaluated, so
   `Exclude<Unit, Minute>` and `Pick<Options, Exclude<OptionKey, "fixed">>`
   work wherever the alias is declared.
@@ -2026,21 +2203,21 @@ interface Sized { … }            // size?
   reference to the generic alias unless `Foo`'s target contains one of
   these constructs, in which case each instantiation evaluates with its
   arguments. The alias's own declaration evaluates at its parameters'
-  bounds, so `type Plural<T extends Unit> = T | { … }[T]` is the union
+  bounds, so `type Plural<T extends Unit> = T | { … }[T]` is the enum
   `Plural` of every unit, and an instantiation at the bound shares it.
 * **An alias every use instantiates isn't declared.** A use of a generic
   alias like `type PartialLike<T> = { [P in keyof T]?: T[P] }` is
   replaced by its instantiation, so nothing in the IR names the alias.
   Its own type has no IR form, so the IR doesn't declare it
   ([IR lowering warnings](#ir-lowering-warnings)): a use that couldn't
-  be evaluated reads `Any`. An alias promoted to its own union, like
+  be evaluated reads `Any`. An alias promoted to its own enum, like
   `Plural` above, is a type of its own and stays.
 * **A type parameter bounded by literals keeps the relation.** Inside
   `interface Rounding<U extends Unit> { smallestUnit?: Plural<U> }` the
   field is an associated type of `U`
   ([IR.md §13](IR.md#associated-types)), whose row for the bound is
-  `Plural`, every unit: the one type every instantiation is assignable
-  to.
+  every unit's, an enum of `Plural`'s arms named for the use
+  (`PluralUKind`): the one type every instantiation is assignable to.
 * **Mapped types** evaluate over a literal key set. Over `keyof T`
   (possibly through `Exclude`) they are homomorphic: a property keeps the
   optionality and `readonly` it has in `T` unless a `?` / `-?` /
@@ -2194,7 +2371,8 @@ export class Counter extends DurableObject {
   its declared type, as its getter's result and its setter's parameter: it
   has no call for JS to await, and a writable one hands back the value JS
   set. That holds for a property of function type, result included
-  (`handler: () => T | Promise<T>` is a getter of `fn() -> TOrFuture`),
+  (`handler: () => T | Promise<T>` is a getter of `fn() -> HandlerKind`,
+  an enum with a `Future` arm),
   where the same property of an exported object is a provided function and
   takes the rule. A parameter keeps its type too, being a value JS passes.
 * It applies only to what `--provides` names. Everywhere else, in an
@@ -2227,7 +2405,8 @@ are:
     place: `readonly type: WakeLockType` widens to `get type(): str`,
     `request(type?: WakeLockType)` is `request()` beside
     `@js(name = "request", args = ("screen")) requestScreen()`, and
-    `number | AutoKeyword` is `f64 | "auto"`. An alias of the alias
+    `number | AutoKeyword` is an enum of `F64(f64)` and `@js("auto")
+    Auto`. An alias of the alias
     (`type Lock = WakeLockType`) is declared as the primitive (`type
     Lock = str`). Only as the argument of a type parameter that takes
     literals alone is it an enum of one arm: `Rounding<Hour>` over
@@ -2237,8 +2416,10 @@ are:
     another type.
   * A constructor's own type parameter, which the IR has no place for,
     reads as its default, its class or interface bound, or `Any`.
-  * A union over type parameters reads as `Any`, since an enum has no
-    type parameters to carry it.
+  * An arm of a union that is a type parameter, or names one, reads as
+    `Any` there (`Cell<T>` as `Cell<Any>`), since an enum has no type
+    parameters to carry it. Arms that then read the same are one, and a
+    union left with one arm is that arm.
 * **Absent values merged**
   * `T | null | undefined` reads as `T?`, one absence writing
     `undefined`, or as `T?!` under `--strict-nullable`. `T | null` keeps

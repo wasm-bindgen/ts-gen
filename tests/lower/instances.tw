@@ -26,8 +26,8 @@ interface Fail {
 @js(instance = [kind = "queued", done = false] | [kind = "running", done = false])
 interface Pending {
   @js(object = { kind = kind, done = false })
-  new(kind: "queued" | "running");
-  get kind(): "queued" | "running";
+  new(kind: PendingKind);
+  get kind(): PendingKind;
   get done(): bool;
 }
 
@@ -76,8 +76,39 @@ interface Reply {
 }
 
 reply(): Reply throws;
-result(): Ok | Fail throws;
-poll(): Ok | Pending | Plain throws;
-fatal(): Ok | Fatal throws;
-shape(): Shape | Square throws;
-send(outcome: union Ok | Fail) throws;
+result(): ResultKind throws;
+poll(): PollKind throws;
+fatal(): FatalKind throws;
+shape(): ShapeKind throws;
+send(outcome: union OutcomeKind) throws;
+
+enum PendingKind {
+  @js("queued") Queued;
+  @js("running") Running;
+}
+
+enum ResultKind {
+  Ok(Ok);
+  Fail(Fail);
+}
+
+enum PollKind {
+  Ok(Ok);
+  Pending(Pending);
+  Plain(Plain);
+}
+
+enum FatalKind {
+  Ok(Ok);
+  Fatal(Fatal);
+}
+
+enum ShapeKind {
+  Shape(Shape);
+  Square(Square);
+}
+
+enum OutcomeKind {
+  Ok(Ok);
+  Fail(Fail);
+}

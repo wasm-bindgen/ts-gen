@@ -25,8 +25,7 @@
 //!   (present and non-optional). If any branch declares it optional, or
 //!   omits it entirely, the merged property is optional.
 //! * **Type**: union of `p`'s types across the branches it appears in.
-//!   The resulting type goes through the regular union resolution
-//!   (subtyping LUB or `JsValue` fallback).
+//!   The resulting type goes through the regular union resolution.
 //! * **Read/write capability**: writable in the merged interface iff
 //!   it's writable in every branch where it appears (any `readonly`
 //!   branch downgrades to read-only).

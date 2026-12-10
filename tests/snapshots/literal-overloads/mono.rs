@@ -104,7 +104,7 @@ extern "C" {
     ) -> Promise<Option<Uint8Array>>;
     #[doc = " A literal union is one overload with several arms."]
     #[wasm_bindgen(method, catch)]
-    pub fn mode(this: &KVNamespace, kind: FastOrSafe) -> Result<bool, JsValue>;
+    pub fn mode(this: &KVNamespace, kind: KVNamespaceKind) -> Result<bool, JsValue>;
 }
 impl KVNamespace {
     pub async fn get_text(
@@ -604,13 +604,13 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
     pub async fn export_key(
         this: &SubtleCrypto,
-        format: RawOrPkcs8OrSpki,
+        format: FormatKind,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<ArrayBuffer, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
     pub fn export_key_promise(
         this: &SubtleCrypto,
-        format: RawOrPkcs8OrSpki,
+        format: FormatKind,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<ArrayBuffer>;
     # [wasm_bindgen (static_method_of = SubtleCrypto , catch , js_name = "describe")]
@@ -915,7 +915,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Clash;
     #[wasm_bindgen(method, catch)]
-    pub fn mode(this: &Clash, kind: XOrY) -> Result<(), JsValue>;
+    pub fn mode(this: &Clash, kind: ClashKind) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "mode")]
     fn __mode_with_null(this: &Clash, kind: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -1645,19 +1645,65 @@ impl Markup {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FastOrSafe {
+pub enum KVNamespaceKind {
     Fast = "fast",
     Safe = "safe",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum Buffer {
+pub enum EofOrArrayBuffer {
+    Eof = "eof",
     ArrayBuffer(ArrayBuffer),
-    Uint8Array(Uint8Array),
+}
+impl ::core::convert::From<ArrayBuffer> for EofOrArrayBuffer {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for EofOrArrayBuffer {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StrOrF64 {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for StrOrF64 {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for StrOrF64 {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StrOrF64 {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StrOrF64 {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StrOrF64 {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for StrOrF64 {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RawOrPkcs8OrSpki {
+pub enum FormatKind {
     Raw = "raw",
     Pkcs8 = "pkcs8",
     Spki = "spki",
@@ -1670,7 +1716,7 @@ pub enum AOrB {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum XOrY {
+pub enum ClashKind {
     X = "x",
     Y = "y",
 }
@@ -1679,6 +1725,12 @@ pub enum XOrY {
 pub enum BOrC {
     B = "b",
     C = "c",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Buffer {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
 }
 #[wasm_bindgen]
 extern "C" {

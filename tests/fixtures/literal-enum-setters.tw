@@ -8,11 +8,14 @@
 // `Nested.Code`: the literal type `1` widens to `f64`
 ir 1;
 
-type Code = "a" | "b";
+enum Code {
+  @js("a") A;
+  @js("b") B;
+}
 
 class Coded {
   get code(): Code;
-  set code(value: Code | "z");
+  set code(value: CodeKind);
 }
 
 interface Repeated {
@@ -26,9 +29,15 @@ interface Repeated {
   set codeA();
 }
 
-type Pitch = "low" | "mid";
+enum Pitch {
+  @js("low") Low;
+  @js("mid") Mid;
+}
 
-type Tone = "low" | "mid";
+enum Tone {
+  @js("low") Low;
+  @js("mid") Mid;
+}
 
 interface Twinned {
   @js(object = { tone = tone })
@@ -53,7 +62,10 @@ interface Aliased {
 }
 
 namespace Inner {
-  type Code = "x" | "y";
+  enum Code {
+    @js("x") X;
+    @js("y") Y;
+  }
 
   interface Aliased {
     @js(object = { code = code })
@@ -86,19 +98,19 @@ namespace Inner {
     new(maybe: Code!);
     @js(object = { code = 1, maybe = 1 })
     new();
-    get code(): Code | f64;
+    get code(): CodeOrF64;
     set code(value: Code);
     @js(name = "code", args = (1))
     set code1();
-    get maybe(): (Code | f64)!;
+    get maybe(): CodeOrF64!;
     set maybe(value: Code!);
     @js(name = "maybe", args = (1))
     set maybe1();
-    get last(): (Code | f64)?;
+    get last(): CodeOrF64?;
     set last(value: Code);
     @js(name = "last", args = (1))
     set last1();
-    get more(): (Code | "z" | f64)?;
+    get more(): MoreKind?;
     set more(value: Code);
     @js(name = "more", args = ("z"))
     set moreZ();
@@ -107,18 +119,21 @@ namespace Inner {
   }
 
   class Held {
-    get code(): Code | f64;
+    get code(): CodeOrF64;
     set code(value: Code);
     @js(name = "code", args = (1))
     set code1();
-    static get last(): (Code | f64)!;
+    static get last(): CodeOrF64!;
     static set last(value: Code!);
     @js(name = "last", args = (2))
     static set last2();
   }
 
   namespace Deep {
-    type Code = "r" | "s";
+    enum Code {
+      @js("r") R;
+      @js("s") S;
+    }
   }
 
   interface Nested {
@@ -126,7 +141,7 @@ namespace Inner {
     new(code: Deep.Code);
     @js(object = { code = 1 })
     new();
-    get code(): Deep.Code | f64;
+    get code(): CodeKind;
     set code(value: Deep.Code);
     @js(name = "code", args = (1))
     set code1();
@@ -137,10 +152,35 @@ namespace Inner {
   type Box<T> = T;
 
   type Maybe<T> = T!;
+
+  enum CodeOrF64 {
+    Code(Code);
+    F64(f64);
+  }
+
+  enum MoreKind {
+    Code(Code);
+    @js("z") Z;
+    F64(f64);
+  }
+
+  enum CodeKind {
+    Code(Deep.Code);
+    F64(f64);
+  }
 }
 
 namespace Deep {
-  type Code = "p" | "q";
+  enum Code {
+    @js("p") P;
+    @js("q") Q;
+  }
 }
 
 type Alias = Code;
+
+enum CodeKind {
+  @js("a") A;
+  @js("b") B;
+  @js("z") Z;
+}

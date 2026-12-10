@@ -8,15 +8,19 @@
 //! parameter, by type word where a sibling has the same parameter with
 //! another type.
 
+use std::collections::HashMap;
+
 use proc_macro2::TokenStream;
-use ts_gen_abi::ir::{Base, JsEntries, Literal, Member, MemberKind, Param, Path, Scalar, Type};
+use ts_gen_abi::ir::{
+    Base, Class, JsEntries, Literal, Member, MemberKind, Param, Path, Scalar, Type,
+};
 use ts_gen_abi::naming::{self as shared, Slot};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
 use crate::calls::Position;
 use crate::names::At;
 use crate::naming::to_snake_case;
-use crate::types::Unbound;
+use crate::types::{Pos, Unbound};
 use crate::wrappers::Fill;
 use crate::Gen;
 
@@ -49,10 +53,6 @@ pub(crate) enum Given {
     /// variant is then a wrapper around a private import, which takes the
     /// constant as a parameter of its own.
     Const(Literal),
-    /// Anything converting into this type, an alias's argument enum. The
-    /// variant is then a wrapper, which converts it for a private import
-    /// taking the enum.
-    Into(TokenStream),
     /// A dictionary of this type, which the wrapper passes a copy of
     /// with the fill's fields set, or makes.
     Filled(TokenStream, Fill),
@@ -65,7 +65,6 @@ impl Given {
         match self {
             Given::Filled(_, Fill { made: true, .. }) => None,
             Given::Param(ty) | Given::Filled(ty, _) => Some(ty.clone()),
-            Given::Into(ty) => Some(quote::quote! { impl ::core::convert::Into<#ty> }),
             Given::Const(_) => None,
         }
     }
@@ -86,7 +85,7 @@ impl Arg {
     pub(crate) fn constant(&self) -> Option<&Literal> {
         match &self.arm.given {
             Given::Const(value) => Some(value),
-            Given::Param(_) | Given::Into(_) | Given::Filled(..) => None,
+            Given::Param(_) | Given::Filled(..) => None,
         }
     }
 
@@ -103,7 +102,7 @@ impl Arg {
     /// Rust renders it.
     fn same(&self, other: &Arg) -> bool {
         let rendered = |a: &Arg| match &a.arm.given {
-            Given::Param(ty) | Given::Into(ty) => ty.to_string(),
+            Given::Param(ty) => ty.to_string(),
             Given::Const(value) => format!("{value:?}"),
             Given::Filled(ty, fill) => format!("{ty} {:?}", fill.fields),
         };
@@ -199,41 +198,43 @@ impl<'a> Gen<'a> {
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<Vec<Arm>, Unbound> {
-        self.param_arms(p, (whole, false), cx, at)
-    }
-
-    /// [`Gen::arms`], where `field` keeps an alias of string literals
-    /// that is an arm of a union as the one arm it is written as.
-    fn param_arms(
-        &self,
-        p: &Param,
-        (whole, field): (bool, bool),
-        cx: &Context<'_>,
-        at: &At<'_>,
-    ) -> Result<Vec<Arm>, Unbound> {
         if p.once {
             return Err(format!("the `@once` parameter `{}`", p.name));
-        }
-        if let Some(ty) = self.declared(&p.ty, cx) {
-            let p = Param { ty, ..p.clone() };
-            return self.param_arms(&p, (whole, field), &Context::default(), at);
         }
         if let Some(why) = self.unread_union(p, cx) {
             return Err(why);
         }
-        if let Some(arms) = self.empty_arms(p, (whole, field), cx, at) {
+        // A `union` parameter of an enum binds each of its arms.
+        if let Some(ty) = self.enum_union(&p.ty, cx).filter(|_| p.union && !whole) {
+            // Its arms are absolute, and named as `cx` would write them.
+            let p = Param { ty, ..p.clone() };
+            return self.bound_arms(&p, whole, cx, at);
+        }
+        if matches!(self.symbols.empties(&p.ty, cx).0, Type::Union(_)) {
+            return Err(crate::types::UNDECLARED.into());
+        }
+        self.bound_arms(p, whole, cx, at)
+    }
+
+    fn bound_arms(
+        &self,
+        p: &Param,
+        whole: bool,
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> Result<Vec<Arm>, Unbound> {
+        if let Some(arms) = self.empty_arms(p, whole, cx, at) {
             return arms;
         }
-        self.value_arms(&p.ty, p.union, (whole, field), cx, at)
+        self.value_arms(&p.ty, p.union, whole, cx, at)
     }
 
     /// The arms of the parameter `p` of a setter or a factory, which
-    /// writes a field: [`Gen::arms`], but a union with an enum or a
-    /// string literal among its arms is written arm by arm, and its
-    /// string literals are no constants. A read of the field is the
-    /// union's enum, so the first arm takes that enum, which holds each
-    /// literal, and a read can be written back. A string beside them
-    /// takes them all.
+    /// writes a field: [`Gen::arms`], but the string literals of a
+    /// `union` parameter's enum are no constants. A read of the field
+    /// is the enum, so the first arm takes it, which holds each literal,
+    /// and a read can be written back. A string beside them takes them
+    /// all, and an enum of strings that is an arm.
     pub(crate) fn field_arms(
         &self,
         p: &Param,
@@ -241,111 +242,118 @@ impl<'a> Gen<'a> {
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<Vec<Arm>, Unbound> {
-        let named = self.named_arms(&p.ty, cx);
-        let string = |a: &Type| matches!(a, Type::Lit(Literal::Str(_)));
-        let split = named.iter().any(|a| string(a) || self.is_enum(a, cx))
-            && !named.iter().all(|a| matches!(a, Type::Lit(_)));
-        if whole || !(p.union || split) {
-            return self.arms(p, whole, cx, at);
-        }
-        let union = Param {
-            union: true,
-            ..p.clone()
-        };
-        let arms = self.param_arms(&union, (whole, true), cx, at)?;
-        // A string beside them takes an enum's string literals too.
-        let stringly = named.contains(&Type::Str) || named.contains(&Type::StrBox);
-        let held = |a: &Arm| self.is_enum(&a.ty, cx) && self.written(&a.ty, cx).iter().all(string);
+        let arms = self.arms(p, whole, cx, at)?;
+        let stringly = arms
+            .iter()
+            .any(|a| matches!(a.ty, Type::Str | Type::StrBox));
+        let string = |t: &Type| matches!(t, Type::Lit(Literal::Str(_)));
+        let strings = |a: &Arm| (self.enum_arms(&a.ty, cx)).is_some_and(|e| e.iter().all(string));
         let literal =
-            |a: &Arm| matches!(a.given, Given::Const(Literal::Str(_))) || stringly && held(a);
+            |a: &Arm| matches!(a.given, Given::Const(Literal::Str(_))) || stringly && strings(a);
         if !arms.iter().any(literal) {
             return Ok(arms);
         }
         let mut arms: Vec<Arm> = arms.into_iter().filter(|a| !literal(a)).collect();
-        let (bare, ..) = self.symbols.empties(&p.ty, cx);
         if stringly {
             return Ok(arms);
         }
-        if let Some((word, path)) = self.read_enum(&p.ty, cx, at)? {
-            let given = Given::Param(path);
-            let ty = bare;
-            arms.insert(0, Arm { ty, word, given });
-        }
+        let (bare, ..) = self.symbols.empties(&p.ty, cx);
+        let enumeration = self.ty(&bare, cx, at, Pos::Arg)?;
+        arms.insert(0, self.arm(&bare, enumeration, cx));
         Ok(arms)
     }
 
-    /// The setters `bindings` of one field, where some write a string
-    /// literal: those are the variants of the enum the field reads, which
-    /// one setter takes in their place, before the others. A string
-    /// beside them takes them all.
+    /// What a read of the field the setter `set` of `class` writes is: the
+    /// result of its getter, the class's own or one it inherits, readable
+    /// from any context.
+    fn field_read(&self, class: &Class, set: &Member, cx: &Context<'_>) -> Option<Type> {
+        let name = crate::calls::js_name(set);
+        let getter = |m: &&Member| {
+            matches!(m.kind, MemberKind::Get(_))
+                && m.is_static == set.is_static
+                && crate::calls::js_name(m) == name
+        };
+        if let Some(m) = class.members.iter().find(getter) {
+            return Some(self.symbols.absolute(&m.result, cx, &HashMap::new()));
+        }
+        class.extends.iter().find_map(|r| {
+            let (_, TypeDecl::Class(parent)) = self.symbols.resolve_decl(&r.path, cx)? else {
+                return None;
+            };
+            let inside = self.symbols.inside(&r.path, cx)?;
+            self.field_read(parent, set, &inside.with_class(parent))
+        })
+    }
+
+    /// The setters `bindings` of one field, which reads as `read`, where
+    /// that is the enum of all they write and some write a string
+    /// literal: those are variants of the enum, which one setter takes in
+    /// their place, before the others. A string beside them takes them
+    /// all, and a literal an enum beside it holds merges nothing.
     fn merge_literals(
         &self,
         bindings: &mut Vec<(usize, &Member, Vec<Arg>)>,
-        declared: usize,
+        read: &Type,
         cx: &Context<'_>,
         at: &At<'_>,
     ) {
+        let any = Context::default();
+        let Some(mut union) = self.enum_union(read, &any) else {
+            return;
+        };
+        while let Type::Nullable(inner, _) = union {
+            union = *inner;
+        }
+        let Type::Union(arms) = union else { return };
         let value = |b: &(usize, &Member, Vec<Arg>)| match &b.2[..] {
-            [a] if a.constant().is_none() => Some(a.arm.ty.clone()),
+            [a] if a.constant().is_none() => {
+                let (ty, ..) = self.symbols.empties(&a.arm.ty, cx);
+                Some(self.symbols.absolute(&ty, cx, &HashMap::new()))
+            }
             _ => None,
         };
         let Some(values) = bindings.iter().map(value).collect::<Option<Vec<Type>>>() else {
             return;
         };
-        // A literal an enum beside it holds merges nothing.
+        let flat = |t: &Type| self.enum_arms(t, &any).unwrap_or_else(|| vec![t.clone()]);
         let held: Vec<Type> = values
             .iter()
             .filter(|t| !matches!(t, Type::Lit(_)))
-            .cloned()
+            .flat_map(flat)
             .collect();
-        let held: Vec<Type> = held.iter().flat_map(|t| self.written(t, cx)).collect();
-        let string = |t: &Type| matches!(t, Type::Lit(Literal::Str(_)));
-        let literal = |t: &Type| match t {
-            Type::Union(arms) => arms.iter().all(string),
-            t => string(t) && !held.contains(t),
-        };
-        // A string takes every literal, and so does an alias that holds
-        // one.
-        let string = |t: &Type| {
-            let arms = self.written(t, cx);
-            arms.iter().any(|a| matches!(a, Type::Str | Type::StrBox))
-        };
-        let Some(first) = values.iter().position(literal) else {
+        let literal_arm = |t: &Type| matches!(t, Type::Lit(Literal::Str(_)));
+        let literal = |t: &Type| literal_arm(t) && !held.contains(t);
+        let string = |t: &Type| matches!(t, Type::Str | Type::StrBox);
+        // An enum of string literals stays a setter beside the merged one.
+        let set = |t: &Type| !matches!(t, Type::Lit(_)) && flat(t).iter().all(literal_arm);
+        let first = values.iter().position(literal);
+        let Some(first) = first.or_else(|| values.iter().position(set)) else {
             return;
         };
-        if values.iter().any(string) || values.iter().all(literal) {
+        if held.iter().any(string) || values.iter().all(literal) {
             return;
         }
-        // A setter's literal is written as the primitive it is.
-        let widened = values.iter().map(|t| match t {
-            Type::Lit(l) if !literal(t) => ts_gen_abi::keyed::base(l),
-            t => t.clone(),
+        let arms: Vec<Type> = arms.iter().flat_map(flat).collect();
+        // A setter's other literal is written as the primitive it is.
+        let written = values.iter().flat_map(|t| match t {
+            Type::Lit(l) if !literal(t) => vec![ts_gen_abi::keyed::base(l)],
+            t => flat(t),
         });
-        let all = Type::Union(widened.collect());
-        let Ok(Some((word, path))) = self.field_enum(&all, cx, at) else {
+        let written: Vec<Type> = written.collect();
+        if !written.iter().all(|t| arms.contains(t)) || !arms.iter().all(|t| written.contains(t)) {
+            return;
+        }
+        let (bare, ..) = self.symbols.empties(read, &any);
+        let Ok(enumeration) = self.ty(&bare, &any, at, Pos::Arg) else {
             return;
         };
-        // The enum a setter of literals alone read is the field's now.
-        for t in values.iter().filter(|t| matches!(t, Type::Union(_))) {
-            if let Ok(Some(arms)) = self.read_arms(t, cx) {
-                let mut table = self.unions.borrow_mut();
-                table.forget(declared, &arms.key, &word);
-            }
-        }
         let (_, member, args) = &bindings[first];
         let arg = Arg {
-            arm: Arm {
-                ty: all,
-                word,
-                given: Given::Param(path),
-            },
+            arm: self.arm(&bare, enumeration, cx),
             ..args[0].clone()
         };
         let merged = (usize::MAX, *member, vec![arg]);
-        // The enum holds the literals, and each enum of them.
-        let mut held = values
-            .iter()
-            .map(|t| literal(t) || matches!(t, Type::Union(_)));
+        let mut held = values.iter().map(literal);
         bindings.retain(|_| !held.next().unwrap_or(false));
         bindings.insert(0, merged);
     }
@@ -464,36 +472,44 @@ impl<'a> Gen<'a> {
     /// `base`, the primary first. An overload with a parameter the
     /// generator doesn't bind, and a binding `unbound` gives a reason
     /// for, is reported to `skipped` and names nothing.
+    ///
+    /// The setters of a field `class` reads as an enum take that enum
+    /// for its string literals ([`Gen::merge_literals`]).
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn variants<'m>(
         &self,
         set: &[&'m Member],
+        class: Option<&Class>,
         base: &str,
         cx: &Context<'_>,
         at: &At<'_>,
         unbound: &dyn Fn(&Variant<'m>) -> Option<Unbound>,
         skipped: &mut dyn FnMut(&'m Member, Unbound),
     ) -> Vec<Variant<'m>> {
-        self.variants_of(set, base, false, cx, at, unbound, skipped)
+        self.variants_of(set, class, base, false, cx, at, unbound, skipped)
     }
 
     /// [`Gen::variants`] of factories, whose parameters each write a
     /// field ([`Gen::field_arms`]).
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn field_variants<'m>(
         &self,
         set: &[&'m Member],
+        class: Option<&Class>,
         base: &str,
         cx: &Context<'_>,
         at: &At<'_>,
         unbound: &dyn Fn(&Variant<'m>) -> Option<Unbound>,
         skipped: &mut dyn FnMut(&'m Member, Unbound),
     ) -> Vec<Variant<'m>> {
-        self.variants_of(set, base, true, cx, at, unbound, skipped)
+        self.variants_of(set, class, base, true, cx, at, unbound, skipped)
     }
 
     #[allow(clippy::too_many_arguments)]
     fn variants_of<'m>(
         &self,
         set: &[&'m Member],
+        class: Option<&Class>,
         base: &str,
         fields: bool,
         cx: &Context<'_>,
@@ -501,10 +517,7 @@ impl<'a> Gen<'a> {
         unbound: &dyn Fn(&Variant<'m>) -> Option<Unbound>,
         skipped: &mut dyn FnMut(&'m Member, Unbound),
     ) -> Vec<Variant<'m>> {
-        let setter = set
-            .first()
-            .is_some_and(|m| matches!(m.kind, MemberKind::Set(_)));
-        let declared = self.unions.borrow().len();
+        let setter = set.first().filter(|m| matches!(m.kind, MemberKind::Set(_)));
         // Every overload's arguments are read before any result is: an
         // enum of an argument is named ahead of a result's.
         let expand = |m: &&'m Member| {
@@ -550,8 +563,11 @@ impl<'a> Gen<'a> {
         if bindings.is_empty() {
             return Vec::new();
         }
-        if setter {
-            self.merge_literals(&mut bindings, declared, cx, at);
+        let read = setter
+            .zip(class)
+            .and_then(|(m, c)| self.field_read(c, m, cx));
+        if let Some(read) = read {
+            self.merge_literals(&mut bindings, &read, cx, at);
         }
         let tag =
             |args: &[Arg]| -> Vec<Literal> { args.iter().filter_map(Arg::tag).cloned().collect() };
@@ -632,7 +648,7 @@ impl<'a> Gen<'a> {
                             rest: false,
                             // A setter's value has no name of its own to
                             // give an arm, nor has a factory's argument.
-                            dictionary: !setter
+                            dictionary: setter.is_none()
                                 && !fields
                                 && !self.is_view(&a.arm.ty, &cx)
                                 && shared::is_dictionary(&self.symbols, &a.arm.ty, &cx)
@@ -763,15 +779,12 @@ impl<'a> Gen<'a> {
             Type::Fn(_) => "Function".into(),
             Type::Future(..) => "Promise".into(),
             Type::Nullable(t, _) => self.type_word(t, cx),
-            Type::Union(arms) if arms.iter().all(|a| matches!(a, Type::Lit(_))) => {
-                shared::union_name(arms.iter().map(shared::arm_name))
-            }
             Type::Named(_) if self.is_view(t, cx) => "TypedArray".into(),
             Type::Named(r) => match self.symbols.resolve(&r.path, cx) {
-                // An alias of anything but a union is named as what it
-                // lowers to.
+                // An alias of anything but a declaration is named as
+                // what it lowers to.
                 Some(Target::Decl(_, TypeDecl::Alias(_))) => match self.symbols.head(t, cx) {
-                    Type::Union(_) | Type::Named(_) => path_word(&self.as_used(&r.path, cx)),
+                    Type::Named(_) => path_word(&self.as_used(&r.path, cx)),
                     head => self.type_word(&head, cx),
                 },
                 _ => path_word(&self.as_used(&r.path, cx)),
@@ -839,17 +852,6 @@ mod tests {
     }
 
     #[test]
-    fn an_overload_sets_argument_enums_are_named_before_its_results() {
-        let out = rust(
-            "ir 1;\nmode(): \"a\" | \"b\";\nmode(to: \"c\" | \"d\"): \"e\" | \"f\";",
-            &GenerateOptions::new(),
-        );
-        let enums: Vec<&str> = out.lines().filter(|l| l.starts_with("pub enum")).collect();
-        let order = ["pub enum COrD {", "pub enum AOrB {", "pub enum EOrF {"];
-        assert_eq!(enums, order);
-    }
-
-    #[test]
     fn an_overload_is_named_by_the_parameter_it_adds_or_the_type_it_changes() {
         let out = rust(
             "ir 1;\nclass ArrayBuffer {}\nparse(input: str): f64;\nparse(input: ArrayBuffer): f64;\nparse(input: str, reviver: f64): f64;",
@@ -869,7 +871,7 @@ mod tests {
     #[test]
     fn each_literal_a_binding_hides_is_a_word_of_its_name() {
         let out = rust(
-            "ir 1;\ng(x: union \"a\" | \"b\" | f64, y: union \"p\" | str);",
+            "ir 1;\nenum X { @js(\"a\") A; @js(\"b\") B; Number(f64); }\nenum Y { @js(\"p\") P; Text(str); }\ng(x: union X, y: union Y);",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn g(x: f64, y: &str);");
@@ -877,7 +879,7 @@ mod tests {
         has(&out, "pub fn g_p(x: f64)");
         has(&out, "pub fn g_b(y: &str)");
         let out = rust(
-            "ir 1;\nclass Guard_3_8B {}\nf(x: union str | Guard_3_8B);",
+            "ir 1;\nclass Guard_3_8B {}\nenum X { Text(str); Guard(Guard_3_8B); }\nf(x: union X);",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn f_with_guard3_8_b(x: &Guard_3_8B);");
@@ -929,10 +931,10 @@ mod tests {
     #[test]
     fn a_field_takes_its_literals_as_the_enum_it_reads() {
         let out = rust(
-            "ir 1;\nclass Item {}\ninterface I { get s(): Item | \"auto\"; set s(value: union Item | \"auto\"); get t(): \"x\" | str; set t(value: union \"x\" | str); }",
+            "ir 1;\nclass Item {}\nenum Size { Item(Item); @js(\"auto\") Auto; }\nenum Text { @js(\"x\") X; Any(str); }\ninterface I { get s(): Size; set s(value: union Size); get t(): Text; set t(value: union Text); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_s(this: &I, val: ItemOrAuto);");
+        has(&out, "pub fn set_s(this: &I, val: &Size);");
         has(&out, "pub fn set_s_with_item(this: &I, val: &Item);");
         has(&out, "pub fn set_t(this: &I, val: &str);");
     }
@@ -940,22 +942,39 @@ mod tests {
     #[test]
     fn the_setters_of_a_field_take_its_literals_as_the_enum_it_reads() {
         let out = rust(
-            "ir 1;\ntype Code = \"a\" | \"b\";\ninterface I { get m(): \"auto\" | f64; set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); get c(): Code | \"z\"; set c(value: Code | \"z\"); get h(): Code; set h(value: Code); @js(name = \"h\", args = (\"a\")) set hA(); }",
+            "ir 1;\nenum Code { @js(\"a\") A; @js(\"b\") B; }\nenum Digits { @js(\"auto\") Auto; Number(f64); }\nenum More { @js(\"a\") A; @js(\"b\") B; @js(\"z\") Z; Number(f64); }\ninterface I { get m(): Digits?; set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); get c(): More; set c(value: Code); @js(name = \"c\", args = (\"z\")) set cZ(); @js(name = \"c\", args = (1)) set c1(); get h(): Code; set h(value: Code); @js(name = \"h\", args = (\"a\")) set hA(); }\ninterface J extends I { set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_m(this: &I, val: AutoOrF64);");
+        has(&out, "pub fn set_m(this: &I, val: &Digits);");
         has(&out, "pub fn set_m_with_f64(this: &I, val: f64);");
-        has(&out, "pub fn set_c(this: &I, val: CodeOrZ);");
+        has(&out, "pub fn set_c(this: &I, val: &More);");
+        // An enum of literals beside a literal of another kind is written
+        // as the enum the field reads too.
+        let out = rust(
+            "ir 1;\nenum XY { @js(\"x\") X; @js(\"y\") Y; }\nenum Tog { Bool(bool); @js(\"x\") X; @js(\"y\") Y; }\nenum Nest { Bool(bool); XY(XY); }\ninterface T { get t(): Tog; set t(value: XY); @js(name = \"t\", args = (true)) set tTrue(); get n(): Nest; set n(value: XY); @js(name = \"n\", args = (true)) set nTrue(); }",
+            &GenerateOptions::new(),
+        );
+        has(&out, "pub fn set_t(this: &T, val: &Tog);");
+        has(&out, "pub fn set_t_with_xy(this: &T, val: XY);");
+        has(&out, "pub fn set_t_with_bool(this: &T, val: bool);");
+        has(&out, "pub fn set_n(this: &T, val: &Nest);");
+        let out = rust(
+            "ir 1;\nenum Code { @js(\"a\") A; @js(\"b\") B; }\nenum Digits { @js(\"auto\") Auto; Number(f64); }\nenum More { @js(\"a\") A; @js(\"b\") B; @js(\"z\") Z; Number(f64); }\ninterface I { get m(): Digits?; set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); get c(): More; set c(value: Code); @js(name = \"c\", args = (\"z\")) set cZ(); @js(name = \"c\", args = (1)) set c1(); get h(): Code; set h(value: Code); @js(name = \"h\", args = (\"a\")) set hA(); }\ninterface J extends I { set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); }",
+            &GenerateOptions::new(),
+        );
         has(&out, "pub fn set_c_with_code(this: &I, val: Code);");
+        has(&out, "pub fn set_c_with_f64(this: &I, val: f64);");
         // A literal the enum beside it holds is written as a string.
         has(&out, "pub fn set_h(this: &I, val: Code);");
         has(&out, "pub fn set_h_with_str(this: &I, val: &str);");
+        // A field a parent reads is read as the parent does.
+        has(&out, "pub fn set_m(this: &J, val: &Digits);");
     }
 
     #[test]
     fn a_string_beside_an_enum_of_strings_is_the_one_setter() {
         let out = rust(
-            "ir 1;\ntype Base = \"\" | \"on\";\ntype Fill = Base | str;\ninterface I { get a(): Fill; set a(value: union Fill); }",
+            "ir 1;\nenum Base { @js(\"\") Empty; @js(\"on\") On; }\nenum Fill { Base(Base); Text(str); }\ninterface I { get a(): Fill; set a(value: union Fill); }",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn set_a(this: &I, val: &str);");
@@ -963,9 +982,9 @@ mod tests {
     }
 
     #[test]
-    fn an_alias_of_string_literals_in_a_union_parameter_is_its_constants() {
-        let ir = "ir 1;\ntype Base = \"\" | \"on\";\ntype Fill = Base | str;\ntype Level = Base | f64;\n\
-                  class H { static make(fill: union Fill): H; take(level: union Level); both(x: union Base | H | \"on\" | \"z\"); }";
+    fn the_string_literals_of_a_union_parameter_s_enum_are_its_constants() {
+        let ir = "ir 1;\nenum Fill { @js(\"\") Empty; @js(\"on\") On; Text(str); }\nenum Level { @js(\"\") Empty; @js(\"on\") On; Number(f64); }\nenum Both { @js(\"\") Empty; @js(\"on\") On; H(H); @js(\"z\") Z; }\n\
+                  class H { static make(fill: union Fill): H; take(level: union Level); both(x: union Both); }";
         let out = rust(ir, &GenerateOptions::new());
         has(&out, "pub fn make(fill: &str) -> H;");
         has(&out, "pub fn make_empty() -> H {");
@@ -980,12 +999,12 @@ mod tests {
     }
 
     #[test]
-    fn a_literal_beside_an_alias_holding_a_string_is_set_as_a_string() {
+    fn a_literal_beside_an_enum_holding_a_string_is_set_as_a_string() {
         let out = rust(
-            "ir 1;\ntype Duration = str | f64;\ninterface R { get delay(): Duration | \"[dynamic]\"; set delay(value: Duration); @js(name = \"delay\", args = (\"[dynamic]\")) set delayDynamic(); }",
+            "ir 1;\nenum Duration { Text(str); Number(f64); }\nenum Delay { Text(str); Number(f64); @js(\"[dynamic]\") Dynamic; }\ninterface R { get delay(): Delay; set delay(value: Duration); @js(name = \"delay\", args = (\"[dynamic]\")) set delayDynamic(); }",
             &GenerateOptions::new(),
         );
-        has(&out, "fn __set_delay(this: &R, val: Duration);");
+        has(&out, "pub fn set_delay(this: &R, val: &Duration);");
         has(&out, "pub fn set_delay_with_str(this: &R, val: &str);");
         assert!(!out.contains("set_delay_dynamic"), "{out}");
     }
@@ -1043,7 +1062,7 @@ mod tests {
 
     #[test]
     fn a_key_is_named_as_the_string_it_reads_as() {
-        let ir = "ir 1;\ninterface Ev { get a(): f64; }\ninterface M { get open(): Ev; }\ninterface O { get once(): bool; }\ninterface X {\n  on<K in keyof M>(type: K, listener: fn(M[K]) -> Any) throws;\n  on<K in keyof M>(type: K, listener: fn(M[K]) -> Any, options: bool) throws;\n  on(type: str, listener: O) throws;\n  on(type: str, listener: O, options: bool) throws;\n}";
+        let ir = "ir 1;\ninterface Ev { get a(): f64; }\ninterface M { get open(): Ev; }\ninterface O { get once(): bool; }\ninterface X {\n  on<K in keyof M>(type: K, listener: fn(M[K] = Ev) -> Any) throws;\n  on<K in keyof M>(type: K, listener: fn(M[K] = Ev) -> Any, options: bool) throws;\n  on(type: str, listener: O) throws;\n  on(type: str, listener: O, options: bool) throws;\n}";
         let out = rust(ir, &GenerateOptions::new());
         for name in [
             "on",
@@ -1068,7 +1087,7 @@ mod tests {
     #[test]
     fn a_union_arm_is_named_as_its_use_would_write_it() {
         let out = rust(
-            "ir 1;\nnamespace NS { class B {} class C {} f(p: union B | C); namespace In { g(p: union B | C); } }\nh(p: union NS.B | NS.C);",
+            "ir 1;\nnamespace NS { class B {} class C {} enum BC { B(B); C(C); } f(p: union BC); namespace In { g(p: union BC); } }\nh(p: union NS.BC);",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn f_with_c(p: &C);");

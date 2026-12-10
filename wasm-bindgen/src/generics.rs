@@ -437,23 +437,13 @@ impl<'a> Gen<'a> {
         // The arguments up to the last one hoisted are all written.
         let mut floor = 0;
         let mut args = Vec::new();
-        // Under mono an argument that is a union of shapes states its
-        // empties, but one written as the default, which reads as it.
-        let mono = self.options.experimental_generic_mono;
         for (i, p) in tparams.iter().enumerate().take(count) {
             let arg = match r.args.get(i) {
-                Some(a) => {
-                    let own = mono && self.is_shapes(a, cx);
-                    let a = match own && !at_default(i, a, &read) {
-                        true => a.clone(),
-                        false => self.passed(&self.element(a, cx), cx),
-                    };
-                    self.ty(&a, cx, at, pos)?
-                }
+                Some(a) => self.ty(a, cx, at, pos)?,
                 None => {
                     let d = default(i, &read);
                     let cx = &cx.with_tparams(&hoisted);
-                    let arg = self.ty(&self.passed(&d, cx), cx, at, pos)?;
+                    let arg = self.ty(&d, cx, at, pos)?;
                     read.insert(&p.name, d);
                     arg
                 }
@@ -494,7 +484,7 @@ impl<'a> Gen<'a> {
             };
             // No argument is a default that has no type here.
             let default = default(i, &read);
-            let Ok(read) = self.ty(&self.passed(&default, cx), cx, at, declared) else {
+            let Ok(read) = self.ty(&default, cx, at, declared) else {
                 break;
             };
             // The declaration states an enum as the string it is.
@@ -850,7 +840,7 @@ mod tests {
 
     #[test]
     fn an_enum_declared_as_a_default_is_the_string_it_is_in_either_mode() {
-        let ir = "ir 1;\ntype Kind = \"a\" | \"b\";\nclass Held<T in (Kind) = Kind> { get value(): T; }\nmake(): Held<Kind>;";
+        let ir = "ir 1;\nenum Kind { @js(\"a\") A; @js(\"b\") B; }\nclass Held<T in (Kind) = Kind> { get value(): T; }\nmake(): Held<Kind>;";
         for options in [GenerateOptions::new(), mono()] {
             let out = bound(ir, &options);
             assert!(out.contains("= JsString>;"), "{out}");
@@ -860,7 +850,7 @@ mod tests {
 
     #[test]
     fn an_argument_spelled_as_the_default_is_declared_is_left_to_it() {
-        let ir = "ir 1;\ntype Kind = \"a\" | \"b\";\nclass Held<T = Kind> { get value(): T; }\nmake(): Held<Str>;";
+        let ir = "ir 1;\nenum Kind { @js(\"a\") A; @js(\"b\") B; }\nclass Held<T = Kind> { get value(): T; }\nmake(): Held<Str>;";
         let out = bound(ir, &mono());
         // The enum is declared as the string handle the variant returns.
         has(
@@ -873,35 +863,28 @@ mod tests {
     }
 
     #[test]
-    fn literals_written_as_a_default_are_a_string_and_an_enum_only_by_an_alias() {
-        let ir = "ir 1;\ntype Kind = \"a\" | \"b\";\ninterface Of<E> { get e(): E; }\n\
-                  class Free<T = \"x\" | \"y\"> {}\nclass Named<T = \"a\" | \"b\"> {}\n\
-                  type F<E = \"x\" | \"y\"> = fn(Of<E>);\ntype N<E = \"a\" | \"b\"> = fn(Of<E>);\n\
-                  free(): Free<\"x\" | \"y\">;";
+    fn an_enum_of_literals_as_a_default_is_a_string_and_the_enum_only_of_an_alias_under_mono() {
+        let ir =
+            "ir 1;\nenum Kind { @js(\"a\") A; @js(\"b\") B; }\ninterface Of<E> { get e(): E; }\n\
+                  class Named<T = Kind> {}\ntype N<E = Kind> = fn(Of<E>);\nnamed(): Named<Kind>;";
         let out = bound(ir, &mono());
         let native = [
-            "pub type Free<T = String>;",
-            // An enum is the string it is without mono.
             "pub type Named<T = JsString>;",
-            "pub type F<E = String> =",
             "pub type N<E = Kind> =",
-            "pub fn free() -> Free;",
+            "pub fn named() -> Named;",
         ];
         has(&out, &native);
-        assert!(!out.contains("XOrY"), "{out}");
         let out = bound(ir, &GenerateOptions::new());
         let handles = [
-            "pub type Free<T: JsGeneric = JsString>;",
             "pub type Named<T: JsGeneric = JsString>;",
-            "pub type F<E = JsString> =",
             "pub type N<E = JsString> =",
         ];
         has(&out, &handles);
     }
 
     #[test]
-    fn a_union_of_shapes_in_an_argument_or_a_default_is_any_value() {
-        let ir = "ir 1;\ninterface S1 { get a(): f64; }\ninterface S2 { get b(): f64; }\ntype Sh = S1 | S2;\n\
+    fn an_enum_of_payloads_in_an_argument_or_a_default_is_any_value() {
+        let ir = "ir 1;\ninterface S1 { get a(): f64; }\ninterface S2 { get b(): f64; }\nenum Sh { S1(S1); S2(S2); }\n\
                   class Hd<T> {}\nclass D<T = Sh?> {}\nclass E<T = Arr<Sh>> {}\n\
                   f(): Hd<Sh?>;\ng(): Hd<arr<Sh!>>;\nh(x: Hd<Sh?>);\ni(x: arr<Sh>);";
         let out = bound(ir, &GenerateOptions::new());
@@ -911,27 +894,18 @@ mod tests {
             "pub fn f() -> Hd;",
             "pub fn g() -> Hd<Array>;",
             "pub fn h<T: JsGeneric>(x: &Hd<T>);",
-            // Outside one it is the object each shape is.
-            "pub fn i(x: &[Object]);",
+            // A list outside one holds the enum.
+            "pub fn i(x: &[Sh]);",
         ];
         has(&out, &erased);
         let out = bound(ir, &mono());
         let erased = [
             "pub type D<T = JsValue>;",
             "pub type E<T = Array>;",
-            // An argument's own empties are stated.
-            "pub fn f() -> Hd<Option<JsValue>>;",
+            "pub fn f() -> Hd;",
             "pub fn g() -> Hd<Array>;",
         ];
         has(&out, &erased);
-        let said = crate::warnings(
-            "ir 1;\ninterface S1 {}\ninterface S2 {}\nclass Hd<T> {}\nf(): Hd<arr<S1 | S2>>;",
-            &mono(),
-        );
-        assert_eq!(
-            said,
-            "union `S1 | S2` has no common supertype, erased to JsValue"
-        );
     }
 
     const STORE: &str = "ir 1;\ninterface Row<T = Date> { get value(): T; }\ninterface Cursor<T = Str> { next(): T; }\nclass Date {}\n";

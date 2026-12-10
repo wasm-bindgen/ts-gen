@@ -13,10 +13,8 @@ interface DurableObjectState {
 }
 
 class DurableObject {
-  fetch(request: Request): Response | future<Response> throws;
+  fetch(request: Request): FetchKind throws;
 }
-
-type Awaitable<T> = T | future<T>;
 
 export version(): str throws;
 export rename(from: str?) throws;
@@ -39,4 +37,9 @@ export class Counter extends DurableObject {
 export class Registry {
   static create(): Registry throws;
   get size(): f64;
+}
+
+enum FetchKind {
+  Response(Response);
+  Future(future<Response>);
 }

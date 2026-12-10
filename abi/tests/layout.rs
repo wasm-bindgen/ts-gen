@@ -167,7 +167,8 @@ class C {}
 interface I {}
 type Text<T> = str!;
 type Inst = C?;
-type Either = I | f64;
+type Either = Nested;
+enum Nested { I(I); F64(f64); }
 enum E {
   A(I);
   B(Text<I>);
@@ -180,11 +181,12 @@ enum E {
         r#"
 class C {}
 interface I {}
+enum Nested { I(I); F64(f64); }
 enum E {
   A(I);
   B(str!);
   D(C?);
-  G(I | f64);
+  G(Nested);
 }
 "#,
     );
@@ -638,8 +640,9 @@ fn empties_compose() {
     let ir = parse(
         "interface Sizes {\n  get width(): u32;\n  get label(): Foo!;\n  get tag(): Foo?;\n}\n\
          class Foo {}\n\
-         class Shape {\n  static read<K in keyof Sizes>(key: K): Sizes[K]?;\n  \
-         static take<K in keyof Sizes>(key: K): Sizes[K]!;\n}\n",
+         enum SizesKind {\n  U32(u32);\n  Foo(Foo);\n}\n\
+         class Shape {\n  static read<K in keyof Sizes>(key: K): (Sizes[K] = SizesKind?!)?;\n  \
+         static take<K in keyof Sizes>(key: K): (Sizes[K] = SizesKind?!)!;\n}\n",
     );
     let l = Layouts::new(&ir, &p);
     let keys = l.keys.members();
@@ -790,11 +793,11 @@ enum BagValue {
   Bag(Bag);
 }
 class Target<M: Record<Event> = Record<Event>> {
-  on<K in keyof M>(type: K, handler: fn(M[K]));
+  on<K in keyof M>(type: K, handler: fn(M[K] = Event));
 }
 class Store {
-  read<K in keyof Bag>(key: K): Bag[K];
-  deep<K in keyof Bag>(key: K): Bag[K]["size"];
+  read<K in keyof Bag>(key: K): Bag[K] = BagValue;
+  deep<K in keyof Bag>(key: K): Bag[K]["size"] = Any;
   label(): Bag["inner"]["label"];
 }
 "#,
@@ -804,18 +807,13 @@ class Store {
     let keys = l.keys.members();
     let lit = |s: &str| Type::Lit(Literal::Str(s.into()));
 
-    // Erased, a key is a string and an index what every key gives: an
-    // open map's value, else a closed one's union of its properties'
-    // types, and `Any` where an index names no property of one.
+    // Erased, a key is a string and an index the type it states.
     let on = member(&keys, "Target#on(K,fn(M[K]))");
     let s = l.member(on, &[]).unwrap();
     assert_eq!(s.params[1].repr.ty, "str");
     assert_eq!(s.params[2].repr.ty, "fn(Event)");
     let read = member(&keys, "Store#read(K)");
-    assert_eq!(
-        l.member(read, &[]).unwrap().results[0].repr.ty,
-        "f64|str|Bag"
-    );
+    assert_eq!(l.member(read, &[]).unwrap().results[0].repr.ty, "BagValue");
     let deep = member(&keys, "Store#deep(K)");
     assert_eq!(l.member(deep, &[]).unwrap().results[0].repr.ty, "Any");
     let label = member(&keys, "Store#label()");

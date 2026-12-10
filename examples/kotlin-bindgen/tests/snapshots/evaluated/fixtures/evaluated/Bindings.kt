@@ -429,9 +429,9 @@ fun unbox(): BoxQ2 {
     return r0!!.unsafeCast<BoxQ2>()
 }
 
-fun keys(): POrQ {
+fun keys(): KeysKind {
     val r0 = try { fixtures.evaluated.flat.keys() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return POrQ.fromIndex(r0)
+    return KeysKind.fromIndex(r0)
 }
 
 fun Scored(score: Double, label: String): Scored {
@@ -493,15 +493,24 @@ fun PartialScored(): PartialScored {
     return r0!!.unsafeCast<PartialScored>()
 }
 
-/** `POrQ` as its box: its arm's JS value. */
-fun POrQ.toJs(): JsAny {
-    return fixtures.evaluated.flat.box_p_q(this.index)!!
+/** `KeysKind` as its box: its arm's JS value. */
+fun KeysKind.toJs(): JsAny {
+    return fixtures.evaluated.flat.box_KeysKind(this.index)!!
 }
 
-/** The `POrQ` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPOrQ(): POrQ {
-    val r0 = fixtures.evaluated.flat.unbox_p_q(this)
-    return POrQ.fromIndex(r0)
+/** The `KeysKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toKeysKind(): KeysKind {
+    val r0 = fixtures.evaluated.flat.unbox_KeysKind(this)
+    return KeysKind.fromIndex(r0)
+}
+
+enum class KeysKind(val index: Int) {
+    P(1),
+    Q(2);
+
+    companion object {
+        fun fromIndex(index: Int): KeysKind = entries.first { it.index == index }
+    }
 }
 
 sealed interface Err {
@@ -522,15 +531,6 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
-}
-
-enum class POrQ(val index: Int) {
-    P(1),
-    Q(2);
-
-    companion object {
-        fun fromIndex(index: Int): POrQ = entries.first { it.index == index }
-    }
 }
 
 /** `err`, thrown across the boundary. */

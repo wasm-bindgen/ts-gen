@@ -54,7 +54,7 @@ extern "C" {
 #[wasm_bindgen(module = "symbol", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn lookup() -> Result<StrOrSymbol, JsValue>;
+    pub fn lookup() -> Result<LookupKind, JsValue>;
 }
 #[wasm_bindgen(module = "symbol", experimental_generic_mono)]
 extern "C" {
@@ -113,7 +113,83 @@ impl From<Tagged> for TaggedBuilder {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum StrOrSymbol {
+pub enum KeyKind {
     String(String),
     Symbol(Symbol),
+}
+impl ::core::convert::From<&str> for KeyKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for KeyKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for KeyKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for KeyKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for KeyKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Symbol> for KeyKind {
+    fn from(value: Symbol) -> Self {
+        Self::Symbol(value)
+    }
+}
+impl ::core::convert::From<&Symbol> for KeyKind {
+    fn from(value: &Symbol) -> Self {
+        Self::Symbol(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum LookupKind {
+    String(String),
+    Symbol(Symbol),
+}
+impl ::core::convert::From<&str> for LookupKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for LookupKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for LookupKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for LookupKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for LookupKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Symbol> for LookupKind {
+    fn from(value: Symbol) -> Self {
+        Self::Symbol(value)
+    }
+}
+impl ::core::convert::From<&Symbol> for LookupKind {
+    fn from(value: &Symbol) -> Self {
+        Self::Symbol(::core::clone::Clone::clone(value))
+    }
 }

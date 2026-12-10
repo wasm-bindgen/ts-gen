@@ -93,7 +93,7 @@ fn ir_warnings() {
         .arg(d.join("api.d.ts"))
         .output()
         .unwrap();
-    assert!(stdout(&out).contains("pet(): Cat | Dog throws;"));
+    assert!(stdout(&out).contains("pet(): PetKind throws;"));
     let warned = String::from_utf8_lossy(&out.stderr);
     assert!(
         warned.contains(
@@ -292,6 +292,28 @@ fn a_leftover_tw_rejects_is_warned_of() {
     let warning = "`@tw-rejects` is gone: `@throws` names what a `Promise` rejects with";
     assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
     assert!(stderr.contains("leftover.d.ts:2:7"), "{stderr}");
+}
+
+/// A lib IR is validated as the input's is: a union in one is no type.
+#[test]
+fn a_lib_ir_is_validated() {
+    let d = scratch("lib-validated");
+    std::fs::write(d.join("a.d.ts"), DTS).unwrap();
+    std::fs::write(d.join("lib.tw"), "ir 1;\nlib mine;\nread(): str | f64;\n").unwrap();
+    let args = ["--ir", "-i", "a.d.ts", "--with", "lib.tw"];
+    let e = error(bin().current_dir(&d).args(args));
+    assert!(
+        e.contains("--with lib.tw") && e.contains("a union is a declared enum"),
+        "{e}"
+    );
+    std::fs::write(d.join("lib.tw"), "ir 1;\nlib mine;\nread(): Missing;\n").unwrap();
+    assert!(bin()
+        .current_dir(&d)
+        .args(args)
+        .output()
+        .unwrap()
+        .status
+        .success());
 }
 
 /// The fixtures are lowered from the repository's root; run from
