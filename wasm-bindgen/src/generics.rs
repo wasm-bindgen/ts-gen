@@ -8,7 +8,7 @@
 //! parameter at its default, and as a `_typed` twin that keeps it for the
 //! caller to name (CONVENTIONS.md, "Uninferrable method type parameters").
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use proc_macro2::TokenStream;
 use quote::{quote, ToTokens};
@@ -132,8 +132,9 @@ pub(crate) fn apart(items: &mut [Decl]) {
             Decl::Module(m) => apart(&mut m.items),
             Decl::Class(c) => {
                 let named = |ps: &[TypeParam], name: &str| ps.iter().any(|p| p.name == name);
+                let taken = read(c);
                 let mut to = format!("{}_", c.name);
-                while named(&c.tparams, &to) || c.members.iter().any(|m| named(&m.tparams, &to)) {
+                while taken.contains(&to) {
                     to.push('_');
                 }
                 let from = c.name.clone();
@@ -184,6 +185,52 @@ pub(crate) fn apart(items: &mut [Decl]) {
             _ => {}
         }
     }
+}
+
+/// The names `c` and its members read where they stand: their type
+/// parameters and the first segment of each path they name.
+fn read(c: &Class) -> HashSet<String> {
+    let mut out = HashSet::new();
+    let mut path = |r: &TypeRef| {
+        if r.path.base == Base::Lexical {
+            out.extend(r.path.segments.first().cloned());
+        }
+    };
+    let mut ty = |t: &Type| {
+        t.walk(&mut |t| {
+            if let Type::Named(r) = t {
+                path(r);
+            }
+        })
+    };
+    let mut params = |ps: &[TypeParam]| {
+        for p in ps {
+            match &p.bound {
+                Some(Bound::Subtype(t) | Bound::KeyOf(t)) => ty(t),
+                Some(Bound::In(ts)) => ts.iter().for_each(&mut ty),
+                None => {}
+            }
+            p.default.iter().for_each(&mut ty);
+        }
+    };
+    params(&c.tparams);
+    for m in &c.members {
+        params(&m.tparams);
+    }
+    for r in &c.extends {
+        ty(&Type::Named(r.clone()));
+    }
+    for (element, t) in c.assoc.iter().flat_map(|a| &a.rows) {
+        ty(element);
+        ty(t);
+    }
+    for m in &c.members {
+        m.params.iter().for_each(|p| ty(&p.ty));
+        ty(&m.result);
+    }
+    let own = c.members.iter().flat_map(|m| &m.tparams).chain(&c.tparams);
+    out.extend(own.map(|p| p.name.clone()));
+    out
 }
 
 impl<'a> Gen<'a> {
@@ -750,6 +797,18 @@ mod tests {
             assert!(out.contains("(this: &Stack<Stack_>, x: "), "{out}");
             assert!(out.contains("(this: &Queue, x: "), "{out}");
             assert!(out.contains("pub fn each<Queue_"), "{out}");
+        }
+    }
+
+    #[test]
+    fn a_parameter_is_named_apart_from_the_types_its_class_names() {
+        let ir = "ir 1;
+                  class Stack_ {}
+                  class Stack<Stack> extends Stack_ { peek(): Stack_; push(x: Stack); }";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = bound(ir, &options);
+            assert!(out.contains("(this: &Stack<Stack__>) -> Stack_"), "{out}");
+            assert!(out.contains("(this: &Stack<Stack__>, x: "), "{out}");
         }
     }
 
