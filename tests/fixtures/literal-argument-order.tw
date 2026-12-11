@@ -1,0 +1,33 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+before(o: Later<B>) throws;
+
+interface Holds {
+  @js(object = { held = held })
+  new(held: Later<A>);
+  get held(): Later<A>;
+  set held(value: Later<A>);
+}
+
+interface Later<U in (AOrB, B, A)> {
+  @js(object = { kind = kind })
+  new(kind: U);
+  get kind(): U;
+  set kind(value: U);
+}
+
+after(o: Later<B>): Later<A> throws;
+
+enum B {
+  @js("b") B;
+}
+
+enum A {
+  @js("a") A;
+}
+
+enum AOrB {
+  @js("a") A;
+  @js("b") B;
+}

@@ -138,6 +138,13 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
     loop {
         let mut l = Lowerer::new(module, gctx, opts, &left_out);
         l.index();
+        // A use written before its declaration reads these too.
+        for &id in &module.types {
+            let place = Place::of(&gctx.get_type(id).module_context);
+            if l.in_lib(id, &place) {
+                l.literal_params(id, &place);
+            }
+        }
         for &id in &module.types {
             let place = Place::of(&gctx.get_type(id).module_context);
             if !l.in_lib(id, &place) {

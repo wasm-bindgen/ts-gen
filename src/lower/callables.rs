@@ -678,6 +678,64 @@ impl Lowerer<'_> {
     /// Type parameters, less those the parse erased to a primitive. A
     /// subtype constraint on a class or interface is the bound.
     ///
+    /// Notes the literal-only type parameters of the declaration `id`
+    /// and of those inside it, by their bounds, ahead of any use.
+    pub(crate) fn literal_params(&mut self, id: TypeId, place: &Place) {
+        let (params, scope) = match &self.gctx.get_type(id).kind {
+            TypeKind::Namespace(ns) => {
+                let inner = place.child(&self.namespace_name(place, ns));
+                for &child in &ns.declarations {
+                    if self.in_lib(child, &inner) {
+                        self.literal_params(child, &inner);
+                    }
+                }
+                return;
+            }
+            TypeKind::Class(c) => (c.type_params.clone(), c.body_scope),
+            TypeKind::Interface(i) => (i.type_params.clone(), i.body_scope),
+            TypeKind::DiscriminatedUnion(d) => (d.type_params.clone(), d.body_scope),
+            _ => return,
+        };
+        let Some(info) = self.info.get(&id).cloned() else {
+            return;
+        };
+        let cx = Tcx::new(scope, &info.place, "");
+        let kept: Vec<&TypeParam> = params.iter().filter(|p| !self.dropped(p, scope)).collect();
+        // The declaration says what its bounds warn of.
+        let said = self.diagnostics.len();
+        for (k, p) in kept.into_iter().enumerate() {
+            let Some(c) = p
+                .constraint
+                .as_ref()
+                .filter(|c| self.spells_literals(c, &cx))
+            else {
+                continue;
+            };
+            let t = self.type_arg(c, true, &cx.anchored(&p.name));
+            if self.literal_set(&t, &info.place).is_some() {
+                let key = (info.place.clone(), info.name.clone(), k);
+                self.lit_args.entry(key).or_insert_with(|| vec![t]);
+            }
+        }
+        self.diagnostics.truncate(said);
+    }
+
+    /// Whether `t` is written as string literals alone: one, a union of
+    /// them, or a set of them by name. Reading one lowers nothing else.
+    fn spells_literals(&self, t: &TypeRef, cx: &Tcx) -> bool {
+        match t {
+            TypeRef::StringLiteral(_) => true,
+            TypeRef::Union(u) => u.members().iter().all(|m| self.spells_literals(m, cx)),
+            TypeRef::Reference {
+                segments,
+                generic_args,
+            } if generic_args.is_empty() => self
+                .resolve_id(segments, cx)
+                .is_some_and(|id| matches!(self.gctx.get_type(id).kind, TypeKind::StringEnum(_))),
+            _ => false,
+        }
+    }
+
     /// A parameter bounded by string literals stays generic, bounded `in`
     /// the sets of them it's instantiated at, its bound's first (#199).
     /// Config bounds (`Owner.Param`) replace the bound.
@@ -698,8 +756,8 @@ impl Lowerer<'_> {
                 match self.type_arg(c, true, &cx) {
                     t if self.literal_set(&t, place).is_some() => {
                         if let Some(ir) = decl {
-                            self.lit_args
-                                .insert((place.clone(), ir.to_string(), k), vec![t.clone()]);
+                            let key = (place.clone(), ir.to_string(), k);
+                            self.lit_args.entry(key).or_insert_with(|| vec![t.clone()]);
                         }
                         Some(abi::Bound::In(vec![t]))
                     }

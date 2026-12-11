@@ -3095,6 +3095,30 @@ declare namespace T {
 }
 
 #[test]
+fn a_literal_argument_is_its_enum_wherever_its_declaration_is_written() {
+    let decl = r#"interface Opts<U extends "a" | "b"> { kind: U }"#;
+    let uses = r#"declare function useB(o: Opts<"b">): void;
+interface Holds { held: Opts<"a"> }"#;
+    let (before, after) = (
+        ir(&format!("{uses}\n{decl}")),
+        ir(&format!("{decl}\n{uses}")),
+    );
+    for text in [&before, &after] {
+        assert_lines(
+            text,
+            &[
+                "useB(o: Opts<B>) throws;",
+                "  get held(): Opts<A>;",
+                "interface Opts<U in (AOrB, B, A)> {",
+            ],
+        );
+    }
+    let mut lines: Vec<Vec<&str>> = [&before, &after].map(|t| t.lines().collect()).into();
+    lines.iter_mut().for_each(|l| l.sort());
+    assert_eq!(lines[0], lines[1]);
+}
+
+#[test]
 fn an_in_bound_lists_a_union_once_however_it_is_written() {
     let text = ir(r#"
 type TimeUnit = "hour" | "minute";
