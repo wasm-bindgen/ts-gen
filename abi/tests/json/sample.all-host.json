@@ -668,16 +668,12 @@
           "name": "type",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "listener",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -816,8 +812,6 @@
           "name": "body",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -919,8 +913,6 @@
           "name": "data",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -1189,8 +1181,6 @@
           "name": "value",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -1728,8 +1718,6 @@
           "name": "name",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -1800,16 +1788,12 @@
           "name": "name",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "value",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -1954,8 +1938,6 @@
           "name": "f",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -2138,8 +2120,6 @@
           "name": "key",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -2208,16 +2188,12 @@
           "name": "key",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "value",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -2560,8 +2536,6 @@
           "name": "items",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -2642,8 +2616,6 @@
           "name": "items",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -2718,8 +2690,6 @@
           "name": "index",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -2788,8 +2758,6 @@
           "name": "index",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -2858,8 +2826,6 @@
           "name": "range",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -2932,8 +2898,6 @@
           "name": "range",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -3240,8 +3204,6 @@
           "name": "value",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -3300,8 +3262,6 @@
           "name": "key",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -3503,24 +3463,18 @@
           "name": "key",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "value",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "ttl",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -3743,16 +3697,12 @@
           "name": "prefix",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "limit",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -3996,8 +3946,6 @@
           "name": "into",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -4047,8 +3995,6 @@
           "name": "s",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -4106,8 +4052,6 @@
           "name": "data",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -4244,16 +4188,12 @@
           "name": "f",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "ms",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -4368,8 +4308,6 @@
           "name": "s",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -4489,16 +4427,12 @@
           "name": "m",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "f",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -4705,8 +4639,6 @@
           "name": "xs",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -4770,16 +4702,12 @@
           "name": "n",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "m",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -4901,8 +4829,6 @@
           "name": "start",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -4973,8 +4899,6 @@
           "name": "by",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],
@@ -5156,16 +5080,12 @@
           "name": "request",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         },
         {
           "name": "body",
           "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
           "spread": false
         }
       ],

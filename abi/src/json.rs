@@ -26,9 +26,6 @@
 //! for a generator whose own overloading conflates signatures the IR keeps
 //! apart. A parameter `@js(args)` spreads (`...rest`) has `"spread"`, for a
 //! generator with variadic parameters.
-//! A parameter's `"union"` says whether it has a variant per arm of its
-//! enum (§7), which the IR derives and flags nowhere: an import's, of an
-//! enum with a value arm, no two arms of which derive one variant.
 //!
 //! A function type reaching itself through a recursive alias (§3) has
 //! `"kind": "rec"` where it recurs: its layouts, each way, are under
@@ -891,9 +888,6 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
                 .any(|t| matches!(t, Expr::Spread(n) if name(n) == p))
         })
     };
-    // An import's parameter of a payload enum has a variant per arm (§7).
-    let imported = matches!(k.role, Role::Import(_));
-    let expands = |p: &Param| imported && crate::union::expands(&l.keys, &p.ty, &k.cx);
     let params = m
         .params
         .iter()
@@ -913,8 +907,6 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
                 .set("name", Json::str(name(&p.name)))
                 .set("alias", Json::opt_str(alias))
                 .set("once", Json::Bool(p.once || m.meta.attrs.once))
-                .set("unshared", Json::Bool(p.unshared))
-                .set("union", Json::Bool(expands(p)))
                 .set("spread", Json::Bool(spread(name(&p.name))))
                 .done()
         })

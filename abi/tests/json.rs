@@ -244,15 +244,15 @@ fn an_arms_literal_is_its_json_value() {
     assert!(out.contains("\"kind\": \"index\""), "{out}");
 }
 
-/// A parameter says whether it has a variant per arm of its enum (§7),
-/// which nothing in the IR flags: an import's, of an enum with a value
-/// arm, no two arms of which derive one variant.
+/// A parameter states nothing of the variants its enum derives (§7), which
+/// the IR has no flag for, and nothing of its `@js` attributes, which are
+/// the bridge's.
 #[test]
-fn a_parameter_says_whether_its_enum_expands() {
+fn a_parameter_has_no_flag_of_its_enum_or_of_the_bridge() {
     let ir = text::parse(
-        "ir 1;\nclass Blob {}\nenum Body { Str(str); Blob(Blob); }\nenum Twice { A(str); B(str); }\n\
-         enum Mode { @js(\"a\") A; @js(\"b\") B; }\nenum Open { @js(\"a\") A; @fallback Other(Str); }\n\
-         send(body: Body?, twice: Twice, mode: Mode, open: Open, all: arr<Body>);\n\
+        "ir 1;\nclass Blob {}\nenum Body { Str(str); Blob(Blob); }\n\
+         send(body: Body?, all: arr<Body>);\n\
+         fill(@js(unshared) buf: *mut u8[]);\n\
          export take(body: Body);\n",
     )
     .unwrap();
@@ -267,28 +267,19 @@ fn a_parameter_says_whether_its_enum_expands() {
     let Some(Json::Arr(members)) = field(&out, "members") else {
         panic!("no members");
     };
-    let flags = |m: &Json| -> Vec<(String, bool)> {
+    let mut seen = 0;
+    for m in &members {
         let Some(Json::Arr(params)) = field(m, "params") else {
             panic!("no params");
         };
-        let flag = |p: &Json| match (field(p, "name"), field(p, "union")) {
-            (Some(Json::Str(name)), Some(Json::Bool(union))) => (name, union),
-            _ => panic!("a parameter without `name` or `union`"),
-        };
-        params.iter().map(flag).collect()
-    };
-    let expands: Vec<Vec<(String, bool)>> = members.iter().map(flags).collect();
-    let named = |flags: &[(&str, bool)]| -> Vec<(String, bool)> {
-        flags.iter().map(|(n, u)| (n.to_string(), *u)).collect()
-    };
-    let send = [
-        ("body", true),
-        ("twice", false),
-        ("mode", false),
-        ("open", false),
-        ("all", false),
-    ];
-    assert_eq!(expands, [named(&send), named(&[("body", false)])]);
+        for p in &params {
+            assert!(field(p, "name").is_some(), "{p:?}");
+            assert_eq!(field(p, "union"), None, "{p:?}");
+            assert_eq!(field(p, "unshared"), None, "{p:?}");
+            seen += 1;
+        }
+    }
+    assert_eq!(seen, 4);
 }
 
 /// A parameter `@js(args)` spreads is marked, for a generator with

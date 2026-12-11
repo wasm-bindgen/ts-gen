@@ -830,8 +830,7 @@ class Instant {
   `Instant#toZonedDateTime(str)` and so on, generated only when a
   language imports it, as with mono instantiations (§13). A setter's
   value is such a parameter. A nested type, a result and an export's
-  parameter derive none. The lowered JSON says which parameters derive
-  them, as each one's `"union"`.
+  parameter derive none.
   * A literal arm derives none: it's written through `U`. So an enum of
     literals alone, and an open set of them, whose one value is its
     `@fallback`'s, derive none.
