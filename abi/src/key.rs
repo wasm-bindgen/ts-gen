@@ -298,17 +298,33 @@ impl<'a> Keys<'a> {
                 }
                 let mut s = format!("fn({})", ps.join(","));
                 if f.result != Type::Unit || f.throws.is_some() {
-                    let last = match &f.result {
-                        Type::Union(arms) => arms.last(),
-                        t => Some(t),
+                    // An alias is spelled as what it names, and a back
+                    // edge into one as its name.
+                    let unfolded = match &f.result {
+                        Type::Named(r) => self.symbols.unfold(r, cx),
+                        _ => None,
                     };
-                    // An alias is spelled as the function it names, and
-                    // a back edge into one as its name.
-                    let absorbs = last.is_some_and(|t| {
-                        self.ty(t, cx).starts_with("fn(")
-                            && matches!(self.symbols.head(t, cx),
-                                Type::Fn(g) if g.throws.is_none())
-                    });
+                    let takes = |t: &Type| {
+                        let last = match t {
+                            Type::Union(arms) => arms.last(),
+                            t => Some(t),
+                        };
+                        last.is_some_and(|t| {
+                            self.ty(t, cx).starts_with("fn(")
+                                && matches!(self.symbols.head(t, cx),
+                                    Type::Fn(g) if g.throws.is_none())
+                        })
+                    };
+                    let absorbs = match unfolded {
+                        Some((alias, _)) if self.expanding.borrow().contains(&alias) => false,
+                        Some((alias, t)) => {
+                            self.expanding.borrow_mut().push(alias);
+                            let absorbs = takes(&self.symbols.head(&t, cx));
+                            self.expanding.borrow_mut().pop();
+                            absorbs
+                        }
+                        None => takes(&f.result),
+                    };
                     if absorbs && f.throws.is_some() {
                         let _ = write!(s, "->({})", self.ty(&f.result, cx));
                     } else {

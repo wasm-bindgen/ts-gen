@@ -273,11 +273,12 @@ fn aliased_fn_keeps_its_parens() {
 #[test]
 fn an_aliased_fn_result_keeps_its_parens_before_throws() {
     let ir = text::parse(
-        "ir 1;\ntype A1 = fn();\ntype Rec = fn() -> Rec throws;\n\
-         a(x: fn() -> A1 throws, y: fn() -> (fn()) throws, z: fn() -> A1, w: Rec);",
+        "ir 1;\ntype A1 = fn();\ntype Rec = fn() -> Rec throws;\ntype U = u8 | fn();\n\
+         a(x: fn() -> A1 throws, y: fn() -> (fn()) throws, z: fn() -> A1, w: Rec, \
+         u: fn() -> U throws, v: fn() -> (u8 | fn()) throws, r: fn() -> Rec throws);",
     )
     .unwrap();
-    let Decl::Member(m) = &ir.items[2] else {
+    let Decl::Member(m) = &ir.items[3] else {
         panic!()
     };
     let keys = Keys::new(&ir);
@@ -292,7 +293,10 @@ fn an_aliased_fn_result_keeps_its_parens_before_throws() {
             "fn()->(fn())|throws:err",
             "fn()->(fn())|throws:err",
             "fn()->fn()",
-            "fn()->Rec|throws:err"
+            "fn()->Rec|throws:err",
+            "fn()->(u8|fn())|throws:err",
+            "fn()->(u8|fn())|throws:err",
+            "fn()->fn()->Rec|throws:err|throws:err"
         ]
     );
 }
