@@ -19,9 +19,9 @@ fmt-check:
 clippy:
     cargo +stable clippy --no-deps --workspace --all-features --exclude ts-gen-integration-tests -- -D warnings
 
-# Run the unit, snapshot and runtime tests (Node 26; TSGEN_SKIP_KOTLIN / TSGEN_SKIP_ZENA skip those toolchains)
+# Run the unit, snapshot and runtime tests (Node 26; TSGEN_SKIP_KOTLIN / TSGEN_SKIP_ZENA / TSGEN_SKIP_RUST skip those toolchains)
 test *ARGS="":
-    RUST_BACKTRACE=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p ts-gen-abi -p ts-gen-bridge -p zena-bindgen -p ts-gen-fuzz {{ARGS}}
+    RUST_BACKTRACE=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p ts-gen-abi -p ts-gen-bridge -p zena-bindgen -p rust-bridge-experiment -p ts-gen-fuzz {{ARGS}}
 
 # Fuzz the IR: every oracle, or those named, over a range of seeds (--list, --seeds A..B, --secs N, --seed N)
 fuzz *ARGS="":
@@ -44,7 +44,7 @@ test-zena *ARGS="":
 # Re-bless all snapshots: the IRs of the fixtures first, then what each generator makes of them
 test-overwrite:
     RUST_BACKTRACE=1 BLESS=1 cargo +stable test -p ts-gen --test lower
-    RUST_BACKTRACE=1 BLESS=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p zena-bindgen
+    RUST_BACKTRACE=1 BLESS=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p zena-bindgen -p rust-bridge-experiment
 
 # Run wasm-bindgen integration tests (requires wasm32-unknown-unknown target + Node)
 # package.json must live alongside the crate's Cargo.toml: wasm-bindgen-test-runner

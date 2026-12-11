@@ -4059,6 +4059,8 @@ Deferred, and not part of this version:
 * Rust directly on the `tw` ABI (reading 2), pending externref support in
   Rust. Until then Rust bindings are generated through wasm-bindgen from the
   IR. Every IR decision stays compatible with externref-native Rust.
+  [examples/rust-bridge-experiment](examples/rust-bridge-experiment) is
+  an experiment with it for stable Rust, under `refs = index`.
 
 ## Open items
 

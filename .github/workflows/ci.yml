@@ -56,6 +56,9 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@stable
+      with:
+        # The Rust example generator's bindings are built for it.
+        targets: wasm32-unknown-unknown
     - uses: Swatinem/rust-cache@v2
     # The bridge runtime tests need WasmGC, exnref, JS string builtins and
     # memory64, and require Node 26 under CI.
