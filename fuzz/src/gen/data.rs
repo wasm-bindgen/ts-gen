@@ -41,8 +41,8 @@ pub enum Shape {
 /// What JS reads an arm's values as.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ArmShape {
-    /// A unit arm: its `@js` string.
-    Literal(String),
+    /// A unit arm: its `@js` literal.
+    Literal(Literal),
     /// A payload's value, or an array of several.
     Payload(Vec<Shape>),
     /// `@fallback`, holding an `Any`.
@@ -52,7 +52,7 @@ pub enum ArmShape {
 /// What an arm's test takes (§8).
 #[derive(Clone, Debug, PartialEq)]
 enum Takes {
-    Literal(String),
+    Literal(Literal),
     Str,
     Bool,
     Number,
@@ -69,11 +69,16 @@ enum Takes {
 
 impl Takes {
     /// Whether some value passes both tests. A literal is tested before
-    /// the strings, so the two are apart.
+    /// the strings, so the two are apart; a boolean or a number is tested
+    /// where its arm is declared, so a literal of one meets it.
     fn meets(&self, other: &Takes) -> bool {
         match (self, other) {
             (Takes::All, _) | (_, Takes::All) => true,
             (Takes::Array, Takes::Tuple(_)) | (Takes::Tuple(_), Takes::Array) => true,
+            (Takes::Literal(Literal::Bool(_)), Takes::Bool)
+            | (Takes::Bool, Takes::Literal(Literal::Bool(_)))
+            | (Takes::Literal(Literal::Int(_)), Takes::Number)
+            | (Takes::Number, Takes::Literal(Literal::Int(_))) => true,
             _ => self == other,
         }
     }
@@ -99,7 +104,11 @@ impl Shape {
                 let arms: Vec<String> = arms
                     .iter()
                     .map(|a| match a {
-                        ArmShape::Literal(l) => format!("{{\"lit\":\"{l}\"}}"),
+                        ArmShape::Literal(Literal::Str(l)) => format!("{{\"lit\":\"{l}\"}}"),
+                        ArmShape::Literal(l) => {
+                            let l = ts_gen_abi::text::print_type(&Type::Lit(l.clone()));
+                            format!("{{\"lit\":{l}}}")
+                        }
                         ArmShape::Payload(es) => format!("{{\"es\":[{}]}}", list(es)),
                         ArmShape::Fallback => "{\"rest\":true}".into(),
                     })
@@ -172,7 +181,12 @@ const VEC_ELEMS: [Scalar; 11] = [
     Scalar::F64,
 ];
 
-const LITERALS: [&str; 3] = ["get", "", "a b"];
+/// The literals of unit arms (§8), of each kind.
+fn literals() -> [Literal; 6] {
+    let s = |s: &str| Literal::Str(s.into());
+    let (yes, zero, less) = (Literal::Bool(true), Literal::Int(0), Literal::Int(-1));
+    [s("get"), s(""), s("a b"), yes, zero, less]
+}
 
 /// The carriers of a carrier enum (§8) whose value is a number: a 64-bit
 /// one is a bigint (§10).
@@ -188,14 +202,11 @@ const CARRIERS: [Scalar; 6] = [
 /// How many payload enums a case declares.
 const ENUMS: usize = 3;
 
-fn arm(at: usize, literal: Option<&str>, payload: Vec<Type>, fallback: bool) -> Arm {
+fn arm(at: usize, literal: Option<Literal>, payload: Vec<Type>, fallback: bool) -> Arm {
     Arm {
         meta: Meta {
             attrs: Attrs {
-                js: literal
-                    .map(|l| JsEntry::Literal(l.to_string()))
-                    .into_iter()
-                    .collect(),
+                js: literal.map(JsEntry::Literal).into_iter().collect(),
                 fallback,
                 ..Attrs::default()
             },
@@ -254,8 +265,8 @@ impl Gen<'_, '_> {
                     (None, tys, ArmShape::Payload(shapes))
                 }
                 _ => {
-                    let l = *self.src.pick(&LITERALS);
-                    (Some(l), Vec::new(), ArmShape::Literal(l.into()))
+                    let l = self.src.pick(&literals()).clone();
+                    (Some(l.clone()), Vec::new(), ArmShape::Literal(l))
                 }
             };
             let mut takes = Vec::new();
@@ -461,13 +472,13 @@ pub fn echo(src: &mut Source) -> Echo {
         writing: 0,
         carriers: Vec::new(),
     };
-    let (arms, shapes) = LITERALS
-        .iter()
+    let (arms, shapes) = literals()
+        .into_iter()
         .enumerate()
         .map(|(i, l)| {
             (
-                arm(i, Some(l), Vec::new(), false),
-                ArmShape::Literal(l.to_string()),
+                arm(i, Some(l.clone()), Vec::new(), false),
+                ArmShape::Literal(l),
             )
         })
         .unzip();

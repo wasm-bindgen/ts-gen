@@ -308,6 +308,19 @@ fn enum_literals() {
         "enum M { @js(\"a\") A; @js(\"a\") B; }",
         "both have the literal \"a\"",
     );
+    ok("enum M { @js(true) True; @js(\"x\") X; @js(0) Zero; @js(\"0\") Zero2; @js(-1) NegOne; }");
+    bad(
+        "enum M { @js(1) A; @js(\"a\") B; @js(1) C; }",
+        "arms `A` and `C` both have the literal 1",
+    );
+    bad(
+        "enum M { @js(true) A; @js(true) B; }",
+        "both have the literal true",
+    );
+    bad(
+        "enum M: i32 { @js(1) A = 1; }",
+        "crosses as its number, and has no literal",
+    );
     bad(
         "enum M { @js(\"a\") @js(\"b\") A; }",
         "more than one literal",
@@ -1408,4 +1421,21 @@ fn a_union_type_is_no_type() {
     bad("f(a: (str | Blob)?);");
     // A runtime test's alternatives are no type.
     ok("@js(instance = [kind = \"a\"] | [kind = \"b\"])\ninterface Tagged { get kind(): str; }");
+}
+
+/// The text has no spelling for an arm of `null`, which an IR built in
+/// memory can hold.
+#[test]
+fn an_arms_literal_is_not_null() {
+    use ts_gen_abi::ir::{Decl, JsEntry, Literal};
+    let mut ir = text::parse("ir 1;\nenum M { @js(\"a\") A; @js(true) B; }\n").unwrap();
+    let Some(Decl::Enum(e)) = ir.items.first_mut() else {
+        panic!("an enum");
+    };
+    e.arms[1].meta.attrs.js = vec![JsEntry::Literal(Literal::Null)];
+    let es = validate::validate(&ir).unwrap_err();
+    assert!(
+        es.iter().any(|e| e.message.contains("`null` is an empty")),
+        "{es:?}"
+    );
 }

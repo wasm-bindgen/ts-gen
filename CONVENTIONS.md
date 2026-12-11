@@ -1184,21 +1184,17 @@ borrows as its setter does, in both modes:
 EmailAttachment::new(disposition: &DispositionKind, content, filename, r#type)
 ```
 
-Number literals beside a string literal are one `f64` parameter in the
-IR, beside a constructor filling the string, so `digits: "auto" | 0 | 1
-| 2` has `new(digits: f64)` and `new_auto()`: a factory that fills a
-literal where `new` is taken is named for the literals it fills. A
-`readonly count: 1 | 2 | "auto"` beside `width: number | "auto"`, whose
-`width` is a `union` parameter, has `new(count: f64, width: &F64OrAuto)`
-and `new_with_f64(count: f64, width: f64)`, and `new_auto(width:
-&F64OrAuto)` and `new_auto_with_f64(width: f64)`, which write `"auto"`
-through the private `__set_count_str`.
+Literals of more than one kind are one enum in the IR, which the
+factory borrows whole [as its setter does](#union-setters): `digits:
+"auto" | 0 | 1 | 2` has `new(digits: &DigitsKind)` alone, and `mode:
+true | "x" | "y"` has `new(mode: &ModeKind)`. A `readonly count: 1 | 2 |
+"auto"` beside `width: number | "auto"`, whose `width` is a `union`
+parameter, has `new(count: &CountKind, width: &WidthKind)` and
+`new_with_f64(count: &CountKind, width: f64)`.
 
-A boolean literal beside string literals is told the same way: `mode:
-true | "x" | "y"` has `new(mode: XOrY)` and `new_true()`. The first
-takes the enum of the literals its constructor does, as the setter
-does. So is a literal beside an enum that already holds it: `code: Code
-| "a"` has `new(code: Code)` and `new_a()`. A `union` parameter whose
+A literal beside an enum that already holds it is a factory that fills
+it, named for the literal where `new` is taken: `code: Code | "a"` has
+`new(code: Code)` and `new_a()`. A `union` parameter whose
 enum has string literals takes the enum first, which holds each
 literal, and then its other arms, [as its setter does](#union-setters):
 `mode: "x" | "y" | number | false` has `new(mode: &ModeKind)`,
@@ -1271,30 +1267,27 @@ interface Options {
 
 ```
 get mode(): ModeKind;
-set mode(value: XOrY);
-@js(name = "mode", args = (true))
-set modeTrue();
+set mode(value: ModeKind);
 get digits(): DigitsKind?;
-set digits(value: f64);
-@js(name = "digits", args = ("auto"))
-set digitsAuto();
+set digits(value: DigitsKind);
 get width(): WidthKind?;
 set width(value: union WidthKind);
 get open(): OpenKind?;
 set open(value: OpenKind);
 @js(name = "kind", args = ("text"))
 set kindText();
+
+enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }
+enum DigitsKind { @js("auto") Auto; @js(0) Zero; @js(1) One; @js(2) Two; @js(3) Three; }
 ```
 
 ```rust
 pub fn mode(this: &Options) -> ModeKind;
-pub fn set_mode(this: &Options, val: XOrY);
-pub fn set_mode_true(&self);
-pub fn set_inline(this: &Options, val: XOrY);
+pub fn set_mode(this: &Options, val: &ModeKind);
+pub fn set_inline(this: &Options, val: InlineKind);
 pub fn set_level(this: &Options, val: LevelKind);
 pub fn digits(this: &Options) -> Option<DigitsKind>;
-pub fn set_digits(this: &Options, val: f64);
-pub fn set_digits_auto(&self);
+pub fn set_digits(this: &Options, val: &DigitsKind);
 pub fn set_width(this: &Options, val: &WidthKind);
 pub fn set_width_with_f64(this: &Options, val: f64);
 pub fn set_open(this: &Options, val: &OpenKind);
@@ -1304,14 +1297,18 @@ pub fn set_kind(&self);
 * A literal the IR's setter writes as a constant is a setter of no
   argument, [as a literal parameter is](#inline-wrappers), named for
   the literal where another setter of the field is beside it:
-  `set_mode_true()` beside `set_mode(XOrY)`, `set_digits_auto()` beside
-  `set_digits(f64)`, and `set_kind()` alone. It is a wrapper passing the
-  literal to a private import of the setter. No setter takes the
-  literal's primitive, which would accept `false` or any string.
-* A value the IR takes whole is its type: an enum of literals by value
-  (`set_inline(XOrY)`) and one with a payload borrowed
+  `set_kind()` alone, and `set_code_a()` beside `set_code(Code)`. It is
+  a wrapper passing the literal to a private import of the setter. No
+  setter takes the literal's primitive, which would accept any string.
+* A value the IR takes whole is its type: an enum of string literals by
+  value (`set_inline(InlineKind)`) and one with a payload borrowed
   (`set_open(&OpenKind)`), which is the [enum](#unions) the getter
   reads, so its value can be passed straight back.
+* An enum of literals of more than one kind is borrowed whole too,
+  [a literal that is no string its primitive's
+  variant](#a-literal-that-is-no-string): `set_mode(&ModeKind)` takes
+  `ModeKind::X` and `ModeKind::Bool(true)`, and `set_digits(&DigitsKind)`
+  `DigitsKind::Auto` and `DigitsKind::F64(2.0)`.
 * A `union` value of an enum with string literals takes the enum in
   their place, and its other arms follow: `set_width(&WidthKind)` and
   `set_width_with_f64(f64)`. A `string` beside the literals takes them
@@ -1322,7 +1319,7 @@ pub fn set_kind(&self);
   `set_country(CountryKind)`, and `unit?: DateUnit | TimeUnit` has
   `set_unit(UnitKind)`.
 * Builder methods for optional fields follow their setter:
-  `digits(f64)` and `digits_auto()`.
+  `digits(&DigitsKind)`, and `kind()` for a constant.
 
 ## Anonymous interface synthesis
 
@@ -3357,7 +3354,8 @@ type.
 
 An enum whose arms are all string literals, or all integers that fit 32
 bits, is a [string or numeric enum](#string-and-numeric-enums). Any
-other holds a payload and is a wasm-bindgen
+other holds a payload, or [a literal that is no
+string](#a-literal-that-is-no-string), and is a wasm-bindgen
 [dynamic union](https://rustwasm.github.io/wasm-bindgen/reference/types/enums.html#dynamic-unions),
 which tries its variants in order as a value is read, but for one with
 an arm [no binding states](#enums-rust-declares-no-type-for), which is
@@ -4274,6 +4272,28 @@ pub mod timing {
     pub enum DurationUnit { /* ... */ }
 }
 ```
+
+### A literal that is no string
+
+A wasm-bindgen enum has a variant of a string literal alone, so a unit
+arm whose literal is a boolean or a number is a variant of its
+primitive, and its enum a [dynamic union](#unions) and no string enum.
+The number arms of one enum are its one `F64(f64)`, where the first is
+declared:
+
+| IR                                                                      | Rust                                           |
+|-------------------------------------------------------------------------|------------------------------------------------|
+| `enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }`             | `enum ModeKind { Bool(bool), X = "x", Y = "y" }` |
+| `enum DigitsKind { @js("auto") Auto; @js(0) Zero; @js(1) One; }`        | `enum DigitsKind { Auto = "auto", F64(f64) }`  |
+| `enum Flag { @js(true) True; @js(false) False; }`, `flag(x: Flag): Flag` | `fn flag(x: bool) -> bool`                     |
+
+It is read and written whole, borrowed, with a `From` of each
+primitive (`true.into()`, `2.0.into()`). A read is exact: JS gives no
+value but the enum's. A write is not, until wasm-bindgen's enums have
+boolean and number discriminants: `ModeKind::Bool(false)` and
+`DigitsKind::F64(7.5)` are written as they are, though the enum holds
+neither. `a_literal_that_is_no_string_is_a_variant_of_its_primitive_until_wasm_bindgen_has_it`
+in `wasm-bindgen/src/enums.rs` pins this.
 
 ### Enums Rust declares no type for
 

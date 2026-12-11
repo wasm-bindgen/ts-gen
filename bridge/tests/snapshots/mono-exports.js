@@ -235,6 +235,41 @@ function $checkLive() {
 }
 
 
+function $h1(v) {
+  if (v === "auto") return true;
+  if (v === true) return true;
+  if (v === 0) return true;
+  return false;
+}
+
+function $h2(v, cx) {
+  if (v === "auto") {
+    return 1;
+  }
+  if (v === true) {
+    return 2;
+  }
+  if (v === 0) {
+    return 3;
+  }
+  $fail("Digits", v);
+}
+
+function $h3(arm) {
+  switch (arm) {
+    case 1: {
+      return "auto";
+    }
+    case 2: {
+      return true;
+    }
+    case 3: {
+      return 0;
+    }
+  }
+  throw new TypeError("an invalid `Digits` arm");
+}
+
 function $outgoing(e) {
   if (e instanceof WebAssembly.Exception) {
   }
@@ -344,6 +379,45 @@ const $N0 = {
     }
     throw new TypeError("`either` doesn't match its arguments");
   },
+  digit(...a) {
+    if (a.length >= 1 && $h1(a[0])) {
+      $checkLive();
+      try {
+        const t1 = a[0];
+        const t2 = $h2(t1, null);
+        let r;
+        try {
+          r = $E[5](t2);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return $h3(r);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    if (a.length >= 1 && typeof a[0] === "string") {
+      $checkLive();
+      try {
+        const t3 = a[0];
+        const t4 = $str(t3);
+        let r;
+        try {
+          r = $E[6](t4);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return r;
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("no overload of `digit` matches its arguments");
+  },
 };
 
 export { $N0 as util };
@@ -365,6 +439,8 @@ export function instantiate(language, bridge, imports = {}) {
   $E[2] = $X["util.pick<f64>(T,T)"];
   $E[3] = $X["util.pick<bool>(T,T)"];
   $E[4] = $X["util.either(T)"];
+  $E[5] = $X["util.digit<Digits>(T)"];
+  $E[6] = $X["util.digit<str>(T)"];
   return instance;
 }
 

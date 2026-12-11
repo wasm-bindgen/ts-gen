@@ -1,6 +1,5 @@
 // `Reader.Mode`: the literal type `"byob"` widens to `str`
 // `Sealed.seal: never` holds no value, so it is not lowered
-// `Mixed.Mode`: the literal type `true` widens to `bool`
 // `Params.Stream`: the literal type `true` widens to `bool`
 // `Lettered`: its parent `Record<"a" | "b", string>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 // `Styled`: its required `style` is written as `str`, which isn't its `Address` or an arm of it, so `new()` builds the empty object and requires nothing
@@ -185,13 +184,9 @@ interface Either {
 @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
 interface Mixed {
   @js(object = { mode = mode })
-  new(mode: XOrY);
-  @js(object = { mode = true })
-  new();
-  get mode(): BoolOrXOrY;
-  set mode(value: XOrY);
-  @js(name = "mode", args = (true))
-  set modeTrue();
+  new(mode: ModeKind);
+  get mode(): ModeKind;
+  set mode(value: ModeKind);
 }
 
 interface Sized {
@@ -527,13 +522,8 @@ enum EitherToKind {
   @js("all") All;
 }
 
-enum XOrY {
-  @js("x") X;
-  @js("y") Y;
-}
-
-enum BoolOrXOrY {
-  Bool(bool);
+enum ModeKind {
+  @js(true) True;
   @js("x") X;
   @js("y") Y;
 }

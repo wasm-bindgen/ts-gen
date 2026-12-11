@@ -39,9 +39,11 @@ export enum Last {
   Z = 2,
 }
 
-export sealed class Fine_Grade {
-  case Fine_GradeF64(value: f64)
-  case Fine_GradeAuto
+export enum Fine_Grade {
+  Zero = 1,
+  Five = 2,
+  N10 = 3,
+  Auto = 4,
 }
 
 export sealed class Fine_Span {
@@ -73,9 +75,11 @@ export sealed class Mode {
   case ModeOther(value: externref)
 }
 
-export sealed class Grade {
-  case GradeF64(value: f64)
-  case GradeAuto
+export enum Grade {
+  Zero = 1,
+  One = 2,
+  Two = 3,
+  Auto = 4,
 }
 
 export sealed class Span {
@@ -84,17 +88,18 @@ export sealed class Span {
   case SpanOther(value: externref)
 }
 
-export sealed class Tone {
-  case ToneSoft
-  case ToneLoud
-  case ToneBool(value: boolean)
-  case ToneOff
+export enum Tone {
+  Soft = 1,
+  Loud = 2,
+  True = 3,
+  Off = 4,
 }
 
-export sealed class Rank {
-  case RankF64(value: f64)
-  case RankBool(value: boolean)
-  case RankOff
+export enum Rank {
+  One = 1,
+  Two = 2,
+  True = 3,
+  Off = 4,
 }
 
 export sealed class Tint {
@@ -151,25 +156,22 @@ export sealed class MinuteOrStr {
   case MinuteOrStrOther(value: externref)
 }
 
-export enum SoftOrLoud {
+export enum ToneKind {
   Soft = 1,
   Loud = 2,
-}
-
-export sealed class SoftOrLoudOrBool {
-  case SoftOrLoudOrBoolSoft
-  case SoftOrLoudOrBoolLoud
-  case SoftOrLoudOrBoolBool(value: boolean)
+  True = 3,
 }
 
 export enum RKind {
   One = 1,
   Two = 2,
+  True = 3,
 }
 
-export sealed class RankedKind {
-  case RankedKindF64(value: f64)
-  case RankedKindBool(value: boolean)
+export enum RankedKind {
+  One = 1,
+  Two = 2,
+  True = 3,
 }
 
 export sealed class TKind {
@@ -388,20 +390,15 @@ export extension class Timer on externref {
 }
 
 export extension class Mix on externref {
-  tone: SoftOrLoudOrBool {
+  tone: ToneKind {
     get {
-      let (r0, r1) = __Mix_tone((this as externref));
-      return (__SoftOrLoudOrBool_decode(r0, r1) as SoftOrLoudOrBool);
+      return __Mix_tone((this as externref));
+    }
+    set(value) {
+      __Mix_tone2((this as externref), value);
     }
   }
-  setTone(value: SoftOrLoud): void {
-    __Mix_tone2((this as externref), value);
-  }
-  setToneTrue(): void {
-    __Mix_toneTrue((this as externref));
-  }
-  new(tone: SoftOrLoud) : super(__Mix_new(tone));
-  new new2() : super(__Mix_new2());
+  new(tone: ToneKind) : super(__Mix_new(tone));
 }
 
 export extension class Marks on externref {
@@ -625,20 +622,14 @@ declare function __Scale_maybe2(p0: externref, p1: i32, p2: ZeroOrOneOrTwo): voi
 @external("tw:js/global", "Timer#set:span(SpanKind)", "tw")
 declare function __Timer_span(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "Mix.new(SoftOrLoud)", "tw")
-declare function __Mix_new(p0: SoftOrLoud): externref;
-
-@external("tw:js/global", "Mix.new()", "tw")
-declare function __Mix_new2(): externref;
+@external("tw:js/global", "Mix.new(ToneKind)", "tw")
+declare function __Mix_new(p0: ToneKind): externref;
 
 @external("tw:js/global", "Mix#get:tone()", "tw")
-declare function __Mix_tone(p0: externref): inline (i32, i32);
+declare function __Mix_tone(p0: externref): ToneKind;
 
-@external("tw:js/global", "Mix#set:tone(SoftOrLoud)", "tw")
-declare function __Mix_tone2(p0: externref, p1: SoftOrLoud): void;
-
-@external("tw:js/global", "Mix#set:toneTrue()", "tw")
-declare function __Mix_toneTrue(p0: externref): void;
+@external("tw:js/global", "Mix#set:tone(ToneKind)", "tw")
+declare function __Mix_tone2(p0: externref, p1: ToneKind): void;
 
 @external("tw:js/global", "Marks.new(ZeroOrFiveOrN10,WeekOrStr)", "tw")
 declare function __Marks_new(p0: ZeroOrFiveOrN10, p1: i32, p2: externref | null): externref;
@@ -793,11 +784,8 @@ declare function __spanned(p0: i32, p1: externref | null): inline (i32, externre
 @external("tw:js/global", "rank(RKind)", "tw, throws:err")
 declare function __rank(p0: RKind): void;
 
-@external("tw:js/global", "rank()", "tw, throws:err")
-declare function __rank2(): void;
-
 @external("tw:js/global", "ranked()", "tw, throws:err")
-declare function __ranked(): inline (i32, f64, i32);
+declare function __ranked(): RankedKind;
 
 @external("tw:js/global", "tint(TKind)", "tw, throws:err")
 declare function __tint(p0: i32, p1: externref | null): void;
@@ -849,13 +837,6 @@ export function __SpanKind_encode(v: SpanKind | null): inline (i32, externref | 
   if (v is SpanKindMinute) { return (1, null); }
   if (v is SpanKindOther) { return (-1, ((v as SpanKindOther).value as externref)); }
   return (0, null);
-}
-
-export function __SoftOrLoudOrBool_decode(arm: i32, s0: i32): SoftOrLoudOrBool | null {
-  if (arm == 1) { return new SoftOrLoudOrBoolSoft(); }
-  if (arm == 2) { return new SoftOrLoudOrBoolLoud(); }
-  if (arm == 3) { return new SoftOrLoudOrBoolBool(s0 != 0); }
-  return null;
 }
 
 export function __WeekOrStr_encode(v: WeekOrStr | null): inline (i32, externref | null) {
@@ -956,12 +937,6 @@ export function __MinuteOrStr_encode(v: MinuteOrStr | null): inline (i32, extern
 export function __MinuteOrStr_decode(arm: i32, s0: externref | null): MinuteOrStr | null {
   if (arm == 1) { return new MinuteOrStrMinute(); }
   return new MinuteOrStrOther((s0 as externref));
-}
-
-export function __RankedKind_decode(arm: i32, s0: f64, s1: i32): RankedKind | null {
-  if (arm == 1) { return new RankedKindF64(s0); }
-  if (arm == 2) { return new RankedKindBool(s1 != 0); }
-  return null;
 }
 
 export function __TKind_encode(v: TKind | null): inline (i32, externref | null) {
@@ -1113,13 +1088,8 @@ export function rank(r: RKind): void {
   __rank(r);
 }
 
-export function rank2(): void {
-  __rank2();
-}
-
 export function ranked(): RankedKind {
-  let (r0, r1, r2) = __ranked();
-  return (__RankedKind_decode(r0, r1, r2) as RankedKind);
+  return __ranked();
 }
 
 export function tint(t: TKind): void {

@@ -152,7 +152,6 @@
 // `AutoRagAiSearchRequestStreaming.Stream`: the literal type `true` widens to `bool`
 // `AutoRagSearchResponse.Object`: the literal type `"vector_store.search_results.page"` widens to `str`
 // `BasicImageTransformations.Segment`: the literal type `"foreground"` widens to `str`
-// `RequestInitCfPropertiesImageDraw.Repeat`: the literal type `true` widens to `bool`
 // `RequestInitCfPropertiesImage.OriginAuth`: the literal type `"share-publicly"` widens to `str`
 // `RequestInitCfPropertiesImage.Compression`: the literal type `"fast"` widens to `str`
 // `IncomingRequestCfPropertiesBotManagementEnterprise.BotManagement`: `IncomingRequestCfPropertiesBotManagementBase & IncomingRequestCfPropertiesBotManagementEnterpriseBotManagement` reads as `IncomingRequestCfPropertiesBotManagementBase` alone
@@ -9383,10 +9382,8 @@ interface RequestInitCfPropertiesImageDraw extends BasicImageTransformations {
   ///   (form a line).
   /// - If set to "y", the overlay image will be tiled vertically only
   ///   (form a line).
-  get repeat(): BoolOrXOrY?;
-  set repeat(value: XOrY);
-  @js(name = "repeat", args = (true))
-  set repeatTrue();
+  get repeat(): RequestInitCfPropertiesImageDrawRepeatKind?;
+  set repeat(value: RequestInitCfPropertiesImageDrawRepeatKind);
   /// Position of the overlay image relative to a given edge. Each property is
   /// an offset in pixels. 0 aligns exactly to the edge. For example, left: 10
   /// positions left side of the overlay 10 pixels from the left edge of the
@@ -16206,13 +16203,8 @@ enum PolishKind {
   @js("off") Off;
 }
 
-enum BoolOrXOrY {
-  Bool(bool);
-  @js("x") X;
-  @js("y") Y;
-}
-
-enum XOrY {
+enum RequestInitCfPropertiesImageDrawRepeatKind {
+  @js(true) True;
   @js("x") X;
   @js("y") Y;
 }

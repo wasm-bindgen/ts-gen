@@ -13,6 +13,16 @@ enum Mode {
   @js("same-origin") SameOrigin;
   @fallback Unknown;
 }
+enum Digits {
+  @js("auto") Auto;
+  @js(true) True;
+  @js(0) Zero;
+  @js(-1) NegOne;
+}
+enum Wrapped {
+  Digits(Digits);
+  Text(str);
+}
 enum Flags: u32 {
   Read = 1;
   Write = 2;
@@ -118,6 +128,9 @@ class Probe {
   method(v: Method): Method;
   optMethod(v: Method?): Method?;
   mode(v: Mode): Mode;
+  digits(v: Digits): Digits;
+  optDigits(v: Digits?): Digits?;
+  wrapped(v: Wrapped): Wrapped;
   flags(v: Flags): Flags;
   optFlags(v: Flags?): Flags?;
   small(v: Small): Small;

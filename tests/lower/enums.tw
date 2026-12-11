@@ -1,16 +1,8 @@
 // `Ratio`: the literal type `0.5 | 1` widens to `f64`
-// `Mix.Tone`: the literal type `true` widens to `bool`
-// `Ranked`: the literal type `1 | 2` widens to `f64`
-// `Ranked`: the literal type `true` widens to `bool`
 // `Tinted`: the literal type `true` widens to `bool`
 // `To`: the literal type `2 | 4` widens to `f64`
-// `Grade`: the literal type `0 | 1 | 2` widens to `f64`
-// `Tone`: the literal type `true` widens to `bool`
-// `Rank`: the literal type `1 | 2` widens to `f64`
-// `Rank`: the literal type `true` widens to `bool`
 // `Tint`: the literal type `0` widens to `f64`
 // `Tint`: the literal type `true` widens to `bool`
-// `Grade`: the literal type `0 | 5 | 10` widens to `f64`
 // `levelOrNumber()`: the result reads `f64 | Level`, whose arms `F64` and `Level` can't be told apart (`number`): each reads as `F64`
 ir 1;
 
@@ -117,18 +109,12 @@ spanned(s: MinuteOrStr): MinuteOrStr throws;
 
 interface Mix {
   @js(object = { tone = tone })
-  new(tone: SoftOrLoud);
-  @js(object = { tone = true })
-  new();
-  get tone(): SoftOrLoudOrBool;
-  set tone(value: SoftOrLoud);
-  @js(name = "tone", args = (true))
-  set toneTrue();
+  new(tone: ToneKind);
+  get tone(): ToneKind;
+  set tone(value: ToneKind);
 }
 
 rank(r: RKind) throws;
-@js(args = (true))
-rank() throws;
 ranked(): RankedKind throws;
 tint(t: TKind) throws;
 @js(args = (true))
@@ -137,7 +123,9 @@ tinted(): TintedKind throws;
 
 namespace Fine {
   enum Grade {
-    F64(f64);
+    @js(0) Zero;
+    @js(5) Five;
+    @js(10) N10;
     @js("auto") Auto;
   }
 
@@ -232,7 +220,9 @@ enum Mode {
 }
 
 enum Grade {
-  F64(f64);
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
   @js("auto") Auto;
 }
 
@@ -245,13 +235,14 @@ enum Span {
 enum Tone {
   @js("soft") Soft;
   @js("loud") Loud;
-  Bool(bool);
+  @js(true) True;
   @js("off") Off;
 }
 
 enum Rank {
-  F64(f64);
-  Bool(bool);
+  @js(1) One;
+  @js(2) Two;
+  @js(true) True;
   @js("off") Off;
 }
 
@@ -315,25 +306,22 @@ enum MinuteOrStr {
   @fallback Other(Str);
 }
 
-enum SoftOrLoud {
+enum ToneKind {
   @js("soft") Soft;
   @js("loud") Loud;
+  @js(true) True;
 }
 
-enum SoftOrLoudOrBool {
-  @js("soft") Soft;
-  @js("loud") Loud;
-  Bool(bool);
-}
-
-enum RKind: i32 {
-  One = 1;
-  Two = 2;
+enum RKind {
+  @js(1) One;
+  @js(2) Two;
+  @js(true) True;
 }
 
 enum RankedKind {
-  F64(f64);
-  Bool(bool);
+  @js(1) One;
+  @js(2) Two;
+  @js(true) True;
 }
 
 enum TKind {

@@ -117,28 +117,12 @@ extern "C" {
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(js_name = "setLevel")]
-    pub fn set_level(level: f64);
+    pub fn set_level(level: &SetLevelLevelKind);
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setLevel")]
-    pub fn try_set_level(level: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(js_name = "setLevel")]
-    fn __set_level_auto(arg0: &str);
-}
-pub fn set_level_auto() {
-    __set_level_auto("auto")
-}
-#[wasm_bindgen(module = "primitive-unions-mono")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "setLevel")]
-    fn __try_set_level_auto(arg0: &str) -> Result<(), JsValue>;
-}
-pub fn try_set_level_auto() -> Result<(), JsValue> {
-    __try_set_level_auto("auto")
+    pub fn try_set_level(level: &SetLevelLevelKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
@@ -374,9 +358,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Settings;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Settings) -> LevelKind;
+    pub fn level(this: &Settings) -> SettingsLevelKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Settings, val: &LevelKind);
+    pub fn set_level(this: &Settings, val: &SettingsLevelKind);
     #[wasm_bindgen(method, setter, js_name = "level")]
     pub fn set_level_with_f64(this: &Settings, val: f64);
     #[wasm_bindgen(method, getter)]
@@ -401,31 +385,35 @@ extern "C" {
     pub fn set_from_with_bool(this: &Settings, val: bool);
 }
 impl Settings {
-    pub fn new(level: &LevelKind, id: &str, from: &Target) -> Settings {
+    pub fn new(level: &SettingsLevelKind, id: &str, from: &Target) -> Settings {
         Self::builder(level, id, from).build()
     }
-    pub fn new_with_str(level: &LevelKind, id: &str, from: &str) -> Settings {
+    pub fn new_with_str(level: &SettingsLevelKind, id: &str, from: &str) -> Settings {
         Self::builder_with_str(level, id, from).build()
     }
-    pub fn new_with_bool(level: &LevelKind, id: &str, from: bool) -> Settings {
+    pub fn new_with_bool(level: &SettingsLevelKind, id: &str, from: bool) -> Settings {
         Self::builder_with_bool(level, id, from).build()
     }
-    pub fn new_with_level_kind_and_f64_and_target(
-        level: &LevelKind,
+    pub fn new_with_settings_level_kind_and_f64_and_target(
+        level: &SettingsLevelKind,
         id: f64,
         from: &Target,
     ) -> Settings {
-        Self::builder_with_level_kind_and_f64_and_target(level, id, from).build()
+        Self::builder_with_settings_level_kind_and_f64_and_target(level, id, from).build()
     }
-    pub fn new_with_level_kind_and_f64_and_str(level: &LevelKind, id: f64, from: &str) -> Settings {
-        Self::builder_with_level_kind_and_f64_and_str(level, id, from).build()
+    pub fn new_with_settings_level_kind_and_f64_and_str(
+        level: &SettingsLevelKind,
+        id: f64,
+        from: &str,
+    ) -> Settings {
+        Self::builder_with_settings_level_kind_and_f64_and_str(level, id, from).build()
     }
-    pub fn new_with_level_kind_and_f64_and_bool(
-        level: &LevelKind,
+    pub fn new_with_settings_level_kind_and_f64_and_bool(
+        level: &SettingsLevelKind,
         id: f64,
         from: bool,
     ) -> Settings {
-        Self::builder_with_level_kind_and_f64_and_bool(level, id, from).build()
+        Self::builder_with_settings_level_kind_and_f64_and_bool(level, id, from).build()
     }
     pub fn new_with_f64_and_str_and_target(level: f64, id: &str, from: &Target) -> Settings {
         Self::builder_with_f64_and_str_and_target(level, id, from).build()
@@ -445,29 +433,29 @@ impl Settings {
     pub fn new_with_f64_and_f64_and_bool(level: f64, id: f64, from: bool) -> Settings {
         Self::builder_with_f64_and_f64_and_bool(level, id, from).build()
     }
-    pub fn builder(level: &LevelKind, id: &str, from: &Target) -> SettingsBuilder {
+    pub fn builder(level: &SettingsLevelKind, id: &str, from: &Target) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner.set_id(id);
         inner.set_from(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_str(level: &LevelKind, id: &str, from: &str) -> SettingsBuilder {
+    pub fn builder_with_str(level: &SettingsLevelKind, id: &str, from: &str) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner.set_id(id);
         inner.set_from_with_str(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_bool(level: &LevelKind, id: &str, from: bool) -> SettingsBuilder {
+    pub fn builder_with_bool(level: &SettingsLevelKind, id: &str, from: bool) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner.set_id(id);
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_level_kind_and_f64_and_target(
-        level: &LevelKind,
+    pub fn builder_with_settings_level_kind_and_f64_and_target(
+        level: &SettingsLevelKind,
         id: f64,
         from: &Target,
     ) -> SettingsBuilder {
@@ -477,8 +465,8 @@ impl Settings {
         inner.set_from(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_level_kind_and_f64_and_str(
-        level: &LevelKind,
+    pub fn builder_with_settings_level_kind_and_f64_and_str(
+        level: &SettingsLevelKind,
         id: f64,
         from: &str,
     ) -> SettingsBuilder {
@@ -488,8 +476,8 @@ impl Settings {
         inner.set_from_with_str(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_level_kind_and_f64_and_bool(
-        level: &LevelKind,
+    pub fn builder_with_settings_level_kind_and_f64_and_bool(
+        level: &SettingsLevelKind,
         id: f64,
         from: bool,
     ) -> SettingsBuilder {
@@ -731,6 +719,17 @@ impl ::core::convert::From<&Symbol> for SetKeyedValueKind {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
+pub enum SetLevelLevelKind {
+    F64(f64),
+    Auto = "auto",
+}
+impl ::core::convert::From<f64> for SetLevelLevelKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
 pub enum KeyKind {
     String(String),
     F64(f64),
@@ -873,12 +872,12 @@ impl ::core::convert::From<f64> for StoreValueKind {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LevelKind {
+pub enum SettingsLevelKind {
     Low = "low",
     High = "high",
     F64(f64),
 }
-impl ::core::convert::From<f64> for LevelKind {
+impl ::core::convert::From<f64> for SettingsLevelKind {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }

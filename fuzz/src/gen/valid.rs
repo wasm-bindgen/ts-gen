@@ -1386,16 +1386,24 @@ impl Valid<'_, '_> {
             self.path(b.home, &b.name)
         });
         let mut arms = Vec::new();
-        let unit = |g: &mut Self| Arm {
-            meta: js(vec![JsEntry::Literal(g.fresh("lit"))]),
+        let unit = |g: &mut Self, literal: Literal| Arm {
+            meta: js(vec![JsEntry::Literal(literal)]),
             name: g.fresh("Arm"),
             payload: Vec::new(),
             value: None,
         };
         match shape {
             Shape::Literal => {
-                for _ in 0..1 + self.src.count(3) {
-                    arms.push(unit(self));
+                // A literal of any kind, each one once in the enum and its
+                // bases: a boolean first, in an enum with no base. The
+                // kind is the counter's, which reads nothing of the source.
+                for at in 0..1 + self.src.count(3) {
+                    let literal = match (self.next % 4, at) {
+                        (0, 0) if extended.is_none() => Literal::Bool(self.next.is_multiple_of(8)),
+                        (1, _) => Literal::Int(self.next as i64 - 8),
+                        _ => Literal::Str(self.fresh("lit")),
+                    };
+                    arms.push(unit(self, literal));
                 }
                 if self.src.chance(48) {
                     let target = self.src.pick(&arms).name.clone();
@@ -1491,7 +1499,8 @@ impl Valid<'_, '_> {
                     });
                 }
                 if self.src.chance(64) {
-                    arms.push(unit(self));
+                    let literal = Literal::Str(self.fresh("lit"));
+                    arms.push(unit(self, literal));
                 }
             }
             Shape::Error => {

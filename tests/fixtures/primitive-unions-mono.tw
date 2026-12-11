@@ -7,9 +7,7 @@ module "primitive-unions-mono" {
   setFlag(value: union SetFlagValueKind) throws;
   setAny(value: union SetAnyValueKind) throws;
   setKeyed(value: union SetKeyedValueKind) throws;
-  setLevel(level: f64) throws;
-  @js(args = ("auto"))
-  setLevel() throws;
+  setLevel(level: SetLevelLevelKind) throws;
   setNullable(value: union Id!) throws;
   setMaybe() throws;
   setMaybe(value: union Id) throws;
@@ -36,9 +34,9 @@ module "primitive-unions-mono" {
 
   interface Settings {
     @js(object = { level = level, id = id, from = from })
-    new(level: union LevelKind, id: union Id, from: union FromKind);
-    get level(): LevelKind;
-    set level(value: union LevelKind);
+    new(level: union SettingsLevelKind, id: union Id, from: union FromKind);
+    get level(): SettingsLevelKind;
+    set level(value: union SettingsLevelKind);
     get id(): Id;
     set id(value: union Id);
     get label(): LabelKind?;
@@ -70,6 +68,12 @@ module "primitive-unions-mono" {
     Symbol(Symbol);
   }
 
+  enum SetLevelLevelKind {
+    @js(1) One;
+    @js(2) Two;
+    @js("auto") Auto;
+  }
+
   enum KeyKind {
     Str(str);
     F64(f64);
@@ -93,7 +97,7 @@ module "primitive-unions-mono" {
     F64(f64);
   }
 
-  enum LevelKind {
+  enum SettingsLevelKind {
     @js("low") Low;
     @js("high") High;
     F64(f64);

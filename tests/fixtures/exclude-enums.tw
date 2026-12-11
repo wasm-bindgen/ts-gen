@@ -1,19 +1,4 @@
 // ts-gen-wasm-bindgen
-// `Toned`: the literal type `true` widens to `bool`
-// `Grade`: the literal type `0 | 1 | 2` widens to `f64`
-// `Grade`: the literal type `0 | 5 | 10` widens to `f64`
-// `Level`: the literal type `0 | 1` widens to `f64`
-// `Level`: the literal type `0 | 7` widens to `f64`
-// `Grade`: the literal type `0 | 50` widens to `f64`
-// `Grade`: the literal type `0 | 100` widens to `f64`
-// `Grade`: the literal type `0 | 9` widens to `f64`
-// `Range`: the literal type `0 | 1` widens to `f64`
-// `Range`: the literal type `0 | 9` widens to `f64`
-// `Grade`: the literal type `0 | 3` widens to `f64`
-// `Grade`: the literal type `0 | 4` widens to `f64`
-// `Speed`: the literal type `0 | 1` widens to `f64`
-// `Pace`: the literal type `0 | 2` widens to `f64`
-// `Tone`: the literal type `true` widens to `bool`
 ir 1;
 
 namespace Inner {
@@ -79,7 +64,9 @@ value(v: union ValueVKind) throws;
 namespace Fine {
   namespace Scale {
     enum Grade {
-      F64(f64);
+      @js(0) Zero;
+      @js(5) Five;
+      @js(10) N10;
       @js("auto") Auto;
     }
   }
@@ -120,7 +107,8 @@ namespace Steep {
   }
 
   enum Level {
-    F64(f64);
+    @js(0) Zero;
+    @js(7) Seven;
     @js("top") Top;
   }
 
@@ -133,14 +121,16 @@ namespace Steep {
 namespace Coarse {
   namespace Scale {
     enum Grade {
-      F64(f64);
+      @js(0) Zero;
+      @js(50) N50;
       @js("auto") Auto;
     }
   }
 
   namespace Wide {
     enum Grade {
-      F64(f64);
+      @js(0) Zero;
+      @js(100) N100;
       @js("auto") Auto;
     }
   }
@@ -162,7 +152,8 @@ namespace Coarse {
 namespace Mixed {
   namespace Scale {
     enum Grade {
-      F64(f64);
+      @js(0) Zero;
+      @js(9) Nine;
       @js("auto") Auto;
     }
   }
@@ -199,7 +190,8 @@ namespace Near {
   range(r: ZeroOrOne): ZeroOrOne throws;
 
   enum Range {
-    F64(f64);
+    @js(0) Zero;
+    @js(1) One;
     @js("any") Any;
   }
 
@@ -220,7 +212,8 @@ namespace Far {
   }
 
   enum Range {
-    F64(f64);
+    @js(0) Zero;
+    @js(9) Nine;
     @js("any") Any;
   }
 
@@ -234,7 +227,8 @@ namespace Fi {
   namespace ne {
     namespace Scale {
       enum Grade {
-        F64(f64);
+        @js(0) Zero;
+        @js(3) Three;
         @js("auto") Auto;
       }
     }
@@ -265,7 +259,8 @@ interface DeepExcludeGradeAuto {
 namespace Deep {
   namespace Scale {
     enum Grade {
-      F64(f64);
+      @js(0) Zero;
+      @js(4) Four;
       @js("auto") Auto;
     }
   }
@@ -330,34 +325,37 @@ namespace Other {
 
 other(v: union OtherVKind) throws;
 tone(t: TKind) throws;
-@js(args = (true))
-tone() throws;
 toned(): TonedKind throws;
 
 enum Grade {
-  F64(f64);
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
   @js("auto") Auto;
 }
 
 enum Level {
-  F64(f64);
+  @js(0) Zero;
+  @js(1) One;
   @js("top") Top;
 }
 
 enum Speed {
-  F64(f64);
+  @js(0) Zero;
+  @js(1) One;
   @js("max") Max;
 }
 
 enum Pace {
-  F64(f64);
+  @js(0) Zero;
+  @js(2) Two;
   @js("max") Max;
 }
 
 enum Tone {
   @js("soft") Soft;
   @js("loud") Loud;
-  Bool(bool);
+  @js(true) True;
   @js("off") Off;
 }
 
@@ -385,10 +383,11 @@ enum OtherVKind {
 enum TKind {
   @js("soft") Soft;
   @js("loud") Loud;
+  @js(true) True;
 }
 
 enum TonedKind {
   @js("soft") Soft;
   @js("loud") Loud;
-  Bool(bool);
+  @js(true) True;
 }

@@ -8,7 +8,7 @@ class Probe {
     this.next = undefined;
   }
 }
-for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "tri", "either", "sized", "count", "index", "bigOrNum", "bigOrAny", "flagsOrName", "numOrFlags", "arg", "unit", "time", "gapped"]) {
+for (const m of ["method", "optMethod", "mode", "digits", "optDigits", "wrapped", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "tri", "either", "sized", "count", "index", "bigOrNum", "bigOrAny", "flagsOrName", "numOrFlags", "arg", "unit", "time", "gapped"]) {
   Probe.prototype[m] = function (v) {
     this.seen.push(v);
     return this.next;
@@ -46,6 +46,34 @@ assert.equal(seen(), "GET");
 assert.equal(call("Probe#mode(Mode)", "no-cors", 1), -1);
 assert.equal(call("Probe#mode(Mode)", "same-origin", 1), 2);
 L.throwsType(() => call("Probe#mode(Mode)", "cors", -1), /Unknown/);
+
+// A unit arm's literal is a string, a boolean or a number: each is read
+// by `===` and written as itself.
+for (const [index, literal] of [[1, "auto"], [2, true], [3, 0], [4, -1]]) {
+  assert.equal(call("Probe#digits(Digits)", literal, index), index);
+  assert.equal(seen(), literal);
+}
+for (const other of [false, 1, "0", "true", "-1", null]) {
+  L.throwsType(() => call("Probe#digits(Digits)", other, 1), /Digits/);
+}
+assert.throws(() => call("Probe#digits(Digits)", "auto", 5));
+// The literal `0` is a value, and no absent one.
+assert.equal(call("Probe#optDigits(Digits?)", 0, 0), 3);
+assert.equal(seen(), undefined);
+assert.equal(call("Probe#optDigits(Digits?)", undefined, 3), 0);
+assert.equal(seen(), 0);
+// As an arm, its literals are tested ahead of the arms after it.
+assert.deepEqual(call("Probe#wrapped(Wrapped)", true, 1, 3, 0), [1, 2, 0]);
+assert.equal(seen(), 0);
+assert.deepEqual(call("Probe#wrapped(Wrapped)", "auto", 1, 4, 0), [1, 1, 0]);
+assert.equal(seen(), -1);
+L.balanced(() => {
+  const [arm, ptr, len] = call("Probe#wrapped(Wrapped)", "wide", 1, 2, 0);
+  assert.equal(seen(), true);
+  assert.equal(arm, 2);
+  assert.equal(L.takeStr(ptr, len), "wide");
+});
+L.throwsType(() => call("Probe#wrapped(Wrapped)", false, 1, 1, 0), /Wrapped/);
 
 // Carrier enums: an open set of numbers.
 assert.equal(call("Probe#flags(Flags)", 7, 3), 7);

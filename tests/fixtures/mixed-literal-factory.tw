@@ -1,48 +1,28 @@
 // ts-gen-wasm-bindgen --lib-name mixed-literal-factory --export mixed-literal-factory
-// `BoolOrStrings.Mode`: the literal type `true` widens to `bool`
-// `NumberOrStrings.Mode`: the literal type `0` widens to `f64`
-// `Mixed.Mode`: the literal type `1 | 2` widens to `f64`
-// `Mixed.Mode`: the literal type `false` widens to `bool`
 ir 1;
 
 module "mixed-literal-factory" {
   @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
   interface BoolOrStrings {
     @js(object = { mode = mode })
-    new(mode: XOrY);
-    @js(object = { mode = true })
-    new();
+    new(mode: BoolOrStringsModeKind);
     get mode(): BoolOrStringsModeKind;
-    set mode(value: XOrY);
-    @js(name = "mode", args = (true))
-    set modeTrue();
+    set mode(value: BoolOrStringsModeKind);
   }
 
   @js(instance = [mode = 0] | [mode = "x"] | [mode = "y"])
   interface NumberOrStrings {
     @js(object = { mode = mode })
-    new(mode: XOrY);
-    @js(object = { mode = 0 })
-    new();
+    new(mode: NumberOrStringsModeKind);
     get mode(): NumberOrStringsModeKind;
-    set mode(value: XOrY);
-    @js(name = "mode", args = (0))
-    set mode0();
+    set mode(value: NumberOrStringsModeKind);
   }
 
   interface Mixed {
     @js(object = { mode = mode })
-    new(mode: f64);
-    @js(object = { mode = mode })
-    new(mode: XOrY);
-    @js(object = { mode = false })
-    new();
+    new(mode: MixedModeKind);
     get mode(): MixedModeKind;
-    set mode(value: f64);
-    @js(name = "mode")
-    set modeWithXOrY(value: XOrY);
-    @js(name = "mode", args = (false))
-    set modeFalse();
+    set mode(value: MixedModeKind);
   }
 
   @js(instance = [level = 0] | [level = 1] | [level = 2])
@@ -63,23 +43,18 @@ module "mixed-literal-factory" {
   interface Optional {
     @js(object)
     new();
-    get mode(): XOrY?;
-    set mode(value: XOrY);
-  }
-
-  enum XOrY {
-    @js("x") X;
-    @js("y") Y;
+    get mode(): OptionalModeKind?;
+    set mode(value: OptionalModeKind);
   }
 
   enum BoolOrStringsModeKind {
-    Bool(bool);
+    @js(true) True;
     @js("x") X;
     @js("y") Y;
   }
 
   enum NumberOrStringsModeKind {
-    F64(f64);
+    @js(0) Zero;
     @js("x") X;
     @js("y") Y;
   }
@@ -87,8 +62,9 @@ module "mixed-literal-factory" {
   enum MixedModeKind {
     @js("x") X;
     @js("y") Y;
-    F64(f64);
-    Bool(bool);
+    @js(1) One;
+    @js(2) Two;
+    @js(false) False;
   }
 
   enum LevelKind: i32 {
@@ -100,6 +76,11 @@ module "mixed-literal-factory" {
   enum OpenModeKind {
     @js("x") X;
     @fallback Other(Str);
+  }
+
+  enum OptionalModeKind {
+    @js("x") X;
+    @js("y") Y;
   }
 
   export { BoolOrStrings, NumberOrStrings, Mixed, Level, Open, Optional };

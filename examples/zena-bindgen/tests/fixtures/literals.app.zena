@@ -1,0 +1,26 @@
+// The app behind tests/fixtures/literals.tw's exports: an enum of
+// literals of more than one kind, written to JS and read from it.
+import { Digits, shown, literalAt } from './literals.zena';
+
+function named(d: Digits): String {
+  if (d == Digits.Auto) {
+    return "Auto";
+  }
+  if (d == Digits.True) {
+    return "True";
+  }
+  if (d == Digits.Zero) {
+    return "Zero";
+  }
+  return "NegOne";
+}
+
+// An arm is written as its literal: a string, a boolean or a number.
+export function written(): String {
+  return `${shown(Digits.Auto)} ${shown(Digits.True)} ${shown(Digits.Zero)} ${shown(Digits.NegOne)}`;
+}
+
+// A literal is read as its arm.
+export function read(): String {
+  return `${named(literalAt(0.0))} ${named(literalAt(1.0))} ${named(literalAt(2.0))} ${named(literalAt(3.0))}`;
+}

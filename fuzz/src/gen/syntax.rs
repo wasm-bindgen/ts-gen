@@ -477,7 +477,11 @@ impl Syntax<'_, '_> {
     fn js_entry(&mut self) -> JsEntry {
         match self.src.below(12) {
             0 => JsEntry::Name(string(self.src)),
-            1 => JsEntry::Literal(string(self.src)),
+            1 => JsEntry::Literal(match self.src.below(4) {
+                0 => Literal::Bool(self.src.flip()),
+                1 => Literal::Int(self.src.byte() as i64 - 128),
+                _ => Literal::Str(string(self.src)),
+            }),
             2 => JsEntry::Object(Expr::object(Vec::new())),
             3 => JsEntry::Index,
             4 => JsEntry::Symbol(ident(self.src)),

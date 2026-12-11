@@ -430,6 +430,17 @@ fn a_union_reads_as_the_enum_of_its_arms() {
             r#""0" | "9" | "10""#,
             r#"enum ZeroOrNineOrN10 { @js("0") Zero; @js("9") Nine; @js("10") N10; }"#,
         ),
+        // Literals of more than one kind are each an arm, a number named
+        // as a carrier enum's is.
+        (
+            r#"true | "x" | "y""#,
+            r#"enum TrueOrXOrY { @js(true) True; @js("x") X; @js("y") Y; }"#,
+        ),
+        (
+            r#""auto" | 0 | 16 | -1 | false"#,
+            r#"enum AutoOrZeroOrN16OrNegOneOrFalse { @js("auto") Auto; @js(0) Zero; @js(16) N16; @js(-1) NegOne; @js(false) False; }"#,
+        ),
+        ("true | 1", "enum TrueOrOne { @js(true) True; @js(1) One; }"),
         // A `Str` that ends string literals is every other string.
         (
             r#""fast" | "slow" | Str"#,
@@ -482,10 +493,10 @@ fn arms_that_make_no_enum() {
         let (arms, _, _) = Symbols::new(&ir).union(&arms, &Context::default());
         union::decl(&arms).unwrap_err()
     };
-    let literal = "is an arm only of integer literals alone";
+    let literal = "is an arm only among literals alone";
     assert!(symbols_of("404 | str").contains(literal));
-    assert!(symbols_of(r#""a" | 1"#).contains(literal));
-    assert!(symbols_of("true | false").contains(literal));
+    assert!(symbols_of(r#""a" | 1 | Str"#).contains(literal));
+    assert!(symbols_of("true | f64").contains(literal));
     assert!(symbols_of("Code | 500").contains(literal));
     assert_eq!(symbols_of(r#""a" | "a""#), "a union has at least two arms");
 }

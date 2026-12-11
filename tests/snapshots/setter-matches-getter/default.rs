@@ -12,18 +12,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "fractionalSecondDigits")]
     pub fn fractional_second_digits(this: &DigitsOptions) -> Option<FractionalSecondDigitsKind>;
     #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
-    pub fn set_fractional_second_digits(this: &DigitsOptions, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
-    fn __set_fractional_second_digits_auto(this: &DigitsOptions, val: &str);
+    pub fn set_fractional_second_digits(this: &DigitsOptions, val: &FractionalSecondDigitsKind);
     #[wasm_bindgen(method, getter, js_name = "roundingMode")]
     pub fn rounding_mode(this: &DigitsOptions) -> Option<RoundingModeKind>;
     #[wasm_bindgen(method, setter, js_name = "roundingMode")]
     pub fn set_rounding_mode(this: &DigitsOptions, val: RoundingModeKind);
-}
-impl DigitsOptions {
-    pub fn set_fractional_second_digits_auto(&self) {
-        self.__set_fractional_second_digits_auto("auto")
-    }
 }
 impl DigitsOptions {
     pub fn new() -> DigitsOptions {
@@ -44,12 +37,8 @@ pub struct DigitsOptionsBuilder {
     inner: DigitsOptions,
 }
 impl DigitsOptionsBuilder {
-    pub fn fractional_second_digits(self, val: f64) -> Self {
+    pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
         self.inner.set_fractional_second_digits(val);
-        self
-    }
-    pub fn fractional_second_digits_auto(self) -> Self {
-        self.inner.set_fractional_second_digits_auto();
         self
     }
     pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
@@ -73,25 +62,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn digits(this: &RequiredDigits) -> DigitsKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_digits(this: &RequiredDigits, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "digits")]
-    fn __set_digits_auto(this: &RequiredDigits, val: &str);
+    pub fn set_digits(this: &RequiredDigits, val: &DigitsKind);
 }
 impl RequiredDigits {
-    pub fn set_digits_auto(&self) {
-        self.__set_digits_auto("auto")
-    }
-}
-impl RequiredDigits {
-    pub fn new(digits: f64) -> RequiredDigits {
+    pub fn new(digits: &DigitsKind) -> RequiredDigits {
         let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_digits(digits);
-        inner
-    }
-    #[doc = " Construct with `digits: \"auto\"`."]
-    pub fn new_auto() -> RequiredDigits {
-        let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_digits_auto();
         inner
     }
 }
@@ -101,27 +77,14 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Toggle;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Toggle) -> BoolOrXOrY;
+    pub fn mode(this: &Toggle) -> ModeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Toggle, val: XOrY);
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode_true(this: &Toggle, val: bool);
+    pub fn set_mode(this: &Toggle, val: &ModeKind);
 }
 impl Toggle {
-    pub fn set_mode_true(&self) {
-        self.__set_mode_true(true)
-    }
-}
-impl Toggle {
-    pub fn new(mode: XOrY) -> Toggle {
+    pub fn new(mode: &ModeKind) -> Toggle {
         let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
-        inner
-    }
-    #[doc = " Construct with `mode: true`."]
-    pub fn new_true() -> Toggle {
-        let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_true();
         inner
     }
 }
@@ -232,19 +195,13 @@ impl ::core::convert::From<f64> for DigitsKind {
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum XOrY {
-    X = "x",
-    Y = "y",
-}
-#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BoolOrXOrY {
+pub enum ModeKind {
     Bool(bool),
     X = "x",
     Y = "y",
 }
-impl ::core::convert::From<bool> for BoolOrXOrY {
+impl ::core::convert::From<bool> for ModeKind {
     fn from(value: bool) -> Self {
         Self::Bool(value)
     }

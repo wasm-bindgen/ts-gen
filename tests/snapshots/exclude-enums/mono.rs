@@ -798,15 +798,7 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn tone(t: TKind) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "tone")]
-    fn __tone_true(arg0: bool) -> Result<(), JsValue>;
-}
-pub fn tone_true() -> Result<(), JsValue> {
-    __tone_true(true)
+    pub fn tone(t: &TKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -958,10 +950,16 @@ impl ::core::convert::From<bool> for OtherVKind {
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub enum TKind {
     Soft = "soft",
     Loud = "loud",
+    Bool(bool),
+}
+impl ::core::convert::From<bool> for TKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

@@ -109,20 +109,14 @@ fun Timer.setSpan(value: JsString) = setSpan(SpanKind.Other(value))
 
 external interface Mix : JsAny
 
-val Mix.tone: SoftOrLoudOrBool
+var Mix.tone: ToneKind
     get() {
         val r0 = fixtures.enums.flat.Mix_get_tone(this)
-        val s1 = fixtures.enums.flat.ret_i32()
-        return decodeSoftOrLoudOrBool(r0, s1)!!
+        return ToneKind.fromIndex(r0)
     }
-
-fun Mix.setTone(value: SoftOrLoud) {
-    fixtures.enums.flat.Mix_set_tone_SoftOrLoud(this, value.index)
-}
-
-fun Mix.setToneTrue() {
-    fixtures.enums.flat.Mix_set_toneTrue(this)
-}
+    set(value) {
+        fixtures.enums.flat.Mix_set_tone_ToneKind(this, value.index)
+    }
 
 external interface Marks : JsAny
 
@@ -333,29 +327,18 @@ fun spanned(s: MinuteOrStr): MinuteOrStr {
 
 fun spanned(s: JsString): MinuteOrStr = spanned(MinuteOrStr.Other(s))
 
-fun Mix(tone: SoftOrLoud): Mix {
-    val r0 = fixtures.enums.flat.Mix_new_SoftOrLoud(tone.index)
-    return r0!!.unsafeCast<Mix>()
-}
-
-fun Mix(): Mix {
-    val r0 = fixtures.enums.flat.Mix_new()
+fun Mix(tone: ToneKind): Mix {
+    val r0 = fixtures.enums.flat.Mix_new_ToneKind(tone.index)
     return r0!!.unsafeCast<Mix>()
 }
 
 fun rank(r: RKind) {
-    try { fixtures.enums.flat.rank_RKind(r.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-}
-
-fun rank() {
-    try { fixtures.enums.flat.rank() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.enums.flat.rank_RKind(r.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun ranked(): RankedKind {
     val r0 = try { fixtures.enums.flat.ranked() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    val s1 = fixtures.enums.flat.ret_f64()
-    val s2 = fixtures.enums.flat.ret_i32()
-    return decodeRankedKind(r0, s1, s2)!!
+    return RankedKind.fromIndex(r0)
 }
 
 fun tint(t: TKind) {
@@ -599,15 +582,13 @@ fun JsAny.toLast(): Last {
 
 /** `Fine_Grade` as its box: its arm's JS value. */
 fun Fine_Grade.toJs(): JsAny {
-    val w0 = encodeFine_Grade(this)
-    return fixtures.enums.flat.box_Fine_Grade(w0.arm, w0.s0)!!
+    return fixtures.enums.flat.box_Fine_Grade(this.index)!!
 }
 
 /** The `Fine_Grade` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toFine_Grade(): Fine_Grade {
-    val r1 = fixtures.enums.flat.unbox_Fine_Grade(this)
-    val s2 = fixtures.enums.flat.ret_f64()
-    return decodeFine_Grade(r1, s2)!!
+    val r0 = fixtures.enums.flat.unbox_Fine_Grade(this)
+    return Fine_Grade.fromIndex(r0)
 }
 
 /** `Fine_Span` as its box: its arm's JS value. */
@@ -671,15 +652,13 @@ fun JsAny.toMode(): Mode {
 
 /** `Grade` as its box: its arm's JS value. */
 fun Grade.toJs(): JsAny {
-    val w0 = encodeGrade(this)
-    return fixtures.enums.flat.box_Grade(w0.arm, w0.s0)!!
+    return fixtures.enums.flat.box_Grade(this.index)!!
 }
 
 /** The `Grade` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toGrade(): Grade {
-    val r1 = fixtures.enums.flat.unbox_Grade(this)
-    val s2 = fixtures.enums.flat.ret_f64()
-    return decodeGrade(r1, s2)!!
+    val r0 = fixtures.enums.flat.unbox_Grade(this)
+    return Grade.fromIndex(r0)
 }
 
 /** `Span` as its box: its arm's JS value. */
@@ -697,29 +676,24 @@ fun JsAny.toSpan(): Span {
 
 /** `Tone` as its box: its arm's JS value. */
 fun Tone.toJs(): JsAny {
-    val w0 = encodeTone(this)
-    return fixtures.enums.flat.box_Tone(w0.arm, w0.s0)!!
+    return fixtures.enums.flat.box_Tone(this.index)!!
 }
 
 /** The `Tone` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toTone(): Tone {
-    val r1 = fixtures.enums.flat.unbox_Tone(this)
-    val s2 = fixtures.enums.flat.ret_i32()
-    return decodeTone(r1, s2)!!
+    val r0 = fixtures.enums.flat.unbox_Tone(this)
+    return Tone.fromIndex(r0)
 }
 
 /** `Rank` as its box: its arm's JS value. */
 fun Rank.toJs(): JsAny {
-    val w0 = encodeRank(this)
-    return fixtures.enums.flat.box_Rank(w0.arm, w0.s0, w0.s1)!!
+    return fixtures.enums.flat.box_Rank(this.index)!!
 }
 
 /** The `Rank` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toRank(): Rank {
-    val r1 = fixtures.enums.flat.unbox_Rank(this)
-    val s2 = fixtures.enums.flat.ret_f64()
-    val s3 = fixtures.enums.flat.ret_i32()
-    return decodeRank(r1, s2, s3)!!
+    val r0 = fixtures.enums.flat.unbox_Rank(this)
+    return Rank.fromIndex(r0)
 }
 
 /** `Tint` as its box: its arm's JS value. */
@@ -829,53 +803,37 @@ fun JsAny.toMinuteOrStr(): MinuteOrStr {
     return decodeMinuteOrStr(r1, s2)!!
 }
 
-/** `SoftOrLoud` as its box: its arm's JS value. */
-fun SoftOrLoud.toJs(): JsAny {
-    return fixtures.enums.flat.box_SoftOrLoud(this.index)!!
+/** `ToneKind` as its box: its arm's JS value. */
+fun ToneKind.toJs(): JsAny {
+    return fixtures.enums.flat.box_ToneKind(this.index)!!
 }
 
-/** The `SoftOrLoud` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toSoftOrLoud(): SoftOrLoud {
-    val r0 = fixtures.enums.flat.unbox_SoftOrLoud(this)
-    return SoftOrLoud.fromIndex(r0)
-}
-
-/** `SoftOrLoudOrBool` as its box: its arm's JS value. */
-fun SoftOrLoudOrBool.toJs(): JsAny {
-    val w0 = encodeSoftOrLoudOrBool(this)
-    return fixtures.enums.flat.box_SoftOrLoudOrBool(w0.arm, w0.s0)!!
-}
-
-/** The `SoftOrLoudOrBool` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toSoftOrLoudOrBool(): SoftOrLoudOrBool {
-    val r1 = fixtures.enums.flat.unbox_SoftOrLoudOrBool(this)
-    val s2 = fixtures.enums.flat.ret_i32()
-    return decodeSoftOrLoudOrBool(r1, s2)!!
+/** The `ToneKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toToneKind(): ToneKind {
+    val r0 = fixtures.enums.flat.unbox_ToneKind(this)
+    return ToneKind.fromIndex(r0)
 }
 
 /** `RKind` as its box: its arm's JS value. */
 fun RKind.toJs(): JsAny {
-    return fixtures.enums.flat.box_RKind(this.value)!!
+    return fixtures.enums.flat.box_RKind(this.index)!!
 }
 
 /** The `RKind` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toRKind(): RKind {
     val r0 = fixtures.enums.flat.unbox_RKind(this)
-    return RKind(r0)
+    return RKind.fromIndex(r0)
 }
 
 /** `RankedKind` as its box: its arm's JS value. */
 fun RankedKind.toJs(): JsAny {
-    val w0 = encodeRankedKind(this)
-    return fixtures.enums.flat.box_RankedKind(w0.arm, w0.s0, w0.s1)!!
+    return fixtures.enums.flat.box_RankedKind(this.index)!!
 }
 
 /** The `RankedKind` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toRankedKind(): RankedKind {
-    val r1 = fixtures.enums.flat.unbox_RankedKind(this)
-    val s2 = fixtures.enums.flat.ret_f64()
-    val s3 = fixtures.enums.flat.ret_i32()
-    return decodeRankedKind(r1, s2, s3)!!
+    val r0 = fixtures.enums.flat.unbox_RankedKind(this)
+    return RankedKind.fromIndex(r0)
 }
 
 /** `TKind` as its box: its arm's JS value. */
@@ -1226,24 +1184,15 @@ enum class Last(val index: Int) {
     }
 }
 
-sealed interface Fine_Grade {
-    data class F64(val value: Double) : Fine_Grade
-    data object Auto : Fine_Grade
-}
+enum class Fine_Grade(val index: Int) {
+    Zero(1),
+    Five(2),
+    N10(3),
+    Auto(4);
 
-class Fine_GradeWire(val arm: Int, val s0: Double)
-
-fun encodeFine_Grade(v: Fine_Grade?): Fine_GradeWire = when (v) {
-    null -> Fine_GradeWire(0, 0.0)
-    is Fine_Grade.F64 -> Fine_GradeWire(1, v.value)
-    Fine_Grade.Auto -> Fine_GradeWire(2, 0.0)
-}
-
-fun decodeFine_Grade(arm: Int, s0: Double): Fine_Grade? = when (arm) {
-    0 -> null
-    1 -> Fine_Grade.F64(s0)
-    2 -> Fine_Grade.Auto
-    else -> throw IllegalStateException("Fine_Grade: arm $arm")
+    companion object {
+        fun fromIndex(index: Int): Fine_Grade = entries.first { it.index == index }
+    }
 }
 
 sealed interface Fine_Span {
@@ -1317,24 +1266,15 @@ fun decodeMode(arm: Int, s0: JsAny?): Mode? = when (arm) {
     else -> throw IllegalStateException("Mode: arm $arm")
 }
 
-sealed interface Grade {
-    data class F64(val value: Double) : Grade
-    data object Auto : Grade
-}
+enum class Grade(val index: Int) {
+    Zero(1),
+    One(2),
+    Two(3),
+    Auto(4);
 
-class GradeWire(val arm: Int, val s0: Double)
-
-fun encodeGrade(v: Grade?): GradeWire = when (v) {
-    null -> GradeWire(0, 0.0)
-    is Grade.F64 -> GradeWire(1, v.value)
-    Grade.Auto -> GradeWire(2, 0.0)
-}
-
-fun decodeGrade(arm: Int, s0: Double): Grade? = when (arm) {
-    0 -> null
-    1 -> Grade.F64(s0)
-    2 -> Grade.Auto
-    else -> throw IllegalStateException("Grade: arm $arm")
+    companion object {
+        fun fromIndex(index: Int): Grade = entries.first { it.index == index }
+    }
 }
 
 sealed interface Span {
@@ -1360,53 +1300,26 @@ fun decodeSpan(arm: Int, s0: JsAny?): Span? = when (arm) {
     else -> throw IllegalStateException("Span: arm $arm")
 }
 
-sealed interface Tone {
-    data object Soft : Tone
-    data object Loud : Tone
-    data class Bool(val value: Boolean) : Tone
-    data object Off : Tone
+enum class Tone(val index: Int) {
+    Soft(1),
+    Loud(2),
+    True(3),
+    Off(4);
+
+    companion object {
+        fun fromIndex(index: Int): Tone = entries.first { it.index == index }
+    }
 }
 
-class ToneWire(val arm: Int, val s0: Int)
+enum class Rank(val index: Int) {
+    One(1),
+    Two(2),
+    True(3),
+    Off(4);
 
-fun encodeTone(v: Tone?): ToneWire = when (v) {
-    null -> ToneWire(0, 0)
-    Tone.Soft -> ToneWire(1, 0)
-    Tone.Loud -> ToneWire(2, 0)
-    is Tone.Bool -> ToneWire(3, (if (v.value) 1 else 0))
-    Tone.Off -> ToneWire(4, 0)
-}
-
-fun decodeTone(arm: Int, s0: Int): Tone? = when (arm) {
-    0 -> null
-    1 -> Tone.Soft
-    2 -> Tone.Loud
-    3 -> Tone.Bool((s0 != 0))
-    4 -> Tone.Off
-    else -> throw IllegalStateException("Tone: arm $arm")
-}
-
-sealed interface Rank {
-    data class F64(val value: Double) : Rank
-    data class Bool(val value: Boolean) : Rank
-    data object Off : Rank
-}
-
-class RankWire(val arm: Int, val s0: Double, val s1: Int)
-
-fun encodeRank(v: Rank?): RankWire = when (v) {
-    null -> RankWire(0, 0.0, 0)
-    is Rank.F64 -> RankWire(1, v.value, 0)
-    is Rank.Bool -> RankWire(2, 0.0, (if (v.value) 1 else 0))
-    Rank.Off -> RankWire(3, 0.0, 0)
-}
-
-fun decodeRank(arm: Int, s0: Double, s1: Int): Rank? = when (arm) {
-    0 -> null
-    1 -> Rank.F64(s0)
-    2 -> Rank.Bool((s1 != 0))
-    3 -> Rank.Off
-    else -> throw IllegalStateException("Rank: arm $arm")
+    companion object {
+        fun fromIndex(index: Int): Rank = entries.first { it.index == index }
+    }
 }
 
 sealed interface Tint {
@@ -1534,63 +1447,34 @@ fun decodeMinuteOrStr(arm: Int, s0: JsAny?): MinuteOrStr? = when (arm) {
     else -> throw IllegalStateException("MinuteOrStr: arm $arm")
 }
 
-enum class SoftOrLoud(val index: Int) {
+enum class ToneKind(val index: Int) {
     Soft(1),
-    Loud(2);
+    Loud(2),
+    True(3);
 
     companion object {
-        fun fromIndex(index: Int): SoftOrLoud = entries.first { it.index == index }
+        fun fromIndex(index: Int): ToneKind = entries.first { it.index == index }
     }
 }
 
-sealed interface SoftOrLoudOrBool {
-    data object Soft : SoftOrLoudOrBool
-    data object Loud : SoftOrLoudOrBool
-    data class Bool(val value: Boolean) : SoftOrLoudOrBool
-}
+enum class RKind(val index: Int) {
+    One(1),
+    Two(2),
+    True(3);
 
-class SoftOrLoudOrBoolWire(val arm: Int, val s0: Int)
-
-fun encodeSoftOrLoudOrBool(v: SoftOrLoudOrBool?): SoftOrLoudOrBoolWire = when (v) {
-    null -> SoftOrLoudOrBoolWire(0, 0)
-    SoftOrLoudOrBool.Soft -> SoftOrLoudOrBoolWire(1, 0)
-    SoftOrLoudOrBool.Loud -> SoftOrLoudOrBoolWire(2, 0)
-    is SoftOrLoudOrBool.Bool -> SoftOrLoudOrBoolWire(3, (if (v.value) 1 else 0))
-}
-
-fun decodeSoftOrLoudOrBool(arm: Int, s0: Int): SoftOrLoudOrBool? = when (arm) {
-    0 -> null
-    1 -> SoftOrLoudOrBool.Soft
-    2 -> SoftOrLoudOrBool.Loud
-    3 -> SoftOrLoudOrBool.Bool((s0 != 0))
-    else -> throw IllegalStateException("SoftOrLoudOrBool: arm $arm")
-}
-
-value class RKind(val value: Int) {
     companion object {
-        val One = RKind(1)
-        val Two = RKind(2)
+        fun fromIndex(index: Int): RKind = entries.first { it.index == index }
     }
 }
 
-sealed interface RankedKind {
-    data class F64(val value: Double) : RankedKind
-    data class Bool(val value: Boolean) : RankedKind
-}
+enum class RankedKind(val index: Int) {
+    One(1),
+    Two(2),
+    True(3);
 
-class RankedKindWire(val arm: Int, val s0: Double, val s1: Int)
-
-fun encodeRankedKind(v: RankedKind?): RankedKindWire = when (v) {
-    null -> RankedKindWire(0, 0.0, 0)
-    is RankedKind.F64 -> RankedKindWire(1, v.value, 0)
-    is RankedKind.Bool -> RankedKindWire(2, 0.0, (if (v.value) 1 else 0))
-}
-
-fun decodeRankedKind(arm: Int, s0: Double, s1: Int): RankedKind? = when (arm) {
-    0 -> null
-    1 -> RankedKind.F64(s0)
-    2 -> RankedKind.Bool((s1 != 0))
-    else -> throw IllegalStateException("RankedKind: arm $arm")
+    companion object {
+        fun fromIndex(index: Int): RankedKind = entries.first { it.index == index }
+    }
 }
 
 sealed interface TKind {

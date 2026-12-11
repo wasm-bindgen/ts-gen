@@ -1024,6 +1024,9 @@ impl Lowerer<'_> {
         if cx.arg && l.buffer_only() {
             l.unfold_buffer();
         }
+        if let Some(value) = self.literal_arms(&l, cx) {
+            return self.absent(value, &l, read);
+        }
         if !l.nums.is_empty() {
             let only = l.values.is_empty() && l.strs.is_empty() && l.bools.is_empty();
             match only.then(|| int_literals(&l.nums)).flatten() {
@@ -1177,6 +1180,42 @@ impl Lowerer<'_> {
         T::Union(out)
     }
 
+    /// The union of literals alone of more than one kind (IR.md §8): each
+    /// an arm, in the order written, a set of string literals its
+    /// literals. `None` for any other leaves: literals of one kind, one
+    /// beside a type, and a number that is no integer.
+    pub(crate) fn literal_arms(&self, l: &Leaves, cx: &Tcx) -> Option<abi::Type> {
+        use abi::Literal as L;
+        let kinds = usize::from(!l.strs.is_empty() || !l.values.is_empty())
+            + usize::from(!l.nums.is_empty())
+            + usize::from(!l.bools.is_empty());
+        if l.top || l.open || kinds < 2 {
+            return None;
+        }
+        int_literals(&l.nums)?;
+        let mut out: Vec<L> = Vec::new();
+        for leaf in &l.order {
+            let set = match leaf {
+                Leaf::Str(s) => vec![L::Str(s.clone())],
+                Leaf::Num(n) => vec![L::Int(*n as i64)],
+                Leaf::Bool(b) => vec![L::Bool(*b)],
+                Leaf::Ty(t) => {
+                    let set = self.literal_set(t, &cx.place)?;
+                    set.into_iter().map(L::Str).collect()
+                }
+                _ => continue,
+            };
+            for lit in set {
+                if !out.contains(&lit) {
+                    out.push(lit);
+                }
+            }
+        }
+        Some(abi::Type::Union(
+            out.into_iter().map(abi::Type::Lit).collect(),
+        ))
+    }
+
     /// The string literals `t` is a union of, read at `from`: written in
     /// place, or the alias's or the `enum`'s it names.
     pub(crate) fn literal_set(&self, t: &abi::Type, from: &Place) -> Option<Vec<String>> {
@@ -1251,7 +1290,7 @@ impl Lowerer<'_> {
         let arm = abi::Arm {
             meta: abi::Meta {
                 attrs: abi::Attrs {
-                    js: vec![abi::JsEntry::Literal(s.to_string())],
+                    js: vec![abi::JsEntry::Literal(abi::Literal::Str(s.to_string()))],
                     ..Default::default()
                 },
                 ..Default::default()

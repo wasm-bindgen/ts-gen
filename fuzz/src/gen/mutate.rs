@@ -207,11 +207,15 @@ fn mut_view() -> Type {
 }
 
 fn literal(src: &mut Source) -> Type {
-    Type::Lit(match src.below(3) {
+    Type::Lit(literal_value(src))
+}
+
+fn literal_value(src: &mut Source) -> Literal {
+    match src.below(3) {
         0 => Literal::Bool(src.flip()),
         1 => Literal::Int(src.byte() as i64 - 128),
         _ => Literal::Str("key".into()),
-    })
+    }
 }
 
 fn plain(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Member)) -> bool {
@@ -600,8 +604,9 @@ pub const MUTATIONS: &[Mutation] = &[
         name: "literal-on-a-member",
         rule: "a literal goes on an enum arm",
         apply: |ir, src| {
+            let literal = literal_value(src);
             plain(ir, src, &mut |m| {
-                m.meta.attrs.js.push(JsEntry::Literal("x".into()))
+                m.meta.attrs.js.push(JsEntry::Literal(literal.clone()))
             })
         },
     },
@@ -674,6 +679,17 @@ pub const MUTATIONS: &[Mutation] = &[
             one(ir, src, enums, &want, &mut |e| {
                 let arm = e.arms.iter_mut().find(|a| literal_arm(a)).unwrap();
                 arm.meta.attrs.js.clear();
+            })
+        },
+    },
+    Mutation {
+        name: "null-literal",
+        rule: "`null` is an empty",
+        apply: |ir, src| {
+            let want = |e: &Enum, _| e.carrier.is_none() && e.arms.iter().any(literal_arm);
+            one(ir, src, enums, &want, &mut |e| {
+                let arm = e.arms.iter_mut().find(|a| literal_arm(a)).unwrap();
+                arm.meta.attrs.js = vec![JsEntry::Literal(Literal::Null)];
             })
         },
     },
@@ -764,7 +780,7 @@ pub const MUTATIONS: &[Mutation] = &[
             let want = |e: &Enum, _| e.carrier.is_none() && e.arms.iter().any(literal_arm);
             one(ir, src, enums, &want, &mut |e| {
                 let mut again = e.arms.iter().find(|a| literal_arm(a)).unwrap().clone();
-                again.meta.attrs.js = vec![JsEntry::Literal("another".into())];
+                again.meta.attrs.js = vec![JsEntry::Literal(Literal::Str("another".into()))];
                 e.arms.insert(0, again);
             })
         },

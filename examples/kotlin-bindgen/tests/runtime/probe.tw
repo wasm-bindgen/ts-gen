@@ -9,6 +9,14 @@ enum Mode {
   Count(u32);
 }
 
+/// Literals of more than one kind: each crosses as its arm's index.
+enum Digits {
+  @js("auto") Auto;
+  @js(true) True;
+  @js(0) Zero;
+  @js(-1) NegOne;
+}
+
 enum Listener {
   Call(fn(str) -> str);
   Name(str);
@@ -112,6 +120,8 @@ export namespace probe {
   count(v: Any): u32;
   mode(n: u32): Any;
   modeOf(v: Any): u32;
+  digits(n: u32): Digits;
+  digitsOf(d: Digits): u32;
   adder(): Any;
   callBoxed(f: Any, x: u32): u32;
   none(): Str?;

@@ -547,7 +547,22 @@ function $h2(arm) {
   throw new TypeError("an invalid `Method` arm");
 }
 
-function $h3(v, cx) {
+function $h3(arm) {
+  switch (arm) {
+    case 1: {
+      return "auto";
+    }
+    case 2: {
+      return true;
+    }
+    case 3: {
+      return 0;
+    }
+  }
+  throw new TypeError("an invalid `Digits` arm");
+}
+
+function $h4(v, cx) {
   $array(v, "u16[]");
   const n = v.length;
   const p = n ? $L.alloc(n * 2, 2, cx) : 2;
@@ -561,7 +576,7 @@ function $h3(v, cx) {
   return [p, n];
 }
 
-function $h4(v, cx) {
+function $h5(v, cx) {
   if (v === "GET") {
     return 1;
   }
@@ -569,6 +584,19 @@ function $h4(v, cx) {
     return 2;
   }
   $fail("Method", v);
+}
+
+function $h6(v, cx) {
+  if (v === "auto") {
+    return 1;
+  }
+  if (v === true) {
+    return 2;
+  }
+  if (v === 0) {
+    return 3;
+  }
+  $fail("Digits", v);
 }
 
 // ("tw:js/global", "Map#set(K,V)")
@@ -645,23 +673,28 @@ function $f12(w0_0) {
   return $h2(w0_0);
 }
 
-// ("tw:box", "i64")
+// ("tw:box", "Digits")
 function $f13(w0_0) {
+  return $h3(w0_0);
+}
+
+// ("tw:box", "i64")
+function $f14(w0_0) {
   return w0_0;
 }
 
 // ("tw:box", "bigint")
-function $f14(w0_0, w0_1) {
+function $f15(w0_0, w0_1) {
   return $bigOf($liftVec($L, w0_0, w0_1, BigUint64Array));
 }
 
 // ("tw:box", "BigInt?")
-function $f15(w0_0) {
+function $f16(w0_0) {
   return w0_0;
 }
 
 // ("tw:unbox", "bigint")
-function $f16(v) {
+function $f17(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -680,7 +713,7 @@ function $f16(v) {
 }
 
 // ("tw:unbox", "bigint?")
-function $f17(v) {
+function $f18(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -699,7 +732,7 @@ function $f17(v) {
 }
 
 // ("tw:unbox", "str")
-function $f18(v) {
+function $f19(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -718,7 +751,7 @@ function $f18(v) {
 }
 
 // ("tw:unbox", "u8[]")
-function $f19(v) {
+function $f20(v) {
   const e = v == null || v instanceof Uint8Array ? v : $bytes(v);
   const cx = $cx;
   const cxm = cx.n;
@@ -738,11 +771,11 @@ function $f19(v) {
 }
 
 // ("tw:unbox", "arr<u16>")
-function $f20(v) {
+function $f21(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
-    const t1 = $h3(v, cx);
+    const t1 = $h4(v, cx);
     const t2 = t1[0];
     const t3 = t1[1];
     const ra = $ret();
@@ -757,7 +790,7 @@ function $f20(v) {
 }
 
 // ("tw:unbox", "(u32,str)")
-function $f21(v) {
+function $f22(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -781,11 +814,26 @@ function $f21(v) {
 }
 
 // ("tw:unbox", "Method")
-function $f22(v) {
+function $f23(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
-    const t1 = $h4(v, null);
+    const t1 = $h5(v, null);
+    return t1;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:unbox", "Digits")
+function $f24(v) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const t1 = $h6(v, null);
     return t1;
   } catch (e) {
     $release(cx, cxm);
@@ -796,7 +844,7 @@ function $f22(v) {
 }
 
 // ("tw:unbox", "Request")
-function $f23(v) {
+function $f25(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -811,7 +859,7 @@ function $f23(v) {
 }
 
 // ("tw:unbox", "f64")
-function $f24(v) {
+function $f26(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -826,7 +874,7 @@ function $f24(v) {
 }
 
 // ("tw:unbox", "i53")
-function $f25(v) {
+function $f27(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -841,7 +889,7 @@ function $f25(v) {
 }
 
 // ("tw:unbox", "str?")
-function $f26(v) {
+function $f28(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -860,7 +908,7 @@ function $f26(v) {
 }
 
 // ("tw:unbox", "Request?")
-function $f27(v) {
+function $f29(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -875,7 +923,7 @@ function $f27(v) {
 }
 
 // ("tw:unboxUnchecked", "str")
-function $f28(v) {
+function $f30(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -894,7 +942,7 @@ function $f28(v) {
 }
 
 // ("tw:unboxUnchecked", "u8")
-function $f29(v) {
+function $f31(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -909,7 +957,7 @@ function $f29(v) {
 }
 
 // ("tw:unboxUnchecked", "Request?")
-function $f30(v) {
+function $f32(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -924,12 +972,12 @@ function $f30(v) {
 }
 
 // ("tw:arr", "len")
-function $f31(v) {
+function $f33(v) {
   return $array(v, "Arr").length;
 }
 
 // ("tw:arr", "get<str>")
-function $f32(v, w1_0) {
+function $f34(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
@@ -952,7 +1000,7 @@ function $f32(v, w1_0) {
 }
 
 // ("tw:arr", "get<u16>")
-function $f33(v, w1_0) {
+function $f35(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
@@ -971,7 +1019,7 @@ function $f33(v, w1_0) {
 }
 
 // ("tw:arr", "get<Request>")
-function $f34(v, w1_0) {
+function $f36(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
@@ -990,42 +1038,6 @@ function $f34(v, w1_0) {
 }
 
 // ("tw:arr", "get<Str>")
-function $f35(v, w1_0) {
-  $array(v, "Arr");
-  const i = w1_0 >>> 0;
-  if (i >= v.length) throw new TypeError("an index out of range");
-  const e = v[i];
-  const cx = $cx;
-  const cxm = cx.n;
-  try {
-    return e;
-  } catch (e) {
-    $release(cx, cxm);
-    throw e;
-  } finally {
-    cx.n = cxm;
-  }
-}
-
-// ("tw:arr", "get<U16>")
-function $f36(v, w1_0) {
-  $array(v, "Arr");
-  const i = w1_0 >>> 0;
-  if (i >= v.length) throw new TypeError("an index out of range");
-  const e = v[i];
-  const cx = $cx;
-  const cxm = cx.n;
-  try {
-    return e;
-  } catch (e) {
-    $release(cx, cxm);
-    throw e;
-  } finally {
-    cx.n = cxm;
-  }
-}
-
-// ("tw:arr", "get<Arr<u8>>")
 function $f37(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
@@ -1043,8 +1055,44 @@ function $f37(v, w1_0) {
   }
 }
 
-// ("tw:arr", "get<Str?>")
+// ("tw:arr", "get<U16>")
 function $f38(v, w1_0) {
+  $array(v, "Arr");
+  const i = w1_0 >>> 0;
+  if (i >= v.length) throw new TypeError("an index out of range");
+  const e = v[i];
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    return e;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:arr", "get<Arr<u8>>")
+function $f39(v, w1_0) {
+  $array(v, "Arr");
+  const i = w1_0 >>> 0;
+  if (i >= v.length) throw new TypeError("an index out of range");
+  const e = v[i];
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    return e;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:arr", "get<Str?>")
+function $f40(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
@@ -1063,22 +1111,22 @@ function $f38(v, w1_0) {
 }
 
 // ("tw:is", "nullish")
-function $f39(v) {
+function $f41(v) {
   return v == null ? 1 : 0;
 }
 
 // ("tw:is", "undefined")
-function $f40(v) {
+function $f42(v) {
   return v === undefined ? 1 : 0;
 }
 
 // ("tw:instanceof", "Request")
-function $f41(v) {
+function $f43(v) {
   return $isInstance(v, $cls1) ? 1 : 0;
 }
 
 // ("tw:box", "bool?")
-function $f45(w0_0) {
+function $f47(w0_0) {
   return (w0_0 === 2 ? undefined : (w0_0 !== 0));
 }
 
@@ -1087,7 +1135,7 @@ export function instantiate(language, bridge, imports = {}) {
   $cls0 = $class(globalThis.Map);
   $cls1 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { ig0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, ig6: $f6, ig7: $f7, ig8: $f8, ig9: $f9, ig10: $f10, ig11: $f11, ig12: $f12, ig13: $f13, ig14: $f14, ig15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, ig22: $f22, ig23: $f23, ig24: $f24, ig25: $f25, r26: $f26, ig27: $f27, r28: $f28, ig29: $f29, ig30: $f30, ig31: $f31, r32: $f32, ig33: $f33, ig34: $f34, ig35: $f35, ig36: $f36, ig37: $f37, ig38: $f38, ig39: $f39, ig40: $f40, ig41: $f41, ig45: $f45, throw_value: $throwValue },
+    "tw:glue": { ig0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, ig6: $f6, ig7: $f7, ig8: $f8, ig9: $f9, ig10: $f10, ig11: $f11, ig12: $f12, ig13: $f13, ig14: $f14, ig15: $f15, ig16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, r22: $f22, ig23: $f23, ig24: $f24, ig25: $f25, ig26: $f26, ig27: $f27, r28: $f28, ig29: $f29, r30: $f30, ig31: $f31, ig32: $f32, ig33: $f33, r34: $f34, ig35: $f35, ig36: $f36, ig37: $f37, ig38: $f38, ig39: $f39, ig40: $f40, ig41: $f41, ig42: $f42, ig43: $f43, ig47: $f47, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -1110,46 +1158,48 @@ export function instantiate(language, bridge, imports = {}) {
       "(u32,str)": $B.ix10,
       "u8[]": $B.ix11,
       "Method": $B.ix12,
-      "i64": $B.ix13,
-      "bigint": $B.ix14,
-      "BigInt?": $B.ix15,
-      "bool?": $B.ix45,
+      "Digits": $B.ix13,
+      "i64": $B.ix14,
+      "bigint": $B.ix15,
+      "BigInt?": $B.ix16,
+      "bool?": $B.ix47,
     },
     "tw:unbox": {
-      "bigint": $B.ix16,
-      "bigint?": $B.ix17,
-      "str": $B.ix18,
-      "u8[]": $B.ix19,
-      "arr<u16>": $B.ix20,
-      "(u32,str)": $B.ix21,
-      "Method": $B.ix22,
-      "Request": $B.ix23,
-      "f64": $B.ix24,
-      "i53": $B.ix25,
-      "str?": $B.ix26,
-      "Request?": $B.ix27,
+      "bigint": $B.ix17,
+      "bigint?": $B.ix18,
+      "str": $B.ix19,
+      "u8[]": $B.ix20,
+      "arr<u16>": $B.ix21,
+      "(u32,str)": $B.ix22,
+      "Method": $B.ix23,
+      "Digits": $B.ix24,
+      "Request": $B.ix25,
+      "f64": $B.ix26,
+      "i53": $B.ix27,
+      "str?": $B.ix28,
+      "Request?": $B.ix29,
     },
     "tw:unboxUnchecked": {
-      "str": $B.ix28,
-      "u8": $B.ix29,
-      "Request?": $B.ix30,
+      "str": $B.ix30,
+      "u8": $B.ix31,
+      "Request?": $B.ix32,
     },
     "tw:arr": {
-      "len": $B.ix31,
-      "get<str>": $B.ix32,
-      "get<u16>": $B.ix33,
-      "get<Request>": $B.ix34,
-      "get<Str>": $B.ix35,
-      "get<U16>": $B.ix36,
-      "get<Arr<u8>>": $B.ix37,
-      "get<Str?>": $B.ix38,
+      "len": $B.ix33,
+      "get<str>": $B.ix34,
+      "get<u16>": $B.ix35,
+      "get<Request>": $B.ix36,
+      "get<Str>": $B.ix37,
+      "get<U16>": $B.ix38,
+      "get<Arr<u8>>": $B.ix39,
+      "get<Str?>": $B.ix40,
     },
     "tw:is": {
-      "nullish": $B.ix39,
-      "undefined": $B.ix40,
+      "nullish": $B.ix41,
+      "undefined": $B.ix42,
     },
     "tw:instanceof": {
-      "Request": $B.ix41,
+      "Request": $B.ix43,
     },
     "tw:const": {
       "unit": $B.unit_slot,

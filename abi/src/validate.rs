@@ -817,7 +817,7 @@ impl<'a> Validator<'a> {
             self.arm(a, carrier, cx);
         }
         if let Some(f) = &flat {
-            let mut literals: HashMap<&str, &str> = HashMap::new();
+            let mut literals: HashMap<&Literal, &str> = HashMap::new();
             for fa in &f.arms {
                 for j in &fa.arm.meta.attrs.js {
                     if let JsEntry::Literal(l) = j {
@@ -825,8 +825,9 @@ impl<'a> Validator<'a> {
                             self.err(
                                 fa.arm.meta.span,
                                 format!(
-                                    "arms `{other}` and `{}` both have the literal \"{l}\"",
-                                    fa.arm.name
+                                    "arms `{other}` and `{}` both have the literal {}",
+                                    fa.arm.name,
+                                    crate::text::literal(l)
                                 ),
                             );
                         }
@@ -860,6 +861,13 @@ impl<'a> Validator<'a> {
                     span,
                     format!(
                         "only a unit arm that isn't `@fallback` has a literal, not `{}`",
+                        a.name
+                    ),
+                ),
+                JsEntry::Literal(Literal::Null) => self.err(
+                    span,
+                    format!(
+                        "arm `{}`'s literal is a string, a number or a boolean: `null` is an empty",
                         a.name
                     ),
                 ),
@@ -1580,9 +1588,8 @@ impl<'a> Validator<'a> {
                     Shape::Carrier(s) => Some(Type::Scalar(s)),
                     _ => None,
                 };
-                let unit = |a: &enums::FlatArm<'_>| a.arm.meta.attrs.js.literal().map(String::from);
-                let units = f.arms.iter().filter_map(unit);
-                let units = units.map(|s| Type::Lit(Literal::Str(s)));
+                let unit = |a: &enums::FlatArm<'_>| a.arm.meta.attrs.js.literal().cloned();
+                let units = f.arms.iter().filter_map(unit).map(Type::Lit);
                 let payloads = crate::union::payloads(&self.symbols, f);
                 let arms = payloads.into_iter().chain(units).chain(carrier);
                 arms.collect::<Vec<Type>>()

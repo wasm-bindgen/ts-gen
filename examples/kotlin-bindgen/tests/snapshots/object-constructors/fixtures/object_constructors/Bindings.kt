@@ -347,20 +347,14 @@ fun Either.setToAll() {
 
 external interface Mixed : JsAny
 
-val Mixed.mode: BoolOrXOrY
+var Mixed.mode: ModeKind
     get() {
         val r0 = fixtures.object_constructors.flat.Mixed_get_mode(this)
-        val s1 = fixtures.object_constructors.flat.ret_i32()
-        return decodeBoolOrXOrY(r0, s1)!!
+        return ModeKind.fromIndex(r0)
     }
-
-fun Mixed.setMode(value: XOrY) {
-    fixtures.object_constructors.flat.Mixed_set_mode_XOrY(this, value.index)
-}
-
-fun Mixed.setModeTrue() {
-    fixtures.object_constructors.flat.Mixed_set_modeTrue(this)
-}
+    set(value) {
+        fixtures.object_constructors.flat.Mixed_set_mode_ModeKind(this, value.index)
+    }
 
 external interface Sized : JsAny
 
@@ -1085,13 +1079,8 @@ fun Either(): Either {
     return r0!!.unsafeCast<Either>()
 }
 
-fun Mixed(mode: XOrY): Mixed {
-    val r0 = fixtures.object_constructors.flat.Mixed_new_XOrY(mode.index)
-    return r0!!.unsafeCast<Mixed>()
-}
-
-fun Mixed(): Mixed {
-    val r0 = fixtures.object_constructors.flat.Mixed_new()
+fun Mixed(mode: ModeKind): Mixed {
+    val r0 = fixtures.object_constructors.flat.Mixed_new_ModeKind(mode.index)
     return r0!!.unsafeCast<Mixed>()
 }
 
@@ -1337,28 +1326,15 @@ fun JsAny.toEitherToKind(): EitherToKind {
     return decodeEitherToKind(r1, s2)!!
 }
 
-/** `XOrY` as its box: its arm's JS value. */
-fun XOrY.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_XOrY(this.index)!!
+/** `ModeKind` as its box: its arm's JS value. */
+fun ModeKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_ModeKind(this.index)!!
 }
 
-/** The `XOrY` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toXOrY(): XOrY {
-    val r0 = fixtures.object_constructors.flat.unbox_XOrY(this)
-    return XOrY.fromIndex(r0)
-}
-
-/** `BoolOrXOrY` as its box: its arm's JS value. */
-fun BoolOrXOrY.toJs(): JsAny {
-    val w0 = encodeBoolOrXOrY(this)
-    return fixtures.object_constructors.flat.box_BoolOrXOrY(w0.arm, w0.s0)!!
-}
-
-/** The `BoolOrXOrY` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toBoolOrXOrY(): BoolOrXOrY {
-    val r1 = fixtures.object_constructors.flat.unbox_BoolOrXOrY(this)
-    val s2 = fixtures.object_constructors.flat.ret_i32()
-    return decodeBoolOrXOrY(r1, s2)!!
+/** The `ModeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toModeKind(): ModeKind {
+    val r0 = fixtures.object_constructors.flat.unbox_ModeKind(this)
+    return ModeKind.fromIndex(r0)
 }
 
 /** `SizeKind` as its box: its arm's JS value. */
@@ -1654,36 +1630,14 @@ fun decodeEitherToKind(arm: Int, s0: JsAny?): EitherToKind? = when (arm) {
     else -> throw IllegalStateException("EitherToKind: arm $arm")
 }
 
-enum class XOrY(val index: Int) {
-    X(1),
-    Y(2);
+enum class ModeKind(val index: Int) {
+    True(1),
+    X(2),
+    Y(3);
 
     companion object {
-        fun fromIndex(index: Int): XOrY = entries.first { it.index == index }
+        fun fromIndex(index: Int): ModeKind = entries.first { it.index == index }
     }
-}
-
-sealed interface BoolOrXOrY {
-    data class Bool(val value: Boolean) : BoolOrXOrY
-    data object X : BoolOrXOrY
-    data object Y : BoolOrXOrY
-}
-
-class BoolOrXOrYWire(val arm: Int, val s0: Int)
-
-fun encodeBoolOrXOrY(v: BoolOrXOrY?): BoolOrXOrYWire = when (v) {
-    null -> BoolOrXOrYWire(0, 0)
-    is BoolOrXOrY.Bool -> BoolOrXOrYWire(1, (if (v.value) 1 else 0))
-    BoolOrXOrY.X -> BoolOrXOrYWire(2, 0)
-    BoolOrXOrY.Y -> BoolOrXOrYWire(3, 0)
-}
-
-fun decodeBoolOrXOrY(arm: Int, s0: Int): BoolOrXOrY? = when (arm) {
-    0 -> null
-    1 -> BoolOrXOrY.Bool((s0 != 0))
-    2 -> BoolOrXOrY.X
-    3 -> BoolOrXOrY.Y
-    else -> throw IllegalStateException("BoolOrXOrY: arm $arm")
 }
 
 sealed interface SizeKind {

@@ -1162,7 +1162,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 return Ok("null".into());
             }
             return Ok(match a.js.literal() {
-                Some(l) => js_str(l),
+                Some(l) => literal(l),
                 None => format!(
                     "(() => {{ throw new TypeError({}); }})()",
                     js_str(&format!("`{}.{}` has no JS value", e.path, a.name))
@@ -2064,7 +2064,7 @@ impl<'a, 'b> Glue<'a, 'b> {
 
     fn arm_test(&mut self, e: &EnumLayout, a: &ArmLayout, v: &str) -> Result<String> {
         if let Some(l) = a.js.literal() {
-            return Ok(format!("{v} === {}", js_str(l)));
+            return Ok(format!("{v} === {}", literal(l)));
         }
         if let Some(alts) = self.arm_alts(e, a)? {
             return self.instance_test(&alts, v, false);
@@ -3279,7 +3279,10 @@ pub(crate) fn lowers_alloc(r: &Repr) -> bool {
     }
 }
 
-/// A literal type's value (§13).
+/// A literal's JS value: a literal type's (§13), an arm's (§8).
 fn literal(l: &ts_gen_abi::ir::Literal) -> String {
-    ts_gen_abi::text::print_type(&ts_gen_abi::ir::Type::Lit(l.clone()))
+    match l {
+        ts_gen_abi::ir::Literal::Str(s) => js_str(s),
+        l => ts_gen_abi::text::print_type(&ts_gen_abi::ir::Type::Lit(l.clone())),
+    }
 }

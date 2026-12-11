@@ -277,6 +277,26 @@ F64(f64);`, and a literal the set holds isn't an arm again. Among
 literals alone its literals are listed in its place, since an enum of
 literals has no payload: `Mode | "x"` is `Fast`, `Slow`, `X`.
 
+Literals alone of more than one kind are one enum of them, each an arm
+in the order written ([IR.md §8](IR.md#unions)): `true | "x" | "y"` is
+`enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }`,
+`"auto" | 0 | 1 | 2` is `Auto`, `Zero`, `One`, `Two`, and `Mode | 1` is
+`Fast`, `Slow`, `One`. It is the type of every use, read or written: a
+result, a parameter, a setter's value, a constructor's field. Any
+other literal isn't an arm of such an enum:
+
+* one literal is a [constant](#literal-parameters) where it's written
+  and its primitive where it's read;
+* integers alone are their carrier enum, `0 | 1 | 2` being
+  `enum LevelKind: i32 { Zero = 0; One = 1; Two = 2; }`;
+* a literal beside a type widens to its primitive: `number | "auto"` is
+  `F64(f64); @js("auto") Auto;`, `Foo | true` is `Foo(Foo); Bool(bool);`,
+  and `true | false | "x"`, which is `boolean | "x"`, is `Bool(bool);
+  @js("x") X;`;
+* string literals beside `string` are an open set;
+* a number that is no integer is no arm, so `0.5 | "auto"` reads as
+  `F64(f64); @js("auto") Auto;`.
+
 ### Declared and named
 
 A union an alias names is the enum of that name, and so is the same union
@@ -464,11 +484,12 @@ arm, as any anonymous union in their place is:
   `set t(value: u8[])` and `set t(value: str)`.
 * A lib IR (`--emit-lib`): `set y(value: str)` beside
   `set y(value: bool)`.
-* Literals of more than one kind, which are written apart: with
-  `type Tone = "soft" | "loud" | true | "off"`, `tone: Exclude<Tone,
-  "off">` reads `enum SoftOrLoudOrBool { @js("soft") Soft; @js("loud")
-  Loud; Bool(bool); }` and is written as `enum SoftOrLoud`, its two
-  strings, beside a constant `true`.
+
+Literals of more than one kind are the one enum both ways, as literals
+of one kind are: with `type Tone = "soft" | "loud" | true | "off"`,
+`tone: Exclude<Tone, "off">` is `get tone(): ToneKind` and
+`set tone(value: ToneKind)`, with `enum ToneKind { @js("soft") Soft;
+@js("loud") Loud; @js(true) True; }`.
 
 ## Intersections take their most specific member
 
@@ -2509,8 +2530,8 @@ are:
       (`Record<"a" | "b", V>`) is one;
     * a discriminated union with two discriminants, or two constructors
       that would share a key: branches of `kind: "a-b"` and `kind: "a b"`,
-      both `new aB()`, or a property of literals no one type holds (`v:
-      "a" | 1`), each a constant of its own `new()`.
+      both `new aB()`, or a property of two literals beside arms written
+      apart (`v: A | B | "x" | 1`), each a constant of its own `new()`.
 * **Declared nowhere**
   * A name nothing declares is an empty class, as a lib type no `with`
     lib declares is: `declare function open(s: Secret): void` with no

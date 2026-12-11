@@ -451,7 +451,12 @@ fn lib_written(
                 &a.arm.meta.attrs.js[..],
             ) {
                 _ if a.is_fallback() => None,
-                ([], [abi::JsEntry::Literal(s)]) => Some(Leaf::Str(s.clone())),
+                ([], [abi::JsEntry::Literal(l)]) => match l {
+                    abi::Literal::Str(s) => Some(Leaf::Str(s.clone())),
+                    abi::Literal::Int(n) => Some(Leaf::Num(*n as f64)),
+                    abi::Literal::Bool(b) => Some(Leaf::Bool(*b)),
+                    abi::Literal::Null => None,
+                },
                 ([t], _) => Some(Leaf::Ty(symbols.absolute(t, &a.context(), &HashMap::new()))),
                 _ => None,
             };

@@ -1,6 +1,4 @@
 // ts-gen-wasm-bindgen
-// `Grade`: the literal type `0 | 1` widens to `f64`
-// `Grade2`: the literal type `0 | 1` widens to `f64`
 ir 1;
 
 interface Hosts {
@@ -100,12 +98,14 @@ class Query {
 }
 
 enum Grade {
-  F64(f64);
+  @js(0) Zero;
+  @js(1) One;
   @js("auto") Auto;
 }
 
 enum Grade2 {
-  F64(f64);
+  @js(0) Zero;
+  @js(1) One;
   @js("auto") Auto;
 }
 

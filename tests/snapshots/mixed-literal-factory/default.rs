@@ -12,25 +12,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &BoolOrStrings) -> BoolOrStringsModeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &BoolOrStrings, val: XOrY);
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode_true(this: &BoolOrStrings, val: bool);
+    pub fn set_mode(this: &BoolOrStrings, val: &BoolOrStringsModeKind);
 }
 impl BoolOrStrings {
-    pub fn set_mode_true(&self) {
-        self.__set_mode_true(true)
-    }
-}
-impl BoolOrStrings {
-    pub fn new(mode: XOrY) -> BoolOrStrings {
+    pub fn new(mode: &BoolOrStringsModeKind) -> BoolOrStrings {
         let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
-        inner
-    }
-    #[doc = " Construct with `mode: true`."]
-    pub fn new_true() -> BoolOrStrings {
-        let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_true();
         inner
     }
 }
@@ -42,25 +29,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &NumberOrStrings) -> NumberOrStringsModeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &NumberOrStrings, val: XOrY);
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode_0(this: &NumberOrStrings, val: f64);
+    pub fn set_mode(this: &NumberOrStrings, val: &NumberOrStringsModeKind);
 }
 impl NumberOrStrings {
-    pub fn set_mode_0(&self) {
-        self.__set_mode_0(0.0)
-    }
-}
-impl NumberOrStrings {
-    pub fn new(mode: XOrY) -> NumberOrStrings {
+    pub fn new(mode: &NumberOrStringsModeKind) -> NumberOrStrings {
         let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
-        inner
-    }
-    #[doc = " Construct with `mode: 0`."]
-    pub fn new_0() -> NumberOrStrings {
-        let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_0();
         inner
     }
 }
@@ -72,32 +46,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &Mixed) -> MixedModeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Mixed, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    pub fn set_mode_with_x_or_y(this: &Mixed, val: XOrY);
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode_false(this: &Mixed, val: bool);
+    pub fn set_mode(this: &Mixed, val: &MixedModeKind);
 }
 impl Mixed {
-    pub fn set_mode_false(&self) {
-        self.__set_mode_false(false)
-    }
-}
-impl Mixed {
-    pub fn new(mode: f64) -> Mixed {
+    pub fn new(mode: &MixedModeKind) -> Mixed {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
-        inner
-    }
-    pub fn new_with_x_or_y(mode: XOrY) -> Mixed {
-        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_x_or_y(mode);
-        inner
-    }
-    #[doc = " Construct with `mode: false`."]
-    pub fn new_false() -> Mixed {
-        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_false();
         inner
     }
 }
@@ -141,9 +95,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Optional;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Optional) -> Option<XOrY>;
+    pub fn mode(this: &Optional) -> Option<OptionalModeKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Optional, val: XOrY);
+    pub fn set_mode(this: &Optional, val: OptionalModeKind);
 }
 impl Optional {
     pub fn new() -> Optional {
@@ -164,7 +118,7 @@ pub struct OptionalBuilder {
     inner: Optional,
 }
 impl OptionalBuilder {
-    pub fn mode(self, val: XOrY) -> Self {
+    pub fn mode(self, val: OptionalModeKind) -> Self {
         self.inner.set_mode(val);
         self
     }
@@ -176,12 +130,6 @@ impl From<Optional> for OptionalBuilder {
     fn from(inner: Optional) -> Self {
         Self { inner }
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum XOrY {
-    X = "x",
-    Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -263,4 +211,10 @@ impl ::core::convert::From<&::js_sys::JsString> for OpenModeKind {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OptionalModeKind {
+    X = "x",
+    Y = "y",
 }

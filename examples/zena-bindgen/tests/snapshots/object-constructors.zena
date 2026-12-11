@@ -74,15 +74,10 @@ export sealed class EitherToKind {
   case EitherToKindAll
 }
 
-export enum XOrY {
-  X = 1,
-  Y = 2,
-}
-
-export sealed class BoolOrXOrY {
-  case BoolOrXOrYBool(value: boolean)
-  case BoolOrXOrYX
-  case BoolOrXOrYY
+export enum ModeKind {
+  True = 1,
+  X = 2,
+  Y = 3,
 }
 
 export sealed class SizeKind {
@@ -488,20 +483,15 @@ export extension class Either on externref {
 }
 
 export extension class Mixed on externref {
-  mode: BoolOrXOrY {
+  mode: ModeKind {
     get {
-      let (r0, r1) = __Mixed_mode((this as externref));
-      return (__BoolOrXOrY_decode(r0, r1) as BoolOrXOrY);
+      return __Mixed_mode((this as externref));
+    }
+    set(value) {
+      __Mixed_mode2((this as externref), value);
     }
   }
-  setMode(value: XOrY): void {
-    __Mixed_mode2((this as externref), value);
-  }
-  setModeTrue(): void {
-    __Mixed_modeTrue((this as externref));
-  }
-  new(mode: XOrY) : super(__Mixed_new(mode));
-  new new2() : super(__Mixed_new2());
+  new(mode: ModeKind) : super(__Mixed_new(mode));
 }
 
 export extension class Sized on externref {
@@ -1293,20 +1283,14 @@ declare function __Either_toWithEmail(p0: externref, p1: Email): void;
 @external("tw:js/global", "Either#set:toAll()", "tw")
 declare function __Either_toAll(p0: externref): void;
 
-@external("tw:js/global", "Mixed.new(XOrY)", "tw")
-declare function __Mixed_new(p0: XOrY): externref;
-
-@external("tw:js/global", "Mixed.new()", "tw")
-declare function __Mixed_new2(): externref;
+@external("tw:js/global", "Mixed.new(ModeKind)", "tw")
+declare function __Mixed_new(p0: ModeKind): externref;
 
 @external("tw:js/global", "Mixed#get:mode()", "tw")
-declare function __Mixed_mode(p0: externref): inline (i32, i32);
+declare function __Mixed_mode(p0: externref): ModeKind;
 
-@external("tw:js/global", "Mixed#set:mode(XOrY)", "tw")
-declare function __Mixed_mode2(p0: externref, p1: XOrY): void;
-
-@external("tw:js/global", "Mixed#set:modeTrue()", "tw")
-declare function __Mixed_modeTrue(p0: externref): void;
+@external("tw:js/global", "Mixed#set:mode(ModeKind)", "tw")
+declare function __Mixed_mode2(p0: externref, p1: ModeKind): void;
 
 @external("tw:js/global", "Sized.new(Size)", "tw")
 declare function __Sized_new(p0: Size): externref;
@@ -1785,13 +1769,6 @@ export function __EitherToKind_decode(arm: i32, s0: externref | null): EitherToK
   if (arm == 1) { return new EitherToKindAddress((s0 as Address)); }
   if (arm == 2) { return new EitherToKindEmail((s0 as Email)); }
   if (arm == 3) { return new EitherToKindAll(); }
-  return null;
-}
-
-export function __BoolOrXOrY_decode(arm: i32, s0: i32): BoolOrXOrY | null {
-  if (arm == 1) { return new BoolOrXOrYBool(s0 != 0); }
-  if (arm == 2) { return new BoolOrXOrYX(); }
-  if (arm == 3) { return new BoolOrXOrYY(); }
   return null;
 }
 
