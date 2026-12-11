@@ -59,6 +59,12 @@ declare function __EventTarget_onevent<EventMap>(p0: externref): inline (i32, ex
 @external("tw:js/global", "listen(str,Listener)", "tw")
 declare function __listen(p0: String, p1: i32, p2: anyref | null, p3: externref | null): void;
 
+@external("tw:js/global", "listen(str,fn(Event))", "tw")
+declare function __listen2(p0: String, p1: anyref): void;
+
+@external("tw:js/global", "listen(str,EventListenerObject)", "tw")
+declare function __listen3(p0: String, p1: EventListenerObject): void;
+
 @export("tw:call:fn(Event)", "tw")
 export function __tw_trampoline(env: anyref, p0_0: Event): void {
   let f = env as (a0: Event) => void;
@@ -89,4 +95,12 @@ export function __Listener_decode(arm: i32, s0: externref | null): Listener | nu
 export function listen(type_: String, listener: Listener): void {
   let (t4, t5, t6) = __Listener_encode(listener);
   __listen(type_, t4, t5, t6);
+}
+
+export function listen(type_: String, listener: (a0: Event) => void): void {
+  __listen2(type_, (listener as anyref));
+}
+
+export function listen(type_: String, listener: EventListenerObject): void {
+  __listen3(type_, listener);
 }

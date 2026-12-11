@@ -446,15 +446,11 @@ export extension class Handler on externref {
   receive(body: Stream): void {
     __Handler_receive4((this as externref), body);
   }
-  take(piece: Piece): void {
-    let (t3, t4) = __Piece_encode(piece);
-    __Handler_take((this as externref), t3, t4);
-  }
   take(piece: Chunk): void {
-    __Handler_take2((this as externref), piece);
+    __Handler_take((this as externref), piece);
   }
   take(piece: Part): void {
-    __Handler_take3((this as externref), piece);
+    __Handler_take2((this as externref), piece);
   }
 }
 
@@ -515,8 +511,8 @@ export extension class Filter on externref {
       return __StrOrF64OrBool_decode(r0, r1, r2, r3);
     }
     set(value) {
-      let (t5, t6, t7, t8) = __StrOrF64OrBool_encode(value);
-      __Filter_eq2((this as externref), t5, t6, t7, t8);
+      let (t3, t4, t5, t6) = __StrOrF64OrBool_encode(value);
+      __Filter_eq2((this as externref), t3, t4, t5, t6);
     }
   }
   setEq(value: String | null): void {
@@ -535,8 +531,8 @@ export extension class Filter on externref {
     }
   }
   setNe(value: StrOrF64OrBool): void {
-    let (t9, t10, t11, t12) = __StrOrF64OrBool_encode(value);
-    __Filter_ne2((this as externref), t9, t10, t11, t12);
+    let (t7, t8, t9, t10) = __StrOrF64OrBool_encode(value);
+    __Filter_ne2((this as externref), t7, t8, t9, t10);
   }
   setNe(value: String): void {
     __Filter_ne3((this as externref), value);
@@ -558,8 +554,8 @@ export extension class Flagged on externref {
     }
   }
   setFlag(value: FlaggedFlag): void {
-    let (t13, t14, t15) = __FlaggedFlag_encode(value);
-    __Flagged_flag2((this as externref), t13, t14, t15);
+    let (t11, t12, t13) = __FlaggedFlag_encode(value);
+    __Flagged_flag2((this as externref), t11, t12, t13);
   }
   setFlag(value: String): void {
     __Flagged_flag3((this as externref), value);
@@ -603,8 +599,8 @@ export extension class Frame on externref {
     }
   }
   setTag(value: FrameTag): void {
-    let (t16, t17, t18) = __FrameTag_encode(value);
-    __Frame_tag2((this as externref), t16, t17, t18);
+    let (t14, t15, t16) = __FrameTag_encode(value);
+    __Frame_tag2((this as externref), t14, t15, t16);
   }
   setTag(value: FixedArray<u8>): void {
     __Frame_tag3((this as externref), value);
@@ -669,14 +665,11 @@ declare function __Handler_receive3(p0: externref, p1: Blob): void;
 @external("tw:js/global", "Handler#receive(Stream)", "tw, throws:err")
 declare function __Handler_receive4(p0: externref, p1: Stream): void;
 
-@external("tw:js/global", "Handler#take(Piece)", "tw, throws:err")
-declare function __Handler_take(p0: externref, p1: i32, p2: externref | null): void;
-
 @external("tw:js/global", "Handler#take(Chunk)", "tw, throws:err")
-declare function __Handler_take2(p0: externref, p1: Chunk): void;
+declare function __Handler_take(p0: externref, p1: Chunk): void;
 
 @external("tw:js/global", "Handler#take(Part)", "tw, throws:err")
-declare function __Handler_take3(p0: externref, p1: Part): void;
+declare function __Handler_take2(p0: externref, p1: Part): void;
 
 @external("tw:js/global", "Settings.new(str)", "tw")
 declare function __Settings_new(p0: String): externref;
@@ -804,56 +797,158 @@ declare function __Frame_tag6(p0: externref, p1: String): void;
 @external("tw:js/global", "send(Body)", "tw, throws:err")
 declare function __send(p0: i32, p1: externref | null): void;
 
+@external("tw:js/global", "send(str)", "tw, throws:err")
+declare function __send2(p0: String): void;
+
+@external("tw:js/global", "send(Blob)", "tw, throws:err")
+declare function __send3(p0: Blob): void;
+
+@external("tw:js/global", "send(Stream)", "tw, throws:err")
+declare function __send4(p0: Stream): void;
+
 @external("tw:js/global", "sendMaybe()", "tw, throws:err")
 declare function __sendMaybe(): void;
 
 @external("tw:js/global", "sendMaybe(Body)", "tw, throws:err")
 declare function __sendMaybe2(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "sendAny(SendAnyBody)", "tw, throws:err")
-declare function __sendAny(p0: i32, p1: externref | null): void;
+@external("tw:js/global", "sendMaybe(str)", "tw, throws:err")
+declare function __sendMaybe3(p0: String): void;
 
-@external("tw:js/global", "sendPiece(Piece)", "tw, throws:err")
-declare function __sendPiece(p0: i32, p1: externref | null): void;
+@external("tw:js/global", "sendMaybe(Blob)", "tw, throws:err")
+declare function __sendMaybe4(p0: Blob): void;
+
+@external("tw:js/global", "sendMaybe(Stream)", "tw, throws:err")
+declare function __sendMaybe5(p0: Stream): void;
+
+@external("tw:js/global", "sendAny(str)", "tw, throws:err")
+declare function __sendAny(p0: String): void;
+
+@external("tw:js/global", "sendAny(Blob)", "tw, throws:err")
+declare function __sendAny2(p0: Blob): void;
+
+@external("tw:js/global", "sendPiece(Chunk)", "tw, throws:err")
+declare function __sendPiece(p0: Chunk): void;
+
+@external("tw:js/global", "sendPiece(Part)", "tw, throws:err")
+declare function __sendPiece2(p0: Part): void;
 
 @external("tw:js/global", "sendPayload(Body)", "tw, throws:err")
 declare function __sendPayload(p0: i32, p1: externref | null): void;
 
+@external("tw:js/global", "sendPayload(str)", "tw, throws:err")
+declare function __sendPayload2(p0: String): void;
+
+@external("tw:js/global", "sendPayload(Blob)", "tw, throws:err")
+declare function __sendPayload3(p0: Blob): void;
+
+@external("tw:js/global", "sendPayload(Stream)", "tw, throws:err")
+declare function __sendPayload4(p0: Stream): void;
+
 @external("tw:js/global", "sendLoose(Body)", "tw, throws:err")
 declare function __sendLoose(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "wrapDefault(Wrapped)", "tw, throws:err")
-declare function __wrapDefault(p0: i32, p1: externref | null): void;
+@external("tw:js/global", "sendLoose(str)", "tw, throws:err")
+declare function __sendLoose2(p0: String): void;
 
-@external("tw:js/global", "wrapBlob(WrapBlobW)", "tw, throws:err")
-declare function __wrapBlob(p0: i32, p1: externref | null): void;
+@external("tw:js/global", "sendLoose(Blob)", "tw, throws:err")
+declare function __sendLoose3(p0: Blob): void;
 
-@external("tw:js/global", "tagged(Tagged)", "tw, throws:err")
-declare function __tagged(p0: i32, p1: externref | null): void;
+@external("tw:js/global", "sendLoose(Stream)", "tw, throws:err")
+declare function __sendLoose4(p0: Stream): void;
 
-@external("tw:js/global", "scalar(ScalarV!)", "tw, throws:err")
-declare function __scalar(p0: i32, p1: externref | null, p2: f64): void;
+@external("tw:js/global", "wrapDefault(Chunk)", "tw, throws:err")
+declare function __wrapDefault(p0: Chunk): void;
+
+@external("tw:js/global", "wrapDefault(Part)", "tw, throws:err")
+declare function __wrapDefault2(p0: Part): void;
+
+@external("tw:js/global", "wrapBlob(Blob)", "tw, throws:err")
+declare function __wrapBlob(p0: Blob): void;
+
+@external("tw:js/global", "wrapBlob(Part)", "tw, throws:err")
+declare function __wrapBlob2(p0: Part): void;
+
+@external("tw:js/global", "tagged(Blob)", "tw, throws:err")
+declare function __tagged(p0: Blob): void;
+
+@external("tw:js/global", "tagged(Stream)", "tw, throws:err")
+declare function __tagged2(p0: Stream): void;
+
+@external("tw:js/global", "scalar(str!)", "tw, throws:err")
+declare function __scalar(p0: String | null): void;
+
+@external("tw:js/global", "scalar(f64!)", "tw, throws:err")
+declare function __scalar2(p0: i32, p1: f64): void;
 
 @external("tw:js/global", "sendRest(Body)", "tw, throws:err")
 declare function __sendRest(p0: i32, p1: externref | null): void;
 
+@external("tw:js/global", "sendRest(str)", "tw, throws:err")
+declare function __sendRest2(p0: String): void;
+
+@external("tw:js/global", "sendRest(Blob)", "tw, throws:err")
+declare function __sendRest3(p0: Blob): void;
+
+@external("tw:js/global", "sendRest(Stream)", "tw, throws:err")
+declare function __sendRest4(p0: Stream): void;
+
 @external("tw:js/global", "configure(Universal)", "tw, throws:err")
 declare function __configure(p0: Universal): void;
 
-@external("tw:js/global", "compare(CompareOperand)", "tw, throws:err")
-declare function __compare(p0: i32, p1: externref | null, p2: f64, p3: i32): void;
+@external("tw:js/global", "compare(str)", "tw, throws:err")
+declare function __compare(p0: String): void;
+
+@external("tw:js/global", "compare(f64)", "tw, throws:err")
+declare function __compare2(p0: f64): void;
+
+@external("tw:js/global", "compare(bool)", "tw, throws:err")
+declare function __compare3(p0: boolean): void;
 
 @external("tw:js/global", "flagged(FlaggedFlag)", "tw, throws:err")
 declare function __flagged(p0: i32, p1: externref | null, p2: i32): void;
 
+@external("tw:js/global", "flagged(str)", "tw, throws:err")
+declare function __flagged2(p0: String): void;
+
+@external("tw:js/global", "flagged(bool)", "tw, throws:err")
+declare function __flagged3(p0: boolean): void;
+
 @external("tw:js/global", "digest(buffer)", "tw, throws:err")
 declare function __digest(p0: FixedArray<u8>): ArrayBuffer;
 
-@external("tw:js/global", "store(str,StoreValue)", "tw, throws:err")
-declare function __store(p0: String, p1: i32, p2: externref | null, p3: array<var u8> | null): void;
+@external("tw:js/global", "digest(ArrayBuffer)", "tw, throws:err")
+declare function __digest2(p0: ArrayBuffer): ArrayBuffer;
 
-@external("tw:js/global", "storeBlob(StoreBlobValue)", "tw, throws:err")
-declare function __storeBlob(p0: i32, p1: externref | null, p2: array<var u8> | null): void;
+@external("tw:js/global", "digest(ArrayBufferView)", "tw, throws:err")
+declare function __digest3(p0: ArrayBufferView): ArrayBuffer;
+
+@external("tw:js/global", "store(str,str)", "tw, throws:err")
+declare function __store(p0: String, p1: String): void;
+
+@external("tw:js/global", "store(str,buffer)", "tw, throws:err")
+declare function __store2(p0: String, p1: FixedArray<u8>): void;
+
+@external("tw:js/global", "store(str,ArrayBuffer)", "tw, throws:err")
+declare function __store3(p0: String, p1: ArrayBuffer): void;
+
+@external("tw:js/global", "store(str,ArrayBufferView)", "tw, throws:err")
+declare function __store4(p0: String, p1: ArrayBufferView): void;
+
+@external("tw:js/global", "storeBlob(Blob)", "tw, throws:err")
+declare function __storeBlob(p0: Blob): void;
+
+@external("tw:js/global", "storeBlob(buffer)", "tw, throws:err")
+declare function __storeBlob2(p0: FixedArray<u8>): void;
+
+@external("tw:js/global", "storeBlob(ArrayBuffer)", "tw, throws:err")
+declare function __storeBlob3(p0: ArrayBuffer): void;
+
+@external("tw:js/global", "storeBlob(ArrayBufferView)", "tw, throws:err")
+declare function __storeBlob4(p0: ArrayBufferView): void;
+
+@external("tw:js/global", "storeBlob(str)", "tw, throws:err")
+declare function __storeBlob5(p0: String): void;
 
 @external("tw:js/global", "load()", "tw, throws:err")
 declare function __load(): FixedArray<u8> | null;
@@ -870,8 +965,14 @@ declare function __boxed(): Box<BoxedResultBox>;
 @external("tw:js/global", "hash(buffer)", "tw, throws:err")
 declare function __hash(p0: FixedArray<u8>): void;
 
+@external("tw:js/global", "hash(ArrayBuffer)", "tw, throws:err")
+declare function __hash2(p0: ArrayBuffer): void;
+
+@external("tw:js/global", "hash(ArrayBufferView)", "tw, throws:err")
+declare function __hash3(p0: ArrayBufferView): void;
+
 @external("tw:js/global", "hash(*u8[])", "tw, throws:err")
-declare function __hash2(p0: FixedArray<u8>): void;
+declare function __hash4(p0: FixedArray<u8>): void;
 
 @external("tw:js/global", "hashText(str)", "tw, throws:err")
 declare function __hashText(p0: String): void;
@@ -879,33 +980,38 @@ declare function __hashText(p0: String): void;
 @external("tw:js/global", "hashText(buffer)", "tw, throws:err")
 declare function __hashText2(p0: FixedArray<u8>): void;
 
+@external("tw:js/global", "hashText(ArrayBuffer)", "tw, throws:err")
+declare function __hashText3(p0: ArrayBuffer): void;
+
+@external("tw:js/global", "hashText(ArrayBufferView)", "tw, throws:err")
+declare function __hashText4(p0: ArrayBufferView): void;
+
 @external("tw:js/global", "hashText(*u8[])", "tw, throws:err")
-declare function __hashText3(p0: FixedArray<u8>): void;
+declare function __hashText5(p0: FixedArray<u8>): void;
 
 @external("tw:js/global", "hashBytes(buffer)", "tw, throws:err")
 declare function __hashBytes(p0: FixedArray<u8>): void;
 
+@external("tw:js/global", "hashBytes(ArrayBuffer)", "tw, throws:err")
+declare function __hashBytes2(p0: ArrayBuffer): void;
+
+@external("tw:js/global", "hashBytes(ArrayBufferView)", "tw, throws:err")
+declare function __hashBytes3(p0: ArrayBufferView): void;
+
 @external("tw:js/global", "hashBytes(*u8[])", "tw, throws:err")
-declare function __hashBytes2(p0: FixedArray<u8>): void;
+declare function __hashBytes4(p0: FixedArray<u8>): void;
 
 @external("tw:js/global", "hashBytes(Uint8Array)", "tw, throws:err")
-declare function __hashBytes3(p0: Uint8Array): void;
+declare function __hashBytes5(p0: Uint8Array): void;
 
 @external("tw:js/global", "hashBytes(u8[])", "tw, throws:err")
-declare function __hashBytes4(p0: FixedArray<u8>): void;
+declare function __hashBytes6(p0: FixedArray<u8>): void;
 
 export function __Body_encode(v: Body | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
   if (v is BodyStr) { return (1, (v as BodyStr).value.handle); }
   if (v is BodyBlob) { return (2, ((v as BodyBlob).value as externref)); }
   if (v is BodyStream) { return (3, ((v as BodyStream).value as externref)); }
-  return (0, null);
-}
-
-export function __Piece_encode(v: Piece | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is PieceChunk) { return (1, ((v as PieceChunk).value as externref)); }
-  if (v is PiecePart) { return (2, ((v as PiecePart).value as externref)); }
   return (0, null);
 }
 
@@ -950,64 +1056,6 @@ export function __FrameTag_encode(v: FrameTag | null): inline (i32, array<var u8
   return (0, null, null);
 }
 
-export function __SendAnyBody_encode(v: SendAnyBody | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is SendAnyBodyStr) { return (1, (v as SendAnyBodyStr).value.handle); }
-  if (v is SendAnyBodyBlob) { return (2, ((v as SendAnyBodyBlob).value as externref)); }
-  return (0, null);
-}
-
-export function __Wrapped_encode(v: Wrapped | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is WrappedChunk) { return (1, ((v as WrappedChunk).value as externref)); }
-  if (v is WrappedPart) { return (2, ((v as WrappedPart).value as externref)); }
-  return (0, null);
-}
-
-export function __WrapBlobW_encode(v: WrapBlobW | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is WrapBlobWBlob) { return (1, ((v as WrapBlobWBlob).value as externref)); }
-  if (v is WrapBlobWPart) { return (2, ((v as WrapBlobWPart).value as externref)); }
-  return (0, null);
-}
-
-export function __Tagged_encode(v: Tagged | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is TaggedBlob) { return (1, ((v as TaggedBlob).value as externref)); }
-  if (v is TaggedStream) { return (2, ((v as TaggedStream).value as externref)); }
-  return (0, null);
-}
-
-export function __ScalarV_encode(v: ScalarV | null): inline (i32, externref | null, f64) {
-  if (v == null) { return (0, null, 0.0); }
-  if (v is ScalarVStr) { return (1, (v as ScalarVStr).value.handle, 0.0); }
-  if (v is ScalarVF64) { return (2, null, (v as ScalarVF64).value); }
-  return (0, null, 0.0);
-}
-
-export function __CompareOperand_encode(v: CompareOperand | null): inline (i32, externref | null, f64, i32) {
-  if (v == null) { return (0, null, 0.0, 0); }
-  if (v is CompareOperandStr) { return (1, (v as CompareOperandStr).value.handle, 0.0, 0); }
-  if (v is CompareOperandF64) { return (2, null, (v as CompareOperandF64).value, 0); }
-  if (v is CompareOperandBool) { return (3, null, 0.0, (if ((v as CompareOperandBool).value) 1 else 0)); }
-  return (0, null, 0.0, 0);
-}
-
-export function __StoreValue_encode(v: StoreValue | null): inline (i32, externref | null, array<var u8> | null) {
-  if (v == null) { return (0, null, null); }
-  if (v is StoreValueStr) { return (1, (v as StoreValueStr).value.handle, null); }
-  if (v is StoreValueBuffer) { return (2, null, ((v as StoreValueBuffer).value as array<var u8>)); }
-  return (0, null, null);
-}
-
-export function __StoreBlobValue_encode(v: StoreBlobValue | null): inline (i32, externref | null, array<var u8> | null) {
-  if (v == null) { return (0, null, null); }
-  if (v is StoreBlobValueBlob) { return (1, ((v as StoreBlobValueBlob).value as externref), null); }
-  if (v is StoreBlobValueBuffer) { return (2, null, ((v as StoreBlobValueBuffer).value as array<var u8>)); }
-  if (v is StoreBlobValueStr) { return (3, (v as StoreBlobValueStr).value.handle, null); }
-  return (0, null, null);
-}
-
 export function __LoadTextResult_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): LoadTextResult | null {
   if (arm == 1) { return new LoadTextResultBuffer((s0 as FixedArray<u8>)); }
   if (arm == 2) { return new LoadTextResultStr(String.fromHandle(s1 as externref)); }
@@ -1028,8 +1076,20 @@ export function __Body_decode(arm: i32, s0: externref | null): Body | null {
 }
 
 export function send(body: Body): void {
-  let (t19, t20) = __Body_encode(body);
-  __send(t19, t20);
+  let (t17, t18) = __Body_encode(body);
+  __send(t17, t18);
+}
+
+export function send(body: String): void {
+  __send2(body);
+}
+
+export function send(body: Blob): void {
+  __send3(body);
+}
+
+export function send(body: Stream): void {
+  __send4(body);
 }
 
 export function sendMaybe(): void {
@@ -1037,81 +1097,196 @@ export function sendMaybe(): void {
 }
 
 export function sendMaybeWithBody(body: Body): void {
-  let (t21, t22) = __Body_encode(body);
-  __sendMaybe2(t21, t22);
+  let (t19, t20) = __Body_encode(body);
+  __sendMaybe2(t19, t20);
 }
 
-export function sendAny(body: SendAnyBody): void {
-  let (t23, t24) = __SendAnyBody_encode(body);
-  __sendAny(t23, t24);
+export function sendMaybeWithBody(body: String): void {
+  __sendMaybe3(body);
 }
 
-export function sendPiece(piece: Piece): void {
-  let (t25, t26) = __Piece_encode(piece);
-  __sendPiece(t25, t26);
+export function sendMaybeWithBody(body: Blob): void {
+  __sendMaybe4(body);
+}
+
+export function sendMaybeWithBody(body: Stream): void {
+  __sendMaybe5(body);
+}
+
+export function sendAny(body: String): void {
+  __sendAny(body);
+}
+
+export function sendAny(body: Blob): void {
+  __sendAny2(body);
+}
+
+export function sendPiece(piece: Chunk): void {
+  __sendPiece(piece);
+}
+
+export function sendPiece(piece: Part): void {
+  __sendPiece2(piece);
 }
 
 export function sendPayload(body: Body): void {
-  let (t27, t28) = __Body_encode(body);
-  __sendPayload(t27, t28);
+  let (t21, t22) = __Body_encode(body);
+  __sendPayload(t21, t22);
+}
+
+export function sendPayload(body: String): void {
+  __sendPayload2(body);
+}
+
+export function sendPayload(body: Blob): void {
+  __sendPayload3(body);
+}
+
+export function sendPayload(body: Stream): void {
+  __sendPayload4(body);
 }
 
 export function sendLoose(body: Body): void {
-  let (t29, t30) = __Body_encode(body);
-  __sendLoose(t29, t30);
+  let (t23, t24) = __Body_encode(body);
+  __sendLoose(t23, t24);
 }
 
-export function wrapDefault(w: Wrapped): void {
-  let (t31, t32) = __Wrapped_encode(w);
-  __wrapDefault(t31, t32);
+export function sendLoose(body: String): void {
+  __sendLoose2(body);
 }
 
-export function wrapBlob(w: WrapBlobW): void {
-  let (t33, t34) = __WrapBlobW_encode(w);
-  __wrapBlob(t33, t34);
+export function sendLoose(body: Blob): void {
+  __sendLoose3(body);
 }
 
-export function tagged(t: Tagged): void {
-  let (t35, t36) = __Tagged_encode(t);
-  __tagged(t35, t36);
+export function sendLoose(body: Stream): void {
+  __sendLoose4(body);
 }
 
-export function scalar(v: ScalarV | null): void {
-  let (t37, t38, t39) = __ScalarV_encode(v);
-  __scalar(t37, t38, t39);
+export function wrapDefault(w: Chunk): void {
+  __wrapDefault(w);
+}
+
+export function wrapDefault(w: Part): void {
+  __wrapDefault2(w);
+}
+
+export function wrapBlob(w: Blob): void {
+  __wrapBlob(w);
+}
+
+export function wrapBlob(w: Part): void {
+  __wrapBlob2(w);
+}
+
+export function tagged(t: Blob): void {
+  __tagged(t);
+}
+
+export function tagged(t: Stream): void {
+  __tagged2(t);
+}
+
+export function scalar(v: String | null): void {
+  __scalar(v);
+}
+
+export function scalar(v: Option<f64>): void {
+  __scalar2((if (v is Some<f64>) 1 else 0), (if (v is Some<f64>) v.value else 0.0));
 }
 
 export function sendRest(body: Body): void {
-  let (t40, t41) = __Body_encode(body);
-  __sendRest(t40, t41);
+  let (t25, t26) = __Body_encode(body);
+  __sendRest(t25, t26);
+}
+
+export function sendRest(body: String): void {
+  __sendRest2(body);
+}
+
+export function sendRest(body: Blob): void {
+  __sendRest3(body);
+}
+
+export function sendRest(body: Stream): void {
+  __sendRest4(body);
 }
 
 export function configure(s: Universal): void {
   __configure(s);
 }
 
-export function compare(operand: CompareOperand): void {
-  let (t42, t43, t44, t45) = __CompareOperand_encode(operand);
-  __compare(t42, t43, t44, t45);
+export function compare(operand: String): void {
+  __compare(operand);
+}
+
+export function compare(operand: f64): void {
+  __compare2(operand);
+}
+
+export function compare(operand: boolean): void {
+  __compare3(operand);
 }
 
 export function flagged(flag: FlaggedFlag): void {
-  let (t46, t47, t48) = __FlaggedFlag_encode(flag);
-  __flagged(t46, t47, t48);
+  let (t27, t28, t29) = __FlaggedFlag_encode(flag);
+  __flagged(t27, t28, t29);
+}
+
+export function flagged(flag: String): void {
+  __flagged2(flag);
+}
+
+export function flagged(flag: boolean): void {
+  __flagged3(flag);
 }
 
 export function digest(data: FixedArray<u8>): ArrayBuffer {
   return __digest(data);
 }
 
-export function store(key: String, value: StoreValue): void {
-  let (t49, t50, t51) = __StoreValue_encode(value);
-  __store(key, t49, t50, t51);
+export function digest(data: ArrayBuffer): ArrayBuffer {
+  return __digest2(data);
 }
 
-export function storeBlob(value: StoreBlobValue): void {
-  let (t52, t53, t54) = __StoreBlobValue_encode(value);
-  __storeBlob(t52, t53, t54);
+export function digest(data: ArrayBufferView): ArrayBuffer {
+  return __digest3(data);
+}
+
+export function store(key: String, value: String): void {
+  __store(key, value);
+}
+
+export function store(key: String, value: FixedArray<u8>): void {
+  __store2(key, value);
+}
+
+export function store(key: String, value: ArrayBuffer): void {
+  __store3(key, value);
+}
+
+export function store(key: String, value: ArrayBufferView): void {
+  __store4(key, value);
+}
+
+export function storeBlob(value: Blob): void {
+  __storeBlob(value);
+}
+
+export function storeBlob(value: FixedArray<u8>): void {
+  __storeBlob2(value);
+}
+
+export function storeBlob(value: ArrayBuffer): void {
+  __storeBlob3(value);
+}
+
+export function storeBlob(value: ArrayBufferView): void {
+  __storeBlob4(value);
+}
+
+export function storeBlob(value: String): void {
+  __storeBlob5(value);
 }
 
 export function load(): FixedArray<u8> | null {
@@ -1138,8 +1313,22 @@ export function hash(data: FixedArray<u8>): void {
 /**
  * * `data`
  */
-export function hashWithView(data: FixedArray<u8>): void {
+export function hash(data: ArrayBuffer): void {
   __hash2(data);
+}
+
+/**
+ * * `data`
+ */
+export function hash(data: ArrayBufferView): void {
+  __hash3(data);
+}
+
+/**
+ * * `data`
+ */
+export function hashWithView(data: FixedArray<u8>): void {
+  __hash4(data);
 }
 
 /**
@@ -1159,8 +1348,22 @@ export function hashTextWithBuffer(data: FixedArray<u8>): void {
 /**
  * * `data`
  */
-export function hashTextWithView(data: FixedArray<u8>): void {
+export function hashTextWithBuffer(data: ArrayBuffer): void {
   __hashText3(data);
+}
+
+/**
+ * * `data`
+ */
+export function hashTextWithBuffer(data: ArrayBufferView): void {
+  __hashText4(data);
+}
+
+/**
+ * * `data`
+ */
+export function hashTextWithView(data: FixedArray<u8>): void {
+  __hashText5(data);
 }
 
 /**
@@ -1173,22 +1376,36 @@ export function hashBytes(data: FixedArray<u8>): void {
 /**
  * * `data`
  */
-export function hashBytesWithView(data: FixedArray<u8>): void {
+export function hashBytes(data: ArrayBuffer): void {
   __hashBytes2(data);
 }
 
 /**
  * * `data`
  */
-export function hashBytesWithUint8Array(data: Uint8Array): void {
+export function hashBytes(data: ArrayBufferView): void {
   __hashBytes3(data);
 }
 
 /**
  * * `data`
  */
-export function hashBytesWithVec(data: FixedArray<u8>): void {
+export function hashBytesWithView(data: FixedArray<u8>): void {
   __hashBytes4(data);
+}
+
+/**
+ * * `data`
+ */
+export function hashBytesWithUint8Array(data: Uint8Array): void {
+  __hashBytes5(data);
+}
+
+/**
+ * * `data`
+ */
+export function hashBytesWithVec(data: FixedArray<u8>): void {
+  __hashBytes6(data);
 }
 
 // export default.receive(Body): the entry module's __export_receive, over the app's receive

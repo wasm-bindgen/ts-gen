@@ -733,8 +733,14 @@ declare function __Shape_fill6(p0: externref, p1: externref): void;
 @external("tw:js/global", "Time.add(f64,Unit_)", "tw, throws:err")
 declare function __Time_add(p0: f64, p1: Unit_): void;
 
-@external("tw:js/global", "Time.send(Time.Body)", "tw, throws:err")
-declare function __Time_send(p0: i32, p1: externref | null): void;
+@external("tw:js/global", "Time.send(str)", "tw, throws:err")
+declare function __Time_send(p0: String): void;
+
+@external("tw:js/global", "Time.send(ArrayBuffer)", "tw, throws:err")
+declare function __Time_send2(p0: ArrayBuffer): void;
+
+@external("tw:js/global", "Time.send(ReadableStream)", "tw, throws:err")
+declare function __Time_send3(p0: ReadableStream): void;
 
 @external("tw:js/global", "Time.round<{U}>(U)", "tw, throws:err")
 declare function __Time_round<U>(p0: U): U;
@@ -823,14 +829,23 @@ declare function __paint(p0: ModeKind): PaintResult;
 @external("tw:js/global", "get:theme()", "tw")
 declare function __theme(): ThemeKind;
 
-@external("tw:js/global", "pad(PadTo)", "tw, throws:err")
-declare function __pad(p0: i32, p1: f64, p2: externref | null): void;
+@external("tw:js/global", "pad(f64)", "tw, throws:err")
+declare function __pad(p0: f64): void;
+
+@external("tw:js/global", "pad(str)", "tw, throws:err")
+declare function __pad2(p0: String): void;
 
 @external("tw:js/global", "span(SpanOf)", "tw, throws:err")
 declare function __span(p0: i32, p1: externref | null): void;
 
+@external("tw:js/global", "span(ReadableStream)", "tw, throws:err")
+declare function __span2(p0: ReadableStream): void;
+
 @external("tw:js/global", "unspan(UnspanOf)", "tw, throws:err")
 declare function __unspan(p0: i32, p1: externref | null): void;
+
+@external("tw:js/global", "unspan(ReadableStream)", "tw, throws:err")
+declare function __unspan2(p0: ReadableStream): void;
 
 export function __TimerSpan_encode(v: TimerSpan | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
@@ -919,14 +934,6 @@ export function __ShapeFill_decode(arm: i32, s0: array<var u8> | null, s1: exter
   return new ShapeFillOther((s1 as externref));
 }
 
-export function __Time_Body_encode(v: Time_Body | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is Time_BodyStr) { return (1, (v as Time_BodyStr).value.handle); }
-  if (v is Time_BodyArrayBuffer) { return (2, ((v as Time_BodyArrayBuffer).value as externref)); }
-  if (v is Time_BodyReadableStream) { return (3, ((v as Time_BodyReadableStream).value as externref)); }
-  return (0, null);
-}
-
 export function __MinuteOrStr_encode(v: MinuteOrStr | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
   if (v is MinuteOrStrMinute) { return (1, null); }
@@ -991,13 +998,6 @@ export function __TierResult_decode(arm: i32, s0: f64, s1: externref | null): Ti
   return new TierResultOther((s1 as externref));
 }
 
-export function __PadTo_encode(v: PadTo | null): inline (i32, f64, externref | null) {
-  if (v == null) { return (0, 0.0, null); }
-  if (v is PadToF64) { return (1, (v as PadToF64).value, null); }
-  if (v is PadToStr) { return (2, 0.0, (v as PadToStr).value.handle); }
-  return (0, 0.0, null);
-}
-
 export function __SpanOf_encode(v: SpanOf | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
   if (v is SpanOfReadableStream) { return (1, ((v as SpanOfReadableStream).value as externref)); }
@@ -1016,9 +1016,16 @@ export function Time_add(amount: f64, unit: Unit_): void {
   __Time_add(amount, unit);
 }
 
-export function Time_send(body: Time_Body): void {
-  let (t25, t26) = __Time_Body_encode(body);
-  __Time_send(t25, t26);
+export function Time_send(body: String): void {
+  __Time_send(body);
+}
+
+export function Time_send(body: ArrayBuffer): void {
+  __Time_send2(body);
+}
+
+export function Time_send(body: ReadableStream): void {
+  __Time_send3(body);
 }
 
 export function Time_round<U>(unit: U): U {
@@ -1079,8 +1086,8 @@ export function grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo {
 }
 
 export function spanned(s: MinuteOrStr): MinuteOrStr {
-  let (t27, t28) = __MinuteOrStr_encode(s);
-  let (r0, r1) = __spanned(t27, t28);
+  let (t25, t26) = __MinuteOrStr_encode(s);
+  let (r0, r1) = __spanned(t25, t26);
   return (__MinuteOrStr_decode(r0, r1) as MinuteOrStr);
 }
 
@@ -1093,8 +1100,8 @@ export function ranked(): RankedResult {
 }
 
 export function tint(t: TintT): void {
-  let (t29, t30) = __TintT_encode(t);
-  __tint(t29, t30);
+  let (t27, t28) = __TintT_encode(t);
+  __tint(t27, t28);
 }
 
 export function tint2(): void {
@@ -1107,8 +1114,8 @@ export function tinted(): TintedResult {
 }
 
 export function marks(g: ZeroOrFiveOrN10, s: WeekOrStr): void {
-  let (t31, t32) = __WeekOrStr_encode(s);
-  __marks(g, t31, t32);
+  let (t29, t30) = __WeekOrStr_encode(s);
+  __marks(g, t29, t30);
 }
 
 export function parse(s: String): Color {
@@ -1121,20 +1128,20 @@ export function all(): FixedArray<Color> {
 }
 
 export function mode(m: Mode): Mode {
-  let (t33, t34) = __Mode_encode(m);
-  let (r0, r1) = __mode(t33, t34);
+  let (t31, t32) = __Mode_encode(m);
+  let (r0, r1) = __mode(t31, t32);
   return (__Mode_decode(r0, r1) as Mode);
 }
 
 export function speed(m: Mode): void {
-  let (t35, t36) = __Mode_encode(m);
-  __speed(t35, t36);
+  let (t33, t34) = __Mode_encode(m);
+  __speed(t33, t34);
 }
 
 export function speedWithHint(m: Mode, hint: SpeedHint): void {
-  let (t37, t38) = __Mode_encode(m);
-  let (t39, t40) = __SpeedHint_encode(hint);
-  __speed2(t37, t38, t39, t40);
+  let (t35, t36) = __Mode_encode(m);
+  let (t37, t38) = __SpeedHint_encode(hint);
+  __speed2(t35, t36, t37, t38);
 }
 
 export function tier(): TierResult | null {
@@ -1150,19 +1157,30 @@ export function theme(): ThemeKind {
   return __theme();
 }
 
-export function pad(to: PadTo): void {
-  let (t41, t42, t43) = __PadTo_encode(to);
-  __pad(t41, t42, t43);
+export function pad(to: f64): void {
+  __pad(to);
+}
+
+export function pad(to: String): void {
+  __pad2(to);
 }
 
 export function span(of: SpanOf): void {
-  let (t44, t45) = __SpanOf_encode(of);
-  __span(t44, t45);
+  let (t39, t40) = __SpanOf_encode(of);
+  __span(t39, t40);
+}
+
+export function span(of: ReadableStream): void {
+  __span2(of);
 }
 
 export function unspan(of: UnspanOf): void {
-  let (t46, t47) = __UnspanOf_encode(of);
-  __unspan(t46, t47);
+  let (t41, t42) = __UnspanOf_encode(of);
+  __unspan(t41, t42);
+}
+
+export function unspan(of: ReadableStream): void {
+  __unspan2(of);
 }
 
 // skipped levelOrNumber(): `Level` payloads

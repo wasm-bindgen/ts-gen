@@ -285,8 +285,11 @@ declare function __fatal(): inline (i32, externref | null);
 @external("tw:js/global", "shape()", "tw, throws:err")
 declare function __shape(): inline (i32, externref | null);
 
-@external("tw:js/global", "send(SendOutcome)", "tw, throws:err")
-declare function __send(p0: i32, p1: externref | null): void;
+@external("tw:js/global", "send(Ok)", "tw, throws:err")
+declare function __send(p0: Ok): void;
+
+@external("tw:js/global", "send(Fail)", "tw, throws:err")
+declare function __send2(p0: Fail): void;
 
 export function __ResultKind_decode(arm: i32, s0: externref | null): ResultKind | null {
   if (arm == 1) { return new ResultKindOk((s0 as Ok)); }
@@ -313,13 +316,6 @@ export function __ShapeResult_decode(arm: i32, s0: externref | null): ShapeResul
   return null;
 }
 
-export function __SendOutcome_encode(v: SendOutcome | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is SendOutcomeOk) { return (1, ((v as SendOutcomeOk).value as externref)); }
-  if (v is SendOutcomeFail) { return (2, ((v as SendOutcomeFail).value as externref)); }
-  return (0, null);
-}
-
 export function reply(): Reply {
   return __reply();
 }
@@ -344,7 +340,10 @@ export function shape(): ShapeResult {
   return (__ShapeResult_decode(r0, r1) as ShapeResult);
 }
 
-export function send(outcome: SendOutcome): void {
-  let (t1, t2) = __SendOutcome_encode(outcome);
-  __send(t1, t2);
+export function send(outcome: Ok): void {
+  __send(outcome);
+}
+
+export function send(outcome: Fail): void {
+  __send2(outcome);
 }

@@ -18,6 +18,14 @@
 //! whose `@export` name is templated the same way (`tw:call:fn({T})->{U}`),
 //! so it exports at each instantiation it is passed at.
 //!
+//! A parameter of a payload enum is an overload per arm (IR.md §7), each
+//! importing the arm's variant, which crosses as itself: no case object
+//! is made and none is encoded. A caller knows the arm it writes, so the
+//! enum itself is taken only where the program can hold one whose arm it
+//! doesn't name: one it reads, holds in an element or a type argument,
+//! or a lib declares, and one with a literal arm, which has no variant.
+//! A constructor takes the enum, since Zena has one per name.
+//!
 //! A box as a type argument is typed for its conversion: `Str` and the
 //! scalar boxes are the instantiation at the unboxed type, and a tuple,
 //! array or typed array box is a handle class whose `unbox` converts it.
@@ -662,6 +670,7 @@ fn pass(
         })
         .collect();
     g.enums()?;
+    g.held = g.held(&members);
     g.classes(&members)?;
     g.functions(&members)?;
     let classes = std::mem::take(&mut g.declared);
@@ -698,6 +707,7 @@ impl<'a> Gen<'a> {
             lib_names: HashMap::new(),
             lib_used: RefCell::new(BTreeSet::new()),
             arm: None,
+            held: HashSet::new(),
             boxes: HashMap::new(),
             nulls: HashMap::new(),
             iter_result: None,
@@ -778,6 +788,9 @@ struct Gen<'a> {
     /// The arm variant (IR.md §7) being emitted: its key and parameter
     /// types.
     arm: Option<Arm>,
+    /// The enums the program can hold a value of ([`Gen::held`]), by
+    /// [`EnumLayout::id`].
+    held: HashSet<String>,
     /// Box handle classes, by the box's canonical spelling.
     boxes: HashMap<String, String>,
     /// The classes of `T!` and `Str?` type arguments
@@ -2064,27 +2077,123 @@ impl<'a> Gen<'a> {
         })
     }
 
-    /// Each member, then the arm variants of a method's or setter's enum
-    /// parameters, which no member's key already is: Zena overloads them,
-    /// as it does no constructor or function.
+    /// Each member, then the arm variants of a function's, method's or
+    /// setter's enum parameters, which no member's key already is: Zena
+    /// overloads them, as it does no constructor. A member is left to its
+    /// variants where a parameter's enum needn't be taken whole
+    /// ([`Gen::takes_whole`]), and so is each variant taking it whole.
     fn with_arms<'k>(&self, members: &[&'k Keyed<'a>]) -> Vec<(&'k Keyed<'a>, Option<Arm>)> {
         let keys = &self.layouts.keys;
         let mut out = Vec::new();
         for &k in members {
-            out.push((k, None));
             if !k.member.tparams.is_empty()
                 || k.role == Role::Export
                 || matches!(k.member.kind, MemberKind::New(_))
             {
+                out.push((k, None));
                 continue;
             }
-            for arm in ts_gen_abi::union::variants(keys, k) {
-                if !members.iter().any(|m| m.key == arm.0) {
-                    out.push((k, Some(arm)));
+            let params = &k.member.params;
+            let whole: Vec<bool> = params
+                .iter()
+                .map(|p| {
+                    !ts_gen_abi::union::expands(keys, &p.ty, &k.cx)
+                        || self.takes_whole(&p.ty, &k.cx)
+                })
+                .collect();
+            let named = |tys: &[Type]| {
+                params
+                    .iter()
+                    .zip(tys)
+                    .zip(&whole)
+                    .all(|((p, t), whole)| *whole || *t != p.ty)
+            };
+            let arms: Vec<Arm> = ts_gen_abi::union::variants(keys, k)
+                .into_iter()
+                .filter(|(key, tys)| !members.iter().any(|m| m.key == *key) && named(tys))
+                .collect();
+            if arms.is_empty() || whole.iter().all(|w| *w) {
+                out.push((k, None));
+            }
+            out.extend(arms.into_iter().map(|arm| (k, Some(arm))));
+        }
+        out
+    }
+
+    /// The enums the program can hold a value of with an arm it doesn't
+    /// name: one read from JS, as a result or a callback's argument, one in
+    /// an element or a type argument, and an arm of one it holds. A
+    /// parameter with a variant per arm holds only its arms' enums: the
+    /// caller names the arm.
+    fn held(&self, members: &[Keyed<'a>]) -> HashSet<String> {
+        let keys = &self.layouts.keys;
+        let symbols = &keys.symbols;
+        let found: RefCell<Vec<std::rc::Rc<EnumLayout>>> = RefCell::default();
+        let walk = |t: &Type, cx: &Context<'_>| {
+            t.map(&|t| {
+                if let Type::Named(_) = t {
+                    if let Ok(Repr {
+                        kind: Kind::Enum { layout, .. },
+                        ..
+                    }) = self.repr(t, cx, Flow::ToLang)
+                    {
+                        found.borrow_mut().push(layout);
+                    }
+                }
+                None
+            });
+        };
+        for k in members {
+            walk(&k.member.result, &k.cx);
+            for p in &k.member.params {
+                let import = matches!(k.role, Role::Import(_));
+                if !import || !ts_gen_abi::union::expands(keys, &p.ty, &k.cx) {
+                    walk(&p.ty, &k.cx);
+                    continue;
+                }
+                let arms = ts_gen_abi::union::with_flat(symbols, &p.ty, &k.cx, |flat| {
+                    ts_gen_abi::union::payloads(symbols, flat)
+                });
+                for a in arms.flatten().into_iter().flatten() {
+                    walk(&a, &k.cx);
                 }
             }
         }
-        out
+        let mut held = HashSet::new();
+        let mut todo = found.into_inner();
+        while let Some(layout) = todo.pop() {
+            if !held.insert(layout.id()) {
+                continue;
+            }
+            for p in layout.arms.iter().flat_map(|a| &a.payload) {
+                if let Kind::Enum { layout, .. } = &p.kind {
+                    todo.push(layout.clone());
+                }
+            }
+        }
+        held
+    }
+
+    /// Whether a parameter of the enum `t`, which has a variant per arm,
+    /// is also taken whole: where the program can hold one
+    /// ([`Gen::held`]), where an arm is a literal, which has no variant,
+    /// and where a lib declares it, since a module over the lib can read
+    /// one that the lib's own members never do.
+    fn takes_whole(&self, t: &Type, cx: &Context<'_>) -> bool {
+        let Ok(Repr {
+            kind: Kind::Enum { layout, .. },
+            ..
+        }) = self.repr(t, cx, Flow::ToJs)
+        else {
+            return true;
+        };
+        self.lib
+            || layout.lib.is_some()
+            || self.held.contains(&layout.id())
+            || layout
+                .arms
+                .iter()
+                .any(|a| a.payload.is_empty() && !a.fallback)
     }
 
     /// Names for a class's unnamed constructors by key: the first is `new`,
@@ -2165,8 +2274,8 @@ impl<'a> Gen<'a> {
         Ok(format!("{name}<{}>", args?.join(", ")))
     }
 
-    /// Zena overloads declared functions only, so a wrapper's overloads
-    /// take variant names.
+    /// A function's overloads take variant names, as its arm variants
+    /// don't ([`Gen::functions`]).
     fn fn_names<'k>(&self, members: &'k [Keyed<'_>]) -> HashMap<&'k str, String> {
         let symbols = &self.layouts.keys.symbols;
         let mut groups: Vec<(Vec<&str>, &str, Vec<&Keyed>)> = Vec::new();
@@ -2210,10 +2319,13 @@ impl<'a> Gen<'a> {
 
     fn functions(&mut self, members: &[Keyed<'a>]) -> anyhow::Result<()> {
         let fn_names = self.fn_names(members);
-        for k in members {
-            if k.owner.is_some() {
-                continue;
-            }
+        let top: Vec<&Keyed<'a>> = members.iter().filter(|k| k.owner.is_none()).collect();
+        // A function's arm variants overload its name, and those Zena types
+        // alike take numbered ones.
+        let mut names: HashMap<&str, String> = HashMap::new();
+        let mut sigs: HashSet<String> = HashSet::new();
+        for (k, arm) in self.with_arms(&top) {
+            self.arm = arm;
             if k.role == Role::Export {
                 if let Err(Skip(why)) = self.export(k) {
                     let _ = writeln!(self.funcs, "// skipped export {}: {why}", k.key);
@@ -2224,6 +2336,7 @@ impl<'a> Gen<'a> {
                 }
                 continue;
             }
+            let key = self.arm.as_ref().map_or(&k.key, |(key, _)| key).clone();
             let generic = !k.member.tparams.is_empty();
             let call = if generic {
                 self.generic_call(k)
@@ -2233,17 +2346,25 @@ impl<'a> Gen<'a> {
             let call = match call {
                 Ok(c) => c,
                 Err(Skip(why)) => {
-                    let _ = writeln!(self.funcs, "// skipped {}: {why}", k.key);
-                    self.skipped.push(Skipped {
-                        key: k.key.clone(),
-                        reason: why,
-                    });
+                    let _ = writeln!(self.funcs, "// skipped {key}: {why}");
+                    self.skipped.push(Skipped { key, reason: why });
                     continue;
                 }
             };
             let raw = self.external(k, &call, generic, None);
             let m = k.member;
-            let fname = unique(&mut self.used, fn_names[k.key.as_str()].clone());
+            let base = match names.get(k.key.as_str()) {
+                Some(n) => n.clone(),
+                None => {
+                    let n = unique(&mut self.used, fn_names[k.key.as_str()].clone());
+                    names.insert(&k.key, n.clone());
+                    n
+                }
+            };
+            let fname = overload_name(&mut sigs, false, &base, &call.params);
+            if fname != base {
+                self.used.insert(fname.clone());
+            }
             let targs = if generic {
                 raw_targs_member(m)
             } else {
@@ -2266,6 +2387,7 @@ impl<'a> Gen<'a> {
                 wrapper_body(&call, &invoke, "  ")
             );
         }
+        self.arm = None;
         Ok(())
     }
 

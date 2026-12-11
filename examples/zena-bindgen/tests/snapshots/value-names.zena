@@ -190,8 +190,11 @@ declare function __filter(): Filter2;
 @external("tw:js/global", "set:filter(Filter2)", "tw")
 declare function __filter2(p0: Filter2): void;
 
-@external("tw:js/global", "walk(Filter)", "tw, throws:err")
-declare function __walk(p0: i32, p1: anyref | null, p2: externref | null): void;
+@external("tw:js/global", "walk(fn(f64)->f64)", "tw, throws:err")
+declare function __walk(p0: anyref): void;
+
+@external("tw:js/global", "walk(Object)", "tw, throws:err")
+declare function __walk2(p0: Object): void;
 
 @external("tw:js/global", "get:env2()", "tw")
 declare function __env2(): Env;
@@ -223,13 +226,6 @@ export function __tw_trampoline(env: anyref, p0_0: f64): f64 {
   return result;
 }
 
-export function __Filter_encode(v: Filter | null): inline (i32, anyref | null, externref | null) {
-  if (v == null) { return (0, null, null); }
-  if (v is FilterFn) { return (1, ((v as FilterFn).value as anyref), null); }
-  if (v is FilterObject) { return (2, null, ((v as FilterObject).value as externref)); }
-  return (0, null, null);
-}
-
 // export Tally#get:count(): the entry module's __export_Tally_count, over the app's Tally#count
 export function cloudflare(): Cloudflare {
   return __cloudflare();
@@ -255,9 +251,12 @@ export function filterWithValue(value: Filter2): void {
   __filter2(value);
 }
 
-export function walk(filter: Filter): void {
-  let (t1, t2, t3) = __Filter_encode(filter);
-  __walk(t1, t2, t3);
+export function walk(filter: (a0: f64) => f64): void {
+  __walk((filter as anyref));
+}
+
+export function walk(filter: Object): void {
+  __walk2(filter);
 }
 
 export function env2(): Env {

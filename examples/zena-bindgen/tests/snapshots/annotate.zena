@@ -650,8 +650,11 @@ declare function __size(p0: String): u32;
 @external("tw:js/global", "size(arr<str>,u32)", "tw, throws:err")
 declare function __size2(p0: array<var externref | null>, p1: u32): u32;
 
-@external("tw:js/global", "fetch(RequestInfo)", "tw")
-declare function __fetch(p0: i32, p1: externref | null): externref;
+@external("tw:js/global", "fetch(Request<Any,Incoming>)", "tw")
+declare function __fetch(p0: Request<externref, Incoming>): externref;
+
+@external("tw:js/global", "fetch(str)", "tw")
+declare function __fetch2(p0: String): externref;
 
 export function __str_array_out(a: FixedArray<String>): array<var externref | null> {
   let out = new FixedArray<externref | null>(a.length, null);
@@ -667,13 +670,6 @@ export function __tw_trampoline(env: anyref): void {
   let f = env as () => void;
   f();
   __tw_entered();
-}
-
-export function __RequestInfo_encode(v: RequestInfo | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is RequestInfoRequest) { return (1, ((v as RequestInfoRequest).value as externref)); }
-  if (v is RequestInfoStr) { return (2, (v as RequestInfoStr).value.handle); }
-  return (0, null);
 }
 
 export function console(): Console {
@@ -704,8 +700,12 @@ export function sizeWithKeysAndN(keys: FixedArray<String>, n: u32): u32 {
   return __size2(__str_array_out(keys), n);
 }
 
-export function fetch(input: RequestInfo): Future<Request<externref, Incoming>> {
-  let (t1, t2) = __RequestInfo_encode(input);
-  let r0 = __fetch(t1, t2);
+export function fetch(input: Request<externref, Incoming>): Future<Request<externref, Incoming>> {
+  let r0 = __fetch(input);
+  return __tw_await<Request<externref, Incoming>>(r0 as externref);
+}
+
+export function fetch(input: String): Future<Request<externref, Incoming>> {
+  let r0 = __fetch2(input);
   return __tw_await<Request<externref, Incoming>>(r0 as externref);
 }

@@ -212,8 +212,14 @@ declare function __store(p0: Store<void>): externref;
 @external("tw:js/global", "describe(Symbol)", "tw, throws:err")
 declare function __describe(p0: Symbol): String;
 
-@external("tw:js/global", "keyOf(KeyOfK)", "tw, throws:err")
-declare function __keyOf(p0: i32, p1: externref | null, p2: f64): void;
+@external("tw:js/global", "keyOf(str)", "tw, throws:err")
+declare function __keyOf(p0: String): void;
+
+@external("tw:js/global", "keyOf(f64)", "tw, throws:err")
+declare function __keyOf2(p0: f64): void;
+
+@external("tw:js/global", "keyOf(Symbol)", "tw, throws:err")
+declare function __keyOf3(p0: Symbol): void;
 
 @external("tw:js/global", "get:tag()", "tw")
 declare function __tag(): Symbol;
@@ -255,14 +261,6 @@ export function __Intl_LocalesArgument_decode(arm: i32, s0: externref | null, s1
   return null;
 }
 
-export function __KeyOfK_encode(v: KeyOfK | null): inline (i32, externref | null, f64) {
-  if (v == null) { return (0, null, 0.0); }
-  if (v is KeyOfKStr) { return (1, (v as KeyOfKStr).value.handle, 0.0); }
-  if (v is KeyOfKF64) { return (2, null, (v as KeyOfKF64).value); }
-  if (v is KeyOfKSymbol) { return (3, ((v as KeyOfKSymbol).value as externref), 0.0); }
-  return (0, null, 0.0);
-}
-
 export function fail(reason: String): Error2 {
   return __fail(reason);
 }
@@ -280,9 +278,16 @@ export function describe(s: Symbol): String {
   return __describe(s);
 }
 
-export function keyOf(k: KeyOfK): void {
-  let (t16, t17, t18) = __KeyOfK_encode(k);
-  __keyOf(t16, t17, t18);
+export function keyOf(k: String): void {
+  __keyOf(k);
+}
+
+export function keyOf(k: f64): void {
+  __keyOf2(k);
+}
+
+export function keyOf(k: Symbol): void {
+  __keyOf3(k);
 }
 
 export function tag(): Symbol {
