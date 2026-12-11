@@ -8,9 +8,9 @@ use ts_gen_integration_tests::primitive_unions_mono::{
     has_key, has_key_explicit_with_symbol, has_key_with_f64, lookup, send, send_with_f64,
     send_with_str, set_any, set_any_with_bool, set_any_with_f64, set_any_with_str,
     set_any_with_symbol, set_flag, set_flag_with_big_int, set_keyed, set_keyed_with_symbol,
-    set_level, set_level_auto, set_maybe, set_maybe_with_f64, set_maybe_with_str, set_nullable,
-    set_nullable_with_f64, set_nullable_with_null, set_value, set_value_with_f64, LevelKind,
-    Settings, Store, Target,
+    set_level, set_maybe, set_maybe_with_f64, set_maybe_with_str, set_nullable,
+    set_nullable_with_f64, set_nullable_with_null, set_value, set_value_with_f64,
+    SetLevelLevelKind, Settings, SettingsLevelKind, Store, Target,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -35,8 +35,9 @@ fn primitive_union_signatures_compile(js_string: &JsString, symbol: &Symbol, big
     set_keyed("key");
     set_keyed_with_symbol(symbol);
 
-    set_level(1.0);
-    set_level_auto();
+    // `1 | 2 | "auto"`: literals alone are the one enum of them.
+    set_level(&1.0.into());
+    set_level(&SetLevelLevelKind::Auto);
     // `string | number | null`: `null` is its own arm.
     set_nullable("s");
     set_nullable(js_string);
@@ -62,13 +63,13 @@ fn primitive_union_signatures_compile(js_string: &JsString, symbol: &Symbol, big
     let _: String = store.get_with_f64(3.0);
     let _: Store = Store::of(true);
 
-    let _: Settings = Settings::new(&LevelKind::Low, "id", &target);
+    let _: Settings = Settings::new(&SettingsLevelKind::Low, "id", &target);
     let _: Settings = Settings::new_with_f64_and_f64_and_bool(2.0, 1.0, false);
-    let _: Settings = Settings::builder_with_str(&LevelKind::High, "id", js_string)
+    let _: Settings = Settings::builder_with_str(&SettingsLevelKind::High, "id", js_string)
         .label_with_bool(true)
         .build();
     let settings = Settings::new_with_f64_and_str_and_target(2.0, "id", &target);
-    settings.set_level(&LevelKind::Low);
+    settings.set_level(&SettingsLevelKind::Low);
     settings.set_level_with_f64(3.0);
     settings.set_id_with_f64(4.0);
 }

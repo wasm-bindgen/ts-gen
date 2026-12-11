@@ -1,5 +1,4 @@
 // ts-gen-wasm-bindgen
-// `Layout.Width`: the literal type `2 | 4` widens to `f64`
 ir 1;
 
 class Item {
@@ -9,9 +8,7 @@ class Item {
 @js(instance = [width = 2] | [width = 4] | [width = "auto"])
 interface Layout {
   @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = width })
-  new(size: union Size, swapped: union ItemOrAuto, again: union ItemOrAuto, count: Count, counted: union CountedKind, width: f64);
-  @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = "auto" })
-  new(size: union Size, swapped: union ItemOrAuto, again: union ItemOrAuto, count: Count, counted: union CountedKind);
+  new(size: union Size, swapped: union ItemOrAuto, again: union ItemOrAuto, count: Count, counted: union CountedKind, width: WidthKind);
   /// The alias's own order.
   get size(): Size;
   /// Another order than the alias's is an enum of its own.
@@ -47,6 +44,7 @@ enum CountedKind {
 }
 
 enum WidthKind {
-  F64(f64);
+  @js(2) Two;
+  @js(4) Four;
   @js("auto") Auto;
 }

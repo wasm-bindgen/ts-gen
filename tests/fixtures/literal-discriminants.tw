@@ -1,8 +1,6 @@
 // ts-gen-wasm-bindgen --lib-name literal-discriminants --export literal-discriminants
 // `Scaled.Scale`: the literal type `-1 | 0.5` widens to `f64`
 // `Ratio`: the literal type `0.5 | 1` widens to `f64`
-// `Size`: the literal type `0` widens to `f64`
-// `Repeat`: the literal type `true` widens to `bool`
 // `Flag`: the literal type `false` widens to `bool`
 ir 1;
 with std;
@@ -41,34 +39,34 @@ module "literal-discriminants" {
   flag(): FlagKind throws;
 
   enum KeepAlive: i32 {
-    V0 = 0;
-    V1 = 1;
-    V2 = 2;
+    Zero = 0;
+    One = 1;
+    Two = 2;
   }
 
   enum DirectionKind: i32 {
-    Neg1 = -1;
-    V0 = 0;
-    V1 = 1;
+    NegOne = -1;
+    Zero = 0;
+    One = 1;
   }
 
   enum ValueKind: i32 {
-    Neg1 = -1;
-    V1 = 1;
+    NegOne = -1;
+    One = 1;
   }
 
   enum WideKind: i64 {
-    V0 = 0;
-    V4294967296 = 4294967296;
+    Zero = 0;
+    N4294967296 = 4294967296;
   }
 
   enum SizeKind {
     @js("auto") Auto;
-    F64(f64);
+    @js(0) Zero;
   }
 
   enum RepeatKind {
-    Bool(bool);
+    @js(true) True;
     @js("x") X;
     @js("y") Y;
   }

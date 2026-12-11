@@ -6,6 +6,12 @@ enum Method {
   @js("POST") Post;
 }
 
+enum Digits {
+  @js("auto") Auto;
+  @js(true) True;
+  @js(0) Zero;
+}
+
 class Map<K, V> {
   set(key: K, value: V): Map<K, V>;
 }

@@ -903,6 +903,21 @@ fn errors_reach_the_caller() {
     );
 }
 
+/// An enum of literals of more than one kind crosses as its arm's index:
+/// JS is given the arm's literal, a string, a boolean or a number, and
+/// each literal is read as its arm.
+#[test]
+fn literals_of_each_kind_cross() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(&zena, "literals", &["written", "read"]),
+        "written: string:auto boolean:true number:0 number:-1\n\
+         read: Auto True Zero NegOne\n"
+    );
+}
+
 /// A `{@slice mut view}` parameter is the caller's array for the call: with no
 /// memory to view, what the callee writes into it is in the Zena array
 /// when the call returns.

@@ -1,16 +1,8 @@
 // `Ratio`: the literal type `0.5 | 1` widens to `f64`
-// `Mix.Tone`: the literal type `true` widens to `bool`
-// `Ranked`: the literal type `1 | 2` widens to `f64`
-// `Ranked`: the literal type `true` widens to `bool`
 // `Tinted`: the literal type `true` widens to `bool`
 // `To`: the literal type `2 | 4` widens to `f64`
-// `Grade`: the literal type `0 | 1 | 2` widens to `f64`
-// `Tone`: the literal type `true` widens to `bool`
-// `Rank`: the literal type `1 | 2` widens to `f64`
-// `Rank`: the literal type `true` widens to `bool`
 // `Tint`: the literal type `0` widens to `f64`
 // `Tint`: the literal type `true` widens to `bool`
-// `Grade`: the literal type `0 | 5 | 10` widens to `f64`
 // `levelOrNumber()`: the result reads `f64 | Level`, whose arms `F64` and `Level` can't be told apart (`number`): each reads as `F64`
 ir 1;
 
@@ -101,34 +93,28 @@ class Zones {
 
 interface Scale {
   @js(object = { grade = grade })
-  new(grade: V0OrV1OrV2);
-  get grade(): V0OrV1OrV2;
-  set grade(value: V0OrV1OrV2);
-  get maybe(): V0OrV1OrV2?;
-  set maybe(value: V0OrV1OrV2!);
+  new(grade: ZeroOrOneOrTwo);
+  get grade(): ZeroOrOneOrTwo;
+  set grade(value: ZeroOrOneOrTwo);
+  get maybe(): ZeroOrOneOrTwo?;
+  set maybe(value: ZeroOrOneOrTwo!);
 }
 
 class Timer {
   set span(value: SpanKind);
 }
 
-grade(g: V0OrV1OrV2): V0OrV1OrV2 throws;
+grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo throws;
 spanned(s: MinuteOrStr): MinuteOrStr throws;
 
 interface Mix {
   @js(object = { tone = tone })
-  new(tone: SoftOrLoud);
-  @js(object = { tone = true })
-  new();
-  get tone(): SoftOrLoudOrBool;
-  set tone(value: SoftOrLoud);
-  @js(name = "tone", args = (true))
-  set toneTrue();
+  new(tone: ToneKind);
+  get tone(): ToneKind;
+  set tone(value: ToneKind);
 }
 
 rank(r: RKind) throws;
-@js(args = (true))
-rank() throws;
 ranked(): RankedKind throws;
 tint(t: TKind) throws;
 @js(args = (true))
@@ -137,7 +123,9 @@ tinted(): TintedKind throws;
 
 namespace Fine {
   enum Grade {
-    F64(f64);
+    @js(0) Zero;
+    @js(5) Five;
+    @js(10) N10;
     @js("auto") Auto;
   }
 
@@ -150,14 +138,14 @@ namespace Fine {
 
 interface Marks {
   @js(object = { grade = grade, span = span })
-  new(grade: V0OrV5OrV10, span: WeekOrStr);
-  get grade(): V0OrV5OrV10;
-  set grade(value: V0OrV5OrV10);
+  new(grade: ZeroOrFiveOrN10, span: WeekOrStr);
+  get grade(): ZeroOrFiveOrN10;
+  set grade(value: ZeroOrFiveOrN10);
   get span(): WeekOrStr;
   set span(value: WeekOrStr);
 }
 
-marks(g: V0OrV5OrV10, s: WeekOrStr) throws;
+marks(g: ZeroOrFiveOrN10, s: WeekOrStr) throws;
 
 enum Color: i32 {
   Red = 1;
@@ -220,9 +208,9 @@ enum More {
 }
 
 enum Code: i32 {
-  V200 = 200;
-  V404 = 404;
-  Neg1 = -1;
+  N200 = 200;
+  N404 = 404;
+  NegOne = -1;
 }
 
 enum Mode {
@@ -232,7 +220,9 @@ enum Mode {
 }
 
 enum Grade {
-  F64(f64);
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
   @js("auto") Auto;
 }
 
@@ -245,13 +235,14 @@ enum Span {
 enum Tone {
   @js("soft") Soft;
   @js("loud") Loud;
-  Bool(bool);
+  @js(true) True;
   @js("off") Off;
 }
 
 enum Rank {
-  F64(f64);
-  Bool(bool);
+  @js(1) One;
+  @js(2) Two;
+  @js(true) True;
   @js("off") Off;
 }
 
@@ -275,9 +266,9 @@ enum WhereKind {
 }
 
 enum CKind: i32 {
-  V1 = 1;
-  V2 = 2;
-  V3 = 3;
+  One = 1;
+  Two = 2;
+  Three = 3;
 }
 
 enum CodeKind {
@@ -299,10 +290,10 @@ enum ZoneKind {
   @js("z") Z;
 }
 
-enum V0OrV1OrV2: i32 {
-  V0 = 0;
-  V1 = 1;
-  V2 = 2;
+enum ZeroOrOneOrTwo: i32 {
+  Zero = 0;
+  One = 1;
+  Two = 2;
 }
 
 enum SpanKind {
@@ -315,25 +306,22 @@ enum MinuteOrStr {
   @fallback Other(Str);
 }
 
-enum SoftOrLoud {
+enum ToneKind {
   @js("soft") Soft;
   @js("loud") Loud;
+  @js(true) True;
 }
 
-enum SoftOrLoudOrBool {
-  @js("soft") Soft;
-  @js("loud") Loud;
-  Bool(bool);
-}
-
-enum RKind: i32 {
-  V1 = 1;
-  V2 = 2;
+enum RKind {
+  @js(1) One;
+  @js(2) Two;
+  @js(true) True;
 }
 
 enum RankedKind {
-  F64(f64);
-  Bool(bool);
+  @js(1) One;
+  @js(2) Two;
+  @js(true) True;
 }
 
 enum TKind {
@@ -349,10 +337,10 @@ enum TintedKind {
   @fallback Other(Str);
 }
 
-enum V0OrV5OrV10: i32 {
-  V0 = 0;
-  V5 = 5;
-  V10 = 10;
+enum ZeroOrFiveOrN10: i32 {
+  Zero = 0;
+  Five = 5;
+  N10 = 10;
 }
 
 enum WeekOrStr {
@@ -384,9 +372,9 @@ enum CoverOrContain {
 }
 
 enum QualityKind: i32 {
-  V1 = 1;
-  V2 = 2;
-  V3 = 3;
+  One = 1;
+  Two = 2;
+  Three = 3;
 }
 
 enum CanvasHintKind {

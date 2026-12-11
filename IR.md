@@ -1140,9 +1140,9 @@ The producer writes these from a dictionary's `.d.ts`:
   ```
 
   The name is numbered where a property of the dictionary has it
-  (`cfAB2` beside a property `cfAB`), starts with `v` where its words
-  start with a digit (`"0"` is `v0`), and is `empty` where it has no
-  word. A property named `null`, `true`, `false` or `undefined` is the
+  (`cfAB2` beside a property `cfAB`), is a lone digit's word (`"0"` is
+  `zero`), starts with `n` where its words otherwise start with a digit
+  (`"2d"` is `n2d`), and is `empty` where it has no word. A property named `null`, `true`, `false` or `undefined` is the
   parameter `null_`: the word alone would read as the literal. A
   required property keyed by a symbol has no name for a field, and
   leaves the dictionary open (below).
@@ -1175,7 +1175,7 @@ The producer writes these from a dictionary's `.d.ts`:
 
 * `name = "..."` renames, and only renames.
 * `object` (above), and `new = ...`, `symbol = ...` and `index` (§6).
-* A string literal on an enum arm ([§8](#8-enums)).
+* A literal on an enum arm ([§8](#8-enums)).
 * `instance = ...` on a class, an interface or an enum arm: the test that a
   JS value is one ([§4](#instance)).
 * `new = ...` and `args = (...)` on a `(Str)` enum arm: how its JS error is
@@ -1243,7 +1243,7 @@ too, declared and named by the producer ([Unions](#unions)).
 | `Name(T);`, `Name(A, B);` | payload arm |
 | `Name = 1;` | numeric value in a carrier enum, otherwise an explicit index |
 | `Name = .Other;` | alias: not counted as an index; resolves through bases |
-| `@js("lit")` | the arm's JS literal (JS ABI only) |
+| `@js("lit")`, `@js(true)`, `@js(0)` | the arm's JS literal: a string, a boolean or an integer (JS ABI only) |
 | `@fallback` | catches anything unmatched; must be last |
 
 A `throws` enum ([§15](#15-exceptions)) lists its arms so that a subclass
@@ -1259,6 +1259,7 @@ lowers to (LOWERING.md: Unions), each member an arm:
 | member | arm |
 |---|---|
 | a string literal type: `"auto"` | a unit arm whose JS literal is that string |
+| a number or boolean literal type among literals alone of more than one kind: `0`, `true` | a unit arm whose JS literal is that value |
 | `string`, beside string literals | the `@fallback`, `Other(Str)`: any other string |
 | a union alias, or an `enum` without a carrier, beside another type | a nested enum arm ([below](#flattened-payload-enums)) |
 | any other type | a payload arm of that one type |
@@ -1287,11 +1288,18 @@ until(other: union OtherKind): Duration;
   type argument. `@js(instance = A | B)` ([§15](#15-exceptions)) is no
   type.
 * **Integer literals alone are their number.** `200 | 404 | -1` is the
-  carrier enum `enum Code: i32 { V200 = 200; V404 = 404; Neg1 = -1; }`:
+  carrier enum `enum Code: i32 { N200 = 200; N404 = 404; NegOne = -1; }`:
   the value itself crosses, on the narrowest of `i32`, `u32` and `i64`
   that holds every literal, and the set is open, as a carrier enum's is.
-  A number or boolean literal beside another arm is its primitive
-  (below).
+* **Literals alone of more than one kind are each an arm.**
+  `true | "x" | "y"` is
+  `enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }` and
+  `"auto" | 0 | 1` is
+  `enum DigitsKind { @js("auto") Auto; @js(0) Zero; @js(1) One; }`: unit
+  arms on an `i32` index, a closed set, read by `===` on each literal
+  and written as the literal of the index, as an enum of string
+  literals is. A number or boolean literal beside an arm that is no
+  literal is its primitive (below).
 * **`string` after string literals is every other string.**
   `"fast" | "slow" | string` is
   `enum Mode { @js("fast") Fast; @js("slow") Slow; @fallback Other(Str); }`:
@@ -1311,8 +1319,11 @@ until(other: union OtherKind): Duration;
   `A`, `B` and `C`, an `i32` from 1 to 3. Beside any other type the set
   is a nested enum arm (`Base(Base)`).
 * **An arm is named for what it holds**, by the shared ts-gen-abi helper
-  (§7): a literal by its words (`UntilFound`, `V404`) or, with none, its
-  symbols (`"<="` is `LtEq`), a path by its last name (`Blob`, an
+  (§7): a literal by its words (`UntilFound`, `True`) or, with none, its
+  symbols (`"<="` is `LtEq`), a name that is a lone digit by its word
+  (`0` and `"0"` are `Zero`) and any other that starts with a digit
+  after `N` (`N404`, `N2d`), a negative number by `Neg` and its
+  magnitude (`NegOne`, `Neg16`), a path by its last name (`Blob`, an
   enum's `ZonedLike`), any other type by its type's word (`Str`, `F64`,
   `U8Vec`), the string that ends string literals `Other`, and two that
   would share one told apart (`F64Array`, `F64Array2`).
@@ -1338,12 +1349,13 @@ listed after that one: `Event | MessageEvent` is
 classes, and `any` is last. Arms whose tests share no value stay as
 written:
 
-* A string literal is a literal arm, and a number or boolean literal
-  that widens is its primitive: `boolean | "until-found"` has the arms
-  `Bool(bool)` and `UntilFound`, and `1 | string` those of `f64` and
-  `str`. A literal beside its primitive adds nothing, so the arm is
-  where the primitive is written: `1 | Blob | number` is a `Blob` arm,
-  then an `f64` one. Integer literals alone stay literals:
+* A string literal is a literal arm, and so is a number or boolean
+  literal among literals alone of more than one kind (above). Beside a
+  type it widens, and is its primitive: `boolean | "until-found"` has
+  the arms `Bool(bool)` and `UntilFound`, and `1 | string` those of
+  `f64` and `str`. A literal beside its primitive adds nothing, so the
+  arm is where the primitive is written: `1 | Blob | number` is a `Blob`
+  arm, then an `f64` one. Integer literals alone stay literals:
   `200 | 404 | -1` is its carrier enum (above).
 * `string` beside string literals is the `@fallback` that ends them,
   wherever it's written, an open set. Its literals are tested first, so
@@ -1393,7 +1405,9 @@ as `f64`, and `Tagged["n"] | 1` reads it as `u32`.
   has a payload, a `@js` literal or `@fallback` (the set is already open).
 * Every unit arm of an index enum has a `@js` literal, except
   `@fallback`. A missing literal is a validation error; the producer always
-  emits them.
+  emits them. A literal is a string, a boolean or an integer, which the
+  lowered JSON gives as that JSON value, and no two arms of an enum, its
+  bases' included, have the same one: `@js(0)` and `@js("0")` are two.
 
 ### Flattened payload enums
 
@@ -1460,7 +1474,8 @@ the base arms (§8 Inheritance), and the `@fallback` last. The first arm
 whose test passes reads the value, so an arm is declared ahead of any
 whose test takes its values too:
 
-* a unit arm with a `@js` literal ahead of `str`;
+* a unit arm with a `@js` literal ahead of the primitive its literal is
+  a value of: `str`, a number or `bool`;
 * a class, an `instance`, `T[]`, `arr<T>`, a tuple, `fn(...)` and
   `future<T, E>` ahead of an interface with no `instance`, which takes
   any object;
@@ -3980,7 +3995,7 @@ inttype     = "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64"
 typeref     = path ("<" type ("," type)* ">")?
 path        = ("." | string ".")? name ("." name)*
 name        = ident | string
-jsentry     = string                                    // enum arm literal
+jsentry     = string | int | "true" | "false"           // enum arm literal
             | "instance" "=" instance
             | "name" "=" string | "object" ("=" expr)? | "index"
             | "symbol" "=" ident | "this" "=" ident
@@ -4019,8 +4034,9 @@ ctype       = the canonical spelling of a type (§3)
   exports follows from the declaration it names, so it takes no marker.
 * In a `ctype`, a type declared in a `module` block is the path
   `"spec".Name` (§3); `name` already admits the quoted segment.
-* A `jsentry` that's a lone string is an arm's literal. A class match that
-  starts with a string goes on with `.`, `[` or `|`.
+* A `jsentry` that's a lone string, integer or boolean is an arm's
+  literal. A class match that starts with a string goes on with `.`, `[`
+  or `|`.
 
 ## 22. Future work
 

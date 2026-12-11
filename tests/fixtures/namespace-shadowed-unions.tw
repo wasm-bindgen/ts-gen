@@ -40,8 +40,8 @@ namespace Shadow {
   }
 
   enum Step: i32 {
-    V5 = 5;
-    V6 = 6;
+    Five = 5;
+    Six = 6;
   }
 
   enum EitherKind {
@@ -106,9 +106,9 @@ enum Value {
 }
 
 enum Step: i32 {
-  V0 = 0;
-  V1 = 1;
-  V2 = 2;
+  Zero = 0;
+  One = 1;
+  Two = 2;
 }
 
 type Baz = Kept.Baz;

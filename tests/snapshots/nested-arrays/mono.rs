@@ -120,7 +120,7 @@ extern "C" {
 #[wasm_bindgen(module = "nested-arrays", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn counts(values: &[V1OrV2]) -> Result<Vec<V1OrV2>, JsValue>;
+    pub fn counts(values: &[OneOrTwo]) -> Result<Vec<OneOrTwo>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays", experimental_generic_mono)]
 extern "C" {
@@ -145,7 +145,7 @@ pub enum AOrB {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum V1OrV2 {
-    V1 = 1u32,
-    V2 = 2u32,
+pub enum OneOrTwo {
+    One = 1u32,
+    Two = 2u32,
 }

@@ -227,7 +227,7 @@ impl<'a> Sib<'a> {
             let parts: Vec<String> = match decl {
                 TypeDecl::Enum(e) => {
                     let arm = |a: &Arm| match a.meta.attrs.js.literal() {
-                        Some(l) => format!("{l:?}"),
+                        Some(l) => text::print_type(&Type::Lit(l.clone())),
                         None => {
                             let payload: Vec<String> = a.payload.iter().map(spell).collect();
                             format!("({})", payload.join(", "))

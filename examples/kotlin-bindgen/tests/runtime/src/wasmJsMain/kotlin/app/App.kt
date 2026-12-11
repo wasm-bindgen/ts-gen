@@ -2,6 +2,7 @@
 package app
 
 import probe.Err
+import probe.Digits
 import probe.ErrException
 import probe.ExportValue
 import probe.ImportValue
@@ -63,6 +64,16 @@ fun probe_mode(n: UInt): JsAny? = (if (n == 0u) Mode.Off else Mode.Count(n)).toJ
 fun probe_modeOf(v: JsAny?): UInt = when (val m = v!!.toMode()) {
     Mode.Off -> 0u
     is Mode.Count -> m.value
+}
+
+/** An enum of literals of more than one kind: JS reads the arm's literal, and its literal is the arm. */
+fun probe_digits(n: UInt): Digits = Digits.fromIndex(n.toInt())
+
+fun probe_digitsOf(d: Digits): UInt = when (d) {
+    Digits.Auto -> 1u
+    Digits.True -> 2u
+    Digits.Zero -> 3u
+    Digits.NegOne -> 4u
 }
 
 fun probe_adder(): JsAny? = { x: UInt -> x + 1u }.toJs()

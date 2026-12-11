@@ -42,6 +42,14 @@ pub(crate) struct Readings {
 /// no binding, or none for an arm that isn't one type.
 type Unread = Option<Unbound>;
 
+/// Whether each literal of `flat`'s arms is a string: wasm-bindgen has
+/// no variant of another literal.
+fn strings(flat: &Flat<'_>) -> bool {
+    let string =
+        |a: &FlatArm<'_>| matches!(a.arm.meta.attrs.js.literal(), None | Some(Literal::Str(_)));
+    flat.arms.iter().all(string)
+}
+
 /// Whether the numbers of `flat` are negative, where one is.
 fn signed(flat: &Flat<'_>) -> bool {
     flat.arms.iter().any(|a| a.value < 0)
@@ -62,9 +70,9 @@ impl<'a> Gen<'a> {
             false => u32::try_from(a.value).is_ok(),
         };
         match flat.shape {
-            Shape::Unit => Some(flat),
+            Shape::Unit if strings(&flat) => Some(flat),
             Shape::Carrier(_) if flat.arms.iter().all(fits) => Some(flat),
-            Shape::Carrier(_) | Shape::Payload => None,
+            Shape::Unit | Shape::Carrier(_) | Shape::Payload => None,
         }
     }
 
@@ -143,7 +151,10 @@ impl<'a> Gen<'a> {
                 (true, true) => proc_macro2::Literal::i32_suffixed(a.value as i32),
                 (true, false) => proc_macro2::Literal::u32_suffixed(a.value as u32),
                 // A unit `@fallback` has no value to be a variant of.
-                (false, _) => proc_macro2::Literal::string(a.arm.meta.attrs.js.literal()?),
+                (false, _) => match a.arm.meta.attrs.js.literal()? {
+                    Literal::Str(s) => proc_macro2::Literal::string(s),
+                    _ => return None,
+                },
             };
             Some(quote! { #doc #name = #value })
         });
@@ -370,7 +381,11 @@ impl<'a> Gen<'a> {
             let literal = a.arm.meta.attrs.js.literal();
             let arm = match &a.arm.payload[..] {
                 [] if numbers => Type::Lit(Literal::Int(a.value)),
-                [] => Type::Lit(Literal::Str(literal.ok_or(None)?.to_string())),
+                // A literal that is no string is a value of its primitive.
+                [] => match literal.ok_or(None)? {
+                    l @ Literal::Str(_) => Type::Lit(l.clone()),
+                    l => ts_gen_abi::keyed::base(l),
+                },
                 [t] => {
                     let t = self.symbols.absolute(t, &a.context(), &HashMap::new());
                     let (cx, at) = (Context::default(), At::default());
@@ -417,6 +432,7 @@ impl<'a> Gen<'a> {
         };
         match flat.shape {
             Shape::Payload => self.arms_of(loc, this).ok().filter(|a| !a.is_empty()),
+            Shape::Unit if !strings(&flat) => self.arms_of(loc, this).ok(),
             Shape::Unit | Shape::Carrier(_) => None,
         }
     }
@@ -585,6 +601,39 @@ mod tests {
         assert!(!out.contains("enum Wide"), "{out}");
     }
 
+    /// wasm-bindgen's enums have a variant of a string literal alone, so
+    /// an arm of `true` or of a number is a variant of its primitive, and
+    /// `ModeKind::Bool(false)` can be written. This fails first when a
+    /// variant has a boolean or a number as its discriminant, and the
+    /// enum is then `True = true`.
+    #[test]
+    fn a_literal_that_is_no_string_is_a_variant_of_its_primitive_until_wasm_bindgen_has_it() {
+        let ir = "interface Toggle {\n  @js(object = { mode = mode }) new(mode: ModeKind);\n  \
+                  get mode(): ModeKind;\n  set mode(value: ModeKind);\n  \
+                  get digits(): DigitsKind?;\n  set digits(value: DigitsKind);\n}\n\
+                  enum ModeKind { @js(true) True; @js(\"x\") X; @js(\"y\") Y; }\n\
+                  enum DigitsKind { @js(\"auto\") Auto; @js(0) Zero; @js(1) One; @js(-1) NegOne; }\n\
+                  enum Flag { @js(true) True; @js(false) False; }\nflag(x: Flag): Flag;";
+        let out = check(
+            ir,
+            &[
+                "pub enum ModeKind {\n    Bool(bool),\n    X = \"x\",\n    Y = \"y\",\n}",
+                "pub enum DigitsKind {\n    Auto = \"auto\",\n    F64(f64),\n}",
+                "pub fn mode(this: &Toggle) -> ModeKind;",
+                "pub fn set_mode(this: &Toggle, val: &ModeKind);",
+                "pub fn digits(this: &Toggle) -> Option<DigitsKind>;",
+                "pub fn set_digits(this: &Toggle, val: &DigitsKind);",
+                "pub fn new(mode: &ModeKind) -> Toggle {",
+                "impl ::core::convert::From<bool> for ModeKind {",
+                "impl ::core::convert::From<f64> for DigitsKind {",
+                // Literals of one primitive are that primitive.
+                "pub fn flag(x: bool) -> bool;",
+            ],
+        );
+        assert!(!out.contains("set_mode_true"), "{out}");
+        assert!(!out.contains("enum Flag"), "{out}");
+    }
+
     #[test]
     fn a_union_parameter_binds_each_arm_of_its_enum() {
         check(
@@ -745,7 +794,7 @@ mod tests {
                 "pub fn take_with_f64(this: &C, p: f64, c: &CompareFnKind);",
                 "pub fn again(s: NumberFormatOptionsStyle);",
                 "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",
-                "#[repr(u32)]\npub enum FractionalDigitsKind {\n    V0 = 0u32,",
+                "#[repr(u32)]\npub enum FractionalDigitsKind {\n    Zero = 0u32,",
                 "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum ToPrimitiveKind {\n    String(String),\n    F64(f64),\n}",
                 "pub enum CompareFnKind {\n    F64(f64),\n    BigInt(BigInt),\n}",
                 "impl ::core::convert::From<f64> for ToPrimitiveKind {",

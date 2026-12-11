@@ -55,7 +55,9 @@ text has no spelling for.
 from the validator's code: it declares every name first, then fills each
 declaration with types that only refer to what its position allows.
 A type parameter may take a declaration's name, which a path of one
-segment then names (§4). A carrier enum stands as a payload, an element
+segment then names (§4). A unit arm's literal is a string, a boolean or
+an integer, each once in an enum and its bases (§8). A carrier enum
+stands as a payload, an element
 and the parameter that tells two overloads apart (§7). An import's
 parameter takes a payload enum whole, or expanded as `union` where each
 arm derives a variant key of its own, whether or not the bridge can tell
@@ -120,7 +122,9 @@ empty.
 lends its argument to an import and returns it, and an export `make`
 returns what an import gives. A payload enum's arms each take what no
 other's test passes (§8), so a value has one arm, and the import takes
-the enum whole: no parameter is `union`. A carrier enum is a
+the enum whole: no parameter is `union`. A unit arm's literal is a
+string, `true`, `0` or `-1`, and none is beside a boolean or a number
+arm, whose test takes it. A carrier enum is a
 value, and a payload, as its number. The type is echoed as it is, behind
 an alias `type A = T`, behind a generic one `type G<X> = X`, or under an
 empty of the alias, which composes with the alias's own (§9). `lang`

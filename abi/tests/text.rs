@@ -724,7 +724,33 @@ fn an_instance_takes_any_path() {
         [Path::in_module("m", ["B"]), Path::new(["c-d"])]
     );
     assert_eq!(classes(2), [Path::new(["e-f"]), Path::new(["A"])]);
-    assert_eq!(e.arms[3].meta.attrs.js.literal(), Some("lit"));
+    assert_eq!(
+        e.arms[3].meta.attrs.js.literal(),
+        Some(&Literal::Str("lit".into()))
+    );
+    assert_eq!(text::print(&ir), src);
+}
+
+#[test]
+fn an_arm_has_a_literal_of_any_kind() {
+    let src = "ir 1;\n\nenum E {\n  @js(\"auto\") Auto;\n  @js(true) True;\n  @js(false) False;\n  @js(0) Zero;\n  @js(-1) NegOne;\n}\n";
+    let ir = parse(src);
+    let Decl::Enum(e) = &ir.items[0] else {
+        panic!()
+    };
+    let literals: Vec<_> = (e.arms.iter())
+        .map(|a| a.meta.attrs.js.literal().unwrap().clone())
+        .collect();
+    assert_eq!(
+        literals,
+        [
+            Literal::Str("auto".into()),
+            Literal::Bool(true),
+            Literal::Bool(false),
+            Literal::Int(0),
+            Literal::Int(-1)
+        ]
+    );
     assert_eq!(text::print(&ir), src);
 }
 

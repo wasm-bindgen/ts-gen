@@ -1325,12 +1325,17 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
         .arms
         .iter()
         .map(|a| {
-            let literal = a.js.literal().map(String::from);
+            let literal = match a.js.literal() {
+                Some(Literal::Str(s)) => Json::str(s),
+                Some(Literal::Int(n)) => Json::Int(*n),
+                Some(Literal::Bool(b)) => Json::Bool(*b),
+                Some(Literal::Null) | None => Json::Null,
+            };
             Json::obj()
                 .set("name", Json::str(&a.name))
                 .set("index", Json::Int(a.index))
                 .set("fallback", Json::Bool(a.fallback))
-                .set("literal", Json::opt_str(literal))
+                .set("literal", literal)
                 .set(
                     "payload",
                     Json::Arr(a.payload.iter().map(|p| repr(l, p)).collect()),

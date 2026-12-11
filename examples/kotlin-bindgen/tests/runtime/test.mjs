@@ -93,6 +93,7 @@ lines.push(`imported: ${probe.imported()}`);
 const c = probe.counter();
 lines.push(`counter: ${c instanceof Counter} ${probe.count(c)}`);
 lines.push(`modes: ${JSON.stringify([probe.mode(0), probe.mode(5)])} ${probe.modeOf("off")} ${probe.modeOf(9)}`);
+lines.push(`digits: ${JSON.stringify([1, 2, 3, 4].map((n) => probe.digits(n)))} ${["auto", true, 0, -1].map((v) => probe.digitsOf(v)).join(",")}`);
 const add = probe.adder();
 lines.push(`adder: ${typeof add} ${add(41)} ${probe.callBoxed(add, 1)}`);
 probe.writeNones();

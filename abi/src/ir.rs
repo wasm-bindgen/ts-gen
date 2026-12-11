@@ -674,8 +674,8 @@ pub struct FnType {
 /// One entry of `@js(...)` (§7).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JsEntry {
-    /// `@js("GET")`: an enum arm's JS literal.
-    Literal(String),
+    /// `@js("GET")`, `@js(true)`, `@js(0)`: an enum arm's JS literal.
+    Literal(Literal),
     /// `instance = TypeError | DOMException[name = "NotFoundError"]`: the
     /// test that a JS value is the class, interface or enum arm it is
     /// written on (§4).
@@ -709,7 +709,7 @@ pub trait JsEntries {
     fn args(&self) -> Option<&[Expr]>;
     fn super_args(&self) -> Option<&[Expr]>;
     fn cancel(&self) -> Option<&Expr>;
-    fn literal(&self) -> Option<&str>;
+    fn literal(&self) -> Option<&Literal>;
     fn instance(&self) -> Option<&[InstancePred]>;
 }
 
@@ -756,9 +756,9 @@ impl JsEntries for [JsEntry] {
             _ => None,
         })
     }
-    fn literal(&self) -> Option<&str> {
+    fn literal(&self) -> Option<&Literal> {
         self.iter().find_map(|j| match j {
-            JsEntry::Literal(l) => Some(l.as_str()),
+            JsEntry::Literal(l) => Some(l),
             _ => None,
         })
     }

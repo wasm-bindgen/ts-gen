@@ -152,7 +152,6 @@
 // `AutoRagAiSearchRequestStreaming.Stream`: the literal type `true` widens to `bool`
 // `AutoRagSearchResponse.Object`: the literal type `"vector_store.search_results.page"` widens to `str`
 // `BasicImageTransformations.Segment`: the literal type `"foreground"` widens to `str`
-// `RequestInitCfPropertiesImageDraw.Repeat`: the literal type `true` widens to `bool`
 // `RequestInitCfPropertiesImage.OriginAuth`: the literal type `"share-publicly"` widens to `str`
 // `RequestInitCfPropertiesImage.Compression`: the literal type `"fast"` widens to `str`
 // `IncomingRequestCfPropertiesBotManagementEnterprise.BotManagement`: `IncomingRequestCfPropertiesBotManagementBase & IncomingRequestCfPropertiesBotManagementEnterpriseBotManagement` reads as `IncomingRequestCfPropertiesBotManagementBase` alone
@@ -9383,10 +9382,8 @@ interface RequestInitCfPropertiesImageDraw extends BasicImageTransformations {
   ///   (form a line).
   /// - If set to "y", the overlay image will be tiled vertically only
   ///   (form a line).
-  get repeat(): BoolOrXOrY?;
-  set repeat(value: XOrY);
-  @js(name = "repeat", args = (true))
-  set repeatTrue();
+  get repeat(): RequestInitCfPropertiesImageDrawRepeatKind?;
+  set repeat(value: RequestInitCfPropertiesImageDrawRepeatKind);
   /// Position of the overlay image relative to a given edge. Each property is
   /// an offset in pixels. 0 aligns exactly to the edge. For example, left: 10
   /// positions left side of the overlay 10 pixels from the left edge of the
@@ -14814,12 +14811,12 @@ enum Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output {
 
 /// An upstream endpoint's response to a TCP `keepalive` message from Cloudflare.
 enum IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus: i32 {
-  V0 = 0;
-  V1 = 1;
-  V2 = 2;
-  V3 = 3;
-  V4 = 4;
-  V5 = 5;
+  Zero = 0;
+  One = 1;
+  Two = 2;
+  Three = 3;
+  Four = 4;
+  Five = 5;
 }
 
 enum ImagesErr extends err {
@@ -16078,11 +16075,11 @@ enum AiCfDeepgramAura2EsInputSpeakerKind {
 }
 
 enum MaxAttemptsKind: i32 {
-  V1 = 1;
-  V2 = 2;
-  V3 = 3;
-  V4 = 4;
-  V5 = 5;
+  One = 1;
+  Two = 2;
+  Three = 3;
+  Four = 4;
+  Five = 5;
 }
 
 enum BackoffKind {
@@ -16099,8 +16096,8 @@ enum F64OrStrOrBoolOrBigInt {
 }
 
 enum FeedbackKind: i32 {
-  Neg1 = -1;
-  V1 = 1;
+  NegOne = -1;
+  One = 1;
 }
 
 enum RecordOrStr {
@@ -16188,11 +16185,11 @@ enum BasicImageTransformationsGravityKind {
 }
 
 enum BasicImageTransformationsRotateKind: i32 {
-  V0 = 0;
-  V90 = 90;
-  V180 = 180;
-  V270 = 270;
-  V360 = 360;
+  Zero = 0;
+  N90 = 90;
+  N180 = 180;
+  N270 = 270;
+  N360 = 360;
 }
 
 enum RemainderOrBoxCenter {
@@ -16206,13 +16203,8 @@ enum PolishKind {
   @js("off") Off;
 }
 
-enum BoolOrXOrY {
-  Bool(bool);
-  @js("x") X;
-  @js("y") Y;
-}
-
-enum XOrY {
+enum RequestInitCfPropertiesImageDrawRepeatKind {
+  @js(true) True;
   @js("x") X;
   @js("y") Y;
 }
@@ -16526,8 +16518,8 @@ enum CertVerifiedKind {
 }
 
 enum CertRevokedKind {
-  @js("1") V1;
-  @js("0") V0;
+  @js("1") One;
+  @js("0") Zero;
 }
 
 enum EmailAttachmentContentKind {
@@ -16577,10 +16569,10 @@ enum ImageTransformGravityKind {
 }
 
 enum ImageTransformRotateKind: i32 {
-  V0 = 0;
-  V90 = 90;
-  V180 = 180;
-  V270 = 270;
+  Zero = 0;
+  N90 = 90;
+  N180 = 180;
+  N270 = 270;
 }
 
 enum ImageTransformTrimKind {

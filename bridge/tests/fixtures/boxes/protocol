@@ -3,6 +3,7 @@ tw:box arr<u8>
 tw:box (u32,str)
 tw:box u8[]
 tw:box Method
+tw:box Digits
 tw:box i64
 tw:box bigint
 tw:box BigInt?
@@ -13,6 +14,7 @@ tw:unbox u8[]
 tw:unbox arr<u16>
 tw:unbox (u32,str)
 tw:unbox Method
+tw:unbox Digits
 tw:unbox Request
 tw:unbox f64
 tw:unbox i53

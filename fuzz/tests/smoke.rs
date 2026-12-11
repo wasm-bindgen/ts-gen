@@ -139,6 +139,46 @@ fn valid_covers_the_model() {
     assert_eq!(never_generated(valid::ir), NOT_BUILT_VALID);
 }
 
+/// A unit arm's literal is of each kind (§8), and one enum has literals
+/// of more than one.
+#[test]
+fn unit_arms_have_literals_of_each_kind() {
+    use ts_gen_abi::ir::{Decl, JsEntries, Literal};
+    fn enums<'a>(items: &'a [Decl], out: &mut Vec<&'a ts_gen_abi::ir::Enum>) {
+        for d in items {
+            match d {
+                Decl::Enum(e) => out.push(e),
+                Decl::Namespace(n) => enums(&n.items, out),
+                Decl::Module(m) => enums(&m.items, out),
+                _ => {}
+            }
+        }
+    }
+    let (mut kinds, mut mixed) = ([false; 3], false);
+    for seed in 0..200 {
+        let bytes = seed_bytes(seed);
+        let ir = valid::ir(&mut Source::new(&bytes));
+        let mut found = Vec::new();
+        enums(&ir.items, &mut found);
+        for e in found {
+            let mut of = [false; 3];
+            for a in &e.arms {
+                match a.meta.attrs.js.literal() {
+                    Some(Literal::Str(_)) => of[0] = true,
+                    Some(Literal::Int(_)) => of[1] = true,
+                    Some(Literal::Bool(_)) => of[2] = true,
+                    _ => {}
+                }
+            }
+            mixed |= of.iter().filter(|k| **k).count() > 1;
+            for (kind, has) in kinds.iter_mut().zip(of) {
+                *kind |= has;
+            }
+        }
+    }
+    assert_eq!((kinds, mixed), ([true; 3], true));
+}
+
 /// Each mutation finds a site in some valid IR, and the validator rejects
 /// what it leaves, for the mutation's rule.
 #[test]

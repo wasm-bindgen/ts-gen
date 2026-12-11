@@ -1,5 +1,4 @@
 // ts-gen-wasm-bindgen
-// `ToStringRoundingOptionsWithFractionalSeconds.FractionalSecondDigits`: the literal type `0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9` widens to `f64`
 // `PlainDate.SymbolToStringTag`: the literal type `"Temporal.PlainDate"` widens to `str`
 // `PlainTime.SymbolToStringTag`: the literal type `"Temporal.PlainTime"` widens to `str`
 // `PlainDateTime.SymbolToStringTag`: the literal type `"Temporal.PlainDateTime"` widens to `str`
@@ -209,9 +208,7 @@ namespace Temporal {
     @js(object)
     new();
     get fractionalSecondDigits(): FractionalSecondDigitsKind?;
-    set fractionalSecondDigits(value: f64);
-    @js(name = "fractionalSecondDigits", args = ("auto"))
-    set fractionalSecondDigitsAuto();
+    set fractionalSecondDigits(value: FractionalSecondDigitsKind);
   }
 
   namespace Now {
@@ -1706,7 +1703,16 @@ namespace Temporal {
 
   enum FractionalSecondDigitsKind {
     @js("auto") Auto;
-    F64(f64);
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+    @js(3) Three;
+    @js(4) Four;
+    @js(5) Five;
+    @js(6) Six;
+    @js(7) Seven;
+    @js(8) Eight;
+    @js(9) Nine;
   }
 
   enum CalendarNameKind {

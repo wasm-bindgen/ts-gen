@@ -101,6 +101,7 @@ L.balanced(() => assert.deepEqual(L.call("box:(u32,str)", 7, ...L.str("x")), [7,
   assert.notEqual(v.buffer, L.ex.memory.buffer);
 }
 assert.equal(L.call("box:Method", 2), "POST");
+assert.deepEqual([1, 2, 3].map((i) => L.call("box:Digits", i)), ["auto", true, 0]);
 assert.equal(L.call("box:i64", -1n), -1n);
 
 // tw:unbox type-tests, then copies and validates.
@@ -121,6 +122,8 @@ L.balanced(() => {
 L.balanced(() => L.throwsType(() => L.call("unbox:(u32,str)", [3, 4])));
 assert.equal(L.call("unbox:Method", "GET"), 1);
 L.throwsType(() => L.call("unbox:Method", "PUT"));
+assert.deepEqual(["auto", true, 0].map((v) => L.call("unbox:Digits", v)), [1, 2, 3]);
+L.throwsType(() => L.call("unbox:Digits", false));
 {
   const r = new Request();
   assert.equal(L.call("unbox:Request", r), r);

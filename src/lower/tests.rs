@@ -3385,7 +3385,7 @@ type Tag = { "tag-name": "a"; "the id": string } | { "tag-name": "b" };"#;
     );
     assert_eq!(
         constructors(&text, "Pair"),
-        [r#"@js(object = { "0" = v0, "1" = v1 }) new(v0: str, v1: f64);"#]
+        [r#"@js(object = { "0" = zero, "1" = one }) new(zero: str, one: f64);"#]
     );
     // A literal's word would read as the literal.
     assert_eq!(
@@ -3619,12 +3619,15 @@ interface Retries { delay: Duration | (() => void) }"#);
             r#"@js(object = { code = "a" }) new();"#,
         ]
     );
+    // Literals of more than one kind are one enum, a set of strings its
+    // literals.
     assert_eq!(
         constructors(&text, "Boxed"),
-        [
-            "@js(object = { code = code }) new(code: Code);",
-            "@js(object = { code = 1 }) new();",
-        ]
+        ["@js(object = { code = code }) new(code: CodeKind);"]
+    );
+    assert_eq!(
+        enum_arms(&text, "CodeKind"),
+        [r#"@js("a") A;"#, r#"@js("b") B;"#, "@js(1) One;"]
     );
     assert_eq!(
         constructors(&text, "Open"),
@@ -3672,7 +3675,10 @@ interface Scale { by: -1 | 2; unit: string }"#);
         constructors(&text, "Scale"),
         ["@js(object = { by = by, unit = unit }) new(by: ByKind, unit: str);"]
     );
-    assert_lines(&text, &["enum ByKind: i32 {", "  Neg1 = -1;", "  V2 = 2;"]);
+    assert_lines(
+        &text,
+        &["enum ByKind: i32 {", "  NegOne = -1;", "  Two = 2;"],
+    );
     // An alias of them is the same shape as the literals written in place.
     let text = ir(r#"
 type Level = "low" | "high";
@@ -3746,33 +3752,31 @@ interface Either { v: A | B | "x" }"#);
             r#"@js(object = { v = "x" }) new();"#,
         ]
     );
-    // An overload of some of the arms its getter reads is a parameter
-    // of their union.
+    // Literals of more than one kind are the one enum its getter reads.
     let text = ir(
         r#"interface Toggle { mode: true | "x" | "y" } interface Mixed { mode: "x" | "y" | 1 | 2 | false }"#,
     );
     assert_eq!(
         constructors(&text, "Toggle"),
-        [
-            "@js(object = { mode = mode }) new(mode: XOrY);",
-            "@js(object = { mode = true }) new();",
-        ]
+        ["@js(object = { mode = mode }) new(mode: ToggleModeKind);"]
     );
     assert_eq!(
         constructors(&text, "Mixed"),
-        [
-            "@js(object = { mode = mode }) new(mode: f64);",
-            "@js(object = { mode = mode }) new(mode: XOrY);",
-            "@js(object = { mode = false }) new();",
-        ]
+        ["@js(object = { mode = mode }) new(mode: MixedModeKind);"]
     );
     assert_eq!(
-        enum_arms(&text, "XOrY"),
-        [r#"@js("x") X;"#, r#"@js("y") Y;"#]
+        enum_arms(&text, "MixedModeKind"),
+        [
+            r#"@js("x") X;"#,
+            r#"@js("y") Y;"#,
+            "@js(1) One;",
+            "@js(2) Two;",
+            "@js(false) False;"
+        ]
     );
-    // Two constants alone share a key.
+    // Two constants beside other arms share a key.
     let unsettled = [(
-        r#"interface D { v: "a" | 1 }"#,
+        r#"interface A { a: string } interface B { b: string } interface D { v: A | B | "x" | 1 }"#,
         "two of its constructors would share a key",
     )];
     for (src, why) in unsettled {
@@ -4354,5 +4358,143 @@ declare namespace ns {
             "  type Outer = Thing;",
             "  type Date = Other;",
         ],
+    );
+}
+
+/// Literals of more than one kind are one enum of them, an arm each in
+/// the order written, which a write takes whole.
+#[test]
+fn literals_of_more_than_one_kind_are_one_enum() {
+    let src = r#"
+interface Options {
+  mode: true | "x" | "y";
+  digits?: "auto" | 0 | 1 | 2 | 3;
+}
+type Level = "low" | "high";
+type Step = Level | 16 | -1 | false;
+declare function step(by: Step, at?: 1 | "end" | null): Step;
+"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    assert_eq!(lowered.diagnostics, [] as [&str; 0]);
+    let text = printed(&lowered);
+    assert_eq!(
+        enum_arms(&text, "ModeKind"),
+        ["@js(true) True;", r#"@js("x") X;"#, r#"@js("y") Y;"#]
+    );
+    assert_eq!(
+        enum_arms(&text, "DigitsKind"),
+        [
+            r#"@js("auto") Auto;"#,
+            "@js(0) Zero;",
+            "@js(1) One;",
+            "@js(2) Two;",
+            "@js(3) Three;"
+        ]
+    );
+    assert_eq!(
+        accessors(&text, "mode"),
+        "get mode(): ModeKind; set mode(value: ModeKind);"
+    );
+    assert_eq!(
+        accessors(&text, "digits"),
+        "get digits(): DigitsKind?; set digits(value: DigitsKind);"
+    );
+    assert_eq!(
+        constructors(&text, "Options"),
+        ["@js(object = { mode = mode }) new(mode: ModeKind);"]
+    );
+    // A set of string literals among them is its literals.
+    assert_eq!(
+        enum_arms(&text, "Step"),
+        [
+            r#"@js("low") Low;"#,
+            r#"@js("high") High;"#,
+            "@js(16) N16;",
+            "@js(-1) NegOne;",
+            "@js(false) False;"
+        ]
+    );
+    assert_lines(
+        &text,
+        &[
+            "step(by: Step): Step throws;",
+            "step(by: Step, at: AtKind): Step throws;",
+        ],
+    );
+    assert_eq!(
+        enum_arms(&text, "AtKind"),
+        ["@js(1) One;", r#"@js("end") End;"#]
+    );
+    assert!(!text.contains("union"), "{text}");
+}
+
+/// What isn't literals of more than one kind reads as it did: one
+/// literal, integers alone, a literal beside a type, both booleans, and a
+/// number that is no integer.
+#[test]
+fn literals_that_are_no_enum_of_them() {
+    let src = r#"
+declare class Foo {}
+interface Kept {
+  kind: "text";
+  level: 0 | 1 | 2;
+  size: number | "auto";
+  on: Foo | true;
+  both: boolean | "x";
+  each: true | false | "x";
+  part: 0.5 | "auto";
+}
+"#;
+    let text = ir(src);
+    for (name, lines) in [
+        ("kind", "get kind(): str;"),
+        (
+            "level",
+            "get level(): LevelKind; set level(value: LevelKind);",
+        ),
+        (
+            "size",
+            "get size(): F64OrAuto; set size(value: union F64OrAuto);",
+        ),
+        ("on", "get on(): OnKind; set on(value: union OnKind);"),
+        (
+            "both",
+            "get both(): BoolOrX; set both(value: union BoolOrX);",
+        ),
+        (
+            "each",
+            "get each(): BoolOrX; set each(value: union BoolOrX);",
+        ),
+        ("part", "get part(): F64OrAuto; set part(value: f64);"),
+    ] {
+        assert_eq!(accessors(&text, name), lines, "{text}");
+    }
+    assert_lines(
+        &text,
+        &[
+            r#"  @js(name = "kind", args = ("text"))"#,
+            "  set kindText();",
+            r#"  @js(name = "part", args = ("auto"))"#,
+            "  set partAuto();",
+        ],
+    );
+    assert_lines(
+        &text,
+        &[
+            "enum LevelKind: i32 {",
+            "  Zero = 0;",
+            "  One = 1;",
+            "  Two = 2;",
+        ],
+    );
+    assert_eq!(enum_arms(&text, "OnKind"), ["Foo(Foo);", "Bool(bool);"]);
+    assert_eq!(
+        enum_arms(&text, "BoolOrX"),
+        ["Bool(bool);", r#"@js("x") X;"#]
+    );
+    assert_eq!(
+        enum_arms(&text, "F64OrAuto"),
+        ["F64(f64);", r#"@js("auto") Auto;"#]
     );
 }

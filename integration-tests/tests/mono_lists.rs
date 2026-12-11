@@ -163,7 +163,10 @@ fn named_union_lists_keep_the_alias_enum_as_their_element() {
 #[wasm_bindgen_test]
 fn literal_lists_keep_the_enum_as_their_element() {
     assert_eq!(modes(&[Mode::Slow, Mode::Fast]), [Mode::Slow, Mode::Fast]);
-    assert_eq!(levels(&[V1OrV2::V2, V1OrV2::V1]), [V1OrV2::V2, V1OrV2::V1]);
+    assert_eq!(
+        levels(&[OneOrTwo::Two, OneOrTwo::One]),
+        [OneOrTwo::Two, OneOrTwo::One]
+    );
     assert_eq!(
         maybe_kinds(&[
             Nullable::Value(XOrY::Y),
@@ -177,7 +180,7 @@ fn literal_lists_keep_the_enum_as_their_element() {
     let options = ModeOptions::builder()
         .modes(&[Mode::Fast])
         .kinds(&[KindsKind::Y, KindsKind::X])
-        .levels(&[V1OrV2::V2])
+        .levels(&[OneOrTwo::Two])
         .build();
     assert_eq!(
         describe_mode_options(&options),
@@ -186,5 +189,5 @@ fn literal_lists_keep_the_enum_as_their_element() {
     assert_eq!(options.modes(), Some(vec![Mode::Fast]));
     assert_eq!(options.kinds(), Some(vec![KindsKind::Y, KindsKind::X]));
     options.set_levels(&options.levels().unwrap());
-    assert_eq!(options.levels(), Some(vec![V1OrV2::V2]));
+    assert_eq!(options.levels(), Some(vec![OneOrTwo::Two]));
 }

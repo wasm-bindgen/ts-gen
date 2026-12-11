@@ -755,9 +755,9 @@ impl ::core::convert::From<&Vec<Part>> for ToKind {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum V1OrV2 {
-    V1 = 1u32,
-    V2 = 2u32,
+pub enum OneOrTwo {
+    One = 1u32,
+    Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -769,7 +769,7 @@ fn kotlin_runtime() {
          settle(true) = settled\nsettle(false) rejected RangeError: later\n\
          absent: true,true,false\nany nones: true,true,false\n\
          pairs: null,null,y undefined,x,undefined\nimported: true\ncounter: true 7\n\
-         modes: [\"off\",5] 0 9\nadder: function 42 2\n\
+         modes: [\"off\",5] 0 9\ndigits: [\"auto\",true,0,-1] 1,2,3,4\nadder: function 42 2\n\
          box nones: undefined undefined,null\nasync callback: 15\nmade: made!\n\
          bytes: 256\nhinted: 28\nwords: AB\njoin: a-b3\ncallback: soon\nlisten: a!nb\nattempt: attempted\n\
          generic: word 42 1\nmistaken: a TypeError, a TypeError\n\

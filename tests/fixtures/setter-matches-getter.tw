@@ -1,16 +1,11 @@
 // ts-gen-wasm-bindgen --lib-name setter-matches-getter --export .DigitsOptions .RequiredDigits .Toggle .ReasoningEffort .Reasoning
-// `DigitsOptions.FractionalSecondDigits`: the literal type `0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9` widens to `f64`
-// `RequiredDigits.Digits`: the literal type `0 | 1 | 2` widens to `f64`
-// `Toggle.Mode`: the literal type `true` widens to `bool`
 ir 1;
 
 interface DigitsOptions {
   @js(object)
   new();
   get fractionalSecondDigits(): FractionalSecondDigitsKind?;
-  set fractionalSecondDigits(value: f64);
-  @js(name = "fractionalSecondDigits", args = ("auto"))
-  set fractionalSecondDigitsAuto();
+  set fractionalSecondDigits(value: FractionalSecondDigitsKind);
   get roundingMode(): RoundingModeKind?;
   set roundingMode(value: RoundingModeKind);
 }
@@ -18,25 +13,17 @@ interface DigitsOptions {
 @js(instance = [digits = "auto"] | [digits = 0] | [digits = 1] | [digits = 2])
 interface RequiredDigits {
   @js(object = { digits = digits })
-  new(digits: f64);
-  @js(object = { digits = "auto" })
-  new();
+  new(digits: DigitsKind);
   get digits(): DigitsKind;
-  set digits(value: f64);
-  @js(name = "digits", args = ("auto"))
-  set digitsAuto();
+  set digits(value: DigitsKind);
 }
 
 @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
 interface Toggle {
   @js(object = { mode = mode })
-  new(mode: XOrY);
-  @js(object = { mode = true })
-  new();
-  get mode(): BoolOrXOrY;
-  set mode(value: XOrY);
-  @js(name = "mode", args = (true))
-  set modeTrue();
+  new(mode: ModeKind);
+  get mode(): ModeKind;
+  set mode(value: ModeKind);
 }
 
 interface Reasoning {
@@ -57,7 +44,16 @@ enum ReasoningEffort {
 
 enum FractionalSecondDigitsKind {
   @js("auto") Auto;
-  F64(f64);
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
+  @js(3) Three;
+  @js(4) Four;
+  @js(5) Five;
+  @js(6) Six;
+  @js(7) Seven;
+  @js(8) Eight;
+  @js(9) Nine;
 }
 
 enum RoundingModeKind {
@@ -67,16 +63,13 @@ enum RoundingModeKind {
 
 enum DigitsKind {
   @js("auto") Auto;
-  F64(f64);
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
 }
 
-enum XOrY {
-  @js("x") X;
-  @js("y") Y;
-}
-
-enum BoolOrXOrY {
-  Bool(bool);
+enum ModeKind {
+  @js(true) True;
   @js("x") X;
   @js("y") Y;
 }

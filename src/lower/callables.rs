@@ -609,7 +609,8 @@ impl Lowerer<'_> {
                 Some(other) => (Vec::new(), Some(abi::ArmValue::Alias(other.clone()))),
                 None => {
                     first.insert(&v.js_value, name.clone());
-                    (vec![abi::JsEntry::Literal(v.js_value.clone())], None)
+                    let literal = abi::Literal::Str(v.js_value.clone());
+                    (vec![abi::JsEntry::Literal(literal)], None)
                 }
             };
             arms.push(abi::Arm {
@@ -1338,6 +1339,15 @@ impl Lowerer<'_> {
         }
         // The alias a read names it by.
         let alias = self.alias_named(ty, cx).map(|(m, ..)| m);
+        // Literals of more than one kind are written as the one enum they
+        // read as.
+        if let Some(value) = self.literal_arms(&l, cx) {
+            let value = self.alias_of_value(alias.as_ref(), value, cx);
+            return (
+                whole(value, l.null, l.undefined, self.opts.strict_nullable),
+                false,
+            );
+        }
         // One a write reads through is still declared, for a read to name
         // and for an input against a lib of it.
         if alias.is_some() && cx.written_out() && pairs_beside_array(&l.values) {

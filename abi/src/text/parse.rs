@@ -911,13 +911,15 @@ impl<'a> Parser<'a> {
     }
 
     fn js_entry(&mut self) -> Res<JsEntry> {
-        if let Tok::Str(s) = self.peek() {
-            let s = s.clone();
-            self.bump();
-            return Ok(JsEntry::Literal(s));
-        }
         if self.is_kw("null") && matches!(self.peek_at(1), Tok::P(",") | Tok::P(")")) {
             return self.js_null(self.here());
+        }
+        if matches!(self.peek_at(1), Tok::P(",") | Tok::P(")"))
+            || matches!(self.peek(), Tok::Str(_))
+        {
+            if let Some(l) = self.try_literal() {
+                return Ok(JsEntry::Literal(l));
+            }
         }
         let keyed = is_p(self.peek_at(1), "=");
         let bare = matches!(self.peek_at(1), Tok::P(",") | Tok::P(")"));

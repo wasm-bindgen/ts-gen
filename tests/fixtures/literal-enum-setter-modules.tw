@@ -1,6 +1,5 @@
 // ts-gen-wasm-bindgen --export codes --export uses
 // parse (x2) warning: Found export declaration without --lib-name; treating as global
-// `Held.Code`: the literal type `1` widens to `f64`
 ir 1;
 
 module "codes" {
@@ -15,20 +14,17 @@ module "codes" {
 module "uses" {
   interface Held {
     @js(object = { code = code })
-    new(code: "codes".Code!);
-    @js(object = { code = 1 })
-    new();
+    new(code: CodeKind!);
     get code(): CodeKind!;
-    set code(value: "codes".Code!);
-    @js(name = "code", args = (1))
-    set code1();
+    set code(value: CodeKind!);
   }
 
   type Maybe<T> = T!;
 
   enum CodeKind {
-    Code("codes".Code);
-    F64(f64);
+    @js("x") X;
+    @js("y") Y;
+    @js(1) One;
   }
 
   export { Held, Maybe };

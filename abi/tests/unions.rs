@@ -409,7 +409,7 @@ fn a_union_reads_as_the_enum_of_its_arms() {
         ),
         (
             r#""until-found" | "2d" | """#,
-            r#"enum UntilFoundOrV2dOrEmpty { @js("until-found") UntilFound; @js("2d") V2d; @js("") Empty; }"#,
+            r#"enum UntilFoundOrN2dOrEmpty { @js("until-found") UntilFound; @js("2d") N2d; @js("") Empty; }"#,
         ),
         // A literal of symbols alone spells them, and two of one spelling
         // are told apart.
@@ -420,10 +420,27 @@ fn a_union_reads_as_the_enum_of_its_arms() {
         // Integer literals alone are their number, on the narrowest carrier.
         (
             "200 | 404 | -1",
-            "enum V200OrV404OrNeg1: i32 { V200 = 200; V404 = 404; Neg1 = -1; }",
+            "enum N200OrN404OrNegOne: i32 { N200 = 200; N404 = 404; NegOne = -1; }",
         ),
-        ("0 | 4294967295", "enum V0OrV4294967295: u32 { V0 = 0; V4294967295 = 4294967295; }"),
-        ("-1 | 4294967295", "enum Neg1OrV4294967295: i64 { Neg1 = -1; V4294967295 = 4294967295; }"),
+        // A lone digit is its word, a string's as a number's, and two of
+        // one name are told apart.
+        ("0 | 4294967295", "enum ZeroOrN4294967295: u32 { Zero = 0; N4294967295 = 4294967295; }"),
+        ("-16 | 4294967295", "enum Neg16OrN4294967295: i64 { Neg16 = -16; N4294967295 = 4294967295; }"),
+        (
+            r#""0" | "9" | "10""#,
+            r#"enum ZeroOrNineOrN10 { @js("0") Zero; @js("9") Nine; @js("10") N10; }"#,
+        ),
+        // Literals of more than one kind are each an arm, a number named
+        // as a carrier enum's is.
+        (
+            r#"true | "x" | "y""#,
+            r#"enum TrueOrXOrY { @js(true) True; @js("x") X; @js("y") Y; }"#,
+        ),
+        (
+            r#""auto" | 0 | 16 | -1 | false"#,
+            r#"enum AutoOrZeroOrN16OrNegOneOrFalse { @js("auto") Auto; @js(0) Zero; @js(16) N16; @js(-1) NegOne; @js(false) False; }"#,
+        ),
+        ("true | 1", "enum TrueOrOne { @js(true) True; @js(1) One; }"),
         // A `Str` that ends string literals is every other string.
         (
             r#""fast" | "slow" | Str"#,
@@ -476,10 +493,10 @@ fn arms_that_make_no_enum() {
         let (arms, _, _) = Symbols::new(&ir).union(&arms, &Context::default());
         union::decl(&arms).unwrap_err()
     };
-    let literal = "is an arm only of integer literals alone";
+    let literal = "is an arm only among literals alone";
     assert!(symbols_of("404 | str").contains(literal));
-    assert!(symbols_of(r#""a" | 1"#).contains(literal));
-    assert!(symbols_of("true | false").contains(literal));
+    assert!(symbols_of(r#""a" | 1 | Str"#).contains(literal));
+    assert!(symbols_of("true | f64").contains(literal));
     assert!(symbols_of("Code | 500").contains(literal));
     assert_eq!(symbols_of(r#""a" | "a""#), "a union has at least two arms");
 }
@@ -503,8 +520,12 @@ fn arm_names() {
         ("\"*\"", "Star"),
         ("\"$_\"", "DollarUnderscore"),
         ("\" \"", "Empty"),
-        ("404", "V404"),
-        ("-1", "Neg1"),
+        ("404", "N404"),
+        ("7", "Seven"),
+        ("\"7\"", "Seven"),
+        ("\"2d\"", "N2d"),
+        ("-1", "NegOne"),
+        ("-16", "Neg16"),
         ("Map<str, f64>", "Map"),
         ("str | Blob", "StrOrBlob"),
         ("M[\"a\"]", "M"),

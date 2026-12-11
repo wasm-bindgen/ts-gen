@@ -535,7 +535,7 @@ extern "C" {
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn levels(values: &[V1OrV2]) -> Result<Vec<V1OrV2>, JsValue>;
+    pub fn levels(values: &[OneOrTwo]) -> Result<Vec<OneOrTwo>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
@@ -556,9 +556,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_kinds(this: &ModeOptions, val: &[KindsKind]);
     #[wasm_bindgen(method, getter)]
-    pub fn levels(this: &ModeOptions) -> Option<Vec<V1OrV2>>;
+    pub fn levels(this: &ModeOptions) -> Option<Vec<OneOrTwo>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_levels(this: &ModeOptions, val: &[V1OrV2]);
+    pub fn set_levels(this: &ModeOptions, val: &[OneOrTwo]);
 }
 impl ModeOptions {
     pub fn new() -> ModeOptions {
@@ -587,7 +587,7 @@ impl ModeOptionsBuilder {
         self.inner.set_kinds(val);
         self
     }
-    pub fn levels(self, val: &[V1OrV2]) -> Self {
+    pub fn levels(self, val: &[OneOrTwo]) -> Self {
         self.inner.set_levels(val);
         self
     }
@@ -751,9 +751,9 @@ impl ::core::convert::From<&Vec<Part>> for ToKind {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum V1OrV2 {
-    V1 = 1u32,
-    V2 = 2u32,
+pub enum OneOrTwo {
+    One = 1u32,
+    Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

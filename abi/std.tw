@@ -5173,18 +5173,18 @@ namespace Intl {
     set weekday(value: LongOrShortOrNarrow);
     get era(): LongOrShortOrNarrow?;
     set era(value: LongOrShortOrNarrow);
-    get year(): NumericOrV2Digit?;
-    set year(value: NumericOrV2Digit);
+    get year(): NumericOrN2Digit?;
+    set year(value: NumericOrN2Digit);
     get month(): MonthKind?;
     set month(value: MonthKind);
-    get day(): NumericOrV2Digit?;
-    set day(value: NumericOrV2Digit);
-    get hour(): NumericOrV2Digit?;
-    set hour(value: NumericOrV2Digit);
-    get minute(): NumericOrV2Digit?;
-    set minute(value: NumericOrV2Digit);
-    get second(): NumericOrV2Digit?;
-    set second(value: NumericOrV2Digit);
+    get day(): NumericOrN2Digit?;
+    set day(value: NumericOrN2Digit);
+    get hour(): NumericOrN2Digit?;
+    set hour(value: NumericOrN2Digit);
+    get minute(): NumericOrN2Digit?;
+    set minute(value: NumericOrN2Digit);
+    get second(): NumericOrN2Digit?;
+    set second(value: NumericOrN2Digit);
     get timeZoneName(): TimeZoneNameKind?;
     set timeZoneName(value: TimeZoneNameKind);
     get formatMatcher(): FormatMatcherKind?;
@@ -5268,16 +5268,16 @@ namespace Intl {
     set days(value: LongOrShortOrNarrow);
     get daysDisplay(): DurationFormatDisplayOption?;
     set daysDisplay(value: DurationFormatDisplayOption);
-    get hours(): LongOrShortOrNarrowOrNumericOrV2Digit?;
-    set hours(value: LongOrShortOrNarrowOrNumericOrV2Digit);
+    get hours(): LongOrShortOrNarrowOrNumericOrN2Digit?;
+    set hours(value: LongOrShortOrNarrowOrNumericOrN2Digit);
     get hoursDisplay(): DurationFormatDisplayOption?;
     set hoursDisplay(value: DurationFormatDisplayOption);
-    get minutes(): LongOrShortOrNarrowOrNumericOrV2Digit?;
-    set minutes(value: LongOrShortOrNarrowOrNumericOrV2Digit);
+    get minutes(): LongOrShortOrNarrowOrNumericOrN2Digit?;
+    set minutes(value: LongOrShortOrNarrowOrNumericOrN2Digit);
     get minutesDisplay(): DurationFormatDisplayOption?;
     set minutesDisplay(value: DurationFormatDisplayOption);
-    get seconds(): LongOrShortOrNarrowOrNumericOrV2Digit?;
-    set seconds(value: LongOrShortOrNarrowOrNumericOrV2Digit);
+    get seconds(): LongOrShortOrNarrowOrNumericOrN2Digit?;
+    set seconds(value: LongOrShortOrNarrowOrNumericOrN2Digit);
     get secondsDisplay(): DurationFormatDisplayOption?;
     set secondsDisplay(value: DurationFormatDisplayOption);
     get milliseconds(): LongOrShortOrNarrowOrNumeric?;
@@ -5377,14 +5377,14 @@ namespace Intl {
     @js("narrow") Narrow;
   }
 
-  enum NumericOrV2Digit {
+  enum NumericOrN2Digit {
     @js("numeric") Numeric;
-    @js("2-digit") V2Digit;
+    @js("2-digit") N2Digit;
   }
 
   enum MonthKind {
     @js("numeric") Numeric;
-    @js("2-digit") V2Digit;
+    @js("2-digit") N2Digit;
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
@@ -5424,12 +5424,12 @@ namespace Intl {
     @js("h24") H24;
   }
 
-  enum LongOrShortOrNarrowOrNumericOrV2Digit {
+  enum LongOrShortOrNarrowOrNumericOrN2Digit {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
     @js("numeric") Numeric;
-    @js("2-digit") V2Digit;
+    @js("2-digit") N2Digit;
   }
 
   enum LongOrShortOrNarrowOrNumeric {
@@ -5440,16 +5440,16 @@ namespace Intl {
   }
 
   enum FractionalDigitsKind: i32 {
-    V0 = 0;
-    V1 = 1;
-    V2 = 2;
-    V3 = 3;
-    V4 = 4;
-    V5 = 5;
-    V6 = 6;
-    V7 = 7;
-    V8 = 8;
-    V9 = 9;
+    Zero = 0;
+    One = 1;
+    Two = 2;
+    Three = 3;
+    Four = 4;
+    Five = 5;
+    Six = 6;
+    Seven = 7;
+    Eight = 8;
+    Nine = 9;
   }
 }
 

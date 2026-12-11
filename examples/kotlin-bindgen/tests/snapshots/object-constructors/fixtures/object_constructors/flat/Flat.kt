@@ -351,29 +351,17 @@ external fun Either_set_toWithEmail_Email(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Either_set_toAll(p0: JsAny?)
 
-/** tw:js/global Mixed.new(XOrY) */
+/** tw:js/global Mixed.new(ModeKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Mixed_new_XOrY(p0: Int): JsAny?
+external fun Mixed_new_ModeKind(p0: Int): JsAny?
 
-/** tw:js/global Mixed.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Mixed_new(): JsAny?
-
-/** tw:ret i32 */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun ret_i32(): Int
+/** tw:js/global Mixed#set:mode(ModeKind) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Mixed_set_mode_ModeKind(p0: JsAny?, p1: Int)
 
 /** tw:js/global Mixed#get:mode() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Mixed_get_mode(p0: JsAny?): Int
-
-/** tw:js/global Mixed#set:mode(XOrY) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Mixed_set_mode_XOrY(p0: JsAny?, p1: Int)
-
-/** tw:js/global Mixed#set:modeTrue() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Mixed_set_modeTrue(p0: JsAny?)
 
 /** tw:js/global Sized.new(Size) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -382,6 +370,10 @@ external fun Sized_new_Size(p0: Int): JsAny?
 /** tw:js/global Sized.new(f64) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Sized_new_f64(p0: Double): JsAny?
+
+/** tw:ret i32 */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun ret_i32(): Int
 
 /** tw:js/global Sized#get:size() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -987,21 +979,13 @@ external fun unbox_EitherToKind(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_EitherToKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox XOrY */
+/** tw:unbox ModeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_XOrY(p0: JsAny?): Int
+external fun unbox_ModeKind(p0: JsAny?): Int
 
-/** tw:box XOrY */
+/** tw:box ModeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_XOrY(p0: Int): JsAny?
-
-/** tw:unbox BoolOrXOrY */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_BoolOrXOrY(p0: JsAny?): Int
-
-/** tw:box BoolOrXOrY */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_BoolOrXOrY(p0: Int, p1: Int): JsAny?
+external fun box_ModeKind(p0: Int): JsAny?
 
 /** tw:unbox SizeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

@@ -585,7 +585,7 @@ fn template(ts: &[Expr]) -> String {
 
 fn js_entry(e: &JsEntry) -> String {
     match e {
-        JsEntry::Literal(s) => quote(s),
+        JsEntry::Literal(l) => literal(l),
         JsEntry::Instance(preds) => {
             let preds: Vec<String> = preds
                 .iter()

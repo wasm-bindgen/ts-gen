@@ -225,6 +225,25 @@ fn variants() {
     assert_eq!(variant("Bytes#get:size()"), "\"size\"");
 }
 
+/// An arm's literal is its JS value, of the kind it is.
+#[test]
+fn an_arms_literal_is_its_json_value() {
+    let ir = text::parse(
+        "ir 1;\n\nenum Mode {\n  @js(true) True;\n  @js(\"x\") X;\n  @js(0) Zero;\n  @js(-1) NegOne;\n}\n\nget mode(): Mode;\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+    let out = json::lower(&ir, &Profile::all_host()).pretty();
+    check(&out);
+    for literal in ["true", "\"x\"", "0", "-1"] {
+        assert!(
+            out.contains(&format!("\"literal\": {literal}")),
+            "{literal}: {out}"
+        );
+    }
+    assert!(out.contains("\"kind\": \"index\""), "{out}");
+}
+
 /// A parameter `@js(args)` spreads is marked, for a generator with
 /// variadic parameters.
 #[test]

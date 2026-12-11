@@ -1,0 +1,17 @@
+ir 1;
+
+/// Literals of more than one kind: each crosses as its arm's index.
+enum Digits {
+  @js("auto") Auto;
+  @js(true) True;
+  @js(0) Zero;
+  @js(-1) NegOne;
+}
+
+/// What JS is given for `d`: its type and its value.
+shown(d: Digits): str;
+/// The `n`th of `"auto"`, `true`, `0` and `-1`.
+literalAt(n: f64): Digits;
+
+export written(): str;
+export read(): str;

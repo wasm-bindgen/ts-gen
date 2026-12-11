@@ -34,6 +34,7 @@ pub fn enum_path(t: &Type) -> Option<&Path> {
 ///   open set.
 /// * A string literal is a unit arm, and a `Str` that ends a union with
 ///   one is its `@fallback`: any other string.
+/// * Literals alone of more than one kind are each a unit arm.
 /// * Any other type is a payload arm.
 pub fn decl(arms: &[Type]) -> Result<Enum, String> {
     if arms.len() < 2 {
@@ -47,6 +48,7 @@ pub fn decl(arms: &[Type]) -> Result<Enum, String> {
         })
         .collect();
     let strs = arms.iter().any(|t| matches!(t, Type::Lit(Literal::Str(_))));
+    let literals = unit_set(arms);
     let mut used = naming::Used::default();
     let mut out: Vec<Arm> = Vec::new();
     for (i, t) in arms.iter().enumerate() {
@@ -58,12 +60,15 @@ pub fn decl(arms: &[Type]) -> Result<Enum, String> {
         };
         match t {
             Type::Lit(Literal::Int(v)) if ints.is_some() => arm.value = Some(ArmValue::Int(*v)),
-            Type::Lit(Literal::Str(s)) => arm.meta.attrs.js = vec![JsEntry::Literal(s.clone())],
+            Type::Lit(l @ Literal::Str(_)) => arm.meta.attrs.js = vec![JsEntry::Literal(l.clone())],
+            Type::Lit(l @ (Literal::Int(_) | Literal::Bool(_))) if literals => {
+                arm.meta.attrs.js = vec![JsEntry::Literal(l.clone())]
+            }
             Type::Lit(_) => {
                 return Err(format!(
-                    "`{}` is an arm only of integer literals alone; beside another arm it's its primitive",
-                    crate::text::print_type(t)
-                ))
+                "`{}` is an arm only among literals alone; beside another arm it's its primitive",
+                crate::text::print_type(t)
+            ))
             }
             Type::StrBox if strs && i + 1 == arms.len() => {
                 arm.meta.attrs.fallback = true;
@@ -99,6 +104,19 @@ fn int_carrier(values: &[i64]) -> Scalar {
     } else {
         Scalar::I64
     }
+}
+
+/// Whether `arms`, as they read, are the arms of a unit enum (§8):
+/// literals alone that aren't integers alone, which are their number.
+pub fn unit_set(arms: &[Type]) -> bool {
+    let literal = |t: &Type| {
+        matches!(
+            t,
+            Type::Lit(Literal::Str(_) | Literal::Int(_) | Literal::Bool(_))
+        )
+    };
+    let int = |t: &Type| matches!(t, Type::Lit(Literal::Int(_)));
+    arms.iter().all(literal) && !arms.iter().all(int)
 }
 
 /// Whether a union of `arms`, as they read, is no arm of the union it's

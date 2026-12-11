@@ -1137,8 +1137,8 @@ pub type BufferSource = Buffer;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LiteralsValuesKind {
-    V1 = 1u32,
-    V2 = 2u32,
+    One = 1u32,
+    Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
