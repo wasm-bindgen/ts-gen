@@ -663,41 +663,41 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum MessageKind {
+pub enum DurableObjectMessage {
     String(String),
     ArrayBuffer(ArrayBuffer),
 }
-impl ::core::convert::From<&str> for MessageKind {
+impl ::core::convert::From<&str> for DurableObjectMessage {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for MessageKind {
+impl ::core::convert::From<::std::string::String> for DurableObjectMessage {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for MessageKind {
+impl ::core::convert::From<&::std::string::String> for DurableObjectMessage {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for MessageKind {
+impl ::core::convert::From<::js_sys::JsString> for DurableObjectMessage {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for MessageKind {
+impl ::core::convert::From<&::js_sys::JsString> for DurableObjectMessage {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for MessageKind {
+impl ::core::convert::From<ArrayBuffer> for DurableObjectMessage {
     fn from(value: ArrayBuffer) -> Self {
         Self::ArrayBuffer(value)
     }
 }
-impl ::core::convert::From<&ArrayBuffer> for MessageKind {
+impl ::core::convert::From<&ArrayBuffer> for DurableObjectMessage {
     fn from(value: &ArrayBuffer) -> Self {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }

@@ -31,17 +31,17 @@ external fun err_err(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_externref(): JsAny?
 
-/** tw:js/global media(TypeKind) */
+/** tw:js/global media(MediaType) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun media_TypeKind(p0: Int)
+external fun media_MediaType(p0: Int)
 
-/** tw:js/global dotted(DottedAKind) */
+/** tw:js/global dotted(DottedA) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun dotted_DottedAKind(p0: Int)
+external fun dotted_DottedA(p0: Int)
 
-/** tw:js/global dashed(DashedAKind) */
+/** tw:js/global dashed(DashedA) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun dashed_DashedAKind(p0: Int)
+external fun dashed_DashedA(p0: Int)
 
 /** tw:future get<fn(...arr<PartialD>)->A> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -95,9 +95,9 @@ external fun get_unit(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun HelloWorldBinding_set_str(p0: JsAny?, p1: JsAny?): JsAny?
 
-/** tw:js/global N.media(N.TypeKind) */
+/** tw:js/global N.media(N.MediaType) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun N_media_N_TypeKind(p0: Int)
+external fun N_media_N_MediaType(p0: Int)
 
 /** tw:future get<N.PromiseValueStringAtNumber> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -171,47 +171,47 @@ external fun PromiseValueStringMsNumber_get_ms(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PromiseValueStringMsNumber_set_ms_f64(p0: JsAny?, p1: Double)
 
-/** m media("m".TypeKind) */
+/** m media("m".MediaType) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun media_m_TypeKind(p0: Int)
+external fun media_m_MediaType(p0: Int)
 
-/** tw:unbox N.TypeKind */
+/** tw:unbox N.MediaType */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_N_TypeKind(p0: JsAny?): Int
+external fun unbox_N_MediaType(p0: JsAny?): Int
 
-/** tw:box N.TypeKind */
+/** tw:box N.MediaType */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_N_TypeKind(p0: Int): JsAny?
+external fun box_N_MediaType(p0: Int): JsAny?
 
-/** tw:unbox "m".TypeKind */
+/** tw:unbox "m".MediaType */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_m_TypeKind(p0: JsAny?): Int
+external fun unbox_m_MediaType(p0: JsAny?): Int
 
-/** tw:box "m".TypeKind */
+/** tw:box "m".MediaType */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_m_TypeKind(p0: Int): JsAny?
+external fun box_m_MediaType(p0: Int): JsAny?
 
-/** tw:unbox TypeKind */
+/** tw:unbox MediaType */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_TypeKind(p0: JsAny?): Int
+external fun unbox_MediaType(p0: JsAny?): Int
 
-/** tw:box TypeKind */
+/** tw:box MediaType */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_TypeKind(p0: Int): JsAny?
+external fun box_MediaType(p0: Int): JsAny?
 
-/** tw:unbox DottedAKind */
+/** tw:unbox DottedA */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_DottedAKind(p0: JsAny?): Int
+external fun unbox_DottedA(p0: JsAny?): Int
 
-/** tw:box DottedAKind */
+/** tw:box DottedA */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_DottedAKind(p0: Int): JsAny?
+external fun box_DottedA(p0: Int): JsAny?
 
-/** tw:unbox DashedAKind */
+/** tw:unbox DashedA */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_DashedAKind(p0: JsAny?): Int
+external fun unbox_DashedA(p0: JsAny?): Int
 
-/** tw:box DashedAKind */
+/** tw:box DashedA */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_DashedAKind(p0: Int): JsAny?
+external fun box_DashedA(p0: Int): JsAny?
 

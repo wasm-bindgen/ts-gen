@@ -15,23 +15,23 @@ fun KV.getJson(key: String): tsgen.runtime.Future<JsAny?> {
     return tsgen.runtime.Future<JsAny?>(r0!!, { f -> val r1 = try { fixtures.overloads.flat.get_Any(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.overloads.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.put(key: String, value: ValueKind): tsgen.runtime.Future<Unit> {
-    val w0 = encodeValueKind(value)
-    val r1 = fixtures.overloads.flat.KV_put_str_ValueKind(this, key.toJsString(), w0.arm, w0.s0)
+fun KV.put(key: String, value: KVValue): tsgen.runtime.Future<Unit> {
+    val w0 = encodeKVValue(value)
+    val r1 = fixtures.overloads.flat.KV_put_str_KVValue(this, key.toJsString(), w0.arm, w0.s0)
     return tsgen.runtime.Future<Unit>(r1!!, { f -> val r2 = try { fixtures.overloads.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r2 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.put(key: String, value: String): tsgen.runtime.Future<Unit> = put(key, ValueKind.Str(value))
-fun KV.put(key: String, value: ArrayBuffer): tsgen.runtime.Future<Unit> = put(key, ValueKind.ArrayBuffer(value))
+fun KV.put(key: String, value: String): tsgen.runtime.Future<Unit> = put(key, KVValue.Str(value))
+fun KV.put(key: String, value: ArrayBuffer): tsgen.runtime.Future<Unit> = put(key, KVValue.ArrayBuffer(value))
 
-fun KV.put(key: String, value: ValueKind, options: PutOptions): tsgen.runtime.Future<Unit> {
-    val w0 = encodeValueKind(value)
-    val r1 = fixtures.overloads.flat.KV_put_str_ValueKind_PutOptions(this, key.toJsString(), w0.arm, w0.s0, options)
+fun KV.put(key: String, value: KVValue, options: PutOptions): tsgen.runtime.Future<Unit> {
+    val w0 = encodeKVValue(value)
+    val r1 = fixtures.overloads.flat.KV_put_str_KVValue_PutOptions(this, key.toJsString(), w0.arm, w0.s0, options)
     return tsgen.runtime.Future<Unit>(r1!!, { f -> val r2 = try { fixtures.overloads.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r2 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.put(key: String, value: String, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, ValueKind.Str(value), options)
-fun KV.put(key: String, value: ArrayBuffer, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, ValueKind.ArrayBuffer(value), options)
+fun KV.put(key: String, value: String, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KVValue.Str(value), options)
+fun KV.put(key: String, value: ArrayBuffer, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KVValue.ArrayBuffer(value), options)
 
 external interface PutOptions : JsAny
 
@@ -48,13 +48,13 @@ fun PutOptions.setTtl(value: Double) {
 
 external interface Node : JsAny
 
-fun Node.append(child: ChildKind) {
-    val w0 = encodeChildKind(child)
-    try { fixtures.overloads.flat.Node_append_ChildKind(this, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun Node.append(child: NodeChild) {
+    val w0 = encodeNodeChild(child)
+    try { fixtures.overloads.flat.Node_append_NodeChild(this, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Node.append(child: Node) = append(ChildKind.Node(child))
-fun Node.append(child: String) = append(ChildKind.Str(child))
+fun Node.append(child: Node) = append(NodeChild.Node(child))
+fun Node.append(child: String) = append(NodeChild.Str(child))
 
 fun Node.remove() {
     try { fixtures.overloads.flat.Node_remove(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -278,13 +278,13 @@ fun draw(p: Point) {
     try { fixtures.overloads.flat.draw_Point(p) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun pick(mode: ModeKind): String {
-    val r0 = try { fixtures.overloads.flat.pick_ModeKind(mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun pick(mode: PickMode): String {
+    val r0 = try { fixtures.overloads.flat.pick_PickMode(mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<JsString>().toString()
 }
 
-fun pick(mode: ModeKind, n: Double): String {
-    val r0 = try { fixtures.overloads.flat.pick_ModeKind_f64(mode.index, n) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun pick(mode: PickMode, n: Double): String {
+    val r0 = try { fixtures.overloads.flat.pick_PickMode_f64(mode.index, n) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<JsString>().toString()
 }
 
@@ -354,89 +354,89 @@ fun PartialGetOptionsUndefined(): PartialGetOptionsUndefined {
     return r0!!.unsafeCast<PartialGetOptionsUndefined>()
 }
 
-/** `ValueKind` as its box: its arm's JS value. */
-fun ValueKind.toJs(): JsAny {
-    val w0 = encodeValueKind(this)
-    return fixtures.overloads.flat.box_ValueKind(w0.arm, w0.s0)!!
+/** `KVValue` as its box: its arm's JS value. */
+fun KVValue.toJs(): JsAny {
+    val w0 = encodeKVValue(this)
+    return fixtures.overloads.flat.box_KVValue(w0.arm, w0.s0)!!
 }
 
-/** The `ValueKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toValueKind(): ValueKind {
-    val r1 = fixtures.overloads.flat.unbox_ValueKind(this)
+/** The `KVValue` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toKVValue(): KVValue {
+    val r1 = fixtures.overloads.flat.unbox_KVValue(this)
     val s2 = fixtures.overloads.flat.ret_externref()
-    return decodeValueKind(r1, s2)!!
+    return decodeKVValue(r1, s2)!!
 }
 
-/** `ChildKind` as its box: its arm's JS value. */
-fun ChildKind.toJs(): JsAny {
-    val w0 = encodeChildKind(this)
-    return fixtures.overloads.flat.box_ChildKind(w0.arm, w0.s0)!!
+/** `NodeChild` as its box: its arm's JS value. */
+fun NodeChild.toJs(): JsAny {
+    val w0 = encodeNodeChild(this)
+    return fixtures.overloads.flat.box_NodeChild(w0.arm, w0.s0)!!
 }
 
-/** The `ChildKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toChildKind(): ChildKind {
-    val r1 = fixtures.overloads.flat.unbox_ChildKind(this)
+/** The `NodeChild` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toNodeChild(): NodeChild {
+    val r1 = fixtures.overloads.flat.unbox_NodeChild(this)
     val s2 = fixtures.overloads.flat.ret_externref()
-    return decodeChildKind(r1, s2)!!
+    return decodeNodeChild(r1, s2)!!
 }
 
-/** `ModeKind` as its box: its arm's JS value. */
-fun ModeKind.toJs(): JsAny {
-    return fixtures.overloads.flat.box_ModeKind(this.index)!!
+/** `PickMode` as its box: its arm's JS value. */
+fun PickMode.toJs(): JsAny {
+    return fixtures.overloads.flat.box_PickMode(this.index)!!
 }
 
-/** The `ModeKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toModeKind(): ModeKind {
-    val r0 = fixtures.overloads.flat.unbox_ModeKind(this)
-    return ModeKind.fromIndex(r0)
+/** The `PickMode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPickMode(): PickMode {
+    val r0 = fixtures.overloads.flat.unbox_PickMode(this)
+    return PickMode.fromIndex(r0)
 }
 
-sealed interface ValueKind {
-    data class Str(val value: String) : ValueKind
-    data class ArrayBuffer(val value: fixtures.overloads.ArrayBuffer) : ValueKind
+sealed interface KVValue {
+    data class Str(val value: String) : KVValue
+    data class ArrayBuffer(val value: fixtures.overloads.ArrayBuffer) : KVValue
 }
 
-class ValueKindWire(val arm: Int, val s0: JsAny?)
+class KVValueWire(val arm: Int, val s0: JsAny?)
 
-fun encodeValueKind(v: ValueKind?): ValueKindWire = when (v) {
-    null -> ValueKindWire(0, null)
-    is ValueKind.Str -> ValueKindWire(1, v.value.toJsString())
-    is ValueKind.ArrayBuffer -> ValueKindWire(2, v.value)
+fun encodeKVValue(v: KVValue?): KVValueWire = when (v) {
+    null -> KVValueWire(0, null)
+    is KVValue.Str -> KVValueWire(1, v.value.toJsString())
+    is KVValue.ArrayBuffer -> KVValueWire(2, v.value)
 }
 
-fun decodeValueKind(arm: Int, s0: JsAny?): ValueKind? = when (arm) {
+fun decodeKVValue(arm: Int, s0: JsAny?): KVValue? = when (arm) {
     0 -> null
-    1 -> ValueKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> ValueKind.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
-    else -> throw IllegalStateException("ValueKind: arm $arm")
+    1 -> KVValue.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> KVValue.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    else -> throw IllegalStateException("KVValue: arm $arm")
 }
 
-sealed interface ChildKind {
-    data class Node(val value: fixtures.overloads.Node) : ChildKind
-    data class Str(val value: String) : ChildKind
+sealed interface NodeChild {
+    data class Node(val value: fixtures.overloads.Node) : NodeChild
+    data class Str(val value: String) : NodeChild
 }
 
-class ChildKindWire(val arm: Int, val s0: JsAny?)
+class NodeChildWire(val arm: Int, val s0: JsAny?)
 
-fun encodeChildKind(v: ChildKind?): ChildKindWire = when (v) {
-    null -> ChildKindWire(0, null)
-    is ChildKind.Node -> ChildKindWire(1, v.value)
-    is ChildKind.Str -> ChildKindWire(2, v.value.toJsString())
+fun encodeNodeChild(v: NodeChild?): NodeChildWire = when (v) {
+    null -> NodeChildWire(0, null)
+    is NodeChild.Node -> NodeChildWire(1, v.value)
+    is NodeChild.Str -> NodeChildWire(2, v.value.toJsString())
 }
 
-fun decodeChildKind(arm: Int, s0: JsAny?): ChildKind? = when (arm) {
+fun decodeNodeChild(arm: Int, s0: JsAny?): NodeChild? = when (arm) {
     0 -> null
-    1 -> ChildKind.Node(s0!!.unsafeCast<Node>())
-    2 -> ChildKind.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("ChildKind: arm $arm")
+    1 -> NodeChild.Node(s0!!.unsafeCast<Node>())
+    2 -> NodeChild.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("NodeChild: arm $arm")
 }
 
-enum class ModeKind(val index: Int) {
+enum class PickMode(val index: Int) {
     Fast(1),
     Slow(2);
 
     companion object {
-        fun fromIndex(index: Int): ModeKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): PickMode = entries.first { it.index == index }
     }
 }
 

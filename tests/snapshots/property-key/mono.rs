@@ -22,12 +22,12 @@ extern "C" {
 #[wasm_bindgen(module = "property-key", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "firstKey")]
-    pub fn first_key() -> Result<FirstKeyKind, JsValue>;
+    pub fn first_key() -> Result<FirstKeyResult, JsValue>;
 }
 #[wasm_bindgen(module = "property-key", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn keys() -> Result<Vec<KeysKind>, JsValue>;
+    pub fn keys() -> Result<Vec<KeysResult>, JsValue>;
 }
 #[wasm_bindgen(module = "property-key", experimental_generic_mono)]
 extern "C" {
@@ -41,177 +41,177 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum KeyKind {
+pub enum HasKeyKey {
     String(String),
     F64(f64),
     Symbol(Symbol),
 }
-impl ::core::convert::From<&str> for KeyKind {
+impl ::core::convert::From<&str> for HasKeyKey {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for KeyKind {
+impl ::core::convert::From<::std::string::String> for HasKeyKey {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for KeyKind {
+impl ::core::convert::From<&::std::string::String> for HasKeyKey {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for KeyKind {
+impl ::core::convert::From<::js_sys::JsString> for HasKeyKey {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for KeyKind {
+impl ::core::convert::From<&::js_sys::JsString> for HasKeyKey {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for KeyKind {
+impl ::core::convert::From<f64> for HasKeyKey {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }
 }
-impl ::core::convert::From<Symbol> for KeyKind {
+impl ::core::convert::From<Symbol> for HasKeyKey {
     fn from(value: Symbol) -> Self {
         Self::Symbol(value)
     }
 }
-impl ::core::convert::From<&Symbol> for KeyKind {
+impl ::core::convert::From<&Symbol> for HasKeyKey {
     fn from(value: &Symbol) -> Self {
         Self::Symbol(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FirstKeyKind {
+pub enum FirstKeyResult {
     String(String),
     F64(f64),
     Symbol(Symbol),
 }
-impl ::core::convert::From<&str> for FirstKeyKind {
+impl ::core::convert::From<&str> for FirstKeyResult {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for FirstKeyKind {
+impl ::core::convert::From<::std::string::String> for FirstKeyResult {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for FirstKeyKind {
+impl ::core::convert::From<&::std::string::String> for FirstKeyResult {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for FirstKeyKind {
+impl ::core::convert::From<::js_sys::JsString> for FirstKeyResult {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for FirstKeyKind {
+impl ::core::convert::From<&::js_sys::JsString> for FirstKeyResult {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for FirstKeyKind {
+impl ::core::convert::From<f64> for FirstKeyResult {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }
 }
-impl ::core::convert::From<Symbol> for FirstKeyKind {
+impl ::core::convert::From<Symbol> for FirstKeyResult {
     fn from(value: Symbol) -> Self {
         Self::Symbol(value)
     }
 }
-impl ::core::convert::From<&Symbol> for FirstKeyKind {
+impl ::core::convert::From<&Symbol> for FirstKeyResult {
     fn from(value: &Symbol) -> Self {
         Self::Symbol(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum KeysKind {
+pub enum KeysResult {
     String(String),
     F64(f64),
     Symbol(Symbol),
 }
-impl ::core::convert::From<&str> for KeysKind {
+impl ::core::convert::From<&str> for KeysResult {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for KeysKind {
+impl ::core::convert::From<::std::string::String> for KeysResult {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for KeysKind {
+impl ::core::convert::From<&::std::string::String> for KeysResult {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for KeysKind {
+impl ::core::convert::From<::js_sys::JsString> for KeysResult {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for KeysKind {
+impl ::core::convert::From<&::js_sys::JsString> for KeysResult {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for KeysKind {
+impl ::core::convert::From<f64> for KeysResult {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }
 }
-impl ::core::convert::From<Symbol> for KeysKind {
+impl ::core::convert::From<Symbol> for KeysResult {
     fn from(value: Symbol) -> Self {
         Self::Symbol(value)
     }
 }
-impl ::core::convert::From<&Symbol> for KeysKind {
+impl ::core::convert::From<&Symbol> for KeysResult {
     fn from(value: &Symbol) -> Self {
         Self::Symbol(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ValueKind {
+pub enum SetValueValue {
     String(String),
     F64(f64),
 }
-impl ::core::convert::From<&str> for ValueKind {
+impl ::core::convert::From<&str> for SetValueValue {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for ValueKind {
+impl ::core::convert::From<::std::string::String> for SetValueValue {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for ValueKind {
+impl ::core::convert::From<&::std::string::String> for SetValueValue {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for ValueKind {
+impl ::core::convert::From<::js_sys::JsString> for SetValueValue {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for ValueKind {
+impl ::core::convert::From<&::js_sys::JsString> for SetValueValue {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for ValueKind {
+impl ::core::convert::From<f64> for SetValueValue {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }

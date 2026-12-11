@@ -316,7 +316,7 @@ export sealed class FieldsKind {
   case FieldsKindBool(value: boolean)
 }
 
-export enum ModeKind {
+export enum FlagModeKind {
   On = 1,
   Off = 2,
 }
@@ -350,7 +350,7 @@ export extension class Box<T> on externref {
 }
 
 export extension class Flag on externref {
-  mode: ModeKind {
+  mode: FlagModeKind {
     get {
       return __Flag_mode((this as externref));
     }
@@ -358,7 +358,7 @@ export extension class Flag on externref {
       __Flag_mode2((this as externref), value);
     }
   }
-  new(mode: ModeKind) : super(__Flag_new(mode));
+  new(mode: FlagModeKind) : super(__Flag_new(mode));
 }
 
 export extension class Corner2 on externref {
@@ -449,14 +449,14 @@ declare function __Box_value<T>(p0: externref): T;
 @external("tw:js/global", "Box#set:value<{T}>(T)", "tw")
 declare function __Box_value2<T>(p0: externref, p1: T): void;
 
-@external("tw:js/global", "Flag.new(ModeKind)", "tw")
-declare function __Flag_new(p0: ModeKind): externref;
+@external("tw:js/global", "Flag.new(FlagModeKind)", "tw")
+declare function __Flag_new(p0: FlagModeKind): externref;
 
 @external("tw:js/global", "Flag#get:mode()", "tw")
-declare function __Flag_mode(p0: externref): ModeKind;
+declare function __Flag_mode(p0: externref): FlagModeKind;
 
-@external("tw:js/global", "Flag#set:mode(ModeKind)", "tw")
-declare function __Flag_mode2(p0: externref, p1: ModeKind): void;
+@external("tw:js/global", "Flag#set:mode(FlagModeKind)", "tw")
+declare function __Flag_mode2(p0: externref, p1: FlagModeKind): void;
 
 @external("tw:js/global", "Corner2.new(Point)", "tw")
 declare function __Corner2_new(p0: Point): externref;

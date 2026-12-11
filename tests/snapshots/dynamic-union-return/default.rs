@@ -11,17 +11,17 @@ extern "C" {
     pub type Erased;
     #[doc = " Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &Erased) -> ContentKind;
+    pub fn content(this: &Erased) -> ErasedContent;
     #[doc = " Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
     #[wasm_bindgen(method, getter)]
-    pub fn tags(this: &Erased) -> Vec<TagsKind>;
+    pub fn tags(this: &Erased) -> Vec<ErasedTags>;
 }
 impl Erased {
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new(content: &str, tags: &[TagsKind]) -> Erased {
+    pub fn new(content: &str, tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content(content);
         inner.set_tags(tags);
@@ -30,7 +30,7 @@ impl Erased {
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new_with_array_buffer(content: &ArrayBuffer, tags: &[TagsKind]) -> Erased {
+    pub fn new_with_array_buffer(content: &ArrayBuffer, tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_array_buffer(content);
         inner.set_tags(tags);
@@ -39,7 +39,10 @@ impl Erased {
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new_with_typed_array<T: ::js_sys::TypedArray>(content: &T, tags: &[TagsKind]) -> Erased {
+    pub fn new_with_typed_array<T: ::js_sys::TypedArray>(
+        content: &T,
+        tags: &[ErasedTags],
+    ) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_typed_array(content);
         inner.set_tags(tags);
@@ -48,7 +51,7 @@ impl Erased {
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new_with_slice(content: &[u8], tags: &[TagsKind]) -> Erased {
+    pub fn new_with_slice(content: &[u8], tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_slice(content);
         inner.set_tags(tags);
@@ -66,7 +69,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "content")]
     fn set_content_with_slice(this: &Erased, #[wasm_bindgen(slice = "copy")] val: &[u8]);
     #[wasm_bindgen(method, setter)]
-    fn set_tags(this: &Erased, val: &[TagsKind]);
+    fn set_tags(this: &Erased, val: &[ErasedTags]);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -75,7 +78,7 @@ extern "C" {
     pub type NoErasure;
     #[doc = " Literal widening — lowers to `string`, no enum synthesised."]
     #[wasm_bindgen(method, getter)]
-    pub fn variant(this: &NoErasure) -> VariantKind;
+    pub fn variant(this: &NoErasure) -> NoErasureVariant;
     #[doc = " Plain type — no enum synthesised."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &NoErasure) -> String;
@@ -83,7 +86,7 @@ extern "C" {
 impl NoErasure {
     #[doc = " * `variant` - Literal widening — lowers to `string`, no enum synthesised."]
     #[doc = " * `name` - Plain type — no enum synthesised."]
-    pub fn new(variant: VariantKind, name: &str) -> NoErasure {
+    pub fn new(variant: NoErasureVariant, name: &str) -> NoErasure {
         let inner: NoErasure = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_variant(variant);
         inner.set_name(name);
@@ -93,7 +96,7 @@ impl NoErasure {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(method, setter)]
-    fn set_variant(this: &NoErasure, val: VariantKind);
+    fn set_variant(this: &NoErasure, val: NoErasureVariant);
     #[wasm_bindgen(method, setter)]
     fn set_name(this: &NoErasure, val: &str);
 }
@@ -101,7 +104,7 @@ extern "C" {
 extern "C" {
     #[doc = " The awaited value is a top-level return: the enum is synthesised."]
     #[wasm_bindgen(catch, js_name = "fetchValue")]
-    pub async fn fetch_value() -> Result<FetchValueKind, JsValue>;
+    pub async fn fetch_value() -> Result<FetchValueResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -116,16 +119,16 @@ extern "C" {
     pub type Lookup;
     #[doc = " A result admitting `null` keeps the enum, inside its carrier."]
     #[wasm_bindgen(method)]
-    pub fn find(this: &Lookup, name: &str) -> Option<FindKind>;
+    pub fn find(this: &Lookup, name: &str) -> Option<LookupFindResult>;
     #[doc = " A result admitting `null` keeps the enum, inside its carrier."]
     #[wasm_bindgen(method, catch, js_name = "find")]
-    pub fn try_find(this: &Lookup, name: &str) -> Result<Option<FindKind>, JsValue>;
+    pub fn try_find(this: &Lookup, name: &str) -> Result<Option<LookupFindResult>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[doc = " As does an awaited one."]
     #[wasm_bindgen(catch, js_name = "fetchMaybe")]
-    pub async fn fetch_maybe() -> Result<Option<FetchMaybeKind>, JsValue>;
+    pub async fn fetch_maybe() -> Result<Option<FetchMaybeResult>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -135,132 +138,132 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ContentKind {
+pub enum ErasedContent {
     String(String),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
 }
-impl ::core::convert::From<&str> for ContentKind {
+impl ::core::convert::From<&str> for ErasedContent {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for ContentKind {
+impl ::core::convert::From<::std::string::String> for ErasedContent {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for ContentKind {
+impl ::core::convert::From<&::std::string::String> for ErasedContent {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for ContentKind {
+impl ::core::convert::From<::js_sys::JsString> for ErasedContent {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for ContentKind {
+impl ::core::convert::From<&::js_sys::JsString> for ErasedContent {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for ContentKind {
+impl ::core::convert::From<ArrayBuffer> for ErasedContent {
     fn from(value: ArrayBuffer) -> Self {
         Self::ArrayBuffer(value)
     }
 }
-impl ::core::convert::From<&ArrayBuffer> for ContentKind {
+impl ::core::convert::From<&ArrayBuffer> for ErasedContent {
     fn from(value: &ArrayBuffer) -> Self {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Uint8Array> for ContentKind {
+impl ::core::convert::From<Uint8Array> for ErasedContent {
     fn from(value: Uint8Array) -> Self {
         Self::Uint8Array(value)
     }
 }
-impl ::core::convert::From<&Uint8Array> for ContentKind {
+impl ::core::convert::From<&Uint8Array> for ErasedContent {
     fn from(value: &Uint8Array) -> Self {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum TagsKind {
+pub enum ErasedTags {
     F64(f64),
     Foo = "foo",
 }
-impl ::core::convert::From<f64> for TagsKind {
+impl ::core::convert::From<f64> for ErasedTags {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum VariantKind {
+pub enum NoErasureVariant {
     A = "a",
     B = "b",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FetchValueKind {
+pub enum FetchValueResult {
     F64(f64),
     Foo = "foo",
 }
-impl ::core::convert::From<f64> for FetchValueKind {
+impl ::core::convert::From<f64> for FetchValueResult {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FindKind {
+pub enum LookupFindResult {
     String(String),
     ArrayBuffer(ArrayBuffer),
 }
-impl ::core::convert::From<&str> for FindKind {
+impl ::core::convert::From<&str> for LookupFindResult {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for FindKind {
+impl ::core::convert::From<::std::string::String> for LookupFindResult {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for FindKind {
+impl ::core::convert::From<&::std::string::String> for LookupFindResult {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for FindKind {
+impl ::core::convert::From<::js_sys::JsString> for LookupFindResult {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for FindKind {
+impl ::core::convert::From<&::js_sys::JsString> for LookupFindResult {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for FindKind {
+impl ::core::convert::From<ArrayBuffer> for LookupFindResult {
     fn from(value: ArrayBuffer) -> Self {
         Self::ArrayBuffer(value)
     }
 }
-impl ::core::convert::From<&ArrayBuffer> for FindKind {
+impl ::core::convert::From<&ArrayBuffer> for LookupFindResult {
     fn from(value: &ArrayBuffer) -> Self {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FetchMaybeKind {
+pub enum FetchMaybeResult {
     F64(f64),
     Foo = "foo",
 }
-impl ::core::convert::From<f64> for FetchMaybeKind {
+impl ::core::convert::From<f64> for FetchMaybeResult {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }

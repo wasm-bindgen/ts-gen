@@ -299,12 +299,12 @@ extern "C" {
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(js_name = "getValue")]
-    pub fn get_value() -> GetValueKind;
+    pub fn get_value() -> GetValueResult;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "getValue")]
-    pub fn try_get_value() -> Result<GetValueKind, JsValue>;
+    pub fn try_get_value() -> Result<GetValueResult, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
@@ -423,7 +423,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MarkRoute;
     #[wasm_bindgen(method, getter)]
-    pub fn to(this: &MarkRoute) -> Option<ToKind>;
+    pub fn to(this: &MarkRoute) -> Option<MarkRouteTo>;
     #[wasm_bindgen(method, setter)]
     pub fn set_to(this: &MarkRoute, val: &Mark);
     #[wasm_bindgen(method, setter, js_name = "to")]
@@ -661,93 +661,93 @@ pub type Tag = JsString;
 pub type Tags = Array<JsString>;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum GetValueKind {
+pub enum GetValueResult {
     String(String),
     VecOfBool(Vec<bool>),
 }
-impl ::core::convert::From<&str> for GetValueKind {
+impl ::core::convert::From<&str> for GetValueResult {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for GetValueKind {
+impl ::core::convert::From<::std::string::String> for GetValueResult {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for GetValueKind {
+impl ::core::convert::From<&::std::string::String> for GetValueResult {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for GetValueKind {
+impl ::core::convert::From<::js_sys::JsString> for GetValueResult {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for GetValueKind {
+impl ::core::convert::From<&::js_sys::JsString> for GetValueResult {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<bool>> for GetValueKind {
+impl ::core::convert::From<Vec<bool>> for GetValueResult {
     fn from(value: Vec<bool>) -> Self {
         Self::VecOfBool(value)
     }
 }
-impl ::core::convert::From<&Vec<bool>> for GetValueKind {
+impl ::core::convert::From<&Vec<bool>> for GetValueResult {
     fn from(value: &Vec<bool>) -> Self {
         Self::VecOfBool(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ToKind {
+pub enum MarkRouteTo {
     Mark(Mark),
     String(String),
     VecOfPart(Vec<Part>),
 }
-impl ::core::convert::From<Mark> for ToKind {
+impl ::core::convert::From<Mark> for MarkRouteTo {
     fn from(value: Mark) -> Self {
         Self::Mark(value)
     }
 }
-impl ::core::convert::From<&Mark> for ToKind {
+impl ::core::convert::From<&Mark> for MarkRouteTo {
     fn from(value: &Mark) -> Self {
         Self::Mark(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for ToKind {
+impl ::core::convert::From<&str> for MarkRouteTo {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for ToKind {
+impl ::core::convert::From<::std::string::String> for MarkRouteTo {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for ToKind {
+impl ::core::convert::From<&::std::string::String> for MarkRouteTo {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for ToKind {
+impl ::core::convert::From<::js_sys::JsString> for MarkRouteTo {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for ToKind {
+impl ::core::convert::From<&::js_sys::JsString> for MarkRouteTo {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<Part>> for ToKind {
+impl ::core::convert::From<Vec<Part>> for MarkRouteTo {
     fn from(value: Vec<Part>) -> Self {
         Self::VecOfPart(value)
     }
 }
-impl ::core::convert::From<&Vec<Part>> for ToKind {
+impl ::core::convert::From<&Vec<Part>> for MarkRouteTo {
     fn from(value: &Vec<Part>) -> Self {
         Self::VecOfPart(::core::clone::Clone::clone(value))
     }
@@ -767,7 +767,7 @@ pub enum XOrY {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KindsKind {
+pub enum ModeOptionsKinds {
     X = "x",
     Y = "y",
 }

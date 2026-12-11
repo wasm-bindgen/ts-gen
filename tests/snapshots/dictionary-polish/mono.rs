@@ -139,9 +139,9 @@ pub mod polish {
         #[wasm_bindgen(method, setter)]
         pub fn set_omitted(this: &Options, val: &PartialOmitLikeBoxLikeObject);
         #[wasm_bindgen(method, getter)]
-        pub fn unit(this: &Options) -> Option<UnitKind>;
+        pub fn unit(this: &Options) -> Option<OptionsUnit>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_unit(this: &Options, val: UnitKind);
+        pub fn set_unit(this: &Options, val: OptionsUnit);
     }
     impl Options {
         pub fn new() -> Options {
@@ -174,7 +174,7 @@ pub mod polish {
             self.inner.set_omitted(val);
             self
         }
-        pub fn unit(self, val: UnitKind) -> Self {
+        pub fn unit(self, val: OptionsUnit) -> Self {
             self.inner.set_unit(val);
             self
         }
@@ -314,12 +314,12 @@ pub mod polish {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Transition;
         #[wasm_bindgen(method, getter)]
-        pub fn direction(this: &Transition) -> DirectionKind;
+        pub fn direction(this: &Transition) -> TransitionDirection;
         #[wasm_bindgen(method, setter)]
-        pub fn set_direction(this: &Transition, val: DirectionKind);
+        pub fn set_direction(this: &Transition, val: TransitionDirection);
     }
     impl Transition {
-        pub fn new(direction: DirectionKind) -> Transition {
+        pub fn new(direction: TransitionDirection) -> Transition {
             let inner: Transition = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_direction(direction);
             inner
@@ -936,7 +936,7 @@ pub mod polish {
             type LargestUnit = AutoOrHourOrHoursOrDay;
         }
         impl SpanU for Unit {
-            type LargestUnit = AutoOrHourOrHours;
+            type LargestUnit = LargestUnitKind;
         }
         impl SpanU for super::steps::Unit {
             type LargestUnit = AutoOrHoursOrDay;
@@ -972,7 +972,7 @@ pub mod polish {
             inner: HourSpan,
         }
         impl HourSpanBuilder {
-            pub fn largest_unit(self, val: AutoOrHourOrHours) -> Self {
+            pub fn largest_unit(self, val: LargestUnitKind) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1101,7 +1101,7 @@ pub mod polish {
         }
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        pub enum AutoOrHourOrHours {
+        pub enum LargestUnitKind {
             Auto = "auto",
             Hour = "hour",
             Hours = "hours",
@@ -1242,7 +1242,7 @@ pub mod polish {
             inner: AnySpan,
         }
         impl AnySpanBuilder {
-            pub fn largest_unit(self, val: super::spans::AutoOrHourOrHours) -> Self {
+            pub fn largest_unit(self, val: super::spans::LargestUnitKind) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1302,7 +1302,7 @@ pub mod polish {
         #[wasm_bindgen(method, catch)]
         pub fn clock(this: &Rounder) -> Result<Clock<Hour>, JsValue>;
         #[wasm_bindgen(method, catch)]
-        pub fn snap(this: &Rounder, to: ToKind) -> Result<(), JsValue>;
+        pub fn snap(this: &Rounder, to: RounderTo) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "snap")]
         pub fn snap_with_to(this: &Rounder, to: &Rounding<TimeUnit>) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch)]
@@ -1418,6 +1418,56 @@ pub mod polish {
     extern "C" {
         #[wasm_bindgen(constructor, js_class = "Maker", js_namespace = "Polish", catch)]
         pub fn new(options: &Rounding<Hour>) -> Result<Approximate, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Plan;
+        #[wasm_bindgen(method, getter, js_name = "builder")]
+        pub fn builder_(this: &Plan) -> Option<PlanBuilder>;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_builder(this: &Plan, val: PlanBuilder);
+        #[wasm_bindgen(method, getter)]
+        pub fn jobs(this: &Plan) -> Option<f64>;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_jobs(this: &Plan, val: f64);
+    }
+    impl Plan {
+        pub fn new() -> Plan {
+            Self::builder().build()
+        }
+        pub fn builder() -> PlanBuilder_ {
+            PlanBuilder_ {
+                inner: JsCast::unchecked_into(js_sys::Object::new()),
+            }
+        }
+    }
+    impl Default for Plan {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    pub struct PlanBuilder_ {
+        inner: Plan,
+    }
+    impl PlanBuilder_ {
+        pub fn builder_(self, val: PlanBuilder) -> Self {
+            self.inner.set_builder(val);
+            self
+        }
+        pub fn jobs(self, val: f64) -> Self {
+            self.inner.set_jobs(val);
+            self
+        }
+        pub fn build(self) -> Plan {
+            self.inner
+        }
+    }
+    impl From<Plan> for PlanBuilder_ {
+        fn from(inner: Plan) -> Self {
+            Self { inner }
+        }
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -1540,7 +1590,7 @@ pub mod polish {
     pub type Maker = Approximate;
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum UnitKind {
+    pub enum OptionsUnit {
         Hour = "hour",
         Minute = "minute",
         Hours = "hours",
@@ -1548,7 +1598,7 @@ pub mod polish {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum DirectionKind {
+    pub enum TransitionDirection {
         Next = "next",
         Previous = "previous",
     }
@@ -1658,11 +1708,17 @@ pub mod polish {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum ToKind {
+    pub enum RounderTo {
         Hour = "hour",
         Minute = "minute",
         Hours = "hours",
         Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum PlanBuilder {
+        Make = "make",
+        Ninja = "ninja",
     }
 }
 #[wasm_bindgen(private)]

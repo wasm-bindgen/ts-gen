@@ -110,24 +110,24 @@ export sealed class Tint {
   case TintOther(value: externref)
 }
 
-export enum WhereKind {
+export enum AlignWhere {
   Start = 1,
   End = 2,
 }
 
-export enum CKind {
+export enum RetryC {
   One = 1,
   Two = 2,
   Three = 3,
 }
 
-export enum CodeKind {
+export enum RegionCode {
   A = 1,
   B = 2,
   Z = 3,
 }
 
-export enum PairKind {
+export enum RegionPair {
   A = 1,
   B = 2,
   Y = 3,
@@ -146,9 +146,9 @@ export enum ZeroOrOneOrTwo {
   Two = 2,
 }
 
-export sealed class SpanKind {
-  case SpanKindMinute
-  case SpanKindOther(value: externref)
+export sealed class TimerSpan {
+  case TimerSpanMinute
+  case TimerSpanOther(value: externref)
 }
 
 export sealed class MinuteOrStr {
@@ -156,35 +156,35 @@ export sealed class MinuteOrStr {
   case MinuteOrStrOther(value: externref)
 }
 
-export enum ToneKind {
+export enum MixTone {
   Soft = 1,
   Loud = 2,
   True = 3,
 }
 
-export enum RKind {
+export enum RankR {
   One = 1,
   Two = 2,
   True = 3,
 }
 
-export enum RankedKind {
+export enum RankedResult {
   One = 1,
   Two = 2,
   True = 3,
 }
 
-export sealed class TKind {
-  case TKindWarm
-  case TKindCool
-  case TKindOther(value: externref)
+export sealed class TintT {
+  case TintTWarm
+  case TintTCool
+  case TintTOther(value: externref)
 }
 
-export sealed class TintedKind {
-  case TintedKindWarm
-  case TintedKindCool
-  case TintedKindBool(value: boolean)
-  case TintedKindOther(value: externref)
+export sealed class TintedResult {
+  case TintedResultWarm
+  case TintedResultCool
+  case TintedResultBool(value: boolean)
+  case TintedResultOther(value: externref)
 }
 
 export enum ZeroOrFiveOrN10 {
@@ -198,16 +198,16 @@ export sealed class WeekOrStr {
   case WeekOrStrOther(value: externref)
 }
 
-export sealed class SpeedHintKind {
-  case SpeedHintKindX
-  case SpeedHintKindOther(value: externref)
+export sealed class SpeedHint {
+  case SpeedHintX
+  case SpeedHintOther(value: externref)
 }
 
-export sealed class TierKind {
-  case TierKindLo
-  case TierKindHi
-  case TierKindF64(value: f64)
-  case TierKindOther(value: externref)
+export sealed class TierResult {
+  case TierResultLo
+  case TierResultHi
+  case TierResultF64(value: f64)
+  case TierResultOther(value: externref)
 }
 
 export enum FormatKind {
@@ -221,33 +221,33 @@ export enum CoverOrContain {
   Contain = 2,
 }
 
-export enum QualityKind {
+export enum CanvasQuality {
   One = 1,
   Two = 2,
   Three = 3,
 }
 
-export sealed class CanvasHintKind {
-  case CanvasHintKindAuto
-  case CanvasHintKindOther(value: externref)
+export sealed class CanvasHint {
+  case CanvasHintAuto
+  case CanvasHintOther(value: externref)
 }
 
-export enum FillOrStroke {
+export enum ModeKind {
   Fill = 1,
   Stroke = 2,
 }
 
-export enum DrawKind {
+export enum CanvasDrawResult {
   Done = 1,
   Queued = 2,
 }
 
-export enum CanvasModeKind {
+export enum CanvasMode {
   All = 1,
   Dirty = 2,
 }
 
-export enum PaintKind {
+export enum PaintResult {
   Done = 1,
   Queued = 2,
 }
@@ -257,61 +257,61 @@ export enum ThemeKind {
   Dark = 2,
 }
 
-export sealed class HiddenKind {
-  case HiddenKindBool(value: boolean)
-  case HiddenKindUntilFound
+export sealed class ShapeHidden {
+  case ShapeHiddenBool(value: boolean)
+  case ShapeHiddenUntilFound
 }
 
-export sealed class SizeKind {
-  case SizeKindF64(value: f64)
-  case SizeKindAuto
-  case SizeKindReadableStream(value: ReadableStream)
+export sealed class ShapeSize {
+  case ShapeSizeF64(value: f64)
+  case ShapeSizeAuto
+  case ShapeSizeReadableStream(value: ReadableStream)
 }
 
-export sealed class FillKind {
-  case FillKindNone
-  case FillKindBuffer(value: FixedArray<u8>)
-  case FillKindAuto
-  case FillKindOther(value: externref)
+export sealed class ShapeFill {
+  case ShapeFillNone
+  case ShapeFillBuffer(value: FixedArray<u8>)
+  case ShapeFillAuto
+  case ShapeFillOther(value: externref)
 }
 
-export sealed class ToKind {
-  case ToKindF64(value: f64)
-  case ToKindStr(value: String)
+export sealed class PadTo {
+  case PadToF64(value: f64)
+  case PadToStr(value: String)
 }
 
-export sealed class SpanOfKind {
-  case SpanOfKindReadableStream(value: ReadableStream)
-  case SpanOfKindAll
+export sealed class SpanOf {
+  case SpanOfReadableStream(value: ReadableStream)
+  case SpanOfAll
 }
 
-export sealed class UnspanOfKind {
-  case UnspanOfKindAll
-  case UnspanOfKindReadableStream(value: ReadableStream)
+export sealed class UnspanOf {
+  case UnspanOfAll
+  case UnspanOfReadableStream(value: ReadableStream)
 }
 
-export sealed class LevelOrNumberKind {
-  case LevelOrNumberKindF64(value: f64)
-  case LevelOrNumberKindLevel(value: Level)
+export sealed class LevelOrNumberResult {
+  case LevelOrNumberResultF64(value: f64)
+  case LevelOrNumberResultLevel(value: Level)
 }
 
 export extension class Region on externref {
-  code: Option<CodeKind> {
+  code: Option<RegionCode> {
     get {
       let r0 = __Region_code((this as externref));
-      return (if (r0 == 0) none else some<CodeKind>(r0 as CodeKind));
+      return (if (r0 == 0) none else some<RegionCode>(r0 as RegionCode));
     }
   }
-  setCode(value: CodeKind): void {
+  setCode(value: RegionCode): void {
     __Region_code2((this as externref), value);
   }
-  pair: Option<PairKind> {
+  pair: Option<RegionPair> {
     get {
       let r0 = __Region_pair((this as externref));
-      return (if (r0 == 0) none else some<PairKind>(r0 as PairKind));
+      return (if (r0 == 0) none else some<RegionPair>(r0 as RegionPair));
     }
   }
-  setPair(value: PairKind): void {
+  setPair(value: RegionPair): void {
     __Region_pair2((this as externref), value);
   }
   same: Option<Base> {
@@ -383,14 +383,14 @@ export extension class Scale on externref {
 }
 
 export extension class Timer on externref {
-  setSpan(value: SpanKind): void {
-    let (t1, t2) = __SpanKind_encode(value);
+  setSpan(value: TimerSpan): void {
+    let (t1, t2) = __TimerSpan_encode(value);
     __Timer_span((this as externref), t1, t2);
   }
 }
 
 export extension class Mix on externref {
-  tone: ToneKind {
+  tone: MixTone {
     get {
       return __Mix_tone((this as externref));
     }
@@ -398,7 +398,7 @@ export extension class Mix on externref {
       __Mix_tone2((this as externref), value);
     }
   }
-  new(tone: ToneKind) : super(__Mix_new(tone));
+  new(tone: MixTone) : super(__Mix_new(tone));
 }
 
 export extension class Marks on externref {
@@ -466,17 +466,17 @@ export extension class Canvas on externref {
       __Canvas_fit2((this as externref), value);
     }
   }
-  hint: CanvasHintKind {
+  hint: CanvasHint {
     get {
       let (r0, r1) = __Canvas_hint((this as externref));
-      return (__CanvasHintKind_decode(r0, r1) as CanvasHintKind);
+      return (__CanvasHint_decode(r0, r1) as CanvasHint);
     }
     set(value) {
-      let (t7, t8) = __CanvasHintKind_encode(value);
+      let (t7, t8) = __CanvasHint_encode(value);
       __Canvas_hint2((this as externref), t7, t8);
     }
   }
-  quality: QualityKind {
+  quality: CanvasQuality {
     get {
       return __Canvas_quality((this as externref));
     }
@@ -484,25 +484,25 @@ export extension class Canvas on externref {
       __Canvas_quality2((this as externref), value);
     }
   }
-  draw(fit: CoverOrContain, mode: FillOrStroke): DrawKind {
+  draw(fit: CoverOrContain, mode: ModeKind): CanvasDrawResult {
     return __Canvas_draw((this as externref), fit, mode);
   }
-  clear(mode: CanvasModeKind): void {
+  clear(mode: CanvasMode): void {
     __Canvas_clear((this as externref), mode);
   }
-  clear(mode: CanvasModeKind, quality: QualityKind): void {
+  clear(mode: CanvasMode, quality: CanvasQuality): void {
     __Canvas_clear2((this as externref), mode, quality);
   }
 }
 
 export extension class Shape on externref {
-  fill: FillKind {
+  fill: ShapeFill {
     get {
       let (r0, r1, r2) = __Shape_fill((this as externref));
-      return (__FillKind_decode(r0, r1, r2) as FillKind);
+      return (__ShapeFill_decode(r0, r1, r2) as ShapeFill);
     }
     set(value) {
-      let (t22, t23, t24) = __FillKind_encode(value);
+      let (t22, t23, t24) = __ShapeFill_encode(value);
       __Shape_fill2((this as externref), t22, t23, t24);
     }
   }
@@ -518,26 +518,26 @@ export extension class Shape on externref {
   setFill(value: externref): void {
     __Shape_fill6((this as externref), value);
   }
-  hidden: HiddenKind {
+  hidden: ShapeHidden {
     get {
       let (r0, r1) = __Shape_hidden((this as externref));
-      return (__HiddenKind_decode(r0, r1) as HiddenKind);
+      return (__ShapeHidden_decode(r0, r1) as ShapeHidden);
     }
     set(value) {
-      let (t17, t18) = __HiddenKind_encode(value);
+      let (t17, t18) = __ShapeHidden_encode(value);
       __Shape_hidden2((this as externref), t17, t18);
     }
   }
   setHidden(value: boolean): void {
     __Shape_hidden3((this as externref), value);
   }
-  size: SizeKind {
+  size: ShapeSize {
     get {
       let (r0, r1, r2) = __Shape_size((this as externref));
-      return (__SizeKind_decode(r0, r1, r2) as SizeKind);
+      return (__ShapeSize_decode(r0, r1, r2) as ShapeSize);
     }
     set(value) {
-      let (t19, t20, t21) = __SizeKind_encode(value);
+      let (t19, t20, t21) = __ShapeSize_encode(value);
       __Shape_size2((this as externref), t19, t20, t21);
     }
   }
@@ -547,7 +547,7 @@ export extension class Shape on externref {
   setSize(value: ReadableStream): void {
     __Shape_size4((this as externref), value);
   }
-  new(hidden: HiddenKind, size: SizeKind, fill: FillKind) : super(__Shape_new2(hidden, size, fill));
+  new(hidden: ShapeHidden, size: ShapeSize, fill: ShapeFill) : super(__Shape_new2(hidden, size, fill));
 }
 
 export extension class ArrayBuffer on externref {
@@ -565,14 +565,14 @@ declare function __Region_new(): externref;
 @external("tw:js/global", "Region#get:code()", "tw")
 declare function __Region_code(p0: externref): i32;
 
-@external("tw:js/global", "Region#set:code(CodeKind)", "tw")
-declare function __Region_code2(p0: externref, p1: CodeKind): void;
+@external("tw:js/global", "Region#set:code(RegionCode)", "tw")
+declare function __Region_code2(p0: externref, p1: RegionCode): void;
 
 @external("tw:js/global", "Region#get:pair()", "tw")
 declare function __Region_pair(p0: externref): i32;
 
-@external("tw:js/global", "Region#set:pair(PairKind)", "tw")
-declare function __Region_pair2(p0: externref, p1: PairKind): void;
+@external("tw:js/global", "Region#set:pair(RegionPair)", "tw")
+declare function __Region_pair2(p0: externref, p1: RegionPair): void;
 
 @external("tw:js/global", "Region#get:wide()", "tw")
 declare function __Region_wide(p0: externref): i32;
@@ -619,17 +619,17 @@ declare function __Scale_maybe(p0: externref): inline (i32, ZeroOrOneOrTwo);
 @external("tw:js/global", "Scale#set:maybe(ZeroOrOneOrTwo!)", "tw")
 declare function __Scale_maybe2(p0: externref, p1: i32, p2: ZeroOrOneOrTwo): void;
 
-@external("tw:js/global", "Timer#set:span(SpanKind)", "tw")
+@external("tw:js/global", "Timer#set:span(TimerSpan)", "tw")
 declare function __Timer_span(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "Mix.new(ToneKind)", "tw")
-declare function __Mix_new(p0: ToneKind): externref;
+@external("tw:js/global", "Mix.new(MixTone)", "tw")
+declare function __Mix_new(p0: MixTone): externref;
 
 @external("tw:js/global", "Mix#get:tone()", "tw")
-declare function __Mix_tone(p0: externref): ToneKind;
+declare function __Mix_tone(p0: externref): MixTone;
 
-@external("tw:js/global", "Mix#set:tone(ToneKind)", "tw")
-declare function __Mix_tone2(p0: externref, p1: ToneKind): void;
+@external("tw:js/global", "Mix#set:tone(MixTone)", "tw")
+declare function __Mix_tone2(p0: externref, p1: MixTone): void;
 
 @external("tw:js/global", "Marks.new(ZeroOrFiveOrN10,WeekOrStr)", "tw")
 declare function __Marks_new(p0: ZeroOrFiveOrN10, p1: i32, p2: externref | null): externref;
@@ -668,33 +668,33 @@ declare function __Canvas_crop(p0: externref): CoverOrContain;
 declare function __Canvas_crop2(p0: externref, p1: CoverOrContain): void;
 
 @external("tw:js/global", "Canvas#get:quality()", "tw")
-declare function __Canvas_quality(p0: externref): QualityKind;
+declare function __Canvas_quality(p0: externref): CanvasQuality;
 
-@external("tw:js/global", "Canvas#set:quality(QualityKind)", "tw")
-declare function __Canvas_quality2(p0: externref, p1: QualityKind): void;
+@external("tw:js/global", "Canvas#set:quality(CanvasQuality)", "tw")
+declare function __Canvas_quality2(p0: externref, p1: CanvasQuality): void;
 
 @external("tw:js/global", "Canvas#get:hint()", "tw")
 declare function __Canvas_hint(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Canvas#set:hint(CanvasHintKind)", "tw")
+@external("tw:js/global", "Canvas#set:hint(CanvasHint)", "tw")
 declare function __Canvas_hint2(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "Canvas#draw(CoverOrContain,FillOrStroke)", "tw, throws:err")
-declare function __Canvas_draw(p0: externref, p1: CoverOrContain, p2: FillOrStroke): DrawKind;
+@external("tw:js/global", "Canvas#draw(CoverOrContain,ModeKind)", "tw, throws:err")
+declare function __Canvas_draw(p0: externref, p1: CoverOrContain, p2: ModeKind): CanvasDrawResult;
 
-@external("tw:js/global", "Canvas#clear(CanvasModeKind)", "tw, throws:err")
-declare function __Canvas_clear(p0: externref, p1: CanvasModeKind): void;
+@external("tw:js/global", "Canvas#clear(CanvasMode)", "tw, throws:err")
+declare function __Canvas_clear(p0: externref, p1: CanvasMode): void;
 
-@external("tw:js/global", "Canvas#clear(CanvasModeKind,QualityKind)", "tw, throws:err")
-declare function __Canvas_clear2(p0: externref, p1: CanvasModeKind, p2: QualityKind): void;
+@external("tw:js/global", "Canvas#clear(CanvasMode,CanvasQuality)", "tw, throws:err")
+declare function __Canvas_clear2(p0: externref, p1: CanvasMode, p2: CanvasQuality): void;
 
-@external("tw:js/global", "Shape.new(HiddenKind,SizeKind,FillKind)", "tw")
+@external("tw:js/global", "Shape.new(ShapeHidden,ShapeSize,ShapeFill)", "tw")
 declare function __Shape_new(p0: i32, p1: i32, p2: i32, p3: f64, p4: externref | null, p5: i32, p6: array<var u8> | null, p7: externref | null): externref;
 
 @external("tw:js/global", "Shape#get:hidden()", "tw")
 declare function __Shape_hidden(p0: externref): inline (i32, i32);
 
-@external("tw:js/global", "Shape#set:hidden(HiddenKind)", "tw")
+@external("tw:js/global", "Shape#set:hidden(ShapeHidden)", "tw")
 declare function __Shape_hidden2(p0: externref, p1: i32, p2: i32): void;
 
 @external("tw:js/global", "Shape#set:hidden(bool)", "tw")
@@ -703,7 +703,7 @@ declare function __Shape_hidden3(p0: externref, p1: boolean): void;
 @external("tw:js/global", "Shape#get:size()", "tw")
 declare function __Shape_size(p0: externref): inline (i32, f64, externref | null);
 
-@external("tw:js/global", "Shape#set:size(SizeKind)", "tw")
+@external("tw:js/global", "Shape#set:size(ShapeSize)", "tw")
 declare function __Shape_size2(p0: externref, p1: i32, p2: f64, p3: externref | null): void;
 
 @external("tw:js/global", "Shape#set:size(f64)", "tw")
@@ -715,7 +715,7 @@ declare function __Shape_size4(p0: externref, p1: ReadableStream): void;
 @external("tw:js/global", "Shape#get:fill()", "tw")
 declare function __Shape_fill(p0: externref): inline (i32, array<var u8> | null, externref | null);
 
-@external("tw:js/global", "Shape#set:fill(FillKind)", "tw")
+@external("tw:js/global", "Shape#set:fill(ShapeFill)", "tw")
 declare function __Shape_fill2(p0: externref, p1: i32, p2: array<var u8> | null, p3: externref | null): void;
 
 @external("tw:js/global", "Shape#set:fill(buffer)", "tw")
@@ -745,8 +745,8 @@ declare function __level(): Level;
 @external("tw:js/global", "format(Format)", "tw, throws:err")
 declare function __format(p0: Format): void;
 
-@external("tw:js/global", "align(WhereKind)", "tw, throws:err")
-declare function __align(p0: WhereKind): void;
+@external("tw:js/global", "align(AlignWhere)", "tw, throws:err")
+declare function __align(p0: AlignWhere): void;
 
 @external("tw:js/global", "more(More)", "tw, throws:err")
 declare function __more(p0: More): void;
@@ -757,8 +757,8 @@ declare function __base(): Base;
 @external("tw:js/global", "code()", "tw, throws:err")
 declare function __code(): Code;
 
-@external("tw:js/global", "retry(CKind)", "tw, throws:err")
-declare function __retry(p0: CKind): void;
+@external("tw:js/global", "retry(RetryC)", "tw, throws:err")
+declare function __retry(p0: RetryC): void;
 
 @external("tw:js/global", "ratio()", "tw, throws:err")
 declare function __ratio(): f64;
@@ -781,13 +781,13 @@ declare function __grade(p0: ZeroOrOneOrTwo): ZeroOrOneOrTwo;
 @external("tw:js/global", "spanned(MinuteOrStr)", "tw, throws:err")
 declare function __spanned(p0: i32, p1: externref | null): inline (i32, externref | null);
 
-@external("tw:js/global", "rank(RKind)", "tw, throws:err")
-declare function __rank(p0: RKind): void;
+@external("tw:js/global", "rank(RankR)", "tw, throws:err")
+declare function __rank(p0: RankR): void;
 
 @external("tw:js/global", "ranked()", "tw, throws:err")
-declare function __ranked(): RankedKind;
+declare function __ranked(): RankedResult;
 
-@external("tw:js/global", "tint(TKind)", "tw, throws:err")
+@external("tw:js/global", "tint(TintT)", "tw, throws:err")
 declare function __tint(p0: i32, p1: externref | null): void;
 
 @external("tw:js/global", "tint()", "tw, throws:err")
@@ -811,31 +811,31 @@ declare function __mode(p0: i32, p1: externref | null): inline (i32, externref |
 @external("tw:js/global", "speed(Mode)", "tw, throws:err")
 declare function __speed(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "speed(Mode,SpeedHintKind)", "tw, throws:err")
+@external("tw:js/global", "speed(Mode,SpeedHint)", "tw, throws:err")
 declare function __speed2(p0: i32, p1: externref | null, p2: i32, p3: externref | null): void;
 
 @external("tw:js/global", "tier()", "tw, throws:err")
 declare function __tier(): inline (i32, f64, externref | null);
 
-@external("tw:js/global", "paint(FillOrStroke)", "tw, throws:err")
-declare function __paint(p0: FillOrStroke): PaintKind;
+@external("tw:js/global", "paint(ModeKind)", "tw, throws:err")
+declare function __paint(p0: ModeKind): PaintResult;
 
 @external("tw:js/global", "get:theme()", "tw")
 declare function __theme(): ThemeKind;
 
-@external("tw:js/global", "pad(ToKind)", "tw, throws:err")
+@external("tw:js/global", "pad(PadTo)", "tw, throws:err")
 declare function __pad(p0: i32, p1: f64, p2: externref | null): void;
 
-@external("tw:js/global", "span(SpanOfKind)", "tw, throws:err")
+@external("tw:js/global", "span(SpanOf)", "tw, throws:err")
 declare function __span(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "unspan(UnspanOfKind)", "tw, throws:err")
+@external("tw:js/global", "unspan(UnspanOf)", "tw, throws:err")
 declare function __unspan(p0: i32, p1: externref | null): void;
 
-export function __SpanKind_encode(v: SpanKind | null): inline (i32, externref | null) {
+export function __TimerSpan_encode(v: TimerSpan | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is SpanKindMinute) { return (1, null); }
-  if (v is SpanKindOther) { return (-1, ((v as SpanKindOther).value as externref)); }
+  if (v is TimerSpanMinute) { return (1, null); }
+  if (v is TimerSpanOther) { return (-1, ((v as TimerSpanOther).value as externref)); }
   return (0, null);
 }
 
@@ -856,67 +856,67 @@ export function __WeekOrStr_decode(arm: i32, s0: externref | null): WeekOrStr | 
   return new WeekOrStrOther((s0 as externref));
 }
 
-export function __CanvasHintKind_decode(arm: i32, s0: externref | null): CanvasHintKind | null {
-  if (arm == 1) { return new CanvasHintKindAuto(); }
-  return new CanvasHintKindOther((s0 as externref));
+export function __CanvasHint_decode(arm: i32, s0: externref | null): CanvasHint | null {
+  if (arm == 1) { return new CanvasHintAuto(); }
+  return new CanvasHintOther((s0 as externref));
 }
 
-export function __CanvasHintKind_encode(v: CanvasHintKind | null): inline (i32, externref | null) {
+export function __CanvasHint_encode(v: CanvasHint | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is CanvasHintKindAuto) { return (1, null); }
-  if (v is CanvasHintKindOther) { return (-1, ((v as CanvasHintKindOther).value as externref)); }
+  if (v is CanvasHintAuto) { return (1, null); }
+  if (v is CanvasHintOther) { return (-1, ((v as CanvasHintOther).value as externref)); }
   return (0, null);
 }
 
-export function __HiddenKind_encode(v: HiddenKind | null): inline (i32, i32) {
+export function __ShapeHidden_encode(v: ShapeHidden | null): inline (i32, i32) {
   if (v == null) { return (0, 0); }
-  if (v is HiddenKindBool) { return (1, (if ((v as HiddenKindBool).value) 1 else 0)); }
-  if (v is HiddenKindUntilFound) { return (2, 0); }
+  if (v is ShapeHiddenBool) { return (1, (if ((v as ShapeHiddenBool).value) 1 else 0)); }
+  if (v is ShapeHiddenUntilFound) { return (2, 0); }
   return (0, 0);
 }
 
-export function __SizeKind_encode(v: SizeKind | null): inline (i32, f64, externref | null) {
+export function __ShapeSize_encode(v: ShapeSize | null): inline (i32, f64, externref | null) {
   if (v == null) { return (0, 0.0, null); }
-  if (v is SizeKindF64) { return (1, (v as SizeKindF64).value, null); }
-  if (v is SizeKindAuto) { return (2, 0.0, null); }
-  if (v is SizeKindReadableStream) { return (3, 0.0, ((v as SizeKindReadableStream).value as externref)); }
+  if (v is ShapeSizeF64) { return (1, (v as ShapeSizeF64).value, null); }
+  if (v is ShapeSizeAuto) { return (2, 0.0, null); }
+  if (v is ShapeSizeReadableStream) { return (3, 0.0, ((v as ShapeSizeReadableStream).value as externref)); }
   return (0, 0.0, null);
 }
 
-export function __FillKind_encode(v: FillKind | null): inline (i32, array<var u8> | null, externref | null) {
+export function __ShapeFill_encode(v: ShapeFill | null): inline (i32, array<var u8> | null, externref | null) {
   if (v == null) { return (0, null, null); }
-  if (v is FillKindNone) { return (1, null, null); }
-  if (v is FillKindBuffer) { return (2, ((v as FillKindBuffer).value as array<var u8>), null); }
-  if (v is FillKindAuto) { return (3, null, null); }
-  if (v is FillKindOther) { return (-1, null, ((v as FillKindOther).value as externref)); }
+  if (v is ShapeFillNone) { return (1, null, null); }
+  if (v is ShapeFillBuffer) { return (2, ((v as ShapeFillBuffer).value as array<var u8>), null); }
+  if (v is ShapeFillAuto) { return (3, null, null); }
+  if (v is ShapeFillOther) { return (-1, null, ((v as ShapeFillOther).value as externref)); }
   return (0, null, null);
 }
 
-export function __Shape_new2(hidden: HiddenKind, size: SizeKind, fill: FillKind): externref {
-  let (t9, t10) = __HiddenKind_encode(hidden);
-  let (t11, t12, t13) = __SizeKind_encode(size);
-  let (t14, t15, t16) = __FillKind_encode(fill);
+export function __Shape_new2(hidden: ShapeHidden, size: ShapeSize, fill: ShapeFill): externref {
+  let (t9, t10) = __ShapeHidden_encode(hidden);
+  let (t11, t12, t13) = __ShapeSize_encode(size);
+  let (t14, t15, t16) = __ShapeFill_encode(fill);
   return __Shape_new(t9, t10, t11, t12, t13, t14, t15, t16);
 }
 
-export function __HiddenKind_decode(arm: i32, s0: i32): HiddenKind | null {
-  if (arm == 1) { return new HiddenKindBool(s0 != 0); }
-  if (arm == 2) { return new HiddenKindUntilFound(); }
+export function __ShapeHidden_decode(arm: i32, s0: i32): ShapeHidden | null {
+  if (arm == 1) { return new ShapeHiddenBool(s0 != 0); }
+  if (arm == 2) { return new ShapeHiddenUntilFound(); }
   return null;
 }
 
-export function __SizeKind_decode(arm: i32, s0: f64, s1: externref | null): SizeKind | null {
-  if (arm == 1) { return new SizeKindF64(s0); }
-  if (arm == 2) { return new SizeKindAuto(); }
-  if (arm == 3) { return new SizeKindReadableStream((s1 as ReadableStream)); }
+export function __ShapeSize_decode(arm: i32, s0: f64, s1: externref | null): ShapeSize | null {
+  if (arm == 1) { return new ShapeSizeF64(s0); }
+  if (arm == 2) { return new ShapeSizeAuto(); }
+  if (arm == 3) { return new ShapeSizeReadableStream((s1 as ReadableStream)); }
   return null;
 }
 
-export function __FillKind_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): FillKind | null {
-  if (arm == 1) { return new FillKindNone(); }
-  if (arm == 2) { return new FillKindBuffer((s0 as FixedArray<u8>)); }
-  if (arm == 3) { return new FillKindAuto(); }
-  return new FillKindOther((s1 as externref));
+export function __ShapeFill_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): ShapeFill | null {
+  if (arm == 1) { return new ShapeFillNone(); }
+  if (arm == 2) { return new ShapeFillBuffer((s0 as FixedArray<u8>)); }
+  if (arm == 3) { return new ShapeFillAuto(); }
+  return new ShapeFillOther((s1 as externref));
 }
 
 export function __Time_Body_encode(v: Time_Body | null): inline (i32, externref | null) {
@@ -939,19 +939,19 @@ export function __MinuteOrStr_decode(arm: i32, s0: externref | null): MinuteOrSt
   return new MinuteOrStrOther((s0 as externref));
 }
 
-export function __TKind_encode(v: TKind | null): inline (i32, externref | null) {
+export function __TintT_encode(v: TintT | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is TKindWarm) { return (1, null); }
-  if (v is TKindCool) { return (2, null); }
-  if (v is TKindOther) { return (-1, ((v as TKindOther).value as externref)); }
+  if (v is TintTWarm) { return (1, null); }
+  if (v is TintTCool) { return (2, null); }
+  if (v is TintTOther) { return (-1, ((v as TintTOther).value as externref)); }
   return (0, null);
 }
 
-export function __TintedKind_decode(arm: i32, s0: i32, s1: externref | null): TintedKind | null {
-  if (arm == 1) { return new TintedKindWarm(); }
-  if (arm == 2) { return new TintedKindCool(); }
-  if (arm == 3) { return new TintedKindBool(s0 != 0); }
-  return new TintedKindOther((s1 as externref));
+export function __TintedResult_decode(arm: i32, s0: i32, s1: externref | null): TintedResult | null {
+  if (arm == 1) { return new TintedResultWarm(); }
+  if (arm == 2) { return new TintedResultCool(); }
+  if (arm == 3) { return new TintedResultBool(s0 != 0); }
+  return new TintedResultOther((s1 as externref));
 }
 
 export function __Color_array_in(a: array<var i32>): FixedArray<Color> {
@@ -977,38 +977,38 @@ export function __Mode_decode(arm: i32, s0: externref | null): Mode | null {
   return new ModeOther((s0 as externref));
 }
 
-export function __SpeedHintKind_encode(v: SpeedHintKind | null): inline (i32, externref | null) {
+export function __SpeedHint_encode(v: SpeedHint | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is SpeedHintKindX) { return (1, null); }
-  if (v is SpeedHintKindOther) { return (-1, ((v as SpeedHintKindOther).value as externref)); }
+  if (v is SpeedHintX) { return (1, null); }
+  if (v is SpeedHintOther) { return (-1, ((v as SpeedHintOther).value as externref)); }
   return (0, null);
 }
 
-export function __TierKind_decode(arm: i32, s0: f64, s1: externref | null): TierKind | null {
-  if (arm == 1) { return new TierKindLo(); }
-  if (arm == 2) { return new TierKindHi(); }
-  if (arm == 3) { return new TierKindF64(s0); }
-  return new TierKindOther((s1 as externref));
+export function __TierResult_decode(arm: i32, s0: f64, s1: externref | null): TierResult | null {
+  if (arm == 1) { return new TierResultLo(); }
+  if (arm == 2) { return new TierResultHi(); }
+  if (arm == 3) { return new TierResultF64(s0); }
+  return new TierResultOther((s1 as externref));
 }
 
-export function __ToKind_encode(v: ToKind | null): inline (i32, f64, externref | null) {
+export function __PadTo_encode(v: PadTo | null): inline (i32, f64, externref | null) {
   if (v == null) { return (0, 0.0, null); }
-  if (v is ToKindF64) { return (1, (v as ToKindF64).value, null); }
-  if (v is ToKindStr) { return (2, 0.0, (v as ToKindStr).value.handle); }
+  if (v is PadToF64) { return (1, (v as PadToF64).value, null); }
+  if (v is PadToStr) { return (2, 0.0, (v as PadToStr).value.handle); }
   return (0, 0.0, null);
 }
 
-export function __SpanOfKind_encode(v: SpanOfKind | null): inline (i32, externref | null) {
+export function __SpanOf_encode(v: SpanOf | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is SpanOfKindReadableStream) { return (1, ((v as SpanOfKindReadableStream).value as externref)); }
-  if (v is SpanOfKindAll) { return (2, null); }
+  if (v is SpanOfReadableStream) { return (1, ((v as SpanOfReadableStream).value as externref)); }
+  if (v is SpanOfAll) { return (2, null); }
   return (0, null);
 }
 
-export function __UnspanOfKind_encode(v: UnspanOfKind | null): inline (i32, externref | null) {
+export function __UnspanOf_encode(v: UnspanOf | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is UnspanOfKindAll) { return (1, null); }
-  if (v is UnspanOfKindReadableStream) { return (2, ((v as UnspanOfKindReadableStream).value as externref)); }
+  if (v is UnspanOfAll) { return (1, null); }
+  if (v is UnspanOfReadableStream) { return (2, ((v as UnspanOfReadableStream).value as externref)); }
   return (0, null);
 }
 
@@ -1033,7 +1033,7 @@ export function format(f: Format): void {
   __format(f);
 }
 
-export function align(where: WhereKind): void {
+export function align(where: AlignWhere): void {
   __align(where);
 }
 
@@ -1049,7 +1049,7 @@ export function code(): Code {
   return __code();
 }
 
-export function retry(c: CKind): void {
+export function retry(c: RetryC): void {
   __retry(c);
 }
 
@@ -1084,16 +1084,16 @@ export function spanned(s: MinuteOrStr): MinuteOrStr {
   return (__MinuteOrStr_decode(r0, r1) as MinuteOrStr);
 }
 
-export function rank(r: RKind): void {
+export function rank(r: RankR): void {
   __rank(r);
 }
 
-export function ranked(): RankedKind {
+export function ranked(): RankedResult {
   return __ranked();
 }
 
-export function tint(t: TKind): void {
-  let (t29, t30) = __TKind_encode(t);
+export function tint(t: TintT): void {
+  let (t29, t30) = __TintT_encode(t);
   __tint(t29, t30);
 }
 
@@ -1101,9 +1101,9 @@ export function tint2(): void {
   __tint2();
 }
 
-export function tinted(): TintedKind {
+export function tinted(): TintedResult {
   let (r0, r1, r2) = __tinted();
-  return (__TintedKind_decode(r0, r1, r2) as TintedKind);
+  return (__TintedResult_decode(r0, r1, r2) as TintedResult);
 }
 
 export function marks(g: ZeroOrFiveOrN10, s: WeekOrStr): void {
@@ -1131,18 +1131,18 @@ export function speed(m: Mode): void {
   __speed(t35, t36);
 }
 
-export function speedWithHint(m: Mode, hint: SpeedHintKind): void {
+export function speedWithHint(m: Mode, hint: SpeedHint): void {
   let (t37, t38) = __Mode_encode(m);
-  let (t39, t40) = __SpeedHintKind_encode(hint);
+  let (t39, t40) = __SpeedHint_encode(hint);
   __speed2(t37, t38, t39, t40);
 }
 
-export function tier(): TierKind | null {
+export function tier(): TierResult | null {
   let (r0, r1, r2) = __tier();
-  return __TierKind_decode(r0, r1, r2);
+  return __TierResult_decode(r0, r1, r2);
 }
 
-export function paint(mode: FillOrStroke): PaintKind {
+export function paint(mode: ModeKind): PaintResult {
   return __paint(mode);
 }
 
@@ -1150,18 +1150,18 @@ export function theme(): ThemeKind {
   return __theme();
 }
 
-export function pad(to: ToKind): void {
-  let (t41, t42, t43) = __ToKind_encode(to);
+export function pad(to: PadTo): void {
+  let (t41, t42, t43) = __PadTo_encode(to);
   __pad(t41, t42, t43);
 }
 
-export function span(of: SpanOfKind): void {
-  let (t44, t45) = __SpanOfKind_encode(of);
+export function span(of: SpanOf): void {
+  let (t44, t45) = __SpanOf_encode(of);
   __span(t44, t45);
 }
 
-export function unspan(of: UnspanOfKind): void {
-  let (t46, t47) = __UnspanOfKind_encode(of);
+export function unspan(of: UnspanOf): void {
+  let (t46, t47) = __UnspanOf_encode(of);
   __unspan(t46, t47);
 }
 

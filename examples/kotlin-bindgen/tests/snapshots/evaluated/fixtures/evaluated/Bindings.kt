@@ -433,9 +433,9 @@ fun unbox(): BoxQ2 {
     return r0!!.unsafeCast<BoxQ2>()
 }
 
-fun keys(): KeysKind {
+fun keys(): KeysResult {
     val r0 = try { fixtures.evaluated.flat.keys() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return KeysKind.fromIndex(r0)
+    return KeysResult.fromIndex(r0)
 }
 
 fun Scored(score: Double, label: String): Scored {
@@ -502,23 +502,23 @@ fun PartialScored(): PartialScored {
     return r0!!.unsafeCast<PartialScored>()
 }
 
-/** `KeysKind` as its box: its arm's JS value. */
-fun KeysKind.toJs(): JsAny {
-    return fixtures.evaluated.flat.box_KeysKind(this.index)!!
+/** `KeysResult` as its box: its arm's JS value. */
+fun KeysResult.toJs(): JsAny {
+    return fixtures.evaluated.flat.box_KeysResult(this.index)!!
 }
 
-/** The `KeysKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toKeysKind(): KeysKind {
-    val r0 = fixtures.evaluated.flat.unbox_KeysKind(this)
-    return KeysKind.fromIndex(r0)
+/** The `KeysResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toKeysResult(): KeysResult {
+    val r0 = fixtures.evaluated.flat.unbox_KeysResult(this)
+    return KeysResult.fromIndex(r0)
 }
 
-enum class KeysKind(val index: Int) {
+enum class KeysResult(val index: Int) {
     P(1),
     Q(2);
 
     companion object {
-        fun fromIndex(index: Int): KeysKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): KeysResult = entries.first { it.index == index }
     }
 }
 

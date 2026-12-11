@@ -65,24 +65,24 @@ fun PublicKeyCredentialDescriptor.setHintPublicKey() {
 
 external interface Cue : JsAny
 
-var Cue.line: LineKind
+var Cue.line: CueLine
     get() {
         val r0 = fixtures.literal_alias.flat.Cue_get_line(this)
         val s1 = fixtures.literal_alias.flat.ret_f64()
-        return decodeLineKind(r0, s1)!!
+        return decodeCueLine(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeLineKind(value)
-        fixtures.literal_alias.flat.Cue_set_line_LineKind(this, w2.arm, w2.s0)
+        val w2 = encodeCueLine(value)
+        fixtures.literal_alias.flat.Cue_set_line_CueLine(this, w2.arm, w2.s0)
     }
 
-var Cue.snap: SnapKind
+var Cue.snap: CueSnap
     get() {
         val r0 = fixtures.literal_alias.flat.Cue_get_snap(this)
-        return SnapKind.fromIndex(r0)
+        return CueSnap.fromIndex(r0)
     }
     set(value) {
-        fixtures.literal_alias.flat.Cue_set_snap_SnapKind(this, value.index)
+        fixtures.literal_alias.flat.Cue_set_snap_CueSnap(this, value.index)
     }
 
 external interface Rounding<U : JsAny?> : JsAny
@@ -109,13 +109,13 @@ fun PublicKeyCredentialDescriptor(id: ArrayBuffer): PublicKeyCredentialDescripto
     return r0!!.unsafeCast<PublicKeyCredentialDescriptor>()
 }
 
-fun Cue(line: LineKind, snap: SnapKind): Cue {
-    val w0 = encodeLineKind(line)
-    val r1 = fixtures.literal_alias.flat.Cue_new_LineKind_SnapKind(w0.arm, w0.s0, snap.index)
+fun Cue(line: CueLine, snap: CueSnap): Cue {
+    val w0 = encodeCueLine(line)
+    val r1 = fixtures.literal_alias.flat.Cue_new_CueLine_CueSnap(w0.arm, w0.s0, snap.index)
     return r1!!.unsafeCast<Cue>()
 }
 
-fun Cue(line: Double, snap: SnapKind): Cue = Cue(LineKind.F64(line), snap)
+fun Cue(line: Double, snap: CueSnap): Cue = Cue(CueLine.F64(line), snap)
 
 fun kinds(): List<String> {
     val r0 = try { fixtures.literal_alias.flat.kinds() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -191,28 +191,28 @@ fun JsAny.toMinute(): Minute {
     return Minute.fromIndex(r0)
 }
 
-/** `LineKind` as its box: its arm's JS value. */
-fun LineKind.toJs(): JsAny {
-    val w0 = encodeLineKind(this)
-    return fixtures.literal_alias.flat.box_LineKind(w0.arm, w0.s0)!!
+/** `CueLine` as its box: its arm's JS value. */
+fun CueLine.toJs(): JsAny {
+    val w0 = encodeCueLine(this)
+    return fixtures.literal_alias.flat.box_CueLine(w0.arm, w0.s0)!!
 }
 
-/** The `LineKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLineKind(): LineKind {
-    val r1 = fixtures.literal_alias.flat.unbox_LineKind(this)
+/** The `CueLine` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toCueLine(): CueLine {
+    val r1 = fixtures.literal_alias.flat.unbox_CueLine(this)
     val s2 = fixtures.literal_alias.flat.ret_f64()
-    return decodeLineKind(r1, s2)!!
+    return decodeCueLine(r1, s2)!!
 }
 
-/** `SnapKind` as its box: its arm's JS value. */
-fun SnapKind.toJs(): JsAny {
-    return fixtures.literal_alias.flat.box_SnapKind(this.index)!!
+/** `CueSnap` as its box: its arm's JS value. */
+fun CueSnap.toJs(): JsAny {
+    return fixtures.literal_alias.flat.box_CueSnap(this.index)!!
 }
 
-/** The `SnapKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toSnapKind(): SnapKind {
-    val r0 = fixtures.literal_alias.flat.unbox_SnapKind(this)
-    return SnapKind.fromIndex(r0)
+/** The `CueSnap` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toCueSnap(): CueSnap {
+    val r0 = fixtures.literal_alias.flat.unbox_CueSnap(this)
+    return CueSnap.fromIndex(r0)
 }
 
 /** `HourOrMinute` as its box: its arm's JS value. */
@@ -250,32 +250,32 @@ enum class Minute(val index: Int) {
     }
 }
 
-sealed interface LineKind {
-    data class F64(val value: Double) : LineKind
-    data object Auto : LineKind
+sealed interface CueLine {
+    data class F64(val value: Double) : CueLine
+    data object Auto : CueLine
 }
 
-class LineKindWire(val arm: Int, val s0: Double)
+class CueLineWire(val arm: Int, val s0: Double)
 
-fun encodeLineKind(v: LineKind?): LineKindWire = when (v) {
-    null -> LineKindWire(0, 0.0)
-    is LineKind.F64 -> LineKindWire(1, v.value)
-    LineKind.Auto -> LineKindWire(2, 0.0)
+fun encodeCueLine(v: CueLine?): CueLineWire = when (v) {
+    null -> CueLineWire(0, 0.0)
+    is CueLine.F64 -> CueLineWire(1, v.value)
+    CueLine.Auto -> CueLineWire(2, 0.0)
 }
 
-fun decodeLineKind(arm: Int, s0: Double): LineKind? = when (arm) {
+fun decodeCueLine(arm: Int, s0: Double): CueLine? = when (arm) {
     0 -> null
-    1 -> LineKind.F64(s0)
-    2 -> LineKind.Auto
-    else -> throw IllegalStateException("LineKind: arm $arm")
+    1 -> CueLine.F64(s0)
+    2 -> CueLine.Auto
+    else -> throw IllegalStateException("CueLine: arm $arm")
 }
 
-enum class SnapKind(val index: Int) {
+enum class CueSnap(val index: Int) {
     Auto(1),
     PublicKey(2);
 
     companion object {
-        fun fromIndex(index: Int): SnapKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): CueSnap = entries.first { it.index == index }
     }
 }
 

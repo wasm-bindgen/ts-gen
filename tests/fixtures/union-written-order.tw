@@ -8,7 +8,7 @@ class Item {
 @js(instance = [width = 2] | [width = 4] | [width = "auto"])
 interface Layout {
   @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = width })
-  new(size: Size, swapped: ItemOrAuto, again: ItemOrAuto, count: Count, counted: CountedKind, width: WidthKind);
+  new(size: Size, swapped: ItemOrAuto, again: ItemOrAuto, count: Count, counted: LayoutCounted, width: LayoutWidth);
   /// The alias's own order.
   get size(): Size;
   /// Another order than the alias's is an enum of its own.
@@ -18,9 +18,9 @@ interface Layout {
   get count(): Count;
   /// A literal beside its primitive adds nothing, so this is `Item`, then
   /// `number`, and not `Count`.
-  get counted(): CountedKind;
+  get counted(): LayoutCounted;
   /// A literal that widens is its primitive's variant, where it's written.
-  get width(): WidthKind;
+  get width(): LayoutWidth;
 }
 
 enum Size {
@@ -38,12 +38,12 @@ enum ItemOrAuto {
   @js("auto") Auto;
 }
 
-enum CountedKind {
+enum LayoutCounted {
   Item(Item);
   F64(f64);
 }
 
-enum WidthKind {
+enum LayoutWidth {
   @js(2) Two;
   @js(4) Four;
   @js("auto") Auto;

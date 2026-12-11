@@ -731,13 +731,13 @@ external fun unbox_AutoOrHourOrMinuteOrHoursOrMinutes(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_AutoOrHourOrMinuteOrHoursOrMinutes(p0: Int): JsAny?
 
-/** tw:unbox NextKind */
+/** tw:unbox StepperNextResult */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_NextKind(p0: JsAny?): Int
+external fun unbox_StepperNextResult(p0: JsAny?): Int
 
-/** tw:box NextKind */
+/** tw:box StepperNextResult */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_NextKind(p0: Int, p1: JsAny?): JsAny?
+external fun box_StepperNextResult(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:unbox AutoOrHourOrWeek */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -755,13 +755,13 @@ external fun unbox_AutoOrHour(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_AutoOrHour(p0: Int): JsAny?
 
-/** tw:unbox SizesKind */
+/** tw:unbox AiSizesResult */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_SizesKind(p0: JsAny?): Int
+external fun unbox_AiSizesResult(p0: JsAny?): Int
 
-/** tw:box SizesKind */
+/** tw:box AiSizesResult */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_SizesKind(p0: Int, p1: Double, p2: JsAny?): JsAny?
+external fun box_AiSizesResult(p0: Int, p1: Double, p2: JsAny?): JsAny?
 
 /** tw:unbox YearOrMonthOrDayOrHourOrMinuteOrSecond */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -842,6 +842,14 @@ external fun unbox_AiModelListPostProcessedOutputsKind(p0: JsAny?): Int
 /** tw:box AiModelListPostProcessedOutputsKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_AiModelListPostProcessedOutputsKind(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox SizesKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_SizesKind(p0: JsAny?): Int
+
+/** tw:box SizesKind */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_SizesKind(p0: Int, p1: Double, p2: JsAny?): JsAny?
 
 /** tw:box fn(Any)->Any */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

@@ -132,9 +132,9 @@ module "intersection" {
 
   interface Message {
     @js(object = { role = role })
-    new(role: RoleKind);
-    get role(): RoleKind;
-    set role(value: RoleKind);
+    new(role: MessageRole);
+    get role(): MessageRole;
+    set role(value: MessageRole);
   }
 
   interface ViaBranded {
@@ -182,7 +182,7 @@ module "intersection" {
 
   type ViaProviderOf = Provider<Arr<str>>;
 
-  enum RoleKind {
+  enum MessageRole {
     @js("user") User;
     @js("assistant") Assistant;
     @fallback Other(Str);

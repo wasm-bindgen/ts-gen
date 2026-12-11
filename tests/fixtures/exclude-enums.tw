@@ -18,13 +18,13 @@ namespace Inner {
     set grade(value: ZeroOrOneOrTwo);
   }
 
-  value(v: VKind) throws;
+  value(v: ValueV) throws;
 
   interface Valued {
     @js(object = { value = value })
-    new(value: ValueKind);
-    get value(): ValueKind;
-    set value(value: ValueKind);
+    new(value: ValuedValue);
+    get value(): ValuedValue;
+    set value(value: ValuedValue);
   }
 
   enum Value {
@@ -39,12 +39,12 @@ namespace Inner {
     Two = 2;
   }
 
-  enum VKind {
+  enum ValueV {
     Str(str);
     F64(f64);
   }
 
-  enum ValueKind {
+  enum ValuedValue {
     Str(str);
     F64(f64);
   }
@@ -59,7 +59,7 @@ interface Graded {
   set grade(value: ZeroOrOneOrTwo);
 }
 
-value(v: ValueVKind) throws;
+value(v: ValueV) throws;
 
 namespace Fine {
   namespace Scale {
@@ -135,15 +135,15 @@ namespace Coarse {
     }
   }
 
-  grade(): GradeKind throws;
-  wide(): WideKind throws;
+  grade(): GradeResult throws;
+  wide(): WideResult throws;
 
-  enum GradeKind: i32 {
+  enum GradeResult: i32 {
     Zero = 0;
     N50 = 50;
   }
 
-  enum WideKind: i32 {
+  enum WideResult: i32 {
     Zero = 0;
     N100 = 100;
   }
@@ -158,28 +158,28 @@ namespace Mixed {
     }
   }
 
-  grade(): GradeGradeKind throws;
-  root(): RootKind throws;
+  grade(): GradeResult throws;
+  root(): RootResult throws;
 
   interface Graded {
     @js(object = { grade = grade })
-    new(grade: GradedGradeKind);
-    get grade(): GradedGradeKind;
-    set grade(value: GradedGradeKind);
+    new(grade: GradedGrade);
+    get grade(): GradedGrade;
+    set grade(value: GradedGrade);
   }
 
-  enum GradeGradeKind: i32 {
+  enum GradeResult: i32 {
     Zero = 0;
     Nine = 9;
   }
 
-  enum RootKind: i32 {
+  enum RootResult: i32 {
     Zero = 0;
     One = 1;
     Two = 2;
   }
 
-  enum GradedGradeKind: i32 {
+  enum GradedGrade: i32 {
     Zero = 0;
     One = 1;
     Two = 2;
@@ -265,9 +265,9 @@ namespace Deep {
     }
   }
 
-  grade(): GradeKind throws;
+  grade(): GradeResult throws;
 
-  enum GradeKind: i32 {
+  enum GradeResult: i32 {
     Zero = 0;
     Four = 4;
   }
@@ -283,12 +283,12 @@ interface ExcludeSpeedMax {
 namespace Engine {
   interface Geared {
     @js(object = { gear = gear })
-    new(gear: GearKind);
-    get gear(): GearKind;
-    set gear(value: GearKind);
+    new(gear: GearedGear);
+    get gear(): GearedGear;
+    set gear(value: GearedGear);
   }
 
-  enum GearKind: i32 {
+  enum GearedGear: i32 {
     Zero = 0;
     One = 1;
   }
@@ -304,12 +304,12 @@ pace(): ExcludePaceMax throws;
 namespace Runner {
   interface Paced {
     @js(object = { pace = pace })
-    new(pace: PaceKind);
-    get pace(): PaceKind;
-    set pace(value: PaceKind);
+    new(pace: PacedPace);
+    get pace(): PacedPace;
+    set pace(value: PacedPace);
   }
 
-  enum PaceKind: i32 {
+  enum PacedPace: i32 {
     Zero = 0;
     Two = 2;
   }
@@ -323,9 +323,9 @@ namespace Other {
   }
 }
 
-other(v: OtherVKind) throws;
-tone(t: TKind) throws;
-toned(): TonedKind throws;
+other(v: OtherV) throws;
+tone(t: ToneT) throws;
+toned(): TonedResult throws;
 
 enum Grade {
   @js(0) Zero;
@@ -365,7 +365,7 @@ enum ZeroOrOneOrTwo: i32 {
   Two = 2;
 }
 
-enum ValueVKind {
+enum ValueV {
   Str(str);
   F64(f64);
 }
@@ -375,18 +375,18 @@ enum ZeroOrOne: i32 {
   One = 1;
 }
 
-enum OtherVKind {
+enum OtherV {
   Str(str);
   Bool(bool);
 }
 
-enum TKind {
+enum ToneT {
   @js("soft") Soft;
   @js("loud") Loud;
   @js(true) True;
 }
 
-enum TonedKind {
+enum TonedResult {
   @js("soft") Soft;
   @js("loud") Loud;
   @js(true) True;

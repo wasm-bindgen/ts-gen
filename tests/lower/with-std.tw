@@ -39,7 +39,7 @@ interface FormatSettings {
   set nullable(value: Intl.LocalesArgument!);
 }
 
-display(style: StyleKind) throws;
+display(style: DisplayStyle) throws;
 
 interface Store<Env = unit> {
   env(): Env throws;
@@ -47,7 +47,7 @@ interface Store<Env = unit> {
 
 store(s: Store<unit>): future<never>;
 describe(s: Symbol): str throws;
-keyOf(k: KKind) throws;
+keyOf(k: KeyOfK) throws;
 get tag(): Symbol;
 
 interface FormDataIterator<T> extends IteratorObject<T> {
@@ -57,12 +57,12 @@ interface FormDataIterator<T> extends IteratorObject<T> {
 
 class WeakRef<T> {}
 
-enum StyleKind {
+enum DisplayStyle {
   @js("long") Long;
   @js("short") Short;
 }
 
-enum KKind {
+enum KeyOfK {
   Str(str);
   F64(f64);
   Symbol(Symbol);

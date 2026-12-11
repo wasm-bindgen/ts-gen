@@ -193,10 +193,10 @@ interface FetchOptions {
   new();
   get method(): str?;
   set method(value: str);
-  get headers(): HeadersKind?;
-  set headers(value: HeadersKind);
-  get body(): BodyKind?;
-  set body(value: BodyKind!);
+  get headers(): FetchOptionsHeaders?;
+  set headers(value: FetchOptionsHeaders);
+  get body(): FetchOptionsBody?;
+  set body(value: FetchOptionsBody!);
   get redirect(): str?;
   set redirect(value: str);
   get signal(): AbortSignal?;
@@ -225,9 +225,9 @@ interface NotificationOptions {
 
 interface MutableWidget {
   @js(object = { label = label, id = id, callback = callback })
-  new(label: LabelKind, id: str, callback: fn() -> Any);
-  get label(): LabelKind;
-  set label(value: LabelKind);
+  new(label: MutableWidgetLabel, id: str, callback: fn() -> Any);
+  get label(): MutableWidgetLabel;
+  set label(value: MutableWidgetLabel);
   get id(): str;
   get callback(): fn() -> Any;
   set callback(value: fn() -> Any);
@@ -259,17 +259,17 @@ class Headers {}
 
 class AbortSignal {}
 
-enum HeadersKind {
+enum FetchOptionsHeaders {
   Headers(Headers);
   Record(Record<Str>);
 }
 
-enum BodyKind {
+enum FetchOptionsBody {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
-enum LabelKind {
+enum MutableWidgetLabel {
   Str(str);
   F64(f64);
 }

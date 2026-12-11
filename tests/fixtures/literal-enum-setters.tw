@@ -8,7 +8,7 @@ enum Code {
 
 class Coded {
   get code(): Code;
-  set code(value: CodeKind);
+  set code(value: CodedCode);
 }
 
 interface Repeated {
@@ -91,15 +91,15 @@ namespace Inner {
     set maybe(value: XOrYOrOne!);
     get last(): XOrYOrOne?;
     set last(value: XOrYOrOne);
-    get more(): MoreKind?;
-    set more(value: MoreKind);
+    get more(): BoxedMore?;
+    set more(value: BoxedMore);
   }
 
   class Held {
     get code(): XOrYOrOne;
     set code(value: XOrYOrOne);
-    static get last(): LastKind!;
-    static set last(value: LastKind!);
+    static get last(): HeldLast!;
+    static set last(value: HeldLast!);
   }
 
   namespace Deep {
@@ -111,9 +111,9 @@ namespace Inner {
 
   interface Nested {
     @js(object = { code = code })
-    new(code: CodeKind);
-    get code(): CodeKind;
-    set code(value: CodeKind);
+    new(code: NestedCode);
+    get code(): NestedCode;
+    set code(value: NestedCode);
   }
 
   type Alias = Code;
@@ -128,20 +128,20 @@ namespace Inner {
     @js(1) One;
   }
 
-  enum MoreKind {
+  enum BoxedMore {
     @js("x") X;
     @js("y") Y;
     @js("z") Z;
     @js(1) One;
   }
 
-  enum LastKind {
+  enum HeldLast {
     @js("x") X;
     @js("y") Y;
     @js(2) Two;
   }
 
-  enum CodeKind {
+  enum NestedCode {
     @js("r") R;
     @js("s") S;
     @js(1) One;
@@ -157,7 +157,7 @@ namespace Deep {
 
 type Alias = Code;
 
-enum CodeKind {
+enum CodedCode {
   @js("a") A;
   @js("b") B;
   @js("z") Z;

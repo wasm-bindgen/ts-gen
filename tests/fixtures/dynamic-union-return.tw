@@ -4,61 +4,61 @@ with std;
 
 interface Erased {
   @js(object = { content = content, tags = tags })
-  new(content: ContentKind, tags: arr<TagsKind>);
+  new(content: ErasedContent, tags: arr<ErasedTags>);
   /// Mixed primitives + objects — no LUB, becomes a dynamic union.
-  get content(): ContentKind;
+  get content(): ErasedContent;
   /// Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes
   /// the union's enum as its element under per-monomorphization.
-  get tags(): arr<TagsKind>;
+  get tags(): arr<ErasedTags>;
 }
 
 @js(instance = [variant = "a"] | [variant = "b"])
 interface NoErasure {
   @js(object = { variant = variant, name = name })
-  new(variant: VariantKind, name: str);
+  new(variant: NoErasureVariant, name: str);
   /// Literal widening — lowers to `string`, no enum synthesised.
-  get variant(): VariantKind;
+  get variant(): NoErasureVariant;
   /// Plain type — no enum synthesised.
   get name(): str;
 }
 
 /// The awaited value is a top-level return: the enum is synthesised.
-fetchValue(): future<FetchValueKind>;
+fetchValue(): future<FetchValueResult>;
 
 interface Lookup {
   /// A result admitting `null` keeps the enum, inside its carrier.
-  find(name: str): FindKind! throws;
+  find(name: str): LookupFindResult! throws;
 }
 
 /// As does an awaited one.
-fetchMaybe(): future<FetchMaybeKind?>;
+fetchMaybe(): future<FetchMaybeResult?>;
 
-enum ContentKind {
+enum ErasedContent {
   Str(str);
   Buffer(buffer);
 }
 
-enum TagsKind {
+enum ErasedTags {
   @js(32) N32;
   @js("foo") Foo;
 }
 
-enum VariantKind {
+enum NoErasureVariant {
   @js("a") A;
   @js("b") B;
 }
 
-enum FetchValueKind {
+enum FetchValueResult {
   @js(32) N32;
   @js("foo") Foo;
 }
 
-enum FindKind {
+enum LookupFindResult {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
-enum FetchMaybeKind {
+enum FetchMaybeResult {
   @js(32) N32;
   @js("foo") Foo;
 }

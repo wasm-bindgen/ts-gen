@@ -321,9 +321,9 @@ export sealed class Scalar {
   case ScalarStrArray(value: FixedArray<String>)
 }
 
-export sealed class BodyKind {
-  case BodyKindStr(value: String)
-  case BodyKindBlob(value: Blob)
+export sealed class SendAnyBody {
+  case SendAnyBodyStr(value: String)
+  case SendAnyBodyBlob(value: Blob)
 }
 
 export sealed class Wrapped {
@@ -331,9 +331,9 @@ export sealed class Wrapped {
   case WrappedPart(value: Part)
 }
 
-export sealed class WKind {
-  case WKindBlob(value: Blob)
-  case WKindPart(value: Part)
+export sealed class WrapBlobW {
+  case WrapBlobWBlob(value: Blob)
+  case WrapBlobWPart(value: Part)
 }
 
 export sealed class Tagged {
@@ -341,15 +341,15 @@ export sealed class Tagged {
   case TaggedStream(value: Stream)
 }
 
-export sealed class VKind {
-  case VKindStr(value: String)
-  case VKindF64(value: f64)
+export sealed class ScalarV {
+  case ScalarVStr(value: String)
+  case ScalarVF64(value: f64)
 }
 
-export sealed class OperandKind {
-  case OperandKindStr(value: String)
-  case OperandKindF64(value: f64)
-  case OperandKindBool(value: boolean)
+export sealed class CompareOperand {
+  case CompareOperandStr(value: String)
+  case CompareOperandF64(value: f64)
+  case CompareOperandBool(value: boolean)
 }
 
 export sealed class StrOrF64OrBool {
@@ -358,35 +358,35 @@ export sealed class StrOrF64OrBool {
   case StrOrF64OrBoolBool(value: boolean)
 }
 
-export sealed class FlagKind {
-  case FlagKindStr(value: String)
-  case FlagKindBool(value: boolean)
+export sealed class FlaggedFlag {
+  case FlaggedFlagStr(value: String)
+  case FlaggedFlagBool(value: boolean)
 }
 
-export sealed class StoreValueKind {
-  case StoreValueKindStr(value: String)
-  case StoreValueKindBuffer(value: FixedArray<u8>)
+export sealed class StoreValue {
+  case StoreValueStr(value: String)
+  case StoreValueBuffer(value: FixedArray<u8>)
 }
 
-export sealed class StoreBlobValueKind {
-  case StoreBlobValueKindBlob(value: Blob)
-  case StoreBlobValueKindBuffer(value: FixedArray<u8>)
-  case StoreBlobValueKindStr(value: String)
+export sealed class StoreBlobValue {
+  case StoreBlobValueBlob(value: Blob)
+  case StoreBlobValueBuffer(value: FixedArray<u8>)
+  case StoreBlobValueStr(value: String)
 }
 
-export sealed class LoadTextKind {
-  case LoadTextKindBuffer(value: FixedArray<u8>)
-  case LoadTextKindStr(value: String)
+export sealed class LoadTextResult {
+  case LoadTextResultBuffer(value: FixedArray<u8>)
+  case LoadTextResultStr(value: String)
 }
 
-export sealed class BoxedKind {
-  case BoxedKindArrayBuffer(value: ArrayBuffer)
-  case BoxedKindArrayBufferView(value: ArrayBufferView)
+export sealed class BoxedResult {
+  case BoxedResultArrayBuffer(value: ArrayBuffer)
+  case BoxedResultArrayBufferView(value: ArrayBufferView)
 }
 
-export sealed class TagKind {
-  case TagKindBuffer(value: FixedArray<u8>)
-  case TagKindStr(value: String)
+export sealed class FrameTag {
+  case FrameTagBuffer(value: FixedArray<u8>)
+  case FrameTagStr(value: String)
 }
 
 export extension class Blob on externref {
@@ -551,14 +551,14 @@ export extension class Filter on externref {
 }
 
 export extension class Flagged on externref {
-  flag: FlagKind | null {
+  flag: FlaggedFlag | null {
     get {
       let (r0, r1, r2) = __Flagged_flag((this as externref));
-      return __FlagKind_decode(r0, r1, r2);
+      return __FlaggedFlag_decode(r0, r1, r2);
     }
   }
-  setFlag(value: FlagKind): void {
-    let (t13, t14, t15) = __FlagKind_encode(value);
+  setFlag(value: FlaggedFlag): void {
+    let (t13, t14, t15) = __FlaggedFlag_encode(value);
     __Flagged_flag2((this as externref), t13, t14, t15);
   }
   setFlag(value: String): void {
@@ -596,14 +596,14 @@ export extension class Frame on externref {
   setPayload(value: ArrayBufferView): void {
     __Frame_payload4((this as externref), value);
   }
-  tag: TagKind | null {
+  tag: FrameTag | null {
     get {
       let (r0, r1, r2) = __Frame_tag((this as externref));
-      return __TagKind_decode(r0, r1, r2);
+      return __FrameTag_decode(r0, r1, r2);
     }
   }
-  setTag(value: TagKind): void {
-    let (t16, t17, t18) = __TagKind_encode(value);
+  setTag(value: FrameTag): void {
+    let (t16, t17, t18) = __FrameTag_encode(value);
     __Frame_tag2((this as externref), t16, t17, t18);
   }
   setTag(value: FixedArray<u8>): void {
@@ -630,12 +630,12 @@ export extension class ArrayBufferView on externref {
 export extension class Uint8Array on externref {
 }
 
-/** The box `BoxedKind`: the JS value, which `unbox` converts. */
+/** The box `BoxedResult`: the JS value, which `unbox` converts. */
 @spelling("Any")
-export extension class BoxedKindBox on externref {
-  unbox(): BoxedKind {
-    let (r0, r1) = __tw_unbox_BoxedKindBox((this as externref));
-    return (__BoxedKind_decode(r0, r1) as BoxedKind);
+export extension class BoxedResultBox on externref {
+  unbox(): BoxedResult {
+    let (r0, r1) = __tw_unbox_BoxedResultBox((this as externref));
+    return (__BoxedResult_decode(r0, r1) as BoxedResult);
   }
 }
 
@@ -753,7 +753,7 @@ declare function __Flagged_new(): externref;
 @external("tw:js/global", "Flagged#get:flag()", "tw")
 declare function __Flagged_flag(p0: externref): inline (i32, externref | null, i32);
 
-@external("tw:js/global", "Flagged#set:flag(FlagKind)", "tw")
+@external("tw:js/global", "Flagged#set:flag(FlaggedFlag)", "tw")
 declare function __Flagged_flag2(p0: externref, p1: i32, p2: externref | null, p3: i32): void;
 
 @external("tw:js/global", "Flagged#set:flag(str)", "tw")
@@ -786,7 +786,7 @@ declare function __Frame_payload4(p0: externref, p1: ArrayBufferView): void;
 @external("tw:js/global", "Frame#get:tag()", "tw")
 declare function __Frame_tag(p0: externref): inline (i32, array<var u8> | null, externref | null);
 
-@external("tw:js/global", "Frame#set:tag(TagKind)", "tw")
+@external("tw:js/global", "Frame#set:tag(FrameTag)", "tw")
 declare function __Frame_tag2(p0: externref, p1: i32, p2: array<var u8> | null, p3: externref | null): void;
 
 @external("tw:js/global", "Frame#set:tag(buffer)", "tw")
@@ -810,7 +810,7 @@ declare function __sendMaybe(): void;
 @external("tw:js/global", "sendMaybe(Body)", "tw, throws:err")
 declare function __sendMaybe2(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "sendAny(BodyKind)", "tw, throws:err")
+@external("tw:js/global", "sendAny(SendAnyBody)", "tw, throws:err")
 declare function __sendAny(p0: i32, p1: externref | null): void;
 
 @external("tw:js/global", "sendPiece(Piece)", "tw, throws:err")
@@ -825,13 +825,13 @@ declare function __sendLoose(p0: i32, p1: externref | null): void;
 @external("tw:js/global", "wrapDefault(Wrapped)", "tw, throws:err")
 declare function __wrapDefault(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "wrapBlob(WKind)", "tw, throws:err")
+@external("tw:js/global", "wrapBlob(WrapBlobW)", "tw, throws:err")
 declare function __wrapBlob(p0: i32, p1: externref | null): void;
 
 @external("tw:js/global", "tagged(Tagged)", "tw, throws:err")
 declare function __tagged(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "scalar(VKind!)", "tw, throws:err")
+@external("tw:js/global", "scalar(ScalarV!)", "tw, throws:err")
 declare function __scalar(p0: i32, p1: externref | null, p2: f64): void;
 
 @external("tw:js/global", "sendRest(Body)", "tw, throws:err")
@@ -840,19 +840,19 @@ declare function __sendRest(p0: i32, p1: externref | null): void;
 @external("tw:js/global", "configure(Universal)", "tw, throws:err")
 declare function __configure(p0: Universal): void;
 
-@external("tw:js/global", "compare(OperandKind)", "tw, throws:err")
+@external("tw:js/global", "compare(CompareOperand)", "tw, throws:err")
 declare function __compare(p0: i32, p1: externref | null, p2: f64, p3: i32): void;
 
-@external("tw:js/global", "flagged(FlagKind)", "tw, throws:err")
+@external("tw:js/global", "flagged(FlaggedFlag)", "tw, throws:err")
 declare function __flagged(p0: i32, p1: externref | null, p2: i32): void;
 
 @external("tw:js/global", "digest(buffer)", "tw, throws:err")
 declare function __digest(p0: FixedArray<u8>): ArrayBuffer;
 
-@external("tw:js/global", "store(str,StoreValueKind)", "tw, throws:err")
+@external("tw:js/global", "store(str,StoreValue)", "tw, throws:err")
 declare function __store(p0: String, p1: i32, p2: externref | null, p3: array<var u8> | null): void;
 
-@external("tw:js/global", "storeBlob(StoreBlobValueKind)", "tw, throws:err")
+@external("tw:js/global", "storeBlob(StoreBlobValue)", "tw, throws:err")
 declare function __storeBlob(p0: i32, p1: externref | null, p2: array<var u8> | null): void;
 
 @external("tw:js/global", "load()", "tw, throws:err")
@@ -861,11 +861,11 @@ declare function __load(): FixedArray<u8> | null;
 @external("tw:js/global", "loadText()", "tw, throws:err")
 declare function __loadText(): inline (i32, array<var u8> | null, externref | null);
 
-@external("tw:unbox", "BoxedKind", "tw")
-declare function __tw_unbox_BoxedKindBox(p0: externref): inline (i32, externref | null);
+@external("tw:unbox", "BoxedResult", "tw")
+declare function __tw_unbox_BoxedResultBox(p0: externref): inline (i32, externref | null);
 
 @external("tw:js/global", "boxed()", "tw, throws:err")
-declare function __boxed(): Box<BoxedKindBox>;
+declare function __boxed(): Box<BoxedResultBox>;
 
 @external("tw:js/global", "hash(buffer)", "tw, throws:err")
 declare function __hash(p0: FixedArray<u8>): void;
@@ -924,36 +924,36 @@ export function __StrOrF64OrBool_encode(v: StrOrF64OrBool | null): inline (i32, 
   return (0, null, 0.0, 0);
 }
 
-export function __FlagKind_decode(arm: i32, s0: externref | null, s1: i32): FlagKind | null {
-  if (arm == 1) { return new FlagKindStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new FlagKindBool(s1 != 0); }
+export function __FlaggedFlag_decode(arm: i32, s0: externref | null, s1: i32): FlaggedFlag | null {
+  if (arm == 1) { return new FlaggedFlagStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new FlaggedFlagBool(s1 != 0); }
   return null;
 }
 
-export function __FlagKind_encode(v: FlagKind | null): inline (i32, externref | null, i32) {
+export function __FlaggedFlag_encode(v: FlaggedFlag | null): inline (i32, externref | null, i32) {
   if (v == null) { return (0, null, 0); }
-  if (v is FlagKindStr) { return (1, (v as FlagKindStr).value.handle, 0); }
-  if (v is FlagKindBool) { return (2, null, (if ((v as FlagKindBool).value) 1 else 0)); }
+  if (v is FlaggedFlagStr) { return (1, (v as FlaggedFlagStr).value.handle, 0); }
+  if (v is FlaggedFlagBool) { return (2, null, (if ((v as FlaggedFlagBool).value) 1 else 0)); }
   return (0, null, 0);
 }
 
-export function __TagKind_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): TagKind | null {
-  if (arm == 1) { return new TagKindBuffer((s0 as FixedArray<u8>)); }
-  if (arm == 2) { return new TagKindStr(String.fromHandle(s1 as externref)); }
+export function __FrameTag_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): FrameTag | null {
+  if (arm == 1) { return new FrameTagBuffer((s0 as FixedArray<u8>)); }
+  if (arm == 2) { return new FrameTagStr(String.fromHandle(s1 as externref)); }
   return null;
 }
 
-export function __TagKind_encode(v: TagKind | null): inline (i32, array<var u8> | null, externref | null) {
+export function __FrameTag_encode(v: FrameTag | null): inline (i32, array<var u8> | null, externref | null) {
   if (v == null) { return (0, null, null); }
-  if (v is TagKindBuffer) { return (1, ((v as TagKindBuffer).value as array<var u8>), null); }
-  if (v is TagKindStr) { return (2, null, (v as TagKindStr).value.handle); }
+  if (v is FrameTagBuffer) { return (1, ((v as FrameTagBuffer).value as array<var u8>), null); }
+  if (v is FrameTagStr) { return (2, null, (v as FrameTagStr).value.handle); }
   return (0, null, null);
 }
 
-export function __BodyKind_encode(v: BodyKind | null): inline (i32, externref | null) {
+export function __SendAnyBody_encode(v: SendAnyBody | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is BodyKindStr) { return (1, (v as BodyKindStr).value.handle); }
-  if (v is BodyKindBlob) { return (2, ((v as BodyKindBlob).value as externref)); }
+  if (v is SendAnyBodyStr) { return (1, (v as SendAnyBodyStr).value.handle); }
+  if (v is SendAnyBodyBlob) { return (2, ((v as SendAnyBodyBlob).value as externref)); }
   return (0, null);
 }
 
@@ -964,10 +964,10 @@ export function __Wrapped_encode(v: Wrapped | null): inline (i32, externref | nu
   return (0, null);
 }
 
-export function __WKind_encode(v: WKind | null): inline (i32, externref | null) {
+export function __WrapBlobW_encode(v: WrapBlobW | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is WKindBlob) { return (1, ((v as WKindBlob).value as externref)); }
-  if (v is WKindPart) { return (2, ((v as WKindPart).value as externref)); }
+  if (v is WrapBlobWBlob) { return (1, ((v as WrapBlobWBlob).value as externref)); }
+  if (v is WrapBlobWPart) { return (2, ((v as WrapBlobWPart).value as externref)); }
   return (0, null);
 }
 
@@ -978,45 +978,45 @@ export function __Tagged_encode(v: Tagged | null): inline (i32, externref | null
   return (0, null);
 }
 
-export function __VKind_encode(v: VKind | null): inline (i32, externref | null, f64) {
+export function __ScalarV_encode(v: ScalarV | null): inline (i32, externref | null, f64) {
   if (v == null) { return (0, null, 0.0); }
-  if (v is VKindStr) { return (1, (v as VKindStr).value.handle, 0.0); }
-  if (v is VKindF64) { return (2, null, (v as VKindF64).value); }
+  if (v is ScalarVStr) { return (1, (v as ScalarVStr).value.handle, 0.0); }
+  if (v is ScalarVF64) { return (2, null, (v as ScalarVF64).value); }
   return (0, null, 0.0);
 }
 
-export function __OperandKind_encode(v: OperandKind | null): inline (i32, externref | null, f64, i32) {
+export function __CompareOperand_encode(v: CompareOperand | null): inline (i32, externref | null, f64, i32) {
   if (v == null) { return (0, null, 0.0, 0); }
-  if (v is OperandKindStr) { return (1, (v as OperandKindStr).value.handle, 0.0, 0); }
-  if (v is OperandKindF64) { return (2, null, (v as OperandKindF64).value, 0); }
-  if (v is OperandKindBool) { return (3, null, 0.0, (if ((v as OperandKindBool).value) 1 else 0)); }
+  if (v is CompareOperandStr) { return (1, (v as CompareOperandStr).value.handle, 0.0, 0); }
+  if (v is CompareOperandF64) { return (2, null, (v as CompareOperandF64).value, 0); }
+  if (v is CompareOperandBool) { return (3, null, 0.0, (if ((v as CompareOperandBool).value) 1 else 0)); }
   return (0, null, 0.0, 0);
 }
 
-export function __StoreValueKind_encode(v: StoreValueKind | null): inline (i32, externref | null, array<var u8> | null) {
+export function __StoreValue_encode(v: StoreValue | null): inline (i32, externref | null, array<var u8> | null) {
   if (v == null) { return (0, null, null); }
-  if (v is StoreValueKindStr) { return (1, (v as StoreValueKindStr).value.handle, null); }
-  if (v is StoreValueKindBuffer) { return (2, null, ((v as StoreValueKindBuffer).value as array<var u8>)); }
+  if (v is StoreValueStr) { return (1, (v as StoreValueStr).value.handle, null); }
+  if (v is StoreValueBuffer) { return (2, null, ((v as StoreValueBuffer).value as array<var u8>)); }
   return (0, null, null);
 }
 
-export function __StoreBlobValueKind_encode(v: StoreBlobValueKind | null): inline (i32, externref | null, array<var u8> | null) {
+export function __StoreBlobValue_encode(v: StoreBlobValue | null): inline (i32, externref | null, array<var u8> | null) {
   if (v == null) { return (0, null, null); }
-  if (v is StoreBlobValueKindBlob) { return (1, ((v as StoreBlobValueKindBlob).value as externref), null); }
-  if (v is StoreBlobValueKindBuffer) { return (2, null, ((v as StoreBlobValueKindBuffer).value as array<var u8>)); }
-  if (v is StoreBlobValueKindStr) { return (3, (v as StoreBlobValueKindStr).value.handle, null); }
+  if (v is StoreBlobValueBlob) { return (1, ((v as StoreBlobValueBlob).value as externref), null); }
+  if (v is StoreBlobValueBuffer) { return (2, null, ((v as StoreBlobValueBuffer).value as array<var u8>)); }
+  if (v is StoreBlobValueStr) { return (3, (v as StoreBlobValueStr).value.handle, null); }
   return (0, null, null);
 }
 
-export function __LoadTextKind_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): LoadTextKind | null {
-  if (arm == 1) { return new LoadTextKindBuffer((s0 as FixedArray<u8>)); }
-  if (arm == 2) { return new LoadTextKindStr(String.fromHandle(s1 as externref)); }
+export function __LoadTextResult_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): LoadTextResult | null {
+  if (arm == 1) { return new LoadTextResultBuffer((s0 as FixedArray<u8>)); }
+  if (arm == 2) { return new LoadTextResultStr(String.fromHandle(s1 as externref)); }
   return null;
 }
 
-export function __BoxedKind_decode(arm: i32, s0: externref | null): BoxedKind | null {
-  if (arm == 1) { return new BoxedKindArrayBuffer((s0 as ArrayBuffer)); }
-  if (arm == 2) { return new BoxedKindArrayBufferView((s0 as ArrayBufferView)); }
+export function __BoxedResult_decode(arm: i32, s0: externref | null): BoxedResult | null {
+  if (arm == 1) { return new BoxedResultArrayBuffer((s0 as ArrayBuffer)); }
+  if (arm == 2) { return new BoxedResultArrayBufferView((s0 as ArrayBufferView)); }
   return null;
 }
 
@@ -1041,8 +1041,8 @@ export function sendMaybeWithBody(body: Body): void {
   __sendMaybe2(t21, t22);
 }
 
-export function sendAny(body: BodyKind): void {
-  let (t23, t24) = __BodyKind_encode(body);
+export function sendAny(body: SendAnyBody): void {
+  let (t23, t24) = __SendAnyBody_encode(body);
   __sendAny(t23, t24);
 }
 
@@ -1066,8 +1066,8 @@ export function wrapDefault(w: Wrapped): void {
   __wrapDefault(t31, t32);
 }
 
-export function wrapBlob(w: WKind): void {
-  let (t33, t34) = __WKind_encode(w);
+export function wrapBlob(w: WrapBlobW): void {
+  let (t33, t34) = __WrapBlobW_encode(w);
   __wrapBlob(t33, t34);
 }
 
@@ -1076,8 +1076,8 @@ export function tagged(t: Tagged): void {
   __tagged(t35, t36);
 }
 
-export function scalar(v: VKind | null): void {
-  let (t37, t38, t39) = __VKind_encode(v);
+export function scalar(v: ScalarV | null): void {
+  let (t37, t38, t39) = __ScalarV_encode(v);
   __scalar(t37, t38, t39);
 }
 
@@ -1090,13 +1090,13 @@ export function configure(s: Universal): void {
   __configure(s);
 }
 
-export function compare(operand: OperandKind): void {
-  let (t42, t43, t44, t45) = __OperandKind_encode(operand);
+export function compare(operand: CompareOperand): void {
+  let (t42, t43, t44, t45) = __CompareOperand_encode(operand);
   __compare(t42, t43, t44, t45);
 }
 
-export function flagged(flag: FlagKind): void {
-  let (t46, t47, t48) = __FlagKind_encode(flag);
+export function flagged(flag: FlaggedFlag): void {
+  let (t46, t47, t48) = __FlaggedFlag_encode(flag);
   __flagged(t46, t47, t48);
 }
 
@@ -1104,13 +1104,13 @@ export function digest(data: FixedArray<u8>): ArrayBuffer {
   return __digest(data);
 }
 
-export function store(key: String, value: StoreValueKind): void {
-  let (t49, t50, t51) = __StoreValueKind_encode(value);
+export function store(key: String, value: StoreValue): void {
+  let (t49, t50, t51) = __StoreValue_encode(value);
   __store(key, t49, t50, t51);
 }
 
-export function storeBlob(value: StoreBlobValueKind): void {
-  let (t52, t53, t54) = __StoreBlobValueKind_encode(value);
+export function storeBlob(value: StoreBlobValue): void {
+  let (t52, t53, t54) = __StoreBlobValue_encode(value);
   __storeBlob(t52, t53, t54);
 }
 
@@ -1118,13 +1118,13 @@ export function load(): FixedArray<u8> | null {
   return __load();
 }
 
-export function loadText(): LoadTextKind {
+export function loadText(): LoadTextResult {
   let (r0, r1, r2) = __loadText();
-  return (__LoadTextKind_decode(r0, r1, r2) as LoadTextKind);
+  return (__LoadTextResult_decode(r0, r1, r2) as LoadTextResult);
 }
 
 // skipped join(arr<buffer>): a future of `buffer`, which is converted
-export function boxed(): Box<BoxedKindBox> {
+export function boxed(): Box<BoxedResultBox> {
   return __boxed();
 }
 

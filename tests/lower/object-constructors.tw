@@ -83,11 +83,11 @@ interface Address {
 
 interface Email {
   @js(object = { from = from, to = to, subject = subject })
-  new(from: FromKind, to: EmailToKind, subject: str);
-  get from(): FromKind;
-  set from(value: FromKind);
-  get to(): EmailToKind;
-  set to(value: EmailToKind);
+  new(from: EmailFrom, to: EmailTo, subject: str);
+  get from(): EmailFrom;
+  set from(value: EmailFrom);
+  get to(): EmailTo;
+  set to(value: EmailTo);
   get subject(): str;
   set subject(value: str);
 }
@@ -99,7 +99,7 @@ interface Cost {
   new(cost: CostCostTotal, at: f64);
   @js(object = { cost = cost, at = at })
   new(cost: str, at: f64);
-  get cost(): CostKind;
+  get cost(): CostCost;
   set cost(value: CostCostPer);
   set cost(value: CostCostTotal);
   set cost(value: str);
@@ -110,9 +110,9 @@ interface Cost {
 @js(instance = [role = "system"] | [role = "user"] | [role = "assistant"])
 interface AgentMemoryMessage {
   @js(object = { role = role, content = content })
-  new(role: RoleKind, content: str);
-  get role(): RoleKind;
-  set role(value: RoleKind);
+  new(role: AgentMemoryMessageRole, content: str);
+  get role(): AgentMemoryMessageRole;
+  set role(value: AgentMemoryMessageRole);
   get content(): str;
   set content(value: str);
   get timestamp(): Date?;
@@ -122,9 +122,9 @@ interface AgentMemoryMessage {
 @js(instance = [by = -1] | [by = 2])
 interface Scale {
   @js(object = { by = by, unit = unit })
-  new(by: ByKind, unit: Size);
-  get by(): ByKind;
-  set by(value: ByKind);
+  new(by: ScaleBy, unit: Size);
+  get by(): ScaleBy;
+  set by(value: ScaleBy);
   get unit(): Size;
   set unit(value: Size);
 }
@@ -136,34 +136,34 @@ enum Size {
 
 interface Digit {
   @js(object = { digit = digit })
-  new(digit: DigitKind);
-  get digit(): DigitKind;
-  set digit(value: DigitKind);
+  new(digit: DigitDigit);
+  get digit(): DigitDigit;
+  set digit(value: DigitDigit);
 }
 
 @js(instance = [side = "left", edge = "top"] | [side = "left", edge = "bottom"] | [side = "right", edge = "top"] | [side = "right", edge = "bottom"])
 interface Corner {
   @js(object = { side = side, edge = edge })
-  new(side: SideKind, edge: EdgeKind);
-  get side(): SideKind;
-  set side(value: SideKind);
-  get edge(): EdgeKind;
-  set edge(value: EdgeKind);
+  new(side: CornerSide, edge: CornerEdge);
+  get side(): CornerSide;
+  set side(value: CornerSide);
+  get edge(): CornerEdge;
+  set edge(value: CornerEdge);
 }
 
 @js(instance = [sep = "a-b"] | [sep = "a b"])
 interface Sep {
   @js(object = { sep = sep })
-  new(sep: SepKind);
-  get sep(): SepKind;
-  set sep(value: SepKind);
+  new(sep: SepSep);
+  get sep(): SepSep;
+  set sep(value: SepSep);
 }
 
 interface Disposition {
   @js(object = { disposition = disposition })
-  new(disposition: DispositionDispositionKind);
-  get disposition(): DispositionDispositionKind;
-  set disposition(value: DispositionDispositionKind);
+  new(disposition: DispositionDisposition);
+  get disposition(): DispositionDisposition;
+  set disposition(value: DispositionDisposition);
 }
 
 interface Either {
@@ -173,7 +173,7 @@ interface Either {
   new(to: Email);
   @js(object = { to = "all" })
   new();
-  get to(): EitherToKind;
+  get to(): EitherTo;
   set to(value: Address);
   @js(name = "to")
   set toWithEmail(value: Email);
@@ -184,9 +184,9 @@ interface Either {
 @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
 interface Mixed {
   @js(object = { mode = mode })
-  new(mode: ModeKind);
-  get mode(): ModeKind;
-  set mode(value: ModeKind);
+  new(mode: MixedMode);
+  get mode(): MixedMode;
+  set mode(value: MixedMode);
 }
 
 interface Sized {
@@ -194,7 +194,7 @@ interface Sized {
   new(size: Size);
   @js(object = { size = size })
   new(size: f64);
-  get size(): SizeKind;
+  get size(): SizedSize;
   set size(value: Size);
   set size(value: f64);
 }
@@ -251,15 +251,15 @@ interface Disc {
 @js(instance = [disposition = "inline"] | [disposition = "attachment"])
 interface Attachment {
   @js(object = { disposition = "inline", contentId = contentId, content = content })
-  new inline(contentId: str, content: ContentKind);
+  new inline(contentId: str, content: AttachmentContent);
   @js(object = { disposition = "attachment", content = content })
-  new attachment(content: ContentKind);
-  get disposition(): AttachmentDispositionKind;
-  set disposition(value: AttachmentDispositionKind);
+  new attachment(content: AttachmentContent);
+  get disposition(): AttachmentDisposition;
+  set disposition(value: AttachmentDisposition);
   get contentId(): str?;
   set contentId(value: str);
-  get content(): ContentKind;
-  set content(value: ContentKind);
+  get content(): AttachmentContent;
+  set content(value: AttachmentContent);
 }
 
 @js(instance = [done = false] | [done = true])
@@ -280,8 +280,8 @@ interface Status {
   new "200"(body: str);
   @js(object = { code = 404, reason = reason })
   new "404"(reason: str);
-  get code(): CodeKind;
-  set code(value: CodeKind);
+  get code(): StatusCode;
+  set code(value: StatusCode);
   get body(): str?;
   set body(value: str);
   get reason(): str?;
@@ -294,22 +294,22 @@ interface Part {
   new text(data: str);
   @js(object = { type = "bytes", data = data })
   new bytes(data: ArrayBuffer);
-  get type(): PartTypeKind;
-  set type(value: PartTypeKind);
-  get data(): DataKind;
-  set data(value: DataKind);
+  get type(): PartType;
+  set type(value: PartType);
+  get data(): PartData;
+  set data(value: PartData);
 }
 
 @js(instance = [kind = "a"] | [kind = "b"])
 interface Shape {
   @js(object = { kind = "a", level = level })
-  new a(level: LevelKind);
+  new a(level: ShapeLevel);
   @js(object = { kind = "b" })
   new b();
   get kind(): AOrB;
   set kind(value: AOrB);
-  get level(): LevelKind?;
-  set level(value: LevelKind);
+  get level(): ShapeLevel?;
+  set level(value: ShapeLevel);
 }
 
 interface Open {
@@ -397,8 +397,8 @@ interface Tag {
   new a(theId: str);
   @js(object = { "tag-name" = "b" })
   new b();
-  get "tag-name"(): TagNameKind;
-  set "tag-name"(value: TagNameKind);
+  get "tag-name"(): TagTagName;
+  set "tag-name"(value: TagTagName);
   get "the id"(): str?;
   set "the id"(value: str);
 }
@@ -423,8 +423,8 @@ interface Tagged {
   new();
   get kind(): AOrB;
   set kind(value: AOrB);
-  get type(): TaggedTypeKind;
-  set type(value: TaggedTypeKind);
+  get type(): TaggedType;
+  set type(value: TaggedType);
 }
 
 interface CostCostPer {
@@ -456,34 +456,34 @@ class Uint8Array {}
 
 class ArrayBuffer {}
 
-enum FromKind {
+enum EmailFrom {
   Str(str);
   Address(Address);
 }
 
-enum EmailToKind {
+enum EmailTo {
   Str(str);
   StrArray(arr<str>);
 }
 
-enum CostKind {
+enum CostCost {
   CostCostPer(CostCostPer);
   CostCostTotal(CostCostTotal);
   Str(str);
 }
 
-enum RoleKind {
+enum AgentMemoryMessageRole {
   @js("system") System;
   @js("user") User;
   @js("assistant") Assistant;
 }
 
-enum ByKind: i32 {
+enum ScaleBy: i32 {
   NegOne = -1;
   Two = 2;
 }
 
-enum DigitKind {
+enum DigitDigit {
   @js("d0") D0;
   @js("d1") D1;
   @js("d2") D2;
@@ -496,39 +496,39 @@ enum DigitKind {
   @js("d9") D9;
 }
 
-enum SideKind {
+enum CornerSide {
   @js("left") Left;
   @js("right") Right;
 }
 
-enum EdgeKind {
+enum CornerEdge {
   @js("top") Top;
   @js("bottom") Bottom;
 }
 
-enum SepKind {
+enum SepSep {
   @js("a-b") AB;
   @js("a b") AB2;
 }
 
-enum DispositionDispositionKind {
+enum DispositionDisposition {
   @js("inline") Inline;
   @fallback Other(Str);
 }
 
-enum EitherToKind {
+enum EitherTo {
   Address(Address);
   Email(Email);
   @js("all") All;
 }
 
-enum ModeKind {
+enum MixedMode {
   @js(true) True;
   @js("x") X;
   @js("y") Y;
 }
 
-enum SizeKind {
+enum SizedSize {
   Size(Size);
   F64(f64);
 }
@@ -538,43 +538,43 @@ enum AOrB {
   @js("b") B;
 }
 
-enum ContentKind {
+enum AttachmentContent {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
-enum AttachmentDispositionKind {
+enum AttachmentDisposition {
   @js("inline") Inline;
   @js("attachment") Attachment;
 }
 
-enum CodeKind: i32 {
+enum StatusCode: i32 {
   N200 = 200;
   N404 = 404;
 }
 
-enum PartTypeKind {
+enum PartType {
   @js("text") Text;
   @js("bytes") Bytes;
   @js("none") None;
 }
 
-enum DataKind {
+enum PartData {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
-enum LevelKind {
+enum ShapeLevel {
   @js("low") Low;
   @js("high") High;
 }
 
-enum TagNameKind {
+enum TagTagName {
   @js("a") A;
   @js("b") B;
 }
 
-enum TaggedTypeKind {
+enum TaggedType {
   @js("x") X;
   @js("y") Y;
 }

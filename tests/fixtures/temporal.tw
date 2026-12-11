@@ -8,7 +8,7 @@
 // `PlainYearMonth.SymbolToStringTag`: the literal type `"Temporal.PlainYearMonth"` widens to `str`
 // `PlainMonthDay.SymbolToStringTag`: the literal type `"Temporal.PlainMonthDay"` widens to `str`
 // `type PartialTemporalLike`: `mapped type` has no IR type, so the alias is not lowered
-// `Temporal.RelativeToKind`: arm `ZonedDateTimeLike` is tested before `PlainDateLike` and takes values that are its, and no order reads both
+// `Temporal.DurationRelativeToOptionsRelativeTo`: arm `ZonedDateTimeLike` is tested before `PlainDateLike` and takes values that are its, and no order reads both
 ir 1;
 with std;
 
@@ -147,15 +147,15 @@ namespace Temporal {
   interface DisambiguationOptions {
     @js(object)
     new();
-    get disambiguation(): DisambiguationKind?;
-    set disambiguation(value: DisambiguationKind);
+    get disambiguation(): DisambiguationOptionsDisambiguation?;
+    set disambiguation(value: DisambiguationOptionsDisambiguation);
   }
 
   interface OverflowOptions {
     @js(object)
     new();
-    get overflow(): OverflowKind?;
-    set overflow(value: OverflowKind);
+    get overflow(): OverflowOptionsOverflow?;
+    set overflow(value: OverflowOptionsOverflow);
   }
 
   @js(instance = [direction = "next"] | [direction = "previous"])
@@ -207,8 +207,8 @@ namespace Temporal {
   interface ToStringRoundingOptionsWithFractionalSeconds<Units in (.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, .MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, .SecondOrMillisecondOrMicrosecondOrNanosecond)> extends ToStringRoundingOptions<Units> {
     @js(object)
     new();
-    get fractionalSecondDigits(): FractionalSecondDigitsKind?;
-    set fractionalSecondDigits(value: FractionalSecondDigitsKind);
+    get fractionalSecondDigits(): ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits?;
+    set fractionalSecondDigits(value: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits);
   }
 
   namespace Now {
@@ -244,8 +244,8 @@ namespace Temporal {
   interface PlainDateToStringOptions {
     @js(object)
     new();
-    get calendarName(): CalendarNameKind?;
-    set calendarName(value: CalendarNameKind);
+    get calendarName(): PlainDateToStringOptionsCalendarName?;
+    set calendarName(value: PlainDateToStringOptionsCalendarName);
   }
 
   interface PlainDateToZonedDateTimeOptions {
@@ -723,17 +723,17 @@ namespace Temporal {
   interface ZonedDateTimeToStringOptions extends PlainDateTimeToStringOptions {
     @js(object)
     new();
-    get offset(): ZonedDateTimeToStringOptionsOffsetKind?;
-    set offset(value: ZonedDateTimeToStringOptionsOffsetKind);
-    get timeZoneName(): ZonedDateTimeToStringOptionsTimeZoneNameKind?;
-    set timeZoneName(value: ZonedDateTimeToStringOptionsTimeZoneNameKind);
+    get offset(): ZonedDateTimeToStringOptionsOffset?;
+    set offset(value: ZonedDateTimeToStringOptionsOffset);
+    get timeZoneName(): ZonedDateTimeToStringOptionsTimeZoneName?;
+    set timeZoneName(value: ZonedDateTimeToStringOptionsTimeZoneName);
   }
 
   interface ZonedDateTimeFromOptions extends OverflowOptions, DisambiguationOptions {
     @js(object)
     new();
-    get offset(): ZonedDateTimeFromOptionsOffsetKind?;
-    set offset(value: ZonedDateTimeFromOptionsOffsetKind);
+    get offset(): ZonedDateTimeFromOptionsOffset?;
+    set offset(value: ZonedDateTimeFromOptionsOffset);
   }
 
   class ZonedDateTime {
@@ -910,7 +910,7 @@ namespace Temporal {
   interface DurationRelativeToOptions {
     @js(object)
     new();
-    get relativeTo(): RelativeToKind?;
+    get relativeTo(): DurationRelativeToOptionsRelativeTo?;
     set relativeTo(value: ZonedDateTimeLike);
     set relativeTo(value: PlainDateLike);
   }
@@ -1538,14 +1538,14 @@ namespace Temporal {
     Str(str);
   }
 
-  enum DisambiguationKind {
+  enum DisambiguationOptionsDisambiguation {
     @js("compatible") Compatible;
     @js("earlier") Earlier;
     @js("later") Later;
     @js("reject") Reject;
   }
 
-  enum OverflowKind {
+  enum OverflowOptionsOverflow {
     @js("constrain") Constrain;
     @js("reject") Reject;
   }
@@ -1701,7 +1701,7 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
-  enum FractionalSecondDigitsKind {
+  enum ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits {
     @js("auto") Auto;
     @js(0) Zero;
     @js(1) One;
@@ -1715,7 +1715,7 @@ namespace Temporal {
     @js(9) Nine;
   }
 
-  enum CalendarNameKind {
+  enum PlainDateToStringOptionsCalendarName {
     @js("auto") Auto;
     @js("always") Always;
     @js("never") Never;
@@ -1737,25 +1737,25 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
-  enum ZonedDateTimeToStringOptionsOffsetKind {
+  enum ZonedDateTimeToStringOptionsOffset {
     @js("auto") Auto;
     @js("never") Never;
   }
 
-  enum ZonedDateTimeToStringOptionsTimeZoneNameKind {
+  enum ZonedDateTimeToStringOptionsTimeZoneName {
     @js("auto") Auto;
     @js("never") Never;
     @js("critical") Critical;
   }
 
-  enum ZonedDateTimeFromOptionsOffsetKind {
+  enum ZonedDateTimeFromOptionsOffset {
     @js("use") Use;
     @js("ignore") Ignore;
     @js("prefer") Prefer;
     @js("reject") Reject;
   }
 
-  enum RelativeToKind {
+  enum DurationRelativeToOptionsRelativeTo {
     ZonedDateTimeLike(ZonedDateTimeLike);
     PlainDateLike(PlainDateLike);
   }

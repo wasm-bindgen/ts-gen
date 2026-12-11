@@ -75,13 +75,13 @@ var <T : JsAny?> Box<T>.value: T
 
 external interface Flag : JsAny
 
-var Flag.mode: ModeKind
+var Flag.mode: FlagModeKind
     get() {
         val r0 = fixtures.aliases.flat.Flag_get_mode(this)
-        return ModeKind.fromIndex(r0)
+        return FlagModeKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.aliases.flat.Flag_set_mode_ModeKind(this, value.index)
+        fixtures.aliases.flat.Flag_set_mode_FlagModeKind(this, value.index)
     }
 
 external interface Corner2 : JsAny
@@ -180,8 +180,8 @@ fun locate() {
     try { fixtures.aliases.flat.locate() } catch (e: kotlin.js.JsException) { throw raisePointErr(e) }
 }
 
-fun Flag(mode: ModeKind): Flag {
-    val r0 = fixtures.aliases.flat.Flag_new_ModeKind(mode.index)
+fun Flag(mode: FlagModeKind): Flag {
+    val r0 = fixtures.aliases.flat.Flag_new_FlagModeKind(mode.index)
     return r0!!.unsafeCast<Flag>()
 }
 
@@ -270,15 +270,15 @@ fun JsAny.toFieldsKind(): FieldsKind {
     return decodeFieldsKind(r1, s2, s3)!!
 }
 
-/** `ModeKind` as its box: its arm's JS value. */
-fun ModeKind.toJs(): JsAny {
-    return fixtures.aliases.flat.box_ModeKind(this.index)!!
+/** `FlagModeKind` as its box: its arm's JS value. */
+fun FlagModeKind.toJs(): JsAny {
+    return fixtures.aliases.flat.box_FlagModeKind(this.index)!!
 }
 
-/** The `ModeKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toModeKind(): ModeKind {
-    val r0 = fixtures.aliases.flat.unbox_ModeKind(this)
-    return ModeKind.fromIndex(r0)
+/** The `FlagModeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFlagModeKind(): FlagModeKind {
+    val r0 = fixtures.aliases.flat.unbox_FlagModeKind(this)
+    return FlagModeKind.fromIndex(r0)
 }
 
 /** `ModesKind` as its box: its arm's JS value. */
@@ -375,12 +375,12 @@ fun decodeFieldsKind(arm: Int, s0: JsAny?, s1: Int): FieldsKind? = when (arm) {
     else -> throw IllegalStateException("FieldsKind: arm $arm")
 }
 
-enum class ModeKind(val index: Int) {
+enum class FlagModeKind(val index: Int) {
     On(1),
     Off(2);
 
     companion object {
-        fun fromIndex(index: Int): ModeKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): FlagModeKind = entries.first { it.index == index }
     }
 }
 

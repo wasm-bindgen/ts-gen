@@ -332,103 +332,103 @@ extern "C" {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum OtherKind {
+pub enum StoreOther {
     String(String),
     Store(Store),
 }
-impl ::core::convert::From<&str> for OtherKind {
+impl ::core::convert::From<&str> for StoreOther {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for OtherKind {
+impl ::core::convert::From<::std::string::String> for StoreOther {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for OtherKind {
+impl ::core::convert::From<&::std::string::String> for StoreOther {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for OtherKind {
+impl ::core::convert::From<::js_sys::JsString> for StoreOther {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for OtherKind {
+impl ::core::convert::From<&::js_sys::JsString> for StoreOther {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Store> for OtherKind {
+impl ::core::convert::From<Store> for StoreOther {
     fn from(value: Store) -> Self {
         Self::Store(value)
     }
 }
-impl ::core::convert::From<&Store> for OtherKind {
+impl ::core::convert::From<&Store> for StoreOther {
     fn from(value: &Store) -> Self {
         Self::Store(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AlgorithmKind {
+pub enum StoreAlgorithm {
     String(String),
     Algorithm(Algorithm),
 }
-impl ::core::convert::From<&str> for AlgorithmKind {
+impl ::core::convert::From<&str> for StoreAlgorithm {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for AlgorithmKind {
+impl ::core::convert::From<::std::string::String> for StoreAlgorithm {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for AlgorithmKind {
+impl ::core::convert::From<&::std::string::String> for StoreAlgorithm {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for AlgorithmKind {
+impl ::core::convert::From<::js_sys::JsString> for StoreAlgorithm {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for AlgorithmKind {
+impl ::core::convert::From<&::js_sys::JsString> for StoreAlgorithm {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Algorithm> for AlgorithmKind {
+impl ::core::convert::From<Algorithm> for StoreAlgorithm {
     fn from(value: Algorithm) -> Self {
         Self::Algorithm(value)
     }
 }
-impl ::core::convert::From<&Algorithm> for AlgorithmKind {
+impl ::core::convert::From<&Algorithm> for StoreAlgorithm {
     fn from(value: &Algorithm) -> Self {
         Self::Algorithm(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum OptionsKind {
+pub enum StoreOptions {
     Bool(bool),
     GetOptions(GetOptions),
 }
-impl ::core::convert::From<bool> for OptionsKind {
+impl ::core::convert::From<bool> for StoreOptions {
     fn from(value: bool) -> Self {
         Self::Bool(value)
     }
 }
-impl ::core::convert::From<GetOptions> for OptionsKind {
+impl ::core::convert::From<GetOptions> for StoreOptions {
     fn from(value: GetOptions) -> Self {
         Self::GetOptions(value)
     }
 }
-impl ::core::convert::From<&GetOptions> for OptionsKind {
+impl ::core::convert::From<&GetOptions> for StoreOptions {
     fn from(value: &GetOptions) -> Self {
         Self::GetOptions(::core::clone::Clone::clone(value))
     }

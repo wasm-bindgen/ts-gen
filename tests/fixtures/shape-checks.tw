@@ -42,22 +42,22 @@ namespace Shapes {
     set body(value: str);
   }
 
-  pick(kind: f64): PickKind throws;
-  pickAny(kind: f64): PickAnyKind throws;
-  pickOrText(kind: f64): PickOrTextKind throws;
+  pick(kind: f64): PickResult throws;
+  pickAny(kind: f64): PickAnyResult throws;
+  pickOrText(kind: f64): PickOrTextResult throws;
 
-  enum PickKind {
+  enum PickResult {
     Ticket(Ticket);
     RoundingOptions(RoundingOptions);
   }
 
-  enum PickAnyKind {
+  enum PickAnyResult {
     Ticket(Ticket);
     RoundingOptions(RoundingOptions);
     Init(Init);
   }
 
-  enum PickOrTextKind {
+  enum PickOrTextResult {
     RoundingOptions(RoundingOptions);
     Str(str);
   }

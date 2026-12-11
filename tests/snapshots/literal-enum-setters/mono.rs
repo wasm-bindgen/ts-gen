@@ -18,7 +18,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn code(this: &Coded) -> Code;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Coded, val: CodeKind);
+    pub fn set_code(this: &Coded, val: CodedCode);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -207,9 +207,9 @@ pub mod inner {
         #[wasm_bindgen(method, setter)]
         pub fn set_last(this: &Boxed, val: &XOrYOrOne);
         #[wasm_bindgen(method, getter)]
-        pub fn more(this: &Boxed) -> Option<MoreKind>;
+        pub fn more(this: &Boxed) -> Option<BoxedMore>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_more(this: &Boxed, val: &MoreKind);
+        pub fn set_more(this: &Boxed, val: &BoxedMore);
     }
     impl Boxed {
         pub fn set_maybe_with_null(&self) {
@@ -244,7 +244,7 @@ pub mod inner {
             self.inner.set_last(val);
             self
         }
-        pub fn more(self, val: &MoreKind) -> Self {
+        pub fn more(self, val: &BoxedMore) -> Self {
             self.inner.set_more(val);
             self
         }
@@ -267,9 +267,9 @@ pub mod inner {
         #[wasm_bindgen(method, setter)]
         pub fn set_code(this: &Held, val: &XOrYOrOne);
         # [wasm_bindgen (static_method_of = Held , js_namespace = "Inner" , getter)]
-        pub fn last() -> Option<LastKind>;
+        pub fn last() -> Option<HeldLast>;
         # [wasm_bindgen (static_method_of = Held , js_namespace = "Inner" , setter)]
-        pub fn set_last(val: &LastKind);
+        pub fn set_last(val: &HeldLast);
         # [wasm_bindgen (static_method_of = Held , js_namespace = "Inner" , setter , js_name = "last")]
         fn __set_last_with_null(val: &::wasm_bindgen::JsValue);
     }
@@ -294,12 +294,12 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Nested;
         #[wasm_bindgen(method, getter)]
-        pub fn code(this: &Nested) -> CodeKind;
+        pub fn code(this: &Nested) -> NestedCode;
         #[wasm_bindgen(method, setter)]
-        pub fn set_code(this: &Nested, val: &CodeKind);
+        pub fn set_code(this: &Nested, val: &NestedCode);
     }
     impl Nested {
-        pub fn new(code: &CodeKind) -> Nested {
+        pub fn new(code: &NestedCode) -> Nested {
             let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
             inner
@@ -325,37 +325,37 @@ pub mod inner {
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum MoreKind {
+    pub enum BoxedMore {
         X = "x",
         Y = "y",
         Z = "z",
         F64(f64),
     }
-    impl ::core::convert::From<f64> for MoreKind {
+    impl ::core::convert::From<f64> for BoxedMore {
         fn from(value: f64) -> Self {
             Self::F64(value)
         }
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum LastKind {
+    pub enum HeldLast {
         X = "x",
         Y = "y",
         F64(f64),
     }
-    impl ::core::convert::From<f64> for LastKind {
+    impl ::core::convert::From<f64> for HeldLast {
         fn from(value: f64) -> Self {
             Self::F64(value)
         }
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum CodeKind {
+    pub enum NestedCode {
         R = "r",
         S = "s",
         F64(f64),
     }
-    impl ::core::convert::From<f64> for CodeKind {
+    impl ::core::convert::From<f64> for NestedCode {
         fn from(value: f64) -> Self {
             Self::F64(value)
         }
@@ -375,7 +375,7 @@ pub mod deep {
 pub type Alias = Code;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CodeKind {
+pub enum CodedCode {
     A = "a",
     B = "b",
     Z = "z",

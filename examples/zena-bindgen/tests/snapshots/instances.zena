@@ -13,25 +13,25 @@ export sealed class ResultKind {
   case ResultKindFail(value: Fail)
 }
 
-export sealed class PollKind {
-  case PollKindOk(value: Ok)
-  case PollKindPending(value: Pending)
-  case PollKindPlain(value: Plain)
+export sealed class PollResult {
+  case PollResultOk(value: Ok)
+  case PollResultPending(value: Pending)
+  case PollResultPlain(value: Plain)
 }
 
-export sealed class FatalKind {
-  case FatalKindOk(value: Ok)
-  case FatalKindFatal(value: Fatal)
+export sealed class FatalResult {
+  case FatalResultOk(value: Ok)
+  case FatalResultFatal(value: Fatal)
 }
 
-export sealed class ShapeKind {
-  case ShapeKindSquare(value: Square)
-  case ShapeKindShape(value: Shape)
+export sealed class ShapeResult {
+  case ShapeResultSquare(value: Square)
+  case ShapeResultShape(value: Shape)
 }
 
-export sealed class OutcomeKind {
-  case OutcomeKindOk(value: Ok)
-  case OutcomeKindFail(value: Fail)
+export sealed class SendOutcome {
+  case SendOutcomeOk(value: Ok)
+  case SendOutcomeFail(value: Fail)
 }
 
 export extension class Ok on externref {
@@ -285,7 +285,7 @@ declare function __fatal(): inline (i32, externref | null);
 @external("tw:js/global", "shape()", "tw, throws:err")
 declare function __shape(): inline (i32, externref | null);
 
-@external("tw:js/global", "send(OutcomeKind)", "tw, throws:err")
+@external("tw:js/global", "send(SendOutcome)", "tw, throws:err")
 declare function __send(p0: i32, p1: externref | null): void;
 
 export function __ResultKind_decode(arm: i32, s0: externref | null): ResultKind | null {
@@ -294,29 +294,29 @@ export function __ResultKind_decode(arm: i32, s0: externref | null): ResultKind 
   return null;
 }
 
-export function __PollKind_decode(arm: i32, s0: externref | null): PollKind | null {
-  if (arm == 1) { return new PollKindOk((s0 as Ok)); }
-  if (arm == 2) { return new PollKindPending((s0 as Pending)); }
-  if (arm == 3) { return new PollKindPlain((s0 as Plain)); }
+export function __PollResult_decode(arm: i32, s0: externref | null): PollResult | null {
+  if (arm == 1) { return new PollResultOk((s0 as Ok)); }
+  if (arm == 2) { return new PollResultPending((s0 as Pending)); }
+  if (arm == 3) { return new PollResultPlain((s0 as Plain)); }
   return null;
 }
 
-export function __FatalKind_decode(arm: i32, s0: externref | null): FatalKind | null {
-  if (arm == 1) { return new FatalKindOk((s0 as Ok)); }
-  if (arm == 2) { return new FatalKindFatal((s0 as Fatal)); }
+export function __FatalResult_decode(arm: i32, s0: externref | null): FatalResult | null {
+  if (arm == 1) { return new FatalResultOk((s0 as Ok)); }
+  if (arm == 2) { return new FatalResultFatal((s0 as Fatal)); }
   return null;
 }
 
-export function __ShapeKind_decode(arm: i32, s0: externref | null): ShapeKind | null {
-  if (arm == 1) { return new ShapeKindSquare((s0 as Square)); }
-  if (arm == 2) { return new ShapeKindShape((s0 as Shape)); }
+export function __ShapeResult_decode(arm: i32, s0: externref | null): ShapeResult | null {
+  if (arm == 1) { return new ShapeResultSquare((s0 as Square)); }
+  if (arm == 2) { return new ShapeResultShape((s0 as Shape)); }
   return null;
 }
 
-export function __OutcomeKind_encode(v: OutcomeKind | null): inline (i32, externref | null) {
+export function __SendOutcome_encode(v: SendOutcome | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is OutcomeKindOk) { return (1, ((v as OutcomeKindOk).value as externref)); }
-  if (v is OutcomeKindFail) { return (2, ((v as OutcomeKindFail).value as externref)); }
+  if (v is SendOutcomeOk) { return (1, ((v as SendOutcomeOk).value as externref)); }
+  if (v is SendOutcomeFail) { return (2, ((v as SendOutcomeFail).value as externref)); }
   return (0, null);
 }
 
@@ -329,22 +329,22 @@ export function result(): ResultKind {
   return (__ResultKind_decode(r0, r1) as ResultKind);
 }
 
-export function poll(): PollKind {
+export function poll(): PollResult {
   let (r0, r1) = __poll();
-  return (__PollKind_decode(r0, r1) as PollKind);
+  return (__PollResult_decode(r0, r1) as PollResult);
 }
 
-export function fatal(): FatalKind {
+export function fatal(): FatalResult {
   let (r0, r1) = __fatal();
-  return (__FatalKind_decode(r0, r1) as FatalKind);
+  return (__FatalResult_decode(r0, r1) as FatalResult);
 }
 
-export function shape(): ShapeKind {
+export function shape(): ShapeResult {
   let (r0, r1) = __shape();
-  return (__ShapeKind_decode(r0, r1) as ShapeKind);
+  return (__ShapeResult_decode(r0, r1) as ShapeResult);
 }
 
-export function send(outcome: OutcomeKind): void {
-  let (t1, t2) = __OutcomeKind_encode(outcome);
+export function send(outcome: SendOutcome): void {
+  let (t1, t2) = __SendOutcome_encode(outcome);
   __send(t1, t2);
 }

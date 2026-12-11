@@ -21,12 +21,12 @@ interface Part {
 send(body: Body) throws;
 sendMaybe() throws;
 sendMaybe(body: Body) throws;
-sendAny(body: BodyKind) throws;
+sendAny(body: SendAnyBody) throws;
 sendPiece(piece: Piece) throws;
 sendPayload(body: Body) throws;
 sendLoose(body: Body) throws;
 wrapDefault(w: Wrapped) throws;
-wrapBlob(w: WKind) throws;
+wrapBlob(w: WrapBlobW) throws;
 tagged(t: Tagged) throws;
 
 interface Handler {
@@ -34,7 +34,7 @@ interface Handler {
   take(piece: Piece) throws;
 }
 
-scalar(v: VKind!) throws;
+scalar(v: ScalarV!) throws;
 sendRest(body: Body) throws;
 
 interface Settings {
@@ -58,7 +58,7 @@ interface Universal {
 }
 
 configure(s: Universal) throws;
-compare(operand: OperandKind) throws;
+compare(operand: CompareOperand) throws;
 
 interface Filter {
   @js(object)
@@ -80,11 +80,11 @@ namespace Flag {
 interface Flagged {
   @js(object)
   new();
-  get flag(): FlagKind?;
-  set flag(value: FlagKind);
+  get flag(): FlaggedFlag?;
+  set flag(value: FlaggedFlag);
 }
 
-flagged(flag: FlagKind) throws;
+flagged(flag: FlaggedFlag) throws;
 
 class Box<T> {
   get value(): T;
@@ -92,12 +92,12 @@ class Box<T> {
 }
 
 digest(data: buffer): ArrayBuffer throws;
-store(key: str, value: StoreValueKind) throws;
-storeBlob(value: StoreBlobValueKind) throws;
+store(key: str, value: StoreValue) throws;
+storeBlob(value: StoreBlobValue) throws;
 load(): buffer! throws;
-loadText(): LoadTextKind throws;
+loadText(): LoadTextResult throws;
 join(parts: arr<buffer>): future<buffer>;
-boxed(): Box<BoxedKind> throws;
+boxed(): Box<BoxedResult> throws;
 /// * `data`
 hash(data: buffer) throws;
 /// * `data`
@@ -122,8 +122,8 @@ interface Frame {
   new(payload: buffer);
   get payload(): buffer;
   set payload(value: buffer);
-  get tag(): TagKind?;
-  set tag(value: TagKind);
+  get tag(): FrameTag?;
+  set tag(value: FrameTag);
 }
 
 enum Body {
@@ -166,7 +166,7 @@ interface ArrayBufferView {}
 
 class Uint8Array {}
 
-enum BodyKind {
+enum SendAnyBody {
   Str(str);
   Blob(Blob);
 }
@@ -176,7 +176,7 @@ enum Wrapped {
   Part(.Part);
 }
 
-enum WKind {
+enum WrapBlobW {
   Blob(Blob);
   Part(.Part);
 }
@@ -186,12 +186,12 @@ enum Tagged {
   Stream(.Stream);
 }
 
-enum VKind {
+enum ScalarV {
   Str(str);
   F64(f64);
 }
 
-enum OperandKind {
+enum CompareOperand {
   Str(str);
   F64(f64);
   Bool(bool);
@@ -203,33 +203,33 @@ enum StrOrF64OrBool {
   Bool(bool);
 }
 
-enum FlagKind {
+enum FlaggedFlag {
   Str(str);
   Bool(bool);
 }
 
-enum StoreValueKind {
+enum StoreValue {
   Str(str);
   Buffer(buffer);
 }
 
-enum StoreBlobValueKind {
+enum StoreBlobValue {
   Blob(Blob);
   Buffer(buffer);
   Str(str);
 }
 
-enum LoadTextKind {
+enum LoadTextResult {
   Buffer(buffer);
   Str(str);
 }
 
-enum BoxedKind {
+enum BoxedResult {
   ArrayBuffer(ArrayBuffer);
   ArrayBufferView(ArrayBufferView);
 }
 
-enum TagKind {
+enum FrameTag {
   Buffer(buffer);
   Str(str);
 }

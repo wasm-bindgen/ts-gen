@@ -307,12 +307,12 @@ export enum Minute {
   Minute = 1,
 }
 
-export sealed class LineKind {
-  case LineKindF64(value: f64)
-  case LineKindAuto
+export sealed class CueLine {
+  case CueLineF64(value: f64)
+  case CueLineAuto
 }
 
-export enum SnapKind {
+export enum CueSnap {
   Auto = 1,
   PublicKey = 2,
 }
@@ -387,20 +387,20 @@ export extension class PublicKeyCredentialDescriptor on externref {
 }
 
 export extension class Cue on externref {
-  line: LineKind {
+  line: CueLine {
     get {
       let (r0, r1) = __Cue_line((this as externref));
-      return (__LineKind_decode(r0, r1) as LineKind);
+      return (__CueLine_decode(r0, r1) as CueLine);
     }
     set(value) {
-      let (t3, t4) = __LineKind_encode(value);
+      let (t3, t4) = __CueLine_encode(value);
       __Cue_line2((this as externref), t3, t4);
     }
   }
   setLine(value: f64): void {
     __Cue_line3((this as externref), value);
   }
-  snap: SnapKind {
+  snap: CueSnap {
     get {
       return __Cue_snap((this as externref));
     }
@@ -408,7 +408,7 @@ export extension class Cue on externref {
       __Cue_snap2((this as externref), value);
     }
   }
-  new(line: LineKind, snap: SnapKind) : super(__Cue_new2(line, snap));
+  new(line: CueLine, snap: CueSnap) : super(__Cue_new2(line, snap));
 }
 
 export extension class Rounding<U> on externref {
@@ -496,23 +496,23 @@ declare function __PublicKeyCredentialDescriptor_hint(p0: externref): String | n
 @external("tw:js/global", "PublicKeyCredentialDescriptor#set:hintPublicKey()", "tw")
 declare function __PublicKeyCredentialDescriptor_hintPublicKey(p0: externref): void;
 
-@external("tw:js/global", "Cue.new(LineKind,SnapKind)", "tw")
-declare function __Cue_new(p0: i32, p1: f64, p2: SnapKind): externref;
+@external("tw:js/global", "Cue.new(CueLine,CueSnap)", "tw")
+declare function __Cue_new(p0: i32, p1: f64, p2: CueSnap): externref;
 
 @external("tw:js/global", "Cue#get:line()", "tw")
 declare function __Cue_line(p0: externref): inline (i32, f64);
 
-@external("tw:js/global", "Cue#set:line(LineKind)", "tw")
+@external("tw:js/global", "Cue#set:line(CueLine)", "tw")
 declare function __Cue_line2(p0: externref, p1: i32, p2: f64): void;
 
 @external("tw:js/global", "Cue#set:line(f64)", "tw")
 declare function __Cue_line3(p0: externref, p1: f64): void;
 
 @external("tw:js/global", "Cue#get:snap()", "tw")
-declare function __Cue_snap(p0: externref): SnapKind;
+declare function __Cue_snap(p0: externref): CueSnap;
 
-@external("tw:js/global", "Cue#set:snap(SnapKind)", "tw")
-declare function __Cue_snap2(p0: externref, p1: SnapKind): void;
+@external("tw:js/global", "Cue#set:snap(CueSnap)", "tw")
+declare function __Cue_snap2(p0: externref, p1: CueSnap): void;
 
 @external("tw:js/global", "Rounding.new<HourOrMinute>()", "tw")
 declare function __Rounding_new(): externref;
@@ -565,21 +565,21 @@ declare function __toHourly(p0: RoundingHour): void;
 @external("tw:js/global", "only(Only)", "tw, throws:err")
 declare function __only(p0: Only): Only;
 
-export function __LineKind_encode(v: LineKind | null): inline (i32, f64) {
+export function __CueLine_encode(v: CueLine | null): inline (i32, f64) {
   if (v == null) { return (0, 0.0); }
-  if (v is LineKindF64) { return (1, (v as LineKindF64).value); }
-  if (v is LineKindAuto) { return (2, 0.0); }
+  if (v is CueLineF64) { return (1, (v as CueLineF64).value); }
+  if (v is CueLineAuto) { return (2, 0.0); }
   return (0, 0.0);
 }
 
-export function __Cue_new2(line: LineKind, snap: SnapKind): externref {
-  let (t1, t2) = __LineKind_encode(line);
+export function __Cue_new2(line: CueLine, snap: CueSnap): externref {
+  let (t1, t2) = __CueLine_encode(line);
   return __Cue_new(t1, t2, snap);
 }
 
-export function __LineKind_decode(arm: i32, s0: f64): LineKind | null {
-  if (arm == 1) { return new LineKindF64(s0); }
-  if (arm == 2) { return new LineKindAuto(); }
+export function __CueLine_decode(arm: i32, s0: f64): CueLine | null {
+  if (arm == 1) { return new CueLineF64(s0); }
+  if (arm == 2) { return new CueLineAuto(); }
   return null;
 }
 

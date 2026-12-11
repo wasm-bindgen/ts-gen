@@ -54,7 +54,7 @@ module "mono-lists" {
   }
 
   describeOptions(options: LabelOptions): str throws;
-  getValue(): GetValueKind throws;
+  getValue(): GetValueResult throws;
 
   class Total {
     @js(args = (...values))
@@ -84,8 +84,8 @@ module "mono-lists" {
   interface MarkRoute {
     @js(object)
     new();
-    get to(): ToKind?;
-    set to(value: ToKind);
+    get to(): MarkRouteTo?;
+    set to(value: MarkRouteTo);
   }
 
   route(): MarkRoute throws;
@@ -107,8 +107,8 @@ module "mono-lists" {
     new();
     get modes(): arr<Mode>?;
     set modes(value: arr<Mode>);
-    get kinds(): arr<KindsKind>?;
-    set kinds(value: arr<KindsKind>);
+    get kinds(): arr<ModeOptionsKinds>?;
+    set kinds(value: arr<ModeOptionsKinds>);
     get levels(): arr<OneOrTwo>?;
     set levels(value: arr<OneOrTwo>);
   }
@@ -124,12 +124,12 @@ module "mono-lists" {
 
   type Tags = arr<str>;
 
-  enum GetValueKind {
+  enum GetValueResult {
     Str(str);
     BoolArray(arr<bool>);
   }
 
-  enum ToKind {
+  enum MarkRouteTo {
     Mark(Mark);
     Str(str);
     PartArray(arr<Part>);
@@ -145,7 +145,7 @@ module "mono-lists" {
     @js("y") Y;
   }
 
-  enum KindsKind {
+  enum ModeOptionsKinds {
     @js("x") X;
     @js("y") Y;
   }

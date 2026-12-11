@@ -180,14 +180,14 @@ js_code	fixtures.generics.flat.unbox_AutoOrMonthOrDayOrMonthsOrDays	tw:unbox	Aut
 js_code	fixtures.generics.flat.box_AutoOrMonthOrDayOrMonthsOrDays	tw:box	AutoOrMonthOrDayOrMonthsOrDays
 js_code	fixtures.generics.flat.unbox_AutoOrHourOrMinuteOrHoursOrMinutes	tw:unbox	AutoOrHourOrMinuteOrHoursOrMinutes
 js_code	fixtures.generics.flat.box_AutoOrHourOrMinuteOrHoursOrMinutes	tw:box	AutoOrHourOrMinuteOrHoursOrMinutes
-js_code	fixtures.generics.flat.unbox_NextKind	tw:unbox	NextKind
-js_code	fixtures.generics.flat.box_NextKind	tw:box	NextKind
+js_code	fixtures.generics.flat.unbox_StepperNextResult	tw:unbox	StepperNextResult
+js_code	fixtures.generics.flat.box_StepperNextResult	tw:box	StepperNextResult
 js_code	fixtures.generics.flat.unbox_AutoOrHourOrWeek	tw:unbox	AutoOrHourOrWeek
 js_code	fixtures.generics.flat.box_AutoOrHourOrWeek	tw:box	AutoOrHourOrWeek
 js_code	fixtures.generics.flat.unbox_AutoOrHour	tw:unbox	AutoOrHour
 js_code	fixtures.generics.flat.box_AutoOrHour	tw:box	AutoOrHour
-js_code	fixtures.generics.flat.unbox_SizesKind	tw:unbox	SizesKind
-js_code	fixtures.generics.flat.box_SizesKind	tw:box	SizesKind
+js_code	fixtures.generics.flat.unbox_AiSizesResult	tw:unbox	AiSizesResult
+js_code	fixtures.generics.flat.box_AiSizesResult	tw:box	AiSizesResult
 js_code	fixtures.generics.flat.unbox_YearOrMonthOrDayOrHourOrMinuteOrSecond	tw:unbox	YearOrMonthOrDayOrHourOrMinuteOrSecond
 js_code	fixtures.generics.flat.box_YearOrMonthOrDayOrHourOrMinuteOrSecond	tw:box	YearOrMonthOrDayOrHourOrMinuteOrSecond
 js_code	fixtures.generics.flat.unbox_MinuteOrSecond	tw:unbox	MinuteOrSecond
@@ -208,6 +208,8 @@ js_code	fixtures.generics.flat.unbox_AiModelListInputsKind	tw:unbox	AiModelListI
 js_code	fixtures.generics.flat.box_AiModelListInputsKind	tw:box	AiModelListInputsKind
 js_code	fixtures.generics.flat.unbox_AiModelListPostProcessedOutputsKind	tw:unbox	AiModelListPostProcessedOutputsKind
 js_code	fixtures.generics.flat.box_AiModelListPostProcessedOutputsKind	tw:box	AiModelListPostProcessedOutputsKind
+js_code	fixtures.generics.flat.unbox_SizesKind	tw:unbox	SizesKind
+js_code	fixtures.generics.flat.box_SizesKind	tw:box	SizesKind
 js_code	fixtures.generics.flat.box_fn_Any_Any	tw:box	fn(Any)->Any
 js_code	fixtures.generics.flat.unbox_fn_Any_Any	tw:unbox	fn(Any)->Any
 js_code	fixtures.generics.flat.box_fn_SignalMapKind	tw:box	fn(SignalMapKind)

@@ -141,7 +141,7 @@ fn from_and_equals_bind_every_arm() {
 
     // The optional trailing options still omit or pass, on each arm.
     let options = FromOptions::builder()
-        .overflow(OverflowKind::Reject)
+        .overflow(FromOptionsOverflow::Reject)
         .build();
     assert_eq!(Day::from_with_str_and_options("1", &options).day(), 1.0);
     assert_eq!(day.until_with_other(&fields), 0.0);
@@ -159,8 +159,8 @@ fn primitive_arms_take_their_rust_values() {
 #[wasm_bindgen_test]
 fn arms_compose_with_literals_nulls_and_options() {
     let day = Day::new(10.0).unwrap();
-    assert_eq!(day.step_with_str(DirectionKind::Next, "1"), "next:string");
-    assert_eq!(day.step(DirectionKind::Previous, &day), "previous:day");
+    assert_eq!(day.step_with_str(DayDirection::Next, "1"), "next:string");
+    assert_eq!(day.step(DayDirection::Previous, &day), "previous:day");
     assert_eq!(day.pick(), "none");
     assert_eq!(day.pick_with_day(&day), "day");
     assert_eq!(day.pick_with_other(&DayFields::new(1.0)), "fields");

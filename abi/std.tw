@@ -505,7 +505,7 @@ class Date {
   ///
   /// * `TypeError` — If 'hint' was given something other than "number", "string", or "default".
   @js(symbol = toPrimitive)
-  toPrimitive(hint: str): ToPrimitiveKind throws TypeErr;
+  toPrimitive(hint: str): DateToPrimitiveResult throws TypeErr;
 }
 
 class RegExp {
@@ -5150,33 +5150,33 @@ namespace Intl {
     set maximumSignificantDigits(value: f64);
     get numberingSystem(): str?;
     set numberingSystem(value: str);
-    get compactDisplay(): CompactDisplayKind?;
-    set compactDisplay(value: CompactDisplayKind);
-    get notation(): NotationKind?;
-    set notation(value: NotationKind);
+    get compactDisplay(): NumberFormatOptionsCompactDisplay?;
+    set compactDisplay(value: NumberFormatOptionsCompactDisplay);
+    get notation(): NumberFormatOptionsNotation?;
+    set notation(value: NumberFormatOptionsNotation);
     get signDisplay(): NumberFormatOptionsSignDisplay?;
     set signDisplay(value: NumberFormatOptionsSignDisplay);
     get unit(): str?;
     set unit(value: str);
-    get unitDisplay(): UnitDisplayKind?;
-    set unitDisplay(value: UnitDisplayKind);
-    get currencySign(): CurrencySignKind?;
-    set currencySign(value: CurrencySignKind);
+    get unitDisplay(): NumberFormatOptionsUnitDisplay?;
+    set unitDisplay(value: NumberFormatOptionsUnitDisplay);
+    get currencySign(): NumberFormatOptionsCurrencySign?;
+    set currencySign(value: NumberFormatOptionsCurrencySign);
   }
 
   interface DateTimeFormatOptions {
     @js(object)
     new();
-    get localeMatcher(): LocaleMatcherKind?;
-    set localeMatcher(value: LocaleMatcherKind);
+    get localeMatcher(): DateTimeFormatOptionsLocaleMatcher?;
+    set localeMatcher(value: DateTimeFormatOptionsLocaleMatcher);
     get weekday(): LongOrShortOrNarrow?;
     set weekday(value: LongOrShortOrNarrow);
     get era(): LongOrShortOrNarrow?;
     set era(value: LongOrShortOrNarrow);
     get year(): NumericOrN2Digit?;
     set year(value: NumericOrN2Digit);
-    get month(): MonthKind?;
-    set month(value: MonthKind);
+    get month(): DateTimeFormatOptionsMonth?;
+    set month(value: DateTimeFormatOptionsMonth);
     get day(): NumericOrN2Digit?;
     set day(value: NumericOrN2Digit);
     get hour(): NumericOrN2Digit?;
@@ -5185,26 +5185,26 @@ namespace Intl {
     set minute(value: NumericOrN2Digit);
     get second(): NumericOrN2Digit?;
     set second(value: NumericOrN2Digit);
-    get timeZoneName(): TimeZoneNameKind?;
-    set timeZoneName(value: TimeZoneNameKind);
-    get formatMatcher(): FormatMatcherKind?;
-    set formatMatcher(value: FormatMatcherKind);
+    get timeZoneName(): DateTimeFormatOptionsTimeZoneName?;
+    set timeZoneName(value: DateTimeFormatOptionsTimeZoneName);
+    get formatMatcher(): DateTimeFormatOptionsFormatMatcher?;
+    set formatMatcher(value: DateTimeFormatOptionsFormatMatcher);
     get hour12(): bool?;
     set hour12(value: bool);
     get timeZone(): str?;
     set timeZone(value: str);
     get calendar(): str?;
     set calendar(value: str);
-    get dayPeriod(): DayPeriodKind?;
-    set dayPeriod(value: DayPeriodKind);
+    get dayPeriod(): DateTimeFormatOptionsDayPeriod?;
+    set dayPeriod(value: DateTimeFormatOptionsDayPeriod);
     get numberingSystem(): str?;
     set numberingSystem(value: str);
     get dateStyle(): FullOrLongOrMediumOrShort?;
     set dateStyle(value: FullOrLongOrMediumOrShort);
     get timeStyle(): FullOrLongOrMediumOrShort?;
     set timeStyle(value: FullOrLongOrMediumOrShort);
-    get hourCycle(): HourCycleKind?;
-    set hourCycle(value: HourCycleKind);
+    get hourCycle(): DateTimeFormatOptionsHourCycle?;
+    set hourCycle(value: DateTimeFormatOptionsHourCycle);
   }
 
   /// Constructor creates [Intl.Locale](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale)
@@ -5292,8 +5292,8 @@ namespace Intl {
     set nanoseconds(value: LongOrShortOrNarrowOrNumeric);
     get nanosecondsDisplay(): DurationFormatDisplayOption?;
     set nanosecondsDisplay(value: DurationFormatDisplayOption);
-    get fractionalDigits(): FractionalDigitsKind?;
-    set fractionalDigits(value: FractionalDigitsKind);
+    get fractionalDigits(): DurationFormatOptionsFractionalDigits?;
+    set fractionalDigits(value: DurationFormatOptionsFractionalDigits);
   }
 
   enum NumberFormatOptionsStyle {
@@ -5343,30 +5343,30 @@ namespace Intl {
     @js("auto") Auto;
   }
 
-  enum CompactDisplayKind {
+  enum NumberFormatOptionsCompactDisplay {
     @js("short") Short;
     @js("long") Long;
   }
 
-  enum NotationKind {
+  enum NumberFormatOptionsNotation {
     @js("standard") Standard;
     @js("scientific") Scientific;
     @js("engineering") Engineering;
     @js("compact") Compact;
   }
 
-  enum UnitDisplayKind {
+  enum NumberFormatOptionsUnitDisplay {
     @js("short") Short;
     @js("long") Long;
     @js("narrow") Narrow;
   }
 
-  enum CurrencySignKind {
+  enum NumberFormatOptionsCurrencySign {
     @js("standard") Standard;
     @js("accounting") Accounting;
   }
 
-  enum LocaleMatcherKind {
+  enum DateTimeFormatOptionsLocaleMatcher {
     @js("best fit") BestFit;
     @js("lookup") Lookup;
   }
@@ -5382,7 +5382,7 @@ namespace Intl {
     @js("2-digit") N2Digit;
   }
 
-  enum MonthKind {
+  enum DateTimeFormatOptionsMonth {
     @js("numeric") Numeric;
     @js("2-digit") N2Digit;
     @js("long") Long;
@@ -5390,7 +5390,7 @@ namespace Intl {
     @js("narrow") Narrow;
   }
 
-  enum TimeZoneNameKind {
+  enum DateTimeFormatOptionsTimeZoneName {
     @js("short") Short;
     @js("long") Long;
     @js("shortOffset") ShortOffset;
@@ -5399,12 +5399,12 @@ namespace Intl {
     @js("longGeneric") LongGeneric;
   }
 
-  enum FormatMatcherKind {
+  enum DateTimeFormatOptionsFormatMatcher {
     @js("best fit") BestFit;
     @js("basic") Basic;
   }
 
-  enum DayPeriodKind {
+  enum DateTimeFormatOptionsDayPeriod {
     @js("narrow") Narrow;
     @js("short") Short;
     @js("long") Long;
@@ -5417,7 +5417,7 @@ namespace Intl {
     @js("short") Short;
   }
 
-  enum HourCycleKind {
+  enum DateTimeFormatOptionsHourCycle {
     @js("h11") H11;
     @js("h12") H12;
     @js("h23") H23;
@@ -5439,7 +5439,7 @@ namespace Intl {
     @js("numeric") Numeric;
   }
 
-  enum FractionalDigitsKind: i32 {
+  enum DurationFormatOptionsFractionalDigits: i32 {
     Zero = 0;
     One = 1;
     Two = 2;
@@ -6551,7 +6551,7 @@ interface LocaleOptions {}
 
 interface AsyncDisposable {}
 
-enum ToPrimitiveKind {
+enum DateToPrimitiveResult {
   Str(str);
   F64(f64);
 }

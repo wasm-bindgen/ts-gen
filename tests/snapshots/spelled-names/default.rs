@@ -53,30 +53,30 @@ impl From<D> for DBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn media(r#type: TypeKind);
+    pub fn media(r#type: MediaType);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "media")]
-    pub fn try_media(r#type: TypeKind) -> Result<(), JsValue>;
+    pub fn try_media(r#type: MediaType) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dotted(a: DottedAKind);
+    pub fn dotted(a: DottedA);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "dotted")]
-    pub fn try_dotted(a: DottedAKind) -> Result<(), JsValue>;
+    pub fn try_dotted(a: DottedA) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dashed(a: DashedAKind);
+    pub fn dashed(a: DashedA);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "dashed")]
-    pub fn try_dashed(a: DashedAKind) -> Result<(), JsValue>;
+    pub fn try_dashed(a: DashedA) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -116,12 +116,12 @@ pub mod n {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "N")]
-        pub fn media(r#type: TypeKind);
+        pub fn media(r#type: MediaType);
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "media", js_namespace = "N")]
-        pub fn try_media(r#type: TypeKind) -> Result<(), JsValue>;
+        pub fn try_media(r#type: MediaType) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -176,7 +176,7 @@ pub mod n {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum TypeKind {
+    pub enum MediaType {
         ImagePng = "image/png",
         CD = "c.d",
     }
@@ -274,19 +274,19 @@ impl From<PromiseValueStringMsNumber> for PromiseValueStringMsNumberBuilder {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TypeKind {
+pub enum MediaType {
     TextPlain = "text/plain",
     AB = "a.b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DottedAKind {
+pub enum DottedA {
     BC = "b.c",
     D = "d",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DashedAKind {
+pub enum DashedA {
     BC = "b-c",
     D = "d",
 }

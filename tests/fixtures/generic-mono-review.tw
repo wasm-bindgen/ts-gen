@@ -22,12 +22,12 @@ module "generic-mono-review" {
   takesHolder(h: Holder<Str>, g: Holder<Str>) throws;
   holderOfId(): Holder<Str> throws;
   literalHolder(): Holder<.AOrB> throws;
-  literalUnion(): LiteralUnionKind throws;
+  literalUnion(): LiteralUnionResult throws;
   shadowsAlias<Id>(h: Holder<Id>): Holder<Id> throws;
 
   type Id = str;
 
-  enum LiteralUnionKind {
+  enum LiteralUnionResult {
     @js("a") A;
     @js("b") B;
   }

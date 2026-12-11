@@ -52,8 +52,8 @@ namespace Polish {
     set time(value: TimeLikeObject);
     get omitted(): PartialOmitLikeBoxLikeObject?;
     set omitted(value: PartialOmitLikeBoxLikeObject);
-    get unit(): UnitKind?;
-    set unit(value: UnitKind);
+    get unit(): OptionsUnit?;
+    set unit(value: OptionsUnit);
   }
 
   interface Holder<T> {
@@ -77,9 +77,9 @@ namespace Polish {
   @js(instance = [direction = "next"] | [direction = "previous"])
   interface Transition {
     @js(object = { direction = direction })
-    new(direction: DirectionKind);
-    get direction(): DirectionKind;
-    set direction(value: DirectionKind);
+    new(direction: TransitionDirection);
+    get direction(): TransitionDirection;
+    set direction(value: TransitionDirection);
   }
 
   interface Rounding<U in (.HourOrMinuteOrDay, Minute, TimeUnit, Hour, .DayOrHour)> {
@@ -150,7 +150,7 @@ namespace Polish {
     }
 
     interface Span<U in (.HourOrHoursOrDay, Unit_, Steps.Unit_)> {
-      type LargestUnit = match U { .HourOrHoursOrDay => AutoOrHourOrHoursOrDay, Unit_ => AutoOrHourOrHours, Steps.Unit_ => AutoOrHoursOrDay };
+      type LargestUnit = match U { .HourOrHoursOrDay => AutoOrHourOrHoursOrDay, Unit_ => LargestUnitKind, Steps.Unit_ => AutoOrHoursOrDay };
       @js(object)
       new();
       get largestUnit(): LargestUnit?;
@@ -168,7 +168,7 @@ namespace Polish {
     }
 
     interface Spanned<U in (Unit_) = Unit_> {
-      type LargestUnit = match U { Unit_ => AutoOrHourOrHours };
+      type LargestUnit = match U { Unit_ => LargestUnitKind };
       @js(object)
       new();
       get largestUnit(): LargestUnit?;
@@ -182,7 +182,7 @@ namespace Polish {
       @js("day") Day;
     }
 
-    enum AutoOrHourOrHours {
+    enum LargestUnitKind {
       @js("auto") Auto;
       @js("hour") Hour;
       @js("hours") Hours;
@@ -229,7 +229,7 @@ namespace Polish {
     step(options: Stepped<Hour>) throws;
     bound(options: Bounded<.DayOrHour>) throws;
     clock(): Clock<Hour> throws;
-    snap(to: ToKind) throws;
+    snap(to: RounderTo) throws;
     snap(to: Rounding<TimeUnit>) throws;
     nudge(options: Rounding<TimeUnit>) throws;
     nudge(options: Rounding<Hour>) throws;
@@ -256,6 +256,15 @@ namespace Polish {
     defaulted<T>(options: Any) throws;
     @js(new = Polish.Maker)
     new(options: Rounding<Hour>) throws;
+  }
+
+  interface Plan {
+    @js(object)
+    new();
+    get builder(): PlanBuilder?;
+    set builder(value: PlanBuilder);
+    get jobs(): f64?;
+    set jobs(value: f64);
   }
 
   interface PartialBoxLikeObject {
@@ -292,14 +301,14 @@ namespace Polish {
 
   type Maker = Approximate;
 
-  enum UnitKind {
+  enum OptionsUnit {
     @js("hour") Hour;
     @js("minute") Minute;
     @js("hours") Hours;
     @js("minutes") Minutes;
   }
 
-  enum DirectionKind {
+  enum TransitionDirection {
     @js("next") Next;
     @js("previous") Previous;
   }
@@ -395,11 +404,16 @@ namespace Polish {
     @js("hour") Hour;
   }
 
-  enum ToKind {
+  enum RounderTo {
     @js("hour") Hour;
     @js("minute") Minute;
     @js("hours") Hours;
     @js("minutes") Minutes;
+  }
+
+  enum PlanBuilder {
+    @js("make") Make;
+    @js("ninja") Ninja;
   }
 }
 

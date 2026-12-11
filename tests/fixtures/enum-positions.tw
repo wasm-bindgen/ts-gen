@@ -53,9 +53,9 @@ module "enum-positions" {
     modeRecord(): Record<Mode> throws;
     pair(): (Mode, Level) throws;
     modeOrNumber(): ModeOrF64 throws;
-    modeOrString(): ModeOrStringKind throws;
-    modeOrRegion(): ModeOrRegionKind throws;
-    levelOrString(): LevelOrStringKind throws;
+    modeOrString(): ProbeModeOrStringResult throws;
+    modeOrRegion(): ProbeModeOrRegionResult throws;
+    levelOrString(): ProbeLevelOrStringResult throws;
     holder(h: Holder<Mode>): Holder<Level> throws;
     details(d: Details<Mode>): Details<Level> throws;
     maybeHolder(): Holder<Mode!> throws;
@@ -75,19 +75,19 @@ module "enum-positions" {
     F64(f64);
   }
 
-  enum ModeOrStringKind {
+  enum ProbeModeOrStringResult {
     Mode(Mode);
     Str(str);
   }
 
-  enum ModeOrRegionKind {
+  enum ProbeModeOrRegionResult {
     @js("fast") Fast;
     @js("slow") Slow;
     @js("eu") Eu;
     @js("us") Us;
   }
 
-  enum LevelOrStringKind {
+  enum ProbeLevelOrStringResult {
     Level(Level);
     Str(str);
   }

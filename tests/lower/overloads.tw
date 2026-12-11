@@ -9,8 +9,8 @@ interface KV {
   getText(key: str): future<str!>;
   @js(name = "get", args = (key, "json"))
   getJson(key: str): future<Any>;
-  put(key: str, value: ValueKind): future<unit>;
-  put(key: str, value: ValueKind, options: PutOptions): future<unit>;
+  put(key: str, value: KVValue): future<unit>;
+  put(key: str, value: KVValue, options: PutOptions): future<unit>;
 }
 
 interface PutOptions {
@@ -21,7 +21,7 @@ interface PutOptions {
 }
 
 class Node {
-  append(child: ChildKind) throws;
+  append(child: NodeChild) throws;
   remove() throws;
   get signal(): AbortSignal!;
   set signal(value: AbortSignal!);
@@ -29,8 +29,8 @@ class Node {
 
 draw(x: f64, y: f64) throws;
 draw(p: Point) throws;
-pick(mode: ModeKind): str throws;
-pick(mode: ModeKind, n: f64): str throws;
+pick(mode: PickMode): str throws;
+pick(mode: PickMode, n: f64): str throws;
 @js(args = (first, ...more))
 rest(first: str, more: arr<f64>) throws;
 optionalRest() throws;
@@ -136,17 +136,17 @@ class ArrayBuffer {}
 
 class AbortSignal {}
 
-enum ValueKind {
+enum KVValue {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
-enum ChildKind {
+enum NodeChild {
   Node(Node);
   Str(str);
 }
 
-enum ModeKind {
+enum PickMode {
   @js("fast") Fast;
   @js("slow") Slow;
 }

@@ -8,8 +8,8 @@ use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::literal_overloads_mono::{
     lone, lone_free, lone_free_js_string, pick_free, pick_free_with_null, store, AOrB, BOrC, Boxed,
-    Clash, ClashKind, FormatKind, GetOptions, Headers, KVNamespace, KVNamespaceKind, KVStore,
-    LoneClass, Opener, Picker, Repeats, StoreReader, SubtleCrypto,
+    Clash, ClashKind, GetOptions, Headers, KVNamespace, KVNamespaceKind, KVStore, LoneClass,
+    Opener, Picker, Repeats, StoreReader, SubtleCrypto, SubtleCryptoFormat,
 };
 
 // Compile-only coverage that under
@@ -36,7 +36,7 @@ async fn mono_arms_compile(
     let _: bool = kv.mode(KVNamespaceKind::Safe);
     let _: Vec<String> = headers.get_all();
     let _: Object = crypto.export_key_jwk("k").await?;
-    let _: ArrayBuffer = crypto.export_key(FormatKind::Spki, "k").await?;
+    let _: ArrayBuffer = crypto.export_key(SubtleCryptoFormat::Spki, "k").await?;
     let _: String = SubtleCrypto::describe_jwk();
     let _: String = SubtleCrypto::describe_raw();
     let _: JsString = SubtleCrypto::describe_jwk_js_string();

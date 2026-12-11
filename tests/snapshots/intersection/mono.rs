@@ -524,12 +524,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Message;
     #[wasm_bindgen(method, getter)]
-    pub fn role(this: &Message) -> RoleKind;
+    pub fn role(this: &Message) -> MessageRole;
     #[wasm_bindgen(method, setter)]
-    pub fn set_role(this: &Message, val: &RoleKind);
+    pub fn set_role(this: &Message, val: &MessageRole);
 }
 impl Message {
-    pub fn new(role: &RoleKind) -> Message {
+    pub fn new(role: &MessageRole) -> Message {
         let inner: Message = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
         inner
@@ -638,32 +638,32 @@ pub type ProviderOf<T> = Provider<Array<T>>;
 pub type ViaProviderOf = Provider<Array<JsString>>;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum RoleKind {
+pub enum MessageRole {
     User = "user",
     Assistant = "assistant",
     String(String),
 }
-impl ::core::convert::From<&str> for RoleKind {
+impl ::core::convert::From<&str> for MessageRole {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for RoleKind {
+impl ::core::convert::From<::std::string::String> for MessageRole {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for RoleKind {
+impl ::core::convert::From<&::std::string::String> for MessageRole {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for RoleKind {
+impl ::core::convert::From<::js_sys::JsString> for MessageRole {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for RoleKind {
+impl ::core::convert::From<&::js_sys::JsString> for MessageRole {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }

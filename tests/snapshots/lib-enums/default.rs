@@ -22,9 +22,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_style(this: &Walker, val: DurationFormatStyle);
     #[wasm_bindgen(method, getter)]
-    pub fn written(this: &Walker) -> WrittenKind;
+    pub fn written(this: &Walker) -> WalkerWritten;
     #[wasm_bindgen(method, setter)]
-    pub fn set_written(this: &Walker, val: WrittenKind);
+    pub fn set_written(this: &Walker, val: WalkerWritten);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -64,7 +64,7 @@ pub mod clock {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WrittenKind {
+pub enum WalkerWritten {
     Long = "long",
     Short = "short",
     Narrow = "narrow",

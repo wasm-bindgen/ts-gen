@@ -3,7 +3,7 @@ ir 1;
 
 interface Speech {
   @js(object = { voice = voice, language = language, spoken = spoken, accent = accent })
-  new(voice: VoiceKind, language: Language, spoken: Language, accent: AccentKind);
+  new(voice: VoiceKind, language: Language, spoken: Language, accent: SpeechAccent);
   /// No alias: the leading arms, then how many more.
   get voice(): VoiceKind;
   set voice(value: VoiceKind);
@@ -14,8 +14,8 @@ interface Speech {
   get spoken(): Language;
   set spoken(value: Language);
   /// Every other string is no arm of the name, nor of the count.
-  get accent(): AccentKind;
-  set accent(value: AccentKind);
+  get accent(): SpeechAccent;
+  set accent(value: SpeechAccent);
 }
 
 enum Language {
@@ -43,7 +43,7 @@ enum Language {
 
 /// An argument, a return and a property of one union share its enum.
 speak(voice: VoiceKind) throws;
-spoken(): SpokenKind throws;
+spoken(): SpokenResult throws;
 
 class WorkersAiTextGenerationMessagesContentPartImageUrl {
   get url(): str;
@@ -61,11 +61,11 @@ class Message {
   /// The first two arms are kept, whatever their length.
   get content(): ContentKind;
   /// So are two long ones, where the count is shorter than the rest.
-  get part(): PartKind;
+  get part(): MessagePartKind;
   /// Two arms are spelled whole.
-  get image(): ImageKind;
+  get image(): MessageImage;
   /// As are three, where the count would be no shorter than the last.
-  get audio(): AudioKind;
+  get audio(): MessageAudio;
 }
 
 content(): ContentKind throws;
@@ -73,22 +73,22 @@ send(content: ContentKind) throws;
 
 interface Codes {
   @js(object = { request = request, upload = upload })
-  new(request: RequestKind, upload: UploadKind);
-  get request(): RequestKind;
-  set request(value: RequestKind);
-  get upload(): UploadKind;
-  set upload(value: UploadKind);
+  new(request: CodesRequest, upload: CodesUpload);
+  get request(): CodesRequest;
+  set request(value: CodesRequest);
+  get upload(): CodesUpload;
+  set upload(value: CodesUpload);
 }
 
 interface Connection {
   @js(object = { phase = phase, state = state })
-  new(phase: PhaseKind, state: StateKind);
+  new(phase: ConnectionPhase, state: ConnectionState);
   /// 64 characters: unchanged.
-  get phase(): PhaseKind;
-  set phase(value: PhaseKind);
+  get phase(): ConnectionPhase;
+  set phase(value: ConnectionPhase);
   /// 65 characters: shortened.
-  get state(): StateKind;
-  set state(value: StateKind);
+  get state(): ConnectionState;
+  set state(value: ConnectionState);
 }
 
 attach(part: MessagePart): MessagePart throws;
@@ -123,7 +123,7 @@ enum VoiceKind {
   @js("vale") Vale;
 }
 
-enum AccentKind {
+enum SpeechAccent {
   @js("received") Received;
   @js("estuary") Estuary;
   @js("scouse") Scouse;
@@ -137,7 +137,7 @@ enum AccentKind {
   @fallback Other(Str);
 }
 
-enum SpokenKind {
+enum SpokenResult {
   @js("alloy") Alloy;
   @js("ash") Ash;
   @js("ballad") Ballad;
@@ -166,25 +166,25 @@ enum ContentKind {
   WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
 }
 
-enum PartKind {
+enum MessagePartKind {
   WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
   WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
   Str(str);
   F64(f64);
 }
 
-enum ImageKind {
+enum MessageImage {
   WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
   Str(str);
 }
 
-enum AudioKind {
+enum MessageAudio {
   WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
   WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
   Str(str);
 }
 
-enum RequestKind {
+enum CodesRequest {
   @js("server_error") ServerError;
   @js("rate_limit_exceeded") RateLimitExceeded;
   @js("invalid_prompt") InvalidPrompt;
@@ -193,7 +193,7 @@ enum RequestKind {
   @js("invalid_image_format") InvalidImageFormat;
 }
 
-enum UploadKind {
+enum CodesUpload {
   @js("server_error") ServerError;
   @js("rate_limit_exceeded") RateLimitExceeded;
   @js("invalid_prompt") InvalidPrompt;
@@ -202,7 +202,7 @@ enum UploadKind {
   @js("image_too_small") ImageTooSmall;
 }
 
-enum PhaseKind {
+enum ConnectionPhase {
   @js("connecting") Connecting;
   @js("negotiating") Negotiating;
   @js("established") Established;
@@ -210,7 +210,7 @@ enum PhaseKind {
   @js("disconnected") Disconnected;
 }
 
-enum StateKind {
+enum ConnectionState {
   @js("connecting") Connecting;
   @js("negotiating") Negotiating;
   @js("established") Established;

@@ -12,72 +12,72 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Foo;
     #[wasm_bindgen(method)]
-    pub fn worker(this: &Foo) -> WorkerKind;
+    pub fn worker(this: &Foo) -> FooWorkerResult;
     #[wasm_bindgen(method, catch, js_name = "worker")]
-    pub fn try_worker(this: &Foo) -> Result<WorkerKind, JsValue>;
+    pub fn try_worker(this: &Foo) -> Result<FooWorkerResult, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn widget(this: &Foo) -> WidgetKind;
+    pub fn widget(this: &Foo) -> FooWidgetResult;
     #[wasm_bindgen(method, catch, js_name = "widget")]
-    pub fn try_widget(this: &Foo) -> Result<WidgetKind, JsValue>;
+    pub fn try_widget(this: &Foo) -> Result<FooWidgetResult, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum WorkerKind {
+pub enum FooWorkerResult {
     Worker(Worker),
     String(String),
 }
-impl ::core::convert::From<Worker> for WorkerKind {
+impl ::core::convert::From<Worker> for FooWorkerResult {
     fn from(value: Worker) -> Self {
         Self::Worker(value)
     }
 }
-impl ::core::convert::From<&Worker> for WorkerKind {
+impl ::core::convert::From<&Worker> for FooWorkerResult {
     fn from(value: &Worker) -> Self {
         Self::Worker(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for WorkerKind {
+impl ::core::convert::From<&str> for FooWorkerResult {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for WorkerKind {
+impl ::core::convert::From<::std::string::String> for FooWorkerResult {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for WorkerKind {
+impl ::core::convert::From<&::std::string::String> for FooWorkerResult {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for WorkerKind {
+impl ::core::convert::From<::js_sys::JsString> for FooWorkerResult {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for WorkerKind {
+impl ::core::convert::From<&::js_sys::JsString> for FooWorkerResult {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum WidgetKind {
+pub enum FooWidgetResult {
     Widget(Widget),
     F64(f64),
 }
-impl ::core::convert::From<Widget> for WidgetKind {
+impl ::core::convert::From<Widget> for FooWidgetResult {
     fn from(value: Widget) -> Self {
         Self::Widget(value)
     }
 }
-impl ::core::convert::From<&Widget> for WidgetKind {
+impl ::core::convert::From<&Widget> for FooWidgetResult {
     fn from(value: &Widget) -> Self {
         Self::Widget(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<f64> for WidgetKind {
+impl ::core::convert::From<f64> for FooWidgetResult {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }

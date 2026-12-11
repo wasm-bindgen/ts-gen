@@ -5,7 +5,7 @@ interface Env {
   get vars(): Record<Str>;
   set vars(value: Record<Str>);
   get flags(): NumberRecord<Bool>;
-  lookup(headers: Record<HeadersKind>): Record<Env> throws;
+  lookup(headers: Record<EnvHeaders>): Record<Env> throws;
   configure(options: EnvOptions) throws;
 }
 
@@ -52,7 +52,7 @@ interface NumberRecord<V> {
   setAt(i: u32, value: V);
 }
 
-enum HeadersKind {
+enum EnvHeaders {
   Str(str);
   StrArray(arr<str>);
 }

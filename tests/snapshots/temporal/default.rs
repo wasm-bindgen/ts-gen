@@ -716,9 +716,14 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DisambiguationOptions;
         #[wasm_bindgen(method, getter)]
-        pub fn disambiguation(this: &DisambiguationOptions) -> Option<DisambiguationKind>;
+        pub fn disambiguation(
+            this: &DisambiguationOptions,
+        ) -> Option<DisambiguationOptionsDisambiguation>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_disambiguation(this: &DisambiguationOptions, val: DisambiguationKind);
+        pub fn set_disambiguation(
+            this: &DisambiguationOptions,
+            val: DisambiguationOptionsDisambiguation,
+        );
     }
     impl DisambiguationOptions {
         pub fn new() -> DisambiguationOptions {
@@ -739,7 +744,7 @@ pub mod temporal {
         inner: DisambiguationOptions,
     }
     impl DisambiguationOptionsBuilder {
-        pub fn disambiguation(self, val: DisambiguationKind) -> Self {
+        pub fn disambiguation(self, val: DisambiguationOptionsDisambiguation) -> Self {
             self.inner.set_disambiguation(val);
             self
         }
@@ -758,9 +763,9 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type OverflowOptions;
         #[wasm_bindgen(method, getter)]
-        pub fn overflow(this: &OverflowOptions) -> Option<OverflowKind>;
+        pub fn overflow(this: &OverflowOptions) -> Option<OverflowOptionsOverflow>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_overflow(this: &OverflowOptions, val: OverflowKind);
+        pub fn set_overflow(this: &OverflowOptions, val: OverflowOptionsOverflow);
     }
     impl OverflowOptions {
         pub fn new() -> OverflowOptions {
@@ -781,7 +786,7 @@ pub mod temporal {
         inner: OverflowOptions,
     }
     impl OverflowOptionsBuilder {
-        pub fn overflow(self, val: OverflowKind) -> Self {
+        pub fn overflow(self, val: OverflowOptionsOverflow) -> Self {
             self.inner.set_overflow(val);
             self
         }
@@ -1099,11 +1104,11 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "fractionalSecondDigits")]
         pub fn fractional_second_digits<Units: ::wasm_bindgen::JsGeneric>(
             this: &ToStringRoundingOptionsWithFractionalSeconds<Units>,
-        ) -> Option<FractionalSecondDigitsKind>;
+        ) -> Option<ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits>;
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
         pub fn set_fractional_second_digits<Units: ::wasm_bindgen::JsGeneric>(
             this: &ToStringRoundingOptionsWithFractionalSeconds<Units>,
-            val: &FractionalSecondDigitsKind,
+            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> ToStringRoundingOptionsWithFractionalSeconds<Units> {
@@ -1143,7 +1148,10 @@ pub mod temporal {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
+        pub fn fractional_second_digits(
+            self,
+            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+        ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -1380,9 +1388,14 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PlainDateToStringOptions;
         #[wasm_bindgen(method, getter, js_name = "calendarName")]
-        pub fn calendar_name(this: &PlainDateToStringOptions) -> Option<CalendarNameKind>;
+        pub fn calendar_name(
+            this: &PlainDateToStringOptions,
+        ) -> Option<PlainDateToStringOptionsCalendarName>;
         #[wasm_bindgen(method, setter, js_name = "calendarName")]
-        pub fn set_calendar_name(this: &PlainDateToStringOptions, val: CalendarNameKind);
+        pub fn set_calendar_name(
+            this: &PlainDateToStringOptions,
+            val: PlainDateToStringOptionsCalendarName,
+        );
     }
     impl PlainDateToStringOptions {
         pub fn new() -> PlainDateToStringOptions {
@@ -1403,7 +1416,7 @@ pub mod temporal {
         inner: PlainDateToStringOptions,
     }
     impl PlainDateToStringOptionsBuilder {
-        pub fn calendar_name(self, val: CalendarNameKind) -> Self {
+        pub fn calendar_name(self, val: PlainDateToStringOptionsCalendarName) -> Self {
             self.inner.set_calendar_name(val);
             self
         }
@@ -3110,7 +3123,10 @@ pub mod temporal {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
+        pub fn fractional_second_digits(
+            self,
+            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+        ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -4409,11 +4425,11 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "fractionalSecondDigits")]
         pub fn fractional_second_digits(
             this: &PlainDateTimeToStringOptions,
-        ) -> Option<FractionalSecondDigitsKind>;
+        ) -> Option<ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits>;
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
         pub fn set_fractional_second_digits(
             this: &PlainDateTimeToStringOptions,
-            val: &FractionalSecondDigitsKind,
+            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         );
     }
     impl PlainDateTimeToStringOptions {
@@ -4435,7 +4451,7 @@ pub mod temporal {
         inner: PlainDateTimeToStringOptions,
     }
     impl PlainDateTimeToStringOptionsBuilder {
-        pub fn calendar_name(self, val: CalendarNameKind) -> Self {
+        pub fn calendar_name(self, val: PlainDateToStringOptionsCalendarName) -> Self {
             self.inner.set_calendar_name(val);
             self
         }
@@ -4447,7 +4463,10 @@ pub mod temporal {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
+        pub fn fractional_second_digits(
+            self,
+            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+        ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -6249,20 +6268,20 @@ pub mod temporal {
         #[wasm_bindgen(method, getter)]
         pub fn offset(
             this: &ZonedDateTimeToStringOptions,
-        ) -> Option<ZonedDateTimeToStringOptionsOffsetKind>;
+        ) -> Option<ZonedDateTimeToStringOptionsOffset>;
         #[wasm_bindgen(method, setter)]
         pub fn set_offset(
             this: &ZonedDateTimeToStringOptions,
-            val: ZonedDateTimeToStringOptionsOffsetKind,
+            val: ZonedDateTimeToStringOptionsOffset,
         );
         #[wasm_bindgen(method, getter, js_name = "timeZoneName")]
         pub fn time_zone_name(
             this: &ZonedDateTimeToStringOptions,
-        ) -> Option<ZonedDateTimeToStringOptionsTimeZoneNameKind>;
+        ) -> Option<ZonedDateTimeToStringOptionsTimeZoneName>;
         #[wasm_bindgen(method, setter, js_name = "timeZoneName")]
         pub fn set_time_zone_name(
             this: &ZonedDateTimeToStringOptions,
-            val: ZonedDateTimeToStringOptionsTimeZoneNameKind,
+            val: ZonedDateTimeToStringOptionsTimeZoneName,
         );
     }
     impl ZonedDateTimeToStringOptions {
@@ -6284,7 +6303,7 @@ pub mod temporal {
         inner: ZonedDateTimeToStringOptions,
     }
     impl ZonedDateTimeToStringOptionsBuilder {
-        pub fn calendar_name(self, val: CalendarNameKind) -> Self {
+        pub fn calendar_name(self, val: PlainDateToStringOptionsCalendarName) -> Self {
             self.inner.set_calendar_name(val);
             self
         }
@@ -6296,15 +6315,18 @@ pub mod temporal {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
+        pub fn fractional_second_digits(
+            self,
+            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+        ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
-        pub fn offset(self, val: ZonedDateTimeToStringOptionsOffsetKind) -> Self {
+        pub fn offset(self, val: ZonedDateTimeToStringOptionsOffset) -> Self {
             self.inner.set_offset(val);
             self
         }
-        pub fn time_zone_name(self, val: ZonedDateTimeToStringOptionsTimeZoneNameKind) -> Self {
+        pub fn time_zone_name(self, val: ZonedDateTimeToStringOptionsTimeZoneName) -> Self {
             self.inner.set_time_zone_name(val);
             self
         }
@@ -6323,15 +6345,18 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ZonedDateTimeFromOptions;
         #[wasm_bindgen(method, getter)]
-        pub fn disambiguation(this: &ZonedDateTimeFromOptions) -> Option<DisambiguationKind>;
-        #[wasm_bindgen(method, setter)]
-        pub fn set_disambiguation(this: &ZonedDateTimeFromOptions, val: DisambiguationKind);
-        #[wasm_bindgen(method, getter)]
-        pub fn offset(
+        pub fn disambiguation(
             this: &ZonedDateTimeFromOptions,
-        ) -> Option<ZonedDateTimeFromOptionsOffsetKind>;
+        ) -> Option<DisambiguationOptionsDisambiguation>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_offset(this: &ZonedDateTimeFromOptions, val: ZonedDateTimeFromOptionsOffsetKind);
+        pub fn set_disambiguation(
+            this: &ZonedDateTimeFromOptions,
+            val: DisambiguationOptionsDisambiguation,
+        );
+        #[wasm_bindgen(method, getter)]
+        pub fn offset(this: &ZonedDateTimeFromOptions) -> Option<ZonedDateTimeFromOptionsOffset>;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_offset(this: &ZonedDateTimeFromOptions, val: ZonedDateTimeFromOptionsOffset);
     }
     impl ZonedDateTimeFromOptions {
         pub fn new() -> ZonedDateTimeFromOptions {
@@ -6352,15 +6377,15 @@ pub mod temporal {
         inner: ZonedDateTimeFromOptions,
     }
     impl ZonedDateTimeFromOptionsBuilder {
-        pub fn overflow(self, val: OverflowKind) -> Self {
+        pub fn overflow(self, val: OverflowOptionsOverflow) -> Self {
             self.inner.set_overflow(val);
             self
         }
-        pub fn disambiguation(self, val: DisambiguationKind) -> Self {
+        pub fn disambiguation(self, val: DisambiguationOptionsDisambiguation) -> Self {
             self.inner.set_disambiguation(val);
             self
         }
-        pub fn offset(self, val: ZonedDateTimeFromOptionsOffsetKind) -> Self {
+        pub fn offset(self, val: ZonedDateTimeFromOptionsOffset) -> Self {
             self.inner.set_offset(val);
             self
         }
@@ -7573,7 +7598,9 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DurationRelativeToOptions;
         #[wasm_bindgen(method, getter, js_name = "relativeTo")]
-        pub fn relative_to(this: &DurationRelativeToOptions) -> Option<RelativeToKind>;
+        pub fn relative_to(
+            this: &DurationRelativeToOptions,
+        ) -> Option<DurationRelativeToOptionsRelativeTo>;
         #[wasm_bindgen(method, setter, js_name = "relativeTo")]
         pub fn set_relative_to(this: &DurationRelativeToOptions, val: &ZonedDateTime);
         #[wasm_bindgen(method, setter, js_name = "relativeTo")]
@@ -7784,7 +7811,10 @@ pub mod temporal {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
+        pub fn fractional_second_digits(
+            self,
+            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+        ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -8645,7 +8675,10 @@ pub mod temporal {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn fractional_second_digits(self, val: &FractionalSecondDigitsKind) -> Self {
+        pub fn fractional_second_digits(
+            self,
+            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+        ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
         }
@@ -11595,7 +11628,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum DisambiguationKind {
+    pub enum DisambiguationOptionsDisambiguation {
         Compatible = "compatible",
         Earlier = "earlier",
         Later = "later",
@@ -11603,7 +11636,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum OverflowKind {
+    pub enum OverflowOptionsOverflow {
         Constrain = "constrain",
         Reject = "reject",
     }
@@ -11772,18 +11805,20 @@ pub mod temporal {
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum FractionalSecondDigitsKind {
+    pub enum ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits {
         Auto = "auto",
         F64(f64),
     }
-    impl ::core::convert::From<f64> for FractionalSecondDigitsKind {
+    impl ::core::convert::From<f64>
+        for ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits
+    {
         fn from(value: f64) -> Self {
             Self::F64(value)
         }
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum CalendarNameKind {
+    pub enum PlainDateToStringOptionsCalendarName {
         Auto = "auto",
         Always = "always",
         Never = "never",
@@ -11807,20 +11842,20 @@ pub mod temporal {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum ZonedDateTimeToStringOptionsOffsetKind {
+    pub enum ZonedDateTimeToStringOptionsOffset {
         Auto = "auto",
         Never = "never",
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum ZonedDateTimeToStringOptionsTimeZoneNameKind {
+    pub enum ZonedDateTimeToStringOptionsTimeZoneName {
         Auto = "auto",
         Never = "never",
         Critical = "critical",
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum ZonedDateTimeFromOptionsOffsetKind {
+    pub enum ZonedDateTimeFromOptionsOffset {
         Use = "use",
         Ignore = "ignore",
         Prefer = "prefer",
@@ -11828,96 +11863,96 @@ pub mod temporal {
     }
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum RelativeToKind {
+    pub enum DurationRelativeToOptionsRelativeTo {
         ZonedDateTime(ZonedDateTime),
         String(String),
         PlainDate(PlainDate),
         PlainDateTime(PlainDateTime),
         Object(Object),
     }
-    impl ::core::convert::From<ZonedDateTime> for RelativeToKind {
+    impl ::core::convert::From<ZonedDateTime> for DurationRelativeToOptionsRelativeTo {
         fn from(value: ZonedDateTime) -> Self {
             Self::ZonedDateTime(value)
         }
     }
-    impl ::core::convert::From<&ZonedDateTime> for RelativeToKind {
+    impl ::core::convert::From<&ZonedDateTime> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &ZonedDateTime) -> Self {
             Self::ZonedDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<&str> for RelativeToKind {
+    impl ::core::convert::From<&str> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &str) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<::std::string::String> for RelativeToKind {
+    impl ::core::convert::From<::std::string::String> for DurationRelativeToOptionsRelativeTo {
         fn from(value: ::std::string::String) -> Self {
             Self::String(value)
         }
     }
-    impl ::core::convert::From<&::std::string::String> for RelativeToKind {
+    impl ::core::convert::From<&::std::string::String> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &::std::string::String) -> Self {
             Self::String(value.clone())
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for RelativeToKind {
+    impl ::core::convert::From<::js_sys::JsString> for DurationRelativeToOptionsRelativeTo {
         fn from(value: ::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for RelativeToKind {
+    impl ::core::convert::From<&::js_sys::JsString> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<PlainDate> for RelativeToKind {
+    impl ::core::convert::From<PlainDate> for DurationRelativeToOptionsRelativeTo {
         fn from(value: PlainDate) -> Self {
             Self::PlainDate(value)
         }
     }
-    impl ::core::convert::From<&PlainDate> for RelativeToKind {
+    impl ::core::convert::From<&PlainDate> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &PlainDate) -> Self {
             Self::PlainDate(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<PlainDateTime> for RelativeToKind {
+    impl ::core::convert::From<PlainDateTime> for DurationRelativeToOptionsRelativeTo {
         fn from(value: PlainDateTime) -> Self {
             Self::PlainDateTime(value)
         }
     }
-    impl ::core::convert::From<&PlainDateTime> for RelativeToKind {
+    impl ::core::convert::From<&PlainDateTime> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &PlainDateTime) -> Self {
             Self::PlainDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<Object> for RelativeToKind {
+    impl ::core::convert::From<Object> for DurationRelativeToOptionsRelativeTo {
         fn from(value: Object) -> Self {
             Self::Object(value)
         }
     }
-    impl ::core::convert::From<&Object> for RelativeToKind {
+    impl ::core::convert::From<&Object> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &Object) -> Self {
             Self::Object(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<ZonedDateTimeLikeObject> for RelativeToKind {
+    impl ::core::convert::From<ZonedDateTimeLikeObject> for DurationRelativeToOptionsRelativeTo {
         fn from(value: ZonedDateTimeLikeObject) -> Self {
             Self::Object(::core::convert::Into::into(value))
         }
     }
-    impl ::core::convert::From<&ZonedDateTimeLikeObject> for RelativeToKind {
+    impl ::core::convert::From<&ZonedDateTimeLikeObject> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &ZonedDateTimeLikeObject) -> Self {
             Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
                 value,
             )))
         }
     }
-    impl ::core::convert::From<DateLikeObject> for RelativeToKind {
+    impl ::core::convert::From<DateLikeObject> for DurationRelativeToOptionsRelativeTo {
         fn from(value: DateLikeObject) -> Self {
             Self::Object(::core::convert::Into::into(value))
         }
     }
-    impl ::core::convert::From<&DateLikeObject> for RelativeToKind {
+    impl ::core::convert::From<&DateLikeObject> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &DateLikeObject) -> Self {
             Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
                 value,

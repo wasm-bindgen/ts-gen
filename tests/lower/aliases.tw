@@ -52,9 +52,9 @@ locate() throws PointErr;
 @js(instance = [mode = "on"] | [mode = "off"])
 interface Flag {
   @js(object = { mode = mode })
-  new(mode: ModeKind);
-  get mode(): ModeKind;
-  set mode(value: ModeKind);
+  new(mode: FlagModeKind);
+  get mode(): FlagModeKind;
+  set mode(value: FlagModeKind);
 }
 
 @js(name = "Corner")
@@ -157,7 +157,7 @@ enum FieldsKind {
   Bool(bool);
 }
 
-enum ModeKind {
+enum FlagModeKind {
   @js("on") On;
   @js("off") Off;
 }

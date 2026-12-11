@@ -10,9 +10,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Attachment) -> DispositionKind;
+    pub fn disposition(this: &Attachment) -> AttachmentDisposition;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Attachment, val: DispositionKind);
+    pub fn set_disposition(this: &Attachment, val: AttachmentDisposition);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &Attachment) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "contentId")]
@@ -78,9 +78,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Reply;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &Reply) -> CodeKind;
+    pub fn code(this: &Reply) -> ReplyCode;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Reply, val: CodeKind);
+    pub fn set_code(this: &Reply, val: ReplyCode);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &Reply) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -150,7 +150,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_kind(this: &Payload, val: PayloadKind);
     #[wasm_bindgen(method, getter)]
-    pub fn data(this: &Payload) -> DataKind;
+    pub fn data(this: &Payload) -> PayloadData;
     #[wasm_bindgen(method, setter)]
     pub fn set_data(this: &Payload, val: &str);
     #[wasm_bindgen(method, setter, js_name = "data")]
@@ -192,14 +192,14 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DispositionKind {
+pub enum AttachmentDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum CodeKind {
+pub enum ReplyCode {
     N200 = 200u32,
     N404 = 404u32,
 }
@@ -211,41 +211,41 @@ pub enum PayloadKind {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum DataKind {
+pub enum PayloadData {
     String(String),
     ArrayBuffer(ArrayBuffer),
 }
-impl ::core::convert::From<&str> for DataKind {
+impl ::core::convert::From<&str> for PayloadData {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for DataKind {
+impl ::core::convert::From<::std::string::String> for PayloadData {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for DataKind {
+impl ::core::convert::From<&::std::string::String> for PayloadData {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for DataKind {
+impl ::core::convert::From<::js_sys::JsString> for PayloadData {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for DataKind {
+impl ::core::convert::From<&::js_sys::JsString> for PayloadData {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for DataKind {
+impl ::core::convert::From<ArrayBuffer> for PayloadData {
     fn from(value: ArrayBuffer) -> Self {
         Self::ArrayBuffer(value)
     }
 }
-impl ::core::convert::From<&ArrayBuffer> for DataKind {
+impl ::core::convert::From<&ArrayBuffer> for PayloadData {
     fn from(value: &ArrayBuffer) -> Self {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }

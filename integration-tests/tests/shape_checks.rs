@@ -5,7 +5,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::shape_checks::{
-    shapes::{self, PickAnyKind, PickKind, PickOrTextKind},
+    shapes::{self, PickAnyResult, PickOrTextResult, PickResult},
     Choice, GlobalInit, ModuleOptions,
 };
 
@@ -88,26 +88,26 @@ fn classes_keep_instanceof() {
 fn union_class_arms_dispatch_before_shapes() {
     install();
     match shapes::pick(7.0) {
-        PickKind::Ticket(ticket) => assert_eq!(ticket.id(), 7.0),
-        PickKind::RoundingOptions(_) => {
+        PickResult::Ticket(ticket) => assert_eq!(ticket.id(), 7.0),
+        PickResult::RoundingOptions(_) => {
             panic!("a Ticket decoded as RoundingOptions")
         }
     }
     match shapes::pick(0.0) {
-        PickKind::RoundingOptions(options) => {
+        PickResult::RoundingOptions(options) => {
             assert_eq!(options.smallest_unit(), Some(shapes::Unit::Hour))
         }
-        PickKind::Ticket(_) => panic!("a plain object decoded as Ticket"),
+        PickResult::Ticket(_) => panic!("a plain object decoded as Ticket"),
     }
     // Two shapes share one `Object` arm.
-    assert!(matches!(shapes::pick_any(3.0), PickAnyKind::Ticket(_)));
-    assert!(matches!(shapes::pick_any(0.0), PickAnyKind::Object(_)));
+    assert!(matches!(shapes::pick_any(3.0), PickAnyResult::Ticket(_)));
+    assert!(matches!(shapes::pick_any(0.0), PickAnyResult::Object(_)));
     assert!(matches!(
         shapes::pick_or_text(1.0),
-        PickOrTextKind::String(text) if text == "text"
+        PickOrTextResult::String(text) if text == "text"
     ));
     assert!(matches!(
         shapes::pick_or_text(0.0),
-        PickOrTextKind::RoundingOptions(_)
+        PickOrTextResult::RoundingOptions(_)
     ));
 }

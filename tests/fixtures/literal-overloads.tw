@@ -85,7 +85,7 @@ module "literal-overloads" {
   class SubtleCrypto {
     @js(args = ("jwk", key))
     exportKey(key: str): future<Object>;
-    exportKey(format: FormatKind, key: str): future<ArrayBuffer>;
+    exportKey(format: SubtleCryptoFormat, key: str): future<ArrayBuffer>;
     @js(name = "describe", args = ("jwk"))
     static describeJwk(): str throws;
     @js(name = "describe", args = ("raw"))
@@ -232,7 +232,7 @@ module "literal-overloads" {
     F64(f64);
   }
 
-  enum FormatKind {
+  enum SubtleCryptoFormat {
     @js("raw") Raw;
     @js("pkcs8") Pkcs8;
     @js("spki") Spki;

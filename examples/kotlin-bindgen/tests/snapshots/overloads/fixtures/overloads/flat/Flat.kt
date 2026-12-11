@@ -35,13 +35,13 @@ external fun KV_getJson_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun get_unit(p0: JsAny?): Int
 
-/** tw:js/global KV#put(str,ValueKind) */
+/** tw:js/global KV#put(str,KVValue) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
-external fun KV_put_str_ValueKind(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
+external fun KV_put_str_KVValue(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
 
-/** tw:js/global KV#put(str,ValueKind,PutOptions) */
+/** tw:js/global KV#put(str,KVValue,PutOptions) */
 @JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
-external fun KV_put_str_ValueKind_PutOptions(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?, p4: JsAny?): JsAny?
+external fun KV_put_str_KVValue_PutOptions(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?, p4: JsAny?): JsAny?
 
 /** tw:js/global PutOptions.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -59,9 +59,9 @@ external fun PutOptions_get_ttl(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PutOptions_set_ttl_f64(p0: JsAny?, p1: Double)
 
-/** tw:js/global Node#append(ChildKind) */
+/** tw:js/global Node#append(NodeChild) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Node_append_ChildKind(p0: JsAny?, p1: Int, p2: JsAny?)
+external fun Node_append_NodeChild(p0: JsAny?, p1: Int, p2: JsAny?)
 
 /** tw:js/global Node#remove() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -83,13 +83,13 @@ external fun draw_f64_f64(p0: Double, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun draw_Point(p0: JsAny?)
 
-/** tw:js/global pick(ModeKind) */
+/** tw:js/global pick(PickMode) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun pick_ModeKind(p0: Int): JsAny?
+external fun pick_PickMode(p0: Int): JsAny?
 
-/** tw:js/global pick(ModeKind,f64) */
+/** tw:js/global pick(PickMode,f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun pick_ModeKind_f64(p0: Int, p1: Double): JsAny?
+external fun pick_PickMode_f64(p0: Int, p1: Double): JsAny?
 
 /** tw:js/global rest(str,arr<f64>) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -307,29 +307,29 @@ external fun PartialGetOptionsUndefined_get_ttl(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PartialGetOptionsUndefined_set_ttl_f64(p0: JsAny?, p1: Double)
 
-/** tw:unbox ValueKind */
+/** tw:unbox KVValue */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_ValueKind(p0: JsAny?): Int
+external fun unbox_KVValue(p0: JsAny?): Int
 
-/** tw:box ValueKind */
+/** tw:box KVValue */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_ValueKind(p0: Int, p1: JsAny?): JsAny?
+external fun box_KVValue(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox ChildKind */
+/** tw:unbox NodeChild */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_ChildKind(p0: JsAny?): Int
+external fun unbox_NodeChild(p0: JsAny?): Int
 
-/** tw:box ChildKind */
+/** tw:box NodeChild */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_ChildKind(p0: Int, p1: JsAny?): JsAny?
+external fun box_NodeChild(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox ModeKind */
+/** tw:unbox PickMode */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_ModeKind(p0: JsAny?): Int
+external fun unbox_PickMode(p0: JsAny?): Int
 
-/** tw:box ModeKind */
+/** tw:box PickMode */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_ModeKind(p0: Int): JsAny?
+external fun box_PickMode(p0: Int): JsAny?
 
 /** tw:box fn(...arr<Any>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
