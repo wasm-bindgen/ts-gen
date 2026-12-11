@@ -783,7 +783,8 @@ pub struct InstancePred {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Literal {
     Str(String),
-    /// A number that is a safe integer.
+    /// A number that is a safe integer. The text format reads any `i64`,
+    /// and validation holds an arm's literal to the safe range.
     Int(i64),
     /// Any other finite number: `0.5`, `1e21`.
     Float(Float),

@@ -325,6 +325,12 @@ fn enum_literals() {
         "enum M { @js(\"a\") @js(\"b\") A; }",
         "more than one literal",
     );
+    // One spelling per number: a larger one is written as a float.
+    bad(
+        "enum M { @js(9007199254740992) A; @js(1) B; }",
+        "literal 9007199254740992 is no safe integer",
+    );
+    ok("enum M { @js(9007199254740991) A; @js(9007199254740992.0) B; }");
     bad(
         "enum M { @js(\"a\") A(str); }",
         "only a unit arm that isn't `@fallback` has a literal",

@@ -1420,8 +1420,9 @@ as `f64`, and `Tagged["n"] | 1` reads it as `u32`.
   has a payload, a `@js` literal or `@fallback` (the set is already open).
 * Every unit arm of an index enum has a `@js` literal, except
   `@fallback`. A missing literal is a validation error; the producer always
-  emits them. A literal is a string, a boolean or a number, which the
-  lowered JSON gives as that JSON value, and no two arms of an enum, its
+  emits them. A literal is a string, a boolean or a number, an integer
+  one a safe integer, which the lowered JSON gives as that JSON value,
+  and no two arms of an enum, its
   bases' included, have the same one: `@js(0)` and `@js("0")` are two.
 
 ### Flattened payload enums

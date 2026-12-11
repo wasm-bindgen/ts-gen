@@ -871,6 +871,13 @@ impl<'a> Validator<'a> {
                         a.name
                     ),
                 ),
+                JsEntry::Literal(Literal::Int(n)) if !is_safe_integer(*n as f64) => self.err(
+                    span,
+                    format!(
+                        "arm `{}`'s literal {n} is no safe integer, so it's no JS number of its own",
+                        a.name
+                    ),
+                ),
                 JsEntry::Literal(_) => literals += 1,
                 JsEntry::Instance(_) if unit => self.err(
                     span,
