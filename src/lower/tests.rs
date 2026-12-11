@@ -4842,3 +4842,29 @@ interface Over {
         ],
     );
 }
+
+#[test]
+fn a_utility_reads_the_members_of_a_generic_alias() {
+    let out = ir("type T1<A> = A | undefined;
+         type Both<A, B = string> = A | B | null;
+         interface I<A> {
+           a(x: NonNullable<T1<A> | null>): void;
+           b(): NonNullable<T1<string>>;
+           c(x: Exclude<T1<A>, undefined>): void;
+           d(): NonNullable<Both<A, number>>;
+           e(): T1<A>;
+         }");
+    for line in [
+        "a(x: A) throws;",
+        "b(): str throws;",
+        "c(x: A) throws;",
+        "d(): IDResult throws;",
+        "e(): A? throws;",
+    ] {
+        assert!(out.contains(line), "{line}\n{out}");
+    }
+    assert!(
+        !out.contains("a() throws;") && !out.contains("c() throws;"),
+        "{out}"
+    );
+}

@@ -13,6 +13,9 @@ export declare function present(value: NonNullable<string | null | undefined>): 
 export type MaybeOptions = Options | null;
 export type OptionalOptions = Options | null | undefined;
 export declare function presentAlias(value: NonNullable<MaybeOptions>): NonNullable<OptionalOptions>;
+// And those of a generic alias, over its arguments.
+export type Maybe<T> = T | undefined;
+export declare function presentOf<T>(value: NonNullable<Maybe<T> | null>): NonNullable<Maybe<string>>;
 
 export interface Options {
   /** The name. */

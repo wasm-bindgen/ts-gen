@@ -2330,6 +2330,11 @@ interface Sized { … }            // size?
   of the literals. A utility over such an alias reads it evaluated, so
   `Exclude<Unit, Minute>` and `Pick<Options, Exclude<OptionKey, "fixed">>`
   work wherever the alias is declared.
+* **A union utility filters the members of an alias.** `NonNullable`,
+  `Exclude` and `Extract` read an alias of a union as its members, a
+  generic one over the arguments it is given: with
+  `type Maybe<T> = T | undefined`, `NonNullable<Maybe<T> | null>` is `T`.
+  One that removes nothing stays the alias.
 * **A dictionary capturing a type parameter is generic over it.** Inside
   `interface Holder<T> { partial: Partial<Box<T>> }` the field is
   `PartialBox<T>`, a dictionary declared with `T` as its own parameter;

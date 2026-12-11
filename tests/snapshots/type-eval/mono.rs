@@ -33,6 +33,20 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "presentOf")]
+    pub fn present_of<T>(value: T) -> Result<String, JsValue>
+    where
+        T: ::wasm_bindgen::convert::IntoWasmAbi;
+}
+#[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "presentOf")]
+    pub fn present_of_js_string<T>(value: T) -> Result<JsString, JsValue>
+    where
+        T: ::wasm_bindgen::convert::IntoWasmAbi;
+}
+#[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
+extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Options;
@@ -1095,6 +1109,8 @@ pub type Supplier = Function<fn() -> PartialOptions>;
 pub type MaybeOptions = Nullable<Options>;
 #[allow(dead_code)]
 pub type OptionalOptions = Option<Options>;
+#[allow(dead_code)]
+pub type Maybe<T> = JsOption<T>;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RoundToUnit {

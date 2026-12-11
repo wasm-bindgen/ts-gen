@@ -1934,10 +1934,10 @@ impl<'g> Eval<'g> {
         Some(TypeRef::union(kept))
     }
 
-    /// The members of the union `ty`, through plain aliases of unions that
-    /// aren't string literals alone (`Exclude<Filter, string[]>` filters
-    /// `Filter`'s members), aliases of those, and what a utility keeps of
-    /// one.
+    /// The members of the union `ty`, through aliases of unions that aren't
+    /// string literals alone (`Exclude<Filter, string[]>` filters `Filter`'s
+    /// members, and `NonNullable<Maybe<T>>` those of `Maybe` over `T`),
+    /// aliases of those, and what a utility keeps of one.
     fn alias_members(
         &mut self,
         ty: &TypeRef,
@@ -1951,18 +1951,22 @@ impl<'g> Eval<'g> {
                 TypeRef::Reference {
                     segments,
                     generic_args,
-                } if generic_args.is_empty() && depth < 32 => self
+                } if depth < 32 => self
                     .gctx
                     .resolve_path(scope, &segments.join("."))
                     .and_then(|id| match &*self.evaluated(id) {
                         TypeKind::TypeAlias(a)
-                            if a.type_params.is_empty()
+                            if a.type_params.len() == generic_args.len()
                                 && matches!(
                                     &a.target,
                                     TypeRef::Union(_) | TypeRef::Reference { .. }
                                 ) =>
                         {
-                            Some((a.target.clone(), a.body_scope))
+                            let args = a.type_params.iter().zip(generic_args);
+                            let env = args.fold(Env::default(), |env, (p, arg)| {
+                                env.bind(p.name.clone(), arg.clone(), scope, Env::default())
+                            });
+                            Some((a.target.clone(), a.body_scope, env))
                         }
                         _ => None,
                     })
@@ -1970,8 +1974,8 @@ impl<'g> Eval<'g> {
                 _ => None,
             };
             let inner = target
-                .and_then(|(t, at)| {
-                    let t = self.eval(&t, at, &Env::default(), scope, "", place)?;
+                .and_then(|(t, at, env)| {
+                    let t = self.eval(&t, at, &env, scope, "", place)?;
                     Some(self.kept(&t, scope, place, depth).unwrap_or(t))
                 })
                 .map(|t| self.alias_members(&t, scope, place, depth + 1));
