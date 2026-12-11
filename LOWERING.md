@@ -1031,6 +1031,14 @@ passes it as: with `interface Renamed<T>`, `new <U>(data: U):
 Renamed<U>` is `new(data: T) throws;`. The interface's type parameters
 and body scope carry over to the merged class.
 
+A constructor variable with no instance interface is a class without
+parameters, so there is none to bind. The signature's parameter reads as
+its default, else the class or interface it is bounded by, else `Any`,
+in the constructor and wherever the result names it: `declare const
+Sealed: { new <T>(value: T): Slot<T> }` is `class Sealed extends
+Slot<Any> { new(value: Any) throws; }`, and an inline instance's `{
+value: T }` is `get value(): Any;`.
+
 ## Module-scoped constructor variables
 
 ```ts

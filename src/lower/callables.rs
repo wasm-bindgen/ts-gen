@@ -151,6 +151,16 @@ impl Lowerer<'_> {
         let mut cx = Tcx::owned(c.body_scope, &place, &c.js_name, &ir);
         cx.subst = self.defaults(&c.type_params, &cx);
         cx.this = self.this_type(id, &tparams, &place);
+        // A body that is a construct signature's scope is the instance its
+        // result describes, where its type parameters read as they do in
+        // the constructor.
+        let signature = c.members.iter().find_map(|m| match m {
+            Member::Constructor(k) if k.scope == c.body_scope => Some(&k.type_params),
+            _ => None,
+        });
+        if let Some(own) = signature.filter(|own| !own.is_empty()) {
+            cx.subst = std::rc::Rc::new(self.ctor_tparams(own, &cx, false));
+        }
         let extends = c
             .extends
             .iter()
@@ -1609,6 +1619,44 @@ impl Lowerer<'_> {
         plain.then_some((params, ret, keys))
     }
 
+    /// The IR has no constructor type parameters: they read as their
+    /// default, else a class or interface they're bounded by, else `Any`.
+    /// `cx`'s substitutions with those, which `note` warns of.
+    fn ctor_tparams(
+        &mut self,
+        tparams: &[TypeParam],
+        cx: &Tcx,
+        note: bool,
+    ) -> HashMap<String, abi::Type> {
+        let any = abi::Type::Any;
+        let mut subst = (*cx.subst).clone();
+        for p in tparams {
+            subst.insert(p.name.clone(), any.clone());
+        }
+        for p in tparams {
+            let pcx = Tcx {
+                subst: std::rc::Rc::new(subst.clone()),
+                ..cx.clone()
+            };
+            let bound = p.constraint.as_ref().map(|c| self.ty(c, &pcx));
+            let t = match (&p.default, bound) {
+                (Some(d), _) => self.inner(d, &pcx),
+                (None, Some(b @ abi::Type::Named(_))) if !self.is_enum(&b, &cx.place) => b,
+                _ => any.clone(),
+            };
+            if note {
+                self.warn(format!(
+                    "{}: the constructor's own type parameter `{}` reads as `{}`",
+                    cx.location(),
+                    p.name,
+                    print_type(&t)
+                ));
+            }
+            subst.insert(p.name.clone(), t);
+        }
+        subst
+    }
+
     /// [`Self::callable`], with `keys` among its type parameters.
     #[allow(clippy::too_many_arguments)]
     fn callable_as(
@@ -1624,34 +1672,9 @@ impl Lowerer<'_> {
         keys: Vec<abi::TypeParam>,
     ) -> Vec<Overload> {
         let place = cx.place.clone();
-        // The IR has no constructor type parameters: they read as their
-        // default, else a class or interface they're bounded by, else `Any`.
         let ctor_cx;
         let (own_tparams, cx) = if matches!(form, Form::Ctor) && !tparams.is_empty() {
-            let any = abi::Type::Any;
-            let mut subst = (*cx.subst).clone();
-            for p in tparams {
-                subst.insert(p.name.clone(), any.clone());
-            }
-            for p in tparams {
-                let pcx = Tcx {
-                    subst: std::rc::Rc::new(subst.clone()),
-                    ..cx.clone()
-                };
-                let bound = p.constraint.as_ref().map(|c| self.ty(c, &pcx));
-                let t = match (&p.default, bound) {
-                    (Some(d), _) => self.inner(d, &pcx),
-                    (None, Some(b @ abi::Type::Named(_))) if !self.is_enum(&b, &cx.place) => b,
-                    _ => any.clone(),
-                };
-                self.warn(format!(
-                    "{}: the constructor's own type parameter `{}` reads as `{}`",
-                    cx.location(),
-                    p.name,
-                    print_type(&t)
-                ));
-                subst.insert(p.name.clone(), t);
-            }
+            let subst = self.ctor_tparams(tparams, cx, true);
             ctor_cx = Tcx {
                 subst: std::rc::Rc::new(subst),
                 ..cx.clone()

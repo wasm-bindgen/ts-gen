@@ -1,4 +1,6 @@
 // ts-gen-wasm-bindgen
+// `Sealed.New`: the constructor's own type parameter `T` reads as `Any`
+// `Boxed.New`: the constructor's own type parameter `T` reads as `Channel<Str, Str>`
 ir 1;
 
 class Holder<Value = Any> {
@@ -26,4 +28,13 @@ class Channel<I = Str, O = I> {
   new(capacity: f64) throws;
   new(source: I, capacity: f64) throws;
   send(item: I): O throws;
+}
+
+class Sealed extends Slot<Any> {
+  new(value: Any) throws;
+}
+
+class Boxed {
+  new(value: Channel<Str, Str>) throws;
+  get value(): Channel<Str, Str>;
 }

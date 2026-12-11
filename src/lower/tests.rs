@@ -4522,3 +4522,30 @@ interface Kept {
         ["F64(f64);", r#"@js("auto") Auto;"#]
     );
 }
+
+#[test]
+fn a_construct_signatures_instance_reads_its_type_parameter_as_the_constructor_does() {
+    let out = ir("interface Stub<T> { value: T; }
+         interface Shape { a: string; }
+         declare const rpcStub: { new <T>(value: T): Stub<T> };
+         declare const bounded: { new <U extends Shape>(value: U): Stub<U> };
+         declare const boxed: { new <T>(value: T): { value: T; get(): T } };");
+    assert!(
+        out.contains("class rpcStub extends Stub<Any> {\n  new(value: Any) throws;\n}"),
+        "{out}"
+    );
+    assert!(
+        out.contains("class bounded extends Stub<Shape> {\n  new(value: Shape) throws;\n}"),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "class boxed {\n  new(value: Any) throws;\n  get value(): Any;\n  set value(value: Any);\n  get(): Any throws;\n}"
+        ),
+        "{out}"
+    );
+    assert!(
+        !out.contains("class T ") && !out.contains("class U "),
+        "{out}"
+    );
+}

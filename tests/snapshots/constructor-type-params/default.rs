@@ -105,3 +105,21 @@ extern "C" {
         item: &I,
     ) -> Result<O, JsValue>;
 }
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Slot , extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Sealed;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new(value: &JsValue) -> Result<Sealed, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Boxed;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new(value: &Channel) -> Result<Boxed, JsValue>;
+    #[wasm_bindgen(method, getter)]
+    pub fn value(this: &Boxed) -> Channel;
+}

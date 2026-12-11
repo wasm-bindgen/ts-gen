@@ -45,3 +45,12 @@ declare class Channel<I = string, O = I> {
   constructor(source: I, capacity: number);
   send(item: I): O;
 }
+
+// A constructor variable with no instance interface is a class of its own,
+// which has no type parameters: the signature's `<T>` reads as it does in
+// the constructor wherever the result names it, in the parent or in an
+// inline instance's members.
+declare const Sealed: { new <T>(value: T): Slot<T> };
+declare const Boxed: {
+  new <T extends Channel>(value: T): { readonly value: T };
+};
