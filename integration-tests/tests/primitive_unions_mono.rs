@@ -9,7 +9,7 @@ use ts_gen_integration_tests::primitive_unions_mono::{
     send_with_str, set_any, set_any_with_bool, set_any_with_f64, set_any_with_str,
     set_any_with_symbol, set_flag, set_flag_with_big_int, set_keyed, set_keyed_with_symbol,
     set_level, set_level_auto, set_maybe, set_maybe_with_f64, set_maybe_with_str, set_nullable,
-    set_nullable_with_f64, set_nullable_with_null, set_value, set_value_with_f64, LowOrHighOrF64,
+    set_nullable_with_f64, set_nullable_with_null, set_value, set_value_with_f64, LevelKind,
     Settings, Store, Target,
 };
 
@@ -46,8 +46,8 @@ fn primitive_union_signatures_compile(js_string: &JsString, symbol: &Symbol, big
     set_maybe();
     set_maybe_with_str("value");
     set_maybe_with_f64(1.0);
-    lookup("id");
-    lookup(7.0);
+    lookup(&"id".into());
+    lookup(&7.0.into());
 
     let _: bool = has_key("key");
     let _: bool = has_key_with_f64(0.0);
@@ -62,13 +62,13 @@ fn primitive_union_signatures_compile(js_string: &JsString, symbol: &Symbol, big
     let _: String = store.get_with_f64(3.0);
     let _: Store = Store::of(true);
 
-    let _: Settings = Settings::new(LowOrHighOrF64::Low, "id", &target);
+    let _: Settings = Settings::new(&LevelKind::Low, "id", &target);
     let _: Settings = Settings::new_with_f64_and_f64_and_bool(2.0, 1.0, false);
-    let _: Settings = Settings::builder_with_str(LowOrHighOrF64::High, "id", js_string)
+    let _: Settings = Settings::builder_with_str(&LevelKind::High, "id", js_string)
         .label_with_bool(true)
         .build();
     let settings = Settings::new_with_f64_and_str_and_target(2.0, "id", &target);
-    settings.set_level(LowOrHighOrF64::Low);
+    settings.set_level(&LevelKind::Low);
     settings.set_level_with_f64(3.0);
     settings.set_id_with_f64(4.0);
 }

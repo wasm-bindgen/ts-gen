@@ -60,8 +60,6 @@ extern "C" {
         -> Result<(), JsValue>;
 }
 #[allow(dead_code)]
-pub type Info = JsValue;
-#[allow(dead_code)]
 pub type Pair<A, B = String> = ArrayTuple<(A, B)>;
 #[allow(dead_code)]
 pub type Same<A, B = A> = ArrayTuple<(A, B)>;
@@ -121,8 +119,6 @@ pub mod hidden {
         fn set_h(this: &Hidden, val: f64);
     }
     #[allow(dead_code)]
-    pub type Either = JsValue;
-    #[allow(dead_code)]
     pub type Triple<X, Y = String> = ArrayTuple<(X, Y, Hidden)>;
 }
 pub mod uses {
@@ -143,36 +139,109 @@ pub mod uses {
     #[wasm_bindgen(module = "uses", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch)]
-        pub fn either(e: impl EitherF64) -> Result<(), JsValue>;
+        pub fn either(e: &EKind) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum EKind {
+        F64(f64),
+        Hidden(super::hidden::Hidden),
+    }
+    impl ::core::convert::From<f64> for EKind {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+    impl ::core::convert::From<super::hidden::Hidden> for EKind {
+        fn from(value: super::hidden::Hidden) -> Self {
+            Self::Hidden(value)
+        }
+    }
+    impl ::core::convert::From<&super::hidden::Hidden> for EKind {
+        fn from(value: &super::hidden::Hidden) -> Self {
+            Self::Hidden(::core::clone::Clone::clone(value))
+        }
     }
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `EitherF64`",
-    label = "expected number or Hidden"
-)]
-pub trait EitherF64: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl EitherF64 for f64 {}
-impl EitherF64 for hidden::Hidden {}
-impl EitherF64 for &hidden::Hidden {}
-impl EitherF64 for EitherF64Kind {}
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum EitherF64Kind {
-    F64(f64),
-    Hidden(hidden::Hidden),
+pub enum InputKind {
+    String(String),
+    Request(Request<Request>),
 }
-impl ::core::convert::From<f64> for EitherF64Kind {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+impl ::core::convert::From<&str> for InputKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<hidden::Hidden> for EitherF64Kind {
-    fn from(value: hidden::Hidden) -> Self {
-        Self::Hidden(value)
+impl ::core::convert::From<::std::string::String> for InputKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
     }
 }
-impl ::core::convert::From<&hidden::Hidden> for EitherF64Kind {
-    fn from(value: &hidden::Hidden) -> Self {
-        Self::Hidden(value.clone())
+impl ::core::convert::From<&::std::string::String> for InputKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for InputKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for InputKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Request<Request>> for InputKind {
+    fn from(value: Request<Request>) -> Self {
+        Self::Request(value)
+    }
+}
+impl ::core::convert::From<&Request<Request>> for InputKind {
+    fn from(value: &Request<Request>) -> Self {
+        Self::Request(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum Info {
+    String(String),
+    Request(Request),
+}
+impl ::core::convert::From<&str> for Info {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Info {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Info {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Info {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Info {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Request> for Info {
+    fn from(value: Request) -> Self {
+        Self::Request(value)
+    }
+}
+impl ::core::convert::From<&Request> for Info {
+    fn from(value: &Request) -> Self {
+        Self::Request(::core::clone::Clone::clone(value))
     }
 }

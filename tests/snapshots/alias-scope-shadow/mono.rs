@@ -93,14 +93,14 @@ pub mod shadow {
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Shadow")]
         pub fn either(
-            a: impl super::InnerOrName,
-            b: impl super::InnerOrName,
-        ) -> Result<super::InnerOrNameKind, JsValue>;
+            a: &super::InnerOrName,
+            b: &super::InnerOrName,
+        ) -> Result<super::InnerOrName, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Shadow")]
-        pub fn name(n: impl super::Names) -> Result<(), JsValue>;
+        pub fn name(n: &super::Names) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -160,108 +160,79 @@ extern "C" {
     where
         T: ::wasm_bindgen::convert::FromWasmAbi;
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `InnerOrName`",
-    label = "expected string or Inner"
-)]
-pub trait InnerOrName: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl InnerOrName for &str {}
-impl InnerOrName for ::std::string::String {}
-impl InnerOrName for &::std::string::String {}
-impl InnerOrName for &::std::boxed::Box<str> {}
-impl InnerOrName for &::std::borrow::Cow<'_, str> {}
-impl InnerOrName for ::js_sys::JsString {}
-impl InnerOrName for &::js_sys::JsString {}
-impl InnerOrName for Inner {}
-impl InnerOrName for &Inner {}
-impl InnerOrName for InnerOrNameKind {}
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum InnerOrNameKind {
+pub enum InnerOrName {
     String(String),
     Inner(Inner),
 }
-impl ::core::convert::From<&str> for InnerOrNameKind {
+impl ::core::convert::From<&str> for InnerOrName {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for InnerOrNameKind {
+impl ::core::convert::From<::std::string::String> for InnerOrName {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for InnerOrNameKind {
+impl ::core::convert::From<&::std::string::String> for InnerOrName {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for InnerOrNameKind {
+impl ::core::convert::From<::js_sys::JsString> for InnerOrName {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for InnerOrNameKind {
+impl ::core::convert::From<&::js_sys::JsString> for InnerOrName {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Inner> for InnerOrNameKind {
+impl ::core::convert::From<Inner> for InnerOrName {
     fn from(value: Inner) -> Self {
         Self::Inner(value)
     }
 }
-impl ::core::convert::From<&Inner> for InnerOrNameKind {
+impl ::core::convert::From<&Inner> for InnerOrName {
     fn from(value: &Inner) -> Self {
-        Self::Inner(value.clone())
+        Self::Inner(::core::clone::Clone::clone(value))
     }
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `Names`",
-    label = "expected string or number"
-)]
-pub trait Names: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl Names for &str {}
-impl Names for ::std::string::String {}
-impl Names for &::std::string::String {}
-impl Names for &::std::boxed::Box<str> {}
-impl Names for &::std::borrow::Cow<'_, str> {}
-impl Names for ::js_sys::JsString {}
-impl Names for &::js_sys::JsString {}
-impl Names for f64 {}
-impl Names for NamesKind {}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum NamesKind {
+pub enum Names {
     String(String),
     F64(f64),
 }
-impl ::core::convert::From<&str> for NamesKind {
+impl ::core::convert::From<&str> for Names {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for NamesKind {
+impl ::core::convert::From<::std::string::String> for Names {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for NamesKind {
+impl ::core::convert::From<&::std::string::String> for Names {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for NamesKind {
+impl ::core::convert::From<::js_sys::JsString> for Names {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for NamesKind {
+impl ::core::convert::From<&::js_sys::JsString> for Names {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for NamesKind {
+impl ::core::convert::From<f64> for Names {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }
@@ -270,61 +241,7 @@ impl ::core::convert::From<f64> for NamesKind {
 pub type TopX = Pair<Inner, Inner>;
 #[allow(dead_code)]
 pub type TopAll<T = Inner> = Pair<T, T>;
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `Chained`",
-    label = "expected string or Inner"
-)]
-pub trait Chained: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl Chained for &str {}
-impl Chained for ::std::string::String {}
-impl Chained for &::std::string::String {}
-impl Chained for &::std::boxed::Box<str> {}
-impl Chained for &::std::borrow::Cow<'_, str> {}
-impl Chained for ::js_sys::JsString {}
-impl Chained for &::js_sys::JsString {}
-impl Chained for Inner {}
-impl Chained for &Inner {}
-impl Chained for ChainedKind {}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum ChainedKind {
-    String(String),
-    Inner(Inner),
-}
-impl ::core::convert::From<&str> for ChainedKind {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for ChainedKind {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for ChainedKind {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for ChainedKind {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ChainedKind {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Inner> for ChainedKind {
-    fn from(value: Inner) -> Self {
-        Self::Inner(value)
-    }
-}
-impl ::core::convert::From<&Inner> for ChainedKind {
-    fn from(value: &Inner) -> Self {
-        Self::Inner(value.clone())
-    }
-}
+#[allow(dead_code)]
+pub type Chained = InnerOrName;
 #[allow(dead_code)]
 pub type TopMode = Mode;

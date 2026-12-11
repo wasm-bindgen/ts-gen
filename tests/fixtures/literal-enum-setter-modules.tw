@@ -4,7 +4,10 @@
 ir 1;
 
 module "codes" {
-  type Code = "x" | "y";
+  enum Code {
+    @js("x") X;
+    @js("y") Y;
+  }
 
   export { Code };
 }
@@ -15,13 +18,18 @@ module "uses" {
     new(code: "codes".Code!);
     @js(object = { code = 1 })
     new();
-    get code(): ("codes".Code | f64)!;
+    get code(): CodeKind!;
     set code(value: "codes".Code!);
     @js(name = "code", args = (1))
     set code1();
   }
 
   type Maybe<T> = T!;
+
+  enum CodeKind {
+    Code("codes".Code);
+    F64(f64);
+  }
 
   export { Held, Maybe };
 }

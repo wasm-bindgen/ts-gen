@@ -13,7 +13,10 @@ namespace Cloudflare {
     get id(): str;
   }
 
-  type Kind = "http" | "tcp";
+  enum Kind {
+    @js("http") Http;
+    @js("tcp") Tcp;
+  }
 
   interface Socket {
     @js(object = { port = port })

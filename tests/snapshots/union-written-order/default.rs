@@ -31,10 +31,10 @@ extern "C" {
     #[doc = " A literal beside its primitive adds nothing, so this is `Item`, then"]
     #[doc = " `number`, and not `Count`."]
     #[wasm_bindgen(method, getter)]
-    pub fn counted(this: &Layout) -> ItemOrF64;
+    pub fn counted(this: &Layout) -> CountedKind;
     #[doc = " A literal that widens is its primitive's variant, where it's written."]
     #[wasm_bindgen(method, getter)]
-    pub fn width(this: &Layout) -> F64OrAuto;
+    pub fn width(this: &Layout) -> WidthKind;
 }
 impl Layout {
     #[doc = " * `size` - The alias's own order."]
@@ -44,10 +44,10 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new(
-        size: Size,
-        swapped: ItemOrAuto,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        size: &Size,
+        swapped: &ItemOrAuto,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: &Item,
         width: f64,
     ) -> Layout {
@@ -67,10 +67,10 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_f64(
-        size: Size,
-        swapped: ItemOrAuto,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        size: &Size,
+        swapped: &ItemOrAuto,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: f64,
         width: f64,
     ) -> Layout {
@@ -90,10 +90,10 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_size_and_item_or_auto_and_item_and_item(
-        size: Size,
-        swapped: ItemOrAuto,
+        size: &Size,
+        swapped: &ItemOrAuto,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: &Item,
         width: f64,
     ) -> Layout {
@@ -113,10 +113,10 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_size_and_item_or_auto_and_item_and_f64(
-        size: Size,
-        swapped: ItemOrAuto,
+        size: &Size,
+        swapped: &ItemOrAuto,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: f64,
         width: f64,
     ) -> Layout {
@@ -136,10 +136,10 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_size_and_item_and_item_or_auto_and_item(
-        size: Size,
+        size: &Size,
         swapped: &Item,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: &Item,
         width: f64,
     ) -> Layout {
@@ -159,10 +159,10 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_size_and_item_and_item_or_auto_and_f64(
-        size: Size,
+        size: &Size,
         swapped: &Item,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: f64,
         width: f64,
     ) -> Layout {
@@ -182,10 +182,10 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_size_and_item_and_item_and_item(
-        size: Size,
+        size: &Size,
         swapped: &Item,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: &Item,
         width: f64,
     ) -> Layout {
@@ -205,10 +205,10 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_size_and_item_and_item_and_f64(
-        size: Size,
+        size: &Size,
         swapped: &Item,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: f64,
         width: f64,
     ) -> Layout {
@@ -229,9 +229,9 @@ impl Layout {
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_item_and_item_or_auto_and_item_or_auto_and_item(
         size: &Item,
-        swapped: ItemOrAuto,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        swapped: &ItemOrAuto,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: &Item,
         width: f64,
     ) -> Layout {
@@ -252,9 +252,9 @@ impl Layout {
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_item_and_item_or_auto_and_item_or_auto_and_f64(
         size: &Item,
-        swapped: ItemOrAuto,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        swapped: &ItemOrAuto,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: f64,
         width: f64,
     ) -> Layout {
@@ -275,9 +275,9 @@ impl Layout {
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_item_and_item_or_auto_and_item_and_item(
         size: &Item,
-        swapped: ItemOrAuto,
+        swapped: &ItemOrAuto,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: &Item,
         width: f64,
     ) -> Layout {
@@ -298,9 +298,9 @@ impl Layout {
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
     pub fn new_with_item_and_item_or_auto_and_item_and_f64(
         size: &Item,
-        swapped: ItemOrAuto,
+        swapped: &ItemOrAuto,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: f64,
         width: f64,
     ) -> Layout {
@@ -322,8 +322,8 @@ impl Layout {
     pub fn new_with_item_and_item_and_item_or_auto_and_item(
         size: &Item,
         swapped: &Item,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: &Item,
         width: f64,
     ) -> Layout {
@@ -345,8 +345,8 @@ impl Layout {
     pub fn new_with_item_and_item_and_item_or_auto_and_f64(
         size: &Item,
         swapped: &Item,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: f64,
         width: f64,
     ) -> Layout {
@@ -369,7 +369,7 @@ impl Layout {
         size: &Item,
         swapped: &Item,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: &Item,
         width: f64,
     ) -> Layout {
@@ -392,7 +392,7 @@ impl Layout {
         size: &Item,
         swapped: &Item,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: f64,
         width: f64,
     ) -> Layout {
@@ -419,10 +419,10 @@ impl Layout {
     #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto(
-        size: Size,
-        swapped: ItemOrAuto,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        size: &Size,
+        swapped: &ItemOrAuto,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: &Item,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -448,10 +448,10 @@ impl Layout {
     #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_f64(
-        size: Size,
-        swapped: ItemOrAuto,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        size: &Size,
+        swapped: &ItemOrAuto,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: f64,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -477,10 +477,10 @@ impl Layout {
     #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_size_and_item_or_auto_and_item_and_item(
-        size: Size,
-        swapped: ItemOrAuto,
+        size: &Size,
+        swapped: &ItemOrAuto,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: &Item,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -506,10 +506,10 @@ impl Layout {
     #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_size_and_item_or_auto_and_item_and_f64(
-        size: Size,
-        swapped: ItemOrAuto,
+        size: &Size,
+        swapped: &ItemOrAuto,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: f64,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -535,10 +535,10 @@ impl Layout {
     #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_size_and_item_and_item_or_auto_and_item(
-        size: Size,
+        size: &Size,
         swapped: &Item,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: &Item,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -564,10 +564,10 @@ impl Layout {
     #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_size_and_item_and_item_or_auto_and_f64(
-        size: Size,
+        size: &Size,
         swapped: &Item,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: f64,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -593,10 +593,10 @@ impl Layout {
     #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_size_and_item_and_item_and_item(
-        size: Size,
+        size: &Size,
         swapped: &Item,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: &Item,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -622,10 +622,10 @@ impl Layout {
     #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_size_and_item_and_item_and_f64(
-        size: Size,
+        size: &Size,
         swapped: &Item,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: f64,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -652,9 +652,9 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_item_and_item_or_auto_and_item_or_auto_and_item(
         size: &Item,
-        swapped: ItemOrAuto,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        swapped: &ItemOrAuto,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: &Item,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -681,9 +681,9 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_item_and_item_or_auto_and_item_or_auto_and_f64(
         size: &Item,
-        swapped: ItemOrAuto,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        swapped: &ItemOrAuto,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: f64,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -710,9 +710,9 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_item_and_item_or_auto_and_item_and_item(
         size: &Item,
-        swapped: ItemOrAuto,
+        swapped: &ItemOrAuto,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: &Item,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -739,9 +739,9 @@ impl Layout {
     #[doc = " `number`, and not `Count`."]
     pub fn new_auto_with_item_and_item_or_auto_and_item_and_f64(
         size: &Item,
-        swapped: ItemOrAuto,
+        swapped: &ItemOrAuto,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: f64,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -769,8 +769,8 @@ impl Layout {
     pub fn new_auto_with_item_and_item_and_item_or_auto_and_item(
         size: &Item,
         swapped: &Item,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: &Item,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -798,8 +798,8 @@ impl Layout {
     pub fn new_auto_with_item_and_item_and_item_or_auto_and_f64(
         size: &Item,
         swapped: &Item,
-        again: ItemOrAuto,
-        count: impl ::core::convert::Into<Count>,
+        again: &ItemOrAuto,
+        count: &Count,
         counted: f64,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -828,7 +828,7 @@ impl Layout {
         size: &Item,
         swapped: &Item,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: &Item,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -857,7 +857,7 @@ impl Layout {
         size: &Item,
         swapped: &Item,
         again: &Item,
-        count: impl ::core::convert::Into<Count>,
+        count: &Count,
         counted: f64,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -873,19 +873,19 @@ impl Layout {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(method, setter)]
-    fn set_size(this: &Layout, val: Size);
+    fn set_size(this: &Layout, val: &Size);
     #[wasm_bindgen(method, setter, js_name = "size")]
     fn set_size_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter)]
-    fn set_swapped(this: &Layout, val: ItemOrAuto);
+    fn set_swapped(this: &Layout, val: &ItemOrAuto);
     #[wasm_bindgen(method, setter, js_name = "swapped")]
     fn set_swapped_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter)]
-    fn set_again(this: &Layout, val: ItemOrAuto);
+    fn set_again(this: &Layout, val: &ItemOrAuto);
     #[wasm_bindgen(method, setter, js_name = "again")]
     fn set_again_with_item(this: &Layout, val: &Item);
-    #[wasm_bindgen(method, setter, js_name = "count")]
-    fn __set_count(this: &Layout, val: Count);
+    #[wasm_bindgen(method, setter)]
+    fn set_count(this: &Layout, val: &Count);
     #[wasm_bindgen(method, setter)]
     fn set_counted(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter, js_name = "counted")]
@@ -895,9 +895,20 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "width")]
     fn __set_width_str(this: &Layout, val: &str);
 }
-impl Layout {
-    fn set_count(&self, val: impl ::core::convert::Into<Count>) {
-        self.__set_count(val.into())
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Size {
+    Auto = "auto",
+    Item(Item),
+}
+impl ::core::convert::From<Item> for Size {
+    fn from(value: Item) -> Self {
+        Self::Item(value)
+    }
+}
+impl ::core::convert::From<&Item> for Size {
+    fn from(value: &Item) -> Self {
+        Self::Item(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
@@ -918,14 +929,8 @@ impl ::core::convert::From<Item> for Count {
 }
 impl ::core::convert::From<&Item> for Count {
     fn from(value: &Item) -> Self {
-        Self::Item(value.clone())
+        Self::Item(::core::clone::Clone::clone(value))
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum Size {
-    Auto = "auto",
-    Item(Item),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -933,15 +938,45 @@ pub enum ItemOrAuto {
     Item(Item),
     Auto = "auto",
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ItemOrF64 {
-    Item(Item),
-    F64(f64),
+impl ::core::convert::From<Item> for ItemOrAuto {
+    fn from(value: Item) -> Self {
+        Self::Item(value)
+    }
+}
+impl ::core::convert::From<&Item> for ItemOrAuto {
+    fn from(value: &Item) -> Self {
+        Self::Item(::core::clone::Clone::clone(value))
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum F64OrAuto {
+pub enum CountedKind {
+    Item(Item),
+    F64(f64),
+}
+impl ::core::convert::From<Item> for CountedKind {
+    fn from(value: Item) -> Self {
+        Self::Item(value)
+    }
+}
+impl ::core::convert::From<&Item> for CountedKind {
+    fn from(value: &Item) -> Self {
+        Self::Item(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<f64> for CountedKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum WidthKind {
     F64(f64),
     Auto = "auto",
+}
+impl ::core::convert::From<f64> for WidthKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
 }

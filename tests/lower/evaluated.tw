@@ -78,7 +78,7 @@ interface Box<T> {
 }
 
 unbox(): BoxQ2 throws;
-keys(): "p" | "q" throws;
+keys(): KeysKind throws;
 
 interface Scored {
   @js(object = { score = score, label = label })
@@ -176,3 +176,8 @@ type S = fn() -> PartialD;
 type AiImageClassificationOutput = arr<AiImageClassificationOutputItem>;
 
 type AiObjectDetectionOutput = arr<AiObjectDetectionOutputItem>;
+
+enum KeysKind {
+  @js("p") P;
+  @js("q") Q;
+}

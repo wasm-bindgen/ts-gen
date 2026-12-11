@@ -377,6 +377,20 @@ fn read_libs(paths: &[PathBuf]) -> Result<Vec<Ir>> {
         }
         libs.push(lib);
     }
+    // A lib is an IR as the input is. One read alone may name a lib that
+    // isn't given, so a name it doesn't declare is no error here.
+    for (path, lib) in paths.iter().zip(&libs) {
+        let checks = ts_gen_abi::validate::Options {
+            libs: &libs,
+            allow_unresolved: true,
+        };
+        if let Err(errors) = ts_gen_abi::validate::validate_with(lib, checks) {
+            for e in &errors {
+                eprintln!("[ts-gen] --with {}: {e}", path.display());
+            }
+            bail!("--with {}: the lib IR doesn't validate", path.display());
+        }
+    }
     Ok(libs)
 }
 

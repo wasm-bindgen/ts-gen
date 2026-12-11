@@ -54,7 +54,7 @@ wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust so
 │   ├── types.rs               # an IR type as a Rust type, by position and configuration
 │   ├── sequences.rs           # function, tuple, typed array and nullable types
 │   ├── buffers.rs             # `buffer`: a handle in JS, bytes in Rust
-│   ├── unions.rs              # unions: arm expansion, the enum of a read, LUB
+│   ├── unions.rs              # unions: arm expansion, the enum of a read
 │   ├── aliases.rs, enums.rs   # the item an alias or an enum declares
 │   ├── generics.rs            # type parameters, `_typed` twins, mono bounds
 │   ├── families.rs, keyed.rs  # associated types under mono; `K in keyof M` members
@@ -101,7 +101,7 @@ side of the IR, which [`IR.md`](IR.md) specifies:
   generator reads that IR, so a rule there holds for all of them.
 * [`CONVENTIONS.md`](CONVENTIONS.md), IR → Rust: every pattern the Rust
   generator binds, ordered from simplest (primitives) to most complex
-  (subtyping LUB across unions).
+  (unions).
 
 **When to update which:**
 
@@ -151,7 +151,7 @@ Four layers:
 
 1. **Unit tests** (`cargo test --lib -p ts-gen -p ts-gen-wasm-bindgen`) —
    focused, white-box checks of
-   internal helpers (parse logic, naming, subtyping LUB, signature
+   internal helpers (parse logic, naming, union arms, signature
    expansion). New behaviour should ship with unit tests in the
    relevant module's `#[cfg(test)] mod tests`. The generator's start from
    IR text, as `ts_gen_abi::text::parse` reads it: it has no parser, in
@@ -229,5 +229,5 @@ Rust generator to know something of the `.d.ts` states it in the IR.
   `just test-overwrite` and review the snapshot diff carefully.
 * **Is the change cross-cutting?** Likely belongs in `callables.rs` or
   `overloads.rs` (per-callable layer), `types.rs` (per-type), or
-  `unions.rs` (LUB). If you're adding a new module, consider whether a
+  `unions.rs` (union arms). If you're adding a new module, consider whether a
   helper in an existing one would do.

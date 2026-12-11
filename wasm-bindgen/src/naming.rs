@@ -173,17 +173,6 @@ fn symbol_word(c: char) -> Option<&'static str> {
     })
 }
 
-/// Convert a string literal to a PascalCase enum variant name.
-/// Handles things like `"v8"` → `"V8"`, `"text"` → `"Text"`.
-pub fn to_enum_variant(s: &str) -> String {
-    let pascal = to_pascal_case(s);
-    if pascal.is_empty() {
-        "Empty".to_string()
-    } else {
-        pascal
-    }
-}
-
 /// snake_case identifier fragment for a number literal: `1`, `0_5`, `neg_1`.
 pub fn number_literal_snake(n: f64) -> String {
     let abs = n.abs().to_string().replace('.', "_");
@@ -191,16 +180,6 @@ pub fn number_literal_snake(n: f64) -> String {
         format!("neg_{abs}")
     } else {
         abs
-    }
-}
-
-/// PascalCase enum variant for a number literal: `N1`, `N0_5`, `Neg1`.
-pub fn number_literal_pascal(n: f64) -> String {
-    let abs = n.abs().to_string().replace('.', "_");
-    if n < 0.0 {
-        format!("Neg{abs}")
-    } else {
-        format!("N{abs}")
     }
 }
 
@@ -330,9 +309,6 @@ mod tests {
         assert_eq!(to_snake_case("_"), "underscore");
         assert_eq!(to_snake_case("$foo"), "$foo");
         assert_eq!(to_pascal_case("$_"), "DollarUnderscore");
-        assert_eq!(to_enum_variant("$"), "Dollar");
-        assert_eq!(to_enum_variant("_"), "Underscore");
-        assert_eq!(to_enum_variant(""), "Empty");
         assert_eq!(to_snake_case("☃"), "☃");
     }
 
@@ -405,9 +381,6 @@ mod tests {
         assert_eq!(number_literal_snake(1.0), "1");
         assert_eq!(number_literal_snake(0.5), "0_5");
         assert_eq!(number_literal_snake(-1.0), "neg_1");
-        assert_eq!(number_literal_pascal(1.0), "N1");
-        assert_eq!(number_literal_pascal(0.5), "N0_5");
-        assert_eq!(number_literal_pascal(-1.0), "Neg1");
     }
 
     #[test]
@@ -430,12 +403,5 @@ mod tests {
         assert_eq!(to_snake_case("match"), "match");
         assert_eq!(to_snake_case("return"), "return");
         assert_eq!(to_snake_case("raw"), "raw");
-    }
-
-    #[test]
-    fn test_enum_variant() {
-        assert_eq!(to_enum_variant("text"), "Text");
-        assert_eq!(to_enum_variant("bytes"), "Bytes");
-        assert_eq!(to_enum_variant("json"), "Json");
     }
 }

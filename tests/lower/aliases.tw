@@ -43,7 +43,7 @@ on(h: Handler) throws;
 put(v: Value): arr<Value> throws;
 read(): ArrayBuffer throws;
 view(): ArrayBufferView throws;
-fields(): Record<str | bool> throws;
+fields(): Record<FieldsKind> throws;
 /// ## Errors
 ///
 /// * `Point`
@@ -52,9 +52,9 @@ locate() throws PointErr;
 @js(instance = [mode = "on"] | [mode = "off"])
 interface Flag {
   @js(object = { mode = mode })
-  new(mode: "on" | "off");
-  get mode(): "on" | "off";
-  set mode(value: "on" | "off");
+  new(mode: ModeKind);
+  get mode(): ModeKind;
+  set mode(value: ModeKind);
 }
 
 @js(name = "Corner")
@@ -70,7 +70,10 @@ interface Corner2 {
 
 type Handler = fn(str);
 
-type Value = str | f64;
+enum Value {
+  Str(str);
+  F64(f64);
+}
 
 enum PointErr extends err {
   @js(instance = Point) Point(Str);
@@ -110,13 +113,14 @@ type Values = arr<Value>;
 
 type Bytes = buffer;
 
-type Fields = Record<str | bool>;
+type Fields = Record<FieldsKind>;
 
-type Modes = arr<"r" | "w">;
+type Modes = arr<ModesKind>;
 
-type Lonely = Point | str;
-
-type OneOf<T> = T | str;
+enum Lonely {
+  Point(Point);
+  Str(str);
+}
 
 type FlagMode = str;
 
@@ -147,3 +151,18 @@ interface Record<V> {
 class ArrayBuffer {}
 
 interface ArrayBufferView {}
+
+enum FieldsKind {
+  Str(str);
+  Bool(bool);
+}
+
+enum ModeKind {
+  @js("on") On;
+  @js("off") Off;
+}
+
+enum ModesKind {
+  @js("r") R;
+  @js("w") W;
+}

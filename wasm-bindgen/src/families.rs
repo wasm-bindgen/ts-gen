@@ -260,21 +260,6 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// A type argument as mono names it: a union of string literals
-    /// written in place is its literals, those of an alias among its arms
-    /// in the alias's place.
-    pub(crate) fn element(&self, t: &Type, cx: &Context<'_>) -> Type {
-        let string = |a: &Type| matches!(a, Type::Lit(ts_gen_abi::ir::Literal::Str(_)));
-        let literals = match t {
-            Type::Union(_) if self.options.experimental_generic_mono => self.flat(t, cx),
-            _ => Vec::new(),
-        };
-        match !literals.is_empty() && literals.iter().all(string) {
-            true => Type::Union(literals),
-            false => t.clone(),
-        }
-    }
-
     /// The row of `a`, an associated type of the class `inside` is the
     /// context of, for the argument `arg` as `cx` reads it.
     pub(crate) fn row<'r>(
@@ -310,7 +295,7 @@ impl<'a> Gen<'a> {
         });
         let parent = self.ty(&bare, cx, at, Pos::Ret).ok()?;
         let args = first.args.iter();
-        let args = args.map(|a| self.ty(&self.element(a, cx), cx, at, Pos::Param));
+        let args = args.map(|a| self.ty(a, cx, at, Pos::Param));
         let args: Vec<TokenStream> = args.collect::<Result<_, _>>().ok()?;
         let params = c.tparams.iter().map(|p| ident(&p.name));
         let generics = (!c.tparams.is_empty()).then(|| quote! { <#(#params),*> });
@@ -352,7 +337,7 @@ impl<'a> Gen<'a> {
             // Two elements that are one enum have one impl.
             let mut implemented = Vec::new();
             for (element, rows) in &t.impls {
-                let element = self.ty(&self.element(element, cx), cx, at, Pos::Param);
+                let element = self.ty(element, cx, at, Pos::Param);
                 let row = |(a, row): &(String, Type)| {
                     let (a, row) = (ident(a), self.ty(row, cx, at, Pos::Param).ok()?);
                     Some(quote! { type #a = #row; })
@@ -376,10 +361,15 @@ mod tests {
     use crate::{rust, GenerateOptions};
 
     const FAMILY: &str = r#"ir 1;
-type TimeUnit = "hour" | "minute";
+enum TimeUnit { @js("hour") Hour; @js("minute") Minute; }
 type Minute = "minute";
-interface Rounding<U in (TimeUnit | "day", TimeUnit, Minute)> {
-  type Plural = match U { TimeUnit | "day" => "days" | "hours" | "minutes", TimeUnit => "hours" | "minutes", Minute => "minutes" };
+enum HourOrMinuteOrDay { @js("hour") Hour; @js("minute") Minute; @js("day") Day; }
+enum DaysOrHoursOrMinutes { @js("days") Days; @js("hours") Hours; @js("minutes") Minutes; }
+enum HoursOrMinutes { @js("hours") Hours; @js("minutes") Minutes; }
+enum NoneOrDays { @js("none") None; @js("days") Days; }
+enum NoneOrHours { @js("none") None; @js("hours") Hours; }
+interface Rounding<U in (HourOrMinuteOrDay, TimeUnit, Minute)> {
+  type Plural = match U { HourOrMinuteOrDay => DaysOrHoursOrMinutes, TimeUnit => HoursOrMinutes, Minute => "minutes" };
   @js(object) new();
   get unit(): Plural?;
   set unit(value: Plural);
@@ -389,13 +379,13 @@ interface Stepped<S in (TimeUnit, Minute)> extends Rounding<S> {
   get step(): S?;
   set step(value: S);
 }
-interface Bounded<U in (TimeUnit | "day", TimeUnit)> extends Rounding<U> {
-  type Most = match U { TimeUnit | "day" => "none" | "days", TimeUnit => "none" | "hours" };
+interface Bounded<U in (HourOrMinuteOrDay, TimeUnit)> extends Rounding<U> {
+  type Most = match U { HourOrMinuteOrDay => NoneOrDays, TimeUnit => NoneOrHours };
   get most(): Most;
 }
-interface Both extends Stepped<"hour" | "minute"> { @js(object) new(); }
+interface Both extends Stepped<TimeUnit> { @js(object) new(); }
 interface Picked<U in (TimeUnit, Minute)> {
-  type Plural = match U { TimeUnit => "hours" | "minutes", Minute => "minutes" };
+  type Plural = match U { TimeUnit => HoursOrMinutes, Minute => "minutes" };
   now(): Plural;
 }
 "#;
@@ -469,7 +459,7 @@ interface Picked<U in (TimeUnit, Minute)> {
     }
 
     #[test]
-    fn an_instantiation_reads_the_row_of_its_argument_however_spelled() {
+    fn an_instantiation_reads_the_row_of_its_argument() {
         has(
             &mono(),
             &[

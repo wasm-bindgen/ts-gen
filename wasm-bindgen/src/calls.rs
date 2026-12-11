@@ -86,28 +86,19 @@ fn constant(ty: Type, value: Literal) -> Arm {
 impl<'a> Gen<'a> {
     /// The arms of an argument of the type `t`, which admits no empty:
     ///
-    /// * one taken by `union`, and one of a union alias Rust declares no
-    ///   enum for, is one arm per value arm of its union
+    /// * one taken by `union` is one arm per arm of its enum
     ///   ([`Gen::union_arms`]), unless `whole` asks for it as one;
-    /// * one of an alias that is an argument enum takes anything that
-    ///   converts into the enum ([`Given::Into`]);
     /// * a `buffer` is its arms, and any other type its one.
     pub(crate) fn value_arms(
         &self,
         t: &Type,
         union: bool,
-        (whole, field): (bool, bool),
+        whole: bool,
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<Vec<Arm>, Unbound> {
         if union && !whole {
-            return self.union_arms(t, field, cx, at);
-        }
-        if let Some(arm) = self.whole_arm(t, cx, at) {
-            return Ok(vec![arm]);
-        }
-        if !whole && self.expands(t, cx) {
-            return self.union_arms(t, field, cx, at);
+            return self.union_arms(t, cx, at);
         }
         if let Some(arms) = self.buffer_arms(t, cx, at) {
             return arms;
@@ -225,7 +216,7 @@ impl<'a> Gen<'a> {
     pub(crate) fn empty_arms(
         &self,
         p: &Param,
-        taken: (bool, bool),
+        whole: bool,
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Option<Result<Vec<Arm>, Unbound>> {
@@ -235,13 +226,13 @@ impl<'a> Gen<'a> {
         }
         let top = self.top(&core, cx);
         let arms = || -> Result<Vec<Arm>, Unbound> {
-            let mut arms = self.value_arms(&core, p.union, taken, cx, at)?;
+            let mut arms = self.value_arms(&core, p.union, whole, cx, at)?;
             // The first arm that takes a value: a literal passes its own.
             let valued = |a: &&mut Arm| !matches!(a.given, Given::Const(_));
             let first = arms.iter_mut().find(valued).filter(|_| undefined && !top);
             let first = first.filter(|a| !self.open(&a.ty, cx));
             if let Some(Arm { ty, given, .. }) = first {
-                if let Given::Param(_) | Given::Into(_) = given {
+                if let Given::Param(_) = given {
                     let inner = self.ty(ty, cx, at, Pos::Opt)?;
                     *given = Given::Param(quote! { Option<#inner> });
                     *ty = Type::optional(ty.clone(), false);
@@ -358,15 +349,6 @@ impl<'a> Gen<'a> {
                     let null = constant(Type::Lit(Literal::Null), Literal::Null);
                     (unnamed, vec![null], false)
                 }
-                Expr::Lit(l) if setter.is_some() => {
-                    let value = ts_gen_abi::keyed::base(l);
-                    let rust = self.ty(&value, cx, at, Pos::Arg)?;
-                    (
-                        unnamed,
-                        vec![self.arm(&Type::Lit(l.clone()), rust, cx)],
-                        false,
-                    )
-                }
                 Expr::Lit(l) => (
                     unnamed,
                     vec![constant(Type::Lit(l.clone()), l.clone())],
@@ -415,7 +397,9 @@ mod tests {
     /// The bindings of `members` in a generic class `C<K>`, beside a
     /// class `A`.
     fn class(members: &str) -> String {
-        let ir = format!("ir 1;\nclass A {{}}\nclass C<K> {{ {members} }}");
+        let ir = format!(
+            "ir 1;\nclass A {{}}\nenum StrOrA {{ Text(str); A(A); }}\nclass C<K> {{ {members} }}"
+        );
         rust(&ir, &GenerateOptions::new()).replace("<K: ::wasm_bindgen::JsGeneric>", "")
     }
 
@@ -467,7 +451,7 @@ mod tests {
 
     #[test]
     fn only_the_first_arm_of_a_union_is_an_option() {
-        let out = class("f(a: union (str | A)?, b: f64);");
+        let out = class("f(a: union StrOrA?, b: f64);");
         has(&out, "pub fn f(this: &C<K>, a: Option<&str>, b: f64);");
         has(&out, "pub fn f_with_a(this: &C<K>, a: &A, b: f64);");
     }
@@ -615,9 +599,10 @@ mod tests {
     }
 
     #[test]
-    fn a_setter_literal_is_a_value_the_caller_writes() {
+    fn a_setter_literal_is_a_constant() {
         let out = class("@js(name = \"s\", args = (true)) set sTrue();");
-        has(&out, "pub fn set_s(this: &C<K>, val: bool);");
+        has(&out, "fn __set_s(this: &C<K>, val: bool);");
+        has(&out, "pub fn set_s(&self) {");
     }
 
     #[test]
@@ -625,8 +610,8 @@ mod tests {
         let ir = "ir 1;\nenum E { A(i8); @js(\"x\") B; }\n\
                   interface I { set a(p: union E); @js(args = (p)) set b(p: union E); }";
         let out = rust(ir, &GenerateOptions::new());
-        has(&out, "pub fn set_a(this: &I, val: I8OrX);");
-        has(&out, "pub fn set_b(this: &I, val: I8OrX);");
+        has(&out, "pub fn set_a(this: &I, val: &E);");
+        has(&out, "pub fn set_b(this: &I, val: &E);");
         has(&out, "pub fn set_b_with_i8(this: &I, val: i8);");
         assert!(!out.contains("set_b_x"), "{out}");
     }
@@ -688,12 +673,11 @@ mod tests {
     }
 
     #[test]
-    fn a_wrapper_states_its_type_s_parameter_once_and_its_name_after_its_namespace() {
+    fn a_wrapper_states_its_type_s_parameter_once() {
         let out = rust(
-            "ir 1;\nclass Boxed<T = Any> { static from<T>(value: T!): Boxed<T>; }\nnamespace N { class A {} class C {} type E = A | C; either(a: E): E; }",
+            "ir 1;\nclass Boxed<T = Any> { static from<T>(value: T!): Boxed<T>; }",
             &GenerateOptions::new(),
         );
         has(&out, "impl<T: ::wasm_bindgen::JsGeneric> Boxed<T> {\n    pub fn from_with_null_typed() -> Boxed<T> {");
-        has(&out, "#[wasm_bindgen(js_namespace = \"N\", js_name = \"either\")]\n        fn __either(a: E) -> E;");
     }
 }

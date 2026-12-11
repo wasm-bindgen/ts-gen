@@ -14,12 +14,12 @@ pub enum Unit {
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
     #[wasm_bindgen(js_name = "roundTo")]
-    pub fn round_to(unit: MinuteOrSecond);
+    pub fn round_to(unit: UnitKind);
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "roundTo")]
-    pub fn try_round_to(unit: MinuteOrSecond) -> Result<(), JsValue>;
+    pub fn try_round_to(unit: UnitKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -324,12 +324,12 @@ pub enum Plural {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn plural(all: Plural, some: HourOrMinuteOrHoursOrMinutes);
+    pub fn plural(all: Plural, some: SomeKind);
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "plural")]
-    pub fn try_plural(all: Plural, some: HourOrMinuteOrHoursOrMinutes) -> Result<(), JsValue>;
+    pub fn try_plural(all: Plural, some: SomeKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -490,15 +490,12 @@ impl From<Extended> for ExtendedBuilder {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn extended(keys: ExtraOrNameOrSizeOrFixed, partial: &PartialExtended);
+    pub fn extended(keys: KeysKind, partial: &PartialExtended);
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "extended")]
-    pub fn try_extended(
-        keys: ExtraOrNameOrSizeOrFixed,
-        partial: &PartialExtended,
-    ) -> Result<(), JsValue>;
+    pub fn try_extended(keys: KeysKind, partial: &PartialExtended) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -1108,17 +1105,23 @@ impl IndexedInline {
 pub type Supplier = Function<fn() -> PartialOptions>;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MinuteOrSecond {
+pub enum UnitKind {
     Minute = "minute",
     Second = "second",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HourOrMinuteOrHoursOrMinutes {
+pub enum SomeKind {
     Hour = "hour",
     Minute = "minute",
     Hours = "hours",
     Minutes = "minutes",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PluralUKind {
+    Hour = "hour",
+    Hours = "hours",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1133,7 +1136,14 @@ pub enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExtraOrNameOrSizeOrFixed {
+pub enum AutoOrHourOrHours {
+    Auto = "auto",
+    Hour = "hour",
+    Hours = "hours",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeysKind {
     Extra = "extra",
     Name = "name",
     Size = "size",

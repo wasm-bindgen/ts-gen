@@ -39,10 +39,10 @@ var Fail.reason: String
 
 external interface Pending : JsAny
 
-val Pending.kind: QueuedOrRunning
+val Pending.kind: PendingKind
     get() {
         val r0 = fixtures.instances.flat.Pending_get_kind(this)
-        return QueuedOrRunning.fromIndex(r0)
+        return PendingKind.fromIndex(r0)
     }
 
 val Pending.done: Boolean
@@ -161,8 +161,8 @@ fun Fail(reason: String): Fail {
     return r0!!.unsafeCast<Fail>()
 }
 
-fun Pending(kind: QueuedOrRunning): Pending {
-    val r0 = fixtures.instances.flat.Pending_new_queued_running(kind.index)
+fun Pending(kind: PendingKind): Pending {
+    val r0 = fixtures.instances.flat.Pending_new_PendingKind(kind.index)
     return r0!!.unsafeCast<Pending>()
 }
 
@@ -181,108 +181,224 @@ fun reply(): Reply {
     return r2!!.unsafeCast<Reply>()
 }
 
-fun result(): OkOrFail {
+fun result(): ResultKind {
     val r0 = try { fixtures.instances.flat.result() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.instances.flat.ret_externref()
-    return decodeOkOrFail(r0, s1)!!
+    return decodeResultKind(r0, s1)!!
 }
 
-fun poll(): OkOrPendingOrPlain {
+fun poll(): PollKind {
     val r0 = try { fixtures.instances.flat.poll() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.instances.flat.ret_externref()
-    return decodeOkOrPendingOrPlain(r0, s1)!!
+    return decodePollKind(r0, s1)!!
 }
 
-fun fatal(): OkOrFatal {
+fun fatal(): FatalKind {
     val r0 = try { fixtures.instances.flat.fatal() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.instances.flat.ret_externref()
-    return decodeOkOrFatal(r0, s1)!!
+    return decodeFatalKind(r0, s1)!!
 }
 
-fun shape(): ShapeOrSquare {
+fun shape(): ShapeKind {
     val r0 = try { fixtures.instances.flat.shape() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.instances.flat.ret_externref()
-    return decodeShapeOrSquare(r0, s1)!!
+    return decodeShapeKind(r0, s1)!!
 }
 
-fun send(outcome: OkOrFail) {
-    val w0 = encodeOkOrFail(outcome)
-    try { fixtures.instances.flat.send_Ok_Fail(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun send(outcome: OutcomeKind) {
+    val w0 = encodeOutcomeKind(outcome)
+    try { fixtures.instances.flat.send_OutcomeKind(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun send(outcome: Ok) = send(OkOrFail.Ok(outcome))
-fun send(outcome: Fail) = send(OkOrFail.Fail(outcome))
+fun send(outcome: Ok) = send(OutcomeKind.Ok(outcome))
+fun send(outcome: Fail) = send(OutcomeKind.Fail(outcome))
 
-/** `QueuedOrRunning` as its box: its arm's JS value. */
-fun QueuedOrRunning.toJs(): JsAny {
-    return fixtures.instances.flat.box_queued_running(this.index)!!
+/** `PendingKind` as its box: its arm's JS value. */
+fun PendingKind.toJs(): JsAny {
+    return fixtures.instances.flat.box_PendingKind(this.index)!!
 }
 
-/** The `QueuedOrRunning` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toQueuedOrRunning(): QueuedOrRunning {
-    val r0 = fixtures.instances.flat.unbox_queued_running(this)
-    return QueuedOrRunning.fromIndex(r0)
+/** The `PendingKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPendingKind(): PendingKind {
+    val r0 = fixtures.instances.flat.unbox_PendingKind(this)
+    return PendingKind.fromIndex(r0)
 }
 
-/** `OkOrFail` as its box: its arm's JS value. */
-fun OkOrFail.toJs(): JsAny {
-    val w0 = encodeOkOrFail(this)
-    return fixtures.instances.flat.box_Ok_Fail(w0.arm, w0.s0)!!
+/** `ResultKind` as its box: its arm's JS value. */
+fun ResultKind.toJs(): JsAny {
+    val w0 = encodeResultKind(this)
+    return fixtures.instances.flat.box_ResultKind(w0.arm, w0.s0)!!
 }
 
-/** The `OkOrFail` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOkOrFail(): OkOrFail {
-    val r1 = fixtures.instances.flat.unbox_Ok_Fail(this)
+/** The `ResultKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toResultKind(): ResultKind {
+    val r1 = fixtures.instances.flat.unbox_ResultKind(this)
     val s2 = fixtures.instances.flat.ret_externref()
-    return decodeOkOrFail(r1, s2)!!
+    return decodeResultKind(r1, s2)!!
 }
 
-/** `OkOrPendingOrPlain` as its box: its arm's JS value. */
-fun OkOrPendingOrPlain.toJs(): JsAny {
-    val w0 = encodeOkOrPendingOrPlain(this)
-    return fixtures.instances.flat.box_Ok_Pending_Plain(w0.arm, w0.s0)!!
+/** `PollKind` as its box: its arm's JS value. */
+fun PollKind.toJs(): JsAny {
+    val w0 = encodePollKind(this)
+    return fixtures.instances.flat.box_PollKind(w0.arm, w0.s0)!!
 }
 
-/** The `OkOrPendingOrPlain` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOkOrPendingOrPlain(): OkOrPendingOrPlain {
-    val r1 = fixtures.instances.flat.unbox_Ok_Pending_Plain(this)
+/** The `PollKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPollKind(): PollKind {
+    val r1 = fixtures.instances.flat.unbox_PollKind(this)
     val s2 = fixtures.instances.flat.ret_externref()
-    return decodeOkOrPendingOrPlain(r1, s2)!!
+    return decodePollKind(r1, s2)!!
 }
 
-/** `OkOrFatal` as its box: its arm's JS value. */
-fun OkOrFatal.toJs(): JsAny {
-    val w0 = encodeOkOrFatal(this)
-    return fixtures.instances.flat.box_Ok_Fatal(w0.arm, w0.s0)!!
+/** `FatalKind` as its box: its arm's JS value. */
+fun FatalKind.toJs(): JsAny {
+    val w0 = encodeFatalKind(this)
+    return fixtures.instances.flat.box_FatalKind(w0.arm, w0.s0)!!
 }
 
-/** The `OkOrFatal` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOkOrFatal(): OkOrFatal {
-    val r1 = fixtures.instances.flat.unbox_Ok_Fatal(this)
+/** The `FatalKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFatalKind(): FatalKind {
+    val r1 = fixtures.instances.flat.unbox_FatalKind(this)
     val s2 = fixtures.instances.flat.ret_externref()
-    return decodeOkOrFatal(r1, s2)!!
+    return decodeFatalKind(r1, s2)!!
 }
 
-/** `ShapeOrSquare` as its box: its arm's JS value. */
-fun ShapeOrSquare.toJs(): JsAny {
-    val w0 = encodeShapeOrSquare(this)
-    return fixtures.instances.flat.box_Shape_Square(w0.arm, w0.s0)!!
+/** `ShapeKind` as its box: its arm's JS value. */
+fun ShapeKind.toJs(): JsAny {
+    val w0 = encodeShapeKind(this)
+    return fixtures.instances.flat.box_ShapeKind(w0.arm, w0.s0)!!
 }
 
-/** The `ShapeOrSquare` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toShapeOrSquare(): ShapeOrSquare {
-    val r1 = fixtures.instances.flat.unbox_Shape_Square(this)
+/** The `ShapeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toShapeKind(): ShapeKind {
+    val r1 = fixtures.instances.flat.unbox_ShapeKind(this)
     val s2 = fixtures.instances.flat.ret_externref()
-    return decodeShapeOrSquare(r1, s2)!!
+    return decodeShapeKind(r1, s2)!!
 }
 
-enum class QueuedOrRunning(val index: Int) {
+/** `OutcomeKind` as its box: its arm's JS value. */
+fun OutcomeKind.toJs(): JsAny {
+    val w0 = encodeOutcomeKind(this)
+    return fixtures.instances.flat.box_OutcomeKind(w0.arm, w0.s0)!!
+}
+
+/** The `OutcomeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOutcomeKind(): OutcomeKind {
+    val r1 = fixtures.instances.flat.unbox_OutcomeKind(this)
+    val s2 = fixtures.instances.flat.ret_externref()
+    return decodeOutcomeKind(r1, s2)!!
+}
+
+enum class PendingKind(val index: Int) {
     Queued(1),
     Running(2);
 
     companion object {
-        fun fromIndex(index: Int): QueuedOrRunning = entries.first { it.index == index }
+        fun fromIndex(index: Int): PendingKind = entries.first { it.index == index }
     }
+}
+
+sealed interface ResultKind {
+    data class Ok(val value: fixtures.instances.Ok) : ResultKind
+    data class Fail(val value: fixtures.instances.Fail) : ResultKind
+}
+
+class ResultKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodeResultKind(v: ResultKind?): ResultKindWire = when (v) {
+    null -> ResultKindWire(0, null)
+    is ResultKind.Ok -> ResultKindWire(1, v.value)
+    is ResultKind.Fail -> ResultKindWire(2, v.value)
+}
+
+fun decodeResultKind(arm: Int, s0: JsAny?): ResultKind? = when (arm) {
+    0 -> null
+    1 -> ResultKind.Ok(s0!!.unsafeCast<Ok>())
+    2 -> ResultKind.Fail(s0!!.unsafeCast<Fail>())
+    else -> throw IllegalStateException("ResultKind: arm $arm")
+}
+
+sealed interface PollKind {
+    data class Ok(val value: fixtures.instances.Ok) : PollKind
+    data class Pending(val value: fixtures.instances.Pending) : PollKind
+    data class Plain(val value: fixtures.instances.Plain) : PollKind
+}
+
+class PollKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodePollKind(v: PollKind?): PollKindWire = when (v) {
+    null -> PollKindWire(0, null)
+    is PollKind.Ok -> PollKindWire(1, v.value)
+    is PollKind.Pending -> PollKindWire(2, v.value)
+    is PollKind.Plain -> PollKindWire(3, v.value)
+}
+
+fun decodePollKind(arm: Int, s0: JsAny?): PollKind? = when (arm) {
+    0 -> null
+    1 -> PollKind.Ok(s0!!.unsafeCast<Ok>())
+    2 -> PollKind.Pending(s0!!.unsafeCast<Pending>())
+    3 -> PollKind.Plain(s0!!.unsafeCast<Plain>())
+    else -> throw IllegalStateException("PollKind: arm $arm")
+}
+
+sealed interface FatalKind {
+    data class Ok(val value: fixtures.instances.Ok) : FatalKind
+    data class Fatal(val value: fixtures.instances.Fatal) : FatalKind
+}
+
+class FatalKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodeFatalKind(v: FatalKind?): FatalKindWire = when (v) {
+    null -> FatalKindWire(0, null)
+    is FatalKind.Ok -> FatalKindWire(1, v.value)
+    is FatalKind.Fatal -> FatalKindWire(2, v.value)
+}
+
+fun decodeFatalKind(arm: Int, s0: JsAny?): FatalKind? = when (arm) {
+    0 -> null
+    1 -> FatalKind.Ok(s0!!.unsafeCast<Ok>())
+    2 -> FatalKind.Fatal(s0!!.unsafeCast<Fatal>())
+    else -> throw IllegalStateException("FatalKind: arm $arm")
+}
+
+sealed interface ShapeKind {
+    data class Shape(val value: fixtures.instances.Shape) : ShapeKind
+    data class Square(val value: fixtures.instances.Square) : ShapeKind
+}
+
+class ShapeKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodeShapeKind(v: ShapeKind?): ShapeKindWire = when (v) {
+    null -> ShapeKindWire(0, null)
+    is ShapeKind.Shape -> ShapeKindWire(1, v.value)
+    is ShapeKind.Square -> ShapeKindWire(2, v.value)
+}
+
+fun decodeShapeKind(arm: Int, s0: JsAny?): ShapeKind? = when (arm) {
+    0 -> null
+    1 -> ShapeKind.Shape(s0!!.unsafeCast<Shape>())
+    2 -> ShapeKind.Square(s0!!.unsafeCast<Square>())
+    else -> throw IllegalStateException("ShapeKind: arm $arm")
+}
+
+sealed interface OutcomeKind {
+    data class Ok(val value: fixtures.instances.Ok) : OutcomeKind
+    data class Fail(val value: fixtures.instances.Fail) : OutcomeKind
+}
+
+class OutcomeKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodeOutcomeKind(v: OutcomeKind?): OutcomeKindWire = when (v) {
+    null -> OutcomeKindWire(0, null)
+    is OutcomeKind.Ok -> OutcomeKindWire(1, v.value)
+    is OutcomeKind.Fail -> OutcomeKindWire(2, v.value)
+}
+
+fun decodeOutcomeKind(arm: Int, s0: JsAny?): OutcomeKind? = when (arm) {
+    0 -> null
+    1 -> OutcomeKind.Ok(s0!!.unsafeCast<Ok>())
+    2 -> OutcomeKind.Fail(s0!!.unsafeCast<Fail>())
+    else -> throw IllegalStateException("OutcomeKind: arm $arm")
 }
 
 sealed interface Err {
@@ -303,89 +419,6 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
-}
-
-sealed interface OkOrFail {
-    data class Ok(val value: fixtures.instances.Ok) : OkOrFail
-    data class Fail(val value: fixtures.instances.Fail) : OkOrFail
-}
-
-class OkOrFailWire(val arm: Int, val s0: JsAny?)
-
-fun encodeOkOrFail(v: OkOrFail?): OkOrFailWire = when (v) {
-    null -> OkOrFailWire(0, null)
-    is OkOrFail.Ok -> OkOrFailWire(1, v.value)
-    is OkOrFail.Fail -> OkOrFailWire(2, v.value)
-}
-
-fun decodeOkOrFail(arm: Int, s0: JsAny?): OkOrFail? = when (arm) {
-    0 -> null
-    1 -> OkOrFail.Ok(s0!!.unsafeCast<Ok>())
-    2 -> OkOrFail.Fail(s0!!.unsafeCast<Fail>())
-    else -> throw IllegalStateException("OkOrFail: arm $arm")
-}
-
-sealed interface OkOrPendingOrPlain {
-    data class Ok(val value: fixtures.instances.Ok) : OkOrPendingOrPlain
-    data class Pending(val value: fixtures.instances.Pending) : OkOrPendingOrPlain
-    data class Plain(val value: fixtures.instances.Plain) : OkOrPendingOrPlain
-}
-
-class OkOrPendingOrPlainWire(val arm: Int, val s0: JsAny?)
-
-fun encodeOkOrPendingOrPlain(v: OkOrPendingOrPlain?): OkOrPendingOrPlainWire = when (v) {
-    null -> OkOrPendingOrPlainWire(0, null)
-    is OkOrPendingOrPlain.Ok -> OkOrPendingOrPlainWire(1, v.value)
-    is OkOrPendingOrPlain.Pending -> OkOrPendingOrPlainWire(2, v.value)
-    is OkOrPendingOrPlain.Plain -> OkOrPendingOrPlainWire(3, v.value)
-}
-
-fun decodeOkOrPendingOrPlain(arm: Int, s0: JsAny?): OkOrPendingOrPlain? = when (arm) {
-    0 -> null
-    1 -> OkOrPendingOrPlain.Ok(s0!!.unsafeCast<Ok>())
-    2 -> OkOrPendingOrPlain.Pending(s0!!.unsafeCast<Pending>())
-    3 -> OkOrPendingOrPlain.Plain(s0!!.unsafeCast<Plain>())
-    else -> throw IllegalStateException("OkOrPendingOrPlain: arm $arm")
-}
-
-sealed interface OkOrFatal {
-    data class Ok(val value: fixtures.instances.Ok) : OkOrFatal
-    data class Fatal(val value: fixtures.instances.Fatal) : OkOrFatal
-}
-
-class OkOrFatalWire(val arm: Int, val s0: JsAny?)
-
-fun encodeOkOrFatal(v: OkOrFatal?): OkOrFatalWire = when (v) {
-    null -> OkOrFatalWire(0, null)
-    is OkOrFatal.Ok -> OkOrFatalWire(1, v.value)
-    is OkOrFatal.Fatal -> OkOrFatalWire(2, v.value)
-}
-
-fun decodeOkOrFatal(arm: Int, s0: JsAny?): OkOrFatal? = when (arm) {
-    0 -> null
-    1 -> OkOrFatal.Ok(s0!!.unsafeCast<Ok>())
-    2 -> OkOrFatal.Fatal(s0!!.unsafeCast<Fatal>())
-    else -> throw IllegalStateException("OkOrFatal: arm $arm")
-}
-
-sealed interface ShapeOrSquare {
-    data class Shape(val value: fixtures.instances.Shape) : ShapeOrSquare
-    data class Square(val value: fixtures.instances.Square) : ShapeOrSquare
-}
-
-class ShapeOrSquareWire(val arm: Int, val s0: JsAny?)
-
-fun encodeShapeOrSquare(v: ShapeOrSquare?): ShapeOrSquareWire = when (v) {
-    null -> ShapeOrSquareWire(0, null)
-    is ShapeOrSquare.Shape -> ShapeOrSquareWire(1, v.value)
-    is ShapeOrSquare.Square -> ShapeOrSquareWire(2, v.value)
-}
-
-fun decodeShapeOrSquare(arm: Int, s0: JsAny?): ShapeOrSquare? = when (arm) {
-    0 -> null
-    1 -> ShapeOrSquare.Shape(s0!!.unsafeCast<Shape>())
-    2 -> ShapeOrSquare.Square(s0!!.unsafeCast<Square>())
-    else -> throw IllegalStateException("ShapeOrSquare: arm $arm")
 }
 
 /** `err`, thrown across the boundary. */

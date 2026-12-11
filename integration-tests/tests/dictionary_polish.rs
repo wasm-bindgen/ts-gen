@@ -3,12 +3,9 @@
 use js_sys::JsString;
 use wasm_bindgen_test::*;
 
-use ts_gen_integration_tests::dictionary_polish::{
-    polish::{
-        Holder, Options, PartialBoxLikeObject, PartialOmitLikeBoxLikeObject, TimeLikeObject,
-        Transition,
-    },
-    HourOrMinuteOrHoursOrMinutes, NextOrPrevious,
+use ts_gen_integration_tests::dictionary_polish::polish::{
+    DirectionKind, Holder, Options, PartialBoxLikeObject, PartialOmitLikeBoxLikeObject,
+    TimeLikeObject, Transition, UnitKind,
 };
 
 // Dictionaries need no backing module, so these run.
@@ -28,11 +25,8 @@ fn short_and_deduplicated_instantiations() {
     options.set_omitted(&PartialOmitLikeBoxLikeObject::builder().height(4.0).build());
     assert_eq!(options.omitted().unwrap().height(), Some(4.0));
 
-    options.set_unit(HourOrMinuteOrHoursOrMinutes::Minutes);
-    assert!(matches!(
-        options.unit(),
-        Some(HourOrMinuteOrHoursOrMinutes::Minutes)
-    ));
+    options.set_unit(UnitKind::Minutes);
+    assert!(matches!(options.unit(), Some(UnitKind::Minutes)));
 
     let holder: Holder<JsString> = Default::default();
     assert_eq!(holder.value(), None);
@@ -41,10 +35,10 @@ fn short_and_deduplicated_instantiations() {
 #[wasm_bindgen_test]
 fn literal_factories_keep_a_builder() {
     assert!(matches!(
-        Transition::new(NextOrPrevious::Next).direction(),
-        NextOrPrevious::Next
+        Transition::new(DirectionKind::Next).direction(),
+        DirectionKind::Next
     ));
-    let transition = Transition::new(NextOrPrevious::Next);
-    transition.set_direction(NextOrPrevious::Previous);
-    assert!(matches!(transition.direction(), NextOrPrevious::Previous));
+    let transition = Transition::new(DirectionKind::Next);
+    transition.set_direction(DirectionKind::Previous);
+    assert!(matches!(transition.direction(), DirectionKind::Previous));
 }

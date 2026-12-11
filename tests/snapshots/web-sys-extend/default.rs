@@ -162,3 +162,44 @@ extern "C" {
         init: &FetchOptions,
     ) -> Promise<ResponseExt>;
 }
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum InputKind {
+    Request(Request),
+    String(String),
+}
+impl ::core::convert::From<Request> for InputKind {
+    fn from(value: Request) -> Self {
+        Self::Request(value)
+    }
+}
+impl ::core::convert::From<&Request> for InputKind {
+    fn from(value: &Request) -> Self {
+        Self::Request(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for InputKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for InputKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for InputKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for InputKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for InputKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}

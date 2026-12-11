@@ -24,23 +24,59 @@ module "literal-discriminants" {
     set scale(value: f64);
   }
 
-  level(): 0 | 1 | 2 throws;
-  direction(): -1 | 0 | 1 throws;
+  level(): KeepAlive throws;
+  direction(): DirectionKind throws;
 
   interface Feedback {
     @js(object = { value = value })
-    new(value: (-1 | 1)!);
-    get value(): (-1 | 1)!;
+    new(value: ValueKind!);
+    get value(): ValueKind!;
   }
 
   ratio(): f64 throws;
   count(): f64 throws;
-  wide(): 0 | 4294967296 throws;
-  size(): "auto" | f64 throws;
-  repeat(): bool | "x" | "y" throws;
-  flag(): bool | ArrayBuffer throws;
+  wide(): WideKind throws;
+  size(): SizeKind throws;
+  repeat(): RepeatKind throws;
+  flag(): FlagKind throws;
 
-  type KeepAlive = 0 | 1 | 2;
+  enum KeepAlive: i32 {
+    V0 = 0;
+    V1 = 1;
+    V2 = 2;
+  }
+
+  enum DirectionKind: i32 {
+    Neg1 = -1;
+    V0 = 0;
+    V1 = 1;
+  }
+
+  enum ValueKind: i32 {
+    Neg1 = -1;
+    V1 = 1;
+  }
+
+  enum WideKind: i64 {
+    V0 = 0;
+    V4294967296 = 4294967296;
+  }
+
+  enum SizeKind {
+    @js("auto") Auto;
+    F64(f64);
+  }
+
+  enum RepeatKind {
+    Bool(bool);
+    @js("x") X;
+    @js("y") Y;
+  }
+
+  enum FlagKind {
+    Bool(bool);
+    ArrayBuffer(ArrayBuffer);
+  }
 
   export { level, direction, ratio, count, wide, size, repeat, flag, KeepAlive, Options, Scaled, Feedback };
 }

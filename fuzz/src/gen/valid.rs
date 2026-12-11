@@ -13,6 +13,8 @@
 use std::collections::BTreeMap;
 
 use ts_gen_abi::ir::*;
+use ts_gen_abi::keyed;
+use ts_gen_abi::resolve::{Context, Symbols};
 use ts_gen_abi::validate::WELL_KNOWN_SYMBOLS;
 
 use crate::gaps;
@@ -57,7 +59,68 @@ pub fn ir(src: &mut Source) -> Ir {
         owner: None,
     };
     g.declare();
-    g.fill()
+    let mut ir = g.fill();
+    let drawn = ir.clone();
+    state(
+        &Symbols::new(&drawn),
+        &drawn.items,
+        &mut ir.items,
+        &Context::default(),
+    );
+    ir
+}
+
+/// States what each keyed member's lookup reads as with its key erased
+/// (§13): the one type the map's properties are, else any value. A map's
+/// properties are drawn after the members that look them up, and this
+/// takes nothing from the source.
+fn state<'a>(sym: &Symbols<'a>, from: &'a [Decl], to: &mut [Decl], cx: &Context<'a>) {
+    let member = |m: &'a Member, out: &mut Member, cx: &Context<'a>| {
+        let cx = cx.with_tparams(&m.tparams);
+        let stated = |t: &Type| match t {
+            Type::Index(m, k, None) if keyed::open(t) => {
+                let top = match keyed::values(sym, t, &cx).as_deref() {
+                    Some([one]) => one.clone(),
+                    _ => Type::Any,
+                };
+                Some(Type::Index(m.clone(), k.clone(), Some(Box::new(top))))
+            }
+            _ => None,
+        };
+        for p in &mut out.params {
+            p.ty = p.ty.map(&stated);
+        }
+        out.result = out.result.map(&stated);
+    };
+    for (d, out) in from.iter().zip(to) {
+        match (d, out) {
+            (Decl::Namespace(n), Decl::Namespace(out)) => {
+                let mut inner = cx.clone();
+                inner.namespace.push(&n.name);
+                state(sym, &n.items, &mut out.items, &inner);
+            }
+            (Decl::Module(m), Decl::Module(out)) => {
+                let inner = Context {
+                    module: Some(&m.spec),
+                    ..Context::default()
+                };
+                state(sym, &m.items, &mut out.items, &inner);
+            }
+            (Decl::Class(c), Decl::Class(out)) => {
+                let inner = cx.with_class(c);
+                for (m, out) in c.members.iter().zip(&mut out.members) {
+                    member(m, out, &inner);
+                }
+            }
+            (Decl::Enum(e), Decl::Enum(out)) => {
+                for (m, out) in e.members.iter().zip(&mut out.members) {
+                    member(m, out, cx);
+                }
+            }
+            (Decl::Member(m), Decl::Member(out)) => member(m, out, cx),
+            _ => {}
+        }
+    }
 }
 
 /// Where a declaration lives, which is how it's referred to.
@@ -989,7 +1052,7 @@ impl Valid<'_, '_> {
         let map = self.class_ref(map, scope);
         self.shadow = outer;
         let key = Type::named(["K"]);
-        let index = Type::Index(Box::new(map.clone()), Box::new(key.clone()));
+        let index = Type::Index(Box::new(map.clone()), Box::new(key.clone()), None);
         let mut params = vec![param("key", key.clone())];
         // The key is a value's type only here, where a variant gives it a
         // literal type: in a callback and in a tuple too.

@@ -31,14 +31,14 @@ class EventTarget {
 
 /// lib.dom's `AbortSignal`: a listener keyed by its event map, over `Event`.
 class AbortSignal extends EventTarget {
-  addEventListener<K in keyof AbortSignalEventMap>(type: K, listener: fn(AbortSignalEventMap[K]) -> Any);
+  addEventListener<K in keyof AbortSignalEventMap>(type: K, listener: fn(AbortSignalEventMap[K] = Event) -> Any);
   addEventListener(type: str, listener: EventListenerOrEventListenerObject);
 }
 
 /// lib.dom's `CookieStore`: its keyed listener is over an `Event` subclass,
 /// which a listener over `Event` is one of.
 class CookieStore extends EventTarget {
-  addEventListener<K in keyof CookieStoreEventMap>(type: K, listener: fn(CookieStoreEventMap[K]) -> Any);
+  addEventListener<K in keyof CookieStoreEventMap>(type: K, listener: fn(CookieStoreEventMap[K] = CookieChangeEvent) -> Any);
   addEventListener(type: str, listener: EventListenerOrEventListenerObject);
 }
 

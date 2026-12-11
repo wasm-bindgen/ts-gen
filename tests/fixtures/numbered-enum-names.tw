@@ -5,70 +5,169 @@ ir 1;
 
 interface Hosts {
   @js(object = { ipv4 = ipv4, ipv6 = ipv6, v1 = v1, v2 = v2 })
-  new(ipv4: "on" | "off", ipv6: "on" | "off", v1: 0 | 1, v2: 0 | 1);
-  get ipv4(): "on" | "off";
-  set ipv4(value: "on" | "off");
-  get ipv6(): "on" | "off";
-  set ipv6(value: "on" | "off");
-  get v1(): 0 | 1;
-  set v1(value: 0 | 1);
-  get v2(): 0 | 1;
-  set v2(value: 0 | 1);
+  new(ipv4: OnOrOff, ipv6: OnOrOff, v1: V0OrV1, v2: V0OrV1);
+  get ipv4(): OnOrOff;
+  set ipv4(value: OnOrOff);
+  get ipv6(): OnOrOff;
+  set ipv6(value: OnOrOff);
+  get v1(): V0OrV1;
+  set v1(value: V0OrV1);
+  get v2(): V0OrV1;
+  set v2(value: V0OrV1);
 }
 
-pair(x1: "a" | "b", x2: "a" | "b") throws;
-utf8(): "x" | "y" throws;
-utf16(): "x" | "y" throws;
-open(mode: "r" | "w") throws;
+pair(x1: AOrB, x2: AOrB) throws;
+utf8(): Utf8Kind throws;
+utf16(): Utf16Kind throws;
+open(mode: ModeKind) throws;
 
 @js(instance = [level = "low"] | [level = "high"])
 interface Opts {
   @js(object = { level = level })
-  new(level: "low" | "high");
-  get level(): "low" | "high";
-  set level(value: "low" | "high");
+  new(level: LevelKind);
+  get level(): LevelKind;
+  set level(value: LevelKind);
 }
 
 namespace N {
-  open(mode: "r" | "w") throws;
+  open(mode: ModeKind) throws;
 
   @js(instance = [level = "low"] | [level = "high"])
   interface Opts {
     @js(object = { level = level })
-    new(level: "low" | "high");
-    get level(): "low" | "high";
-    set level(value: "low" | "high");
+    new(level: LevelKind);
+    get level(): LevelKind;
+    set level(value: LevelKind);
+  }
+
+  enum ModeKind {
+    @js("r") R;
+    @js("w") W;
+  }
+
+  enum LevelKind {
+    @js("low") Low;
+    @js("high") High;
   }
 }
 
 namespace M {
-  open(mode: "r" | "w"): "r" | "w" throws;
+  open(mode: ROrW): ROrW throws;
+
+  enum ROrW {
+    @js("r") R;
+    @js("w") W;
+  }
 }
 
-grade(): 0 | 1 throws;
-grade2(): 0 | 1 throws;
-t3(): 0 | 1 | 2 throws;
+grade(): GradeKind throws;
+grade2(): Grade2Kind throws;
+t3(): T3Kind throws;
 
 namespace Fourth {
-  t4(): 0 | 1 | 2 throws;
+  t4(): T4Kind throws;
 
   interface Held {
     @js(object = { t = t })
-    new(t: 0 | 1 | 2);
-    get t(): 0 | 1 | 2;
-    set t(value: 0 | 1 | 2);
+    new(t: TKind);
+    get t(): TKind;
+    set t(value: TKind);
   }
 
-  type T = 0 | 1 | 2 | 4;
+  enum T: i32 {
+    V0 = 0;
+    V1 = 1;
+    V2 = 2;
+    V4 = 4;
+  }
+
+  enum T4Kind: i32 {
+    V0 = 0;
+    V1 = 1;
+    V2 = 2;
+  }
+
+  enum TKind: i32 {
+    V0 = 0;
+    V1 = 1;
+    V2 = 2;
+  }
 }
 
 class Query {
-  get builder(): "x" | "y";
-  set builder(value: "x" | "y");
+  get builder(): BuilderKind;
+  set builder(value: BuilderKind);
 }
 
-type Grade = f64 | "auto";
+enum Grade {
+  F64(f64);
+  @js("auto") Auto;
+}
 
-type Grade2 = f64 | "auto";
+enum Grade2 {
+  F64(f64);
+  @js("auto") Auto;
+}
 
-type T = 0 | 1 | 2 | 3;
+enum T: i32 {
+  V0 = 0;
+  V1 = 1;
+  V2 = 2;
+  V3 = 3;
+}
+
+enum OnOrOff {
+  @js("on") On;
+  @js("off") Off;
+}
+
+enum V0OrV1: i32 {
+  V0 = 0;
+  V1 = 1;
+}
+
+enum AOrB {
+  @js("a") A;
+  @js("b") B;
+}
+
+enum Utf8Kind {
+  @js("x") X;
+  @js("y") Y;
+}
+
+enum Utf16Kind {
+  @js("x") X;
+  @js("y") Y;
+}
+
+enum ModeKind {
+  @js("r") R;
+  @js("w") W;
+}
+
+enum LevelKind {
+  @js("low") Low;
+  @js("high") High;
+}
+
+enum GradeKind: i32 {
+  V0 = 0;
+  V1 = 1;
+}
+
+enum Grade2Kind: i32 {
+  V0 = 0;
+  V1 = 1;
+}
+
+enum T3Kind: i32 {
+  V0 = 0;
+  V1 = 1;
+  V2 = 2;
+}
+
+enum BuilderKind {
+  @js("x") X;
+  @js("y") Y;
+}

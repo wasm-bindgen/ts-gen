@@ -42,16 +42,25 @@ namespace Shadow {
   next(): future<.Mode>;
 }
 
-type Mode = "fast" | "slow";
+enum Mode {
+  @js("fast") Fast;
+  @js("slow") Slow;
+}
 
 class Holder<T> {
   new(value: T) throws;
   get(): T throws;
 }
 
-type InnerOrName = Inner | str;
+enum InnerOrName {
+  Inner(Inner);
+  Str(str);
+}
 
-type Names = str | f64;
+enum Names {
+  Str(str);
+  F64(f64);
+}
 
 type TopX = Pair<Inner, Inner>;
 

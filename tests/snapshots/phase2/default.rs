@@ -32,35 +32,22 @@ pub enum Priority {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = "send")]
-    fn __send(body: BodyInit);
-}
-pub fn send(body: impl ::core::convert::Into<BodyInit>) {
-    __send(body.into())
+    pub fn send(body: &BodyInit);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "send")]
-    fn __try_send(body: BodyInit) -> Result<(), JsValue>;
-}
-pub fn try_send(body: impl ::core::convert::Into<BodyInit>) -> Result<(), JsValue> {
-    __try_send(body.into())
+    pub fn try_send(body: &BodyInit) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    async fn __fetch(input: RequestInfo) -> Result<Response, JsValue>;
-}
-pub async fn fetch(input: impl ::core::convert::Into<RequestInfo>) -> Result<Response, JsValue> {
-    __fetch(input.into()).await
+    #[wasm_bindgen(catch)]
+    pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
-    fn __fetch_promise(input: RequestInfo) -> Promise<Response>;
-}
-pub fn fetch_promise(input: impl ::core::convert::Into<RequestInfo>) -> Promise<Response> {
-    __fetch_promise(input.into())
+    pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -77,7 +64,7 @@ impl ::core::convert::From<ReadableStream> for BodyInit {
 }
 impl ::core::convert::From<&ReadableStream> for BodyInit {
     fn from(value: &ReadableStream) -> Self {
-        Self::ReadableStream(value.clone())
+        Self::ReadableStream(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<&str> for BodyInit {
@@ -112,7 +99,7 @@ impl ::core::convert::From<ArrayBuffer> for BodyInit {
 }
 impl ::core::convert::From<&ArrayBuffer> for BodyInit {
     fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value.clone())
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<Blob> for BodyInit {
@@ -122,7 +109,7 @@ impl ::core::convert::From<Blob> for BodyInit {
 }
 impl ::core::convert::From<&Blob> for BodyInit {
     fn from(value: &Blob) -> Self {
-        Self::Blob(value.clone())
+        Self::Blob(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
@@ -163,7 +150,7 @@ impl ::core::convert::From<Request> for RequestInfo {
 }
 impl ::core::convert::From<&Request> for RequestInfo {
     fn from(value: &Request) -> Self {
-        Self::Request(value.clone())
+        Self::Request(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]

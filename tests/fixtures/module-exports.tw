@@ -10,7 +10,10 @@ module "dep" {
   }
 
   namespace _Foo {
-    type Mode = "a" | "b";
+    enum Mode {
+      @js("a") A;
+      @js("b") B;
+    }
   }
 
   makeFoo(): _Foo throws;

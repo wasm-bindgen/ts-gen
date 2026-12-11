@@ -10,9 +10,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Attachment) -> InlineOrAttachment;
+    pub fn disposition(this: &Attachment) -> DispositionKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Attachment, val: InlineOrAttachment);
+    pub fn set_disposition(this: &Attachment, val: DispositionKind);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &Attachment) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "contentId")]
@@ -82,9 +82,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Reply;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &Reply) -> V200OrV404;
+    pub fn code(this: &Reply) -> CodeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Reply, val: V200OrV404);
+    pub fn set_code(this: &Reply, val: CodeKind);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &Reply) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "body")]
@@ -154,11 +154,11 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Payload;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Payload) -> TextOrBinary;
+    pub fn kind(this: &Payload) -> PayloadKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Payload, val: TextOrBinary);
+    pub fn set_kind(this: &Payload, val: PayloadKind);
     #[wasm_bindgen(method, getter)]
-    pub fn data(this: &Payload) -> StrOrArrayBuffer;
+    pub fn data(this: &Payload) -> DataKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_data(this: &Payload, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "data")]
@@ -192,25 +192,61 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InlineOrAttachment {
+pub enum DispositionKind {
     Inline = "inline",
     Attachment = "attachment",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V200OrV404 {
-    N200 = 200,
-    N404 = 404,
+#[repr(u32)]
+pub enum CodeKind {
+    V200 = 200u32,
+    V404 = 404u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TextOrBinary {
+pub enum PayloadKind {
     Text = "text",
     Binary = "binary",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum StrOrArrayBuffer {
+pub enum DataKind {
     String(String),
     ArrayBuffer(ArrayBuffer),
+}
+impl ::core::convert::From<&str> for DataKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for DataKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for DataKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for DataKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for DataKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<ArrayBuffer> for DataKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for DataKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
 }

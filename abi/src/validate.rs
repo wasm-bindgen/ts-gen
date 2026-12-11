@@ -515,8 +515,6 @@ impl<'a> Validator<'a> {
     fn unguarded(&self, t: &Type, cx: &Context<'_>, on: &mut Vec<Path>, to: &Path) -> bool {
         match t {
             Type::Nullable(t, _) => self.unguarded(t, cx, on, to),
-            // A union's arm is the alias still (§3).
-            Type::Union(arms) => arms.iter().any(|a| self.unguarded(a, cx, on, to)),
             Type::Named(r) => {
                 let Some((alias, u)) = self.symbols.unfold(r, cx) else {
                     return false;
@@ -551,6 +549,7 @@ impl<'a> Validator<'a> {
                         self.err(span, format!("`{}` bounds `{}` by an enum; use `in (..)`", p.name, path(&r.path)));
                     }
                 }
+                Some(Bound::Subtype(t @ Type::Union(_))) => self.ty(t, Pos::Inner, cx, span),
                 Some(Bound::Subtype(_)) => self.err(
                     span,
                     format!("`{}: ...` bounds by a class, an interface or `Any`; use `in (..)` for concrete types", p.name),
@@ -1430,6 +1429,90 @@ impl<'a> Validator<'a> {
         }
     }
 
+    /// What the lookup `t`, over the map `m`, states that it reads as
+    /// with its keys erased (§13): one that leaves a key open states it,
+    /// on the last index of its chain, and every property it reads is
+    /// that type.
+    fn stated(
+        &self,
+        t: &'a Type,
+        m: &Type,
+        top: Option<&'a Type>,
+        pos: Pos,
+        cx: &Context<'a>,
+        span: Span,
+    ) {
+        let text = || crate::text::print_type(t);
+        let mut inner = m;
+        while let Type::Index(m, _, top) = inner {
+            if top.is_some() {
+                self.err(
+                    span,
+                    format!(
+                        "`{}`: only the last index of a lookup states what it reads as",
+                        text()
+                    ),
+                );
+            }
+            inner = m;
+        }
+        match (crate::keyed::open(t), top) {
+            (true, None) => self.err(
+                span,
+                format!(
+                    "`{0}`: a lookup by a key left open states what it reads as, `{0} = T`",
+                    text()
+                ),
+            ),
+            (false, Some(_)) => self.err(
+                span,
+                format!(
+                    "`{}`: a lookup by literal keys is its property, and states no type",
+                    text()
+                ),
+            ),
+            (true, Some(top)) => {
+                self.ty(top, pos, cx, span);
+                let values = crate::keyed::values(&self.symbols, t, cx).unwrap_or_default();
+                for v in values {
+                    let v = crate::keyed::erased(&self.symbols, &v, cx);
+                    // An enum names no type parameter: one is any value.
+                    let closed = v.map_named(&|r| {
+                        matches!(self.symbols.resolve(&r.path, cx), Some(Target::TypeParam))
+                            .then_some(Type::Any)
+                    });
+                    let read = [&v, &closed].iter().any(|v| self.holds(top, v, cx));
+                    if !read && !self.descends(top, &v, cx) {
+                        self.err(
+                            span,
+                            format!(
+                                "`{}`: a property is `{}`, which `{}` isn't, nor has as an arm",
+                                text(),
+                                self.keys.ty(&v, cx),
+                                crate::text::print_type(top),
+                            ),
+                        );
+                    }
+                }
+            }
+            (false, None) => {}
+        }
+    }
+
+    /// Whether the class `v` names is or extends the one `top` names,
+    /// which a lookup may state for it, under the empties `v` has.
+    fn descends(&self, top: &Type, v: &Type, cx: &Context<'_>) -> bool {
+        let (top, tu, tn) = self.symbols.empties(top, cx);
+        let (v, vu, vn) = self.symbols.empties(v, cx);
+        let (Type::Named(top), Type::Named(v)) = (self.symbols.head(&top, cx), v) else {
+            return false;
+        };
+        let top = self.symbols.absolute_path(&top.path, cx);
+        let class = self.symbols.absolute_path(&v.path, cx) == top
+            || crate::keyed::ancestors(&self.symbols, &v.path, cx).contains(&top);
+        (tu || !vu) && (tn || !vn) && class
+    }
+
     /// Whether a property of type `p` holds a `v` (§7): `p` itself, `p`
     /// less its empties, or arms of its union. A constant is its literal
     /// type, and `null` the empty it is.
@@ -1767,10 +1850,11 @@ impl<'a> Validator<'a> {
             // union's arm, a bound's element or a row.
             Type::Lit(_) if pos != Pos::Inner => p(lone_literal(&text(), t)),
             Type::Lit(_) => {}
-            Type::Index(m, k) => {
+            Type::Index(m, k, top) => {
                 if !matches!(**m, Type::Index(..)) {
                     self.ty(m, Pos::Inner, cx, span);
                 }
+                self.stated(t, m, top.as_deref(), pos, cx, span);
                 let key = matches!(**k, Type::Lit(_)) || crate::keyed::is_key(&self.symbols, k, cx);
                 if !key {
                     p(format!(
@@ -1859,34 +1943,10 @@ impl<'a> Validator<'a> {
                     p(lone_literal(&text(), &head));
                 }
             }
-            Type::Union(arms) => {
-                for a in arms {
-                    match a {
-                        Type::Nullable(..) => p(format!(
-                            "`{}`: a union's empties are written on the union, `(A | B)?`",
-                            text()
-                        )),
-                        // What makes it no arm says so below.
-                        Type::Never | Type::View { .. } => {}
-                        a => self.ty(a, Pos::Inner, cx, span),
-                    }
-                }
-                let (read, ..) = self.symbols.union(arms, cx);
-                let valueless = |a: &Type| {
-                    matches!(
-                        self.symbols.head(a, cx),
-                        Type::Unit | Type::Never | Type::View { .. }
-                    )
-                };
-                if read.iter().any(valueless) {
-                    p(format!(
-                        "`{}`: an arm isn't `unit`, `never` or a view",
-                        text()
-                    ));
-                } else if let Err(why) = crate::union::decl(&read) {
-                    p(format!("`{}`: {why}", text()));
-                }
-            }
+            Type::Union(_) => p(format!(
+                "`{}`: a union is a declared enum: declare an `enum` of its arms and name it",
+                text()
+            )),
         }
     }
 

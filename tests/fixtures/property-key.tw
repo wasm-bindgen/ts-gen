@@ -3,10 +3,33 @@ ir 1;
 with std;
 
 module "property-key" {
-  hasKey(key: union str | f64 | Symbol): bool throws;
-  firstKey(): str | f64 | Symbol throws;
-  keys(): arr<str | f64 | Symbol> throws;
-  setValue(value: union str | f64) throws;
+  hasKey(key: union KeyKind): bool throws;
+  firstKey(): FirstKeyKind throws;
+  keys(): arr<KeysKind> throws;
+  setValue(value: union ValueKind) throws;
+
+  enum KeyKind {
+    Str(str);
+    F64(f64);
+    Symbol(Symbol);
+  }
+
+  enum FirstKeyKind {
+    Str(str);
+    F64(f64);
+    Symbol(Symbol);
+  }
+
+  enum KeysKind {
+    Str(str);
+    F64(f64);
+    Symbol(Symbol);
+  }
+
+  enum ValueKind {
+    Str(str);
+    F64(f64);
+  }
 
   export { hasKey, firstKey, keys, setValue };
 }

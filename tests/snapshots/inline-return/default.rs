@@ -22,10 +22,9 @@ extern "C" {
         this: &Cursor<T>,
     ) -> Result<CursorAddressReturn, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn cost<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> StrOrObject;
+    pub fn cost<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> CostKind;
     #[wasm_bindgen(method, catch, js_name = "cost")]
-    pub fn try_cost<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>)
-        -> Result<StrOrObject, JsValue>;
+    pub fn try_cost<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> Result<CostKind, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -238,7 +237,67 @@ impl ImageOptionsBorderTop {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOrObject {
+pub enum CostKind {
     String(String),
     Object(Object),
 }
+impl ::core::convert::From<&str> for CostKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for CostKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for CostKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for CostKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for CostKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Object> for CostKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for CostKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<CursorCostReturnTotal> for CostKind {
+    fn from(value: CursorCostReturnTotal) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CursorCostReturnTotal> for CostKind {
+    fn from(value: &CursorCostReturnTotal) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<CursorCostReturnPerItem> for CostKind {
+    fn from(value: CursorCostReturnPerItem) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&CursorCostReturnPerItem> for CostKind {
+    fn from(value: &CursorCostReturnPerItem) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+pub type BorderKind = Object;

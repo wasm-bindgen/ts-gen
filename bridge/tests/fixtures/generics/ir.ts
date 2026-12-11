@@ -20,6 +20,11 @@ interface Sizes {
   get label(): str;
 }
 
+enum SizesKind {
+  U32(u32);
+  Str(str);
+}
+
 class Shape {
-  static read<K in keyof Sizes>(key: K): Sizes[K];
+  static read<K in keyof Sizes>(key: K): Sizes[K] = SizesKind;
 }

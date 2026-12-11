@@ -71,13 +71,13 @@ external fun box_Registry(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Registry(p0: JsAny?): JsAny?
 
-/** tw:unbox Response|future<Response> */
+/** tw:unbox FetchKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Response_future_Response(p0: JsAny?): Int
+external fun unbox_FetchKind(p0: JsAny?): Int
 
-/** tw:box Response|future<Response> */
+/** tw:box FetchKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Response_future_Response(p0: Int, p1: JsAny?): JsAny?
+external fun box_FetchKind(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:future get<Response> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

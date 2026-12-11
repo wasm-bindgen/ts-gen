@@ -9,14 +9,12 @@ interface Request<Meta = Any> {
 }
 
 class Client {
-  send(input: union Info<Request<Any>>) throws;
+  send(input: union InputKind) throws;
   sendDefault(input: union Info) throws;
   pairs(): future<(f64, str)>;
   same(): future<(f64, f64)>;
   boxed(items: arr<str>) throws;
 }
-
-type Info<Meta = Any> = Request<Meta> | str;
 
 type Pair<A, B = str> = (A, B);
 
@@ -43,17 +41,30 @@ module "hidden" {
     get h(): f64;
   }
 
-  type Either<X> = X | Hidden;
-
   type Triple<X, Y = str> = (X, Y, Hidden);
 
-  export { Triple, Either };
+  export { Triple };
 }
 
 module "uses" {
   tag(t: (str, "shapes"._Shape)) throws;
   triple(t: (f64, str, "hidden".Hidden)) throws;
-  either(e: "hidden".Either<f64>) throws;
+  either(e: EKind) throws;
+
+  enum EKind {
+    F64(f64);
+    Hidden("hidden".Hidden);
+  }
 
   export { tag, triple, either };
+}
+
+enum InputKind {
+  Request(.Request<Request<Any>>);
+  Str(str);
+}
+
+enum Info {
+  Request(.Request<Any>);
+  Str(str);
 }

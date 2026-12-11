@@ -26,8 +26,6 @@ pub(crate) struct Slot {
     pub receiver: bool,
     /// What the wrapper passes here, where the caller gives nothing.
     pub constant: Option<Constant>,
-    /// The wrapper takes anything converting into `ty`, and converts it.
-    pub converted: bool,
     /// The fields the wrapper sets on the object it passes here.
     pub fill: Option<Fill>,
 }
@@ -58,7 +56,6 @@ impl Slot {
             attr: None,
             receiver: true,
             constant: None,
-            converted: false,
             fill: None,
         }
     }
@@ -71,17 +68,7 @@ impl Slot {
             attr,
             receiver: false,
             constant: None,
-            converted: false,
             fill: None,
-        }
-    }
-
-    /// The parameter `name` of the import, of the type `ty`, which the
-    /// wrapper converts its own into.
-    pub(crate) fn converted(name: &str, ty: TokenStream) -> Slot {
-        Slot {
-            converted: true,
-            ..Slot::param(name, ty, None)
         }
     }
 
@@ -201,7 +188,7 @@ impl Binding {
 impl<'f> Function<'f> {
     /// Whether the binding is called through a wrapper.
     pub(crate) fn wrapped(slots: &[Slot]) -> bool {
-        let wrapped = |s: &Slot| s.constant.is_some() || s.converted || s.fill.is_some();
+        let wrapped = |s: &Slot| s.constant.is_some() || s.fill.is_some();
         slots.iter().any(wrapped)
     }
 }
@@ -251,10 +238,7 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
         .filter(|s| !s.receiver && s.constant.is_none() && !made(s));
     let params = given.map(|s| {
         let Slot { name, ty, .. } = s;
-        match s.converted {
-            true => quote! { #name: impl ::core::convert::Into<#ty> },
-            false => quote! { #name: #ty },
-        }
+        quote! { #name: #ty }
     });
     let args = f
         .slots
@@ -264,10 +248,9 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
             Some(c) => c.value.clone(),
             None => {
                 let name = &s.name;
-                match (s.converted, &s.fill) {
-                    (_, Some(_)) => quote! { ::wasm_bindgen::JsCast::unchecked_ref(&#name) },
-                    (true, None) => quote! { #name.into() },
-                    (false, None) => quote! { #name },
+                match &s.fill {
+                    Some(_) => quote! { ::wasm_bindgen::JsCast::unchecked_ref(&#name) },
+                    None => quote! { #name },
                 }
             }
         });

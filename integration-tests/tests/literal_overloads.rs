@@ -6,8 +6,8 @@ use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::literal_overloads::{
     lone, lone_free, pick_free, pick_free_with_null, store, try_lone_free, AOrB, BOrC, Boxed,
-    Clash, FastOrSafe, GetOptions, Headers, KVNamespace, KVStore, LoneClass, Opener, Picker,
-    RawOrPkcs8OrSpki, Repeats, StoreReader, SubtleCrypto, XOrY,
+    Clash, ClashKind, FormatKind, GetOptions, Headers, KVNamespace, KVNamespaceKind, KVStore,
+    LoneClass, Opener, Picker, Repeats, StoreReader, SubtleCrypto,
 };
 
 // Compile-only coverage that a literal union
@@ -27,11 +27,11 @@ async fn arms_compile(
     let _: Option<ArrayBuffer> = kv.get_array_buffer("k").await?;
     let _: Promise<JsNullable<JsString>> = kv.get_text_promise("k");
     let _: Map<JsString, JsValue> = kv.get_json_with_slice(&["a".to_string()]).await?;
-    let _: bool = kv.mode(FastOrSafe::Fast);
-    let _: Result<bool, JsValue> = kv.try_mode(FastOrSafe::Safe);
+    let _: bool = kv.mode(KVNamespaceKind::Fast);
+    let _: Result<bool, JsValue> = kv.try_mode(KVNamespaceKind::Safe);
     let _: Vec<String> = headers.get_all();
     let _: Object = crypto.export_key_jwk("k").await?;
-    let _: ArrayBuffer = crypto.export_key(RawOrPkcs8OrSpki::Spki, "k").await?;
+    let _: ArrayBuffer = crypto.export_key(FormatKind::Spki, "k").await?;
     let _: String = SubtleCrypto::describe_raw();
     Ok(())
 }
@@ -96,7 +96,7 @@ async fn null_arm_forms_compile(
     let _: Boxed<Object> = Boxed::from(AOrB::A, obj);
     let _: Boxed<Object> = Boxed::from_with_null_typed(AOrB::B);
     clash.mode_with_null();
-    clash.mode(XOrY::X);
+    clash.mode(ClashKind::X);
     clash.f(buf);
     clash.f_with_x_null();
     clash.f_with_kind_and_x(AOrB::A, buf);

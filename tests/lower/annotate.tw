@@ -93,12 +93,18 @@ enum TypeErr {
   @fallback Error(Str);
 }
 
-type RequestInfo<Meta = Any, Cf = Incoming> = Request<Meta, Cf> | str;
-
-type CfProperties = Incoming | Outgoing;
+enum CfProperties {
+  Incoming(Incoming);
+  Outgoing(Outgoing);
+}
 
 class Uint8Array {}
 
 class ArrayBuffer {}
 
 interface ArrayBufferView {}
+
+enum RequestInfo {
+  Request(.Request<Any, .Incoming>);
+  Str(str);
+}

@@ -165,7 +165,6 @@ impl<'a> Gen<'a> {
                     ..Slot::constant(&a.name, value)
                 },
                 Given::Const(value) => Slot::constant(&a.name, value),
-                Given::Into(ty) => Slot::converted(&a.name, ty.clone()),
                 Given::Filled(ty, fill) => Slot::filled(&a.name, ty.clone(), fill.clone()),
             };
             params.push(Slot { name: id, ..slot });
@@ -176,8 +175,8 @@ impl<'a> Gen<'a> {
         let bytes = match (&m.kind, &m.result) {
             (MemberKind::Get(_), _) if matches!(owner, Owner::Free) => None,
             (MemberKind::Method(_), Type::Future(..)) if held => None,
-            (MemberKind::Method(_), Type::Future(awaited, _)) => self.bytes(awaited, cx, at)?,
-            (MemberKind::Method(_) | MemberKind::Get(_), result) => self.bytes(result, cx, at)?,
+            (MemberKind::Method(_), Type::Future(awaited, _)) => self.bytes(awaited, cx)?,
+            (MemberKind::Method(_) | MemberKind::Get(_), result) => self.bytes(result, cx)?,
             _ => None,
         };
         let wrapped = wrappers::Function::wrapped(&params) || bytes.is_some();

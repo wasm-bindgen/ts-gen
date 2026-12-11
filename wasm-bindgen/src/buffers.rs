@@ -105,14 +105,14 @@ impl<'a> Gen<'a> {
     /// The Rust type of a `buffer` at `pos`, where no arm or wrapper
     /// stands for it: the two classes as an enum where one is read, and
     /// under mono anything that is a buffer where one is given.
-    pub(crate) fn buffer(&self, at: &At<'_>, pos: Pos) -> Result<TokenStream, Unbound> {
+    pub(crate) fn buffer(&self, pos: Pos) -> Result<TokenStream, Unbound> {
         let mono = self.options.experimental_generic_mono;
         match pos {
             Pos::Arg | Pos::Opt | Pos::ElemArg if mono => {
                 Ok(quote! { impl ::js_sys::BufferSourceLike })
             }
-            Pos::Ret | Pos::RetJs => self.buffer_enum(at),
-            Pos::Elem if mono => self.buffer_enum(at),
+            Pos::Ret | Pos::RetJs => self.buffer_enum(),
+            Pos::Elem if mono => self.buffer_enum(),
             // Inside a type the two classes are any value, as a union
             // with no common type is.
             _ => {
@@ -125,12 +125,27 @@ impl<'a> Gen<'a> {
         }
     }
 
-    fn buffer_enum(&self, at: &At<'_>) -> Result<TokenStream, Unbound> {
-        let arms = [Type::Buffer];
-        let arms = self
-            .enum_arms(&arms, &arms, &At::default())?
-            .ok_or("buffer")?;
-        Ok(self.enum_path(self.declare_enum(arms), at))
+    /// The Rust type of a variable of type `t`: what a read of it is,
+    /// but for a `buffer`, whose two classes have no type in common.
+    pub(crate) fn variable(
+        &self,
+        t: &Type,
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> Result<TokenStream, Unbound> {
+        let (bare, undefined, null) = self.symbols.empties(t, cx);
+        if self.symbols.head(&bare, cx) != Type::Buffer {
+            return self.ty(t, cx, at, Pos::Ret);
+        }
+        let buffer = self.buffer(Pos::Inner)?;
+        Ok(match (undefined, null) {
+            (false, false) => buffer,
+            (true, true) if self.options.experimental_generic_mono => {
+                quote! { Nullable<Option<#buffer>> }
+            }
+            (true, true) => quote! { Option<Nullable<#buffer>> },
+            _ => quote! { Option<#buffer> },
+        })
     }
 
     /// The arms of an argument of the type `t`, a `buffer`: `None` for
@@ -225,14 +240,13 @@ impl<'a> Gen<'a> {
         &self,
         t: &Type,
         cx: &Context<'_>,
-        at: &At<'_>,
     ) -> Result<Option<(TokenStream, Bytes)>, Unbound> {
         let (core, undefined, null) = self.symbols.empties(t, cx);
         if self.symbols.head(&core, cx) != Type::Buffer || undefined && null {
             return Ok(None);
         }
         self.reads_bytes.set(true);
-        let handle = self.buffer_enum(at)?;
+        let handle = self.buffer_enum()?;
         let read = quote! { __ts_gen_buffer_bytes(&v) };
         Ok(Some(match undefined || null {
             true => (
@@ -352,7 +366,7 @@ mod tests {
     #[test]
     fn a_buffer_argument_is_each_class_and_the_bytes() {
         let out = rust(
-            "ir 1;\nput(key: str, value: union str | buffer);",
+            "ir 1;\nenum Value { Text(str); Bytes(buffer); }\nput(key: str, value: union Value);",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn put(key: &str, value: &str);");
@@ -372,7 +386,7 @@ mod tests {
 
     #[test]
     fn a_buffer_argument_is_one_under_mono() {
-        let ir = "ir 1;\nput(key: str, value: union str | buffer);\njoin(parts: arr<buffer>);";
+        let ir = "ir 1;\nenum Value { Text(str); Bytes(buffer); }\nput(key: str, value: union Value);\njoin(parts: arr<buffer>);";
         let out = rust(ir, &mono());
         has(&out, "pub fn put_with_buffer( key: impl ::wasm_bindgen::JsStringLike, #[wasm_bindgen(slice = \"copy\")] value: impl ::js_sys::BufferSourceLike, );");
         has(

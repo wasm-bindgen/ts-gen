@@ -89,6 +89,12 @@ enum TypeErr {
   @fallback Error(Str);
 }
 
-type RequestInfo<Meta = Any, Cf = Incoming> = Request<Meta, Cf> | str;
+enum CfProperties {
+  Incoming(Incoming);
+  Outgoing(Outgoing);
+}
 
-type CfProperties = Incoming | Outgoing;
+enum RequestInfo {
+  Request(.Request<Any, .Incoming>);
+  Str(str);
+}

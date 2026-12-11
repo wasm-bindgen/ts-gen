@@ -9,27 +9,50 @@
 // `Rate`: the literal type `0 | 4` widens to `f64`
 ir 1;
 
-grade(): 0 | 1 | 2 throws;
-level(): 0 | 1 throws;
+grade(): GradeKind throws;
+level(): LevelKind throws;
 
-type Grade = f64 | "auto";
+enum Grade {
+  F64(f64);
+  @js("auto") Auto;
+}
 
-type Level = f64 | "top";
+enum Level {
+  F64(f64);
+  @js("top") Top;
+}
 
 module "grades" {
   namespace Scale {
-    type Grade = f64 | "auto";
+    enum Grade {
+      F64(f64);
+      @js("auto") Auto;
+    }
   }
 
-  grade(): 0 | 5 | 10 throws;
+  grade(): GradeKind throws;
 
   namespace Inner {
     namespace Fine {
-      type Grade = f64 | "auto";
+      enum Grade {
+        F64(f64);
+        @js("auto") Auto;
+      }
     }
 
-    grade(): 0 | 7 throws;
-    outer(): 0 | 5 | 10 throws;
+    grade(): GradeKind throws;
+    outer(): OuterKind throws;
+
+    enum GradeKind: i32 {
+      V0 = 0;
+      V7 = 7;
+    }
+
+    enum OuterKind: i32 {
+      V0 = 0;
+      V5 = 5;
+      V10 = 10;
+    }
   }
 
   interface ExcludeRateMax {
@@ -40,28 +63,48 @@ module "grades" {
   }
 
   namespace Slow {
-    type Rate = f64 | "max";
+    enum Rate {
+      F64(f64);
+      @js("max") Max;
+    }
   }
 
-  rate(): 0 | 3 throws;
+  rate(): RateKind throws;
+
+  enum GradeKind: i32 {
+    V0 = 0;
+    V5 = 5;
+    V10 = 10;
+  }
+
+  enum RateKind: i32 {
+    V0 = 0;
+    V3 = 3;
+  }
 
   export { grade, Inner, rate, ExcludeRateMax, Scale, Slow };
 }
 
 module "other" {
   namespace Scale {
-    type Grade = f64 | "auto";
+    enum Grade {
+      F64(f64);
+      @js("auto") Auto;
+    }
   }
 
-  grade(): 0 | 9 throws;
-  global(): 0 | 1 | 2 throws;
+  grade(): GradeKind throws;
+  global(): GlobalKind throws;
 
   namespace Tier {
-    type Level = f64 | "top";
+    enum Level {
+      F64(f64);
+      @js("top") Top;
+    }
   }
 
-  level(): 0 | 3 throws;
-  rootLevel(): 0 | 1 throws;
+  level(): LevelKind throws;
+  rootLevel(): RootLevelKind throws;
 
   interface ExcludeRateMax {
     @js(object = { y = y })
@@ -71,10 +114,50 @@ module "other" {
   }
 
   namespace Fast {
-    type Rate = f64 | "max";
+    enum Rate {
+      F64(f64);
+      @js("max") Max;
+    }
   }
 
-  rate(): 0 | 4 throws;
+  rate(): RateKind throws;
+
+  enum GradeKind: i32 {
+    V0 = 0;
+    V9 = 9;
+  }
+
+  enum GlobalKind: i32 {
+    V0 = 0;
+    V1 = 1;
+    V2 = 2;
+  }
+
+  enum LevelKind: i32 {
+    V0 = 0;
+    V3 = 3;
+  }
+
+  enum RootLevelKind: i32 {
+    V0 = 0;
+    V1 = 1;
+  }
+
+  enum RateKind: i32 {
+    V0 = 0;
+    V4 = 4;
+  }
 
   export { grade, global, level, rootLevel, rate, ExcludeRateMax, Scale, Tier, Fast };
+}
+
+enum GradeKind: i32 {
+  V0 = 0;
+  V1 = 1;
+  V2 = 2;
+}
+
+enum LevelKind: i32 {
+  V0 = 0;
+  V1 = 1;
 }

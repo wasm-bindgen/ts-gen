@@ -305,6 +305,11 @@ export sealed class CfProperties {
   case CfPropertiesOutgoing(value: Outgoing)
 }
 
+export sealed class RequestInfo {
+  case RequestInfoRequest(value: Request<externref, Incoming>)
+  case RequestInfoStr(value: String)
+}
+
 /** The arms of `TypeErr`, as its tag carries them. */
 export enum TypeErrArm {
   TypeError = 1,
@@ -516,11 +521,6 @@ export extension class ArrayBuffer on externref {
 export extension class ArrayBufferView on externref {
 }
 
-export sealed class RequestOrStr {
-  case RequestOrStrRequest(value: Request<externref, Incoming>)
-  case RequestOrStrStr(value: String)
-}
-
 @external("tw:js/global", "Response#get:status()", "tw")
 declare function __Response_status(p0: externref): u16;
 
@@ -650,7 +650,7 @@ declare function __size(p0: String): u32;
 @external("tw:js/global", "size(arr<str>,u32)", "tw, throws:err")
 declare function __size2(p0: array<var externref | null>, p1: u32): u32;
 
-@external("tw:js/global", "fetch(Request<Any,Incoming>|str)", "tw")
+@external("tw:js/global", "fetch(RequestInfo)", "tw")
 declare function __fetch(p0: i32, p1: externref | null): externref;
 
 export function __str_array_out(a: FixedArray<String>): array<var externref | null> {
@@ -669,10 +669,10 @@ export function __tw_trampoline(env: anyref): void {
   __tw_entered();
 }
 
-export function __RequestOrStr_encode(v: RequestOrStr | null): inline (i32, externref | null) {
+export function __RequestInfo_encode(v: RequestInfo | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is RequestOrStrRequest) { return (1, ((v as RequestOrStrRequest).value as externref)); }
-  if (v is RequestOrStrStr) { return (2, (v as RequestOrStrStr).value.handle); }
+  if (v is RequestInfoRequest) { return (1, ((v as RequestInfoRequest).value as externref)); }
+  if (v is RequestInfoStr) { return (2, (v as RequestInfoStr).value.handle); }
   return (0, null);
 }
 
@@ -704,8 +704,8 @@ export function sizeWithKeysAndN(keys: FixedArray<String>, n: u32): u32 {
   return __size2(__str_array_out(keys), n);
 }
 
-export function fetch(input: RequestOrStr): Future<Request<externref, Incoming>> {
-  let (t1, t2) = __RequestOrStr_encode(input);
+export function fetch(input: RequestInfo): Future<Request<externref, Incoming>> {
+  let (t1, t2) = __RequestInfo_encode(input);
   let r0 = __fetch(t1, t2);
   return __tw_await<Request<externref, Incoming>>(r0 as externref);
 }

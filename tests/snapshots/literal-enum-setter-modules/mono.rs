@@ -23,17 +23,22 @@ pub mod uses {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Held;
         #[wasm_bindgen(method, getter)]
-        pub fn code(this: &Held) -> Option<CodeOrF64>;
+        pub fn code(this: &Held) -> Option<CodeKind>;
         #[wasm_bindgen(method, setter)]
         pub fn set_code(this: &Held, val: super::codes::Code);
         #[wasm_bindgen(method, setter, js_name = "code")]
         fn __set_code_with_null(this: &Held, val: &::wasm_bindgen::JsValue);
         #[wasm_bindgen(method, setter, js_name = "code")]
-        pub fn set_code_with_f64(this: &Held, val: f64);
+        fn __set_code_1(this: &Held, val: f64);
     }
     impl Held {
         pub fn set_code_with_null(&self) {
             self.__set_code_with_null(&::wasm_bindgen::JsValue::NULL)
+        }
+    }
+    impl Held {
+        pub fn set_code_1(&self) {
+            self.__set_code_1(1.0)
         }
     }
     impl Held {
@@ -50,16 +55,31 @@ pub mod uses {
         #[doc = " Construct with `code: 1`."]
         pub fn new_1() -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(1.0);
+            inner.set_code_1();
             inner
         }
     }
     #[allow(dead_code)]
     pub type Maybe<T> = JsNullable<T>;
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum CodeOrF64 {
-    Code(codes::Code),
-    F64(f64),
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum CodeKind {
+        Code(super::codes::Code),
+        F64(f64),
+    }
+    impl ::core::convert::From<super::codes::Code> for CodeKind {
+        fn from(value: super::codes::Code) -> Self {
+            Self::Code(value)
+        }
+    }
+    impl ::core::convert::From<&super::codes::Code> for CodeKind {
+        fn from(value: &super::codes::Code) -> Self {
+            Self::Code(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<f64> for CodeKind {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
 }

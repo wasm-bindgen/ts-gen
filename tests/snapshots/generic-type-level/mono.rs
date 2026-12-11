@@ -144,6 +144,47 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type SettingMap;
+    #[wasm_bindgen(method, getter)]
+    pub fn retries(this: &SettingMap) -> f64;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_retries(this: &SettingMap, val: f64);
+    #[wasm_bindgen(method, getter)]
+    pub fn label(this: &SettingMap) -> String;
+    #[wasm_bindgen(method, getter, js_name = "label")]
+    pub fn label_js_string(this: &SettingMap) -> JsString;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_label(this: &SettingMap, val: impl ::wasm_bindgen::JsStringLike);
+}
+impl SettingMap {
+    pub fn new(retries: f64, label: impl ::wasm_bindgen::JsStringLike) -> SettingMap {
+        let inner: SettingMap = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_retries(retries);
+        inner.set_label(label);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Settings;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(
+        this: &Settings,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<SettingMapKind, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set(
+        this: &Settings,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: &SettingMapKind,
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
     #[wasm_bindgen(catch, js_name = "addEventListener")]
     pub fn add_event_listener(
         r#type: impl ::wasm_bindgen::JsStringLike,
@@ -395,8 +436,42 @@ extern "C" {
 }
 #[allow(dead_code)]
 pub type EventListener<E = Event> = Function<fn(E) -> Undefined>;
-#[allow(dead_code)]
-pub type EventListenerOrEventListenerObject = JsValue;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum SettingMapKind {
+    F64(f64),
+    String(String),
+}
+impl ::core::convert::From<f64> for SettingMapKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<&str> for SettingMapKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for SettingMapKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for SettingMapKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for SettingMapKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for SettingMapKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
 #[doc = r" A key of the map `M`: the property it names, and the type"]
 #[doc = r" of that property's value."]
 pub trait MapKey<M: ?Sized> {

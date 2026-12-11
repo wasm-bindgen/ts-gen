@@ -1,15 +1,24 @@
 // ts-gen-wasm-bindgen
 ir 1;
 
-type L = "low" | "medium" | "high";
+enum L {
+  @js("low") Low;
+  @js("medium") Medium;
+  @js("high") High;
+}
 
 interface O {
   @js(object = { a = a, c = c, d = d })
-  new(a: L!, c: ("low" | "medium" | "high")!, d: ("low" | "medium")!);
+  new(a: L!, c: L!, d: DKind!);
   get a(): L!;
   set a(value: L!);
-  get c(): ("low" | "medium" | "high")!;
-  set c(value: ("low" | "medium" | "high")!);
-  get d(): ("low" | "medium")!;
-  set d(value: ("low" | "medium")!);
+  get c(): L!;
+  set c(value: L!);
+  get d(): DKind!;
+  set d(value: DKind!);
+}
+
+enum DKind {
+  @js("low") Low;
+  @js("medium") Medium;
 }

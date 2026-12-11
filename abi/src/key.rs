@@ -322,7 +322,7 @@ impl<'a> Keys<'a> {
                 s
             }
             Type::Lit(l) => spaceless(text::print_type(&Type::Lit(l.clone()))),
-            Type::Index(m, k) => format!("{}[{}]", self.operand(m, cx), self.ty(k, cx)),
+            Type::Index(m, k, _) => format!("{}[{}]", self.operand(m, cx), self.ty(k, cx)),
             Type::Named(r) => {
                 let mut erased = None;
                 if let Some((alias, t)) = self.symbols.unfold(r, cx) {

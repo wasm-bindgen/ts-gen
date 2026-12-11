@@ -643,14 +643,24 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// A type: one arm, or a union of them (§3).
+    /// A type: one arm, or a union of them (§3). A lookup by a key left
+    /// open that ends it states what it reads as, `M[K] = T` (§13).
     pub(super) fn ty(&mut self) -> Res<Type> {
-        let first = self.arm()?;
+        let (first, indexed) = self.arm_indexed()?;
         // `|throws:` is a function type's, in the canonical spelling.
         let more =
             |p: &Self| p.is("|") && !(is_kw(p.peek_at(1), "throws") && is_p(p.peek_at(2), ":"));
         if !more(self) {
-            return Ok(first);
+            return match first {
+                Type::Index(m, k, None)
+                    if indexed && self.is("=") && crate::keyed::open_key(&m, &k) =>
+                {
+                    self.bump();
+                    let top = self.ty()?;
+                    Ok(Type::Index(m, k, Some(Box::new(top))))
+                }
+                first => Ok(first),
+            };
         }
         let mut arms = vec![first];
         while more(self) {
@@ -661,14 +671,20 @@ impl<'a> Parser<'a> {
     }
 
     fn arm(&mut self) -> Res<Type> {
+        self.arm_indexed().map(|(t, _)| t)
+    }
+
+    /// An arm, and whether an index written here ends it.
+    fn arm_indexed(&mut self) -> Res<(Type, bool)> {
         if self.is("@")
             && is_kw(self.peek_at(1), "js")
             && is_p(self.peek_at(2), "(")
             && is_kw(self.peek_at(3), "null")
         {
-            return self.js_null(self.here());
+            return Ok((self.js_null(self.here())?, false));
         }
         let mut t = self.prefix()?;
+        let mut indexed = false;
         loop {
             if self.is("?") || self.is("!") {
                 let null = self.is("!");
@@ -679,14 +695,17 @@ impl<'a> Parser<'a> {
                 }
                 self.bump();
                 t = Type::Nullable(Box::new(t), null);
+                indexed = false;
             } else if self.eat_brackets() {
                 t = Type::Vec(Box::new(t));
+                indexed = false;
             } else if self.eat("[") {
                 let k = self.ty()?;
                 self.expect("]")?;
-                t = Type::Index(Box::new(t), Box::new(k));
+                t = Type::Index(Box::new(t), Box::new(k), None);
+                indexed = true;
             } else {
-                return Ok(t);
+                return Ok((t, indexed));
             }
         }
     }

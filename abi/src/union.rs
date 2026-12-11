@@ -109,7 +109,7 @@ pub(crate) fn splices(arms: &[Type]) -> bool {
 }
 
 /// `t` with the type its `?`s wrap replaced by `with`.
-pub fn substitute(t: &Type, with: &Type) -> Type {
+fn substitute(t: &Type, with: &Type) -> Type {
     match t {
         Type::Nullable(t, n) => Type::optional(substitute(t, with), *n),
         _ => with.clone(),
@@ -169,8 +169,7 @@ pub fn payloads(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<Type> {
         .collect()
 }
 
-/// Why `U`, a `union` parameter's type, can't be one: neither a union
-/// with a value arm nor a payload enum.
+/// Why `U`, a `union` parameter's type, can't be one: no payload enum.
 pub fn invalid(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
     let whole = |flat: &Flat<'_>| {
         (flat.shape != Shape::Payload).then(|| match flat.this.loc {
@@ -183,7 +182,7 @@ pub fn invalid(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Stri
     };
     match with_flat(symbols, t, cx, whole) {
         Some(why) => why.flatten(),
-        None => Some("`union` takes a union with a value arm, or a payload enum".into()),
+        None => Some("`union` takes a payload enum".into()),
     }
 }
 

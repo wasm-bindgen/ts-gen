@@ -69,8 +69,8 @@ console.log("done");
 // A key's variant supplies it, and reads its own property's type.
 assert.equal(L.call('Shape.read<"width">(K)'), 7);
 assert.equal(L.takeStr(...L.call('Shape.read<"label">(K)')), "sq");
-// Erased, a key is a string and the result the union of the properties'
-// types, `u32 | str`.
+// Erased, a key is a string and the result the enum the lookup states,
+// `SizesKind`.
 const read = (key, name) => {
   const [arm, a, b] = L.call(key, ...L.str(name));
   return arm === 1 ? a : L.takeStr(a, b);

@@ -17,8 +17,8 @@ module "node:console" {
     set ignoreErrors(value: bool);
     /// Set color support for this `Console` instance.
     /// @default 'auto'
-    get colorMode(): (bool | str)?;
-    set colorMode(value: union bool | str);
+    get colorMode(): ColorModeKind?;
+    set colorMode(value: union ColorModeKind);
     /// Set group indentation.
     /// @default 2
     get groupIndentation(): f64?;
@@ -202,6 +202,11 @@ module "node:console" {
     ///
     /// * `label` - The timestamp label
     timeStamp(label: str) throws;
+  }
+
+  enum ColorModeKind {
+    Bool(bool);
+    Str(str);
   }
 
   export { Console, ConsoleOptions };

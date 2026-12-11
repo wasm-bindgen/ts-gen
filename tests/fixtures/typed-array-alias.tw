@@ -40,11 +40,20 @@ module "typed-array-alias" {
     get values(): Float32List;
   }
 
-  type Float32List = Float32Array | arr<f64>;
+  enum Float32List {
+    Float32Array(Float32Array);
+    F64Array(arr<f64>);
+  }
 
-  type Label = Float32List | str;
+  enum Label {
+    Float32List(Float32List);
+    Str(str);
+  }
 
-  type Float16List = Float16Array | arr<f64>;
+  enum Float16List {
+    Float16Array(Float16Array);
+    F64Array(arr<f64>);
+  }
 
   export { uniform, uniformMaybe, label, write, current, half, Program, Float32List, Label, Float16List, Uniforms };
 }

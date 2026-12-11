@@ -103,44 +103,26 @@ pub mod shadow {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Shadow", js_name = "either")]
-        fn __either(a: super::InnerOrName, b: super::InnerOrName) -> super::InnerOrName;
-    }
-    pub fn either(
-        a: impl ::core::convert::Into<super::InnerOrName>,
-        b: impl ::core::convert::Into<super::InnerOrName>,
-    ) -> super::InnerOrName {
-        __either(a.into(), b.into())
+        #[wasm_bindgen(js_namespace = "Shadow")]
+        pub fn either(a: &super::InnerOrName, b: &super::InnerOrName) -> super::InnerOrName;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
-        fn __try_either(
-            a: super::InnerOrName,
-            b: super::InnerOrName,
+        pub fn try_either(
+            a: &super::InnerOrName,
+            b: &super::InnerOrName,
         ) -> Result<super::InnerOrName, JsValue>;
-    }
-    pub fn try_either(
-        a: impl ::core::convert::Into<super::InnerOrName>,
-        b: impl ::core::convert::Into<super::InnerOrName>,
-    ) -> Result<super::InnerOrName, JsValue> {
-        __try_either(a.into(), b.into())
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Shadow", js_name = "name")]
-        fn __name(n: super::Names);
-    }
-    pub fn name(n: impl ::core::convert::Into<super::Names>) {
-        __name(n.into())
+        #[wasm_bindgen(js_namespace = "Shadow")]
+        pub fn name(n: &super::Names);
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "name", js_namespace = "Shadow")]
-        fn __try_name(n: super::Names) -> Result<(), JsValue>;
-    }
-    pub fn try_name(n: impl ::core::convert::Into<super::Names>) -> Result<(), JsValue> {
-        __try_name(n.into())
+        pub fn try_name(n: &super::Names) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -246,7 +228,7 @@ impl ::core::convert::From<Inner> for InnerOrName {
 }
 impl ::core::convert::From<&Inner> for InnerOrName {
     fn from(value: &Inner) -> Self {
-        Self::Inner(value.clone())
+        Self::Inner(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
@@ -289,46 +271,7 @@ impl ::core::convert::From<f64> for Names {
 pub type TopX = Pair<Inner, Inner>;
 #[allow(dead_code)]
 pub type TopAll<T = Inner> = Pair<T, T>;
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum Chained {
-    String(String),
-    Inner(Inner),
-}
-impl ::core::convert::From<&str> for Chained {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for Chained {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for Chained {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for Chained {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for Chained {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Inner> for Chained {
-    fn from(value: Inner) -> Self {
-        Self::Inner(value)
-    }
-}
-impl ::core::convert::From<&Inner> for Chained {
-    fn from(value: &Inner) -> Self {
-        Self::Inner(value.clone())
-    }
-}
+#[allow(dead_code)]
+pub type Chained = InnerOrName;
 #[allow(dead_code)]
 pub type TopMode = Mode;

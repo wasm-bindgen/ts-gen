@@ -11,11 +11,11 @@ external fun err_err(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_externref(): JsAny?
 
-/** tw:js/global Time.add(f64,"day"|"hour") */
+/** tw:js/global Time.add(f64,Unit_) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Time_add_f64_Unit(p0: Double, p1: Int)
 
-/** tw:js/global Time.send(str|ArrayBuffer|ReadableStream) */
+/** tw:js/global Time.send(Time.Body) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Time_send_Time_Body(p0: Int, p1: JsAny?)
 
@@ -31,11 +31,11 @@ external fun level(): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun format_Format(p0: Int)
 
-/** tw:js/global align("start"|"end") */
+/** tw:js/global align(WhereKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun align_start_end(p0: Int)
+external fun align_WhereKind(p0: Int)
 
-/** tw:js/global more("a"|"b"|"c") */
+/** tw:js/global more(More) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun more_More(p0: Int)
 
@@ -47,9 +47,9 @@ external fun base(): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun code(): Int
 
-/** tw:js/global retry(1|2|3) */
+/** tw:js/global retry(CKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun retry_1_2_3(p0: Int)
+external fun retry_CKind(p0: Int)
 
 /** tw:js/global ratio() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -67,23 +67,23 @@ external fun Region_new(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_get_code(p0: JsAny?): Int
 
-/** tw:js/global Region#set:code("a"|"b"|"z") */
+/** tw:js/global Region#set:code(CodeKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Region_set_code_Base_z(p0: JsAny?, p1: Int)
+external fun Region_set_code_CodeKind(p0: JsAny?, p1: Int)
 
 /** tw:js/global Region#get:pair() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_get_pair(p0: JsAny?): Int
 
-/** tw:js/global Region#set:pair("a"|"b"|"y"|"z") */
+/** tw:js/global Region#set:pair(PairKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Region_set_pair_Base_Tail(p0: JsAny?, p1: Int)
+external fun Region_set_pair_PairKind(p0: JsAny?, p1: Int)
 
 /** tw:js/global Region#get:wide() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_get_wide(p0: JsAny?): Int
 
-/** tw:js/global Region#set:wide("a"|"b"|"c") */
+/** tw:js/global Region#set:wide(More) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_set_wide_More(p0: JsAny?, p1: Int)
 
@@ -91,7 +91,7 @@ external fun Region_set_wide_More(p0: JsAny?, p1: Int)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_get_same(p0: JsAny?): Int
 
-/** tw:js/global Region#set:same("a"|"b") */
+/** tw:js/global Region#set:same(Base) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_set_same_Base(p0: JsAny?, p1: Int)
 
@@ -103,7 +103,7 @@ external fun Region_set_sameA(p0: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_get_twin(p0: JsAny?): Int
 
-/** tw:js/global Region#set:twin("y"|"z") */
+/** tw:js/global Region#set:twin(Tail) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_set_twin_Tail(p0: JsAny?, p1: Int)
 
@@ -111,7 +111,7 @@ external fun Region_set_twin_Tail(p0: JsAny?, p1: Int)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_set_twinY(p0: JsAny?)
 
-/** tw:js/global region("a"|"b") */
+/** tw:js/global region(Base) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun region_Base(p0: Int)
 
@@ -119,9 +119,9 @@ external fun region_Base(p0: Int)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun region()
 
-/** tw:js/global set:zone("a"|"b"|"z") */
+/** tw:js/global set:zone(ZoneKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun set_zone_Base_z(p0: Int)
+external fun set_zone_ZoneKind(p0: Int)
 
 /** tw:js/global get:zone() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -131,17 +131,17 @@ external fun get_zone(): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Zones_get_zone(): Int
 
-/** tw:js/global Zones.set:zone("a"|"b"|"z") */
+/** tw:js/global Zones.set:zone(ZoneKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Zones_set_zone_Base_z(p0: Int)
+external fun Zones_set_zone_ZoneKind(p0: Int)
 
-/** tw:js/global Scale.new(0|1|2) */
+/** tw:js/global Scale.new(V0OrV1OrV2) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Scale_new_0_1_2(p0: Int): JsAny?
+external fun Scale_new_V0OrV1OrV2(p0: Int): JsAny?
 
-/** tw:js/global Scale#set:grade(0|1|2) */
+/** tw:js/global Scale#set:grade(V0OrV1OrV2) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Scale_set_grade_0_1_2(p0: JsAny?, p1: Int)
+external fun Scale_set_grade_V0OrV1OrV2(p0: JsAny?, p1: Int)
 
 /** tw:js/global Scale#get:grade() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -151,29 +151,29 @@ external fun Scale_get_grade(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_i32(): Int
 
-/** tw:js/global Scale#set:maybe((0|1|2)!) */
+/** tw:js/global Scale#set:maybe(V0OrV1OrV2!) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Scale_set_maybe_0_1_2(p0: JsAny?, p1: Int, p2: Int)
+external fun Scale_set_maybe_V0OrV1OrV2(p0: JsAny?, p1: Int, p2: Int)
 
 /** tw:js/global Scale#get:maybe() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Scale_get_maybe(p0: JsAny?): Int
 
-/** tw:js/global Timer#set:span("minute"|Str) */
+/** tw:js/global Timer#set:span(SpanKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Timer_set_span_minute_Str(p0: JsAny?, p1: Int, p2: JsAny?)
+external fun Timer_set_span_SpanKind(p0: JsAny?, p1: Int, p2: JsAny?)
 
-/** tw:js/global grade(0|1|2) */
+/** tw:js/global grade(V0OrV1OrV2) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun grade_0_1_2(p0: Int): Int
+external fun grade_V0OrV1OrV2(p0: Int): Int
 
-/** tw:js/global spanned("minute"|Str) */
+/** tw:js/global spanned(MinuteOrStr) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun spanned_minute_Str(p0: Int, p1: JsAny?): Int
+external fun spanned_MinuteOrStr(p0: Int, p1: JsAny?): Int
 
-/** tw:js/global Mix.new("soft"|"loud") */
+/** tw:js/global Mix.new(SoftOrLoud) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Mix_new_soft_loud(p0: Int): JsAny?
+external fun Mix_new_SoftOrLoud(p0: Int): JsAny?
 
 /** tw:js/global Mix.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -183,17 +183,17 @@ external fun Mix_new(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Mix_get_tone(p0: JsAny?): Int
 
-/** tw:js/global Mix#set:tone("soft"|"loud") */
+/** tw:js/global Mix#set:tone(SoftOrLoud) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Mix_set_tone_soft_loud(p0: JsAny?, p1: Int)
+external fun Mix_set_tone_SoftOrLoud(p0: JsAny?, p1: Int)
 
 /** tw:js/global Mix#set:toneTrue() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Mix_set_toneTrue(p0: JsAny?)
 
-/** tw:js/global rank(1|2) */
+/** tw:js/global rank(RKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun rank_1_2(p0: Int)
+external fun rank_RKind(p0: Int)
 
 /** tw:js/global rank() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -207,9 +207,9 @@ external fun ret_f64(): Double
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ranked(): Int
 
-/** tw:js/global tint("warm"|"cool"|Str) */
+/** tw:js/global tint(TKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun tint_warm_cool_Str(p0: Int, p1: JsAny?)
+external fun tint_TKind(p0: Int, p1: JsAny?)
 
 /** tw:js/global tint() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -219,29 +219,29 @@ external fun tint()
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun tinted(): Int
 
-/** tw:js/global Marks.new(0|5|10,"week"|Str) */
+/** tw:js/global Marks.new(V0OrV5OrV10,WeekOrStr) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Marks_new_0_5_10_week_Str(p0: Int, p1: Int, p2: JsAny?): JsAny?
+external fun Marks_new_V0OrV5OrV10_WeekOrStr(p0: Int, p1: Int, p2: JsAny?): JsAny?
 
-/** tw:js/global Marks#set:grade(0|5|10) */
+/** tw:js/global Marks#set:grade(V0OrV5OrV10) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Marks_set_grade_0_5_10(p0: JsAny?, p1: Int)
+external fun Marks_set_grade_V0OrV5OrV10(p0: JsAny?, p1: Int)
 
 /** tw:js/global Marks#get:grade() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Marks_get_grade(p0: JsAny?): Int
 
-/** tw:js/global Marks#set:span("week"|Str) */
+/** tw:js/global Marks#set:span(WeekOrStr) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Marks_set_span_week_Str(p0: JsAny?, p1: Int, p2: JsAny?)
+external fun Marks_set_span_WeekOrStr(p0: JsAny?, p1: Int, p2: JsAny?)
 
 /** tw:js/global Marks#get:span() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Marks_get_span(p0: JsAny?): Int
 
-/** tw:js/global marks(0|5|10,"week"|Str) */
+/** tw:js/global marks(V0OrV5OrV10,WeekOrStr) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun marks_0_5_10_week_Str(p0: Int, p1: Int, p2: JsAny?)
+external fun marks_V0OrV5OrV10_WeekOrStr(p0: Int, p1: Int, p2: JsAny?)
 
 /** tw:js/global Color.parse(str) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -251,125 +251,125 @@ external fun Color_parse_str(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Color_get_all(): JsAny?
 
-/** tw:js/global mode("fast"|"slow"|Str) */
+/** tw:js/global mode(Mode) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun mode_Mode(p0: Int, p1: JsAny?): Int
 
-/** tw:js/global speed("fast"|"slow"|Str) */
+/** tw:js/global speed(Mode) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun speed_Mode(p0: Int, p1: JsAny?)
 
-/** tw:js/global speed("fast"|"slow"|Str,"x"|Str) */
+/** tw:js/global speed(Mode,SpeedHintKind) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
-external fun speed_Mode_x_Str(p0: Int, p1: JsAny?, p2: Int, p3: JsAny?)
+external fun speed_Mode_SpeedHintKind(p0: Int, p1: JsAny?, p2: Int, p3: JsAny?)
 
 /** tw:js/global tier() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun tier(): Int
 
-/** tw:js/global CompressionStream.new("gzip"|"deflate"|"deflate-raw") */
+/** tw:js/global CompressionStream.new(FormatKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun CompressionStream_new_gzip_deflate_deflate_raw(p0: Int): JsAny?
+external fun CompressionStream_new_FormatKind(p0: Int): JsAny?
 
-/** tw:js/global DecompressionStream.new("gzip"|"deflate"|"deflate-raw") */
+/** tw:js/global DecompressionStream.new(FormatKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun DecompressionStream_new_gzip_deflate_deflate_raw(p0: Int): JsAny?
+external fun DecompressionStream_new_FormatKind(p0: Int): JsAny?
 
 /** tw:js/global DecompressionStream#get:format() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun DecompressionStream_get_format(p0: JsAny?): Int
 
-/** tw:js/global Canvas#set:fit("cover"|"contain") */
+/** tw:js/global Canvas#set:fit(CoverOrContain) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Canvas_set_fit_cover_contain(p0: JsAny?, p1: Int)
+external fun Canvas_set_fit_CoverOrContain(p0: JsAny?, p1: Int)
 
 /** tw:js/global Canvas#get:fit() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Canvas_get_fit(p0: JsAny?): Int
 
-/** tw:js/global Canvas#set:crop("cover"|"contain") */
+/** tw:js/global Canvas#set:crop(CoverOrContain) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Canvas_set_crop_cover_contain(p0: JsAny?, p1: Int)
+external fun Canvas_set_crop_CoverOrContain(p0: JsAny?, p1: Int)
 
 /** tw:js/global Canvas#get:crop() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Canvas_get_crop(p0: JsAny?): Int
 
-/** tw:js/global Canvas#set:quality(1|2|3) */
+/** tw:js/global Canvas#set:quality(QualityKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Canvas_set_quality_1_2_3(p0: JsAny?, p1: Int)
+external fun Canvas_set_quality_QualityKind(p0: JsAny?, p1: Int)
 
 /** tw:js/global Canvas#get:quality() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Canvas_get_quality(p0: JsAny?): Int
 
-/** tw:js/global Canvas#set:hint("auto"|Str) */
+/** tw:js/global Canvas#set:hint(CanvasHintKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Canvas_set_hint_auto_Str(p0: JsAny?, p1: Int, p2: JsAny?)
+external fun Canvas_set_hint_CanvasHintKind(p0: JsAny?, p1: Int, p2: JsAny?)
 
 /** tw:js/global Canvas#get:hint() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Canvas_get_hint(p0: JsAny?): Int
 
-/** tw:js/global Canvas#draw("cover"|"contain","fill"|"stroke") */
+/** tw:js/global Canvas#draw(CoverOrContain,FillOrStroke) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Canvas_draw_cover_contain_fill_stroke(p0: JsAny?, p1: Int, p2: Int): Int
+external fun Canvas_draw_CoverOrContain_FillOrStroke(p0: JsAny?, p1: Int, p2: Int): Int
 
-/** tw:js/global Canvas#clear("all"|"dirty") */
+/** tw:js/global Canvas#clear(CanvasModeKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Canvas_clear_all_dirty(p0: JsAny?, p1: Int)
+external fun Canvas_clear_CanvasModeKind(p0: JsAny?, p1: Int)
 
-/** tw:js/global Canvas#clear("all"|"dirty",1|2|3) */
+/** tw:js/global Canvas#clear(CanvasModeKind,QualityKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Canvas_clear_all_dirty_1_2_3(p0: JsAny?, p1: Int, p2: Int)
+external fun Canvas_clear_CanvasModeKind_QualityKind(p0: JsAny?, p1: Int, p2: Int)
 
-/** tw:js/global paint("fill"|"stroke") */
+/** tw:js/global paint(FillOrStroke) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun paint_fill_stroke(p0: Int): Int
+external fun paint_FillOrStroke(p0: Int): Int
 
 /** tw:js/global get:theme() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_theme(): Int
 
-/** tw:js/global Shape.new(bool|"until-found",f64|"auto"|ReadableStream,"none"|buffer|"auto"|Str) */
+/** tw:js/global Shape.new(HiddenKind,SizeKind,FillKind) */
 @JsFun("(p0, p1, p2, p3, p4, p5, p6) => { throw new Error('ts-gen: unlinked import') }")
-external fun Shape_new_bool_until_found_Fine_Grade_ReadableStream_none_buffer_auto_Str(p0: Int, p1: Int, p2: Int, p3: Double, p4: JsAny?, p5: Int, p6: JsAny?): JsAny?
+external fun Shape_new_HiddenKind_SizeKind_FillKind(p0: Int, p1: Int, p2: Int, p3: Double, p4: JsAny?, p5: Int, p6: JsAny?): JsAny?
 
-/** tw:js/global Shape#set:hidden(bool|"until-found") */
+/** tw:js/global Shape#set:hidden(HiddenKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Shape_set_hidden_bool_until_found(p0: JsAny?, p1: Int, p2: Int)
+external fun Shape_set_hidden_HiddenKind(p0: JsAny?, p1: Int, p2: Int)
 
 /** tw:js/global Shape#get:hidden() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Shape_get_hidden(p0: JsAny?): Int
 
-/** tw:js/global Shape#set:size(f64|"auto"|ReadableStream) */
+/** tw:js/global Shape#set:size(SizeKind) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
-external fun Shape_set_size_Fine_Grade_ReadableStream(p0: JsAny?, p1: Int, p2: Double, p3: JsAny?)
+external fun Shape_set_size_SizeKind(p0: JsAny?, p1: Int, p2: Double, p3: JsAny?)
 
 /** tw:js/global Shape#get:size() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Shape_get_size(p0: JsAny?): Int
 
-/** tw:js/global Shape#set:fill("none"|buffer|"auto"|Str) */
+/** tw:js/global Shape#set:fill(FillKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Shape_set_fill_none_buffer_auto_Str(p0: JsAny?, p1: Int, p2: JsAny?)
+external fun Shape_set_fill_FillKind(p0: JsAny?, p1: Int, p2: JsAny?)
 
 /** tw:js/global Shape#get:fill() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Shape_get_fill(p0: JsAny?): Int
 
-/** tw:js/global pad(f64|str) */
+/** tw:js/global pad(ToKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun pad_f64_str(p0: Int, p1: Double, p2: JsAny?)
+external fun pad_ToKind(p0: Int, p1: Double, p2: JsAny?)
 
-/** tw:js/global span(ReadableStream|"all") */
+/** tw:js/global span(SpanOfKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun span_ReadableStream_all(p0: Int, p1: JsAny?)
+external fun span_SpanOfKind(p0: Int, p1: JsAny?)
 
-/** tw:js/global unspan("all"|ReadableStream) */
+/** tw:js/global unspan(UnspanOfKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun unspan_all_ReadableStream(p0: Int, p1: JsAny?)
+external fun unspan_UnspanOfKind(p0: Int, p1: JsAny?)
 
 /** tw:unbox Level */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -387,51 +387,59 @@ external fun unbox_Format(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Format(p0: Int): JsAny?
 
-/** tw:unbox "day"|"hour" */
+/** tw:unbox Unit_ */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Unit(p0: JsAny?): Int
 
-/** tw:box "day"|"hour" */
+/** tw:box Unit_ */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Unit(p0: Int): JsAny?
 
-/** tw:unbox str|ArrayBuffer|ReadableStream */
+/** tw:unbox Time.Body */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Time_Body(p0: JsAny?): Int
 
-/** tw:box str|ArrayBuffer|ReadableStream */
+/** tw:box Time.Body */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Time_Body(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "a"|"b" */
+/** tw:unbox Base */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Base(p0: JsAny?): Int
 
-/** tw:box "a"|"b" */
+/** tw:box Base */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Base(p0: Int): JsAny?
 
-/** tw:unbox "y"|"z" */
+/** tw:unbox Tail */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Tail(p0: JsAny?): Int
 
-/** tw:box "y"|"z" */
+/** tw:box Tail */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Tail(p0: Int): JsAny?
 
-/** tw:unbox f64|"auto" */
+/** tw:unbox Last */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Last(p0: JsAny?): Int
+
+/** tw:box Last */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Last(p0: Int): JsAny?
+
+/** tw:unbox Fine.Grade */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Fine_Grade(p0: JsAny?): Int
 
-/** tw:box f64|"auto" */
+/** tw:box Fine.Grade */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Fine_Grade(p0: Int, p1: Double): JsAny?
 
-/** tw:unbox "hour"|"week"|Str */
+/** tw:unbox Fine.Span */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Fine_Span(p0: JsAny?): Int
 
-/** tw:box "hour"|"week"|Str */
+/** tw:box Fine.Span */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Fine_Span(p0: Int, p1: JsAny?): JsAny?
 
@@ -443,291 +451,331 @@ external fun unbox_Color(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Color(p0: Int): JsAny?
 
-/** tw:unbox "a"|"b"|"c" */
+/** tw:unbox More */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_More(p0: JsAny?): Int
 
-/** tw:box "a"|"b"|"c" */
+/** tw:box More */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_More(p0: Int): JsAny?
 
-/** tw:unbox 200|404|-1 */
+/** tw:unbox Code */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Code(p0: JsAny?): Int
 
-/** tw:box 200|404|-1 */
+/** tw:box Code */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Code(p0: Int): JsAny?
 
-/** tw:unbox "fast"|"slow"|Str */
+/** tw:unbox Mode */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Mode(p0: JsAny?): Int
 
-/** tw:box "fast"|"slow"|Str */
+/** tw:box Mode */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Mode(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "hour"|"minute"|Str */
+/** tw:unbox Grade */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Grade(p0: JsAny?): Int
+
+/** tw:box Grade */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Grade(p0: Int, p1: Double): JsAny?
+
+/** tw:unbox Span */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Span(p0: JsAny?): Int
 
-/** tw:box "hour"|"minute"|Str */
+/** tw:box Span */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Span(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "soft"|"loud"|bool|"off" */
+/** tw:unbox Tone */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Tone(p0: JsAny?): Int
 
-/** tw:box "soft"|"loud"|bool|"off" */
+/** tw:box Tone */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Tone(p0: Int, p1: Int): JsAny?
 
-/** tw:unbox f64|bool|"off" */
+/** tw:unbox Rank */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Rank(p0: JsAny?): Int
 
-/** tw:box f64|bool|"off" */
+/** tw:box Rank */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Rank(p0: Int, p1: Double, p2: Int): JsAny?
 
-/** tw:unbox "warm"|"cool"|bool|f64|Str */
+/** tw:unbox Tint */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Tint(p0: JsAny?): Int
 
-/** tw:box "warm"|"cool"|bool|f64|Str */
+/** tw:box Tint */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Tint(p0: Int, p1: Int, p2: Double, p3: JsAny?): JsAny?
 
-/** tw:unbox "start"|"end" */
+/** tw:unbox WhereKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_start_end(p0: JsAny?): Int
+external fun unbox_WhereKind(p0: JsAny?): Int
 
-/** tw:box "start"|"end" */
+/** tw:box WhereKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_start_end(p0: Int): JsAny?
+external fun box_WhereKind(p0: Int): JsAny?
 
-/** tw:unbox 1|2|3 */
+/** tw:unbox CKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_1_2_3(p0: JsAny?): Int
+external fun unbox_CKind(p0: JsAny?): Int
 
-/** tw:box 1|2|3 */
+/** tw:box CKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_1_2_3(p0: Int): JsAny?
+external fun box_CKind(p0: Int): JsAny?
 
-/** tw:unbox "a"|"b"|"z" */
+/** tw:unbox CodeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Base_z(p0: JsAny?): Int
+external fun unbox_CodeKind(p0: JsAny?): Int
 
-/** tw:box "a"|"b"|"z" */
+/** tw:box CodeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Base_z(p0: Int): JsAny?
+external fun box_CodeKind(p0: Int): JsAny?
 
-/** tw:unbox "a"|"b"|"y"|"z" */
+/** tw:unbox PairKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Base_Tail(p0: JsAny?): Int
+external fun unbox_PairKind(p0: JsAny?): Int
 
-/** tw:box "a"|"b"|"y"|"z" */
+/** tw:box PairKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Base_Tail(p0: Int): JsAny?
+external fun box_PairKind(p0: Int): JsAny?
 
-/** tw:unbox 0|1|2 */
+/** tw:unbox ZoneKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_0_1_2(p0: JsAny?): Int
+external fun unbox_ZoneKind(p0: JsAny?): Int
 
-/** tw:box 0|1|2 */
+/** tw:box ZoneKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_0_1_2(p0: Int): JsAny?
+external fun box_ZoneKind(p0: Int): JsAny?
 
-/** tw:unbox "minute"|Str */
+/** tw:unbox V0OrV1OrV2 */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_minute_Str(p0: JsAny?): Int
+external fun unbox_V0OrV1OrV2(p0: JsAny?): Int
 
-/** tw:box "minute"|Str */
+/** tw:box V0OrV1OrV2 */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_V0OrV1OrV2(p0: Int): JsAny?
+
+/** tw:unbox SpanKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_SpanKind(p0: JsAny?): Int
+
+/** tw:box SpanKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_minute_Str(p0: Int, p1: JsAny?): JsAny?
+external fun box_SpanKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "soft"|"loud" */
+/** tw:unbox MinuteOrStr */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_soft_loud(p0: JsAny?): Int
+external fun unbox_MinuteOrStr(p0: JsAny?): Int
 
-/** tw:box "soft"|"loud" */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_soft_loud(p0: Int): JsAny?
-
-/** tw:unbox "soft"|"loud"|bool */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_soft_loud_bool(p0: JsAny?): Int
-
-/** tw:box "soft"|"loud"|bool */
+/** tw:box MinuteOrStr */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_soft_loud_bool(p0: Int, p1: Int): JsAny?
+external fun box_MinuteOrStr(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox 1|2 */
+/** tw:unbox SoftOrLoud */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_1_2(p0: JsAny?): Int
+external fun unbox_SoftOrLoud(p0: JsAny?): Int
 
-/** tw:box 1|2 */
+/** tw:box SoftOrLoud */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_1_2(p0: Int): JsAny?
+external fun box_SoftOrLoud(p0: Int): JsAny?
 
-/** tw:unbox f64|bool */
+/** tw:unbox SoftOrLoudOrBool */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_f64_bool(p0: JsAny?): Int
+external fun unbox_SoftOrLoudOrBool(p0: JsAny?): Int
 
-/** tw:box f64|bool */
+/** tw:box SoftOrLoudOrBool */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_SoftOrLoudOrBool(p0: Int, p1: Int): JsAny?
+
+/** tw:unbox RKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_RKind(p0: JsAny?): Int
+
+/** tw:box RKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_RKind(p0: Int): JsAny?
+
+/** tw:unbox RankedKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_RankedKind(p0: JsAny?): Int
+
+/** tw:box RankedKind */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_f64_bool(p0: Int, p1: Double, p2: Int): JsAny?
+external fun box_RankedKind(p0: Int, p1: Double, p2: Int): JsAny?
 
-/** tw:unbox "warm"|"cool"|Str */
+/** tw:unbox TKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_warm_cool_Str(p0: JsAny?): Int
+external fun unbox_TKind(p0: JsAny?): Int
 
-/** tw:box "warm"|"cool"|Str */
+/** tw:box TKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_warm_cool_Str(p0: Int, p1: JsAny?): JsAny?
+external fun box_TKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "warm"|"cool"|bool|Str */
+/** tw:unbox TintedKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_warm_cool_bool_Str(p0: JsAny?): Int
+external fun unbox_TintedKind(p0: JsAny?): Int
 
-/** tw:box "warm"|"cool"|bool|Str */
+/** tw:box TintedKind */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_warm_cool_bool_Str(p0: Int, p1: Int, p2: JsAny?): JsAny?
+external fun box_TintedKind(p0: Int, p1: Int, p2: JsAny?): JsAny?
 
-/** tw:unbox 0|5|10 */
+/** tw:unbox V0OrV5OrV10 */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_0_5_10(p0: JsAny?): Int
+external fun unbox_V0OrV5OrV10(p0: JsAny?): Int
 
-/** tw:box 0|5|10 */
+/** tw:box V0OrV5OrV10 */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_0_5_10(p0: Int): JsAny?
+external fun box_V0OrV5OrV10(p0: Int): JsAny?
 
-/** tw:unbox "week"|Str */
+/** tw:unbox WeekOrStr */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_week_Str(p0: JsAny?): Int
+external fun unbox_WeekOrStr(p0: JsAny?): Int
 
-/** tw:box "week"|Str */
+/** tw:box WeekOrStr */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_week_Str(p0: Int, p1: JsAny?): JsAny?
+external fun box_WeekOrStr(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "x"|Str */
+/** tw:unbox SpeedHintKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_x_Str(p0: JsAny?): Int
+external fun unbox_SpeedHintKind(p0: JsAny?): Int
 
-/** tw:box "x"|Str */
+/** tw:box SpeedHintKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_x_Str(p0: Int, p1: JsAny?): JsAny?
+external fun box_SpeedHintKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "lo"|"hi"|f64|Str */
+/** tw:unbox TierKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_lo_hi_f64_Str(p0: JsAny?): Int
+external fun unbox_TierKind(p0: JsAny?): Int
 
-/** tw:box "lo"|"hi"|f64|Str */
+/** tw:box TierKind */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_lo_hi_f64_Str(p0: Int, p1: Double, p2: JsAny?): JsAny?
+external fun box_TierKind(p0: Int, p1: Double, p2: JsAny?): JsAny?
 
-/** tw:unbox "gzip"|"deflate"|"deflate-raw" */
+/** tw:unbox FormatKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_gzip_deflate_deflate_raw(p0: JsAny?): Int
+external fun unbox_FormatKind(p0: JsAny?): Int
 
-/** tw:box "gzip"|"deflate"|"deflate-raw" */
+/** tw:box FormatKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_gzip_deflate_deflate_raw(p0: Int): JsAny?
+external fun box_FormatKind(p0: Int): JsAny?
 
-/** tw:unbox "cover"|"contain" */
+/** tw:unbox CoverOrContain */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_cover_contain(p0: JsAny?): Int
+external fun unbox_CoverOrContain(p0: JsAny?): Int
 
-/** tw:box "cover"|"contain" */
+/** tw:box CoverOrContain */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_cover_contain(p0: Int): JsAny?
+external fun box_CoverOrContain(p0: Int): JsAny?
 
-/** tw:unbox "auto"|Str */
+/** tw:unbox QualityKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_auto_Str(p0: JsAny?): Int
+external fun unbox_QualityKind(p0: JsAny?): Int
 
-/** tw:box "auto"|Str */
+/** tw:box QualityKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_QualityKind(p0: Int): JsAny?
+
+/** tw:unbox CanvasHintKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_CanvasHintKind(p0: JsAny?): Int
+
+/** tw:box CanvasHintKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_auto_Str(p0: Int, p1: JsAny?): JsAny?
+external fun box_CanvasHintKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "fill"|"stroke" */
+/** tw:unbox FillOrStroke */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fill_stroke(p0: JsAny?): Int
+external fun unbox_FillOrStroke(p0: JsAny?): Int
 
-/** tw:box "fill"|"stroke" */
+/** tw:box FillOrStroke */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fill_stroke(p0: Int): JsAny?
+external fun box_FillOrStroke(p0: Int): JsAny?
 
-/** tw:unbox "done"|"queued" */
+/** tw:unbox DrawKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_done_queued(p0: JsAny?): Int
+external fun unbox_DrawKind(p0: JsAny?): Int
 
-/** tw:box "done"|"queued" */
+/** tw:box DrawKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_done_queued(p0: Int): JsAny?
+external fun box_DrawKind(p0: Int): JsAny?
 
-/** tw:unbox "all"|"dirty" */
+/** tw:unbox CanvasModeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_all_dirty(p0: JsAny?): Int
+external fun unbox_CanvasModeKind(p0: JsAny?): Int
 
-/** tw:box "all"|"dirty" */
+/** tw:box CanvasModeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_all_dirty(p0: Int): JsAny?
+external fun box_CanvasModeKind(p0: Int): JsAny?
 
-/** tw:unbox "light"|"dark" */
+/** tw:unbox PaintKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_light_dark(p0: JsAny?): Int
+external fun unbox_PaintKind(p0: JsAny?): Int
 
-/** tw:box "light"|"dark" */
+/** tw:box PaintKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_light_dark(p0: Int): JsAny?
+external fun box_PaintKind(p0: Int): JsAny?
 
-/** tw:unbox bool|"until-found" */
+/** tw:unbox ThemeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_bool_until_found(p0: JsAny?): Int
+external fun unbox_ThemeKind(p0: JsAny?): Int
 
-/** tw:box bool|"until-found" */
+/** tw:box ThemeKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_ThemeKind(p0: Int): JsAny?
+
+/** tw:unbox HiddenKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_HiddenKind(p0: JsAny?): Int
+
+/** tw:box HiddenKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_bool_until_found(p0: Int, p1: Int): JsAny?
+external fun box_HiddenKind(p0: Int, p1: Int): JsAny?
 
-/** tw:unbox f64|"auto"|ReadableStream */
+/** tw:unbox SizeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Fine_Grade_ReadableStream(p0: JsAny?): Int
+external fun unbox_SizeKind(p0: JsAny?): Int
 
-/** tw:box f64|"auto"|ReadableStream */
+/** tw:box SizeKind */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Fine_Grade_ReadableStream(p0: Int, p1: Double, p2: JsAny?): JsAny?
+external fun box_SizeKind(p0: Int, p1: Double, p2: JsAny?): JsAny?
 
-/** tw:unbox "none"|buffer|"auto"|Str */
+/** tw:unbox FillKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_none_buffer_auto_Str(p0: JsAny?): Int
+external fun unbox_FillKind(p0: JsAny?): Int
 
-/** tw:box "none"|buffer|"auto"|Str */
+/** tw:box FillKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_none_buffer_auto_Str(p0: Int, p1: JsAny?): JsAny?
+external fun box_FillKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox f64|str */
+/** tw:unbox ToKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_f64_str(p0: JsAny?): Int
+external fun unbox_ToKind(p0: JsAny?): Int
 
-/** tw:box f64|str */
+/** tw:box ToKind */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_f64_str(p0: Int, p1: Double, p2: JsAny?): JsAny?
+external fun box_ToKind(p0: Int, p1: Double, p2: JsAny?): JsAny?
 
-/** tw:unbox ReadableStream|"all" */
+/** tw:unbox SpanOfKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_ReadableStream_all(p0: JsAny?): Int
+external fun unbox_SpanOfKind(p0: JsAny?): Int
 
-/** tw:box ReadableStream|"all" */
+/** tw:box SpanOfKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_ReadableStream_all(p0: Int, p1: JsAny?): JsAny?
+external fun box_SpanOfKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "all"|ReadableStream */
+/** tw:unbox UnspanOfKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_all_ReadableStream(p0: JsAny?): Int
+external fun unbox_UnspanOfKind(p0: JsAny?): Int
 
-/** tw:box "all"|ReadableStream */
+/** tw:box UnspanOfKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_all_ReadableStream(p0: Int, p1: JsAny?): JsAny?
+external fun box_UnspanOfKind(p0: Int, p1: JsAny?): JsAny?
 

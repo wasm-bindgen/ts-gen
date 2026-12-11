@@ -641,7 +641,7 @@ module "m" {{
   interface _Foo {{ get a(): f64; @js(object) new(); }}
   interface Secret {{ touch(); }}
   enum Mode {{ @js("a") A; }}
-  type Either = _Foo | Secret;
+  type Either = arr<_Foo>;
   namespace Types {{ interface Inner {{ get b(): f64; }} }}
   class K {{ new(); static make(): K; }}
   make(s: Secret): _Foo;

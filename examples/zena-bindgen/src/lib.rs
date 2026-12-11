@@ -18,11 +18,6 @@
 //! whose `@export` name is templated the same way (`tw:call:fn({T})->{U}`),
 //! so it exports at each instantiation it is passed at.
 //!
-//! A union over a class's type parameters has no generic Zena type: a
-//! case class isn't generic, and generic code casts to none. Its member is
-//! imported once, under its erased key (`Stepper#next()`), and the union
-//! is one type whose arms hold their classes at `externref`.
-//!
 //! A box as a type argument is typed for its conversion: `Str` and the
 //! scalar boxes are the instantiation at the unboxed type, and a tuple,
 //! array or typed array box is a handle class whose `unbox` converts it.
@@ -40,8 +35,8 @@
 //! spells `Any?`), and a `future<Any>` is a `Future<externref | null>`
 //! read and resolved at `externref`.
 //!
-//! A future of a union from JS is read at the union's spelling
-//! (`get<A|B>`) as its arm and slots. One passed to JS is skipped.
+//! A future of an enum with payloads from JS is read at the enum's name
+//! as its arm and slots. One passed to JS is skipped.
 //!
 //! A `T!` has no Zena spelling: its Zena type, `T | null` or `Option<T>`,
 //! spells `T?`. So a `future<T!>` is read and resolved at the `T` under
@@ -83,7 +78,6 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write;
-use std::rc::Rc;
 
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{as_type, location, Keyed, Role};
@@ -581,7 +575,6 @@ fn pass(
     g.lib = ir.lib.is_some();
     g.collect(&ir.items, None, &mut Vec::new());
     g.assign_names();
-    g.assign_unions();
     g.assign_specs();
     // The last lib resolves against no other, so the runtime is its.
     if let Some(root) = libs.last() {
@@ -599,7 +592,6 @@ fn pass(
         lg.lib = true;
         lg.collect(&lib.ir.items, None, &mut Vec::new());
         lg.assign_names();
-        lg.assign_unions();
         lg.assign_specs();
         lg.lib_tags();
         let mut tags: Vec<(String, Tag)> = lg.tags.into_iter().collect();
@@ -631,9 +623,6 @@ fn pass(
                 let local = g.lib_name(&lib.module, &name);
                 g.names.insert(canonical, local);
             }
-        }
-        for (id, canonical) in lg.unions {
-            g.unions.entry(id).or_insert(canonical);
         }
         for (canonical, rows) in specs {
             if g.specs.contains_key(&canonical) {
@@ -701,7 +690,6 @@ impl<'a> Gen<'a> {
             tmp: 0,
             uses_promise: false,
             skipped_enums: HashSet::new(),
-            unions: HashMap::new(),
             in_export: false,
             exports: String::new(),
             export_uses: BTreeSet::new(),
@@ -776,9 +764,6 @@ struct Gen<'a> {
     in_export: bool,
     /// Enums left out, by canonical location: what names one is left out too.
     skipped_enums: HashSet<String>,
-    /// The name each union's Zena type has in [`Gen::names`], by
-    /// [`EnumLayout::id`]: an alias's location, or a key of its own.
-    unions: HashMap<String, String>,
     /// The entry module's export wrappers, and the names it imports from
     /// the bindings and the app.
     exports: String,
@@ -1019,50 +1004,7 @@ impl<'a> Gen<'a> {
                 Decl::Module(m) => self.collect(&m.items, Some(&m.spec), &mut Vec::new()),
                 Decl::Class(c) => self.push_decl(module, ns, &c.name, TypeDecl::Class(c)),
                 Decl::Enum(e) => self.push_decl(module, ns, &e.name, TypeDecl::Enum(e)),
-                // An alias of a union names its Zena type, as an enum does.
-                Decl::Alias(a) if a.tparams.is_empty() && self.is_union(module, ns, &a.name) => {
-                    self.push_decl(module, ns, &a.name, TypeDecl::Alias(a))
-                }
                 Decl::Member(_) | Decl::Alias(_) => {}
-            }
-        }
-    }
-
-    /// Whether the alias `name` of `ns` reads as a union (§8).
-    fn is_union(&self, module: Option<&str>, ns: &[String], name: &str) -> bool {
-        let path = ns.iter().map(String::as_str).chain([name]);
-        let cx = Context {
-            module,
-            ..Context::default()
-        };
-        self.reads_union(&Type::named(path), &cx)
-    }
-
-    fn reads_union(&self, t: &Type, cx: &Context<'_>) -> bool {
-        let symbols = &self.layouts.keys.symbols;
-        matches!(symbols.head(&symbols.empties(t, cx).0, cx), Type::Union(_))
-    }
-
-    /// The layout of the union the alias `d` names.
-    fn union_of(&self, d: &DeclRef<'_>) -> R<Rc<EnumLayout>> {
-        let cx = Context {
-            module: d.loc.module.as_deref(),
-            ..Context::default()
-        };
-        let named = Type::named(d.loc.path.iter().map(String::as_str));
-        match self.repr(&named, &cx, Flow::ToLang)?.kind {
-            Kind::Enum { layout, .. } => Ok(layout),
-            _ => skip("not a union"),
-        }
-    }
-
-    /// Each union an alias names is that alias's type: the first's, in
-    /// declaration order.
-    fn assign_unions(&mut self) {
-        for d in &self.decls {
-            let TypeDecl::Alias(_) = d.decl else { continue };
-            if let Ok(layout) = self.union_of(d) {
-                self.unions.entry(layout.id()).or_insert(location(&d.loc));
             }
         }
     }
@@ -1577,11 +1519,7 @@ impl<'a> Gen<'a> {
                     let layout = self.layouts.enum_of(&path, &cx, Flow::ToLang);
                     layout.or_else(|e| skip(e.to_string()))
                 }
-                TypeDecl::Alias(_) => match self.union_of(d) {
-                    // Another alias has named the union's type.
-                    Ok(l) if self.unions[&l.id()] != canonical => continue,
-                    l => l,
-                },
+                TypeDecl::Alias(_) => continue,
             };
             let name = self.names[&canonical].clone();
             let ty = layout.and_then(|layout| self.enum_type(&name, &layout));
@@ -1638,65 +1576,16 @@ impl<'a> Gen<'a> {
         Ok(s)
     }
 
-    /// The Zena type of an enum's values: its declaration's, or for a
-    /// union the alias's that names it, else one of its arms' names,
-    /// declared where the union is first read.
+    /// The Zena type of an enum's values: its declaration's.
     fn enum_name(&mut self, layout: &EnumLayout) -> R<String> {
-        let canonical = match layout.origin {
-            Origin::Union { .. } => {
-                let id = layout.id();
-                if !self.unions.contains_key(&id) {
-                    let key = format!("union {id}");
-                    let name = unique(&mut self.used, ident(&layout.union_name()));
-                    self.names.insert(key.clone(), name.clone());
-                    self.unions.insert(id.clone(), key.clone());
-                    match self.enum_type(&name, layout) {
-                        Ok(t) => self.types.push_str(&t),
-                        Err(_) => _ = self.skipped_enums.insert(key),
-                    }
-                }
-                self.unions[&id].clone()
-            }
-            _ => layout.path.clone(),
-        };
-        if self.skipped_enums.contains(&canonical) {
+        if self.skipped_enums.contains(&layout.path) {
             return skip(format!("`{}` was skipped", layout.path));
         }
-        self.name_of(&canonical)
-    }
-
-    /// A type's spelling (§3) as what names a class or a helper after it:
-    /// each union in it is its Zena type's name, so an alias of a union
-    /// names what an enum does.
-    fn named(&mut self, spelling: &str) -> String {
-        let Ok(t) = ts_gen_abi::text::parse_type(spelling) else {
-            return spelling.into();
-        };
-        let unions = RefCell::new(Vec::new());
-        t.map(&|t| {
-            if matches!(t, Type::Union(_)) {
-                unions.borrow_mut().push(t.clone());
-            }
-            None
-        });
-        let mut names = HashMap::new();
-        for u in unions.into_inner() {
-            let repr = self.repr(&u, &Context::default(), Flow::ToLang);
-            if let Ok(Kind::Enum { layout, .. }) = repr.map(|r| r.kind) {
-                if let Ok(name) = self.enum_name(&layout) {
-                    names.insert(u, Type::named([name.as_str()]));
-                }
-            }
-        }
-        if names.is_empty() {
-            return spelling.into();
-        }
-        ts_gen_abi::text::print_type(&t.map(&|t| names.get(t).cloned())).replace(' ', "")
+        self.name_of(&layout.path)
     }
 
     /// The variant class of an arm: `<Enum><Arm>`, since variants share
-    /// the module's namespace. A union names an arm as each use writes
-    /// it, so the class is the arm's by its index, named by the first.
+    /// the module's namespace.
     fn arm_class(&mut self, enum_name: &str, arm: &ArmLayout) -> String {
         let key = format!("arm:{enum_name}.{}", arm.index);
         if let Some(n) = self.names.get(&key) {
@@ -1716,8 +1605,6 @@ impl<'a> Gen<'a> {
         // A bound element with no Zena type, such as a skipped enum, has
         // no class; a class with none is generic.
         let mut specs = std::mem::take(&mut self.specs);
-        // By class: an argument's union declares its enum where it is
-        // first read.
         let mut order: Vec<_> = specs.iter_mut().collect();
         order.sort_by(|a, b| a.0.cmp(b.0));
         for (_, v) in order {
@@ -1784,7 +1671,7 @@ impl<'a> Gen<'a> {
     }
 
     /// The JS iterator protocol as std declares it: a global
-    /// `Iterator<T>` whose `next()` returns a union of the result types,
+    /// `Iterator<T>` whose `next()` returns an enum of the result types,
     /// and `IteratorYieldResult<T>`, one of them, with `done` and `value`.
     /// Returns the result class's Zena name.
     fn iterator_protocol(&self) -> Option<String> {
@@ -1815,7 +1702,10 @@ impl<'a> Gen<'a> {
             _ => false,
         };
         let yields = match symbols.head(&next.result, &cx) {
-            Type::Union(arms) => arms.iter().any(yields),
+            Type::Named(r) => matches!(
+                symbols.resolve_decl(&r.path, &cx),
+                Some((_, TypeDecl::Enum(e))) if e.arms.iter().any(|a| a.payload.iter().any(yields))
+            ),
             _ => false,
         };
         if !matches!(next.kind, MemberKind::Method(_)) || !yields || !rest {
@@ -1979,12 +1869,10 @@ impl<'a> Gen<'a> {
                 });
                 continue;
             }
-            let erased = spec.is_none() && self.erased(k);
             let call = match spec {
                 Some(_) if own_tparams => self.generic_call_at(k, c, &row),
                 Some(_) => self.call(k, &row),
                 None if specialized => continue,
-                None if erased => self.call(k, &[]),
                 None if !c.tparams.is_empty() || own_tparams => self.generic_call(k),
                 None => self.call(k, &[]),
             };
@@ -1997,7 +1885,7 @@ impl<'a> Gen<'a> {
                     continue;
                 }
             };
-            let templated = generic && !erased;
+            let templated = generic;
             let raw = self.external(k, &call, templated, spec.map(|s| s.arg.as_str()));
             let m = k.member;
             let targs = match (templated, spec) {
@@ -2112,7 +2000,7 @@ impl<'a> Gen<'a> {
                         call.result,
                         wrapper_body(&call, &invoke, "    ")
                     );
-                    // The union's arms are objects, so its value is one slot:
+                    // The enum's arms are objects, so its value is one slot:
                     // the result, whichever arm the bridge read it as.
                     if let (Some(result), "Iterator", "next", [_, _]) = (
                         &self.iter_result,
@@ -2815,34 +2703,6 @@ impl<'a> Gen<'a> {
         Ok(call)
     }
 
-    /// Whether a generic class's member is read erased (§13), under its
-    /// erased key: one that holds a union over a type parameter, which a
-    /// Zena declaration has no layout for per instantiation.
-    fn erased(&self, k: &Keyed<'_>) -> bool {
-        let m = k.member;
-        let types = m.params.iter().map(|p| &p.ty).chain([&m.result]);
-        m.tparams.is_empty() && !m.is_static && types.into_iter().any(|t| self.erases(t, &k.cx))
-    }
-
-    /// Whether `t` holds a union that names a type parameter, where its
-    /// value is laid out.
-    fn erases(&self, t: &Type, cx: &Context<'_>) -> bool {
-        match t {
-            Type::Union(arms) => arms
-                .iter()
-                .any(|a| mentions_tparam(a, cx) || self.erases(a, cx)),
-            Type::Named(_) => mentions_tparam(t, cx) && self.reads_union(t, cx),
-            Type::Nullable(t, _) | Type::Future(t, _) | Type::Array(t) => self.erases(t, cx),
-            Type::Tuple(ts) => ts.iter().any(|t| self.erases(t, cx)),
-            Type::Fn(f) => f
-                .params
-                .iter()
-                .chain([&f.result])
-                .any(|t| self.erases(t, cx)),
-            _ => false,
-        }
-    }
-
     fn repr(&self, t: &Type, cx: &Context<'_>, flow: Flow) -> R<Repr> {
         self.layouts
             .repr(t, cx, flow)
@@ -2955,7 +2815,7 @@ impl<'a> Gen<'a> {
                     format!("Option<{}>", self.surface(inner)?)
                 }
                 Origin::Err => return skip("`err` values"),
-                Origin::Decl(_) | Origin::Union { .. } => {
+                Origin::Decl(_) => {
                     let name = self.enum_name(layout)?;
                     match (&layout.shape, nullable) {
                         (Shape::Payload { .. }, true) => format!("{name} | null"),
@@ -3070,7 +2930,7 @@ impl<'a> Gen<'a> {
                 Ok(class.unwrap_or_else(|_| "externref".into()))
             }
             // An enum's Zena class is no host type: its JS value crosses.
-            Type::Named(_) | Type::Union(_) if self.handle_arg(t, cx) => {
+            Type::Named(_) if self.handle_arg(t, cx) => {
                 Ok(self.box_class(t, cx).unwrap_or_else(|_| "externref".into()))
             }
             Type::Future(v, e)
@@ -3094,10 +2954,8 @@ impl<'a> Gen<'a> {
         match t {
             Type::TupleBox(_) | Type::ArrBox(_) | Type::VecBox(_) => true,
             Type::Future(_, e) => plain_future(e),
-            Type::Union(_) => true,
             Type::Named(r) => match self.layouts.keys.symbols.resolve_decl(&r.path, cx) {
                 Some((_, TypeDecl::Enum(_))) => r.args.is_empty(),
-                Some((_, TypeDecl::Alias(_))) => self.reads_union(t, cx),
                 _ => false,
             },
             _ => false,
@@ -3140,7 +2998,7 @@ impl<'a> Gen<'a> {
             .layouts
             .keys
             .ty(&Type::Nullable(Box::new(t.clone()), null), cx);
-        let name = self.named(&ir);
+        let name = ir.clone();
         let name = unique(&mut self.used, type_ident(&upper_camel(&name)));
         let why = match null {
             true => format!("whose `{value} | null` alone would spell a `T?`"),
@@ -3178,7 +3036,6 @@ impl<'a> Gen<'a> {
         Ok(match t {
             Type::Str | Type::StrBox => "str".into(),
             Type::Any => "Any".into(),
-            t if self.reads_union(t, cx) => "Any".into(),
             // These are Zena's `i64`, `u64` and `f32`, which spell as those.
             Type::Scalar(Scalar::I53 | Scalar::U53 | Scalar::F16)
             | Type::ScalarBox(Scalar::I53 | Scalar::U53 | Scalar::F16) => return unspelled(),
@@ -3302,7 +3159,7 @@ impl<'a> Gen<'a> {
             Type::TupleBox(es) => Type::Tuple(es.clone()),
             Type::ArrBox(e) => Type::Array(e.clone()),
             Type::VecBox(e) => Type::Vec(e.clone()),
-            Type::Named(_) | Type::Union(_) => t.clone(),
+            Type::Named(_) => t.clone(),
             _ => return skip("not a box with a handle class"),
         };
         let sig = match self.layouts.unbox(&inner, cx) {
@@ -3318,9 +3175,9 @@ impl<'a> Gen<'a> {
             let decode = g.decode(repr, &names)?;
             Ok::<_, Skip>((surface, raws, names, decode))
         })?;
-        let name = upper_camel(&self.named(&spelled));
+        let name = upper_camel(&spelled);
         let name = match t {
-            Type::Named(_) | Type::Union(_) => format!("{name}Box"),
+            Type::Named(_) => format!("{name}Box"),
             _ => name,
         };
         let name = unique(&mut self.used, type_ident(&name));
@@ -3348,7 +3205,7 @@ impl<'a> Gen<'a> {
             // An enum argument would lay the member out as the enum itself:
             // it instantiates as `Any`, the JS value.
             zena_string(match t {
-                Type::Named(_) | Type::Union(_) => "Any",
+                Type::Named(_) => "Any",
                 _ => &spelled,
             })
         );
@@ -4599,12 +4456,12 @@ impl<'a> Gen<'a> {
             Origin::Nested => {
                 let inner = self.surface(&layout.arms[1].payload[0])?;
                 (
-                    format!("__nested_{}_decode", type_ident(&self.named(&layout.path))),
+                    format!("__nested_{}_decode", type_ident(&layout.path)),
                     format!("Option<{inner}>"),
                 )
             }
             Origin::Err => return skip("`err` values"),
-            Origin::Decl(_) | Origin::Union { .. } => {
+            Origin::Decl(_) => {
                 let name = self.enum_name(layout)?;
                 (format!("__{name}_decode"), format!("{name} | null"))
             }
@@ -4621,7 +4478,7 @@ impl<'a> Gen<'a> {
         }
         let mut body = String::new();
         let enum_name = match layout.origin {
-            Origin::Decl(_) | Origin::Union { .. } => Some(self.enum_name(layout)?),
+            Origin::Decl(_) => Some(self.enum_name(layout)?),
             _ => None,
         };
         let mut fallback = None;
@@ -4676,12 +4533,12 @@ impl<'a> Gen<'a> {
             Origin::Nested => {
                 let inner = self.surface(&layout.arms[1].payload[0])?;
                 (
-                    format!("__nested_{}_encode", type_ident(&self.named(&layout.path))),
+                    format!("__nested_{}_encode", type_ident(&layout.path)),
                     format!("Option<{inner}>"),
                 )
             }
             Origin::Err => return skip("`err` values"),
-            Origin::Decl(_) | Origin::Union { .. } => {
+            Origin::Decl(_) => {
                 let name = self.enum_name(layout)?;
                 (format!("__{name}_encode"), format!("{name} | null"))
             }
@@ -4703,7 +4560,7 @@ impl<'a> Gen<'a> {
         };
         let mut body = String::new();
         let enum_name = match layout.origin {
-            Origin::Decl(_) | Origin::Union { .. } => Some(self.enum_name(layout)?),
+            Origin::Decl(_) => Some(self.enum_name(layout)?),
             _ => None,
         };
         if enum_name.is_some() {
@@ -4757,7 +4614,7 @@ impl<'a> Gen<'a> {
     fn array_in(&mut self, elem: &Repr) -> R<String> {
         let raw = self.elem_raw(elem)?;
         let surface = self.surface(elem)?;
-        let fname = format!("__{}_array_in", type_ident(&self.named(&elem.ty)));
+        let fname = format!("__{}_array_in", type_ident(&elem.ty));
         // A payload enum has no value to fill a fresh array with, so its
         // elements map into one.
         if let Kind::Enum { layout, .. } = &elem.kind {
@@ -4841,7 +4698,7 @@ impl<'a> Gen<'a> {
     fn array_out(&mut self, elem: &Repr) -> R<String> {
         let raw = self.elem_raw(elem)?;
         let surface = self.surface(elem)?;
-        let fname = format!("__{}_array_out", type_ident(&self.named(&elem.ty)));
+        let fname = format!("__{}_array_out", type_ident(&elem.ty));
         if !self.helper_done.contains(&fname) {
             // The value's statements, if any, and the value.
             let (init, pre, conv) = match &elem.kind {
@@ -5074,7 +4931,7 @@ fn field_name(i: usize, n: usize) -> String {
 }
 
 /// Whether a value is an `Any` with no empty, whose `null` is a value.
-/// The layout of a declared enum or a union with payloads, where it has
+/// The layout of a declared enum with payloads, where it has
 /// no none: a value its encoder and decoder convert.
 fn payload_enum(r: &Repr) -> Option<&EnumLayout> {
     match &r.kind {
@@ -5082,7 +4939,7 @@ fn payload_enum(r: &Repr) -> Option<&EnumLayout> {
             layout,
             nullable: false,
         } if matches!(layout.shape, Shape::Payload { .. })
-            && matches!(layout.origin, Origin::Decl(_) | Origin::Union { .. }) =>
+            && matches!(layout.origin, Origin::Decl(_)) =>
         {
             Some(layout)
         }

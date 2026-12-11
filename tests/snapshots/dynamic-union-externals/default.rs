@@ -12,29 +12,79 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Foo;
     #[wasm_bindgen(method)]
-    pub fn worker(this: &Foo) -> WorkerOrStr;
+    pub fn worker(this: &Foo) -> WorkerKind;
     #[wasm_bindgen(method, catch, js_name = "worker")]
-    pub fn try_worker(this: &Foo) -> Result<WorkerOrStr, JsValue>;
+    pub fn try_worker(this: &Foo) -> Result<WorkerKind, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn widget(this: &Foo) -> WidgetOrF64;
+    pub fn widget(this: &Foo) -> WidgetKind;
     #[wasm_bindgen(method, catch, js_name = "widget")]
-    pub fn try_widget(this: &Foo) -> Result<WidgetOrF64, JsValue>;
+    pub fn try_widget(this: &Foo) -> Result<WidgetKind, JsValue>;
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum WorkerKind {
+    Worker(Worker),
+    String(String),
+}
+impl ::core::convert::From<Worker> for WorkerKind {
+    fn from(value: Worker) -> Self {
+        Self::Worker(value)
+    }
+}
+impl ::core::convert::From<&Worker> for WorkerKind {
+    fn from(value: &Worker) -> Self {
+        Self::Worker(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for WorkerKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for WorkerKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for WorkerKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for WorkerKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for WorkerKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum WidgetKind {
+    Widget(Widget),
+    F64(f64),
+}
+impl ::core::convert::From<Widget> for WidgetKind {
+    fn from(value: Widget) -> Self {
+        Self::Widget(value)
+    }
+}
+impl ::core::convert::From<&Widget> for WidgetKind {
+    fn from(value: &Widget) -> Self {
+        Self::Widget(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<f64> for WidgetKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
 }
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Widget;
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum WorkerOrStr {
-    Worker(Worker),
-    String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum WidgetOrF64 {
-    Widget(Widget),
-    F64(f64),
 }

@@ -451,7 +451,7 @@ impl Lowerer<'_> {
                     TypeRef::StringLiteral(s) => T::Lit(abi::Literal::Str(s.clone())),
                     i => self.ty(i, cx),
                 };
-                T::Index(Box::new(m), Box::new(k))
+                T::Index(Box::new(m), Box::new(k), None)
             }
             other => {
                 self.warn(format!(
@@ -2463,9 +2463,21 @@ impl Lowerer<'_> {
         kind: abi::ClassKind,
         cx: &Tcx,
     ) -> abi::Type {
-        if let Some((lib, arity, _)) = self.lib_types.get(name).cloned() {
+        if let Some((lib, arity, of)) = self.lib_types.get(name).cloned() {
             if !self.with_used.contains(&lib) && self.lacks(|| format!("the lib `{lib}`")) {
                 return abi::Type::Any;
+            }
+            // A lib's enum of a union alias over type parameters is the
+            // alias at their defaults.
+            if of.is_none() && arity == 0 && args.iter().any(|a| *a != abi::Type::Any) {
+                let written = abi::Type::Named(abi::TypeRef {
+                    path: abi::Path::new(name.split('.').map(String::from)),
+                    args: args.clone(),
+                });
+                self.warn(format!(
+                    "`{}`: the lib `{lib}` declares `{name}` as an enum, which takes no type arguments, so they are dropped",
+                    ts_gen_abi::text::print_type(&written)
+                ));
             }
             self.with_used.insert(lib);
             args.resize(arity, abi::Type::Any);

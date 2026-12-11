@@ -51,7 +51,7 @@ external fun ret_externref(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun fail_str(p0: JsAny?): JsAny?
 
-/** tw:js/global FormatSettings.new((str|arr<str>)?,(str|arr<str>)?) */
+/** tw:js/global FormatSettings.new(Intl.LocalesArgument?,Intl.LocalesArgument?) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_new_Intl_LocalesArgument_Intl_LocalesArgument(p0: Int, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
 
@@ -59,7 +59,7 @@ external fun FormatSettings_new_Intl_LocalesArgument_Intl_LocalesArgument(p0: In
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_get_locales(p0: JsAny?): Int
 
-/** tw:js/global FormatSettings#set:locales(str|arr<str>) */
+/** tw:js/global FormatSettings#set:locales(Intl.LocalesArgument) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_set_locales_Intl_LocalesArgument(p0: JsAny?, p1: Int, p2: JsAny?)
 
@@ -67,11 +67,11 @@ external fun FormatSettings_set_locales_Intl_LocalesArgument(p0: JsAny?, p1: Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_get_required(p0: JsAny?): Int
 
-/** tw:js/global FormatSettings#set:required(str|arr<str>) */
+/** tw:js/global FormatSettings#set:required(Intl.LocalesArgument) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_set_required_Intl_LocalesArgument(p0: JsAny?, p1: Int, p2: JsAny?)
 
-/** tw:js/global FormatSettings#set:nullable((str|arr<str>)!) */
+/** tw:js/global FormatSettings#set:nullable(Intl.LocalesArgument!) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_set_nullable_Intl_LocalesArgument(p0: JsAny?, p1: Int, p2: JsAny?)
 
@@ -79,9 +79,9 @@ external fun FormatSettings_set_nullable_Intl_LocalesArgument(p0: JsAny?, p1: In
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_get_nullable(p0: JsAny?): Int
 
-/** tw:js/global display("long"|"short") */
+/** tw:js/global display(StyleKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun display_long_short(p0: Int)
+external fun display_StyleKind(p0: Int)
 
 /** tw:js/global Store#env() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -103,9 +103,9 @@ external fun store_Store_unit(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun describe_Symbol(p0: JsAny?): JsAny?
 
-/** tw:js/global keyOf(str|f64|Symbol) */
+/** tw:js/global keyOf(KKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun keyOf_str_f64_Symbol(p0: Int, p1: JsAny?, p2: Double)
+external fun keyOf_KKind(p0: Int, p1: JsAny?, p2: Double)
 
 /** tw:js/global get:tag() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -115,31 +115,31 @@ external fun get_tag(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormDataIterator_iterator(p0: JsAny?): JsAny?
 
-/** tw:unbox str|arr<str> */
+/** tw:unbox Intl.LocalesArgument */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Intl_LocalesArgument(p0: JsAny?): Int
 
-/** tw:box str|arr<str> */
+/** tw:box Intl.LocalesArgument */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Intl_LocalesArgument(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "long"|"short" */
+/** tw:unbox StyleKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_long_short(p0: JsAny?): Int
+external fun unbox_StyleKind(p0: JsAny?): Int
 
-/** tw:box "long"|"short" */
+/** tw:box StyleKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_long_short(p0: Int): JsAny?
+external fun box_StyleKind(p0: Int): JsAny?
 
-/** tw:unbox str|f64|Symbol */
+/** tw:unbox KKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_str_f64_Symbol(p0: JsAny?): Int
+external fun unbox_KKind(p0: JsAny?): Int
 
 /** tw:ret f64 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_f64(): Double
 
-/** tw:box str|f64|Symbol */
+/** tw:box KKind */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_str_f64_Symbol(p0: Int, p1: JsAny?, p2: Double): JsAny?
+external fun box_KKind(p0: Int, p1: JsAny?, p2: Double): JsAny?
 

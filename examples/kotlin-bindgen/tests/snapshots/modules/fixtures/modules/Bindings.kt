@@ -66,11 +66,11 @@ var StepConfigRetries.limit: Double
 
 external interface ArrayBuffer : JsAny
 
-fun read(): StrOrArrayBufferOrF64 {
+fun read(): ReadKind {
     val r0 = try { fixtures.modules.flat.read() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.modules.flat.ret_externref()
     val s2 = fixtures.modules.flat.ret_f64()
-    return decodeStrOrArrayBufferOrF64(r0, s1, s2)!!
+    return decodeReadKind(r0, s1, s2)!!
 }
 
 fun Entry(key: String): Entry {
@@ -116,25 +116,85 @@ fun StepConfigRetries(limit: Double): StepConfigRetries {
     return r0!!.unsafeCast<StepConfigRetries>()
 }
 
-fun peek(): StrOrArrayBufferOrF64 {
+fun peek(): PeekKind {
     val r0 = try { fixtures.modules.flat.peek() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.modules.flat.ret_externref()
     val s2 = fixtures.modules.flat.ret_f64()
-    return decodeStrOrArrayBufferOrF64(r0, s1, s2)!!
+    return decodePeekKind(r0, s1, s2)!!
 }
 
-/** `StrOrArrayBufferOrF64` as its box: its arm's JS value. */
-fun StrOrArrayBufferOrF64.toJs(): JsAny {
-    val w0 = encodeStrOrArrayBufferOrF64(this)
-    return fixtures.modules.flat.box_str_ArrayBuffer_f64(w0.arm, w0.s0, w0.s1)!!
+/** `PeekKind` as its box: its arm's JS value. */
+fun PeekKind.toJs(): JsAny {
+    val w0 = encodePeekKind(this)
+    return fixtures.modules.flat.box_sink_PeekKind(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `StrOrArrayBufferOrF64` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStrOrArrayBufferOrF64(): StrOrArrayBufferOrF64 {
-    val r1 = fixtures.modules.flat.unbox_str_ArrayBuffer_f64(this)
+/** The `PeekKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPeekKind(): PeekKind {
+    val r1 = fixtures.modules.flat.unbox_sink_PeekKind(this)
     val s2 = fixtures.modules.flat.ret_externref()
     val s3 = fixtures.modules.flat.ret_f64()
-    return decodeStrOrArrayBufferOrF64(r1, s2, s3)!!
+    return decodePeekKind(r1, s2, s3)!!
+}
+
+/** `ReadKind` as its box: its arm's JS value. */
+fun ReadKind.toJs(): JsAny {
+    val w0 = encodeReadKind(this)
+    return fixtures.modules.flat.box_ReadKind(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `ReadKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toReadKind(): ReadKind {
+    val r1 = fixtures.modules.flat.unbox_ReadKind(this)
+    val s2 = fixtures.modules.flat.ret_externref()
+    val s3 = fixtures.modules.flat.ret_f64()
+    return decodeReadKind(r1, s2, s3)!!
+}
+
+sealed interface PeekKind {
+    data class Str(val value: String) : PeekKind
+    data class ArrayBuffer(val value: fixtures.modules.ArrayBuffer) : PeekKind
+    data class F64(val value: Double) : PeekKind
+}
+
+class PeekKindWire(val arm: Int, val s0: JsAny?, val s1: Double)
+
+fun encodePeekKind(v: PeekKind?): PeekKindWire = when (v) {
+    null -> PeekKindWire(0, null, 0.0)
+    is PeekKind.Str -> PeekKindWire(1, v.value.toJsString(), 0.0)
+    is PeekKind.ArrayBuffer -> PeekKindWire(2, v.value, 0.0)
+    is PeekKind.F64 -> PeekKindWire(3, null, v.value)
+}
+
+fun decodePeekKind(arm: Int, s0: JsAny?, s1: Double): PeekKind? = when (arm) {
+    0 -> null
+    1 -> PeekKind.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> PeekKind.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    3 -> PeekKind.F64(s1)
+    else -> throw IllegalStateException("PeekKind: arm $arm")
+}
+
+sealed interface ReadKind {
+    data class Str(val value: String) : ReadKind
+    data class ArrayBuffer(val value: fixtures.modules.ArrayBuffer) : ReadKind
+    data class F64(val value: Double) : ReadKind
+}
+
+class ReadKindWire(val arm: Int, val s0: JsAny?, val s1: Double)
+
+fun encodeReadKind(v: ReadKind?): ReadKindWire = when (v) {
+    null -> ReadKindWire(0, null, 0.0)
+    is ReadKind.Str -> ReadKindWire(1, v.value.toJsString(), 0.0)
+    is ReadKind.ArrayBuffer -> ReadKindWire(2, v.value, 0.0)
+    is ReadKind.F64 -> ReadKindWire(3, null, v.value)
+}
+
+fun decodeReadKind(arm: Int, s0: JsAny?, s1: Double): ReadKind? = when (arm) {
+    0 -> null
+    1 -> ReadKind.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> ReadKind.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    3 -> ReadKind.F64(s1)
+    else -> throw IllegalStateException("ReadKind: arm $arm")
 }
 
 sealed interface Err {
@@ -155,29 +215,6 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
-}
-
-sealed interface StrOrArrayBufferOrF64 {
-    data class Str(val value: String) : StrOrArrayBufferOrF64
-    data class ArrayBuffer(val value: fixtures.modules.ArrayBuffer) : StrOrArrayBufferOrF64
-    data class F64(val value: Double) : StrOrArrayBufferOrF64
-}
-
-class StrOrArrayBufferOrF64Wire(val arm: Int, val s0: JsAny?, val s1: Double)
-
-fun encodeStrOrArrayBufferOrF64(v: StrOrArrayBufferOrF64?): StrOrArrayBufferOrF64Wire = when (v) {
-    null -> StrOrArrayBufferOrF64Wire(0, null, 0.0)
-    is StrOrArrayBufferOrF64.Str -> StrOrArrayBufferOrF64Wire(1, v.value.toJsString(), 0.0)
-    is StrOrArrayBufferOrF64.ArrayBuffer -> StrOrArrayBufferOrF64Wire(2, v.value, 0.0)
-    is StrOrArrayBufferOrF64.F64 -> StrOrArrayBufferOrF64Wire(3, null, v.value)
-}
-
-fun decodeStrOrArrayBufferOrF64(arm: Int, s0: JsAny?, s1: Double): StrOrArrayBufferOrF64? = when (arm) {
-    0 -> null
-    1 -> StrOrArrayBufferOrF64.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> StrOrArrayBufferOrF64.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
-    3 -> StrOrArrayBufferOrF64.F64(s1)
-    else -> throw IllegalStateException("StrOrArrayBufferOrF64: arm $arm")
 }
 
 /** `err`, thrown across the boundary. */

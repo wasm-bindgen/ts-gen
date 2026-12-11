@@ -15,7 +15,7 @@ module "slice-args" {
 
   numbers(values: arr<f64>): str throws;
   counts(values: arr<f64>): str throws;
-  literals(values: arr<1 | 2>): str throws;
+  literals(values: arr<LiteralsValuesKind>): str throws;
   levels(values: arr<Level>): str throws;
   strings(values: arr<str>): str throws;
   flags(values: arr<bool>): str throws;
@@ -32,7 +32,7 @@ module "slice-args" {
   unsigned(values: arr<bigint>): str throws;
   buffered(values: Uint8Array): str throws;
   buffered(values: u8[]): str throws;
-  clamped(values: union Uint8ClampedArray | arr<f64>): str throws;
+  clamped(values: union Uint8ClampedArrayOrF64Array): str throws;
   pixels(values: Uint8Array): str throws;
   pixels(values: u8[]): str throws;
   pixels(values: Uint8ClampedArray): str throws;
@@ -43,7 +43,7 @@ module "slice-args" {
   maybeBytes(values: Uint8Array): str throws;
   maybeBytes(values: u8[]): str throws;
   maybeClamped(): str throws;
-  maybeClamped(values: union Uint8ClampedArray | arr<f64>): str throws;
+  maybeClamped(values: union Uint8ClampedArrayOrF64Array): str throws;
   mixed(nums: arr<f64>, bytes: Uint8Array): str throws;
   mixed(nums: arr<f64>, bytes: u8[]): str throws;
   spelled(values: arr<str>): str throws;
@@ -58,7 +58,7 @@ module "slice-args" {
   mixedGeneric<T>(values: arr<T>, weights: arr<f64>, data: Float64Array): str throws;
   mixedGeneric<T>(values: arr<T>, weights: arr<f64>, data: f64[]): str throws;
   hash(data: buffer): str throws;
-  store(key: str, value: union str | buffer): str throws;
+  store(key: str, value: union ValueKind): str throws;
   echo(data: buffer): buffer throws;
   /// * `data` - read before the call returns
   peek(data: buffer): str throws;
@@ -83,9 +83,9 @@ module "slice-args" {
   /// * `data`
   scramble(data: *mut u8[]) throws;
   /// * `data` - read before the call returns
-  peekAs(label: union str | Item, data: buffer): str throws;
+  peekAs(label: union LabelKind, data: buffer): str throws;
   /// * `data` - read before the call returns
-  peekAs(label: union str | Item, data: *u8[]): str throws;
+  peekAs(label: union LabelKind, data: *u8[]): str throws;
   slab(kind: str): buffer throws;
   maybeSlab(): buffer? throws;
   maybeSlab(kind: str): buffer? throws;
@@ -107,6 +107,26 @@ module "slice-args" {
   type Count = f64;
 
   type BufferSource = buffer;
+
+  enum LiteralsValuesKind: i32 {
+    V1 = 1;
+    V2 = 2;
+  }
+
+  enum Uint8ClampedArrayOrF64Array {
+    Uint8ClampedArray(Uint8ClampedArray);
+    F64Array(arr<f64>);
+  }
+
+  enum ValueKind {
+    Str(str);
+    Buffer(buffer);
+  }
+
+  enum LabelKind {
+    Str(str);
+    Item(Item);
+  }
 
   export { Item, numbers, counts, literals, levels, strings, flags, bigints, items, generic, bytes, words, unsigned, buffered, clamped, pixels, floats, maybeBytes, maybeClamped, mixed, spelled, spelled_readonly, array_like, Bag, mixedGeneric, hash, store, echo, peek, concat, owned, ownedView, peekBytes, scramble, peekAs, slab, maybeSlab, slabLater, Slab, decode, length, view, Count, Level, BufferSource };
 }

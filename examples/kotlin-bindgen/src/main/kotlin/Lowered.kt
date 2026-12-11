@@ -308,7 +308,7 @@ class Repr(
     /** A view with no memory to be over: lent as the `vec` carrier's `T[]`. */
     val lent get() = kind == "view" && m.str("lend") != "memory"
     val elems get() = m.list("elems").map { Repr.from(it.obj("elem")) }
-    val enum get() = EnumL.from(m.obj("enum"), m)
+    val enum get() = EnumL.from(m.obj("enum"))
     /** For `host`: `class`, `interface`, `any`, `box` or `future`. */
     val of get() = m.str("of")
     val path get() = m.str("path")
@@ -368,28 +368,17 @@ class ArmL(
 class EnumL(
     val path: String,
     val origin: String,
-    /**
-     * A union's declaration, which a use of it carries (IR.md §8): the
-     * union as an enum of its arms' names, its layout each way and its box.
-     */
-    val union: DeclL?,
     val shape: String,
     val carrierScalar: String?,
     val slots: List<String>,
     val arms: List<ArmL>,
 ) {
     companion object {
-        /** The layout `m`, of the [Repr] `use`. */
-        fun from(m: Map<String, Any?>, use: Map<String, Any?>? = null): EnumL {
+        fun from(m: Map<String, Any?>): EnumL {
             val shape = m.obj("shape")
-            val union = use?.takeIf { m.str("origin") == "union" }?.let {
-                val layout = it["layout"] ?: m
-                DeclL.from(it + mapOf("kind" to "enum", "path" to m.str("path"), "name" to m.str("name"), "layout" to layout))
-            }
             return EnumL(
                 m.str("path"),
                 m.str("origin"),
-                union,
                 shape.str("kind"),
                 shape.strOrNull("scalar"),
                 (shape["slots"] as List<*>?)?.map { it as String } ?: emptyList(),

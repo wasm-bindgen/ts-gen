@@ -54,17 +54,17 @@ impl From<D> for DBuilder {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn media(r#type: TextPlainOrAB) -> Result<(), JsValue>;
+    pub fn media(r#type: TypeKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn dotted(a: BCOrD) -> Result<(), JsValue>;
+    pub fn dotted(a: DottedAKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn dashed(a: BCOrD2) -> Result<(), JsValue>;
+    pub fn dashed(a: DashedAKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -102,7 +102,7 @@ pub mod n {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "N")]
-        pub fn media(r#type: ImagePngOrCD) -> Result<(), JsValue>;
+        pub fn media(r#type: TypeKind) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -158,6 +158,12 @@ pub mod n {
         fn from(inner: PromiseValueStringAtNumber) -> Self {
             Self { inner }
         }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum TypeKind {
+        ImagePng = "image/png",
+        CD = "c.d",
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -255,25 +261,19 @@ impl From<PromiseValueStringMsNumber> for PromiseValueStringMsNumberBuilder {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TextPlainOrAB {
-    Textplain = "text/plain",
-    Ab = "a.b",
+pub enum TypeKind {
+    TextPlain = "text/plain",
+    AB = "a.b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BCOrD {
-    Bc = "b.c",
+pub enum DottedAKind {
+    BC = "b.c",
     D = "d",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BCOrD2 {
+pub enum DashedAKind {
     BC = "b-c",
     D = "d",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImagePngOrCD {
-    Imagepng = "image/png",
-    Cd = "c.d",
 }

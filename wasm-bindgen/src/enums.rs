@@ -1,49 +1,41 @@
-//! Declared enums: the Rust enum of one whose arms are all units, and
-//! the functions its statics are.
+//! Declared enums: the Rust enum of each, and the functions its statics
+//! are.
 //!
-//! wasm-bindgen has an enum of string values and one of 32-bit numbers,
-//! so Rust declares an enum whose arms, its bases' among them, are all
-//! literals or all numbers that fit. Any other is no Rust type: it reads
-//! as the union of what its arms stand for, each its literal, its number
-//! or its payload's type, wherever it is named.
+//! wasm-bindgen has an enum of string values, one of 32-bit numbers and
+//! one of payloads, told apart as a value is read. An enum whose arms,
+//! its bases' among them, are all literals or all numbers that fit is
+//! the first or the second, and one with a payload the third, where each
+//! arm is one type Rust binds. Any other is no Rust type: numbers that
+//! don't fit are a number, and the rest any value, a throws enum among
+//! them.
+//!
+//! An enum of payloads is read as itself, borrowed as an argument, held
+//! by a list, and converts `From` each Rust type that gives a payload.
 
-use std::cell::Cell;
 use std::collections::HashMap;
 
 use proc_macro2::TokenStream;
 use quote::quote;
 use ts_gen_abi::enums::{self, EnumRef, Flat, FlatArm, Shape};
-use ts_gen_abi::ir::{
-    Alias, Bound, Class, Decl, Enum, Ir, JsEntries, Literal, Member, Module, Namespace, Param,
-    Type, TypeParam, TypeRef,
-};
+use ts_gen_abi::ir::{Decl, Enum, JsEntries, Literal, Param, Scalar, Type, TypeRef};
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 
 use crate::decls::{overloads, Mod};
 use crate::names::{ident, js_namespace_attr, At};
 use crate::types::{Pos, Unbound};
+use crate::unions::{Arms, Variant};
 use crate::Gen;
 
-/// How an enum Rust declares no type for is read as its arms.
-#[derive(Clone, Copy, PartialEq)]
-enum Reading {
-    /// In a member: an arm of several payloads, or of none and no
-    /// literal, or of a type Rust has none for, leaves any value.
-    Bound,
-    /// In a declaration: several payloads are a tuple, and an arm with
-    /// nothing to stand for any value.
-    Declared,
-}
-
-/// The enums read as their arms.
+/// The enums being read as their arms.
 #[derive(Default)]
 pub(crate) struct Readings {
     /// Those being read, which one of them holding another reads as any
     /// value.
     held: Vec<Location>,
-    /// What each read from no other is, by its lib and by whether a
-    /// member reads it.
-    read: HashMap<(Location, Option<usize>, bool), Result<Type, Unread>>,
+    /// What each read from no other is, by its lib.
+    read: HashMap<(Location, Option<usize>), Result<Vec<Type>, Unread>>,
+    /// The one type each read from no other is, where it is one.
+    sole: HashMap<(Location, Option<usize>), Option<Type>>,
 }
 
 /// Why an enum has an arm no binding states: the reason its one type has
@@ -108,16 +100,31 @@ impl<'a> Gen<'a> {
     /// that variant. Nothing for an enum Rust declares no type for.
     pub(crate) fn enumeration(&self, e: &'a Enum, at: &At<'_>) -> TokenStream {
         let loc = at.loc(&e.name);
-        let Some(flat) = self.unit_enum(&loc, None, e) else {
-            return TokenStream::new();
+        let id = self.type_ident(&loc);
+        self.enum_named(e, &loc, None, &id, &self.js_namespace(at), at)
+    }
+
+    /// [`Gen::enumeration`] of the enum `e` at `loc`, the IR's own or
+    /// the lib `lib`'s, declared in `at` under the name `id`. `js` is
+    /// the JS namespace that holds it.
+    fn enum_named(
+        &self,
+        e: &'a Enum,
+        loc: &Location,
+        lib: Option<usize>,
+        id: &syn::Ident,
+        js: &[String],
+        at: &At<'_>,
+    ) -> TokenStream {
+        let Some(flat) = self.unit_enum(loc, lib, e) else {
+            return self.payload_enum(e, loc, lib, id, at);
         };
         // The enum standing for one literal as a type argument reads as
         // the enum only under mono.
-        let lone = e.arms.len() == 1 && self.literals.contains(&loc);
+        let lone = lib.is_none() && e.arms.len() == 1 && self.literals.contains(loc);
         if lone && !self.options.experimental_generic_mono {
             return TokenStream::new();
         }
-        let id = self.type_ident(&loc);
         let numbers = matches!(flat.shape, Shape::Carrier(_));
         let signed = signed(&flat);
         // A string enum's arms are only their values, and state no doc.
@@ -127,7 +134,7 @@ impl<'a> Gen<'a> {
         };
         let mut attrs = vec![quote! { private }];
         if numbers {
-            attrs.extend(js_namespace_attr(&self.js_namespace(at)));
+            attrs.extend(js_namespace_attr(js));
         }
         let arms = flat.arms.iter().filter_map(|a| {
             let name = ident(&a.arm.name);
@@ -169,13 +176,160 @@ impl<'a> Gen<'a> {
 }
 
 impl<'a> Gen<'a> {
-    /// The enum `r` names in `cx`, where Rust declares no type for it.
+    /// The enum of payloads `e`, declared at `loc` under the name `id`:
+    /// a variant for each arm a read tells apart, and an alias of the
+    /// one type where a read tells none apart. Nothing for one with an
+    /// arm no binding states.
+    fn payload_enum(
+        &self,
+        e: &'a Enum,
+        loc: &Location,
+        lib: Option<usize>,
+        id: &syn::Ident,
+        at: &At<'_>,
+    ) -> TokenStream {
+        let Some(variants) = self.payload_variants(loc, lib, e, at) else {
+            return TokenStream::new();
+        };
+        self.warn_merged(&id.to_string(), &variants);
+        if let [Variant {
+            payload: Some(one), ..
+        }] = &variants.variants[..]
+        {
+            return quote! { pub type #id = #one; };
+        }
+        let item = self.enum_item(id, &variants);
+        let conversions = conversions(id, &variants);
+        quote! { #item #conversions }
+    }
+
+    /// The variants of the enum of payloads `e` at `loc`, each payload
+    /// as `at` names it.
+    fn payload_variants(
+        &self,
+        loc: &Location,
+        lib: Option<usize>,
+        e: &'a Enum,
+        at: &At<'_>,
+    ) -> Option<Arms> {
+        let arms = self.payload_arms(loc, lib, e)?;
+        // It holds any value where it holds itself.
+        self.reading.borrow_mut().held.push(loc.clone());
+        let mut flat = Vec::new();
+        self.flat_arms(arms, &mut flat);
+        let variants = self.declared_arms(&flat, at);
+        self.reading.borrow_mut().held.pop();
+        variants.ok()
+    }
+
+    /// The one type every arm of the enum of payloads `e` at `loc` is in
+    /// Rust, which the enum is then an alias of: readable from any
+    /// context.
+    pub(crate) fn sole_arm(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> Option<Type> {
+        let key = (loc.clone(), lib);
+        if let Some(sole) = self.reading.borrow().sole.get(&key) {
+            return sole.clone();
+        }
+        let whole = self.reading.borrow().held.is_empty();
+        let variants = self.payload_variants(loc, lib, e, &At::default());
+        let sole = match variants.as_ref().map(|v| &v.variants[..]) {
+            Some(
+                [Variant {
+                    ty,
+                    payload: Some(_),
+                    ..
+                }],
+            ) => Some(ty.clone()),
+            _ => None,
+        };
+        if whole {
+            self.reading.borrow_mut().sole.insert(key, sole.clone());
+        }
+        sole
+    }
+
+    /// The enums of a lib that the output names and no crate declares
+    /// ([`Gen::lib_enum`]), each declared as one of the IR's own is.
+    pub(crate) fn lib_enums(&self) -> TokenStream {
+        let mut items = Vec::new();
+        // Declaring one may name another.
+        for i in 0.. {
+            let Some((loc, lib, name)) = self.unions.borrow().libs.get(i).cloned() else {
+                break;
+            };
+            let found = self
+                .symbols
+                .resolve_decl(&loc.absolute(), &Context::default());
+            let Some((_, TypeDecl::Enum(e))) = found else {
+                continue;
+            };
+            let js = self.symbols.js_path(None, &loc.path[..loc.path.len() - 1]);
+            items.push(self.enum_named(e, &loc, Some(lib), &ident(&name), &js, &At::default()));
+        }
+        quote! { #(#items)* }
+    }
+
+    /// `arms` with each that is an enum of payloads as its own arms, as
+    /// JS tests them: among the others, so a class of a later arm is read
+    /// before a shape of an earlier one. An enum being read stays an arm.
+    fn flat_arms(&self, arms: Vec<Type>, out: &mut Vec<Type>) {
+        for arm in arms {
+            let nested = match &arm {
+                Type::Named(r) => self.unit_less(r, &Context::default()),
+                _ => None,
+            };
+            let nested = nested.filter(|(loc, _)| !self.reading_enum(loc));
+            let Some((loc, e)) = nested else {
+                if !out.contains(&arm) {
+                    out.push(arm);
+                }
+                continue;
+            };
+            match self.payload_arms(&loc, e.lib, e.decl) {
+                Some(inner) => {
+                    self.reading.borrow_mut().held.push(loc);
+                    self.flat_arms(inner, out);
+                    self.reading.borrow_mut().held.pop();
+                }
+                None => out.push(arm),
+            }
+        }
+    }
+
+    /// A unit enum named `path` at `pos`: itself where it crosses as its
+    /// value, and elsewhere the primitive it carries, a number for one of
+    /// `ints` and a string for any other.
+    pub(crate) fn enum_at(
+        &self,
+        path: TokenStream,
+        ints: bool,
+        cx: &Context<'_>,
+        at: &At<'_>,
+        pos: Pos,
+    ) -> Result<TokenStream, Unbound> {
+        let mono = self.options.experimental_generic_mono;
+        let held = match pos {
+            Pos::Ret | Pos::RetJs | Pos::Arg | Pos::Opt => true,
+            Pos::Elem | Pos::ElemArg | Pos::Param | Pos::ParamJs => mono,
+            Pos::Inner | Pos::InnerArg => false,
+        };
+        if held {
+            return Ok(path);
+        }
+        let carried = match ints {
+            true => Type::Scalar(Scalar::F64),
+            false => Type::Str,
+        };
+        self.ty(&carried, cx, at, pos)
+    }
+
+    /// The enum `r` names in `cx`, where it is no unit enum.
     fn unit_less(&self, r: &TypeRef, cx: &Context<'_>) -> Option<(Location, EnumRef<'a>)> {
         let (loc, TypeDecl::Enum(decl)) = self.symbols.resolve_decl(&r.path, cx)? else {
             return None;
         };
         let lib = self.symbols.lib_of(&r.path, cx);
-        if self.unit_enum(&loc, lib, decl).is_some() {
+        if self.unit_enum(&loc, lib, decl).is_some() || self.lib_whole(&loc, lib.is_some()) {
             return None;
         }
         let this = EnumRef {
@@ -186,21 +340,21 @@ impl<'a> Gen<'a> {
         Some((loc, this))
     }
 
-    /// The union of what the arms of the enum `this` at `loc` stand for,
-    /// its bases' first, each type readable from any context, and the
-    /// one type its arms all are. An enum that holds itself holds any
-    /// value there, and one with an arm that stands for nothing has none.
-    fn arms_of(&self, loc: &Location, this: EnumRef<'a>, how: Reading) -> Result<Type, Unread> {
-        if self.reading.borrow().held.contains(loc) {
-            return Ok(Type::Any);
+    /// What the arms of the enum `this` at `loc` each stand for, its
+    /// bases' first: a literal, a number or a payload's type, readable
+    /// from any context. An arm of several payloads, or of none and no
+    /// literal, or of a type Rust has none for, is none a binding states.
+    fn arms_of(&self, loc: &Location, this: EnumRef<'a>) -> Result<Vec<Type>, Unread> {
+        if self.reading_enum(loc) {
+            return Ok(Vec::new());
         }
-        let key = (loc.clone(), this.lib, how == Reading::Bound);
+        let key = (loc.clone(), this.lib);
         if let Some(read) = self.reading.borrow().read.get(&key) {
             return read.clone();
         }
         let whole = self.reading.borrow().held.is_empty();
         self.reading.borrow_mut().held.push(loc.clone());
-        let read = self.stated_arms(this, how);
+        let read = self.stated_arms(this);
         self.reading.borrow_mut().held.pop();
         if whole {
             self.reading.borrow_mut().read.insert(key, read.clone());
@@ -208,88 +362,92 @@ impl<'a> Gen<'a> {
         read
     }
 
-    fn stated_arms(&self, this: EnumRef<'a>, how: Reading) -> Result<Type, Unread> {
+    fn stated_arms(&self, this: EnumRef<'a>) -> Result<Vec<Type>, Unread> {
         let flat = enums::flatten(&self.symbols, this).map_err(|_| None)?;
         let numbers = matches!(flat.shape, Shape::Carrier(_));
-        let arm = |a: &FlatArm<'_>| -> Result<Type, Unread> {
-            let cx = a.context();
-            let payload = |t: &Type| {
-                let t = self.symbols.absolute(t, &cx, &HashMap::new());
-                self.read_enums(&t, &Context::default(), how, &Cell::new(false))
-            };
-            let literal = a.arm.meta.attrs.js.literal();
-            let literal = literal.map(|l| Type::Lit(Literal::Str(l.to_string())));
-            match (&a.arm.payload[..], how) {
-                ([], _) if numbers => Ok(Type::Lit(Literal::Int(a.value))),
-                ([], Reading::Bound) => literal.ok_or(None),
-                ([], Reading::Declared) => Ok(literal.unwrap_or(Type::Any)),
-                ([t], Reading::Declared) => Ok(payload(t)),
-                ([t], Reading::Bound) => {
-                    let t = payload(t);
-                    let (cx, at) = (Context::default(), At::default());
-                    self.binds(&t, &cx, &at, Pos::Ret).map_err(Some)?;
-                    Ok(t)
-                }
-                (_, Reading::Bound) => Err(None),
-                (ts, Reading::Declared) => Ok(Type::Tuple(ts.iter().map(payload).collect())),
-            }
-        };
         let mut arms: Vec<Type> = Vec::new();
         for a in &flat.arms {
-            let a = arm(a)?;
-            if !arms.contains(&a) {
-                arms.push(a);
+            let literal = a.arm.meta.attrs.js.literal();
+            let arm = match &a.arm.payload[..] {
+                [] if numbers => Type::Lit(Literal::Int(a.value)),
+                [] => Type::Lit(Literal::Str(literal.ok_or(None)?.to_string())),
+                [t] => {
+                    let t = self.symbols.absolute(t, &a.context(), &HashMap::new());
+                    let (cx, at) = (Context::default(), At::default());
+                    self.binds(&t, &cx, &at, Pos::Ret).map_err(Some)?;
+                    t
+                }
+                _ => return Err(None),
+            };
+            if !arms.contains(&arm) {
+                arms.push(arm);
             }
         }
-        Ok(match arms.len() {
-            0 => Type::Any,
-            1 => arms.remove(0),
-            _ => Type::Union(arms),
-        })
+        Ok(arms)
     }
 
-    /// The type an enum Rust declares no type for reads as where a
-    /// binding names it: [`Gen::arms_of`], or any value.
-    pub(crate) fn as_arms(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> Type {
+    /// Whether the enum at `loc` is being read: one that holds itself
+    /// holds any value there.
+    pub(crate) fn reading_enum(&self, loc: &Location) -> bool {
+        self.reading.borrow().held.contains(loc)
+    }
+
+    /// The arms of the enum `e` at `loc`, one of payloads, where Rust
+    /// declares it as the enum of them: each arm has a type. A throws
+    /// enum is what a binding fails with, and no type of a value.
+    pub(crate) fn payload_arms(
+        &self,
+        loc: &Location,
+        lib: Option<usize>,
+        e: &'a Enum,
+    ) -> Option<Vec<Type>> {
+        if crate::errors::throws_enum(e) {
+            return None;
+        }
         let this = EnumRef {
             loc: Some(loc.clone()),
             lib,
             decl: e,
         };
-        let arms = self.arms_of(loc, this, Reading::Bound);
-        arms.unwrap_or(Type::Any)
+        let flat = enums::flatten(&self.symbols, this).ok()?;
+        let this = EnumRef {
+            loc: Some(loc.clone()),
+            lib,
+            decl: e,
+        };
+        match flat.shape {
+            Shape::Payload => self.arms_of(loc, this).ok().filter(|a| !a.is_empty()),
+            Shape::Unit | Shape::Carrier(_) => None,
+        }
     }
 
-    /// `t`, written in `cx`, with each enum Rust declares no type for as
-    /// the union of its arms. `read` is set where it names one. An enum
-    /// a member names that is any value stays the enum, as an empty
-    /// around it is one any value doesn't hold.
-    fn read_enums(&self, t: &Type, cx: &Context<'_>, how: Reading, read: &Cell<bool>) -> Type {
-        t.map_named(&|r| {
-            let (loc, this) = self.unit_less(r, cx)?;
-            let held = self.reading.borrow().held.contains(&loc);
-            match (self.arms_of(&loc, this, how), how) {
-                (Err(_) | Ok(Type::Any), Reading::Bound) if !held => None,
-                (arms, _) => {
-                    read.set(true);
-                    Some(arms.unwrap_or(Type::Any))
-                }
-            }
-        })
+    /// Whether the enum `e` at `loc` is one of numbers Rust declares no
+    /// enum for, which don't fit 32 bits.
+    pub(crate) fn wide_enum(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> bool {
+        let this = EnumRef {
+            loc: Some(loc.clone()),
+            lib,
+            decl: e,
+        };
+        let flat = enums::flatten(&self.symbols, this);
+        flat.is_ok_and(|f| matches!(f.shape, Shape::Carrier(_)))
+            && self.unit_enum(loc, lib, e).is_none()
     }
 
-    /// Whether `t`, written in `cx`, names an enum that is any value.
+    /// Whether `t`, written in `cx`, names an enum that is any value: one
+    /// with an arm no binding states, or with no arm.
     pub(crate) fn any_enum(&self, t: &Type, cx: &Context<'_>) -> bool {
         let Type::Named(r) = t else {
             return false;
         };
-        let arms = |(loc, this)| self.arms_of(&loc, this, Reading::Bound);
-        let named = self.unit_less(r, cx).map(arms);
-        matches!(named, Some(Err(_) | Ok(Type::Any)))
+        let named = self
+            .unit_less(r, cx)
+            .map(|(loc, this)| self.arms_of(&loc, this));
+        matches!(named, Some(Err(_))) || matches!(named, Some(Ok(arms)) if arms.is_empty())
     }
 
-    /// The enum Rust declares no type for that `t`, written in `cx`,
-    /// names under its empties.
+    /// The enum that is no unit enum that `t`, written in `cx`, names
+    /// under its empties.
     fn named_enum(&self, t: &Type, cx: &Context<'_>) -> Option<(Location, EnumRef<'a>)> {
         match t {
             Type::Nullable(inner, _) => self.named_enum(inner, cx),
@@ -303,129 +461,102 @@ impl<'a> Gen<'a> {
     /// type has none, or the arm isn't one type.
     pub(crate) fn unread_union(&self, p: &Param, cx: &Context<'_>) -> Option<Unbound> {
         let (loc, this) = self.named_enum(&p.ty, cx).filter(|_| p.union)?;
-        let why = self.arms_of(&loc, this, Reading::Bound).err()?;
+        let why = self.arms_of(&loc, this).err()?;
         Some(why.unwrap_or_else(|| format!("the `union` parameter `{}`", p.name)))
     }
 
-    /// The IR with each enum Rust declares no type for read as the union
-    /// of its arms wherever a type names it, so every binding reads the
-    /// union: none where no type names one.
-    pub(crate) fn enums_as_unions(&self, ir: &Ir) -> Option<Ir> {
-        let read = Cell::new(false);
-        let items = self.read_items(&ir.items, &Context::default(), &read);
-        read.get().then(|| Ir {
-            lib: ir.lib.clone(),
-            with: ir.with.clone(),
-            items,
-        })
-    }
-
-    fn read_items(&self, items: &[Decl], cx: &Context<'_>, read: &Cell<bool>) -> Vec<Decl> {
-        let declared = |t: &Type, cx: &Context<'_>| self.read_enums(t, cx, Reading::Declared, read);
-        let each = |d: &Decl| match d {
-            Decl::Namespace(n) => {
-                let mut inner = cx.clone();
-                inner.namespace.push(&n.name);
-                Decl::Namespace(Namespace {
-                    items: self.read_items(&n.items, &inner, read),
-                    ..n.clone()
-                })
-            }
-            Decl::Module(m) => {
-                let inner = Context {
-                    module: Some(&m.spec),
-                    ..Context::default()
-                };
-                Decl::Module(Module {
-                    items: self.read_items(&m.items, &inner, read),
-                    ..m.clone()
-                })
-            }
-            Decl::Class(c) => {
-                let cx = cx.with_class(c);
-                let parent = |r: &TypeRef| TypeRef {
-                    path: r.path.clone(),
-                    args: r.args.iter().map(|a| declared(a, &cx)).collect(),
-                };
-                let mut assoc = c.assoc.clone();
-                for row in assoc.iter_mut().flat_map(|a| &mut a.rows) {
-                    row.1 = declared(&row.1, &cx);
-                }
-                Decl::Class(Class {
-                    tparams: self.read_tparams(&c.tparams, &cx, Reading::Declared, read),
-                    extends: c.extends.iter().map(parent).collect(),
-                    assoc,
-                    members: self.read_members(&c.members, &cx, read),
-                    ..c.clone()
-                })
-            }
-            Decl::Enum(e) => Decl::Enum(Enum {
-                members: self.read_members(&e.members, cx, read),
-                ..e.clone()
-            }),
-            Decl::Alias(a) => {
-                let cx = cx.with_tparams(&a.tparams);
-                Decl::Alias(Alias {
-                    tparams: self.read_tparams(&a.tparams, &cx, Reading::Declared, read),
-                    ty: declared(&a.ty, &cx),
-                    ..a.clone()
-                })
-            }
-            Decl::Member(m) => Decl::Member(self.read_member(m, cx, read)),
+    /// What the arms of the enum of any kind that `t`, written in `cx`,
+    /// names each stand for, where a binding states them all.
+    pub(crate) fn enum_arms(&self, t: &Type, cx: &Context<'_>) -> Option<Vec<Type>> {
+        let Type::Named(r) = t else { return None };
+        let (loc, TypeDecl::Enum(decl)) = self.symbols.resolve_decl(&r.path, cx)? else {
+            return None;
         };
-        items.iter().map(each).collect()
-    }
-
-    fn read_tparams(
-        &self,
-        tparams: &[TypeParam],
-        cx: &Context<'_>,
-        how: Reading,
-        read: &Cell<bool>,
-    ) -> Vec<TypeParam> {
-        let ty = |t: &Type| self.read_enums(t, cx, how, read);
-        let each = |p: &TypeParam| TypeParam {
-            name: p.name.clone(),
-            bound: p.bound.as_ref().map(|b| match b {
-                Bound::Subtype(t) => Bound::Subtype(ty(t)),
-                b => b.clone(),
-            }),
-            default: p.default.as_ref().map(ty),
+        let this = EnumRef {
+            loc: Some(loc.clone()),
+            lib: self.symbols.lib_of(&r.path, cx),
+            decl,
         };
-        tparams.iter().map(each).collect()
+        self.arms_of(&loc, this).ok()
     }
 
-    fn read_members(&self, members: &[Member], cx: &Context<'_>, read: &Cell<bool>) -> Vec<Member> {
-        let members = members.iter().map(|m| self.read_member(m, cx, read));
-        members.collect()
+    /// The arms of the enum of payloads the type `t`, written in `cx`,
+    /// names under its empties, as the union a `union` parameter of it
+    /// binds each arm of: read from any context.
+    pub(crate) fn enum_union(&self, t: &Type, cx: &Context<'_>) -> Option<Type> {
+        let (loc, this) = self.named_enum(t, cx)?;
+        let mut arms = self.payload_arms(&loc, this.lib, this.decl)?;
+        let (_, undefined, null) = self.symbols.empties(t, cx);
+        let union = match arms.len() {
+            1 => arms.remove(0),
+            _ => Type::Union(arms),
+        };
+        Some(crate::unions::under_empties(union, undefined, null))
     }
+}
 
-    fn read_member(&self, m: &Member, cx: &Context<'_>, read: &Cell<bool>) -> Member {
-        let cx = cx.with_tparams(&m.tparams);
-        // A `union` parameter binds per arm, so one of an enum with an
-        // arm no binding takes stays the enum, which nothing binds.
-        let param = |p: &Param| match self.unread_union(p, &cx).is_some() {
-            true => p.clone(),
-            false => {
-                let ty = self.read_enums(&p.ty, &cx, Reading::Bound, read);
-                // Its one arm of any value takes the empties around it.
-                let any = |r: &TypeRef| {
-                    let any = p.union && self.any_enum(&Type::Named(r.clone()), &cx);
-                    any.then(|| read.set(true)).map(|_| Type::Any)
-                };
-                Param {
-                    ty: ty.map_named(&any),
-                    ..p.clone()
+/// The Rust types the variant `v` of an enum converts from, each with
+/// the expression making its payload of `value`: none for a literal.
+fn sources(v: &Variant) -> Vec<(TokenStream, TokenStream)> {
+    let Some(payload) = &v.payload else {
+        return Vec::new();
+    };
+    let string = quote! { ::std::string::String };
+    let js = quote! { ::js_sys::JsString };
+    match &v.ty {
+        Type::Str | Type::StrBox => vec![
+            (quote! { &str }, quote! { #string::from(value) }),
+            (string.clone(), quote! { value }),
+            (quote! { &#string }, quote! { value.clone() }),
+            (js.clone(), quote! { #string::from(value) }),
+            (quote! { &#js }, quote! { #string::from(value) }),
+        ],
+        Type::Scalar(_) | Type::ScalarBox(_) => vec![(payload.clone(), quote! { value })],
+        // A class may bind a `clone` of its own, which a method call takes.
+        _ => vec![
+            (payload.clone(), quote! { value }),
+            (
+                quote! { &#payload },
+                quote! { ::core::clone::Clone::clone(value) },
+            ),
+        ],
+    }
+}
+
+/// `From` each source of each variant of `arms` for the enum `name`, and
+/// each shape that shares its `Object` arm. Arms of one Rust payload are
+/// one variant, so no two convert from one source.
+fn conversions(name: &syn::Ident, arms: &Arms) -> TokenStream {
+    let from = |source: TokenStream, variant: &syn::Ident, make: TokenStream| {
+        quote! {
+            impl ::core::convert::From<#source> for #name {
+                fn from(value: #source) -> Self {
+                    Self::#variant(#make)
                 }
             }
-        };
-        Member {
-            tparams: self.read_tparams(&m.tparams, &cx, Reading::Bound, read),
-            params: m.params.iter().map(param).collect(),
-            result: self.read_enums(&m.result, &cx, Reading::Bound, read),
-            ..m.clone()
         }
-    }
+    };
+    let conversion = |v: &Variant| {
+        let variant = ident(&v.name);
+        let all = sources(v)
+            .into_iter()
+            .map(|(source, make)| from(source, &variant, make));
+        quote! { #(#all)* }
+    };
+    let all = arms.variants.iter().map(conversion);
+    let object = ident("Object");
+    let into = quote! { ::core::convert::Into::into };
+    let shapes = arms
+        .shapes
+        .iter()
+        .filter(|s| s.to_string() != "Object")
+        .map(|shape| {
+            let owned = from(shape.clone(), &object, quote! { #into(value) });
+            let cloned = quote! { #into(::core::clone::Clone::clone(value)) };
+            let borrowed = from(quote! { &#shape }, &object, cloned);
+            quote! { #owned #borrowed }
+        });
+    quote! { #(#all)* #(#shapes)* }
 }
 
 #[cfg(test)]
@@ -439,19 +570,19 @@ mod tests {
     }
 
     #[test]
-    fn an_enum_of_payloads_is_the_union_of_its_arms() {
+    fn an_enum_of_payloads_is_read_as_itself_and_borrowed_as_an_argument() {
         let out = check(
-            &format!("{PAYLOADS}m(x: E, y: Wide, z: Mixed?): Child;\nget all(): arr<E>;"),
+            &format!("{PAYLOADS}m(x: E, y: Wide, z: Mixed?): Child;\nmaybe(x: E!): E?;\nget all(): arr<E>;"),
             &[
-                "pub fn m(x: &JsValue, y: f64, z: Option<&JsValue>) -> StrOrFooOrBar;",
-                "pub enum StrOrFooOrBar {\n    String(String),\n    Foo(Foo),\n    Bar(Bar),\n}",
-                "pub static all: Vec<JsValue>;",
+                "pub fn m(x: &E, y: f64, z: Option<&Mixed>) -> Child;",
+                "pub fn maybe(x: &E) -> Option<E>;",
+                "pub enum E {\n    String(String),\n    Foo(Foo),\n}",
+                "pub enum Child {\n    String(String),\n    Foo(Foo),\n    Bar(Bar),\n}",
+                "pub enum Mixed {\n    A = \"a\",\n    F64(f64),\n}",
+                "pub static all: Vec<E>;",
             ],
         );
-        assert!(
-            !out.contains("enum E") && !out.contains("enum Wide"),
-            "{out}"
-        );
+        assert!(!out.contains("enum Wide"), "{out}");
     }
 
     #[test]
@@ -468,15 +599,68 @@ mod tests {
     }
 
     #[test]
-    fn an_enum_with_an_arm_that_is_no_one_type_is_any_value() {
+    fn a_borrowed_payload_is_cloned_by_the_trait() {
         check(
-            &format!("{PAYLOADS}enum Lone {{ @fallback A(Any); }}\ntype Pair = (Two, E);\ntwo(x: Two, y: Two?, z: arr<Two?>): Two?;\nlone(x: Lone?, y: union Lone?): Lone;\npair(x: Pair);"),
+            "class Req { clone(): Req throws; }\nenum Input { R(Req); S(str); }\nsend(x: Input);",
+            &["fn from(value: &Req) -> Self {\n        Self::Req(::core::clone::Clone::clone(value))\n    }"],
+        );
+    }
+
+    #[test]
+    fn an_arm_that_is_an_enum_of_payloads_is_its_arms() {
+        let ir = "class Zoned {}\nclass Day {}\ninterface ZF { get a(): str; }\ninterface DF { get b(): str; }\nenum Mode { @js(\"fast\") Fast; @js(\"slow\") Slow; }\nenum ZL { Zoned(Zoned); ZF(ZF); Str(str); }\nenum DL { Day(Day); Zoned(Zoned); DF(DF); Mode(Mode); }\nenum Rel { ZL(ZL); DL(DL); }\nrel(x: union Rel): Rel;";
+        let out = check(
+            ir,
+            &[
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Rel {\n    Zoned(Zoned),\n    String(String),\n    Day(Day),\n    Mode(Mode),\n    Object(Object),\n}",
+                "pub fn rel(x: &ZL) -> Rel;",
+                "pub fn rel_with_dl(x: &DL) -> Rel;",
+            ],
+        );
+        assert!(!out.contains("ZL(ZL)"), "{out}");
+        assert!(out.contains("pub enum ZL {"), "{out}");
+    }
+
+    #[test]
+    fn arms_no_crate_declares_are_the_one_catch_all() {
+        let out = check(
+            "enum Step { Y(IteratorYieldResult<f64>); R(IteratorReturnResult<Any>); S(str); }\nnext(): Step;",
+            &["pub enum Step {\n    String(String),\n    JsValue(JsValue),\n}"],
+        );
+        assert!(!out.contains("From<IteratorYieldResult>"), "{out}");
+    }
+
+    #[test]
+    fn an_enum_with_an_arm_that_is_no_one_type_is_any_value() {
+        let out = check(
+            &format!("{PAYLOADS}type Pair = (Two, E);\ntwo(x: Two, y: Two?, z: arr<Two?>): Two?;\npair(x: Pair);"),
             &[
                 "pub fn two(x: &JsValue, y: Option<&JsValue>, z: &[JsValue]) -> JsValue;",
-                "pub fn lone(x: Option<&JsValue>, y: &JsValue) -> JsValue;",
                 "pub type Pair = ArrayTuple<(JsValue, JsValue)>;",
             ],
         );
+        assert!(!out.contains("enum Two"), "{out}");
+    }
+
+    #[test]
+    fn an_enum_whose_arms_are_one_type_is_that_type() {
+        let ir = "interface S { get a(): f64; }\ninterface T { get b(): f64; }\nclass Hd<V> {}\n\
+                  enum Either { S(S); T(T); }\nenum Wide { E(Either); N(f64); }\n\
+                  read(): Either?;\nwrite(x: Either);\neach(x: union Either);\nlist(): arr<Either>;\nheld(): Hd<Either>;\nwide(): Wide;";
+        let out = check(
+            ir,
+            &[
+                "pub type Either = Object;",
+                "pub fn read() -> Option<Object>;",
+                "pub fn write(x: &Object);",
+                "pub fn each(x: &S);",
+                "pub fn each_with_t(x: &T);",
+                "pub fn list() -> Vec<Object>;",
+                "pub fn held() -> Hd<Object>;",
+                "pub enum Wide {\n    F64(f64),\n    Object(Object),\n}",
+            ],
+        );
+        assert!(!out.contains("for Object"), "{out}");
     }
 
     #[test]
@@ -484,8 +668,10 @@ mod tests {
         check(
             &format!("{PAYLOADS}enum Tree {{ Leaf(str); Fork(arr<Tree>); }}\nenum Loop {{ A(Loop); }}\ngrow(x: Tree): Tree?;\nturn(x: Loop?): Loop;"),
             &[
-                "pub fn grow(x: &JsValue) -> Option<StrOrAnyArray>;",
+                "pub fn grow(x: &Tree) -> Option<Tree>;",
+                "pub enum Tree {\n    String(String),\n    VecOfTree(Vec<JsValue>),\n}",
                 "pub fn turn(x: Option<&JsValue>) -> JsValue;",
+                "pub type Loop = JsValue;",
             ],
         );
     }
@@ -505,7 +691,7 @@ mod tests {
 
     #[test]
     fn a_throws_of_no_throws_enum_is_the_reason_after_the_result() {
-        let ir = "result(): Vec<i8> throws Two;\nthrown(): (Foo | str) throws Two;";
+        let ir = "result(): Vec<i8> throws Two;\nthrown(): buffer throws Two;";
         let said = said(ir);
         for reason in [
             "`result`: no binding for the type `Vec<i8>`; skipped",
@@ -515,7 +701,7 @@ mod tests {
         }
         // Asking for the result leaves no enum of it behind.
         let out = rust(&format!("ir 1;\n{PAYLOADS}{ir}"), &GenerateOptions::new());
-        assert!(!out.contains("FooOrStr"), "{out}");
+        assert!(!out.contains("enum Buffer"), "{out}");
     }
 
     #[test]
@@ -541,6 +727,55 @@ mod tests {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }
         out
+    }
+
+    /// A lib's enum that no crate declares is the output's to declare:
+    /// once, at the top level, as an enum of the IR's own is, and named
+    /// bare from any module.
+    #[test]
+    fn a_lib_enum_no_crate_declares_is_declared_once_at_the_top_level() {
+        let ir = "class C { style(s: Intl.NumberFormatOptionsStyle): Intl.NumberFormatOptionsStyle?; digits(d: Intl.FractionalDigitsKind); prim(): ToPrimitiveKind; take(p: union ToPrimitiveKind, c: CompareFnKind); }\nnamespace N { again(s: Intl.NumberFormatOptionsStyle); }";
+        let out = check(
+            ir,
+            &[
+                "pub fn style(this: &C, s: NumberFormatOptionsStyle) -> Option<NumberFormatOptionsStyle>;",
+                "pub fn digits(this: &C, d: FractionalDigitsKind);",
+                "pub fn prim(this: &C) -> ToPrimitiveKind;",
+                "pub fn take(this: &C, p: &str, c: &CompareFnKind);",
+                "pub fn take_with_f64(this: &C, p: f64, c: &CompareFnKind);",
+                "pub fn again(s: NumberFormatOptionsStyle);",
+                "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",
+                "#[repr(u32)]\npub enum FractionalDigitsKind {\n    V0 = 0u32,",
+                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum ToPrimitiveKind {\n    String(String),\n    F64(f64),\n}",
+                "pub enum CompareFnKind {\n    F64(f64),\n    BigInt(BigInt),\n}",
+                "impl ::core::convert::From<f64> for ToPrimitiveKind {",
+            ],
+        );
+        for name in ["NumberFormatOptionsStyle", "ToPrimitiveKind"] {
+            assert_eq!(
+                out.matches(&format!("pub enum {name} ")).count(),
+                1,
+                "{out}"
+            );
+        }
+        assert!(!out.contains("JsValue as"), "{out}");
+        let said = warnings(&format!("ir 1;\n{ir}"), &GenerateOptions::new());
+        assert_eq!(said, "");
+    }
+
+    /// It is numbered where a type of the output has its name, at any
+    /// depth, and one only an arm of the IR's enum names is declared too.
+    #[test]
+    fn a_lib_enum_is_named_apart_from_the_outputs_types() {
+        check(
+            "enum Mine { Style(Intl.NumberFormatOptionsStyle); Compare(CompareFnKind); }\nf(a: Mine);\nnamespace N { class DurationFormatStyle {} g(p: Intl.DurationFormatStyle, q: DurationFormatStyle); }",
+            &[
+                "pub enum Mine {\n    NumberFormatOptionsStyle(NumberFormatOptionsStyle),\n    F64(f64),\n    BigInt(BigInt),\n}",
+                "pub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",",
+                "pub fn g(p: DurationFormatStyle2, q: &DurationFormatStyle);",
+                "pub enum DurationFormatStyle2 {\n    Long = \"long\",",
+            ],
+        );
     }
 
     #[test]

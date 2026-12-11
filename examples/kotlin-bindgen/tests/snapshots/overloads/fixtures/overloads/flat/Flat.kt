@@ -35,13 +35,13 @@ external fun KV_getJson_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun get_unit(p0: JsAny?): Int
 
-/** tw:js/global KV#put(str,str|ArrayBuffer) */
+/** tw:js/global KV#put(str,ValueKind) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
-external fun KV_put_str_str_ArrayBuffer(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
+external fun KV_put_str_ValueKind(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
 
-/** tw:js/global KV#put(str,str|ArrayBuffer,PutOptions) */
+/** tw:js/global KV#put(str,ValueKind,PutOptions) */
 @JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
-external fun KV_put_str_str_ArrayBuffer_PutOptions(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?, p4: JsAny?): JsAny?
+external fun KV_put_str_ValueKind_PutOptions(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?, p4: JsAny?): JsAny?
 
 /** tw:js/global PutOptions.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -59,9 +59,9 @@ external fun PutOptions_get_ttl(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PutOptions_set_ttl_f64(p0: JsAny?, p1: Double)
 
-/** tw:js/global Node#append(Node|str) */
+/** tw:js/global Node#append(ChildKind) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Node_append_Node_str(p0: JsAny?, p1: Int, p2: JsAny?)
+external fun Node_append_ChildKind(p0: JsAny?, p1: Int, p2: JsAny?)
 
 /** tw:js/global Node#remove() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -83,13 +83,13 @@ external fun draw_f64_f64(p0: Double, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun draw_Point(p0: JsAny?)
 
-/** tw:js/global pick("fast"|"slow") */
+/** tw:js/global pick(ModeKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun pick_fast_slow(p0: Int): JsAny?
+external fun pick_ModeKind(p0: Int): JsAny?
 
-/** tw:js/global pick("fast"|"slow",f64) */
+/** tw:js/global pick(ModeKind,f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun pick_fast_slow_f64(p0: Int, p1: Double): JsAny?
+external fun pick_ModeKind_f64(p0: Int, p1: Double): JsAny?
 
 /** tw:js/global rest(str,arr<f64>) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -307,29 +307,29 @@ external fun PartialGetOptionsUndefined_get_ttl(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PartialGetOptionsUndefined_set_ttl_f64(p0: JsAny?, p1: Double)
 
-/** tw:unbox str|ArrayBuffer */
+/** tw:unbox ValueKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_str_ArrayBuffer(p0: JsAny?): Int
+external fun unbox_ValueKind(p0: JsAny?): Int
 
-/** tw:box str|ArrayBuffer */
+/** tw:box ValueKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_str_ArrayBuffer(p0: Int, p1: JsAny?): JsAny?
+external fun box_ValueKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox Node|str */
+/** tw:unbox ChildKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Node_str(p0: JsAny?): Int
+external fun unbox_ChildKind(p0: JsAny?): Int
 
-/** tw:box Node|str */
+/** tw:box ChildKind */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Node_str(p0: Int, p1: JsAny?): JsAny?
+external fun box_ChildKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "fast"|"slow" */
+/** tw:unbox ModeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fast_slow(p0: JsAny?): Int
+external fun unbox_ModeKind(p0: JsAny?): Int
 
-/** tw:box "fast"|"slow" */
+/** tw:box ModeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fast_slow(p0: Int): JsAny?
+external fun box_ModeKind(p0: Int): JsAny?
 
 /** tw:box fn(...arr<Any>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

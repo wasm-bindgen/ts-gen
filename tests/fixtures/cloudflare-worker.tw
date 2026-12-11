@@ -112,11 +112,25 @@ interface ScheduledController {
 fetch(input: RequestInfo): future<Response>;
 fetch(input: RequestInfo, init: RequestInit): future<Response>;
 
-type HeadersInit = Headers | Record<Str> | arr<(str, str)>;
+enum HeadersInit {
+  Headers(Headers);
+  Record(Record<Str>);
+  TupleArray(arr<(str, str)>);
+}
 
-type RequestInfo = Request | str;
+enum RequestInfo {
+  Request(Request);
+  Str(str);
+}
 
-type BodyInit = ReadableStream | str | ArrayBuffer | Blob | URLSearchParams | FormData;
+enum BodyInit {
+  ReadableStream(ReadableStream);
+  Str(str);
+  ArrayBuffer(ArrayBuffer);
+  Blob(Blob);
+  URLSearchParams(URLSearchParams);
+  FormData(FormData);
+}
 
 interface Record<V> {
   @js(index)

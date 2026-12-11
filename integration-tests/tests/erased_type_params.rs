@@ -10,7 +10,7 @@ use ts_gen_integration_tests::erased_type_params::{Nested, NestedMapped};
 fn erased_type_params_nested_compile(nested: &Nested) {
     let _: f64 = nested.indexed();
     let _: String = nested.keys();
-    nested.set_keys("x");
+    nested.set_keys();
     let mapped: NestedMapped = nested.mapped();
     let _: bool = mapped.x();
     let _: bool = mapped.y();

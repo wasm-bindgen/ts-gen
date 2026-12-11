@@ -311,6 +311,21 @@ export sealed class Lonely {
   case LonelyStr(value: String)
 }
 
+export sealed class FieldsKind {
+  case FieldsKindStr(value: String)
+  case FieldsKindBool(value: boolean)
+}
+
+export enum ModeKind {
+  On = 1,
+  Off = 2,
+}
+
+export enum ModesKind {
+  R = 1,
+  W = 2,
+}
+
 export extension class Point on externref {
   x: f64 {
     get {
@@ -334,13 +349,8 @@ export extension class Box<T> on externref {
   new(value: T) : super(__Box_new<T>(value));
 }
 
-export enum OnOrOff {
-  On = 1,
-  Off = 2,
-}
-
 export extension class Flag on externref {
-  mode: OnOrOff {
+  mode: ModeKind {
     get {
       return __Flag_mode((this as externref));
     }
@@ -348,7 +358,7 @@ export extension class Flag on externref {
       __Flag_mode2((this as externref), value);
     }
   }
-  new(mode: OnOrOff) : super(__Flag_new(mode));
+  new(mode: ModeKind) : super(__Flag_new(mode));
 }
 
 export extension class Corner2 on externref {
@@ -401,17 +411,12 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-export sealed class StrOrBool {
-  case StrOrBoolStr(value: String)
-  case StrOrBoolBool(value: boolean)
-}
-
-/** The box `str|bool`: the JS value, which `unbox` converts. */
+/** The box `FieldsKind`: the JS value, which `unbox` converts. */
 @spelling("Any")
-export extension class StrOrBoolBox on externref {
-  unbox(): StrOrBool {
-    let (r0, r1, r2) = __tw_unbox_StrOrBoolBox((this as externref));
-    return (__StrOrBool_decode(r0, r1, r2) as StrOrBool);
+export extension class FieldsKindBox on externref {
+  unbox(): FieldsKind {
+    let (r0, r1, r2) = __tw_unbox_FieldsKindBox((this as externref));
+    return (__FieldsKind_decode(r0, r1, r2) as FieldsKind);
   }
 }
 
@@ -444,14 +449,14 @@ declare function __Box_value<T>(p0: externref): T;
 @external("tw:js/global", "Box#set:value<{T}>(T)", "tw")
 declare function __Box_value2<T>(p0: externref, p1: T): void;
 
-@external("tw:js/global", "Flag.new(\"on\"|\"off\")", "tw")
-declare function __Flag_new(p0: OnOrOff): externref;
+@external("tw:js/global", "Flag.new(ModeKind)", "tw")
+declare function __Flag_new(p0: ModeKind): externref;
 
 @external("tw:js/global", "Flag#get:mode()", "tw")
-declare function __Flag_mode(p0: externref): OnOrOff;
+declare function __Flag_mode(p0: externref): ModeKind;
 
-@external("tw:js/global", "Flag#set:mode(\"on\"|\"off\")", "tw")
-declare function __Flag_mode2(p0: externref, p1: OnOrOff): void;
+@external("tw:js/global", "Flag#set:mode(ModeKind)", "tw")
+declare function __Flag_mode2(p0: externref, p1: ModeKind): void;
 
 @external("tw:js/global", "Corner2.new(Point)", "tw")
 declare function __Corner2_new(p0: Point): externref;
@@ -495,7 +500,7 @@ declare function __Geo_origin(): Point;
 @external("tw:js/global", "on(fn(str))", "tw, throws:err")
 declare function __on_(p0: anyref): void;
 
-@external("tw:js/global", "put(str|f64)", "tw, throws:err")
+@external("tw:js/global", "put(Value)", "tw, throws:err")
 declare function __put(p0: i32, p1: externref | null, p2: f64): array<var (i32, externref | null, f64) | null>;
 
 @external("tw:js/global", "read()", "tw, throws:err")
@@ -504,11 +509,11 @@ declare function __read(): ArrayBuffer;
 @external("tw:js/global", "view()", "tw, throws:err")
 declare function __view(): ArrayBufferView;
 
-@external("tw:unbox", "str|bool", "tw")
-declare function __tw_unbox_StrOrBoolBox(p0: externref): inline (i32, externref | null, i32);
+@external("tw:unbox", "FieldsKind", "tw")
+declare function __tw_unbox_FieldsKindBox(p0: externref): inline (i32, externref | null, i32);
 
 @external("tw:js/global", "fields()", "tw, throws:err")
-declare function __fields(): Record<StrOrBoolBox>;
+declare function __fields(): Record<FieldsKindBox>;
 
 @external("tw:js/global", "locate()", "tw, throws:PointErr")
 declare function __locate(): void;
@@ -566,9 +571,9 @@ export function __Value_array_in(a: array<var (i32, externref | null, f64) | nul
   });
 }
 
-export function __StrOrBool_decode(arm: i32, s0: externref | null, s1: i32): StrOrBool | null {
-  if (arm == 1) { return new StrOrBoolStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new StrOrBoolBool(s1 != 0); }
+export function __FieldsKind_decode(arm: i32, s0: externref | null, s1: i32): FieldsKind | null {
+  if (arm == 1) { return new FieldsKindStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new FieldsKindBool(s1 != 0); }
   return null;
 }
 
@@ -620,7 +625,7 @@ export function view(): ArrayBufferView {
   return __view();
 }
 
-export function fields(): Record<StrOrBoolBox> {
+export function fields(): Record<FieldsKindBox> {
   return __fields();
 }
 

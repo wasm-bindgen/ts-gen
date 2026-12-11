@@ -9,23 +9,44 @@ class Item {
 @js(instance = [width = 2] | [width = 4] | [width = "auto"])
 interface Layout {
   @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = width })
-  new(size: union Size, swapped: union Item | "auto", again: union Item | "auto", count: Count, counted: union Item | f64, width: f64);
+  new(size: union Size, swapped: union ItemOrAuto, again: union ItemOrAuto, count: Count, counted: union CountedKind, width: f64);
   @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = "auto" })
-  new(size: union Size, swapped: union Item | "auto", again: union Item | "auto", count: Count, counted: union Item | f64);
+  new(size: union Size, swapped: union ItemOrAuto, again: union ItemOrAuto, count: Count, counted: union CountedKind);
   /// The alias's own order.
   get size(): Size;
   /// Another order than the alias's is an enum of its own.
-  get swapped(): Item | "auto";
+  get swapped(): ItemOrAuto;
   /// Two uses of one order share it, spelled by its variants.
-  get again(): Item | "auto";
+  get again(): ItemOrAuto;
   get count(): Count;
   /// A literal beside its primitive adds nothing, so this is `Item`, then
   /// `number`, and not `Count`.
-  get counted(): Item | f64;
+  get counted(): CountedKind;
   /// A literal that widens is its primitive's variant, where it's written.
-  get width(): f64 | "auto";
+  get width(): WidthKind;
 }
 
-type Size = "auto" | Item;
+enum Size {
+  @js("auto") Auto;
+  Item(Item);
+}
 
-type Count = f64 | Item;
+enum Count {
+  F64(f64);
+  Item(Item);
+}
+
+enum ItemOrAuto {
+  Item(Item);
+  @js("auto") Auto;
+}
+
+enum CountedKind {
+  Item(Item);
+  F64(f64);
+}
+
+enum WidthKind {
+  F64(f64);
+  @js("auto") Auto;
+}

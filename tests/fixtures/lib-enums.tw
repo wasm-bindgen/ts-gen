@@ -1,0 +1,28 @@
+// ts-gen-wasm-bindgen
+// `IteratorResult<Str>`: the lib `std` declares `IteratorResult` as an enum, which takes no type arguments, so they are dropped
+// `IteratorResult<F64>`: the lib `std` declares `IteratorResult` as an enum, which takes no type arguments, so they are dropped
+ir 1;
+with std;
+
+class Walker {
+  step(): IteratorResult throws;
+  feed(result: union IteratorResult) throws;
+  get style(): Intl.DurationFormatStyle;
+  set style(value: Intl.DurationFormatStyle);
+  get written(): WrittenKind;
+  set written(value: WrittenKind);
+}
+
+format(style: Intl.DurationFormatStyle) throws;
+format(style: Intl.DurationFormatStyle, display: Intl.DurationFormatDisplayOption) throws;
+
+namespace Clock {
+  style(): Intl.DurationFormatStyle throws;
+}
+
+enum WrittenKind {
+  @js("long") Long;
+  @js("short") Short;
+  @js("narrow") Narrow;
+  @js("digital") Digital;
+}

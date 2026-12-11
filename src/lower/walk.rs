@@ -103,9 +103,10 @@ fn ty(t: &mut abi::Type, f: &mut impl FnMut(&mut abi::TypeRef)) {
             ty(&mut fun.result, f);
         }
         T::Named(r) => type_ref(r, f),
-        T::Index(m, k) => {
+        T::Index(m, k, top) => {
             ty(m, f);
             ty(k, f);
+            top.iter_mut().for_each(|t| ty(t, f));
         }
         T::Lit(_)
         | T::Unit

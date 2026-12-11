@@ -4,7 +4,7 @@
 import { Body, Chunk, ErrArm, ErrException, Part, __Body_decode } from "./union-params.zena";
 import { receive, take } from "./app.zena";
 
-@export("default.receive(str|Blob|Stream)", "tw, throws:err")
+@export("default.receive(Body)", "tw, throws:err")
 export function __export_receive(body_0: i32, body_1: externref | null): void {
   try {
     let body: Body = (__Body_decode(body_0, body_1) as Body);

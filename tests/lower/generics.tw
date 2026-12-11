@@ -6,6 +6,9 @@
 // `Amount`: the literal type ``${number} ${T}`` widens to `str`
 // `--bound Crate.T` names no type parameter, so it is unused
 // `Stepper#next()`: the result reads `Step<T> | Done<R>`, whose arms `Step` and `Done` can't be told apart (an object): each reads as `Step`
+// `Stepper.Next`: the arm `Step<T>` of a union reads as `Step<Any>`
+// `Stepper.Next`: the arm `Done<R>` of a union reads as `Done<Any>`
+// `Ai#run(Name,AiModelList[Name]["inputs"])`: the result reads `AiModelListPostProcessedOutputsKind`, whose arms `TextModelPostProcessedOutputs` and `ImageModelPostProcessedOutputs` can't be told apart (an object): each reads as `TextModelPostProcessedOutputs`
 ir 1;
 
 class Box<T in (Str, f64)> {
@@ -22,18 +25,46 @@ biggest<S: Shape>(shapes: arr<S>): S throws;
 wrap(n: f64): Box<F64> throws;
 strings(): Box<Arr<str>> throws;
 
-type DateUnit = "year" | "month" | "day";
+enum DateUnit {
+  @js("year") Year;
+  @js("month") Month;
+  @js("day") Day;
+}
 
-type TimeUnit = "hour" | "minute" | "second";
+enum TimeUnit {
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+}
 
-type Plural = "years" | "months" | "days" | "hours" | "minutes" | "seconds";
+enum Plural {
+  @js("years") Years;
+  @js("months") Months;
+  @js("days") Days;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
 
-type Pluralize = "year" | "month" | "day" | "hour" | "minute" | "second" | "years" | "months" | "days" | "hours" | "minutes" | "seconds";
+enum Pluralize {
+  @js("year") Year;
+  @js("month") Month;
+  @js("day") Day;
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("years") Years;
+  @js("months") Months;
+  @js("days") Days;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
 
-interface RoundingOptions<Units in (DateUnit | TimeUnit, "minute" | "second", DateUnit, TimeUnit, "year" | "month", Hour, TimeUnit | "day", "month" | "day", "hour" | "minute")> {
-  type PluralUnits = match Units { DateUnit | TimeUnit => "years" | "months" | "days" | "hours" | "minutes" | "seconds", "minute" | "second" => "minutes" | "seconds", DateUnit => "years" | "months" | "days", TimeUnit => "hours" | "minutes" | "seconds", "year" | "month" => "years" | "months", Hour => Hours, TimeUnit | "day" => "days" | "hours" | "minutes" | "seconds", "month" | "day" => "months" | "days", "hour" | "minute" => "hours" | "minutes" };
-  type PluralizeUnits = match Units { DateUnit | TimeUnit => "year" | "month" | "day" | "hour" | "minute" | "second" | "years" | "months" | "days" | "hours" | "minutes" | "seconds", "minute" | "second" => "minute" | "second" | "minutes" | "seconds", DateUnit => "year" | "month" | "day" | "years" | "months" | "days", TimeUnit => "hour" | "minute" | "second" | "hours" | "minutes" | "seconds", "year" | "month" => "year" | "month" | "years" | "months", Hour => "hour" | "hours", TimeUnit | "day" => "day" | "hour" | "minute" | "second" | "days" | "hours" | "minutes" | "seconds", "month" | "day" => "month" | "day" | "months" | "days", "hour" | "minute" => "hour" | "minute" | "hours" | "minutes" };
-  type LargestUnit = match Units { DateUnit | TimeUnit => "auto" | "year" | "month" | "day" | "hour" | "minute" | "second" | "years" | "months" | "days" | "hours" | "minutes" | "seconds", "minute" | "second" => "auto" | "minute" | "second" | "minutes" | "seconds", DateUnit => "auto" | "year" | "month" | "day" | "years" | "months" | "days", TimeUnit => "auto" | "hour" | "minute" | "second" | "hours" | "minutes" | "seconds", "year" | "month" => "auto" | "year" | "month" | "years" | "months", Hour => "auto" | "hour" | "hours", TimeUnit | "day" => "auto" | "day" | "hour" | "minute" | "second" | "days" | "hours" | "minutes" | "seconds", "month" | "day" => "auto" | "month" | "day" | "months" | "days", "hour" | "minute" => "auto" | "hour" | "minute" | "hours" | "minutes" };
+interface RoundingOptions<Units in (YearOrMonthOrDayOrHourOrMinuteOrSecond, MinuteOrSecond, DateUnit, TimeUnit, YearOrMonth, Hour, HourOrMinuteOrSecondOrDay, MonthOrDay, HourOrMinute)> {
+  type PluralUnits = match Units { YearOrMonthOrDayOrHourOrMinuteOrSecond => Plural, MinuteOrSecond => MinutesOrSeconds, DateUnit => YearsOrMonthsOrDays, TimeUnit => HoursOrMinutesOrSeconds, YearOrMonth => YearsOrMonths, Hour => Hours, HourOrMinuteOrSecondOrDay => DaysOrHoursOrMinutesOrSeconds, MonthOrDay => MonthsOrDays, HourOrMinute => HoursOrMinutes };
+  type PluralizeUnits = match Units { YearOrMonthOrDayOrHourOrMinuteOrSecond => Pluralize, MinuteOrSecond => MinuteOrSecondOrMinutesOrSeconds, DateUnit => YearOrMonthOrDayOrYearsOrMonthsOrDays, TimeUnit => HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, YearOrMonth => YearOrMonthOrYearsOrMonths, Hour => HourOrHours, HourOrMinuteOrSecondOrDay => DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds, MonthOrDay => MonthOrDayOrMonthsOrDays, HourOrMinute => HourOrMinuteOrHoursOrMinutes };
+  type LargestUnit = match Units { YearOrMonthOrDayOrHourOrMinuteOrSecond => AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More, MinuteOrSecond => AutoOrMinuteOrSecondOrMinutesOrSeconds, DateUnit => AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays, TimeUnit => AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, YearOrMonth => AutoOrYearOrMonthOrYearsOrMonths, Hour => AutoOrHourOrHours, HourOrMinuteOrSecondOrDay => AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds, MonthOrDay => AutoOrMonthOrDayOrMonthsOrDays, HourOrMinute => AutoOrHourOrMinuteOrHoursOrMinutes };
   @js(object)
   new();
   get amount(): str?;
@@ -48,33 +79,36 @@ interface RoundingOptions<Units in (DateUnit | TimeUnit, "minute" | "second", Da
   set largestUnit(value: LargestUnit);
 }
 
-interface TimeOptions extends RoundingOptions<"minute" | "second"> {
+interface TimeOptions extends RoundingOptions<MinuteOrSecond> {
   @js(object)
   new();
 }
 
 untilDate(options: RoundingOptions<DateUnit>) throws;
 untilTime(options: RoundingOptions<TimeUnit>) throws;
-untilAny(options: RoundingOptions<DateUnit | TimeUnit>) throws;
-untilMonth(options: RoundingOptions<"year" | "month">) throws;
+untilAny(options: RoundingOptions<YearOrMonthOrDayOrHourOrMinuteOrSecond>) throws;
+untilMonth(options: RoundingOptions<YearOrMonth>) throws;
 untilHour(options: RoundingOptions<Hour>) throws;
-untilDay(options: RoundingOptions<TimeUnit | "day">) throws;
+untilDay(options: RoundingOptions<HourOrMinuteOrSecondOrDay>) throws;
 
 namespace Intl {
-  type LocalesArgument = str | arr<str>;
+  enum LocalesArgument {
+    Str(str);
+    StrArray(arr<str>);
+  }
 }
 
 format(): str throws;
 format(locales: union Intl.LocalesArgument): str throws;
 
-interface RoundToOptions<Units in (DateUnit | TimeUnit, "month" | "day")> extends RoundingOptions<Units> {
+interface RoundToOptions<Units in (YearOrMonthOrDayOrHourOrMinuteOrSecond, MonthOrDay)> extends RoundingOptions<Units> {
   @js(object = { smallestUnit = smallestUnit })
   new(smallestUnit: Units);
   get smallestUnit(): Units;
   set smallestUnit(value: Units);
 }
 
-round(options: RoundToOptions<"month" | "day">) throws;
+round(options: RoundToOptions<MonthOrDay>) throws;
 
 interface Step<T> {
   @js(object = { value = value })
@@ -89,7 +123,7 @@ interface Done<R> {
 }
 
 interface Stepper<T, R> {
-  next(): Step<T> | Done<R> throws;
+  next(): NextKind throws;
 }
 
 class Store {}
@@ -106,15 +140,15 @@ class Pipe<I = Any, O = Any> {
 
 class Encoder extends Pipe<Str, Uint8Array> {}
 
-interface Stepped<S in ("hour" | "minute")> extends RoundingOptions<S> {
+interface Stepped<S in (HourOrMinute)> extends RoundingOptions<S> {
   @js(object)
   new();
   get step(): S?;
   set step(value: S);
 }
 
-interface Spanning<U in ("hour" | "week", Hour)> {
-  type LargestUnit = match U { "hour" | "week" => "auto" | "hour" | "week", Hour => "auto" | "hour" };
+interface Spanning<U in (HourOrWeek, Hour)> {
+  type LargestUnit = match U { HourOrWeek => AutoOrHourOrWeek, Hour => AutoOrHour };
   @js(object)
   new();
   get smallestUnit(): U?;
@@ -123,7 +157,7 @@ interface Spanning<U in ("hour" | "week", Hour)> {
   set largestUnit(value: LargestUnit);
 }
 
-step(options: Stepped<"hour" | "minute">, span: Spanning<"hour" | "week">) throws;
+step(options: Stepped<HourOrMinute>, span: Spanning<HourOrWeek>) throws;
 spanHour(span: Spanning<Hour>) throws;
 
 class Gauge {
@@ -148,7 +182,7 @@ interface SignalMap {
   set halt(value: Halt);
 }
 
-listen<K in keyof SignalMap>(type: K, handler: fn(SignalMap[K])) throws;
+listen<K in keyof SignalMap>(type: K, handler: fn(SignalMap[K] = SignalMapKind)) throws;
 first<T>(items: T): T throws;
 
 class Cell<T> {
@@ -181,8 +215,8 @@ interface WebSocketEventMap {
 
 class EventTarget<EventMap: Record<Event> = Record<Event>> {
   new() throws;
-  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type]>) throws;
-  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type]>) throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>) throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>) throws;
   dispatchEvent(event: Event): bool throws;
 }
 
@@ -190,8 +224,8 @@ class WebSocket extends EventTarget<WebSocketEventMap> {
   new(url: str) throws;
 }
 
-addEventListener<Type in keyof WebSocketEventMap>(type: Type, handler: EventListener<WebSocketEventMap[Type]>) throws;
-addEventListener<Type in keyof WebSocketEventMap>(type: Type, handler: EventListenerObject<WebSocketEventMap[Type]>) throws;
+addEventListener<Type in keyof WebSocketEventMap>(type: Type, handler: EventListener<WebSocketEventMap[Type] = Event>) throws;
+addEventListener<Type in keyof WebSocketEventMap>(type: Type, handler: EventListenerObject<WebSocketEventMap[Type] = Event>) throws;
 
 interface TextModel {
   @js(object = { inputs = inputs, postProcessedOutputs = postProcessedOutputs })
@@ -230,9 +264,9 @@ interface Sizes {
 }
 
 class Ai {
-  run<Name in keyof AiModelList>(model: Name, inputs: AiModelList[Name]["inputs"]): future<AiModelList[Name]["postProcessedOutputs"]>;
-  size<K in keyof Sizes>(key: K): Sizes[K] throws;
-  sizes(): f64 | str throws;
+  run<Name in keyof AiModelList>(model: Name, inputs: AiModelList[Name]["inputs"] = AiModelListInputsKind): future<AiModelList[Name]["postProcessedOutputs"] = AiModelListPostProcessedOutputsKind>;
+  size<K in keyof Sizes>(key: K): Sizes[K] = SizesKind throws;
+  sizes(): SizesKind throws;
 }
 
 interface TextModelInputs {
@@ -275,8 +309,6 @@ enum Hours {
 
 type Amount<T> = str;
 
-type EventListenerOrEventListenerObject<E = Event> = EventListener<E> | EventListenerObject<E>;
-
 interface Record<V> {
   @js(index)
   at(key: str): V?;
@@ -285,3 +317,267 @@ interface Record<V> {
 }
 
 class Uint8Array {}
+
+enum MinutesOrSeconds {
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum YearsOrMonthsOrDays {
+  @js("years") Years;
+  @js("months") Months;
+  @js("days") Days;
+}
+
+enum HoursOrMinutesOrSeconds {
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum YearsOrMonths {
+  @js("years") Years;
+  @js("months") Months;
+}
+
+enum DaysOrHoursOrMinutesOrSeconds {
+  @js("days") Days;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum MonthsOrDays {
+  @js("months") Months;
+  @js("days") Days;
+}
+
+enum HoursOrMinutes {
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+}
+
+enum MinuteOrSecondOrMinutesOrSeconds {
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum YearOrMonthOrDayOrYearsOrMonthsOrDays {
+  @js("year") Year;
+  @js("month") Month;
+  @js("day") Day;
+  @js("years") Years;
+  @js("months") Months;
+  @js("days") Days;
+}
+
+enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum YearOrMonthOrYearsOrMonths {
+  @js("year") Year;
+  @js("month") Month;
+  @js("years") Years;
+  @js("months") Months;
+}
+
+enum HourOrHours {
+  @js("hour") Hour;
+  @js("hours") Hours;
+}
+
+enum DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds {
+  @js("day") Day;
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("days") Days;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum MonthOrDayOrMonthsOrDays {
+  @js("month") Month;
+  @js("day") Day;
+  @js("months") Months;
+  @js("days") Days;
+}
+
+enum HourOrMinuteOrHoursOrMinutes {
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+}
+
+enum AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More {
+  @js("auto") Auto;
+  @js("year") Year;
+  @js("month") Month;
+  @js("day") Day;
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("years") Years;
+  @js("months") Months;
+  @js("days") Days;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum AutoOrMinuteOrSecondOrMinutesOrSeconds {
+  @js("auto") Auto;
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays {
+  @js("auto") Auto;
+  @js("year") Year;
+  @js("month") Month;
+  @js("day") Day;
+  @js("years") Years;
+  @js("months") Months;
+  @js("days") Days;
+}
+
+enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
+  @js("auto") Auto;
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum AutoOrYearOrMonthOrYearsOrMonths {
+  @js("auto") Auto;
+  @js("year") Year;
+  @js("month") Month;
+  @js("years") Years;
+  @js("months") Months;
+}
+
+enum AutoOrHourOrHours {
+  @js("auto") Auto;
+  @js("hour") Hour;
+  @js("hours") Hours;
+}
+
+enum AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds {
+  @js("auto") Auto;
+  @js("day") Day;
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("days") Days;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
+enum AutoOrMonthOrDayOrMonthsOrDays {
+  @js("auto") Auto;
+  @js("month") Month;
+  @js("day") Day;
+  @js("months") Months;
+  @js("days") Days;
+}
+
+enum AutoOrHourOrMinuteOrHoursOrMinutes {
+  @js("auto") Auto;
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+}
+
+enum NextKind {
+  Step(Step<Any>);
+  Done(Done<Any>);
+}
+
+enum AutoOrHourOrWeek {
+  @js("auto") Auto;
+  @js("hour") Hour;
+  @js("week") Week;
+}
+
+enum AutoOrHour {
+  @js("auto") Auto;
+  @js("hour") Hour;
+}
+
+enum SizesKind {
+  F64(f64);
+  Str(str);
+}
+
+enum YearOrMonthOrDayOrHourOrMinuteOrSecond {
+  @js("year") Year;
+  @js("month") Month;
+  @js("day") Day;
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+}
+
+enum MinuteOrSecond {
+  @js("minute") Minute;
+  @js("second") Second;
+}
+
+enum YearOrMonth {
+  @js("year") Year;
+  @js("month") Month;
+}
+
+enum HourOrMinuteOrSecondOrDay {
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("day") Day;
+}
+
+enum MonthOrDay {
+  @js("month") Month;
+  @js("day") Day;
+}
+
+enum HourOrMinute {
+  @js("hour") Hour;
+  @js("minute") Minute;
+}
+
+enum HourOrWeek {
+  @js("hour") Hour;
+  @js("week") Week;
+}
+
+enum SignalMapKind {
+  Signal(Signal);
+  Halt(Halt);
+}
+
+enum AiModelListInputsKind {
+  TextModelInputs(TextModelInputs);
+  ImageModelInputs(ImageModelInputs);
+}
+
+enum AiModelListPostProcessedOutputsKind {
+  TextModelPostProcessedOutputs(TextModelPostProcessedOutputs);
+  ImageModelPostProcessedOutputs(ImageModelPostProcessedOutputs);
+}

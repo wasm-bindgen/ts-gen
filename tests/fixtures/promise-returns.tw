@@ -5,7 +5,10 @@ ir 1;
 promiseReturnsTick(): future<str>;
 
 module "promise-returns" {
-  type Mode = "fast" | "slow";
+  enum Mode {
+    @js("fast") Fast;
+    @js("slow") Slow;
+  }
 
   text(): future<str>;
   count(): future<f64>;

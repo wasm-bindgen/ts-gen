@@ -193,10 +193,10 @@ interface FetchOptions {
   new();
   get method(): str?;
   set method(value: str);
-  get headers(): (Headers | Record<Str>)?;
-  set headers(value: union Headers | Record<Str>);
-  get body(): (str | ArrayBuffer)?;
-  set body(value: union (str | ArrayBuffer)!);
+  get headers(): HeadersKind?;
+  set headers(value: union HeadersKind);
+  get body(): BodyKind?;
+  set body(value: union BodyKind!);
   get redirect(): str?;
   set redirect(value: str);
   get signal(): AbortSignal?;
@@ -225,9 +225,9 @@ interface NotificationOptions {
 
 interface MutableWidget {
   @js(object = { label = label, id = id, callback = callback })
-  new(label: union str | f64, id: str, callback: fn() -> Any);
-  get label(): str | f64;
-  set label(value: union str | f64);
+  new(label: union LabelKind, id: str, callback: fn() -> Any);
+  get label(): LabelKind;
+  set label(value: union LabelKind);
   get id(): str;
   get callback(): fn() -> Any;
   set callback(value: fn() -> Any);
@@ -258,3 +258,18 @@ interface Record<V> {
 class Headers {}
 
 class AbortSignal {}
+
+enum HeadersKind {
+  Headers(Headers);
+  Record(Record<Str>);
+}
+
+enum BodyKind {
+  Str(str);
+  ArrayBuffer(ArrayBuffer);
+}
+
+enum LabelKind {
+  Str(str);
+  F64(f64);
+}

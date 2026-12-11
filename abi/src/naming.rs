@@ -205,7 +205,7 @@ pub fn type_word(t: &Type) -> String {
         Type::View { .. } => "View".into(),
         Type::Nullable(t, _) => type_word(t),
         Type::Lit(l) => literal_word(l),
-        Type::Index(m, _) => type_word(m),
+        Type::Index(m, ..) => type_word(m),
         Type::Union(arms) => union_name(arms.iter().map(type_word)),
         Type::Named(r) => {
             let spec = match &r.path.base {

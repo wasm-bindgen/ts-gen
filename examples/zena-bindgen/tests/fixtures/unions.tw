@@ -8,67 +8,106 @@ class Cell<T> {
   get value(): T;
 }
 
-/// A union no alias names is a type of its arms' names, declared where
-/// it is first read: here `StrOrBlob`, once.
-class Body {
-  read(): str | Blob;
-  maybe(): (str | Blob)?;
-  all(): arr<str | Blob>;
-  held(): Cell<str | Blob>;
-  pair(): Cell<Tuple<str, str | Blob>>;
+/// An enum is one type wherever it is read: bare, nullable, as an
+/// element and as a type argument.
+enum StrOrBlob {
+  Str(str);
+  Blob(Blob);
 }
 
-/// A union names an arm as each use writes it, here `Name`: the type's
-/// arms are the first use's, `Str` and `Blob`.
-type Name = str;
+class Body {
+  read(): StrOrBlob;
+  maybe(): StrOrBlob?;
+  all(): arr<StrOrBlob>;
+  held(): Cell<StrOrBlob>;
+  pair(): Cell<Tuple<str, StrOrBlob>>;
+}
 
-write(chunk: Name | Blob);
+write(chunk: StrOrBlob);
 
-/// Two aliases of one union are one type, the first's.
-type Size = f64 | str;
+/// An alias of an enum is the enum.
+enum Size {
+  F64(f64);
+  Str(str);
+}
 
-type Length = f64 | str;
+type Length = Size;
 
 size(): Size;
 length(): Length;
-width(): f64 | str;
 
-/// An alias in a union is an arm of its name, and a union of its own.
-type Source = Blob | Stream;
+/// An enum is an arm of another by its name.
+enum Source {
+  Blob(Blob);
+  Stream(Stream);
+}
 
-from(source: Source | str);
-into(sink: (Blob | Stream) | str);
+enum SourceOrStr {
+  Source(Source);
+  Str(str);
+}
 
-/// A union of literals is an enum of them, which lists a literal alias's
-/// in place: `Base | Tail` has four arms.
-type Base = "a" | "b";
+from(source: SourceOrStr);
 
-type Tail = "y" | "z";
+/// An enum of literals lists another's in place: `AOrBOrYOrZ` has
+/// `Base`'s and `Tail`'s four.
+enum Base {
+  @js("a") A;
+  @js("b") B;
+}
+
+enum Tail {
+  @js("y") Y;
+  @js("z") Z;
+}
+
+enum AOrBOrYOrZ {
+  @js("a") A;
+  @js("b") B;
+  @js("y") Y;
+  @js("z") Z;
+}
+
+enum AOrBOrC {
+  @js("a") A;
+  @js("b") B;
+  @js("c") C;
+}
 
 base(): Base;
 tail(): Tail;
-both(): Base | Tail;
-more(): Base | "c";
+both(): AOrBOrYOrZ;
+more(): AOrBOrC;
 
-/// One literal beside any other string is named with it, `MinuteOrStr`:
-/// a type's name is none of its arms'.
-unit(): "minute" | Str;
+/// One literal beside any other string.
+enum MinuteOrStr {
+  @js("minute") Minute;
+  @fallback Other(Str);
+}
 
-/// A generic alias as its own argument spells one way where the union is
-/// read and another where its name is: they are one type, `ReqOrStr`.
+unit(): MinuteOrStr;
+
+/// An enum over a generic class reads it at its defaults, and is the
+/// default of a parameter of the class it names.
 class Incoming<H> {}
 
 class Init {}
 
-type Props<H = Any> = Incoming<H> | Init;
-
-type Info<H = Any, P = Props<H>> = Req<H, P> | str;
-
-class Req<H = Any, P = Props<H>> {
-  new(input: union Info<Props>);
+enum IncomingOrInit {
+  Incoming(Incoming<Any>);
+  Init(Init);
 }
 
-/// A union over a class's type parameters is one type over them.
+enum ReqOrStr {
+  Req(Req<Any, IncomingOrInit>);
+  Str(str);
+}
+
+class Req<H = Any, P = IncomingOrInit> {
+  new(input: union ReqOrStr);
+}
+
+/// An enum of a class's result closes over the class's type parameters.
 class Step<T> {
   get value(): T;
 }
@@ -77,12 +116,19 @@ class Done<R> {
   get value(): R;
 }
 
-class Stepper<T, R> {
-  next(): Step<T> | Done<R>;
+enum StepOrDone {
+  Step(Step<Any>);
+  Done(Done<Any>);
 }
 
-/// A type an alias or an enum names may be named as one of its arms.
-type Day = "day" | Str;
+class Stepper<T, R> {
+  next(): StepOrDone;
+}
+
+enum Day {
+  @js("day") Day;
+  @fallback Other(Str);
+}
 
 enum Hour {
   @js("hour") Hour;

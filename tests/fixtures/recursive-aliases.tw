@@ -4,8 +4,6 @@ ir 1;
 with std;
 
 namespace Tree {
-  type Node<T> = Object | fn(Any);
-
   type Leaf = fn(Leaf);
 }
 
@@ -13,7 +11,7 @@ step(next: Next<str>, ping: Ping) throws;
 grow(next: Grow<str>) throws;
 wrapped(w: Wrapped, nested: arr<arr<str>>) throws;
 chain(s: Step) throws;
-tree(node: union Tree.Node<f64>, leaf: Tree.Leaf) throws;
+tree(node: union Node, leaf: Tree.Leaf) throws;
 
 type Next<T> = fn(Next<T>);
 
@@ -28,3 +26,8 @@ type Wrapped = fn(arr<Wrapped>);
 type Step = Next<f64>;
 
 type Boxed<T> = arr<T>;
+
+enum Node {
+  Object(.Object);
+  Fn(fn(Any));
+}

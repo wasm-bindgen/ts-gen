@@ -116,16 +116,16 @@ fun D(a: A): D {
     return r0!!.unsafeCast<D>()
 }
 
-fun media(type: TextPlainOrAB) {
-    try { fixtures.spelled_names.flat.media_text_plain_a_b(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun media(type: TypeKind) {
+    try { fixtures.spelled_names.flat.media_TypeKind(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun dotted(a: BCOrD) {
-    try { fixtures.spelled_names.flat.dotted_b_c_d(a.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun dotted(a: DottedAKind) {
+    try { fixtures.spelled_names.flat.dotted_DottedAKind(a.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun dashed(a: BCOrD2) {
-    try { fixtures.spelled_names.flat.dashed_b_c_d(a.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun dashed(a: DashedAKind) {
+    try { fixtures.spelled_names.flat.dashed_DashedAKind(a.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun callback(): tsgen.runtime.Future<(List<PartialD>) -> A> {
@@ -154,13 +154,13 @@ fun PromiseValueStringMsNumber(value: String): PromiseValueStringMsNumber {
     return r0!!.unsafeCast<PromiseValueStringMsNumber>()
 }
 
-fun media(type: VideoMp4OrEF) {
-    try { fixtures.spelled_names.flat.media_video_mp4_e_f(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun media(type: _m_TypeKind) {
+    try { fixtures.spelled_names.flat.media_m_TypeKind(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 object N {
-    fun media(type: ImagePngOrCD) {
-        try { fixtures.spelled_names.flat.N_media_image_png_c_d(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    fun media(type: N_TypeKind) {
+        try { fixtures.spelled_names.flat.N_media_N_TypeKind(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     }
 }
 
@@ -172,67 +172,103 @@ fun futureOf_PartialD_str(block: suspend () -> Pair<PartialD, String>): tsgen.ru
     return tsgen.runtime.Future<Pair<PartialD, String>>(future!!, { f -> val r0 = try { fixtures.spelled_names.flat.get_PartialD_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s1 = fixtures.spelled_names.flat.ret_externref(); val s2 = fixtures.spelled_names.flat.ret_externref(); if (r0 == 0) null else tsgen.runtime.Fulfilled(Pair(s1!!.unsafeCast<PartialD>(), s2!!.unsafeCast<JsString>().toString())) }, { f -> futureErrorErr(f) })
 }
 
-/** `TextPlainOrAB` as its box: its arm's JS value. */
-fun TextPlainOrAB.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_text_plain_a_b(this.index)!!
+/** `N_TypeKind` as its box: its arm's JS value. */
+fun N_TypeKind.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_N_TypeKind(this.index)!!
 }
 
-/** The `TextPlainOrAB` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toTextPlainOrAB(): TextPlainOrAB {
-    val r0 = fixtures.spelled_names.flat.unbox_text_plain_a_b(this)
-    return TextPlainOrAB.fromIndex(r0)
+/** The `N_TypeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toN_TypeKind(): N_TypeKind {
+    val r0 = fixtures.spelled_names.flat.unbox_N_TypeKind(this)
+    return N_TypeKind.fromIndex(r0)
 }
 
-/** `BCOrD` as its box: its arm's JS value. */
-fun BCOrD.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_b_c_d(this.index)!!
+/** `_m_TypeKind` as its box: its arm's JS value. */
+fun _m_TypeKind.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_m_TypeKind(this.index)!!
 }
 
-/** The `BCOrD` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toBCOrD(): BCOrD {
-    val r0 = fixtures.spelled_names.flat.unbox_b_c_d(this)
-    return BCOrD.fromIndex(r0)
+/** The `_m_TypeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.to_m_TypeKind(): _m_TypeKind {
+    val r0 = fixtures.spelled_names.flat.unbox_m_TypeKind(this)
+    return _m_TypeKind.fromIndex(r0)
 }
 
-/** `BCOrD2` as its box: its arm's JS value. */
-fun BCOrD2.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_b_c_d_2(this.index)!!
+/** `TypeKind` as its box: its arm's JS value. */
+fun TypeKind.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_TypeKind(this.index)!!
 }
 
-/** The `BCOrD2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toBCOrD2(): BCOrD2 {
-    val r0 = fixtures.spelled_names.flat.unbox_b_c_d_2(this)
-    return BCOrD2.fromIndex(r0)
+/** The `TypeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTypeKind(): TypeKind {
+    val r0 = fixtures.spelled_names.flat.unbox_TypeKind(this)
+    return TypeKind.fromIndex(r0)
 }
 
-/** `ImagePngOrCD` as its box: its arm's JS value. */
-fun ImagePngOrCD.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_image_png_c_d(this.index)!!
+/** `DottedAKind` as its box: its arm's JS value. */
+fun DottedAKind.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_DottedAKind(this.index)!!
 }
 
-/** The `ImagePngOrCD` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toImagePngOrCD(): ImagePngOrCD {
-    val r0 = fixtures.spelled_names.flat.unbox_image_png_c_d(this)
-    return ImagePngOrCD.fromIndex(r0)
+/** The `DottedAKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDottedAKind(): DottedAKind {
+    val r0 = fixtures.spelled_names.flat.unbox_DottedAKind(this)
+    return DottedAKind.fromIndex(r0)
 }
 
-/** `VideoMp4OrEF` as its box: its arm's JS value. */
-fun VideoMp4OrEF.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_video_mp4_e_f(this.index)!!
+/** `DashedAKind` as its box: its arm's JS value. */
+fun DashedAKind.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_DashedAKind(this.index)!!
 }
 
-/** The `VideoMp4OrEF` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toVideoMp4OrEF(): VideoMp4OrEF {
-    val r0 = fixtures.spelled_names.flat.unbox_video_mp4_e_f(this)
-    return VideoMp4OrEF.fromIndex(r0)
+/** The `DashedAKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDashedAKind(): DashedAKind {
+    val r0 = fixtures.spelled_names.flat.unbox_DashedAKind(this)
+    return DashedAKind.fromIndex(r0)
 }
 
-enum class TextPlainOrAB(val index: Int) {
+enum class N_TypeKind(val index: Int) {
+    ImagePng(1),
+    CD(2);
+
+    companion object {
+        fun fromIndex(index: Int): N_TypeKind = entries.first { it.index == index }
+    }
+}
+
+enum class _m_TypeKind(val index: Int) {
+    VideoMp4(1),
+    EF(2);
+
+    companion object {
+        fun fromIndex(index: Int): _m_TypeKind = entries.first { it.index == index }
+    }
+}
+
+enum class TypeKind(val index: Int) {
     TextPlain(1),
     AB(2);
 
     companion object {
-        fun fromIndex(index: Int): TextPlainOrAB = entries.first { it.index == index }
+        fun fromIndex(index: Int): TypeKind = entries.first { it.index == index }
+    }
+}
+
+enum class DottedAKind(val index: Int) {
+    BC(1),
+    D(2);
+
+    companion object {
+        fun fromIndex(index: Int): DottedAKind = entries.first { it.index == index }
+    }
+}
+
+enum class DashedAKind(val index: Int) {
+    BC(1),
+    D(2);
+
+    companion object {
+        fun fromIndex(index: Int): DashedAKind = entries.first { it.index == index }
     }
 }
 
@@ -254,42 +290,6 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
-}
-
-enum class BCOrD(val index: Int) {
-    BC(1),
-    D(2);
-
-    companion object {
-        fun fromIndex(index: Int): BCOrD = entries.first { it.index == index }
-    }
-}
-
-enum class BCOrD2(val index: Int) {
-    BC(1),
-    D(2);
-
-    companion object {
-        fun fromIndex(index: Int): BCOrD2 = entries.first { it.index == index }
-    }
-}
-
-enum class ImagePngOrCD(val index: Int) {
-    ImagePng(1),
-    CD(2);
-
-    companion object {
-        fun fromIndex(index: Int): ImagePngOrCD = entries.first { it.index == index }
-    }
-}
-
-enum class VideoMp4OrEF(val index: Int) {
-    VideoMp4(1),
-    EF(2);
-
-    companion object {
-        fun fromIndex(index: Int): VideoMp4OrEF = entries.first { it.index == index }
-    }
 }
 
 /** `err`, thrown across the boundary. */

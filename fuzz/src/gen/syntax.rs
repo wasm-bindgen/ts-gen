@@ -380,7 +380,15 @@ impl Syntax<'_, '_> {
                 t if matches!(*t, Type::Nullable(..)) => Type::Nullable(t, true),
                 t => Type::Nullable(t, self.src.chance(64)),
             },
-            21 => Type::Index(self.boxed(d), self.boxed(d)),
+            // Only a lookup that leaves a key open states a type (§13).
+            21 => {
+                let (map, key) = (self.boxed(d), self.boxed(d));
+                let open = Type::Index(map.clone(), key.clone(), None);
+                match ts_gen_abi::keyed::open(&open) && self.src.flip() {
+                    true => Type::Index(map, key, Some(self.boxed(d))),
+                    false => open,
+                }
+            }
             _ => Type::Named(self.typeref(true)),
         }
     }

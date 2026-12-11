@@ -296,9 +296,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SocketOptions;
     #[wasm_bindgen(method, getter, js_name = "secureTransport")]
-    pub fn secure_transport(this: &SocketOptions) -> Option<OffOrOn>;
+    pub fn secure_transport(this: &SocketOptions) -> Option<SecureTransportKind>;
     #[wasm_bindgen(method, setter, js_name = "secureTransport")]
-    pub fn set_secure_transport(this: &SocketOptions, val: OffOrOn);
+    pub fn set_secure_transport(this: &SocketOptions, val: SecureTransportKind);
 }
 impl SocketOptions {
     pub fn new() -> SocketOptions {
@@ -319,7 +319,7 @@ pub struct SocketOptionsBuilder {
     inner: SocketOptions,
 }
 impl SocketOptionsBuilder {
-    pub fn secure_transport(self, val: OffOrOn) -> Self {
+    pub fn secure_transport(self, val: SecureTransportKind) -> Self {
         self.inner.set_secure_transport(val);
         self
     }
@@ -465,6 +465,12 @@ pub mod cloudflare {
         }
     }
 }
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SecureTransportKind {
+    Off = "off",
+    On = "on",
+}
 #[doc = r" A key of the map `M`: the property it names, and the type"]
 #[doc = r" of that property's value."]
 pub trait MapKey<M: ?Sized> {
@@ -504,10 +510,4 @@ impl Feed {
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
         )
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OffOrOn {
-    Off = "off",
-    On = "on",
 }

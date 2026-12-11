@@ -3,7 +3,10 @@ ir 1;
 with std;
 
 module "nullability" {
-  type Mode = "fast" | "slow";
+  enum Mode {
+    @js("fast") Fast;
+    @js("slow") Slow;
+  }
 
   interface Settings {
     @js(object = { required = required, nullable = nullable, empties = null })
@@ -31,8 +34,8 @@ module "nullability" {
     set owner(value: Registry!);
     get values(): arr<f64>?;
     set values(value: arr<f64>!);
-    get key(): (str | f64)?;
-    set key(value: union (str | f64)!);
+    get key(): KeyKind?;
+    set key(value: union KeyKind!);
   }
 
   interface Slot {
@@ -91,11 +94,11 @@ module "nullability" {
   registryOptional() throws;
   registryOptional(r: Registry) throws;
   scalar() throws;
-  scalar(x: union str | f64) throws;
-  scalarNull(x: union (str | f64)!) throws;
+  scalar(x: union XKind) throws;
+  scalarNull(x: union XKind!) throws;
   scalarOptional() throws;
-  scalarOptional(x: union str | f64) throws;
-  pair(x: union str | f64) throws;
+  scalarOptional(x: union XKind) throws;
+  pair(x: union XKind) throws;
   leading(a: str?, b: f64) throws;
   leadingNull(a: str?, b: f64) throws;
   trailing(a: f64) throws;
@@ -111,8 +114,8 @@ module "nullability" {
   chainThree(a: str?, b: f64) throws;
   chainThree(a: str?, b: f64?, c: bool) throws;
   chainUnion() throws;
-  chainUnion(a: union str | arr<str>) throws;
-  chainUnion(a: union (str | arr<str>)?, b: f64) throws;
+  chainUnion(a: union AKind) throws;
+  chainUnion(a: union AKind?, b: f64) throws;
   chainAlias() throws;
   chainAlias(a: Source) throws;
   chainAlias(a: Source?, b: f64) throws;
@@ -154,8 +157,8 @@ module "nullability" {
     new inline(contentId: str, filename: str);
     @js(object = { disposition = "attachment", filename = filename })
     new attachment(filename: str);
-    get disposition(): "inline" | "attachment";
-    set disposition(value: "inline" | "attachment");
+    get disposition(): DispositionKind;
+    set disposition(value: DispositionKind);
     get contentId(): str?;
     set contentId(value: str);
     get filename(): str;
@@ -172,8 +175,8 @@ module "nullability" {
     new none();
     @js(object = { kind = "skip" })
     new skip();
-    get kind(): "file" | "none" | "skip";
-    set kind(value: "file" | "none" | "skip");
+    get kind(): UploadKind;
+    set kind(value: UploadKind);
     get path(): str?;
     set path(value: str!);
   }
@@ -186,19 +189,53 @@ module "nullability" {
     new image(src: str);
     @js(object = { kind = "blank", src = null })
     new blank();
-    get kind(): "image" | "blank";
-    set kind(value: "image" | "blank");
+    get kind(): CoverKind;
+    set kind(value: CoverKind);
     get src(): str!;
     set src(value: str!);
   }
 
   cover(cover: Cover) throws;
 
-  type Source = str | Registry;
+  enum Source {
+    Str(str);
+    Registry(Registry);
+  }
 
   type MaybeStr = str!;
 
   type OptStr = str?;
+
+  enum KeyKind {
+    Str(str);
+    F64(f64);
+  }
+
+  enum XKind {
+    Str(str);
+    F64(f64);
+  }
+
+  enum AKind {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum DispositionKind {
+    @js("inline") Inline;
+    @js("attachment") Attachment;
+  }
+
+  enum UploadKind {
+    @js("file") File;
+    @js("none") None;
+    @js("skip") Skip;
+  }
+
+  enum CoverKind {
+    @js("image") Image;
+    @js("blank") Blank;
+  }
 
   export { Registry, Holder, Body, optional, nullable, both, optionalBoth, aliased, aliasedNull, optAliasedNull, count, countNull, countOptional, flag, registry, registryNull, registryOptional, scalar, scalarNull, scalarOptional, pair, leading, leadingNull, trailing, chain, chainOptional, chainThree, chainUnion, chainAlias, modeArg, modeBoth, modeOptional, emptiesOnly, generic, genericBoth, inner, innerBoth, callback, record, holder, fetchNull, fetchOptional, fetchBoth, fetchGeneric, numbers, numbersBoth, numbersOptional, bytes, bytesBoth, jsdoc, send, upload, cover, Settings, Slot, Attachment, Upload, Cover, MaybeStr, OptStr, Mode, Source };
 }

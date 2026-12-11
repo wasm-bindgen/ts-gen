@@ -1,6 +1,6 @@
 ir 1;
 
-interface Opts<U in ("a" | "b", A, B) = A> {
+interface Opts<U in (AOrB, A, B) = A> {
   @js(object = { value = value })
   new(value: U);
   get value(): U;
@@ -11,7 +11,7 @@ use(o: Opts<A>) throws;
 useA(o: Opts<A>) throws;
 useB(o: Opts<B>) throws;
 
-interface Level<L in ("low" | "high", Low) = Low> {
+interface Level<L in (LowOrHigh, Low) = Low> {
   @js(object = { level = level })
   new(level: L);
   get level(): L;
@@ -20,32 +20,32 @@ interface Level<L in ("low" | "high", Low) = Low> {
 
 level(l: Level<Low>) throws;
 
-interface Both<U in ("a" | "b") = "a" | "b"> {
+interface Both<U in (AOrB) = AOrB> {
   @js(object = { value = value })
   new(value: U);
   get value(): U;
   set value(value: U);
 }
 
-both(o: Both<"a" | "b">) throws;
+both(o: Both<AOrB>) throws;
 
-interface Some<U in ("a" | "b" | "c", "a" | "b") = "a" | "b"> {
+interface Some<U in (AOrBOrC, AOrB) = AOrB> {
   @js(object = { value = value })
   new(value: U);
   get value(): U;
   set value(value: U);
 }
 
-some(o: Some<"a" | "b">) throws;
+some(o: Some<AOrB>) throws;
 
-interface Unused<U in ("x" | "y", Y) = Y> {
+interface Unused<U in (XOrY, Y) = Y> {
   @js(object = { value = value })
   new(value: U);
   get value(): U;
   set value(value: U);
 }
 
-interface UnusedSome<U in ("x" | "y" | "z", "y" | "z") = "y" | "z"> {
+interface UnusedSome<U in (XOrYOrZ, YOrZ) = YOrZ> {
   @js(object = { value = value })
   new(value: U);
   get value(): U;
@@ -71,7 +71,7 @@ interface Plain<T = Str> {
 plain(p: Plain<Str>) throws;
 
 namespace Units {
-  interface Span<U in ("day" | "week", Day, .Day) = Day> {
+  interface Span<U in (.DayOrWeek, Day, .Day) = Day> {
     @js(object = { unit = unit })
     new(unit: U);
     get unit(): U;
@@ -104,4 +104,41 @@ enum Y {
 
 enum Day {
   @js("day") Day;
+}
+
+enum DayOrWeek {
+  @js("day") Day;
+  @js("week") Week;
+}
+
+enum AOrB {
+  @js("a") A;
+  @js("b") B;
+}
+
+enum LowOrHigh {
+  @js("low") Low;
+  @js("high") High;
+}
+
+enum AOrBOrC {
+  @js("a") A;
+  @js("b") B;
+  @js("c") C;
+}
+
+enum XOrY {
+  @js("x") X;
+  @js("y") Y;
+}
+
+enum XOrYOrZ {
+  @js("x") X;
+  @js("y") Y;
+  @js("z") Z;
+}
+
+enum YOrZ {
+  @js("y") Y;
+  @js("z") Z;
 }

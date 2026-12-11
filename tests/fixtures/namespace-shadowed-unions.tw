@@ -13,7 +13,7 @@ class Bar {
 
 value(): Value throws;
 step(): Step throws;
-either(): Foo | Bar throws;
+either(): EitherKind throws;
 
 namespace Shadow {
   class Foo {
@@ -23,7 +23,7 @@ namespace Shadow {
 
   value(): Value throws;
   step(): Step throws;
-  either(): Foo | Bar throws;
+  either(): EitherKind throws;
 
   interface Held {
     @js(object = { value = value, step = step })
@@ -34,13 +34,24 @@ namespace Shadow {
     set step(value: Step);
   }
 
-  type Value = str | bool;
+  enum Value {
+    Str(str);
+    Bool(bool);
+  }
 
-  type Step = 5 | 6;
+  enum Step: i32 {
+    V5 = 5;
+    V6 = 6;
+  }
+
+  enum EitherKind {
+    Foo(Foo);
+    Bar(Bar);
+  }
 }
 
 namespace Twice {
-  outer(): Foo | Bar throws;
+  outer(): OuterKind throws;
 
   namespace Inner {
     class Foo {
@@ -49,7 +60,17 @@ namespace Twice {
     }
   }
 
-  inner(): Inner.Foo | Bar throws;
+  inner(): InnerKind throws;
+
+  enum OuterKind {
+    Foo(Foo);
+    Bar(Bar);
+  }
+
+  enum InnerKind {
+    Foo(Inner.Foo);
+    Bar(Bar);
+  }
 }
 
 namespace Kept {
@@ -59,23 +80,45 @@ namespace Kept {
   }
 }
 
-kept(): Kept.Baz | Bar throws;
+kept(): KeptKind throws;
 
 namespace Again {
-  kept(): Kept.Baz | Bar throws;
+  kept(): KeptKind throws;
 
   interface Holder {
     @js(object = { kept = kept })
-    new(kept: union Kept.Baz | Bar);
-    get kept(): Kept.Baz | Bar;
-    set kept(value: union Kept.Baz | Bar);
+    new(kept: union KeptKind);
+    get kept(): KeptKind;
+    set kept(value: union KeptKind);
   }
 
   type Baz = Kept.Baz;
+
+  enum KeptKind {
+    Baz(Kept.Baz);
+    Bar(Bar);
+  }
 }
 
-type Value = str | f64;
+enum Value {
+  Str(str);
+  F64(f64);
+}
 
-type Step = 0 | 1 | 2;
+enum Step: i32 {
+  V0 = 0;
+  V1 = 1;
+  V2 = 2;
+}
 
 type Baz = Kept.Baz;
+
+enum EitherKind {
+  Foo(Foo);
+  Bar(Bar);
+}
+
+enum KeptKind {
+  Baz(Kept.Baz);
+  Bar(Bar);
+}

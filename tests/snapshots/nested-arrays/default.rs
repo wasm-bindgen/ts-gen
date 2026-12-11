@@ -200,3 +200,16 @@ extern "C" {
 pub type Row = Array<JsString>;
 #[allow(dead_code)]
 pub type Id = JsString;
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AOrB {
+    A = "a",
+    B = "b",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum V1OrV2 {
+    V1 = 1u32,
+    V2 = 2u32,
+}

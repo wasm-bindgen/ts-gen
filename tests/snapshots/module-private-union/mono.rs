@@ -37,15 +37,61 @@ pub mod x {
         #[wasm_bindgen(module = "x:shapes", experimental_generic_mono)]
         extern "C" {
             #[wasm_bindgen(catch)]
-            pub fn list() -> Result<StrArrayOrPromise, JsValue>;
+            pub fn list() -> Result<StrArrayOrFuture, JsValue>;
         }
         #[allow(dead_code)]
         pub type Id = JsString;
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum AOrB {
+            A(A),
+            B(B),
+        }
+        impl ::core::convert::From<A> for AOrB {
+            fn from(value: A) -> Self {
+                Self::A(value)
+            }
+        }
+        impl ::core::convert::From<&A> for AOrB {
+            fn from(value: &A) -> Self {
+                Self::A(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<B> for AOrB {
+            fn from(value: B) -> Self {
+                Self::B(value)
+            }
+        }
+        impl ::core::convert::From<&B> for AOrB {
+            fn from(value: &B) -> Self {
+                Self::B(::core::clone::Clone::clone(value))
+            }
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum StrArrayOrFuture {
+            VecOfString(Vec<String>),
+            Promise(Promise),
+        }
+        impl ::core::convert::From<Vec<String>> for StrArrayOrFuture {
+            fn from(value: Vec<String>) -> Self {
+                Self::VecOfString(value)
+            }
+        }
+        impl ::core::convert::From<&Vec<String>> for StrArrayOrFuture {
+            fn from(value: &Vec<String>) -> Self {
+                Self::VecOfString(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<Promise> for StrArrayOrFuture {
+            fn from(value: Promise) -> Self {
+                Self::Promise(value)
+            }
+        }
+        impl ::core::convert::From<&Promise> for StrArrayOrFuture {
+            fn from(value: &Promise) -> Self {
+                Self::Promise(::core::clone::Clone::clone(value))
+            }
+        }
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StrArrayOrPromise {
-    VecOfString(Vec<String>),
-    Promise(Promise<x::shapes::Base>),
 }

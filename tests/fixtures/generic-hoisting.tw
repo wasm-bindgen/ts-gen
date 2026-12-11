@@ -14,7 +14,7 @@ module "generic-hoisting" {
     send(envelope: Envelope<Any, Loose>): str throws;
     sendLabelled(envelope: Envelope<Str, Loose>): str throws;
     sendAsync(envelope: Envelope<Any, Loose>): future<str>;
-    sendEither(envelope: union Envelope<Any, Loose> | str): str throws;
+    sendEither(envelope: union EnvelopeKind): str throws;
     sendMaybe(envelope: Envelope<Any, Loose>?, tag: str): str throws;
     static check(envelope: Envelope<Any, Loose>): str throws;
   }
@@ -23,7 +23,15 @@ module "generic-hoisting" {
   postAsync(envelope: Envelope<Any, Loose>): future<str>;
   relay<Meta>(envelope: Envelope<Any, Loose>, meta: Meta): str throws;
 
-  type Loose = f64 | str;
+  enum Loose {
+    F64(f64);
+    Str(str);
+  }
+
+  enum EnvelopeKind {
+    Envelope(Envelope<Any, Loose>);
+    Str(str);
+  }
 
   export { Envelope, Courier, post, postAsync, relay, Loose };
 }

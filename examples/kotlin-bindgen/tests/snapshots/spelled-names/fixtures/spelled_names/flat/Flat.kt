@@ -31,17 +31,17 @@ external fun err_err(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_externref(): JsAny?
 
-/** tw:js/global media("text/plain"|"a.b") */
+/** tw:js/global media(TypeKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun media_text_plain_a_b(p0: Int)
+external fun media_TypeKind(p0: Int)
 
-/** tw:js/global dotted("b.c"|"d") */
+/** tw:js/global dotted(DottedAKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun dotted_b_c_d(p0: Int)
+external fun dotted_DottedAKind(p0: Int)
 
-/** tw:js/global dashed("b-c"|"d") */
+/** tw:js/global dashed(DashedAKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun dashed_b_c_d(p0: Int)
+external fun dashed_DashedAKind(p0: Int)
 
 /** tw:future get<fn(...arr<PartialD>)->A> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -95,9 +95,9 @@ external fun get_unit(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun HelloWorldBinding_set_str(p0: JsAny?, p1: JsAny?): JsAny?
 
-/** tw:js/global N.media("image/png"|"c.d") */
+/** tw:js/global N.media(N.TypeKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun N_media_image_png_c_d(p0: Int)
+external fun N_media_N_TypeKind(p0: Int)
 
 /** tw:future get<N.PromiseValueStringAtNumber> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -171,47 +171,47 @@ external fun PromiseValueStringMsNumber_get_ms(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PromiseValueStringMsNumber_set_ms_f64(p0: JsAny?, p1: Double)
 
-/** m media("video/mp4"|"e.f") */
+/** m media("m".TypeKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun media_video_mp4_e_f(p0: Int)
+external fun media_m_TypeKind(p0: Int)
 
-/** tw:unbox "text/plain"|"a.b" */
+/** tw:unbox N.TypeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_text_plain_a_b(p0: JsAny?): Int
+external fun unbox_N_TypeKind(p0: JsAny?): Int
 
-/** tw:box "text/plain"|"a.b" */
+/** tw:box N.TypeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_text_plain_a_b(p0: Int): JsAny?
+external fun box_N_TypeKind(p0: Int): JsAny?
 
-/** tw:unbox "b.c"|"d" */
+/** tw:unbox "m".TypeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_b_c_d(p0: JsAny?): Int
+external fun unbox_m_TypeKind(p0: JsAny?): Int
 
-/** tw:box "b.c"|"d" */
+/** tw:box "m".TypeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_b_c_d(p0: Int): JsAny?
+external fun box_m_TypeKind(p0: Int): JsAny?
 
-/** tw:unbox "b-c"|"d" */
+/** tw:unbox TypeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_b_c_d_2(p0: JsAny?): Int
+external fun unbox_TypeKind(p0: JsAny?): Int
 
-/** tw:box "b-c"|"d" */
+/** tw:box TypeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_b_c_d_2(p0: Int): JsAny?
+external fun box_TypeKind(p0: Int): JsAny?
 
-/** tw:unbox "image/png"|"c.d" */
+/** tw:unbox DottedAKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_image_png_c_d(p0: JsAny?): Int
+external fun unbox_DottedAKind(p0: JsAny?): Int
 
-/** tw:box "image/png"|"c.d" */
+/** tw:box DottedAKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_image_png_c_d(p0: Int): JsAny?
+external fun box_DottedAKind(p0: Int): JsAny?
 
-/** tw:unbox "video/mp4"|"e.f" */
+/** tw:unbox DashedAKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_video_mp4_e_f(p0: JsAny?): Int
+external fun unbox_DashedAKind(p0: JsAny?): Int
 
-/** tw:box "video/mp4"|"e.f" */
+/** tw:box DashedAKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_video_mp4_e_f(p0: Int): JsAny?
+external fun box_DashedAKind(p0: Int): JsAny?
 

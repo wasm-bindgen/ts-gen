@@ -3,7 +3,10 @@ ir 1;
 with std;
 
 namespace Intl {
-  type LocalesArgument = str | arr<str>;
+  enum LocalesArgument {
+    Str(str);
+    StrArray(arr<str>);
+  }
 }
 
 module "builtin-errors" {

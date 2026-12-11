@@ -144,7 +144,8 @@ pub enum AOrB {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
 pub enum V1OrV2 {
-    N1 = 1,
-    N2 = 2,
+    V1 = 1u32,
+    V2 = 2u32,
 }

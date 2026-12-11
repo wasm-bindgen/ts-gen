@@ -31,7 +31,10 @@ interface BucketObject {
   get checksums(): Checksums;
 }
 
-type BucketKind = "standard" | "infrequent";
+enum BucketKind {
+  @js("standard") Standard;
+  @js("infrequent") Infrequent;
+}
 
 class Bucket {
   get(key: str): future<BucketObject!>;
@@ -75,8 +78,8 @@ interface Socket {
 interface SocketOptions {
   @js(object)
   new();
-  get secureTransport(): ("off" | "on")?;
-  set secureTransport(value: "off" | "on");
+  get secureTransport(): SecureTransportKind?;
+  set secureTransport(value: SecureTransportKind);
 }
 
 interface Notice {
@@ -94,7 +97,7 @@ interface Secret {
 interface NoticeListener<E = Notice> {}
 
 class Listeners<M: Record<Object> = Record<Object>> {
-  on<K in keyof M>(type: K, handler: NoticeListener<M[K]>) throws;
+  on<K in keyof M>(type: K, handler: NoticeListener<M[K] = Object>) throws;
 }
 
 namespace Feeds {
@@ -141,4 +144,9 @@ interface Record<V> {
   at(key: str): V?;
   @js(index)
   setAt(key: str, value: V);
+}
+
+enum SecureTransportKind {
+  @js("off") Off;
+  @js("on") On;
 }

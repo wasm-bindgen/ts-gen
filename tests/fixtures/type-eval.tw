@@ -12,10 +12,14 @@
 ir 1;
 
 module "type-eval" {
-  type Unit_ = "hour" | "minute" | "second";
+  enum Unit_ {
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+  }
 
-  roundTo(unit: "minute" | "second") throws;
-  pickUnit(unit: "hour" | "minute" | "second") throws;
+  roundTo(unit: UnitKind) throws;
+  pickUnit(unit: Unit_) throws;
   present(value: str) throws;
 
   interface Options {
@@ -38,9 +42,16 @@ module "type-eval" {
     set size(value: f64);
   }
 
-  type OptionKey = "name" | "size" | "fixed";
+  enum OptionKey {
+    @js("name") Name;
+    @js("size") Size;
+    @js("fixed") Fixed;
+  }
 
-  type NotMinute = "hour" | "second";
+  enum NotMinute {
+    @js("hour") Hour;
+    @js("second") Second;
+  }
 
   keyed(picked: PickOptionsNameOrSize) throws;
 
@@ -69,13 +80,20 @@ module "type-eval" {
   patch<T>(open: Any) throws;
   size(opts: Options): f64? throws;
 
-  type Plural = "hour" | "minute" | "second" | "hours" | "minutes" | "seconds";
+  enum Plural {
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+    @js("seconds") Seconds;
+  }
 
-  plural(all: Plural, some: "hour" | "minute" | "hours" | "minutes") throws;
+  plural(all: Plural, some: SomeKind) throws;
 
   interface Rounding<U in (Unit_, Hour)> {
-    type PluralU = match U { Unit_ => "hour" | "minute" | "second" | "hours" | "minutes" | "seconds", Hour => "hour" | "hours" };
-    type LargestUnit = match U { Unit_ => "auto" | "hour" | "minute" | "second" | "hours" | "minutes" | "seconds", Hour => "auto" | "hour" | "hours" };
+    type PluralU = match U { Unit_ => Plural, Hour => PluralUKind };
+    type LargestUnit = match U { Unit_ => AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Hour => AutoOrHourOrHours };
     @js(object)
     new();
     get smallestUnit(): PluralU?;
@@ -109,11 +127,14 @@ module "type-eval" {
     set extra(value: f64);
   }
 
-  extended(keys: "extra" | "name" | "size" | "fixed", partial: PartialExtended) throws;
+  extended(keys: KeysKind, partial: PartialExtended) throws;
   fail(): never throws;
 
   namespace Scoped {
-    type Mode = "fast" | "slow";
+    enum Mode {
+      @js("fast") Fast;
+      @js("slow") Slow;
+    }
 
     interface Settings {
       @js(object = { depth = depth })
@@ -263,6 +284,46 @@ module "type-eval" {
   }
 
   type Supplier = fn() -> PartialOptions;
+
+  enum UnitKind {
+    @js("minute") Minute;
+    @js("second") Second;
+  }
+
+  enum SomeKind {
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+  }
+
+  enum PluralUKind {
+    @js("hour") Hour;
+    @js("hours") Hours;
+  }
+
+  enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
+    @js("auto") Auto;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+    @js("seconds") Seconds;
+  }
+
+  enum AutoOrHourOrHours {
+    @js("auto") Auto;
+    @js("hour") Hour;
+    @js("hours") Hours;
+  }
+
+  enum KeysKind {
+    @js("extra") Extra;
+    @js("name") Name;
+    @js("size") Size;
+    @js("fixed") Fixed;
+  }
 
   export { roundTo, pickUnit, present, configure, keyed, mapped, patch, size, plural, round, extended, fail, Scoped, Widget, widget, unbound, Leads, listed, later, omitted, indexed, Unit_ as Unit, Options, Sized, OptionKey, NotMinute, Named, Mixed, Plural, Rounding, Box, Holder, Extended, Supplier, Indexed, PartialOptions, RequiredOptions, ReadonlyOptions, PickOptionsNameOrSize, LooseOptions, FlagsAOrB, PartialBox, PartialExtended, IndexedInline };
 }

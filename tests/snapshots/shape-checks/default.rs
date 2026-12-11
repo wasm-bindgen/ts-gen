@@ -150,32 +150,149 @@ pub mod shapes {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Shapes")]
-        pub fn pick(kind: f64) -> RoundingOptionsOrTicket;
+        pub fn pick(kind: f64) -> PickKind;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "pick", js_namespace = "Shapes")]
-        pub fn try_pick(kind: f64) -> Result<RoundingOptionsOrTicket, JsValue>;
+        pub fn try_pick(kind: f64) -> Result<PickKind, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_name = "pickAny", js_namespace = "Shapes")]
-        pub fn pick_any(kind: f64) -> TicketOrObject;
+        pub fn pick_any(kind: f64) -> PickAnyKind;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "pickAny", js_namespace = "Shapes")]
-        pub fn try_pick_any(kind: f64) -> Result<TicketOrObject, JsValue>;
+        pub fn try_pick_any(kind: f64) -> Result<PickAnyKind, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_name = "pickOrText", js_namespace = "Shapes")]
-        pub fn pick_or_text(kind: f64) -> RoundingOptionsOrStr;
+        pub fn pick_or_text(kind: f64) -> PickOrTextKind;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "pickOrText", js_namespace = "Shapes")]
-        pub fn try_pick_or_text(kind: f64) -> Result<RoundingOptionsOrStr, JsValue>;
+        pub fn try_pick_or_text(kind: f64) -> Result<PickOrTextKind, JsValue>;
+    }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum PickKind {
+        Ticket(Ticket),
+        RoundingOptions(RoundingOptions),
+    }
+    impl ::core::convert::From<Ticket> for PickKind {
+        fn from(value: Ticket) -> Self {
+            Self::Ticket(value)
+        }
+    }
+    impl ::core::convert::From<&Ticket> for PickKind {
+        fn from(value: &Ticket) -> Self {
+            Self::Ticket(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<RoundingOptions> for PickKind {
+        fn from(value: RoundingOptions) -> Self {
+            Self::RoundingOptions(value)
+        }
+    }
+    impl ::core::convert::From<&RoundingOptions> for PickKind {
+        fn from(value: &RoundingOptions) -> Self {
+            Self::RoundingOptions(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum PickAnyKind {
+        Ticket(Ticket),
+        Object(Object),
+    }
+    impl ::core::convert::From<Ticket> for PickAnyKind {
+        fn from(value: Ticket) -> Self {
+            Self::Ticket(value)
+        }
+    }
+    impl ::core::convert::From<&Ticket> for PickAnyKind {
+        fn from(value: &Ticket) -> Self {
+            Self::Ticket(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Object> for PickAnyKind {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for PickAnyKind {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<RoundingOptions> for PickAnyKind {
+        fn from(value: RoundingOptions) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&RoundingOptions> for PickAnyKind {
+        fn from(value: &RoundingOptions) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<Init> for PickAnyKind {
+        fn from(value: Init) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&Init> for PickAnyKind {
+        fn from(value: &Init) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum PickOrTextKind {
+        String(String),
+        RoundingOptions(RoundingOptions),
+    }
+    impl ::core::convert::From<&str> for PickOrTextKind {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for PickOrTextKind {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for PickOrTextKind {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for PickOrTextKind {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for PickOrTextKind {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<RoundingOptions> for PickOrTextKind {
+        fn from(value: RoundingOptions) -> Self {
+            Self::RoundingOptions(value)
+        }
+    }
+    impl ::core::convert::From<&RoundingOptions> for PickOrTextKind {
+        fn from(value: &RoundingOptions) -> Self {
+            Self::RoundingOptions(::core::clone::Clone::clone(value))
+        }
     }
 }
 #[wasm_bindgen]
@@ -268,9 +385,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Choice;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Choice) -> AOrB;
+    pub fn kind(this: &Choice) -> ChoiceKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Choice, val: AOrB);
+    pub fn set_kind(this: &Choice, val: ChoiceKind);
     #[wasm_bindgen(method, getter)]
     pub fn a(this: &Choice) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -330,27 +447,9 @@ impl From<Choice> for ChoiceBuilder {
         Self { inner }
     }
 }
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum RoundingOptionsOrTicket {
-    Ticket(shapes::Ticket),
-    RoundingOptions(shapes::RoundingOptions),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum TicketOrObject {
-    Ticket(shapes::Ticket),
-    Object(Object),
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum RoundingOptionsOrStr {
-    String(String),
-    RoundingOptions(shapes::RoundingOptions),
-}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AOrB {
+pub enum ChoiceKind {
     A = "a",
     B = "b",
 }

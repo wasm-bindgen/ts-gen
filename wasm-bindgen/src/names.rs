@@ -378,7 +378,12 @@ impl<'a> Gen<'a> {
             .is_some_and(|m| self.externalised.contains(m));
         if lib.is_some() || stub || mapped {
             let external = self.external(loc);
-            return Ok(external.unwrap_or_else(|| self.unresolved(&loc.path)));
+            return Ok(match (external, lib, decl) {
+                (Some(external), ..) => external,
+                // `js_sys` declares none of a lib's enums.
+                (None, Some(lib), TypeDecl::Enum(_)) => self.lib_enum(loc, lib),
+                (None, ..) => self.unresolved(&loc.path),
+            });
         }
         let ns = &loc.path[..loc.path.len() - 1];
         let to = self.rust_mod(loc.module.as_deref(), ns);
@@ -505,6 +510,22 @@ mod tests {
             "{:?}",
             diagnostics.warnings
         );
+    }
+
+    #[test]
+    fn a_lib_enum_an_external_maps_is_that_crates() {
+        let ir = "ir 1;\nf(s: Intl.NumberFormatOptionsStyle, p: ToPrimitiveKind): ToPrimitiveKind;";
+        let external = "Intl.NumberFormatOptionsStyle=::my_intl::Style,ToPrimitiveKind=::my::Prim";
+        let (out, diagnostics) = generate(ir, external, &[]);
+        for item in [
+            "#[allow(dead_code)]\nuse ::my::Prim as ToPrimitiveKind;",
+            "pub fn f(s: ::my_intl::Style, p: &ToPrimitiveKind) -> ToPrimitiveKind;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert!(!out.contains("pub enum"), "{out}");
+        assert_eq!(diagnostics.warnings, [""; 0]);
+        assert_eq!(diagnostics.errors, [""; 0]);
     }
 
     #[test]

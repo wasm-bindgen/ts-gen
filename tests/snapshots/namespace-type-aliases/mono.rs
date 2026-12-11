@@ -82,8 +82,6 @@ pub mod events {
     #[allow(dead_code)]
     pub type Listener<E> = Function<fn(E) -> Undefined>;
     #[allow(dead_code)]
-    pub type Loose = JsValue;
-    #[allow(dead_code)]
     pub type Name = JsString;
     #[allow(dead_code)]
     pub type Label = JsString;
@@ -142,7 +140,7 @@ extern "C" {
 #[wasm_bindgen(module = "namespace-type-aliases", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn loose(x: impl LooseStr) -> Result<(), JsValue>;
+    pub fn loose(x: &XKind) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "namespace-type-aliases", experimental_generic_mono)]
 extern "C" {
@@ -157,52 +155,38 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn tagged(t: &ArrayTuple<(Number, events::Shadowed)>) -> Result<(), JsValue>;
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `LooseStr`",
-    label = "expected string or number"
-)]
-pub trait LooseStr: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl LooseStr for &str {}
-impl LooseStr for ::std::string::String {}
-impl LooseStr for &::std::string::String {}
-impl LooseStr for &::std::boxed::Box<str> {}
-impl LooseStr for &::std::borrow::Cow<'_, str> {}
-impl LooseStr for ::js_sys::JsString {}
-impl LooseStr for &::js_sys::JsString {}
-impl LooseStr for f64 {}
-impl LooseStr for LooseStrKind {}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LooseStrKind {
+pub enum XKind {
     String(String),
     F64(f64),
 }
-impl ::core::convert::From<&str> for LooseStrKind {
+impl ::core::convert::From<&str> for XKind {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for LooseStrKind {
+impl ::core::convert::From<::std::string::String> for XKind {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for LooseStrKind {
+impl ::core::convert::From<&::std::string::String> for XKind {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for LooseStrKind {
+impl ::core::convert::From<::js_sys::JsString> for XKind {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for LooseStrKind {
+impl ::core::convert::From<&::js_sys::JsString> for XKind {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for LooseStrKind {
+impl ::core::convert::From<f64> for XKind {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }

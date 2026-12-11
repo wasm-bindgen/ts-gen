@@ -46,6 +46,17 @@ declare class Socket extends EventTarget<SocketEventMap> {
   last<Type extends keyof SocketEventMap>(type: Type): SocketEventMap[Type];
 }
 
+// A map of unrelated values reads as their enum where its key is erased.
+interface SettingMap {
+  retries: number;
+  label: string;
+}
+
+declare class Settings {
+  get<Key extends keyof SettingMap>(key: Key): SettingMap[Key];
+  set<Key extends keyof SettingMap>(key: Key, value: SettingMap[Key]): void;
+}
+
 declare function addEventListener<Type extends keyof SocketEventMap>(
   type: Type,
   handler: EventListener<SocketEventMap[Type]>,

@@ -9,14 +9,15 @@ use ts_gen_integration_tests::dictionary_polish_mono::{
     polish::{
         spans::{self, HourSpan, Span},
         steps::{self, AnySpan, DaySpan, DaySpan2},
-        Approximate, Bounded, Gauge, Holder, Hour, HourSpanning, HourStepping, Minute,
-        MinuteStepping, Options, PartialBoxLikeObject, PartialOmitLikeBoxLikeObject,
-        PickedRounding, PluralizeUnit, Rounder, Rounding, RoundingU, Stepped, TimeLikeObject,
-        TimePicking, TimeUnit, Transition,
+        Approximate, AutoOrHour, AutoOrHourOrHours, AutoOrHourOrMinuteOrHoursOrMinutes,
+        AutoOrMinuteOrMinutes, Bounded, DayOrHourOrDaysOrHours, DirectionKind, Gauge, Holder, Hour,
+        HourOrHours, HourOrMinuteOrHoursOrMinutes, HourSpanning, HourStepping, Minute,
+        MinuteOrMinutes, MinuteStepping, NoneOrDayOrHourOrDaysOrHours, Options,
+        PartialBoxLikeObject, PartialOmitLikeBoxLikeObject, PickedRounding, PluralizeUnit, Rounder,
+        Rounding, RoundingU, Stepped, TimeLikeObject, TimePicking, TimeUnit, ToKind, Transition,
+        UnitKind,
     },
-    AutoOrHour, AutoOrHourOrHours, AutoOrHourOrMinuteOrHoursOrMinutes, AutoOrHoursOrDay,
-    AutoOrMinuteOrMinutes, DayOrHour, DayOrHourOrDaysOrHours, HourOrMinuteOrDay,
-    HourOrMinuteOrHoursOrMinutes, MinuteOrMinutes, NextOrPrevious, NoneOrDayOrHourOrDaysOrHours,
+    DayOrHour, HourOrMinuteOrDay,
 };
 
 // Dictionaries need no backing module, so these run.
@@ -36,11 +37,8 @@ fn short_and_deduplicated_instantiations() {
     options.set_omitted(&PartialOmitLikeBoxLikeObject::builder().height(4.0).build());
     assert_eq!(options.omitted().unwrap().height(), Some(4.0));
 
-    options.set_unit(HourOrMinuteOrHoursOrMinutes::Minutes);
-    assert!(matches!(
-        options.unit(),
-        Some(HourOrMinuteOrHoursOrMinutes::Minutes)
-    ));
+    options.set_unit(UnitKind::Minutes);
+    assert!(matches!(options.unit(), Some(UnitKind::Minutes)));
 
     let holder: Holder<JsString> = Default::default();
     assert_eq!(holder.value(), None);
@@ -49,12 +47,12 @@ fn short_and_deduplicated_instantiations() {
 #[wasm_bindgen_test]
 fn literal_factories_keep_a_builder() {
     assert!(matches!(
-        Transition::new(NextOrPrevious::Next).direction(),
-        NextOrPrevious::Next
+        Transition::new(DirectionKind::Next).direction(),
+        DirectionKind::Next
     ));
-    let transition = Transition::new(NextOrPrevious::Next);
-    transition.set_direction(NextOrPrevious::Previous);
-    assert!(matches!(transition.direction(), NextOrPrevious::Previous));
+    let transition = Transition::new(DirectionKind::Next);
+    transition.set_direction(DirectionKind::Previous);
+    assert!(matches!(transition.direction(), DirectionKind::Previous));
 }
 
 // Generic over any instantiation, through the trait bounding `U`.
@@ -107,10 +105,10 @@ fn literal_only_parameters_stay_generic() {
 
     // An alias of an instantiation, at a literal, is that instantiation.
     let hourly: HourStepping = Stepped::<Hour>::builder_typed()
-        .smallest_unit(spans::Unit::Hours)
+        .smallest_unit(HourOrHours::Hours)
         .step(Hour::Hour)
         .build();
-    assert!(matches!(smallest(&hourly), Some(spans::Unit::Hours)));
+    assert!(matches!(smallest(&hourly), Some(HourOrHours::Hours)));
 
     // A function its parent doesn't read gets a trait extending the
     // parent's, so the child reads both.
@@ -157,27 +155,36 @@ fn associated_types_resolve_within_their_family() {
 
     // `Spans.Unit` and `Steps.Unit` are two arguments of `Span`.
     let hour = HourSpan::builder()
-        .largest_unit(AutoOrHourOrHours::Hours)
+        .largest_unit(spans::AutoOrHourOrHours::Hours)
         .build();
     assert!(matches!(
         hour.largest_unit(),
-        Some(AutoOrHourOrHours::Hours)
+        Some(spans::AutoOrHourOrHours::Hours)
     ));
     let day = DaySpan::builder()
-        .largest_unit(AutoOrHoursOrDay::Day)
+        .largest_unit(spans::AutoOrHoursOrDay::Day)
         .build();
     let span: &Span<steps::Unit> = &day;
-    assert!(matches!(span.largest_unit(), Some(AutoOrHoursOrDay::Day)));
+    assert!(matches!(
+        span.largest_unit(),
+        Some(spans::AutoOrHoursOrDay::Day)
+    ));
     // Passed on through `Mid`, `Unit` is still `Steps.Unit`.
     let day = DaySpan2::builder()
-        .largest_unit(AutoOrHoursOrDay::Hours)
+        .largest_unit(spans::AutoOrHoursOrDay::Hours)
         .build();
-    assert!(matches!(day.largest_unit(), Some(AutoOrHoursOrDay::Hours)));
+    assert!(matches!(
+        day.largest_unit(),
+        Some(spans::AutoOrHoursOrDay::Hours)
+    ));
     // Left to its default, `Unit` is `Spans.Unit`, where `Spanned` declares it.
     let any = AnySpan::builder()
-        .largest_unit(AutoOrHourOrHours::Hour)
+        .largest_unit(spans::AutoOrHourOrHours::Hour)
         .build();
-    assert!(matches!(any.largest_unit(), Some(AutoOrHourOrHours::Hour)));
+    assert!(matches!(
+        any.largest_unit(),
+        Some(spans::AutoOrHourOrHours::Hour)
+    ));
 }
 
 // `Rounder` has no backing module: compile-only coverage that each use site
@@ -189,8 +196,8 @@ fn use_sites_take_their_instantiation(rounder: &Rounder) {
     rounder.round_again(&Rounding::<TimeUnit>::new_typed());
     rounder.step(&HourStepping::new_typed());
     rounder.bound(&Bounded::<DayOrHour>::new_typed());
-    let _: spans::Unit = rounder.clock().now();
-    rounder.snap(HourOrMinuteOrHoursOrMinutes::Hours);
+    let _: HourOrHours = rounder.clock().now();
+    rounder.snap(ToKind::Hours);
     rounder.snap_with_to(&Rounding::<TimeUnit>::new_typed());
     rounder.nudge(&Rounding::<TimeUnit>::new_typed());
     rounder.nudge_with_rounding(&Rounding::<Hour>::new_typed());

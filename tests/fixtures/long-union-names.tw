@@ -3,26 +3,47 @@ ir 1;
 
 interface Speech {
   @js(object = { voice = voice, language = language, spoken = spoken, accent = accent })
-  new(voice: "alloy" | "ash" | "ballad" | "coral" | "echo" | "fable" | "nova" | "onyx" | "sage" | "shimmer" | "verse" | "marin" | "cedar" | "amber" | "breeze" | "cove" | "ember" | "juniper" | "maple" | "vale", language: Language, spoken: "afrikaans" | "arabic" | "armenian" | "azerbaijani" | "belarusian" | "bosnian" | "bulgarian" | "catalan" | "chinese" | "croatian" | "czech" | "danish" | "dutch" | "english" | "estonian" | "finnish" | "french" | "galician" | "german" | "greek", accent: "received" | "estuary" | "scouse" | "geordie" | "brummie" | "cockney" | "yorkshire" | "glaswegian" | "cardiff" | "belfast" | Str);
+  new(voice: VoiceKind, language: Language, spoken: Language, accent: AccentKind);
   /// No alias: the leading arms, then how many more.
-  get voice(): "alloy" | "ash" | "ballad" | "coral" | "echo" | "fable" | "nova" | "onyx" | "sage" | "shimmer" | "verse" | "marin" | "cedar" | "amber" | "breeze" | "cove" | "ember" | "juniper" | "maple" | "vale";
-  set voice(value: "alloy" | "ash" | "ballad" | "coral" | "echo" | "fable" | "nova" | "onyx" | "sage" | "shimmer" | "verse" | "marin" | "cedar" | "amber" | "breeze" | "cove" | "ember" | "juniper" | "maple" | "vale");
+  get voice(): VoiceKind;
+  set voice(value: VoiceKind);
   /// An alias names its union whole, at any length.
   get language(): Language;
   set language(value: Language);
   /// The alias's arms written out are the alias's enum.
-  get spoken(): "afrikaans" | "arabic" | "armenian" | "azerbaijani" | "belarusian" | "bosnian" | "bulgarian" | "catalan" | "chinese" | "croatian" | "czech" | "danish" | "dutch" | "english" | "estonian" | "finnish" | "french" | "galician" | "german" | "greek";
-  set spoken(value: "afrikaans" | "arabic" | "armenian" | "azerbaijani" | "belarusian" | "bosnian" | "bulgarian" | "catalan" | "chinese" | "croatian" | "czech" | "danish" | "dutch" | "english" | "estonian" | "finnish" | "french" | "galician" | "german" | "greek");
+  get spoken(): Language;
+  set spoken(value: Language);
   /// Every other string is no arm of the name, nor of the count.
-  get accent(): "received" | "estuary" | "scouse" | "geordie" | "brummie" | "cockney" | "yorkshire" | "glaswegian" | "cardiff" | "belfast" | Str;
-  set accent(value: "received" | "estuary" | "scouse" | "geordie" | "brummie" | "cockney" | "yorkshire" | "glaswegian" | "cardiff" | "belfast" | Str);
+  get accent(): AccentKind;
+  set accent(value: AccentKind);
 }
 
-type Language = "afrikaans" | "arabic" | "armenian" | "azerbaijani" | "belarusian" | "bosnian" | "bulgarian" | "catalan" | "chinese" | "croatian" | "czech" | "danish" | "dutch" | "english" | "estonian" | "finnish" | "french" | "galician" | "german" | "greek";
+enum Language {
+  @js("afrikaans") Afrikaans;
+  @js("arabic") Arabic;
+  @js("armenian") Armenian;
+  @js("azerbaijani") Azerbaijani;
+  @js("belarusian") Belarusian;
+  @js("bosnian") Bosnian;
+  @js("bulgarian") Bulgarian;
+  @js("catalan") Catalan;
+  @js("chinese") Chinese;
+  @js("croatian") Croatian;
+  @js("czech") Czech;
+  @js("danish") Danish;
+  @js("dutch") Dutch;
+  @js("english") English;
+  @js("estonian") Estonian;
+  @js("finnish") Finnish;
+  @js("french") French;
+  @js("galician") Galician;
+  @js("german") German;
+  @js("greek") Greek;
+}
 
 /// An argument, a return and a property of one union share its enum.
-speak(voice: "alloy" | "ash" | "ballad" | "coral" | "echo" | "fable" | "nova" | "onyx" | "sage" | "shimmer" | "verse" | "marin" | "cedar" | "amber" | "breeze" | "cove" | "ember" | "juniper" | "maple" | "vale") throws;
-spoken(): "alloy" | "ash" | "ballad" | "coral" | "echo" | "fable" | "nova" | "onyx" | "sage" | "shimmer" | "verse" | "marin" | "cedar" | "amber" | "breeze" | "cove" | "ember" | "juniper" | "maple" | "vale" throws;
+speak(voice: VoiceKind) throws;
+spoken(): SpokenKind throws;
 
 class WorkersAiTextGenerationMessagesContentPartImageUrl {
   get url(): str;
@@ -38,39 +59,161 @@ class WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail {
 
 class Message {
   /// The first two arms are kept, whatever their length.
-  get content(): str | WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio;
+  get content(): ContentKind;
   /// So are two long ones, where the count is shorter than the rest.
-  get part(): WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio | str | f64;
+  get part(): PartKind;
   /// Two arms are spelled whole.
-  get image(): WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail | str;
+  get image(): ImageKind;
   /// As are three, where the count would be no shorter than the last.
-  get audio(): WorkersAiTextGenerationMessagesContentPartInputAudio | WorkersAiTextGenerationMessagesContentPartImageUrl | str;
+  get audio(): AudioKind;
 }
 
-content(): str | WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio throws;
-send(content: union str | WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio) throws;
+content(): ContentKind throws;
+send(content: union ContentKind) throws;
 
 interface Codes {
   @js(object = { request = request, upload = upload })
-  new(request: "server_error" | "rate_limit_exceeded" | "invalid_prompt" | "vector_store_timeout" | "invalid_image" | "invalid_image_format", upload: "server_error" | "rate_limit_exceeded" | "invalid_prompt" | "empty_image_file" | "image_too_large" | "image_too_small");
-  get request(): "server_error" | "rate_limit_exceeded" | "invalid_prompt" | "vector_store_timeout" | "invalid_image" | "invalid_image_format";
-  set request(value: "server_error" | "rate_limit_exceeded" | "invalid_prompt" | "vector_store_timeout" | "invalid_image" | "invalid_image_format");
-  get upload(): "server_error" | "rate_limit_exceeded" | "invalid_prompt" | "empty_image_file" | "image_too_large" | "image_too_small";
-  set upload(value: "server_error" | "rate_limit_exceeded" | "invalid_prompt" | "empty_image_file" | "image_too_large" | "image_too_small");
+  new(request: RequestKind, upload: UploadKind);
+  get request(): RequestKind;
+  set request(value: RequestKind);
+  get upload(): UploadKind;
+  set upload(value: UploadKind);
 }
 
 interface Connection {
   @js(object = { phase = phase, state = state })
-  new(phase: "connecting" | "negotiating" | "established" | "reconnecting" | "disconnected", state: "connecting" | "negotiating" | "established" | "reconnecting" | "disconnecting");
+  new(phase: PhaseKind, state: StateKind);
   /// 64 characters: unchanged.
-  get phase(): "connecting" | "negotiating" | "established" | "reconnecting" | "disconnected";
-  set phase(value: "connecting" | "negotiating" | "established" | "reconnecting" | "disconnected");
+  get phase(): PhaseKind;
+  set phase(value: PhaseKind);
   /// 65 characters: shortened.
-  get state(): "connecting" | "negotiating" | "established" | "reconnecting" | "disconnecting";
-  set state(value: "connecting" | "negotiating" | "established" | "reconnecting" | "disconnecting");
+  get state(): StateKind;
+  set state(value: StateKind);
 }
 
 attach(part: MessagePart): MessagePart throws;
-attached(): WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio | WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail throws;
+attached(): MessagePart throws;
 
-type MessagePart = WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio | WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail;
+enum MessagePart {
+  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+  WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
+}
+
+enum VoiceKind {
+  @js("alloy") Alloy;
+  @js("ash") Ash;
+  @js("ballad") Ballad;
+  @js("coral") Coral;
+  @js("echo") Echo;
+  @js("fable") Fable;
+  @js("nova") Nova;
+  @js("onyx") Onyx;
+  @js("sage") Sage;
+  @js("shimmer") Shimmer;
+  @js("verse") Verse;
+  @js("marin") Marin;
+  @js("cedar") Cedar;
+  @js("amber") Amber;
+  @js("breeze") Breeze;
+  @js("cove") Cove;
+  @js("ember") Ember;
+  @js("juniper") Juniper;
+  @js("maple") Maple;
+  @js("vale") Vale;
+}
+
+enum AccentKind {
+  @js("received") Received;
+  @js("estuary") Estuary;
+  @js("scouse") Scouse;
+  @js("geordie") Geordie;
+  @js("brummie") Brummie;
+  @js("cockney") Cockney;
+  @js("yorkshire") Yorkshire;
+  @js("glaswegian") Glaswegian;
+  @js("cardiff") Cardiff;
+  @js("belfast") Belfast;
+  @fallback Other(Str);
+}
+
+enum SpokenKind {
+  @js("alloy") Alloy;
+  @js("ash") Ash;
+  @js("ballad") Ballad;
+  @js("coral") Coral;
+  @js("echo") Echo;
+  @js("fable") Fable;
+  @js("nova") Nova;
+  @js("onyx") Onyx;
+  @js("sage") Sage;
+  @js("shimmer") Shimmer;
+  @js("verse") Verse;
+  @js("marin") Marin;
+  @js("cedar") Cedar;
+  @js("amber") Amber;
+  @js("breeze") Breeze;
+  @js("cove") Cove;
+  @js("ember") Ember;
+  @js("juniper") Juniper;
+  @js("maple") Maple;
+  @js("vale") Vale;
+}
+
+enum ContentKind {
+  Str(str);
+  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+}
+
+enum PartKind {
+  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+  Str(str);
+  F64(f64);
+}
+
+enum ImageKind {
+  WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
+  Str(str);
+}
+
+enum AudioKind {
+  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+  Str(str);
+}
+
+enum RequestKind {
+  @js("server_error") ServerError;
+  @js("rate_limit_exceeded") RateLimitExceeded;
+  @js("invalid_prompt") InvalidPrompt;
+  @js("vector_store_timeout") VectorStoreTimeout;
+  @js("invalid_image") InvalidImage;
+  @js("invalid_image_format") InvalidImageFormat;
+}
+
+enum UploadKind {
+  @js("server_error") ServerError;
+  @js("rate_limit_exceeded") RateLimitExceeded;
+  @js("invalid_prompt") InvalidPrompt;
+  @js("empty_image_file") EmptyImageFile;
+  @js("image_too_large") ImageTooLarge;
+  @js("image_too_small") ImageTooSmall;
+}
+
+enum PhaseKind {
+  @js("connecting") Connecting;
+  @js("negotiating") Negotiating;
+  @js("established") Established;
+  @js("reconnecting") Reconnecting;
+  @js("disconnected") Disconnected;
+}
+
+enum StateKind {
+  @js("connecting") Connecting;
+  @js("negotiating") Negotiating;
+  @js("established") Established;
+  @js("reconnecting") Reconnecting;
+  @js("disconnecting") Disconnecting;
+}

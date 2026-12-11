@@ -16,7 +16,10 @@ namespace Shapes {
     close() throws;
   }
 
-  type Unit_ = "hour" | "minute";
+  enum Unit_ {
+    @js("hour") Hour;
+    @js("minute") Minute;
+  }
 
   class Span {
     new(hours: f64) throws;
@@ -39,9 +42,25 @@ namespace Shapes {
     set body(value: str);
   }
 
-  pick(kind: f64): RoundingOptions | Ticket throws;
-  pickAny(kind: f64): RoundingOptions | Init | Ticket throws;
-  pickOrText(kind: f64): RoundingOptions | str throws;
+  pick(kind: f64): PickKind throws;
+  pickAny(kind: f64): PickAnyKind throws;
+  pickOrText(kind: f64): PickOrTextKind throws;
+
+  enum PickKind {
+    RoundingOptions(RoundingOptions);
+    Ticket(Ticket);
+  }
+
+  enum PickAnyKind {
+    RoundingOptions(RoundingOptions);
+    Init(Init);
+    Ticket(Ticket);
+  }
+
+  enum PickOrTextKind {
+    RoundingOptions(RoundingOptions);
+    Str(str);
+  }
 }
 
 interface GlobalInit {
@@ -65,12 +84,17 @@ module "shape-checks" {
     new a(a: f64);
     @js(object = { kind = "b", b = b })
     new b(b: str);
-    get kind(): "a" | "b";
-    set kind(value: "a" | "b");
+    get kind(): ChoiceKind;
+    set kind(value: ChoiceKind);
     get a(): f64?;
     set a(value: f64);
     get b(): str?;
     set b(value: str);
+  }
+
+  enum ChoiceKind {
+    @js("a") A;
+    @js("b") B;
   }
 
   export { ModuleOptions, Choice };

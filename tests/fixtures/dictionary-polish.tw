@@ -29,9 +29,19 @@ namespace Polish {
     set minute(value: f64);
   }
 
-  type TimeUnit = "hour" | "minute";
+  enum TimeUnit {
+    @js("hour") Hour;
+    @js("minute") Minute;
+  }
 
-  type PluralizeUnit = "day" | "hour" | "minute" | "days" | "hours" | "minutes";
+  enum PluralizeUnit {
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("days") Days;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+  }
 
   interface Options {
     @js(object)
@@ -42,8 +52,8 @@ namespace Polish {
     set time(value: TimeLikeObject);
     get omitted(): PartialOmitLikeBoxLikeObject?;
     set omitted(value: PartialOmitLikeBoxLikeObject);
-    get unit(): ("hour" | "minute" | "hours" | "minutes")?;
-    set unit(value: "hour" | "minute" | "hours" | "minutes");
+    get unit(): UnitKind?;
+    set unit(value: UnitKind);
   }
 
   interface Holder<T> {
@@ -67,14 +77,14 @@ namespace Polish {
   @js(instance = [direction = "next"] | [direction = "previous"])
   interface Transition {
     @js(object = { direction = direction })
-    new(direction: "next" | "previous");
-    get direction(): "next" | "previous";
-    set direction(value: "next" | "previous");
+    new(direction: DirectionKind);
+    get direction(): DirectionKind;
+    set direction(value: DirectionKind);
   }
 
-  interface Rounding<U in (TimeUnit | "day", Minute, TimeUnit, Hour, "day" | "hour")> {
-    type PluralizeU = match U { TimeUnit | "day" => "day" | "hour" | "minute" | "days" | "hours" | "minutes", Minute => "minute" | "minutes", TimeUnit => "hour" | "minute" | "hours" | "minutes", Hour => "hour" | "hours", "day" | "hour" => "day" | "hour" | "days" | "hours" };
-    type LargestUnit = match U { TimeUnit | "day" => "auto" | "day" | "hour" | "minute" | "days" | "hours" | "minutes", Minute => "auto" | "minute" | "minutes", TimeUnit => "auto" | "hour" | "minute" | "hours" | "minutes", Hour => "auto" | "hour" | "hours", "day" | "hour" => "auto" | "day" | "hour" | "days" | "hours" };
+  interface Rounding<U in (.HourOrMinuteOrDay, Minute, TimeUnit, Hour, .DayOrHour)> {
+    type PluralizeU = match U { .HourOrMinuteOrDay => PluralizeUnit, Minute => MinuteOrMinutes, TimeUnit => HourOrMinuteOrHoursOrMinutes, Hour => HourOrHours, .DayOrHour => DayOrHourOrDaysOrHours };
+    type LargestUnit = match U { .HourOrMinuteOrDay => AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes, Minute => AutoOrMinuteOrMinutes, TimeUnit => AutoOrHourOrMinuteOrHoursOrMinutes, Hour => AutoOrHourOrHours, .DayOrHour => AutoOrDayOrHourOrDaysOrHours };
     @js(object)
     new();
     get smallestUnit(): PluralizeU?;
@@ -85,7 +95,7 @@ namespace Polish {
     set increment(value: f64);
   }
 
-  interface Stepped<S in ("hour" | "minute", Minute, Hour)> extends Rounding<S> {
+  interface Stepped<S in (TimeUnit, Minute, Hour)> extends Rounding<S> {
     @js(object)
     new();
     get step(): S?;
@@ -97,16 +107,16 @@ namespace Polish {
     new();
   }
 
-  interface Bounded<U in (TimeUnit | "day", "day" | "hour")> extends Rounding<U> {
-    type MaximumUnit = match U { TimeUnit | "day" => "none" | "day" | "hour" | "minute" | "days" | "hours" | "minutes", "day" | "hour" => "none" | "day" | "hour" | "days" | "hours" };
+  interface Bounded<U in (.HourOrMinuteOrDay, .DayOrHour)> extends Rounding<U> {
+    type MaximumUnit = match U { .HourOrMinuteOrDay => NoneOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes, .DayOrHour => NoneOrDayOrHourOrDaysOrHours };
     @js(object)
     new();
     get maximumUnit(): MaximumUnit?;
     set maximumUnit(value: MaximumUnit);
   }
 
-  interface PickedRounding<U in (TimeUnit | "day", TimeUnit)> {
-    type PluralizeU = match U { TimeUnit | "day" => "day" | "hour" | "minute" | "days" | "hours" | "minutes", TimeUnit => "hour" | "minute" | "hours" | "minutes" };
+  interface PickedRounding<U in (.HourOrMinuteOrDay, TimeUnit)> {
+    type PluralizeU = match U { .HourOrMinuteOrDay => PluralizeUnit, TimeUnit => HourOrMinuteOrHoursOrMinutes };
     @js(object)
     new();
     get smallestUnit(): PluralizeU?;
@@ -120,8 +130,8 @@ namespace Polish {
     new();
   }
 
-  interface Spanning<U in ("hour" | "week", Hour)> {
-    type LargestUnit = match U { "hour" | "week" => "auto" | "hour" | "week", Hour => "auto" | "hour" };
+  interface Spanning<U in (.HourOrWeek, Hour)> {
+    type LargestUnit = match U { .HourOrWeek => AutoOrHourOrWeek, Hour => AutoOrHour };
     @js(object)
     new();
     get largestUnit(): LargestUnit?;
@@ -134,10 +144,13 @@ namespace Polish {
   }
 
   namespace Spans {
-    type Unit_ = "hour" | "hours";
+    enum Unit_ {
+      @js("hour") Hour;
+      @js("hours") Hours;
+    }
 
-    interface Span<U in (Unit_ | "day", Unit_, Steps.Unit_)> {
-      type LargestUnit = match U { Unit_ | "day" => "auto" | "hour" | "hours" | "day", Unit_ => "auto" | "hour" | "hours", Steps.Unit_ => "auto" | "hours" | "day" };
+    interface Span<U in (.HourOrHoursOrDay, Unit_, Steps.Unit_)> {
+      type LargestUnit = match U { .HourOrHoursOrDay => AutoOrHourOrHoursOrDay, Unit_ => AutoOrHourOrHours, Steps.Unit_ => AutoOrHoursOrDay };
       @js(object)
       new();
       get largestUnit(): LargestUnit?;
@@ -149,22 +162,44 @@ namespace Polish {
       new();
     }
 
-    interface Mid<U in (Unit_ | "day", Steps.Unit_)> extends Span<U> {
+    interface Mid<U in (.HourOrHoursOrDay, Steps.Unit_)> extends Span<U> {
       @js(object)
       new();
     }
 
     interface Spanned<U in (Unit_) = Unit_> {
-      type LargestUnit = match U { Unit_ => "auto" | "hour" | "hours" };
+      type LargestUnit = match U { Unit_ => AutoOrHourOrHours };
       @js(object)
       new();
       get largestUnit(): LargestUnit?;
       set largestUnit(value: LargestUnit);
     }
+
+    enum AutoOrHourOrHoursOrDay {
+      @js("auto") Auto;
+      @js("hour") Hour;
+      @js("hours") Hours;
+      @js("day") Day;
+    }
+
+    enum AutoOrHourOrHours {
+      @js("auto") Auto;
+      @js("hour") Hour;
+      @js("hours") Hours;
+    }
+
+    enum AutoOrHoursOrDay {
+      @js("auto") Auto;
+      @js("hours") Hours;
+      @js("day") Day;
+    }
   }
 
   namespace Steps {
-    type Unit_ = "day" | "hours";
+    enum Unit_ {
+      @js("day") Day;
+      @js("hours") Hours;
+    }
 
     interface DaySpan extends Spans.Span<Unit_> {
       @js(object)
@@ -183,18 +218,18 @@ namespace Polish {
   }
 
   interface Clock<U in (TimeUnit, Hour)> {
-    type PluralizeU = match U { TimeUnit => "hour" | "minute" | "hours" | "minutes", Hour => "hour" | "hours" };
+    type PluralizeU = match U { TimeUnit => HourOrMinuteOrHoursOrMinutes, Hour => HourOrHours };
     now(): PluralizeU throws;
   }
 
   interface Rounder {
-    round(options: Rounding<TimeUnit | "day">) throws;
+    round(options: Rounding<.HourOrMinuteOrDay>) throws;
     roundTime(options: Rounding<TimeUnit>) throws;
-    roundAgain(options: Rounding<"hour" | "minute">) throws;
+    roundAgain(options: Rounding<TimeUnit>) throws;
     step(options: Stepped<Hour>) throws;
-    bound(options: Bounded<"day" | "hour">) throws;
+    bound(options: Bounded<.DayOrHour>) throws;
     clock(): Clock<Hour> throws;
-    snap(to: "hour" | "minute" | "hours" | "minutes") throws;
+    snap(to: ToKind) throws;
     snap(to: Rounding<TimeUnit>) throws;
     nudge(options: Rounding<TimeUnit>) throws;
     nudge(options: Rounding<Hour>) throws;
@@ -205,7 +240,7 @@ namespace Polish {
     level(): str throws;
   }
 
-  interface Defaulted<S in ("a" | "b", A), T = Approximate> {
+  interface Defaulted<S in (.AOrB, A), T = Approximate> {
     @js(object)
     new();
     get side(): S?;
@@ -256,4 +291,141 @@ namespace Polish {
   type HourStepping = Stepped<Hour>;
 
   type Maker = Approximate;
+
+  enum UnitKind {
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+  }
+
+  enum DirectionKind {
+    @js("next") Next;
+    @js("previous") Previous;
+  }
+
+  enum MinuteOrMinutes {
+    @js("minute") Minute;
+    @js("minutes") Minutes;
+  }
+
+  enum HourOrMinuteOrHoursOrMinutes {
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+  }
+
+  enum HourOrHours {
+    @js("hour") Hour;
+    @js("hours") Hours;
+  }
+
+  enum DayOrHourOrDaysOrHours {
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("days") Days;
+    @js("hours") Hours;
+  }
+
+  enum AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
+    @js("auto") Auto;
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("days") Days;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+  }
+
+  enum AutoOrMinuteOrMinutes {
+    @js("auto") Auto;
+    @js("minute") Minute;
+    @js("minutes") Minutes;
+  }
+
+  enum AutoOrHourOrMinuteOrHoursOrMinutes {
+    @js("auto") Auto;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+  }
+
+  enum AutoOrHourOrHours {
+    @js("auto") Auto;
+    @js("hour") Hour;
+    @js("hours") Hours;
+  }
+
+  enum AutoOrDayOrHourOrDaysOrHours {
+    @js("auto") Auto;
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("days") Days;
+    @js("hours") Hours;
+  }
+
+  enum NoneOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
+    @js("none") None;
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("days") Days;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+  }
+
+  enum NoneOrDayOrHourOrDaysOrHours {
+    @js("none") None;
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("days") Days;
+    @js("hours") Hours;
+  }
+
+  enum AutoOrHourOrWeek {
+    @js("auto") Auto;
+    @js("hour") Hour;
+    @js("week") Week;
+  }
+
+  enum AutoOrHour {
+    @js("auto") Auto;
+    @js("hour") Hour;
+  }
+
+  enum ToKind {
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+  }
+}
+
+enum HourOrHoursOrDay {
+  @js("hour") Hour;
+  @js("hours") Hours;
+  @js("day") Day;
+}
+
+enum HourOrMinuteOrDay {
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("day") Day;
+}
+
+enum DayOrHour {
+  @js("day") Day;
+  @js("hour") Hour;
+}
+
+enum HourOrWeek {
+  @js("hour") Hour;
+  @js("week") Week;
+}
+
+enum AOrB {
+  @js("a") A;
+  @js("b") B;
 }

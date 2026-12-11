@@ -25,40 +25,56 @@ enum Format {
   Default = .Text;
 }
 
-type Unit_ = "day" | "hour";
+enum Unit_ {
+  @js("day") Day;
+  @js("hour") Hour;
+}
 
 namespace Time {
   add(amount: f64, unit: Unit_) throws;
   send(body: Body) throws;
   round<U in (Unit_)>(unit: U): U throws;
 
-  type Body = str | ArrayBuffer | ReadableStream;
+  enum Body {
+    Str(str);
+    ArrayBuffer(ArrayBuffer);
+    ReadableStream(ReadableStream);
+  }
 }
 
 level(): Level throws;
 format(f: Format) throws;
-align(where: "start" | "end") throws;
+align(where: WhereKind) throws;
 
-type Base = "a" | "b";
+enum Base {
+  @js("a") A;
+  @js("b") B;
+}
 
 more(m: More) throws;
 base(): Base throws;
 code(): Code throws;
-retry(c: 1 | 2 | 3) throws;
+retry(c: CKind) throws;
 ratio(): f64 throws;
 big(n: bigint): bigint throws;
 
-type Tail = "y" | "z";
+enum Tail {
+  @js("y") Y;
+  @js("z") Z;
+}
 
-type Last = "y" | "z";
+enum Last {
+  @js("y") Y;
+  @js("z") Z;
+}
 
 interface Region {
   @js(object)
   new();
-  get code(): (Base | "z")?;
-  set code(value: Base | "z");
-  get pair(): (Base | Tail)?;
-  set pair(value: Base | Tail);
+  get code(): CodeKind?;
+  set code(value: CodeKind);
+  get pair(): PairKind?;
+  set pair(value: PairKind);
   get wide(): More?;
   set wide(value: More);
   get same(): Base?;
@@ -74,66 +90,73 @@ interface Region {
 region(code: Base) throws;
 @js(args = ("z"))
 region() throws;
-get zone(): Base | "z";
-set zone(value: Base | "z");
+get zone(): ZoneKind;
+set zone(value: ZoneKind);
 
 class Zones {
-  static get zone(): Base | "z";
-  static set zone(value: Base | "z");
+  static get zone(): ZoneKind;
+  static set zone(value: ZoneKind);
 }
 
 interface Scale {
   @js(object = { grade = grade })
-  new(grade: 0 | 1 | 2);
-  get grade(): 0 | 1 | 2;
-  set grade(value: 0 | 1 | 2);
-  get maybe(): (0 | 1 | 2)?;
-  set maybe(value: (0 | 1 | 2)!);
+  new(grade: V0OrV1OrV2);
+  get grade(): V0OrV1OrV2;
+  set grade(value: V0OrV1OrV2);
+  get maybe(): V0OrV1OrV2?;
+  set maybe(value: V0OrV1OrV2!);
 }
 
 class Timer {
-  set span(value: "minute" | Str);
+  set span(value: SpanKind);
 }
 
-grade(g: 0 | 1 | 2): 0 | 1 | 2 throws;
-spanned(s: "minute" | Str): "minute" | Str throws;
+grade(g: V0OrV1OrV2): V0OrV1OrV2 throws;
+spanned(s: MinuteOrStr): MinuteOrStr throws;
 
 interface Mix {
   @js(object = { tone = tone })
-  new(tone: "soft" | "loud");
+  new(tone: SoftOrLoud);
   @js(object = { tone = true })
   new();
-  get tone(): "soft" | "loud" | bool;
-  set tone(value: "soft" | "loud");
+  get tone(): SoftOrLoudOrBool;
+  set tone(value: SoftOrLoud);
   @js(name = "tone", args = (true))
   set toneTrue();
 }
 
-rank(r: 1 | 2) throws;
+rank(r: RKind) throws;
 @js(args = (true))
 rank() throws;
-ranked(): f64 | bool throws;
-tint(t: "warm" | "cool" | Str) throws;
+ranked(): RankedKind throws;
+tint(t: TKind) throws;
 @js(args = (true))
 tint() throws;
-tinted(): "warm" | "cool" | bool | Str throws;
+tinted(): TintedKind throws;
 
 namespace Fine {
-  type Grade = f64 | "auto";
+  enum Grade {
+    F64(f64);
+    @js("auto") Auto;
+  }
 
-  type Span = "hour" | "week" | Str;
+  enum Span {
+    @js("hour") Hour;
+    @js("week") Week;
+    @fallback Other(Str);
+  }
 }
 
 interface Marks {
   @js(object = { grade = grade, span = span })
-  new(grade: 0 | 5 | 10, span: "week" | Str);
-  get grade(): 0 | 5 | 10;
-  set grade(value: 0 | 5 | 10);
-  get span(): "week" | Str;
-  set span(value: "week" | Str);
+  new(grade: V0OrV5OrV10, span: WeekOrStr);
+  get grade(): V0OrV5OrV10;
+  set grade(value: V0OrV5OrV10);
+  get span(): WeekOrStr;
+  set span(value: WeekOrStr);
 }
 
-marks(g: 0 | 5 | 10, s: "week" | Str) throws;
+marks(g: V0OrV5OrV10, s: WeekOrStr) throws;
 
 enum Color: i32 {
   Red = 1;
@@ -143,69 +166,286 @@ enum Color: i32 {
 }
 
 mode(m: Mode): Mode throws;
-speed(m: "fast" | "slow" | Str) throws;
-speed(m: "fast" | "slow" | Str, hint: "x" | Str) throws;
-tier(): ("lo" | "hi" | f64 | Str)! throws;
+speed(m: Mode) throws;
+speed(m: Mode, hint: SpeedHintKind) throws;
+tier(): TierKind! throws;
 
 class CompressionStream {
-  new(format: "gzip" | "deflate" | "deflate-raw") throws;
+  new(format: FormatKind) throws;
 }
 
 class DecompressionStream {
-  new(format: "gzip" | "deflate" | "deflate-raw") throws;
-  get format(): "gzip" | "deflate" | "deflate-raw";
+  new(format: FormatKind) throws;
+  get format(): FormatKind;
 }
 
 interface Canvas {
-  get fit(): "cover" | "contain";
-  set fit(value: "cover" | "contain");
-  get crop(): "cover" | "contain";
-  set crop(value: "cover" | "contain");
-  get quality(): 1 | 2 | 3;
-  set quality(value: 1 | 2 | 3);
-  get hint(): "auto" | Str;
-  set hint(value: "auto" | Str);
-  draw(fit: "cover" | "contain", mode: "fill" | "stroke"): "done" | "queued" throws;
-  clear(mode: "all" | "dirty") throws;
-  clear(mode: "all" | "dirty", quality: 1 | 2 | 3) throws;
+  get fit(): CoverOrContain;
+  set fit(value: CoverOrContain);
+  get crop(): CoverOrContain;
+  set crop(value: CoverOrContain);
+  get quality(): QualityKind;
+  set quality(value: QualityKind);
+  get hint(): CanvasHintKind;
+  set hint(value: CanvasHintKind);
+  draw(fit: CoverOrContain, mode: FillOrStroke): DrawKind throws;
+  clear(mode: CanvasModeKind) throws;
+  clear(mode: CanvasModeKind, quality: QualityKind) throws;
 }
 
-paint(mode: "fill" | "stroke"): "done" | "queued" throws;
-get theme(): "light" | "dark";
+paint(mode: FillOrStroke): PaintKind throws;
+get theme(): ThemeKind;
 
 interface Shape {
   @js(object = { hidden = hidden, size = size, fill = fill })
-  new(hidden: union bool | "until-found", size: union f64 | "auto" | ReadableStream, fill: union "none" | buffer | "auto" | Str);
-  get hidden(): bool | "until-found";
-  set hidden(value: union bool | "until-found");
-  get size(): f64 | "auto" | ReadableStream;
-  set size(value: union f64 | "auto" | ReadableStream);
-  get fill(): "none" | buffer | "auto" | Str;
-  set fill(value: union "none" | buffer | "auto" | Str);
+  new(hidden: union HiddenKind, size: union SizeKind, fill: union FillKind);
+  get hidden(): HiddenKind;
+  set hidden(value: union HiddenKind);
+  get size(): SizeKind;
+  set size(value: union SizeKind);
+  get fill(): FillKind;
+  set fill(value: union FillKind);
 }
 
-pad(to: union f64 | str) throws;
-span(of: union ReadableStream | "all") throws;
-unspan(of: union "all" | ReadableStream) throws;
+pad(to: union ToKind) throws;
+span(of: union SpanOfKind) throws;
+unspan(of: union UnspanOfKind) throws;
 
-type More = Base | "c";
+enum More {
+  @js("a") A;
+  @js("b") B;
+  @js("c") C;
+}
 
-type Code = 200 | 404 | -1;
+enum Code: i32 {
+  V200 = 200;
+  V404 = 404;
+  Neg1 = -1;
+}
 
-type Mode = "fast" | "slow" | Str;
+enum Mode {
+  @js("fast") Fast;
+  @js("slow") Slow;
+  @fallback Other(Str);
+}
 
-type Grade = f64 | "auto";
+enum Grade {
+  F64(f64);
+  @js("auto") Auto;
+}
 
-type Span = "hour" | "minute" | Str;
+enum Span {
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @fallback Other(Str);
+}
 
-type Tone = "soft" | "loud" | bool | "off";
+enum Tone {
+  @js("soft") Soft;
+  @js("loud") Loud;
+  Bool(bool);
+  @js("off") Off;
+}
 
-type Rank = f64 | bool | "off";
+enum Rank {
+  F64(f64);
+  Bool(bool);
+  @js("off") Off;
+}
 
-type Tint = "warm" | "cool" | bool | f64 | Str;
+enum Tint {
+  @js("warm") Warm;
+  @js("cool") Cool;
+  Bool(bool);
+  F64(f64);
+  @fallback Other(Str);
+}
 
 class ArrayBuffer {}
 
 class ReadableStream {}
 
 interface ArrayBufferView {}
+
+enum WhereKind {
+  @js("start") Start;
+  @js("end") End;
+}
+
+enum CKind: i32 {
+  V1 = 1;
+  V2 = 2;
+  V3 = 3;
+}
+
+enum CodeKind {
+  @js("a") A;
+  @js("b") B;
+  @js("z") Z;
+}
+
+enum PairKind {
+  @js("a") A;
+  @js("b") B;
+  @js("y") Y;
+  @js("z") Z;
+}
+
+enum ZoneKind {
+  @js("a") A;
+  @js("b") B;
+  @js("z") Z;
+}
+
+enum V0OrV1OrV2: i32 {
+  V0 = 0;
+  V1 = 1;
+  V2 = 2;
+}
+
+enum SpanKind {
+  @js("minute") Minute;
+  @fallback Other(Str);
+}
+
+enum MinuteOrStr {
+  @js("minute") Minute;
+  @fallback Other(Str);
+}
+
+enum SoftOrLoud {
+  @js("soft") Soft;
+  @js("loud") Loud;
+}
+
+enum SoftOrLoudOrBool {
+  @js("soft") Soft;
+  @js("loud") Loud;
+  Bool(bool);
+}
+
+enum RKind: i32 {
+  V1 = 1;
+  V2 = 2;
+}
+
+enum RankedKind {
+  F64(f64);
+  Bool(bool);
+}
+
+enum TKind {
+  @js("warm") Warm;
+  @js("cool") Cool;
+  @fallback Other(Str);
+}
+
+enum TintedKind {
+  @js("warm") Warm;
+  @js("cool") Cool;
+  Bool(bool);
+  @fallback Other(Str);
+}
+
+enum V0OrV5OrV10: i32 {
+  V0 = 0;
+  V5 = 5;
+  V10 = 10;
+}
+
+enum WeekOrStr {
+  @js("week") Week;
+  @fallback Other(Str);
+}
+
+enum SpeedHintKind {
+  @js("x") X;
+  @fallback Other(Str);
+}
+
+enum TierKind {
+  @js("lo") Lo;
+  @js("hi") Hi;
+  F64(f64);
+  @fallback Other(Str);
+}
+
+enum FormatKind {
+  @js("gzip") Gzip;
+  @js("deflate") Deflate;
+  @js("deflate-raw") DeflateRaw;
+}
+
+enum CoverOrContain {
+  @js("cover") Cover;
+  @js("contain") Contain;
+}
+
+enum QualityKind: i32 {
+  V1 = 1;
+  V2 = 2;
+  V3 = 3;
+}
+
+enum CanvasHintKind {
+  @js("auto") Auto;
+  @fallback Other(Str);
+}
+
+enum FillOrStroke {
+  @js("fill") Fill;
+  @js("stroke") Stroke;
+}
+
+enum DrawKind {
+  @js("done") Done;
+  @js("queued") Queued;
+}
+
+enum CanvasModeKind {
+  @js("all") All;
+  @js("dirty") Dirty;
+}
+
+enum PaintKind {
+  @js("done") Done;
+  @js("queued") Queued;
+}
+
+enum ThemeKind {
+  @js("light") Light;
+  @js("dark") Dark;
+}
+
+enum HiddenKind {
+  Bool(bool);
+  @js("until-found") UntilFound;
+}
+
+enum SizeKind {
+  F64(f64);
+  @js("auto") Auto;
+  ReadableStream(ReadableStream);
+}
+
+enum FillKind {
+  @js("none") None;
+  Buffer(buffer);
+  @js("auto") Auto;
+  @fallback Other(Str);
+}
+
+enum ToKind {
+  F64(f64);
+  Str(str);
+}
+
+enum SpanOfKind {
+  ReadableStream(ReadableStream);
+  @js("all") All;
+}
+
+enum UnspanOfKind {
+  @js("all") All;
+  ReadableStream(ReadableStream);
+}

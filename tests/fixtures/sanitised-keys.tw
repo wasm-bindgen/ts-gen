@@ -36,7 +36,12 @@ module "sanitised-keys" {
   get __(): f64;
   each(_: f64, $: str) throws;
 
-  type Op = "+" | "-" | "" | "<=";
+  enum Op {
+    @js("+") Plus;
+    @js("-") Minus;
+    @js("") Empty;
+    @js("<=") LtEq;
+  }
 
   compare(op: Op) throws;
 

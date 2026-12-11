@@ -369,31 +369,45 @@ extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
     pub fn fetch_with_str_promise(input: &str) -> Promise<Request>;
 }
-#[allow(dead_code)]
-pub type RequestInfo = JsValue;
-#[wasm_bindgen(private)]
+pub type CfProperties = Object;
+#[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum CfProperties {
-    Incoming(Incoming),
-    Outgoing(Outgoing),
+pub enum RequestInfo {
+    String(String),
+    Request(Request),
 }
-impl ::core::convert::From<Incoming> for CfProperties {
-    fn from(value: Incoming) -> Self {
-        Self::Incoming(value)
+impl ::core::convert::From<&str> for RequestInfo {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&Incoming> for CfProperties {
-    fn from(value: &Incoming) -> Self {
-        Self::Incoming(value.clone())
+impl ::core::convert::From<::std::string::String> for RequestInfo {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
     }
 }
-impl ::core::convert::From<Outgoing> for CfProperties {
-    fn from(value: Outgoing) -> Self {
-        Self::Outgoing(value)
+impl ::core::convert::From<&::std::string::String> for RequestInfo {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
     }
 }
-impl ::core::convert::From<&Outgoing> for CfProperties {
-    fn from(value: &Outgoing) -> Self {
-        Self::Outgoing(value.clone())
+impl ::core::convert::From<::js_sys::JsString> for RequestInfo {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for RequestInfo {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Request> for RequestInfo {
+    fn from(value: Request) -> Self {
+        Self::Request(value)
+    }
+}
+impl ::core::convert::From<&Request> for RequestInfo {
+    fn from(value: &Request) -> Self {
+        Self::Request(::core::clone::Clone::clone(value))
     }
 }

@@ -72,7 +72,7 @@ extern "C" {
 #[wasm_bindgen(module = "literal-discriminants", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn direction() -> Result<Neg1OrV0OrV1, JsValue>;
+    pub fn direction() -> Result<DirectionKind, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants", experimental_generic_mono)]
 extern "C" {
@@ -80,10 +80,10 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Feedback;
     #[wasm_bindgen(method, getter)]
-    pub fn value(this: &Feedback) -> Option<Neg1OrV1>;
+    pub fn value(this: &Feedback) -> Option<ValueKind>;
 }
 impl Feedback {
-    pub fn new(value: Neg1OrV1) -> Feedback {
+    pub fn new(value: ValueKind) -> Feedback {
         let inner: Feedback = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
         inner
@@ -97,7 +97,7 @@ impl Feedback {
 #[wasm_bindgen(module = "literal-discriminants", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(method, setter)]
-    fn set_value(this: &Feedback, val: Neg1OrV1);
+    fn set_value(this: &Feedback, val: ValueKind);
     #[wasm_bindgen(method, setter, js_name = "value")]
     fn __set_value_with_null(this: &Feedback, val: &::wasm_bindgen::JsValue);
 }
@@ -124,55 +124,82 @@ extern "C" {
 #[wasm_bindgen(module = "literal-discriminants", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn size() -> Result<AutoOrF64, JsValue>;
+    pub fn size() -> Result<SizeKind, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn repeat() -> Result<BoolOrXOrY, JsValue>;
+    pub fn repeat() -> Result<RepeatKind, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn flag() -> Result<BoolOrArrayBuffer, JsValue>;
+    pub fn flag() -> Result<FlagKind, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum KeepAlive {
-    N0 = 0u32,
-    N1 = 1u32,
-    N2 = 2u32,
+    V0 = 0u32,
+    V1 = 1u32,
+    V2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Neg1OrV0OrV1 {
-    Neg1 = -1,
-    N0 = 0,
-    N1 = 1,
+#[repr(i32)]
+pub enum DirectionKind {
+    Neg1 = -1i32,
+    V0 = 0i32,
+    V1 = 1i32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Neg1OrV1 {
-    Neg1 = -1,
-    N1 = 1,
+#[repr(i32)]
+pub enum ValueKind {
+    Neg1 = -1i32,
+    V1 = 1i32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum AutoOrF64 {
+pub enum SizeKind {
     Auto = "auto",
     F64(f64),
 }
+impl ::core::convert::From<f64> for SizeKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BoolOrXOrY {
+pub enum RepeatKind {
     Bool(bool),
     X = "x",
     Y = "y",
 }
+impl ::core::convert::From<bool> for RepeatKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BoolOrArrayBuffer {
+pub enum FlagKind {
     Bool(bool),
     ArrayBuffer(ArrayBuffer),
+}
+impl ::core::convert::From<bool> for FlagKind {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+impl ::core::convert::From<ArrayBuffer> for FlagKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for FlagKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
 }

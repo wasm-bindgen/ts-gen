@@ -295,6 +295,11 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
+export sealed class F64OrStr {
+  case F64OrStrF64(value: f64)
+  case F64OrStrStr(value: String)
+}
+
 export sealed class TypeErr {
   case TypeErrTypeError(value: externref)
   case TypeErrError(value: externref)
@@ -342,11 +347,6 @@ export enum TypeErrArm {
 export class TypeErrException extends Error {
   arm: TypeErrArm;
   new(arm: TypeErrArm, message: String) : arm = arm, super(message) {}
-}
-
-export sealed class F64OrStr {
-  case F64OrStrF64(value: f64)
-  case F64OrStrStr(value: String)
 }
 
 @external("tw:js/global", "KVNamespace#getArrayBuffer(str)", "tw")
@@ -511,7 +511,7 @@ export function __F64OrStr_decode(arm: i32, s0: f64, s1: externref | null): F64O
   return null;
 }
 
-@external("tw:future", "get<f64|str>", "tw, throws:err")
+@external("tw:future", "get<F64OrStr>", "tw, throws:err")
 declare function __tw_future_get_enum_F64OrStr(future: externref): inline (i32, i32, f64, externref | null);
 
 function __tw_enum_F64OrStr_get(future: externref, completer: Completer<F64OrStr>): boolean {

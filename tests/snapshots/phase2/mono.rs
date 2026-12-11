@@ -32,202 +32,154 @@ pub enum Priority {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn send(body: impl BodyInit) -> Result<(), JsValue>;
+    pub fn send(body: &BodyInit) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub async fn fetch(input: impl RequestInfo) -> Result<Response, JsValue>;
+    pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_promise(input: impl RequestInfo) -> Promise<Response>;
+    pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `BodyInit`",
-    label = "expected ReadableStream, string, ArrayBuffer or Blob"
-)]
-pub trait BodyInit: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl BodyInit for ReadableStream {}
-impl BodyInit for &ReadableStream {}
-impl BodyInit for &str {}
-impl BodyInit for ::std::string::String {}
-impl BodyInit for &::std::string::String {}
-impl BodyInit for &::std::boxed::Box<str> {}
-impl BodyInit for &::std::borrow::Cow<'_, str> {}
-impl BodyInit for ::js_sys::JsString {}
-impl BodyInit for &::js_sys::JsString {}
-impl BodyInit for ArrayBuffer {}
-impl BodyInit for &ArrayBuffer {}
-impl BodyInit for Blob {}
-impl BodyInit for &Blob {}
-impl BodyInit for BodyInitKind {}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BodyInitKind {
+pub enum BodyInit {
     ReadableStream(ReadableStream),
     String(String),
     ArrayBuffer(ArrayBuffer),
     Blob(Blob),
 }
-impl ::core::convert::From<ReadableStream> for BodyInitKind {
+impl ::core::convert::From<ReadableStream> for BodyInit {
     fn from(value: ReadableStream) -> Self {
         Self::ReadableStream(value)
     }
 }
-impl ::core::convert::From<&ReadableStream> for BodyInitKind {
+impl ::core::convert::From<&ReadableStream> for BodyInit {
     fn from(value: &ReadableStream) -> Self {
-        Self::ReadableStream(value.clone())
+        Self::ReadableStream(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for BodyInitKind {
+impl ::core::convert::From<&str> for BodyInit {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for BodyInitKind {
+impl ::core::convert::From<::std::string::String> for BodyInit {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for BodyInitKind {
+impl ::core::convert::From<&::std::string::String> for BodyInit {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for BodyInitKind {
+impl ::core::convert::From<::js_sys::JsString> for BodyInit {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for BodyInitKind {
+impl ::core::convert::From<&::js_sys::JsString> for BodyInit {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for BodyInitKind {
+impl ::core::convert::From<ArrayBuffer> for BodyInit {
     fn from(value: ArrayBuffer) -> Self {
         Self::ArrayBuffer(value)
     }
 }
-impl ::core::convert::From<&ArrayBuffer> for BodyInitKind {
+impl ::core::convert::From<&ArrayBuffer> for BodyInit {
     fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value.clone())
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Blob> for BodyInitKind {
+impl ::core::convert::From<Blob> for BodyInit {
     fn from(value: Blob) -> Self {
         Self::Blob(value)
     }
 }
-impl ::core::convert::From<&Blob> for BodyInitKind {
+impl ::core::convert::From<&Blob> for BodyInit {
     fn from(value: &Blob) -> Self {
-        Self::Blob(value.clone())
+        Self::Blob(::core::clone::Clone::clone(value))
     }
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `RequestInfo`",
-    label = "expected string or Request"
-)]
-pub trait RequestInfo: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl RequestInfo for &str {}
-impl RequestInfo for ::std::string::String {}
-impl RequestInfo for &::std::string::String {}
-impl RequestInfo for &::std::boxed::Box<str> {}
-impl RequestInfo for &::std::borrow::Cow<'_, str> {}
-impl RequestInfo for ::js_sys::JsString {}
-impl RequestInfo for &::js_sys::JsString {}
-impl RequestInfo for Request {}
-impl RequestInfo for &Request {}
-impl RequestInfo for RequestInfoKind {}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum RequestInfoKind {
+pub enum RequestInfo {
     String(String),
     Request(Request),
 }
-impl ::core::convert::From<&str> for RequestInfoKind {
+impl ::core::convert::From<&str> for RequestInfo {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for RequestInfoKind {
+impl ::core::convert::From<::std::string::String> for RequestInfo {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for RequestInfoKind {
+impl ::core::convert::From<&::std::string::String> for RequestInfo {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for RequestInfoKind {
+impl ::core::convert::From<::js_sys::JsString> for RequestInfo {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for RequestInfoKind {
+impl ::core::convert::From<&::js_sys::JsString> for RequestInfo {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Request> for RequestInfoKind {
+impl ::core::convert::From<Request> for RequestInfo {
     fn from(value: Request) -> Self {
         Self::Request(value)
     }
 }
-impl ::core::convert::From<&Request> for RequestInfoKind {
+impl ::core::convert::From<&Request> for RequestInfo {
     fn from(value: &Request) -> Self {
-        Self::Request(value.clone())
+        Self::Request(::core::clone::Clone::clone(value))
     }
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `StringOrNumber`",
-    label = "expected string or number"
-)]
-pub trait StringOrNumber: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl StringOrNumber for &str {}
-impl StringOrNumber for ::std::string::String {}
-impl StringOrNumber for &::std::string::String {}
-impl StringOrNumber for &::std::boxed::Box<str> {}
-impl StringOrNumber for &::std::borrow::Cow<'_, str> {}
-impl StringOrNumber for ::js_sys::JsString {}
-impl StringOrNumber for &::js_sys::JsString {}
-impl StringOrNumber for f64 {}
-impl StringOrNumber for StringOrNumberKind {}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum StringOrNumberKind {
+pub enum StringOrNumber {
     String(String),
     F64(f64),
 }
-impl ::core::convert::From<&str> for StringOrNumberKind {
+impl ::core::convert::From<&str> for StringOrNumber {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for StringOrNumberKind {
+impl ::core::convert::From<::std::string::String> for StringOrNumber {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for StringOrNumberKind {
+impl ::core::convert::From<&::std::string::String> for StringOrNumber {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for StringOrNumberKind {
+impl ::core::convert::From<::js_sys::JsString> for StringOrNumber {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for StringOrNumberKind {
+impl ::core::convert::From<&::js_sys::JsString> for StringOrNumber {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for StringOrNumberKind {
+impl ::core::convert::From<f64> for StringOrNumber {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }

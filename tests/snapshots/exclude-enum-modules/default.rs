@@ -6,54 +6,121 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> V0OrV1OrV2;
+    pub fn grade() -> GradeKind;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<V0OrV1OrV2, JsValue>;
+    pub fn try_grade() -> Result<GradeKind, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn level() -> V0OrV1;
+    pub fn level() -> LevelKind;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "level")]
-    pub fn try_level() -> Result<V0OrV1, JsValue>;
+    pub fn try_level() -> Result<LevelKind, JsValue>;
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Grade {
+    F64(f64),
+    Auto = "auto",
+}
+impl ::core::convert::From<f64> for Grade {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Level {
+    F64(f64),
+    Top = "top",
+}
+impl ::core::convert::From<f64> for Level {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+pub mod scale {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Grade {
+        F64(f64),
+        Auto = "auto",
+    }
+    impl ::core::convert::From<f64> for Grade {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(js_name = "grade")]
-    pub fn grade_2() -> V0OrV5OrV10;
+    pub fn grade_2() -> GradeKind;
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade_2() -> Result<V0OrV5OrV10, JsValue>;
+    pub fn try_grade_2() -> Result<GradeKind, JsValue>;
 }
 pub mod inner {
     #[allow(unused_imports)]
     use super::*;
+    pub mod fine {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum Grade {
+            F64(f64),
+            Auto = "auto",
+        }
+        impl ::core::convert::From<f64> for Grade {
+            fn from(value: f64) -> Self {
+                Self::F64(value)
+            }
+        }
+    }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Inner")]
-        pub fn grade() -> V0OrV7;
+        pub fn grade() -> GradeKind;
     }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "grade", js_namespace = "Inner")]
-        pub fn try_grade() -> Result<V0OrV7, JsValue>;
+        pub fn try_grade() -> Result<GradeKind, JsValue>;
     }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Inner")]
-        pub fn outer() -> V0OrV5OrV10;
+        pub fn outer() -> OuterKind;
     }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "outer", js_namespace = "Inner")]
-        pub fn try_outer() -> Result<V0OrV5OrV10, JsValue>;
+        pub fn try_outer() -> Result<OuterKind, JsValue>;
+    }
+    #[wasm_bindgen(private, js_namespace = "Inner")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum GradeKind {
+        V0 = 0u32,
+        V7 = 7u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Inner")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum OuterKind {
+        V0 = 0u32,
+        V5 = 5u32,
+        V10 = 10u32,
     }
 }
 #[wasm_bindgen(module = "grades")]
@@ -73,54 +140,114 @@ impl ExcludeRateMax {
         inner
     }
 }
+pub mod slow {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Rate {
+        F64(f64),
+        Max = "max",
+    }
+    impl ::core::convert::From<f64> for Rate {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+}
 #[wasm_bindgen(module = "grades")]
 extern "C" {
-    pub fn rate() -> V0OrV3;
+    pub fn rate() -> RateKind;
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "rate")]
-    pub fn try_rate() -> Result<V0OrV3, JsValue>;
+    pub fn try_rate() -> Result<RateKind, JsValue>;
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum GradeKind {
+    V0 = 0u32,
+    V5 = 5u32,
+    V10 = 10u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum RateKind {
+    V0 = 0u32,
+    V3 = 3u32,
 }
 pub mod other {
     #[allow(unused_imports)]
     use super::*;
+    pub mod scale {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum Grade {
+            F64(f64),
+            Auto = "auto",
+        }
+        impl ::core::convert::From<f64> for Grade {
+            fn from(value: f64) -> Self {
+                Self::F64(value)
+            }
+        }
+    }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn grade() -> V0OrV9;
+        pub fn grade() -> GradeKind;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "grade")]
-        pub fn try_grade() -> Result<V0OrV9, JsValue>;
+        pub fn try_grade() -> Result<GradeKind, JsValue>;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn global() -> V0OrV1OrV2;
+        pub fn global() -> GlobalKind;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "global")]
-        pub fn try_global() -> Result<V0OrV1OrV2, JsValue>;
+        pub fn try_global() -> Result<GlobalKind, JsValue>;
+    }
+    pub mod tier {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum Level {
+            F64(f64),
+            Top = "top",
+        }
+        impl ::core::convert::From<f64> for Level {
+            fn from(value: f64) -> Self {
+                Self::F64(value)
+            }
+        }
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn level() -> V0OrV3;
+        pub fn level() -> LevelKind;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "level")]
-        pub fn try_level() -> Result<V0OrV3, JsValue>;
+        pub fn try_level() -> Result<LevelKind, JsValue>;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(js_name = "rootLevel")]
-        pub fn root_level() -> V0OrV1;
+        pub fn root_level() -> RootLevelKind;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "rootLevel")]
-        pub fn try_root_level() -> Result<V0OrV1, JsValue>;
+        pub fn try_root_level() -> Result<RootLevelKind, JsValue>;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
@@ -139,69 +266,79 @@ pub mod other {
             inner
         }
     }
+    pub mod fast {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum Rate {
+            F64(f64),
+            Max = "max",
+        }
+        impl ::core::convert::From<f64> for Rate {
+            fn from(value: f64) -> Self {
+                Self::F64(value)
+            }
+        }
+    }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn rate() -> V0OrV4;
+        pub fn rate() -> RateKind;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "rate")]
-        pub fn try_rate() -> Result<V0OrV4, JsValue>;
+        pub fn try_rate() -> Result<RateKind, JsValue>;
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum GradeKind {
+        V0 = 0u32,
+        V9 = 9u32,
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum GlobalKind {
+        V0 = 0u32,
+        V1 = 1u32,
+        V2 = 2u32,
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum LevelKind {
+        V0 = 0u32,
+        V3 = 3u32,
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum RootLevelKind {
+        V0 = 0u32,
+        V1 = 1u32,
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum RateKind {
+        V0 = 0u32,
+        V4 = 4u32,
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum Grade {
-    F64(f64),
-    Auto = "auto",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum Level {
-    F64(f64),
-    Top = "top",
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum GradeKind {
+    V0 = 0u32,
+    V1 = 1u32,
+    V2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV1OrV2 {
-    N0 = 0,
-    N1 = 1,
-    N2 = 2,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV1 {
-    N0 = 0,
-    N1 = 1,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV5OrV10 {
-    N0 = 0,
-    N5 = 5,
-    N10 = 10,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV7 {
-    N0 = 0,
-    N7 = 7,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV3 {
-    N0 = 0,
-    N3 = 3,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV9 {
-    N0 = 0,
-    N9 = 9,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V0OrV4 {
-    N0 = 0,
-    N4 = 4,
+#[repr(u32)]
+pub enum LevelKind {
+    V0 = 0u32,
+    V1 = 1u32,
 }

@@ -596,7 +596,7 @@ impl<'a> Symbols<'a> {
                 elem: qb(elem),
             },
             Type::Nullable(t, null) => Type::optional(q(t), *null),
-            Type::Index(m, k) => Type::Index(qb(m), qb(k)),
+            Type::Index(m, k, top) => Type::Index(qb(m), qb(k), top.as_ref().map(|t| qb(t))),
             Type::Union(ts) => Type::Union(qs(ts)),
             Type::Named(r) => match (self.resolve(&r.path, cx), &r.path.segments[..]) {
                 (Some(Target::TypeParam), [name]) if subst.contains_key(name.as_str()) => {

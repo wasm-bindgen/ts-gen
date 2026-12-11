@@ -16,8 +16,13 @@ maybeOf<T>(n: f64): future<T?>;
 orNull(n: f64): future<f64!>;
 orNullAs(n: f64): future<f64!, TypeErr>;
 orNullOf<T>(n: f64): future<T!>;
+enum F64OrStr {
+  F64(f64);
+  Str(str);
+}
+
 /// Fulfils with a string for a negative `n`, a boolean for 0, and else `n`.
-either(n: f64): future<f64 | str>;
+either(n: f64): future<F64OrStr>;
 get KV(): KVNamespace;
 /// `KV`'s `get`, rejecting as a `TypeErr`.
 bufferAs(key: str): future<ArrayBuffer!, TypeErr>;

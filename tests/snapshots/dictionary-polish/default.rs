@@ -137,9 +137,9 @@ pub mod polish {
         #[wasm_bindgen(method, setter)]
         pub fn set_omitted(this: &Options, val: &PartialOmitLikeBoxLikeObject);
         #[wasm_bindgen(method, getter)]
-        pub fn unit(this: &Options) -> Option<HourOrMinuteOrHoursOrMinutes>;
+        pub fn unit(this: &Options) -> Option<UnitKind>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_unit(this: &Options, val: HourOrMinuteOrHoursOrMinutes);
+        pub fn set_unit(this: &Options, val: UnitKind);
     }
     impl Options {
         pub fn new() -> Options {
@@ -172,7 +172,7 @@ pub mod polish {
             self.inner.set_omitted(val);
             self
         }
-        pub fn unit(self, val: HourOrMinuteOrHoursOrMinutes) -> Self {
+        pub fn unit(self, val: UnitKind) -> Self {
             self.inner.set_unit(val);
             self
         }
@@ -242,12 +242,17 @@ pub mod polish {
         pub type Outcome<T: ::wasm_bindgen::JsGeneric = JsValue>;
         #[wasm_bindgen(method, getter)]
         pub fn done<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>) -> bool;
-        #[wasm_bindgen(method, setter)]
-        pub fn set_done<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>, val: bool);
+        #[wasm_bindgen(method, setter, js_name = "done")]
+        fn __set_done<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>, val: bool);
         #[wasm_bindgen(method, getter)]
         pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>) -> Option<T>;
         #[wasm_bindgen(method, setter)]
         pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>, val: &T);
+    }
+    impl<T: ::wasm_bindgen::JsGeneric> Outcome<T> {
+        pub fn set_done(&self) {
+            self.__set_done(true)
+        }
     }
     impl<T: ::wasm_bindgen::JsGeneric> Outcome<T> {
         #[doc = " Construct with `done: true`."]
@@ -257,7 +262,7 @@ pub mod polish {
         #[doc = " Start a builder with `done: true`."]
         pub fn builder_typed() -> OutcomeBuilder<T> {
             let inner: Outcome<T> = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_done(true);
+            inner.set_done();
             OutcomeBuilder { inner }
         }
     }
@@ -299,12 +304,12 @@ pub mod polish {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Transition;
         #[wasm_bindgen(method, getter)]
-        pub fn direction(this: &Transition) -> NextOrPrevious;
+        pub fn direction(this: &Transition) -> DirectionKind;
         #[wasm_bindgen(method, setter)]
-        pub fn set_direction(this: &Transition, val: NextOrPrevious);
+        pub fn set_direction(this: &Transition, val: DirectionKind);
     }
     impl Transition {
-        pub fn new(direction: NextOrPrevious) -> Transition {
+        pub fn new(direction: DirectionKind) -> Transition {
             let inner: Transition = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_direction(direction);
             inner
@@ -966,6 +971,28 @@ pub mod polish {
                 Self { inner }
             }
         }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum AutoOrHourOrHoursOrDay {
+            Auto = "auto",
+            Hour = "hour",
+            Hours = "hours",
+            Day = "day",
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum AutoOrHourOrHours {
+            Auto = "auto",
+            Hour = "hour",
+            Hours = "hours",
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum AutoOrHoursOrDay {
+            Auto = "auto",
+            Hours = "hours",
+            Day = "day",
+        }
     }
     pub mod steps {
         #[allow(unused_imports)]
@@ -1001,7 +1028,7 @@ pub mod polish {
             inner: DaySpan,
         }
         impl DaySpanBuilder {
-            pub fn largest_unit(self, val: AutoOrHourOrHoursOrDay) -> Self {
+            pub fn largest_unit(self, val: super::spans::AutoOrHourOrHoursOrDay) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1039,7 +1066,7 @@ pub mod polish {
             inner: DaySpan2,
         }
         impl DaySpan2Builder {
-            pub fn largest_unit(self, val: AutoOrHourOrHoursOrDay) -> Self {
+            pub fn largest_unit(self, val: super::spans::AutoOrHourOrHoursOrDay) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1077,7 +1104,7 @@ pub mod polish {
             inner: AnySpan,
         }
         impl AnySpanBuilder {
-            pub fn largest_unit(self, val: AutoOrHourOrHours) -> Self {
+            pub fn largest_unit(self, val: super::spans::AutoOrHourOrHours) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1134,9 +1161,9 @@ pub mod polish {
         #[wasm_bindgen(method, catch, js_name = "clock")]
         pub fn try_clock(this: &Rounder) -> Result<Clock<JsString>, JsValue>;
         #[wasm_bindgen(method)]
-        pub fn snap(this: &Rounder, to: HourOrMinuteOrHoursOrMinutes);
+        pub fn snap(this: &Rounder, to: ToKind);
         #[wasm_bindgen(method, catch, js_name = "snap")]
-        pub fn try_snap(this: &Rounder, to: HourOrMinuteOrHoursOrMinutes) -> Result<(), JsValue>;
+        pub fn try_snap(this: &Rounder, to: ToKind) -> Result<(), JsValue>;
         #[wasm_bindgen(method, js_name = "snap")]
         pub fn snap_with_to(this: &Rounder, to: &Rounding<JsString>);
         #[wasm_bindgen(method, catch, js_name = "snap")]
@@ -1371,62 +1398,162 @@ pub mod polish {
     pub type HourStepping = Stepped<JsString>;
     #[allow(dead_code)]
     pub type Maker = Approximate;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum UnitKind {
+        Hour = "hour",
+        Minute = "minute",
+        Hours = "hours",
+        Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DirectionKind {
+        Next = "next",
+        Previous = "previous",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum MinuteOrMinutes {
+        Minute = "minute",
+        Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum HourOrMinuteOrHoursOrMinutes {
+        Hour = "hour",
+        Minute = "minute",
+        Hours = "hours",
+        Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum HourOrHours {
+        Hour = "hour",
+        Hours = "hours",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DayOrHourOrDaysOrHours {
+        Day = "day",
+        Hour = "hour",
+        Days = "days",
+        Hours = "hours",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
+        Auto = "auto",
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrMinuteOrMinutes {
+        Auto = "auto",
+        Minute = "minute",
+        Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrHourOrMinuteOrHoursOrMinutes {
+        Auto = "auto",
+        Hour = "hour",
+        Minute = "minute",
+        Hours = "hours",
+        Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrHourOrHours {
+        Auto = "auto",
+        Hour = "hour",
+        Hours = "hours",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrDayOrHourOrDaysOrHours {
+        Auto = "auto",
+        Day = "day",
+        Hour = "hour",
+        Days = "days",
+        Hours = "hours",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum NoneOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
+        None = "none",
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum NoneOrDayOrHourOrDaysOrHours {
+        None = "none",
+        Day = "day",
+        Hour = "hour",
+        Days = "days",
+        Hours = "hours",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrHourOrWeek {
+        Auto = "auto",
+        Hour = "hour",
+        Week = "week",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AutoOrHour {
+        Auto = "auto",
+        Hour = "hour",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum ToKind {
+        Hour = "hour",
+        Minute = "minute",
+        Hours = "hours",
+        Minutes = "minutes",
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HourOrMinuteOrHoursOrMinutes {
+pub enum HourOrHoursOrDay {
+    Hour = "hour",
+    Hours = "hours",
+    Day = "day",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HourOrMinuteOrDay {
     Hour = "hour",
     Minute = "minute",
-    Hours = "hours",
-    Minutes = "minutes",
+    Day = "day",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NextOrPrevious {
-    Next = "next",
-    Previous = "previous",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
-    Auto = "auto",
+pub enum DayOrHour {
     Day = "day",
     Hour = "hour",
-    Minute = "minute",
-    Days = "days",
-    Hours = "hours",
-    Minutes = "minutes",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoneOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
-    None = "none",
-    Day = "day",
-    Hour = "hour",
-    Minute = "minute",
-    Days = "days",
-    Hours = "hours",
-    Minutes = "minutes",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrHourOrWeek {
-    Auto = "auto",
+pub enum HourOrWeek {
     Hour = "hour",
     Week = "week",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrHourOrHoursOrDay {
-    Auto = "auto",
-    Hour = "hour",
-    Hours = "hours",
-    Day = "day",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrHourOrHours {
-    Auto = "auto",
-    Hour = "hour",
-    Hours = "hours",
+pub enum AOrB {
+    A = "a",
+    B = "b",
 }

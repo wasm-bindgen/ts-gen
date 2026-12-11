@@ -3,7 +3,10 @@ ir 1;
 with std;
 
 module "enum-positions" {
-  type Mode = "fast" | "slow";
+  enum Mode {
+    @js("fast") Fast;
+    @js("slow") Slow;
+  }
 
   enum Level: i32 {
     Low = 1;
@@ -11,7 +14,10 @@ module "enum-positions" {
   }
 
   namespace Codes {
-    type Region = "eu" | "us";
+    enum Region {
+      @js("eu") Eu;
+      @js("us") Us;
+    }
   }
 
   class Holder<T> {
@@ -46,23 +52,45 @@ module "enum-positions" {
     modeMap(): Map<Str, Mode> throws;
     modeRecord(): Record<Mode> throws;
     pair(): (Mode, Level) throws;
-    modeOrNumber(): Mode | f64 throws;
-    modeOrString(): Mode | str throws;
-    modeOrRegion(): Mode | Codes.Region throws;
-    levelOrString(): Level | str throws;
+    modeOrNumber(): ModeOrF64 throws;
+    modeOrString(): ModeOrStringKind throws;
+    modeOrRegion(): ModeOrRegionKind throws;
+    levelOrString(): LevelOrStringKind throws;
     holder(h: Holder<Mode>): Holder<Level> throws;
     details(d: Details<Mode>): Details<Level> throws;
     maybeHolder(): Holder<Mode!> throws;
     nextLevel(): future<Level?>;
     nextDetails(): future<Details<Mode>>;
-    modeOrNumberArg(x: Mode): Mode | f64 throws;
-    modeOrNumberArg(x: f64): Mode | f64 throws;
+    modeOrNumberArg(x: Mode): ModeOrF64 throws;
+    modeOrNumberArg(x: f64): ModeOrF64 throws;
     modeOrNumberOrString(x: Mode) throws;
     modeOrNumberOrString(x: f64) throws;
     modeOrNumberOrString(x: str) throws;
   }
 
   type ModeAlias = Mode;
+
+  enum ModeOrF64 {
+    Mode(Mode);
+    F64(f64);
+  }
+
+  enum ModeOrStringKind {
+    Mode(Mode);
+    Str(str);
+  }
+
+  enum ModeOrRegionKind {
+    @js("fast") Fast;
+    @js("slow") Slow;
+    @js("eu") Eu;
+    @js("us") Us;
+  }
+
+  enum LevelOrStringKind {
+    Level(Level);
+    Str(str);
+  }
 
   export { Holder, Probe, Mode, ModeAlias, Level, Codes, Details };
 }

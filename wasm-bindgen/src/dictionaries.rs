@@ -1022,7 +1022,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             let element = self.family().is_some_and(|f| f.param == p.name);
             let lowered = self.gen.default_arg(&default, element, &self.cx, self.at);
             args.push(lowered.unwrap_or_else(|_| quote! { JsValue }));
-            subst.insert(&p.name, self.gen.element(&default, &self.cx));
+            subst.insert(&p.name, default.clone());
         }
         let decl = match decl.is_empty() {
             true => quote! {},
@@ -1590,8 +1590,9 @@ mod tests {
     #[test]
     fn the_arms_of_an_argument_are_factories_a_later_one_turning_first() {
         let out = erased(
-            "interface Pair { @js(object = { a = a, b = b }) new(a: union str | f64, b: str!);
-             get a(): str | f64; set a(value: union str | f64); get b(): str!; set b(value: str!); }",
+            "enum Value { Text(str); Number(f64); }
+             interface Pair { @js(object = { a = a, b = b }) new(a: union Value, b: str!);
+             get a(): Value; set a(value: union Value); get b(): str!; set b(value: str!); }",
         );
         let order = [
             "new(",
@@ -1646,7 +1647,8 @@ mod tests {
 
     #[test]
     fn erased_a_first_parent_is_read_at_its_defaults() {
-        let ir = "interface Step<S> { type Plural = match S { str => \"a\" | \"b\", f64 => \"a\" };
+        let ir = "enum Units { @js(\"a\") A; @js(\"b\") B; }
+             interface Step<S> { type Plural = match S { str => Units, f64 => \"a\" };
              @js(object) new(); get step(): S?; set step(value: S);
              get unit(): Plural?; set unit(value: Plural); }
              interface Minute extends Step<f64> { @js(object) new(); }";
@@ -1661,17 +1663,19 @@ mod tests {
     }
 
     #[test]
-    fn a_literal_is_written_as_the_enum_its_getter_reads() {
+    fn a_literal_a_setter_writes_is_its_constant() {
         let out = erased(
-            "interface Options { @js(object) new(); get digits(): (\"auto\" | f64)?;
+            "enum Digits { @js(\"auto\") Auto; Number(f64); }
+             interface Options { @js(object) new(); get digits(): Digits?;
              set digits(value: f64); @js(name = \"digits\", args = (\"auto\")) set digitsAuto(); }",
         );
         has(
             &out,
             &[
-                "pub fn set_digits(this: &Options, val: AutoOrF64);",
-                "pub fn set_digits_with_f64(this: &Options, val: f64);",
-                "pub fn digits(self, val: AutoOrF64) -> Self { self.inner.set_digits(val); self }",
+                "pub fn set_digits(this: &Options, val: f64);",
+                "pub fn set_digits_auto(&self) { self.__set_digits_auto(\"auto\") }",
+                "pub fn digits(self, val: f64) -> Self { self.inner.set_digits(val); self }",
+                "pub fn digits_auto(self) -> Self { self.inner.set_digits_auto(); self }",
             ],
         );
     }
@@ -1679,27 +1683,31 @@ mod tests {
     #[test]
     fn an_argument_is_the_enum_of_its_own_literals() {
         let out = erased(
-            "interface Toggle { @js(object = { mode = mode }) new(mode: \"x\" | \"y\");
-             @js(object = { mode = true }) new(); get mode(): bool | \"x\" | \"y\";
-             set mode(value: \"x\" | \"y\"); @js(name = \"mode\", args = (true)) set modeTrue(); }",
+            "enum Mode { @js(\"x\") X; @js(\"y\") Y; }
+             enum ModeOrBool { Bool(bool); @js(\"x\") X; @js(\"y\") Y; }
+             interface Toggle { @js(object = { mode = mode }) new(mode: Mode);
+             @js(object = { mode = true }) new(); get mode(): ModeOrBool;
+             set mode(value: Mode); @js(name = \"mode\", args = (true)) set modeTrue(); }",
         );
         has(
             &out,
             &[
-                "pub fn set_mode(this: &Toggle, val: BoolOrXOrY);",
-                "pub fn new(mode: XOrY) -> Toggle {
+                "pub fn set_mode(this: &Toggle, val: Mode);",
+                "pub fn set_mode_true(&self) { self.__set_mode_true(true) }",
+                "pub fn new(mode: Mode) -> Toggle {
                     let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
-                    inner.__set_mode(mode); inner }",
-                "fn __set_mode(this: &Toggle, val: XOrY);",
+                    inner.set_mode(mode); inner }",
             ],
         );
     }
 
     #[test]
-    fn an_alias_of_literals_is_written_as_itself() {
+    fn an_enum_of_literals_is_written_as_itself() {
         let out = erased(
-            "type Code = \"x\" | \"y\"; interface Boxed { @js(object) new();
-             get code(): (Code | f64)?; set code(value: Code); }",
+            "enum Code { @js(\"x\") X; @js(\"y\") Y; }
+             enum CodeOrNumber { @js(\"x\") X; @js(\"y\") Y; Number(f64); }
+             interface Boxed { @js(object) new();
+             get code(): CodeOrNumber?; set code(value: Code); }",
         );
         has(&out, &["pub fn set_code(this: &Boxed, val: Code);"]);
     }
@@ -1707,8 +1715,8 @@ mod tests {
     #[test]
     fn an_inherited_setter_is_named_as_its_parent_names_it() {
         let out = erased(
-            "namespace NS { class A {} class B {}
-             interface P { @js(object) new(); get x(): (A | B)?; set x(value: A); set x(value: B); } }
+            "namespace NS { class A {} class B {} enum Either { A(A); B(B); }
+             interface P { @js(object) new(); get x(): Either?; set x(value: A); set x(value: B); } }
              interface Q extends NS.P { @js(object) new(); }",
         );
         has(
@@ -1723,9 +1731,9 @@ mod tests {
     #[test]
     fn a_readonly_field_has_one_private_setter_of_every_type_written() {
         let out = erased(
-            "class A {} class B {}
+            "class A {} class B {} enum Either { A(A); B(B); }
              interface Item { @js(object = { event = event }) new(event: A);
-             @js(object = { event = event }) new(event: B); get event(): A | B; }",
+             @js(object = { event = event }) new(event: B); get event(): Either; }",
         );
         has(
             &out,
@@ -1743,10 +1751,11 @@ mod tests {
     #[test]
     fn a_name_still_taken_is_told_apart_as_an_overload_is() {
         let out = erased(
-            "interface Boxed { @js(object = { code = code, maybe = 1 }) new(code: str);
+            "enum Code { Text(str); Number(f64); }
+             interface Boxed { @js(object = { code = code, maybe = 1 }) new(code: str);
              @js(object = { code = 1, maybe = maybe }) new(maybe: str);
-             get code(): str | f64; set code(value: str); set code(value: f64);
-             get maybe(): str | f64; set maybe(value: str); set maybe(value: f64); }",
+             get code(): Code; set code(value: str); set code(value: f64);
+             get maybe(): Code; set maybe(value: str); set maybe(value: f64); }",
         );
         has(
             &out,
@@ -1756,11 +1765,12 @@ mod tests {
             ],
         );
         let out = erased(
-            "interface Boxed { @js(object = { code = code, maybe = maybe }) new(code: str, maybe: str);
+            "enum Code { Text(str); Number(f64); }
+             interface Boxed { @js(object = { code = code, maybe = maybe }) new(code: str, maybe: str);
              @js(object = { code = code, maybe = 1 }) new(code: str);
              @js(object = { code = 1, maybe = maybe }) new(maybe: str);
-             get code(): str | f64; set code(value: str); set code(value: f64);
-             get maybe(): str | f64; set maybe(value: str); set maybe(value: f64); }",
+             get code(): Code; set code(value: str); set code(value: f64);
+             get maybe(): Code; set maybe(value: str); set maybe(value: f64); }",
         );
         has(
             &out,

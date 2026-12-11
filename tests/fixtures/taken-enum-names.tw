@@ -13,35 +13,46 @@ class Bar {
   set b(value: str);
 }
 
-write(v: union Foo | Bar) throws;
-read(): Foo | Bar throws;
-grade(): 0 | 1 | 2 throws;
-value(v: union str | f64) throws;
+write(v: union WriteVKind) throws;
+read(): ReadKind throws;
+grade(): GradeKind throws;
+value(v: union ValueVKind) throws;
 
 interface Held {
   @js(object = { grade = grade, either = either })
-  new(grade: 0 | 1 | 2, either: union Foo | Bar);
-  get grade(): 0 | 1 | 2;
-  set grade(value: 0 | 1 | 2);
-  get either(): Foo | Bar;
-  set either(value: union Foo | Bar);
+  new(grade: GradeKind, either: union EitherKind);
+  get grade(): GradeKind;
+  set grade(value: GradeKind);
+  get either(): EitherKind;
+  set either(value: union EitherKind);
 }
 
-either(): Foo | Bar throws;
+either(): EitherKind throws;
 
 @js(instance = [level = 0] | [level = 1] | [level = 2])
 interface Levels {
   @js(object = { level = level })
-  new(level: 0 | 1 | 2);
-  get level(): 0 | 1 | 2;
-  set level(value: 0 | 1 | 2);
+  new(level: LevelKind);
+  get level(): LevelKind;
+  set level(value: LevelKind);
 }
 
-type Grade = f64 | "auto";
+enum Grade {
+  F64(f64);
+  @js("auto") Auto;
+}
 
-type Value = str | f64 | arr<str>;
+enum Value {
+  Str(str);
+  F64(f64);
+  StrArray(arr<str>);
+}
 
-type Either = Foo | Bar | arr<str>;
+enum Either {
+  Foo(Foo);
+  Bar(Bar);
+  StrArray(arr<str>);
+}
 
 module "other" {
   interface FooOrBar {
@@ -65,7 +76,11 @@ module "other" {
 
 module "writer" {
   namespace Own {
-    type Value = str | bool | arr<str>;
+    enum Value {
+      Str(str);
+      Bool(bool);
+      StrArray(arr<str>);
+    }
   }
 
   class Foo {
@@ -78,14 +93,61 @@ module "writer" {
     set y(value: str);
   }
 
-  write(v: union Foo | Bar) throws;
-  value(v: union str | bool) throws;
+  write(v: union FooOrBar2) throws;
+  value(v: union ValueVKind) throws;
 
   class Keeper {
-    new(v: union Foo | Bar) throws;
-    set kept(value: union str | bool);
-    keep(v: union Foo | Bar) throws;
+    new(v: union FooOrBar2) throws;
+    set kept(value: union KeptKind);
+    keep(v: union FooOrBar2) throws;
+  }
+
+  enum FooOrBar2 {
+    Foo(Foo);
+    Bar(Bar);
+  }
+
+  enum ValueVKind {
+    Str(str);
+    Bool(bool);
+  }
+
+  enum KeptKind {
+    Str(str);
+    Bool(bool);
   }
 
   export { Foo, Bar, write, value, Keeper, Own };
+}
+
+enum WriteVKind {
+  Foo(Foo);
+  Bar(Bar);
+}
+
+enum ReadKind {
+  Foo(Foo);
+  Bar(Bar);
+}
+
+enum GradeKind: i32 {
+  V0 = 0;
+  V1 = 1;
+  V2 = 2;
+}
+
+enum ValueVKind {
+  Str(str);
+  F64(f64);
+}
+
+enum EitherKind {
+  Foo(Foo);
+  Bar(Bar);
+}
+
+enum LevelKind: i32 {
+  V0 = 0;
+  V1 = 1;
+  V2 = 2;
 }

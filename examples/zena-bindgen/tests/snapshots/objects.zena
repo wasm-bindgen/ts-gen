@@ -30,6 +30,12 @@ export sealed class Border {
   case BorderBorderTop(value: BorderTop)
 }
 
+export sealed class XCustomCostKind {
+  case XCustomCostKindHeaders2XCustomCostPerToken(value: Headers2XCustomCostPerToken)
+  case XCustomCostKindHeaders2XCustomCostTotal(value: Headers2XCustomCostTotal)
+  case XCustomCostKindStr(value: String)
+}
+
 export extension class Upload on externref {
   extra: Object {
     get {
@@ -140,17 +146,11 @@ export extension class Streaming on externref {
   new() : super(__Streaming_new());
 }
 
-export sealed class Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr {
-  case Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrHeaders2XCustomCostPerToken(value: Headers2XCustomCostPerToken)
-  case Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrHeaders2XCustomCostTotal(value: Headers2XCustomCostTotal)
-  case Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrStr(value: String)
-}
-
 export extension class Headers2 on externref {
-  x_custom_cost: Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr {
+  x_custom_cost: XCustomCostKind {
     get {
       let (r0, r1) = __Headers2_x_custom_cost((this as externref));
-      return (__Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr_decode(r0, r1) as Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr);
+      return (__XCustomCostKind_decode(r0, r1) as XCustomCostKind);
     }
   }
   setX_custom_cost(value: Headers2XCustomCostPerToken): void {
@@ -436,10 +436,10 @@ export extension class Headers2XCustomCostTotal on externref {
 }
 
 export extension class PartialHeaders2 on externref {
-  x_custom_cost: Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr | null {
+  x_custom_cost: XCustomCostKind | null {
     get {
       let (r0, r1) = __PartialHeaders2_x_custom_cost((this as externref));
-      return __Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr_decode(r0, r1);
+      return __XCustomCostKind_decode(r0, r1);
     }
   }
   setX_custom_cost(value: Headers2XCustomCostPerToken): void {
@@ -505,10 +505,10 @@ declare function __Slot_inner<T>(p0: externref): SlotInner<T>;
 @external("tw:js/global", "Slot#set:inner<{T}>(SlotInner<T>)", "tw")
 declare function __Slot_inner2<T>(p0: externref, p1: SlotInner<T>): void;
 
-@external("tw:js/global", "Canvas#filter(str|FilterOpMap|CollectionOpMap)", "tw, throws:err")
+@external("tw:js/global", "Canvas#filter(Filter)", "tw, throws:err")
 declare function __Canvas_filter(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,str|ShapeObject,f64|BorderColor|BorderTop)", "tw, throws:err")
+@external("tw:js/global", "Canvas#draw(arr<ListingItem>,Shape,Border)", "tw, throws:err")
 declare function __Canvas_draw(p0: externref, p1: FixedArray<ListingItem>, p2: i32, p3: externref | null, p4: i32, p5: f64, p6: externref | null): void;
 
 @external("tw:js/global", "Search.new()", "tw")
@@ -798,10 +798,10 @@ export function __Border_encode(v: Border | null): inline (i32, f64, externref |
   return (0, 0.0, null);
 }
 
-export function __Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr_decode(arm: i32, s0: externref | null): Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr | null {
-  if (arm == 1) { return new Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrHeaders2XCustomCostPerToken((s0 as Headers2XCustomCostPerToken)); }
-  if (arm == 2) { return new Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrHeaders2XCustomCostTotal((s0 as Headers2XCustomCostTotal)); }
-  if (arm == 3) { return new Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrStr(String.fromHandle(s0 as externref)); }
+export function __XCustomCostKind_decode(arm: i32, s0: externref | null): XCustomCostKind | null {
+  if (arm == 1) { return new XCustomCostKindHeaders2XCustomCostPerToken((s0 as Headers2XCustomCostPerToken)); }
+  if (arm == 2) { return new XCustomCostKindHeaders2XCustomCostTotal((s0 as Headers2XCustomCostTotal)); }
+  if (arm == 3) { return new XCustomCostKindStr(String.fromHandle(s0 as externref)); }
   return null;
 }
 

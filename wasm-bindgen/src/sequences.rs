@@ -114,7 +114,6 @@ impl<'a> Gen<'a> {
         pos: Pos,
     ) -> Result<TokenStream, Unbound> {
         let (core, undefined, null) = self.symbols.empties(t, cx);
-        let core = self.union_under(t, cx).unwrap_or(core);
         let mono = self.options.experimental_generic_mono;
         let exact = |inner: TokenStream| match (undefined, null) {
             (true, true) if mono => quote! { Nullable<Option<#inner>> },
@@ -144,21 +143,20 @@ impl<'a> Gen<'a> {
             }
             Pos::Param | Pos::ParamJs if mono => {
                 let inner = self.ty(&core, cx, at, pos)?;
-                // Any value is its own empty; a union read as any value
-                // is still stated with its.
-                Ok(match is_js_value(&inner) && !self.is_union(&core, cx) {
+                // Any value is its own empty.
+                Ok(match is_js_value(&inner) {
                     true => inner,
                     false => exact(inner),
                 })
             }
             // Under mono an enum is an element with its empties, but for
-            // a `null` alone, which is read as absent. So is a union's,
-            // and a buffer's, which is written as it is read.
+            // a `null` alone, which is read as absent. So is a buffer's,
+            // which is written as it is read.
             Pos::Elem | Pos::ElemArg
                 if mono
                     && (self.is_enum(&core, cx)
                         || self.is_buffer(&core, cx)
-                        || self.read_arms(&core, cx)?.is_some()) =>
+                        || self.enum_union(&core, cx).is_some()) =>
             {
                 let inner = match self.is_buffer(&core, cx) {
                     true => self.ty(&core, cx, at, Pos::Elem)?,
@@ -222,8 +220,8 @@ impl<'a> Gen<'a> {
             && c.members.iter().all(index)
     }
 
-    /// Whether the lib's alias at `loc` is one type of `js_sys`, which no
-    /// union reads through: `IteratorResult`, its `IteratorNext`.
+    /// Whether the lib's enum at `loc` is one type of `js_sys`, which
+    /// nothing reads the arms of: `IteratorResult`, its `IteratorNext`.
     pub(crate) fn lib_whole(&self, loc: &Location, lib: bool) -> bool {
         lib && loc.module.is_none() && loc.path == ["IteratorResult"]
     }
@@ -245,8 +243,7 @@ impl<'a> Gen<'a> {
             (TypeDecl::Class(c), None, [name]) if lib || self.is_record(loc, c) => {
                 (name.as_str(), c.tparams.len())
             }
-            // `js_sys` types what an iterator yields, and no return value.
-            (TypeDecl::Alias(_), None, [name]) if self.lib_whole(loc, lib) => (name.as_str(), 1),
+            (TypeDecl::Enum(_), None, [name]) if self.lib_whole(loc, lib) => (name.as_str(), 0),
             _ => return None,
         };
         let base = match name {
@@ -386,8 +383,6 @@ impl<'a> Gen<'a> {
                 let numeric = match &elem {
                     Type::Scalar(s) | Type::ScalarBox(s) => *s != Scalar::Bool,
                     Type::Lit(ts_gen_abi::ir::Literal::Int(_)) => true,
-                    // Under mono the numbers an enum holds are its type.
-                    Type::Union(arms) => self.numbers(arms, cx, !mono),
                     Type::Named(r) => match self.symbols.resolve(&r.path, cx) {
                         // A key is its string.
                         Some(Target::TypeParam) => {
@@ -395,7 +390,10 @@ impl<'a> Gen<'a> {
                         }
                         Some(Target::Decl(loc, TypeDecl::Enum(e))) => {
                             let lib = self.symbols.lib_of(&r.path, cx);
-                            !mono && self.numeric(loc, lib, e) == Some(true)
+                            // Under mono the numbers an enum holds are
+                            // its type, and ones none holds are numbers.
+                            self.wide_enum(loc, lib, e)
+                                || !mono && self.numeric(loc, lib, e) == Some(true)
                         }
                         _ => false,
                     },
@@ -406,14 +404,6 @@ impl<'a> Gen<'a> {
             _ => return None,
         };
         Some(quote! { #[wasm_bindgen(slice = #mode)] })
-    }
-
-    /// Whether a union's arms are number literals alone: any where
-    /// `narrow`, and otherwise only ones too wide for an enum.
-    fn numbers(&self, arms: &[Type], cx: &Context<'_>, narrow: bool) -> bool {
-        let (arms, ..) = self.symbols.union(arms, cx);
-        let number = |t: &Type| matches!(t, Type::Lit(ts_gen_abi::ir::Literal::Int(_)));
-        arms.iter().all(number) && (narrow || !crate::unions::integers(&arms))
     }
 
     /// The memories an `@js(unshared)` view of `params` is bound for,
@@ -477,14 +467,12 @@ mod tests {
     }
 
     #[test]
-    fn a_type_argument_read_as_any_value_keeps_the_empty_of_its_union() {
-        let out = class(
-            "a(): H<(f64 | str)?>; b(): H<Any?>; c(x: H<(f64 | str)?>);",
-            &mono(),
-        );
-        has(&out, "pub fn a(this: &C) -> H<Option<JsValue>>;");
+    fn a_type_argument_read_as_any_value_is_its_own_empty() {
+        let ir = "ir 1;\nenum Value { Number(f64); Text(str); }\ninterface H<T> { get v(): T; }\nclass C { a(): H<Value?>; b(): H<Any?>; c(x: H<Value?>); }";
+        let out = rust(ir, &mono());
+        has(&out, "pub fn a(this: &C) -> H;");
         has(&out, "pub fn b(this: &C) -> H;");
-        has(&out, "pub fn c(this: &C, x: &H<Option<JsValue>>);");
+        has(&out, "pub fn c<T>(this: &C, x: &H<T>)");
     }
 
     #[test]
@@ -620,13 +608,13 @@ mod tests {
 
     #[test]
     fn numbers_no_enum_holds_reach_js_as_an_array_under_mono() {
-        let ir = "ir 1;\nenum Wide: i64 { A = 5; B = 4294967296; }\nf(a: arr<Wide>, b: arr<0 | 4294967296>?, c: arr<1 | 2>);";
+        let ir = "ir 1;\nenum Wide: i64 { A = 5; B = 4294967296; }\nenum Small: i32 { A = 1; B = 2; }\nf(a: arr<Wide>, b: arr<Wide>?, c: arr<Small>);";
         for options in [GenerateOptions::new(), mono()] {
             let out = rust(ir, &options);
             has(&out, "#[wasm_bindgen(slice = \"array\")] a: &[f64]");
             has(&out, "#[wasm_bindgen(slice = \"array\")] b: Option<&[f64]>");
         }
-        has(&rust(ir, &mono()), "c: &[V1OrV2]");
+        has(&rust(ir, &mono()), "c: &[Small]");
     }
 
     #[test]
@@ -815,40 +803,35 @@ mod tests {
     }
 
     #[test]
-    fn a_union_element_that_can_be_empty_is_its_enum_in_the_carrier_under_mono() {
-        let ir = "ir 1;\ntype U = bool | f64;\na(p: arr<(str | f64)?>, q: arr<(str | f64)!>, r: arr<(str | f64)?!>);\n\
-                  b(p: arr<U?>, q: arr<U!>, r: arr<U?!>);\nc(): arr<U?>;\nd(): arr<U!>;\ne(): arr<(str | f64)?!>;";
+    fn an_enum_element_that_can_be_empty_is_in_the_carrier_under_mono_and_any_value_without() {
+        let ir = "ir 1;\nenum U { Flag(bool); Number(f64); }\n\
+                  b(p: arr<U?>, q: arr<U!>, r: arr<U?!>);\nc(): arr<U?>;\nd(): arr<U!>;\ne(): arr<U?!>;";
         let out = rust(ir, &mono());
         has(
             &out,
-            "pub fn a(p: &[Option<StrOrF64>], q: &[Nullable<StrOrF64>], r: &[Nullable<Option<StrOrF64>>]);",
+            "pub fn b(p: &[Option<U>], q: &[Nullable<U>], r: &[Nullable<Option<U>>]);",
         );
+        has(&out, "pub fn c() -> Vec<Option<U>>;");
+        // A `null` alone is read as absent.
+        has(&out, "pub fn d() -> Vec<Option<U>>;");
+        has(&out, "pub fn e() -> Vec<Nullable<Option<U>>>;");
+        let out = rust(ir, &GenerateOptions::new());
         has(
             &out,
-            "pub fn b(p: &[Option<UKind>], q: &[Nullable<UKind>], r: &[Nullable<Option<UKind>>]);",
+            "pub fn b(p: &[JsValue], q: &[JsValue], r: &[JsValue]);",
         );
-        has(&out, "pub fn c() -> Vec<Option<UKind>>;");
-        // A `null` alone is read as absent.
-        has(&out, "pub fn d() -> Vec<Option<UKind>>;");
-        has(&out, "pub fn e() -> Vec<Nullable<Option<StrOrF64>>>;");
+        has(&out, "pub fn c() -> Vec<JsValue>;");
     }
 
     #[test]
     fn an_optional_list_takes_a_null_element_as_a_list_given_does_under_mono() {
-        let ir = "ir 1;\nenum Level: i32 { Low = 1; High = 2; }\ntype U = bool | f64;\n\
-                  a(p: arr<buffer!>?, q: arr<Level!>?, r: arr<(str | f64)!>?, s: arr<U!>?, t: arr<str!>?, z: f64);";
+        let ir =
+            "ir 1;\nenum Level: i32 { Low = 1; High = 2; }\nenum U { Flag(bool); Number(f64); }\n\
+                  a(p: arr<buffer!>?, q: arr<Level!>?, s: arr<U!>?, t: arr<str!>?, z: f64);";
         let out = rust(ir, &mono());
         has(
             &out,
-            "p: Option<&[Nullable<Buffer>]>,\n        q: Option<&[Nullable<Level>]>,\n        r: Option<&[Nullable<StrOrF64>]>,\n        s: Option<&[Nullable<UKind>]>,\n        t: Option<&[JsNullable<JsString>]>,",
+            "p: Option<&[Nullable<Buffer>]>,\n        q: Option<&[Nullable<Level>]>,\n        s: Option<&[Nullable<U>]>,\n        t: Option<&[JsNullable<JsString>]>,",
         );
-    }
-
-    #[test]
-    fn an_argument_enum_as_a_list_element_declares_no_enum_of_its_read() {
-        let ir = "ir 1;\nclass Blob {}\ntype P = buffer | Blob | str;\na(p: arr<P?>);";
-        let out = rust(ir, &mono());
-        has(&out, "pub fn a(p: &[Option<PKind>]);");
-        assert!(!out.contains("BufferOrBlobOrStr"), "{out}");
     }
 }

@@ -205,8 +205,8 @@ extern "C" {
     pub fn set_indexed(this: &Nested, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn keys(this: &Nested) -> String;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_keys(this: &Nested, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "keys")]
+    fn __set_keys(this: &Nested, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn mapped(this: &Nested) -> NestedMapped;
     #[wasm_bindgen(method, setter)]
@@ -217,11 +217,16 @@ extern "C" {
     pub fn set_literal(this: &Nested, val: &[String]);
 }
 impl Nested {
+    pub fn set_keys(&self) {
+        self.__set_keys("x")
+    }
+}
+impl Nested {
     #[doc = " Construct with `keys: \"x\"`."]
     pub fn new(indexed: f64, mapped: &NestedMapped, literal: &[String]) -> Nested {
         let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_indexed(indexed);
-        inner.set_keys("x");
+        inner.set_keys();
         inner.set_mapped(mapped);
         inner.set_literal(literal);
         inner

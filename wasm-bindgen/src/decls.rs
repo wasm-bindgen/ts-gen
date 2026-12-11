@@ -365,7 +365,6 @@ impl<'a> Gen<'a> {
             first.get_or_insert((site(m, class, at), why));
         };
         let said = self.diagnostics.borrow().warnings.len();
-        let unions = self.unions.borrow().clone();
         self.site.replace(Some(site(primary, class, at).0));
         // What a variant can't bind is asked of a scope of its own, which
         // declares nothing here.
@@ -410,10 +409,9 @@ impl<'a> Gen<'a> {
         bind(&mut twins, &mut out);
         self.site.take();
         // A callable with no binding says only why: what stating its
-        // types warned of, and the enums that declared, describe nothing.
+        // types warned of describes nothing.
         if out.is_empty() {
             self.diagnostics.borrow_mut().warnings.truncate(said);
-            *self.unions.borrow_mut() = unions;
         }
         if let Some(((name, form), reason)) = unbound_first.take() {
             self.skipped(&name, form, &reason, !out.is_empty());
@@ -629,8 +627,7 @@ mod tests {
 
     #[test]
     fn a_member_with_no_binding_declares_no_enum() {
-        let ir =
-            "ir 1;\nenum E { A(u8[]); B(f64); C(str); }\ninterface I { m(p: arr<E?>): Vec<u32>; }";
+        let ir = "ir 1;\nenum E { A(str, f64); }\ninterface I { m(): buffer throws E; }";
         let options = GenerateOptions {
             experimental_generic_mono: true,
             ..GenerateOptions::new()
@@ -667,7 +664,7 @@ mod tests {
     #[test]
     fn a_member_with_no_binding_leaves_its_skip_as_its_only_warning() {
         let said = crate::warnings(
-            "ir 1;\nclass A {}\nclass B {}\nf(p: arr<buffer>, q: arr<A | B>, r: Unit);\ng(p: arr<buffer>): Unit;",
+            "ir 1;\nf(p: arr<buffer>, r: Unit);\ng(p: arr<buffer>): Unit;",
             &GenerateOptions::new(),
         );
         assert_eq!(

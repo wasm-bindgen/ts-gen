@@ -237,8 +237,10 @@ pub(crate) struct Gen<'a> {
     /// The `module` blocks `--external` covers whole, which another crate
     /// declares.
     pub(crate) externalised: std::collections::HashSet<String>,
-    /// The enums the unions read so far are declared as.
+    /// The enum of a `buffer`, once one is read.
     pub(crate) unions: RefCell<unions::Table>,
+    /// Whether each alias asked of reaches itself.
+    pub(crate) recursive: RefCell<std::collections::HashMap<ts_gen_abi::resolve::Location, bool>>,
     pub(crate) names: scopes::Names,
     /// The enums standing for one literal each.
     pub(crate) literals: std::collections::HashSet<ts_gen_abi::resolve::Location>,
@@ -314,20 +316,7 @@ pub fn generate_from_ir(
 ) -> anyhow::Result<(String, Diagnostics)> {
     let mut map = ExternalMap::new();
     externals(&mut map);
-    generate(ir, None, lib_name, map, options)
-}
-
-/// [`generate_from_ir`], with the surface `held` of the IR as it was
-/// given, where `ir` is that IR read again.
-fn generate(
-    ir: Ir,
-    held: Option<Surface>,
-    lib_name: Option<&str>,
-    map: ExternalMap,
-    options: &GenerateOptions,
-) -> anyhow::Result<(String, Diagnostics)> {
     let libs = [std_ir()];
-    let read_again = held.is_some();
     let (externalised, partial) = names::externalised(&ir, &map, &options.roots);
     let external = |root: &&Root| matches!(root, Root::Module(m) if externalised.contains(m));
     let mut roots: Vec<Root> = options
@@ -347,12 +336,13 @@ fn generate(
     }
     let gen = Gen {
         symbols: Symbols::with_libs(&ir, &libs),
-        surface: held.unwrap_or_else(|| ts_gen_abi::surface::surface(&reached, &libs, &roots)),
+        surface: ts_gen_abi::surface::surface(&reached, &libs, &roots),
         externalised,
         options,
         externals: map,
         lib_name,
         unions: RefCell::default(),
+        recursive: RefCell::default(),
         names: scopes::Names::default(),
         literals: Default::default(),
         reading: RefCell::default(),
@@ -373,13 +363,6 @@ fn generate(
         &mut literals,
     );
     gen.literals = literals;
-    // An enum Rust declares no type for is the union of its arms to
-    // every binding, so the IR is read again, once, with each written
-    // as one.
-    if let Some(read) = gen.enums_as_unions(&ir).filter(|_| !read_again) {
-        let (surface, map) = (gen.surface.clone(), gen.externals.clone());
-        return generate(read, Some(surface), lib_name, map, options);
-    }
     partial.into_iter().for_each(|warning| gen.warn(warning));
     let named = |root: &Root| match root {
         Root::Module(spec) => Some(spec.clone()),
@@ -398,13 +381,14 @@ fn generate(
         ));
     }
     let mut root = decls::Mod::default();
-    gen.name_aliases(&ir.items);
+    gen.take_names(&ir.items, &names::At::default());
     gen.declare(&ir.items, &names::At::default(), &mut root);
     let items = root.tokens();
     let keyed = gen.keyed_support();
-    let unions = gen.union_enums();
     let error_enum = options.error_enum.as_deref();
     let error_enum = error_enum.map(|name| gen.error_enum(name, &ir.items));
+    let lib_enums = gen.lib_enums();
+    let unions = gen.union_enums();
     let bytes = gen.bytes_helper();
     let uses = gen.external_uses();
     let tokens = quote::quote! {
@@ -415,6 +399,7 @@ fn generate(
         #uses
         #items
         #keyed
+        #lib_enums
         #unions
         #error_enum
         #bytes

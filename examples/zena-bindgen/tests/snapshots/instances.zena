@@ -3,6 +3,37 @@
 
 import { Option, Some, None, none, some } from 'zena:core';
 
+export enum PendingKind {
+  Queued = 1,
+  Running = 2,
+}
+
+export sealed class ResultKind {
+  case ResultKindOk(value: Ok)
+  case ResultKindFail(value: Fail)
+}
+
+export sealed class PollKind {
+  case PollKindOk(value: Ok)
+  case PollKindPending(value: Pending)
+  case PollKindPlain(value: Plain)
+}
+
+export sealed class FatalKind {
+  case FatalKindOk(value: Ok)
+  case FatalKindFatal(value: Fatal)
+}
+
+export sealed class ShapeKind {
+  case ShapeKindShape(value: Shape)
+  case ShapeKindSquare(value: Square)
+}
+
+export sealed class OutcomeKind {
+  case OutcomeKindOk(value: Ok)
+  case OutcomeKindFail(value: Fail)
+}
+
 export extension class Ok on externref {
   kind: String {
     get {
@@ -38,23 +69,18 @@ export extension class Fail on externref {
   new(reason: String) : super(__Fail_new(reason));
 }
 
-export enum QueuedOrRunning {
-  Queued = 1,
-  Running = 2,
-}
-
 export extension class Pending on externref {
   done: boolean {
     get {
       return __Pending_done((this as externref));
     }
   }
-  kind: QueuedOrRunning {
+  kind: PendingKind {
     get {
       return __Pending_kind((this as externref));
     }
   }
-  new(kind: QueuedOrRunning) : super(__Pending_new(kind));
+  new(kind: PendingKind) : super(__Pending_new(kind));
 }
 
 /**
@@ -157,27 +183,6 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-export sealed class OkOrFail {
-  case OkOrFailOk(value: Ok)
-  case OkOrFailFail(value: Fail)
-}
-
-export sealed class OkOrPendingOrPlain {
-  case OkOrPendingOrPlainOk(value: Ok)
-  case OkOrPendingOrPlainPending(value: Pending)
-  case OkOrPendingOrPlainPlain(value: Plain)
-}
-
-export sealed class OkOrFatal {
-  case OkOrFatalOk(value: Ok)
-  case OkOrFatalFatal(value: Fatal)
-}
-
-export sealed class ShapeOrSquare {
-  case ShapeOrSquareShape(value: Shape)
-  case ShapeOrSquareSquare(value: Square)
-}
-
 @external("tw:js/global", "Ok.new(str)", "tw")
 declare function __Ok_new(p0: String): externref;
 
@@ -202,11 +207,11 @@ declare function __Fail_reason(p0: externref): String;
 @external("tw:js/global", "Fail#set:reason(str)", "tw")
 declare function __Fail_reason2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Pending.new(\"queued\"|\"running\")", "tw")
-declare function __Pending_new(p0: QueuedOrRunning): externref;
+@external("tw:js/global", "Pending.new(PendingKind)", "tw")
+declare function __Pending_new(p0: PendingKind): externref;
 
 @external("tw:js/global", "Pending#get:kind()", "tw")
-declare function __Pending_kind(p0: externref): QueuedOrRunning;
+declare function __Pending_kind(p0: externref): PendingKind;
 
 @external("tw:js/global", "Pending#get:done()", "tw")
 declare function __Pending_done(p0: externref): boolean;
@@ -280,38 +285,38 @@ declare function __fatal(): inline (i32, externref | null);
 @external("tw:js/global", "shape()", "tw, throws:err")
 declare function __shape(): inline (i32, externref | null);
 
-@external("tw:js/global", "send(Ok|Fail)", "tw, throws:err")
+@external("tw:js/global", "send(OutcomeKind)", "tw, throws:err")
 declare function __send(p0: i32, p1: externref | null): void;
 
-export function __OkOrFail_decode(arm: i32, s0: externref | null): OkOrFail | null {
-  if (arm == 1) { return new OkOrFailOk((s0 as Ok)); }
-  if (arm == 2) { return new OkOrFailFail((s0 as Fail)); }
+export function __ResultKind_decode(arm: i32, s0: externref | null): ResultKind | null {
+  if (arm == 1) { return new ResultKindOk((s0 as Ok)); }
+  if (arm == 2) { return new ResultKindFail((s0 as Fail)); }
   return null;
 }
 
-export function __OkOrPendingOrPlain_decode(arm: i32, s0: externref | null): OkOrPendingOrPlain | null {
-  if (arm == 1) { return new OkOrPendingOrPlainOk((s0 as Ok)); }
-  if (arm == 2) { return new OkOrPendingOrPlainPending((s0 as Pending)); }
-  if (arm == 3) { return new OkOrPendingOrPlainPlain((s0 as Plain)); }
+export function __PollKind_decode(arm: i32, s0: externref | null): PollKind | null {
+  if (arm == 1) { return new PollKindOk((s0 as Ok)); }
+  if (arm == 2) { return new PollKindPending((s0 as Pending)); }
+  if (arm == 3) { return new PollKindPlain((s0 as Plain)); }
   return null;
 }
 
-export function __OkOrFatal_decode(arm: i32, s0: externref | null): OkOrFatal | null {
-  if (arm == 1) { return new OkOrFatalOk((s0 as Ok)); }
-  if (arm == 2) { return new OkOrFatalFatal((s0 as Fatal)); }
+export function __FatalKind_decode(arm: i32, s0: externref | null): FatalKind | null {
+  if (arm == 1) { return new FatalKindOk((s0 as Ok)); }
+  if (arm == 2) { return new FatalKindFatal((s0 as Fatal)); }
   return null;
 }
 
-export function __ShapeOrSquare_decode(arm: i32, s0: externref | null): ShapeOrSquare | null {
-  if (arm == 1) { return new ShapeOrSquareShape((s0 as Shape)); }
-  if (arm == 2) { return new ShapeOrSquareSquare((s0 as Square)); }
+export function __ShapeKind_decode(arm: i32, s0: externref | null): ShapeKind | null {
+  if (arm == 1) { return new ShapeKindShape((s0 as Shape)); }
+  if (arm == 2) { return new ShapeKindSquare((s0 as Square)); }
   return null;
 }
 
-export function __OkOrFail_encode(v: OkOrFail | null): inline (i32, externref | null) {
+export function __OutcomeKind_encode(v: OutcomeKind | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is OkOrFailOk) { return (1, ((v as OkOrFailOk).value as externref)); }
-  if (v is OkOrFailFail) { return (2, ((v as OkOrFailFail).value as externref)); }
+  if (v is OutcomeKindOk) { return (1, ((v as OutcomeKindOk).value as externref)); }
+  if (v is OutcomeKindFail) { return (2, ((v as OutcomeKindFail).value as externref)); }
   return (0, null);
 }
 
@@ -319,27 +324,27 @@ export function reply(): Reply {
   return __reply();
 }
 
-export function result(): OkOrFail {
+export function result(): ResultKind {
   let (r0, r1) = __result();
-  return (__OkOrFail_decode(r0, r1) as OkOrFail);
+  return (__ResultKind_decode(r0, r1) as ResultKind);
 }
 
-export function poll(): OkOrPendingOrPlain {
+export function poll(): PollKind {
   let (r0, r1) = __poll();
-  return (__OkOrPendingOrPlain_decode(r0, r1) as OkOrPendingOrPlain);
+  return (__PollKind_decode(r0, r1) as PollKind);
 }
 
-export function fatal(): OkOrFatal {
+export function fatal(): FatalKind {
   let (r0, r1) = __fatal();
-  return (__OkOrFatal_decode(r0, r1) as OkOrFatal);
+  return (__FatalKind_decode(r0, r1) as FatalKind);
 }
 
-export function shape(): ShapeOrSquare {
+export function shape(): ShapeKind {
   let (r0, r1) = __shape();
-  return (__ShapeOrSquare_decode(r0, r1) as ShapeOrSquare);
+  return (__ShapeKind_decode(r0, r1) as ShapeKind);
 }
 
-export function send(outcome: OkOrFail): void {
-  let (t1, t2) = __OkOrFail_encode(outcome);
+export function send(outcome: OutcomeKind): void {
+  let (t1, t2) = __OutcomeKind_encode(outcome);
   __send(t1, t2);
 }
