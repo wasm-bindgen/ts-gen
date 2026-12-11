@@ -482,14 +482,23 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   `undefined` argument; skipped". For Rust, `gen::dts` writes none of the
   shapes these issues list, in any position, and `rust-total` allows no
   skip that isn't in its `SKIPS`. The examples of the issues are bound
-  now. What the steps still keep out is a member whose IR passes
-  `undefined` itself (`@js(args = (undefined))`), which has no binding
-  where one that passes `null` has:
+  now, and so is a member whose IR passes `undefined` itself, which
+  `gen::dts` writes:
 
   ```ts
-  declare function f(a: A, b: undefined, c: A): A;  // `@js(args = (a, undefined, c)) f(a: A, c: A)`, skipped
-  declare function g(a?: undefined, b?: A): A;      // `g()`; the overloads that pass `undefined` are skipped
+  declare function f(a: A, b: undefined, c: A): A;  // `f(a: &A, c: &A)`, which passes `undefined`
+  declare function g(a?: undefined, b?: A): A;      // `g()` and `g_with_b(b: &A)`
   declare function h(a: null, b: A): A;             // `h(b: &A)`, which passes `null`
+  ```
+
+  With the gap closed `rust-total` finds no skip. What the steps still
+  keep out is a union of literals inside another type, which
+  `rust-siblings` fails on (`--close 295 rust-siblings --seed 240`):
+
+  ```ts
+  type T1 = "a" | "b";
+  type S = T1;
+  declare class Sib { later(): Promise<T1>; }  // a `Promise` of `JsString`, where `S` is `T1`
   ```
 
 * **Literals an alias has too, written out**
