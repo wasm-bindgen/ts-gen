@@ -1,7 +1,7 @@
 // HTMLRewriter: handlers JS calls as it parses.
 import { Future } from 'zena:async';
 import {
-  BodyInitStr, Element, ElementHandlers, HTMLRewriter, Headers, HeadersInitHeaders, Response, ResponseInit
+  Element, ElementHandlers, HTMLRewriter, Headers, HeadersInitHeaders, Response, ResponseInit
 } from '../bindings.zena';
 
 /** `/rewrite`: a page whose links and heading are rewritten as it streams. */
@@ -10,8 +10,8 @@ export async function rewrite(): Future<Response> {
   headers.set("content-type", "text/html");
   let init = new ResponseInit();
   init.setHeaders(new HeadersInitHeaders(headers));
-  let page = new Response.newWithBodyAndInit(
-    new BodyInitStr("<h1>Tour</h1><a href=\"http://example.com/a\">a</a> <a href=\"/b\">b</a>\n"), init);
+  let page = new Response.newWithStrAndInit(
+    "<h1>Tour</h1><a href=\"http://example.com/a\">a</a> <a href=\"/b\">b</a>\n", init);
   var links = 0;
   let anchors = new ElementHandlers();
   anchors.setElement((a: Element): void => {
@@ -29,5 +29,5 @@ export async function rewrite(): Future<Response> {
   });
   let rewritten = new HTMLRewriter().on_("a", anchors).on_("h1", heading).transform(page);
   let html = await rewritten.text();
-  return new Response.newWithBodyAndInit(new BodyInitStr(`${html}links seen: ${links}\n`), new ResponseInit());
+  return new Response.newWithStrAndInit(`${html}links seen: ${links}\n`, new ResponseInit());
 }

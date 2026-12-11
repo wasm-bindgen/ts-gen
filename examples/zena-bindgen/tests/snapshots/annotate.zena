@@ -295,21 +295,6 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
-export sealed class TypeErr {
-  case TypeErrTypeError(value: externref)
-  case TypeErrError(value: externref)
-}
-
-export sealed class CfProperties {
-  case CfPropertiesIncoming(value: Incoming)
-  case CfPropertiesOutgoing(value: Outgoing)
-}
-
-export sealed class RequestInfo {
-  case RequestInfoRequest(value: Request<externref, Incoming>)
-  case RequestInfoStr(value: String)
-}
-
 /** The arms of `TypeErr`, as its tag carries them. */
 export enum TypeErrArm {
   TypeError = 1,

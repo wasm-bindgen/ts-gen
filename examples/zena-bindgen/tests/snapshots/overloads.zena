@@ -295,16 +295,6 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
-export sealed class KVValue {
-  case KVValueStr(value: String)
-  case KVValueArrayBuffer(value: ArrayBuffer)
-}
-
-export sealed class NodeChild {
-  case NodeChildNode(value: Node)
-  case NodeChildStr(value: String)
-}
-
 export enum PickMode {
   Fast = 1,
   Slow = 2,

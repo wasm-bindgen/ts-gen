@@ -4,11 +4,6 @@
 import { Option, Some, None, none, some } from 'zena:core';
 import { Set, __tw_entered } from "./std.zena";
 
-export sealed class EventListenerOrEventListenerObject {
-  case EventListenerOrEventListenerObjectEventListener(value: (a0: Event) => void)
-  case EventListenerOrEventListenerObjectEventListenerObject(value: EventListenerObject)
-}
-
 /**
  * lib.dom's events, less all but these.
  */

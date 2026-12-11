@@ -13,23 +13,6 @@ export enum CollectionOp {
   Nin = 2,
 }
 
-export sealed class Filter {
-  case FilterStr(value: String)
-  case FilterFilterOpMap(value: FilterOpMap)
-  case FilterCollectionOpMap(value: CollectionOpMap)
-}
-
-export sealed class Shape {
-  case ShapeStr(value: String)
-  case ShapeShapeObject(value: ShapeObject)
-}
-
-export sealed class Border {
-  case BorderF64(value: f64)
-  case BorderBorderColor(value: BorderColor)
-  case BorderBorderTop(value: BorderTop)
-}
-
 export sealed class XCustomCostKind {
   case XCustomCostKindHeaders2XCustomCostPerToken(value: Headers2XCustomCostPerToken)
   case XCustomCostKindHeaders2XCustomCostTotal(value: Headers2XCustomCostTotal)

@@ -29,11 +29,6 @@ export sealed class ShapeResult {
   case ShapeResultShape(value: Shape)
 }
 
-export sealed class SendOutcome {
-  case SendOutcomeOk(value: Ok)
-  case SendOutcomeFail(value: Fail)
-}
-
 export extension class Ok on externref {
   kind: String {
     get {

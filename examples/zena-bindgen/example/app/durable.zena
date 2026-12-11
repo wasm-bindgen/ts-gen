@@ -2,7 +2,7 @@
 import { Future } from 'zena:async';
 import {
   AlarmInvocationInfo, CounterStub, DurableObjectState, DurableObjectTransaction, Env, RequestInfoRequest, Response,
-  StrOrURLStr, URL, Visit, scheduler
+  URL, Visit, scheduler
 } from '../bindings.zena';
 import { Date } from '../std.zena';
 import { Ctx, ObjectReq, Req, ok } from './reply.zena';
@@ -38,7 +38,7 @@ export class Counter {
   new(state: DurableObjectState<externref>, env: Env) : #state = state {}
 
   async fetch(request: ObjectReq): Future<Response> {
-    let path = new URL(new StrOrURLStr(request.url)).pathname;
+    let path = new URL(request.url).pathname;
     return match (path) {
       case "/counter/kv": await this.kv()
       case "/counter/transaction": await this.transaction()

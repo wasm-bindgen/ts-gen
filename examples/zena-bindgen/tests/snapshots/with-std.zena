@@ -15,12 +15,6 @@ export enum DisplayStyle {
   Short = 2,
 }
 
-export sealed class KeyOfK {
-  case KeyOfKStr(value: String)
-  case KeyOfKF64(value: f64)
-  case KeyOfKSymbol(value: Symbol)
-}
-
 export extension class Entry on externref {
   body: Uint8Array {
     get {
@@ -69,8 +63,8 @@ export extension class FormatSettings on externref {
     }
   }
   setLocales(value: Intl_LocalesArgument): void {
-    let (t7, t8, t9) = __Intl_LocalesArgument_encode(value);
-    __FormatSettings_locales2((this as externref), t7, t8, t9);
+    let (t19, t20, t21) = __Intl_LocalesArgument_encode(value);
+    __FormatSettings_locales2((this as externref), t19, t20, t21);
   }
   setLocales(value: String): void {
     __FormatSettings_locales3((this as externref), value);
@@ -84,8 +78,8 @@ export extension class FormatSettings on externref {
       return __Intl_LocalesArgument_decode(r0, r1, r2);
     }
     set(value) {
-      let (t13, t14, t15) = __Intl_LocalesArgument_encode(value);
-      __FormatSettings_nullable2((this as externref), t13, t14, t15);
+      let (t25, t26, t27) = __Intl_LocalesArgument_encode(value);
+      __FormatSettings_nullable2((this as externref), t25, t26, t27);
     }
   }
   setNullable(value: String | null): void {
@@ -101,8 +95,8 @@ export extension class FormatSettings on externref {
     }
   }
   setRequired(value: Intl_LocalesArgument): void {
-    let (t10, t11, t12) = __Intl_LocalesArgument_encode(value);
-    __FormatSettings_required2((this as externref), t10, t11, t12);
+    let (t22, t23, t24) = __Intl_LocalesArgument_encode(value);
+    __FormatSettings_required2((this as externref), t22, t23, t24);
   }
   setRequired(value: String): void {
     __FormatSettings_required3((this as externref), value);
@@ -111,6 +105,14 @@ export extension class FormatSettings on externref {
     __FormatSettings_required4((this as externref), __str_array_out(value));
   }
   new(required: Intl_LocalesArgument | null, nullable: Intl_LocalesArgument | null) : super(__FormatSettings_new2(required, nullable));
+  new newWithStrAndIntlLocalesArgument(required: String | null, nullable: Intl_LocalesArgument | null) : super(__FormatSettings_new4(required, nullable));
+  new newWithArrayAndIntlLocalesArgument(required: FixedArray<String> | null, nullable: Intl_LocalesArgument | null) : super(__FormatSettings_new6(required, nullable));
+  new newWithIntlLocalesArgumentAndStr(required: Intl_LocalesArgument | null, nullable: String | null) : super(__FormatSettings_new8(required, nullable));
+  new newWithStrAndStr(required: String | null, nullable: String | null) : super(__FormatSettings_new9(required, nullable));
+  new newWithArrayAndStr(required: FixedArray<String> | null, nullable: String | null) : super(__FormatSettings_new10((if (required == null) null else __str_array_out(required)), nullable));
+  new newWithIntlLocalesArgumentAndArray(required: Intl_LocalesArgument | null, nullable: FixedArray<String> | null) : super(__FormatSettings_new12(required, nullable));
+  new newWithStrAndArray(required: String | null, nullable: FixedArray<String> | null) : super(__FormatSettings_new13(required, (if (nullable == null) null else __str_array_out(nullable))));
+  new newWithArrayAndArray(required: FixedArray<String> | null, nullable: FixedArray<String> | null) : super(__FormatSettings_new14((if (required == null) null else __str_array_out(required)), (if (nullable == null) null else __str_array_out(nullable))));
 }
 
 export extension class Store<Env = void> on externref {
@@ -157,6 +159,30 @@ declare function __Error_code(p0: externref): f64;
 
 @external("tw:js/global", "FormatSettings.new(Intl.LocalesArgument?,Intl.LocalesArgument?)", "tw")
 declare function __FormatSettings_new(p0: i32, p1: externref | null, p2: array<var externref | null> | null, p3: i32, p4: externref | null, p5: array<var externref | null> | null): externref;
+
+@external("tw:js/global", "FormatSettings.new(str?,Intl.LocalesArgument?)", "tw")
+declare function __FormatSettings_new3(p0: String | null, p1: i32, p2: externref | null, p3: array<var externref | null> | null): externref;
+
+@external("tw:js/global", "FormatSettings.new(arr<str>?,Intl.LocalesArgument?)", "tw")
+declare function __FormatSettings_new5(p0: array<var externref | null> | null, p1: i32, p2: externref | null, p3: array<var externref | null> | null): externref;
+
+@external("tw:js/global", "FormatSettings.new(Intl.LocalesArgument?,str?)", "tw")
+declare function __FormatSettings_new7(p0: i32, p1: externref | null, p2: array<var externref | null> | null, p3: String | null): externref;
+
+@external("tw:js/global", "FormatSettings.new(str?,str?)", "tw")
+declare function __FormatSettings_new9(p0: String | null, p1: String | null): externref;
+
+@external("tw:js/global", "FormatSettings.new(arr<str>?,str?)", "tw")
+declare function __FormatSettings_new10(p0: array<var externref | null> | null, p1: String | null): externref;
+
+@external("tw:js/global", "FormatSettings.new(Intl.LocalesArgument?,arr<str>?)", "tw")
+declare function __FormatSettings_new11(p0: i32, p1: externref | null, p2: array<var externref | null> | null, p3: array<var externref | null> | null): externref;
+
+@external("tw:js/global", "FormatSettings.new(str?,arr<str>?)", "tw")
+declare function __FormatSettings_new13(p0: String | null, p1: array<var externref | null> | null): externref;
+
+@external("tw:js/global", "FormatSettings.new(arr<str>?,arr<str>?)", "tw")
+declare function __FormatSettings_new14(p0: array<var externref | null> | null, p1: array<var externref | null> | null): externref;
 
 @external("tw:js/global", "FormatSettings#get:locales()", "tw")
 declare function __FormatSettings_locales(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
@@ -244,6 +270,26 @@ export function __FormatSettings_new2(required: Intl_LocalesArgument | null, nul
   let (t1, t2, t3) = __Intl_LocalesArgument_encode(required);
   let (t4, t5, t6) = __Intl_LocalesArgument_encode(nullable);
   return __FormatSettings_new(t1, t2, t3, t4, t5, t6);
+}
+
+export function __FormatSettings_new4(required: String | null, nullable: Intl_LocalesArgument | null): externref {
+  let (t7, t8, t9) = __Intl_LocalesArgument_encode(nullable);
+  return __FormatSettings_new3(required, t7, t8, t9);
+}
+
+export function __FormatSettings_new6(required: FixedArray<String> | null, nullable: Intl_LocalesArgument | null): externref {
+  let (t10, t11, t12) = __Intl_LocalesArgument_encode(nullable);
+  return __FormatSettings_new5((if (required == null) null else __str_array_out(required)), t10, t11, t12);
+}
+
+export function __FormatSettings_new8(required: Intl_LocalesArgument | null, nullable: String | null): externref {
+  let (t13, t14, t15) = __Intl_LocalesArgument_encode(required);
+  return __FormatSettings_new7(t13, t14, t15, nullable);
+}
+
+export function __FormatSettings_new12(required: Intl_LocalesArgument | null, nullable: FixedArray<String> | null): externref {
+  let (t16, t17, t18) = __Intl_LocalesArgument_encode(required);
+  return __FormatSettings_new11(t16, t17, t18, (if (nullable == null) null else __str_array_out(nullable)));
 }
 
 export function __str_array_in(a: array<var externref | null>): FixedArray<String> {

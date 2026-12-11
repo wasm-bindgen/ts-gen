@@ -5,11 +5,6 @@ import { Option, Some, None, none, some } from 'zena:core';
 
 function __tw_entered(): void {}
 
-export sealed class Filter {
-  case FilterFn(value: (a0: f64) => f64)
-  case FilterObject(value: Object)
-}
-
 export extension class Cloudflare on externref {
   version: String {
     get {

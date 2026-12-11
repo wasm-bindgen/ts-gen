@@ -1,7 +1,7 @@
 // The Cache API.
 import { Future } from 'zena:async';
 import {
-  BodyInitStr, Headers, HeadersInitHeaders, RequestInfoStr, Response, ResponseInit, caches
+  Headers, HeadersInitHeaders, RequestInfoStr, Response, ResponseInit, caches
 } from '../bindings.zena';
 import { ok } from './reply.zena';
 
@@ -16,7 +16,7 @@ export async function cache(): Future<Response> {
   headers.set("cache-control", "max-age=60");
   let init = new ResponseInit();
   init.setHeaders(new HeadersInitHeaders(headers));
-  await store.put(key, new Response.newWithBodyAndInit(new BodyInitStr("kept in the cache"), init));
+  await store.put(key, new Response.newWithStrAndInit("kept in the cache", init));
   let hit = await store.match_(key);
   return ok(`before put: ${if (miss == null) "a miss" else "a hit"}\n` +
     `after put: ${if (hit == null) "a miss" else await hit.text()}\n`);

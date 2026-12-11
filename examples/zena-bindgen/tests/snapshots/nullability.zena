@@ -295,11 +295,6 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
-export sealed class SignalOrOther {
-  case SignalOrOtherSignal(value: Signal)
-  case SignalOrOtherOther(value: Other)
-}
-
 export extension class Init on externref {
   body: String | null {
     get {

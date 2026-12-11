@@ -331,11 +331,6 @@ export enum Pluralize {
   Seconds = 12,
 }
 
-export sealed class Intl_LocalesArgument {
-  case Intl_LocalesArgumentStr(value: String)
-  case Intl_LocalesArgumentStrArray(value: FixedArray<String>)
-}
-
 export enum Hour {
   Hour = 1,
 }

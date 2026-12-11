@@ -300,17 +300,6 @@ export sealed class Value {
   case ValueF64(value: f64)
 }
 
-export sealed class PointErr {
-  case PointErrTypeError(value: externref)
-  case PointErrError(value: externref)
-  case PointErrPoint(value: externref)
-}
-
-export sealed class Lonely {
-  case LonelyPoint(value: Point)
-  case LonelyStr(value: String)
-}
-
 export sealed class FieldsKind {
   case FieldsKindStr(value: String)
   case FieldsKindBool(value: boolean)

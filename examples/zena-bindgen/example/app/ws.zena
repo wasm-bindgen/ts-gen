@@ -66,7 +66,7 @@ export class Room {
     let init = new ResponseInit();
     init.setStatus(101 as u16);
     init.webSocket = pair._0;
-    return new Response.newWithBodyAndInit(null, init);
+    return new Response.newWithBodyInitAndInit(null, init);
   }
 
   async webSocketMessage(ws: WebSocket, message: String): Future<void> {

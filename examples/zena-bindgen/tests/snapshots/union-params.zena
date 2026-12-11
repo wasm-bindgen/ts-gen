@@ -291,65 +291,10 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
-export sealed class Flag_Value {
-  case Flag_ValueStr(value: String)
-  case Flag_ValueBool(value: boolean)
-  case Flag_ValueStrArray(value: FixedArray<String>)
-}
-
 export sealed class Body {
   case BodyStr(value: String)
   case BodyBlob(value: Blob)
   case BodyStream(value: Stream)
-}
-
-export sealed class Piece {
-  case PieceChunk(value: Chunk)
-  case PiecePart(value: Part)
-}
-
-export sealed class Value {
-  case ValueStr(value: String)
-  case ValueF64(value: f64)
-  case ValueStrArray(value: FixedArray<String>)
-}
-
-export sealed class Scalar {
-  case ScalarStr(value: String)
-  case ScalarF64(value: f64)
-  case ScalarBool(value: boolean)
-  case ScalarStrArray(value: FixedArray<String>)
-}
-
-export sealed class SendAnyBody {
-  case SendAnyBodyStr(value: String)
-  case SendAnyBodyBlob(value: Blob)
-}
-
-export sealed class Wrapped {
-  case WrappedChunk(value: Chunk)
-  case WrappedPart(value: Part)
-}
-
-export sealed class WrapBlobW {
-  case WrapBlobWBlob(value: Blob)
-  case WrapBlobWPart(value: Part)
-}
-
-export sealed class Tagged {
-  case TaggedBlob(value: Blob)
-  case TaggedStream(value: Stream)
-}
-
-export sealed class ScalarV {
-  case ScalarVStr(value: String)
-  case ScalarVF64(value: f64)
-}
-
-export sealed class CompareOperand {
-  case CompareOperandStr(value: String)
-  case CompareOperandF64(value: f64)
-  case CompareOperandBool(value: boolean)
 }
 
 export sealed class StrOrF64OrBool {
@@ -361,17 +306,6 @@ export sealed class StrOrF64OrBool {
 export sealed class FlaggedFlag {
   case FlaggedFlagStr(value: String)
   case FlaggedFlagBool(value: boolean)
-}
-
-export sealed class StoreValue {
-  case StoreValueStr(value: String)
-  case StoreValueBuffer(value: FixedArray<u8>)
-}
-
-export sealed class StoreBlobValue {
-  case StoreBlobValueBlob(value: Blob)
-  case StoreBlobValueBuffer(value: FixedArray<u8>)
-  case StoreBlobValueStr(value: String)
 }
 
 export sealed class LoadTextResult {
@@ -615,6 +549,8 @@ export extension class Frame on externref {
     __Frame_tag6((this as externref), value);
   }
   new(payload: FixedArray<u8>) : super(__Frame_new(payload));
+  new newWithArrayBuffer(payload: ArrayBuffer) : super(__Frame_new2(payload));
+  new newWithArrayBufferView(payload: ArrayBufferView) : super(__Frame_new3(payload));
 }
 
 export extension class ArrayBuffer on externref {
@@ -763,6 +699,12 @@ declare function __Box_value2<T>(p0: externref, p1: T): void;
 
 @external("tw:js/global", "Frame.new(buffer)", "tw")
 declare function __Frame_new(p0: FixedArray<u8>): externref;
+
+@external("tw:js/global", "Frame.new(ArrayBuffer)", "tw")
+declare function __Frame_new2(p0: ArrayBuffer): externref;
+
+@external("tw:js/global", "Frame.new(ArrayBufferView)", "tw")
+declare function __Frame_new3(p0: ArrayBufferView): externref;
 
 @external("tw:js/global", "Frame#get:payload()", "tw")
 declare function __Frame_payload(p0: externref): FixedArray<u8>;
