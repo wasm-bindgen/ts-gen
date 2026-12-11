@@ -1,0 +1,93 @@
+ir 1;
+
+class Blob {}
+
+/// Never held: each parameter is an overload per arm, the constructor's
+/// too, as named constructors.
+enum StrOrBlob {
+  Str(str);
+  Blob(Blob);
+}
+
+class Url {
+  new(url: StrOrBlob);
+  new(url: StrOrBlob, base: StrOrBlob);
+  static parse(url: StrOrBlob): Url;
+}
+
+send(body: StrOrBlob);
+
+/// A callback's argument is held through the alias that spells it.
+enum Heard {
+  Str(str);
+  Blob(Blob);
+}
+
+type Listener = fn(Heard);
+
+listen(listener: Listener);
+echo(heard: Heard);
+
+/// A type argument of a parent is held.
+enum Kept {
+  Str(str);
+  Blob(Blob);
+}
+
+class Cell<T> {
+  get value(): T;
+}
+
+class KeptCell extends Cell<Kept> {}
+
+keep(kept: Kept);
+
+/// A type parameter's default is held.
+enum Fallen {
+  Str(str);
+  Blob(Blob);
+}
+
+class Slot<T = Fallen> {
+  get value(): T;
+}
+
+fall(fallen: Fallen);
+
+/// An arm overload whose Zena type is another's takes a number that no
+/// other function has.
+enum Nums {
+  Vec(f64[]);
+  Arr(arr<f64>);
+}
+
+total(nums: Nums);
+total2(nums: f64[]);
+
+/// An arm of a held enum is held, as an element and a type argument too.
+enum Inner {
+  Str(str);
+  Blob(Blob);
+}
+
+enum Listed {
+  Str(str);
+  Blob(Blob);
+}
+
+enum Outer {
+  Cell(Cell<Inner>);
+  List(arr<Listed>);
+}
+
+outer(): Outer;
+takeInner(value: Inner);
+takeListed(value: Listed);
+
+/// A member whose arm overload Zena can't bind takes the enum whole.
+enum Pairish {
+  Str(str);
+  Pair(u32, Blob);
+}
+
+pair(p: Pairish?);

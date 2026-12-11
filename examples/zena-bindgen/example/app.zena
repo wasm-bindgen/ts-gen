@@ -1,7 +1,7 @@
 // The worker: a router over the tour's routes, one topic per file in
 // app/, and the other things the module exports.
 import { Future } from 'zena:async';
-import { Env, MessageBatch, RequestInfoStr, Response, ScheduledController, StrOrURLStr, URL } from './bindings.zena';
+import { Env, MessageBatch, RequestInfoStr, Response, ScheduledController, URL } from './bindings.zena';
 import { Ctx, Req, note, ok, reply } from './app/reply.zena';
 import { echo, form, json, url } from './app/http.zena';
 import { crypto_ } from './app/crypto.zena';
@@ -23,7 +23,7 @@ let routes = "/echo /url /form /json /crypto /stream /timers /fetch /rewrite /ca
 
 /** The default export's `fetch`. */
 export async function fetch(request: Req, env: Env, ctx: Ctx): Future<Response> {
-  let path = new URL(new StrOrURLStr(request.url)).pathname;
+  let path = new URL(request.url).pathname;
   if (path.startsWith("/counter/")) {
     return await counter(request, env);
   }

@@ -4,11 +4,6 @@
 import { Option, Some, None, none, some } from 'zena:core';
 import { Set, __tw_entered } from "./std.zena";
 
-export sealed class EventListenerOrEventListenerObject {
-  case EventListenerOrEventListenerObjectEventListener(value: (a0: Event) => void)
-  case EventListenerOrEventListenerObjectEventListenerObject(value: EventListenerObject)
-}
-
 /**
  * lib.dom's events, less all but these.
  */
@@ -43,15 +38,11 @@ export extension class EventListenerObject on externref {
 
 export extension class EventTarget on externref {
   new __wrap(value: externref) : super(value);
-  addEventListener(type_: String, callback: EventListenerOrEventListenerObject | null): void {
-    let (t1, t2, t3) = __EventListenerOrEventListenerObject_encode(callback);
-    __EventTarget_addEventListener((this as externref), type_, t1, t2, t3);
-  }
   addEventListener(type_: String, callback: ((a0: Event) => void) | null): void {
-    __EventTarget_addEventListener2((this as externref), type_, (if (callback == null) null else (callback as anyref)));
+    __EventTarget_addEventListener((this as externref), type_, (if (callback == null) null else (callback as anyref)));
   }
   addEventListener(type_: String, callback: EventListenerObject | null): void {
-    __EventTarget_addEventListener3((this as externref), type_, callback);
+    __EventTarget_addEventListener2((this as externref), type_, callback);
   }
 }
 
@@ -62,15 +53,11 @@ export extension class AbortSignal extends EventTarget {
   addEventListener(type_: String, listener: (a0: Event) => externref | null): void {
     __AbortSignal_addEventListener((this as externref), type_, (listener as anyref));
   }
-  addEventListener(type_: String, listener: EventListenerOrEventListenerObject): void {
-    let (t4, t5, t6) = __EventListenerOrEventListenerObject_encode(listener);
-    __AbortSignal_addEventListener2((this as externref), type_, t4, t5, t6);
-  }
   addEventListener(type_: String, listener: (a0: Event) => void): void {
-    __AbortSignal_addEventListener3((this as externref), type_, (listener as anyref));
+    __AbortSignal_addEventListener2((this as externref), type_, (listener as anyref));
   }
   addEventListener(type_: String, listener: EventListenerObject): void {
-    __AbortSignal_addEventListener4((this as externref), type_, listener);
+    __AbortSignal_addEventListener3((this as externref), type_, listener);
   }
 }
 
@@ -80,15 +67,11 @@ export extension class AbortSignal extends EventTarget {
  */
 export extension class CookieStore extends EventTarget {
   // skipped CookieStore#addEventListener(K,fn(CookieStoreEventMap[K])->Any): a Zena bug: an overload is held to `AbortSignal`'s `addEventListener`, which the class doesn't inherit
-  addEventListener(type_: String, listener: EventListenerOrEventListenerObject): void {
-    let (t7, t8, t9) = __EventListenerOrEventListenerObject_encode(listener);
-    __CookieStore_addEventListener((this as externref), type_, t7, t8, t9);
-  }
   addEventListener(type_: String, listener: (a0: Event) => void): void {
-    __CookieStore_addEventListener2((this as externref), type_, (listener as anyref));
+    __CookieStore_addEventListener((this as externref), type_, (listener as anyref));
   }
   addEventListener(type_: String, listener: EventListenerObject): void {
-    __CookieStore_addEventListener3((this as externref), type_, listener);
+    __CookieStore_addEventListener2((this as externref), type_, listener);
   }
 }
 
@@ -158,35 +141,26 @@ declare function __CookieStoreEventMap_change(p0: externref): CookieChangeEvent;
 @external("tw:js/global", "EventListenerObject#handleEvent(Event)", "tw")
 declare function __EventListenerObject_handleEvent(p0: externref, p1: Event): void;
 
-@external("tw:js/global", "EventTarget#addEventListener(str,EventListenerOrEventListenerObject!)", "tw")
-declare function __EventTarget_addEventListener(p0: externref, p1: String, p2: i32, p3: anyref | null, p4: externref | null): void;
-
 @external("tw:js/global", "EventTarget#addEventListener(str,fn(Event)!)", "tw")
-declare function __EventTarget_addEventListener2(p0: externref, p1: String, p2: anyref | null): void;
+declare function __EventTarget_addEventListener(p0: externref, p1: String, p2: anyref | null): void;
 
 @external("tw:js/global", "EventTarget#addEventListener(str,EventListenerObject!)", "tw")
-declare function __EventTarget_addEventListener3(p0: externref, p1: String, p2: EventListenerObject | null): void;
+declare function __EventTarget_addEventListener2(p0: externref, p1: String, p2: EventListenerObject | null): void;
 
 @external("tw:js/global", "AbortSignal#addEventListener(K,fn(AbortSignalEventMap[K])->Any)", "tw")
 declare function __AbortSignal_addEventListener(p0: externref, p1: String, p2: anyref): void;
 
-@external("tw:js/global", "AbortSignal#addEventListener(str,EventListenerOrEventListenerObject)", "tw")
-declare function __AbortSignal_addEventListener2(p0: externref, p1: String, p2: i32, p3: anyref | null, p4: externref | null): void;
-
 @external("tw:js/global", "AbortSignal#addEventListener(str,fn(Event))", "tw")
-declare function __AbortSignal_addEventListener3(p0: externref, p1: String, p2: anyref): void;
+declare function __AbortSignal_addEventListener2(p0: externref, p1: String, p2: anyref): void;
 
 @external("tw:js/global", "AbortSignal#addEventListener(str,EventListenerObject)", "tw")
-declare function __AbortSignal_addEventListener4(p0: externref, p1: String, p2: EventListenerObject): void;
-
-@external("tw:js/global", "CookieStore#addEventListener(str,EventListenerOrEventListenerObject)", "tw")
-declare function __CookieStore_addEventListener(p0: externref, p1: String, p2: i32, p3: anyref | null, p4: externref | null): void;
+declare function __AbortSignal_addEventListener3(p0: externref, p1: String, p2: EventListenerObject): void;
 
 @external("tw:js/global", "CookieStore#addEventListener(str,fn(Event))", "tw")
-declare function __CookieStore_addEventListener2(p0: externref, p1: String, p2: anyref): void;
+declare function __CookieStore_addEventListener(p0: externref, p1: String, p2: anyref): void;
 
 @external("tw:js/global", "CookieStore#addEventListener(str,EventListenerObject)", "tw")
-declare function __CookieStore_addEventListener3(p0: externref, p1: String, p2: EventListenerObject): void;
+declare function __CookieStore_addEventListener2(p0: externref, p1: String, p2: EventListenerObject): void;
 
 @external("tw:js/global", "DOMPointReadOnly.fromPoint()", "tw")
 declare function __DOMPointReadOnly_fromPoint(): DOMPointReadOnly;
@@ -212,13 +186,6 @@ export function __tw_trampoline(env: anyref, p0_0: Event): void {
   let a0: Event = p0_0;
   f(a0);
   __tw_entered();
-}
-
-export function __EventListenerOrEventListenerObject_encode(v: EventListenerOrEventListenerObject | null): inline (i32, anyref | null, externref | null) {
-  if (v == null) { return (0, null, null); }
-  if (v is EventListenerOrEventListenerObjectEventListener) { return (1, ((v as EventListenerOrEventListenerObjectEventListener).value as anyref), null); }
-  if (v is EventListenerOrEventListenerObjectEventListenerObject) { return (2, null, ((v as EventListenerOrEventListenerObjectEventListenerObject).value as externref)); }
-  return (0, null, null);
 }
 
 @export("tw:call:fn(Event)->Any", "tw")

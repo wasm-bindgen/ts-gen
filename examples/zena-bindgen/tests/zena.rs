@@ -353,14 +353,18 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
     // and a generic member under its erased key.
     let mut optional: BTreeMap<(String, String), FuncType> = BTreeMap::new();
     let mut modules = BTreeSet::new();
+    // Each member that has variants, by its keys: one of them is imported.
+    let mut alternatives: Vec<Vec<(String, String)>> = Vec::new();
     for k in &members {
         let Role::Import(module) = &k.role else {
             continue;
         };
         modules.insert(module.clone());
+        let mut keys = Vec::new();
         for (key, tys) in ts_gen_abi::union::variants(&layouts.keys, k) {
             if let Ok(sig) = layouts.member_as(k, &[], Some(&tys)) {
-                optional.insert((module.clone(), key), sig.core());
+                optional.insert((module.clone(), key.clone()), sig.core());
+                keys.push((module.clone(), key));
             }
         }
         if skipped.contains(k.key.as_str()) {
@@ -375,7 +379,15 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             .filter(|p| !matches!(p.bound, Some(ts_gen_abi::ir::Bound::KeyOf(_))))
             .map(|p| p.name.as_str())
             .collect();
-        if tparams.is_empty() {
+        if tparams.is_empty() && !keys.is_empty() {
+            // A member whose enum the program never holds is imported by
+            // its variants alone.
+            if let Ok(sig) = layouts.member(k, &[]) {
+                optional.insert((module.clone(), k.key.clone()), sig.core());
+            }
+            keys.push((module.clone(), k.key.clone()));
+            alternatives.push(keys);
+        } else if tparams.is_empty() {
             let sig = layouts.member(k, &[]).unwrap();
             expected.insert((module.clone(), k.key.clone()), sig.core());
         } else {
@@ -401,6 +413,16 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
         declared, want,
         "{name}: the declared externals aren't the IR's imports less those skipped"
     );
+    let all: BTreeSet<(String, String)> = externals(&out.zena)
+        .into_iter()
+        .map(|(m, n)| (m, n.replace("{{", "{").replace("}}", "}")))
+        .collect();
+    for keys in &alternatives {
+        assert!(
+            keys.iter().any(|k| all.contains(k)),
+            "{name}: none of {keys:?} is declared"
+        );
+    }
 
     let mut cov = Coverage {
         skipped: out.skipped.len(),

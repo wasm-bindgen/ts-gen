@@ -1,7 +1,7 @@
 // Errors, in both directions.
 import { Future } from 'zena:async';
 import {
-  DOMExceptionErrArm, DOMExceptionErrException, Env, JSON, RequestInfoStr, Response, StrOrURLStr, URL, atob,
+  DOMExceptionErrArm, DOMExceptionErrException, Env, JSON, RequestInfoStr, Response, URL, atob,
   fetch as jsFetch
 } from '../bindings.zena';
 import { ErrArm, ErrException } from '../std.zena';
@@ -23,7 +23,7 @@ export async function fail(env: Env): Future<Response> {
   // Without a tag a call throws `err`: a TypeError or RangeError, or any
   // other Error.
   let typeError = try {
-    new URL(new StrOrURLStr("not a url")).href
+    new URL("not a url").href
   } catch (e) {
     if (e is ErrException && e.arm == ErrArm.TypeError) "a TypeError: " + e.message else "something else"
   };
@@ -35,7 +35,7 @@ export async function fail(env: Env): Future<Response> {
   };
   // A rejected promise is the same error, thrown by the `await`.
   let rejected = try {
-    await jsFetch(new RequestInfoStr("not a url"));
+    await jsFetch("not a url");
     "nothing"
   } catch (e) {
     if (e is ErrException && e.arm == ErrArm.TypeError) "a TypeError: " + e.message else "another Error: " + e.message

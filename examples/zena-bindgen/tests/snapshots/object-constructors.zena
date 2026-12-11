@@ -289,8 +289,8 @@ export extension class Email on externref {
       return (__EmailFrom_decode(r0, r1) as EmailFrom);
     }
     set(value) {
-      let (t6, t7) = __EmailFrom_encode(value);
-      __Email_from2((this as externref), t6, t7);
+      let (t16, t17) = __EmailFrom_encode(value);
+      __Email_from2((this as externref), t16, t17);
     }
   }
   setFrom_(value: String): void {
@@ -313,8 +313,8 @@ export extension class Email on externref {
       return (__EmailTo_decode(r0, r1, r2) as EmailTo);
     }
     set(value) {
-      let (t8, t9, t10) = __EmailTo_encode(value);
-      __Email_to2((this as externref), t8, t9, t10);
+      let (t18, t19, t20) = __EmailTo_encode(value);
+      __Email_to2((this as externref), t18, t19, t20);
     }
   }
   setTo(value: String): void {
@@ -324,6 +324,14 @@ export extension class Email on externref {
     __Email_to4((this as externref), __str_array_out(value));
   }
   new(from_: EmailFrom, to: EmailTo, subject: String) : super(__Email_new2(from_, to, subject));
+  new newWithStrAndEmailTo(from_: String, to: EmailTo, subject: String) : super(__Email_new4(from_, to, subject));
+  new newWithFrom(from_: Address, to: EmailTo, subject: String) : super(__Email_new6(from_, to, subject));
+  new newWithEmailFromAndStr(from_: EmailFrom, to: String, subject: String) : super(__Email_new8(from_, to, subject));
+  new newWithStrAndStr(from_: String, to: String, subject: String) : super(__Email_new9(from_, to, subject));
+  new newWithFromAndStr(from_: Address, to: String, subject: String) : super(__Email_new10(from_, to, subject));
+  new newWithArray(from_: EmailFrom, to: FixedArray<String>, subject: String) : super(__Email_new12(from_, to, subject));
+  new newWithStrAndArray(from_: String, to: FixedArray<String>, subject: String) : super(__Email_new13(from_, __str_array_out(to), subject));
+  new newWithFromAndArray(from_: Address, to: FixedArray<String>, subject: String) : super(__Email_new14(from_, __str_array_out(to), subject));
 }
 
 export extension class Cost on externref {
@@ -454,8 +462,8 @@ export extension class Disposition on externref {
       return (__DispositionDisposition_decode(r0, r1) as DispositionDisposition);
     }
     set(value) {
-      let (t13, t14) = __DispositionDisposition_encode(value);
-      __Disposition_disposition2((this as externref), t13, t14);
+      let (t23, t24) = __DispositionDisposition_encode(value);
+      __Disposition_disposition2((this as externref), t23, t24);
     }
   }
   new(disposition: DispositionDisposition) : super(__Disposition_new2(disposition));
@@ -616,8 +624,8 @@ export extension class Attachment on externref {
       return (__AttachmentContent_decode(r0, r1) as AttachmentContent);
     }
     set(value) {
-      let (t19, t20) = __AttachmentContent_encode(value);
-      __Attachment_content2((this as externref), t19, t20);
+      let (t29, t30) = __AttachmentContent_encode(value);
+      __Attachment_content2((this as externref), t29, t30);
     }
   }
   setContent(value: String): void {
@@ -643,7 +651,11 @@ export extension class Attachment on externref {
     }
   }
   new inline_(contentId: String, content: AttachmentContent) : super(__Attachment_new(contentId, content));
+  new inlineWithStr(contentId: String, content: String) : super(__Attachment_inline2(contentId, content));
+  new inlineWithArrayBuffer(contentId: String, content: ArrayBuffer) : super(__Attachment_inline3(contentId, content));
   new attachment(content: AttachmentContent) : super(__Attachment_new2(content));
+  new attachmentWithStr(content: String) : super(__Attachment_attachment2(content));
+  new attachmentWithArrayBuffer(content: ArrayBuffer) : super(__Attachment_attachment3(content));
 }
 
 export extension class ReadResult<R = externref> on externref {
@@ -703,8 +715,8 @@ export extension class Part on externref {
       return (__PartData_decode(r0, r1) as PartData);
     }
     set(value) {
-      let (t21, t22) = __PartData_encode(value);
-      __Part_data2((this as externref), t21, t22);
+      let (t31, t32) = __PartData_encode(value);
+      __Part_data2((this as externref), t31, t32);
     }
   }
   setData(value: String): void {
@@ -1127,6 +1139,30 @@ declare function __Address_email2(p0: externref, p1: String): void;
 @external("tw:js/global", "Email.new(EmailFrom,EmailTo,str)", "tw")
 declare function __Email_new(p0: i32, p1: externref | null, p2: i32, p3: externref | null, p4: array<var externref | null> | null, p5: String): externref;
 
+@external("tw:js/global", "Email.new(str,EmailTo,str)", "tw")
+declare function __Email_new3(p0: String, p1: i32, p2: externref | null, p3: array<var externref | null> | null, p4: String): externref;
+
+@external("tw:js/global", "Email.new(Address,EmailTo,str)", "tw")
+declare function __Email_new5(p0: Address, p1: i32, p2: externref | null, p3: array<var externref | null> | null, p4: String): externref;
+
+@external("tw:js/global", "Email.new(EmailFrom,str,str)", "tw")
+declare function __Email_new7(p0: i32, p1: externref | null, p2: String, p3: String): externref;
+
+@external("tw:js/global", "Email.new(str,str,str)", "tw")
+declare function __Email_new9(p0: String, p1: String, p2: String): externref;
+
+@external("tw:js/global", "Email.new(Address,str,str)", "tw")
+declare function __Email_new10(p0: Address, p1: String, p2: String): externref;
+
+@external("tw:js/global", "Email.new(EmailFrom,arr<str>,str)", "tw")
+declare function __Email_new11(p0: i32, p1: externref | null, p2: array<var externref | null>, p3: String): externref;
+
+@external("tw:js/global", "Email.new(str,arr<str>,str)", "tw")
+declare function __Email_new13(p0: String, p1: array<var externref | null>, p2: String): externref;
+
+@external("tw:js/global", "Email.new(Address,arr<str>,str)", "tw")
+declare function __Email_new14(p0: Address, p1: array<var externref | null>, p2: String): externref;
+
 @external("tw:js/global", "Email#get:from()", "tw")
 declare function __Email_from(p0: externref): inline (i32, externref | null);
 
@@ -1385,8 +1421,20 @@ declare function __Disc_id2(p0: externref, p1: String): void;
 @external("tw:js/global", "Attachment.new:inline(str,AttachmentContent)", "tw")
 declare function __Attachment_inline(p0: String, p1: i32, p2: externref | null): externref;
 
+@external("tw:js/global", "Attachment.new:inline(str,str)", "tw")
+declare function __Attachment_inline2(p0: String, p1: String): externref;
+
+@external("tw:js/global", "Attachment.new:inline(str,ArrayBuffer)", "tw")
+declare function __Attachment_inline3(p0: String, p1: ArrayBuffer): externref;
+
 @external("tw:js/global", "Attachment.new:attachment(AttachmentContent)", "tw")
 declare function __Attachment_attachment(p0: i32, p1: externref | null): externref;
+
+@external("tw:js/global", "Attachment.new:attachment(str)", "tw")
+declare function __Attachment_attachment2(p0: String): externref;
+
+@external("tw:js/global", "Attachment.new:attachment(ArrayBuffer)", "tw")
+declare function __Attachment_attachment3(p0: ArrayBuffer): externref;
 
 @external("tw:js/global", "Attachment#get:disposition()", "tw")
 declare function __Attachment_disposition(p0: externref): AttachmentDisposition;
@@ -1720,6 +1768,26 @@ export function __Email_new2(from_: EmailFrom, to: EmailTo, subject: String): ex
   return __Email_new(t1, t2, t3, t4, t5, subject);
 }
 
+export function __Email_new4(from_: String, to: EmailTo, subject: String): externref {
+  let (t6, t7, t8) = __EmailTo_encode(to);
+  return __Email_new3(from_, t6, t7, t8, subject);
+}
+
+export function __Email_new6(from_: Address, to: EmailTo, subject: String): externref {
+  let (t9, t10, t11) = __EmailTo_encode(to);
+  return __Email_new5(from_, t9, t10, t11, subject);
+}
+
+export function __Email_new8(from_: EmailFrom, to: String, subject: String): externref {
+  let (t12, t13) = __EmailFrom_encode(from_);
+  return __Email_new7(t12, t13, to, subject);
+}
+
+export function __Email_new12(from_: EmailFrom, to: FixedArray<String>, subject: String): externref {
+  let (t14, t15) = __EmailFrom_encode(from_);
+  return __Email_new11(t14, t15, __str_array_out(to), subject);
+}
+
 export function __EmailFrom_decode(arm: i32, s0: externref | null): EmailFrom | null {
   if (arm == 1) { return new EmailFromStr(String.fromHandle(s0 as externref)); }
   if (arm == 2) { return new EmailFromAddress((s0 as Address)); }
@@ -1756,8 +1824,8 @@ export function __DispositionDisposition_encode(v: DispositionDisposition | null
 }
 
 export function __Disposition_new2(disposition: DispositionDisposition): externref {
-  let (t11, t12) = __DispositionDisposition_encode(disposition);
-  return __Disposition_new(t11, t12);
+  let (t21, t22) = __DispositionDisposition_encode(disposition);
+  return __Disposition_new(t21, t22);
 }
 
 export function __DispositionDisposition_decode(arm: i32, s0: externref | null): DispositionDisposition | null {
@@ -1786,13 +1854,13 @@ export function __AttachmentContent_encode(v: AttachmentContent | null): inline 
 }
 
 export function __Attachment_new(contentId: String, content: AttachmentContent): externref {
-  let (t15, t16) = __AttachmentContent_encode(content);
-  return __Attachment_inline(contentId, t15, t16);
+  let (t25, t26) = __AttachmentContent_encode(content);
+  return __Attachment_inline(contentId, t25, t26);
 }
 
 export function __Attachment_new2(content: AttachmentContent): externref {
-  let (t17, t18) = __AttachmentContent_encode(content);
-  return __Attachment_attachment(t17, t18);
+  let (t27, t28) = __AttachmentContent_encode(content);
+  return __Attachment_attachment(t27, t28);
 }
 
 export function __AttachmentContent_decode(arm: i32, s0: externref | null): AttachmentContent | null {

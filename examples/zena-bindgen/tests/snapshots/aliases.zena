@@ -300,17 +300,6 @@ export sealed class Value {
   case ValueF64(value: f64)
 }
 
-export sealed class PointErr {
-  case PointErrTypeError(value: externref)
-  case PointErrError(value: externref)
-  case PointErrPoint(value: externref)
-}
-
-export sealed class Lonely {
-  case LonelyPoint(value: Point)
-  case LonelyStr(value: String)
-}
-
 export sealed class FieldsKind {
   case FieldsKindStr(value: String)
   case FieldsKindBool(value: boolean)
@@ -503,6 +492,12 @@ declare function __on_(p0: anyref): void;
 @external("tw:js/global", "put(Value)", "tw, throws:err")
 declare function __put(p0: i32, p1: externref | null, p2: f64): array<var (i32, externref | null, f64) | null>;
 
+@external("tw:js/global", "put(str)", "tw, throws:err")
+declare function __put2(p0: String): array<var (i32, externref | null, f64) | null>;
+
+@external("tw:js/global", "put(f64)", "tw, throws:err")
+declare function __put3(p0: f64): array<var (i32, externref | null, f64) | null>;
+
 @external("tw:js/global", "read()", "tw, throws:err")
 declare function __read(): ArrayBuffer;
 
@@ -614,6 +609,16 @@ export function on_(h: (a0: String) => void): void {
 export function put(v: Value): FixedArray<Value> {
   let (t4, t5, t6) = __Value_encode(v);
   let r0 = __put(t4, t5, t6);
+  return __Value_array_in(r0);
+}
+
+export function put(v: String): FixedArray<Value> {
+  let r0 = __put2(v);
+  return __Value_array_in(r0);
+}
+
+export function put(v: f64): FixedArray<Value> {
+  let r0 = __put3(v);
   return __Value_array_in(r0);
 }
 

@@ -295,20 +295,9 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
-export sealed class Either {
-  case EitherUnused(value: Unused)
-  case EitherEvent(value: Event)
-}
-
 export sealed class WebSocketOptions {
   case WebSocketOptionsBool(value: boolean)
   case WebSocketOptionsAddEventListenerOptions(value: AddEventListenerOptions)
-}
-
-export sealed class DispatchEvent {
-  case DispatchEventCloseEvent(value: CloseEvent)
-  case DispatchEventMessageEvent(value: MessageEvent)
-  case DispatchEventEvent(value: Event)
 }
 
 export sealed class DispatchResult {
@@ -560,8 +549,14 @@ declare function __addEventListener(p0: String, p1: anyref): void;
 @external("tw:js/global", "addEventListener(Type,EventListenerObject<WebSocketEventMap[Type]>)", "tw, throws:err")
 declare function __addEventListener2(p0: String, p1: EventListenerObject<Event>): void;
 
-@external("tw:js/global", "dispatch(DispatchEvent)", "tw, throws:err")
-declare function __dispatch(p0: i32, p1: externref | null): inline (i32, externref | null);
+@external("tw:js/global", "dispatch(CloseEvent)", "tw, throws:err")
+declare function __dispatch(p0: CloseEvent): inline (i32, externref | null);
+
+@external("tw:js/global", "dispatch(MessageEvent)", "tw, throws:err")
+declare function __dispatch2(p0: MessageEvent): inline (i32, externref | null);
+
+@external("tw:js/global", "dispatch(Event)", "tw, throws:err")
+declare function __dispatch3(p0: Event): inline (i32, externref | null);
 
 @external("tw:js/global", "pick<{T}>(T)", "tw, throws:err")
 declare function __pick<T>(p0: T): T;
@@ -590,14 +585,6 @@ export function __tw_trampoline2(env: anyref, p0_0: Event): void {
   __tw_entered();
 }
 
-export function __DispatchEvent_encode(v: DispatchEvent | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is DispatchEventCloseEvent) { return (1, ((v as DispatchEventCloseEvent).value as externref)); }
-  if (v is DispatchEventMessageEvent) { return (2, ((v as DispatchEventMessageEvent).value as externref)); }
-  if (v is DispatchEventEvent) { return (3, ((v as DispatchEventEvent).value as externref)); }
-  return (0, null);
-}
-
 export function __DispatchResult_decode(arm: i32, s0: externref | null): DispatchResult | null {
   if (arm == 1) { return new DispatchResultCloseEvent((s0 as CloseEvent)); }
   if (arm == 2) { return new DispatchResultMessageEvent((s0 as MessageEvent)); }
@@ -612,9 +599,18 @@ export function addEventListenerWithEventListenerObject(type_: String, handler: 
   __addEventListener2(type_, handler);
 }
 
-export function dispatch(event: DispatchEvent): DispatchResult {
-  let (t4, t5) = __DispatchEvent_encode(event);
-  let (r0, r1) = __dispatch(t4, t5);
+export function dispatch(event: CloseEvent): DispatchResult {
+  let (r0, r1) = __dispatch(event);
+  return (__DispatchResult_decode(r0, r1) as DispatchResult);
+}
+
+export function dispatch(event: MessageEvent): DispatchResult {
+  let (r0, r1) = __dispatch2(event);
+  return (__DispatchResult_decode(r0, r1) as DispatchResult);
+}
+
+export function dispatch(event: Event): DispatchResult {
+  let (r0, r1) = __dispatch3(event);
   return (__DispatchResult_decode(r0, r1) as DispatchResult);
 }
 

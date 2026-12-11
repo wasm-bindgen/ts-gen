@@ -25,7 +25,7 @@ topic is a file in `app/`.
 | route | file | from the platform | from the IR |
 |---|---|---|---|
 | `/` | `app.zena` | a text binding | exported function, `future<Response>` |
-| `/echo` | `http.zena` | method, URL, headers, body; a `Response` built from parts | `str!` (`Headers#get`), a repeating callback (`forEach`), an iterator of `Str` (`keys`), an options object, `u16` from `@tw-abi` (`status`), a payload enum to write (`BodyInit`, `HeadersInit`) |
+| `/echo` | `http.zena` | method, URL, headers, body; a `Response` built from parts | `str!` (`Headers#get`), a repeating callback (`forEach`), an iterator of `Str` (`keys`), an options object, `u16` from `@tw-abi` (`status`), a payload enum to write (`HeadersInit`), a constructor per arm (`Response.newWithStrAndInit`, `new URL(string)`) |
 | `/url` | `http.zena` | `URL`, `URLSearchParams` | an iterator of `Tuple<str, str>` unboxed to a tuple, `err`'s `TypeError` arm caught, `URL!` (`URL.parse`), statics |
 | `/form` | `http.zena` | `FormData`, `File` | a payload enum to read (`File \| string`), inside a tuple box; `future<Uint8Array>` |
 | `/json` | `http.zena` | `Request#json`, `JSON`, `Response.json` | a generic member at a declared interface (`json<Order>`), `Any`, optional properties (`f64?`, `arr<str>?`), a global from `env.d.ts` |

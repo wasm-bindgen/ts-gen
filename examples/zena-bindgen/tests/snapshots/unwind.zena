@@ -300,11 +300,6 @@ export sealed class F64OrStr {
   case F64OrStrStr(value: String)
 }
 
-export sealed class TypeErr {
-  case TypeErrTypeError(value: externref)
-  case TypeErrError(value: externref)
-}
-
 export extension class ArrayBuffer on externref {
 }
 

@@ -13,23 +13,6 @@ export enum CollectionOp {
   Nin = 2,
 }
 
-export sealed class Filter {
-  case FilterStr(value: String)
-  case FilterFilterOpMap(value: FilterOpMap)
-  case FilterCollectionOpMap(value: CollectionOpMap)
-}
-
-export sealed class Shape {
-  case ShapeStr(value: String)
-  case ShapeShapeObject(value: ShapeObject)
-}
-
-export sealed class Border {
-  case BorderF64(value: f64)
-  case BorderBorderColor(value: BorderColor)
-  case BorderBorderTop(value: BorderTop)
-}
-
 export sealed class XCustomCostKind {
   case XCustomCostKindHeaders2XCustomCostPerToken(value: Headers2XCustomCostPerToken)
   case XCustomCostKindHeaders2XCustomCostTotal(value: Headers2XCustomCostTotal)
@@ -103,61 +86,32 @@ export class ErrException extends Error {
 }
 
 export extension class Canvas on externref {
-  filter(filter: Filter): void {
-    let (t1, t2) = __Filter_encode(filter);
-    __Canvas_filter((this as externref), t1, t2);
-  }
   filter(filter: String): void {
-    __Canvas_filter2((this as externref), filter);
+    __Canvas_filter((this as externref), filter);
   }
   filter(filter: FilterOpMap): void {
-    __Canvas_filter3((this as externref), filter);
+    __Canvas_filter2((this as externref), filter);
   }
   filter(filter: CollectionOpMap): void {
-    __Canvas_filter4((this as externref), filter);
-  }
-  draw(listing: FixedArray<ListingItem>, shape: Shape, border: Border): void {
-    let (t3, t4) = __Shape_encode(shape);
-    let (t5, t6, t7) = __Border_encode(border);
-    __Canvas_draw((this as externref), listing, t3, t4, t5, t6, t7);
-  }
-  draw(listing: FixedArray<ListingItem>, shape: String, border: Border): void {
-    let (t8, t9, t10) = __Border_encode(border);
-    __Canvas_draw2((this as externref), listing, shape, t8, t9, t10);
-  }
-  draw(listing: FixedArray<ListingItem>, shape: ShapeObject, border: Border): void {
-    let (t11, t12, t13) = __Border_encode(border);
-    __Canvas_draw3((this as externref), listing, shape, t11, t12, t13);
-  }
-  draw(listing: FixedArray<ListingItem>, shape: Shape, border: f64): void {
-    let (t14, t15) = __Shape_encode(shape);
-    __Canvas_draw4((this as externref), listing, t14, t15, border);
+    __Canvas_filter3((this as externref), filter);
   }
   draw(listing: FixedArray<ListingItem>, shape: String, border: f64): void {
-    __Canvas_draw5((this as externref), listing, shape, border);
+    __Canvas_draw((this as externref), listing, shape, border);
   }
   draw(listing: FixedArray<ListingItem>, shape: ShapeObject, border: f64): void {
-    __Canvas_draw6((this as externref), listing, shape, border);
-  }
-  draw(listing: FixedArray<ListingItem>, shape: Shape, border: BorderColor): void {
-    let (t16, t17) = __Shape_encode(shape);
-    __Canvas_draw7((this as externref), listing, t16, t17, border);
+    __Canvas_draw2((this as externref), listing, shape, border);
   }
   draw(listing: FixedArray<ListingItem>, shape: String, border: BorderColor): void {
-    __Canvas_draw8((this as externref), listing, shape, border);
+    __Canvas_draw3((this as externref), listing, shape, border);
   }
   draw(listing: FixedArray<ListingItem>, shape: ShapeObject, border: BorderColor): void {
-    __Canvas_draw9((this as externref), listing, shape, border);
-  }
-  draw(listing: FixedArray<ListingItem>, shape: Shape, border: BorderTop): void {
-    let (t18, t19) = __Shape_encode(shape);
-    __Canvas_draw10((this as externref), listing, t18, t19, border);
+    __Canvas_draw4((this as externref), listing, shape, border);
   }
   draw(listing: FixedArray<ListingItem>, shape: String, border: BorderTop): void {
-    __Canvas_draw11((this as externref), listing, shape, border);
+    __Canvas_draw5((this as externref), listing, shape, border);
   }
   draw(listing: FixedArray<ListingItem>, shape: ShapeObject, border: BorderTop): void {
-    __Canvas_draw12((this as externref), listing, shape, border);
+    __Canvas_draw6((this as externref), listing, shape, border);
   }
 }
 
@@ -552,53 +506,32 @@ declare function __Slot_inner<T>(p0: externref): SlotInner<T>;
 @external("tw:js/global", "Slot#set:inner<{T}>(SlotInner<T>)", "tw")
 declare function __Slot_inner2<T>(p0: externref, p1: SlotInner<T>): void;
 
-@external("tw:js/global", "Canvas#filter(Filter)", "tw, throws:err")
-declare function __Canvas_filter(p0: externref, p1: i32, p2: externref | null): void;
-
 @external("tw:js/global", "Canvas#filter(str)", "tw, throws:err")
-declare function __Canvas_filter2(p0: externref, p1: String): void;
+declare function __Canvas_filter(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Canvas#filter(FilterOpMap)", "tw, throws:err")
-declare function __Canvas_filter3(p0: externref, p1: FilterOpMap): void;
+declare function __Canvas_filter2(p0: externref, p1: FilterOpMap): void;
 
 @external("tw:js/global", "Canvas#filter(CollectionOpMap)", "tw, throws:err")
-declare function __Canvas_filter4(p0: externref, p1: CollectionOpMap): void;
-
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,Shape,Border)", "tw, throws:err")
-declare function __Canvas_draw(p0: externref, p1: FixedArray<ListingItem>, p2: i32, p3: externref | null, p4: i32, p5: f64, p6: externref | null): void;
-
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,str,Border)", "tw, throws:err")
-declare function __Canvas_draw2(p0: externref, p1: FixedArray<ListingItem>, p2: String, p3: i32, p4: f64, p5: externref | null): void;
-
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,ShapeObject,Border)", "tw, throws:err")
-declare function __Canvas_draw3(p0: externref, p1: FixedArray<ListingItem>, p2: ShapeObject, p3: i32, p4: f64, p5: externref | null): void;
-
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,Shape,f64)", "tw, throws:err")
-declare function __Canvas_draw4(p0: externref, p1: FixedArray<ListingItem>, p2: i32, p3: externref | null, p4: f64): void;
+declare function __Canvas_filter3(p0: externref, p1: CollectionOpMap): void;
 
 @external("tw:js/global", "Canvas#draw(arr<ListingItem>,str,f64)", "tw, throws:err")
-declare function __Canvas_draw5(p0: externref, p1: FixedArray<ListingItem>, p2: String, p3: f64): void;
+declare function __Canvas_draw(p0: externref, p1: FixedArray<ListingItem>, p2: String, p3: f64): void;
 
 @external("tw:js/global", "Canvas#draw(arr<ListingItem>,ShapeObject,f64)", "tw, throws:err")
-declare function __Canvas_draw6(p0: externref, p1: FixedArray<ListingItem>, p2: ShapeObject, p3: f64): void;
-
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,Shape,BorderColor)", "tw, throws:err")
-declare function __Canvas_draw7(p0: externref, p1: FixedArray<ListingItem>, p2: i32, p3: externref | null, p4: BorderColor): void;
+declare function __Canvas_draw2(p0: externref, p1: FixedArray<ListingItem>, p2: ShapeObject, p3: f64): void;
 
 @external("tw:js/global", "Canvas#draw(arr<ListingItem>,str,BorderColor)", "tw, throws:err")
-declare function __Canvas_draw8(p0: externref, p1: FixedArray<ListingItem>, p2: String, p3: BorderColor): void;
+declare function __Canvas_draw3(p0: externref, p1: FixedArray<ListingItem>, p2: String, p3: BorderColor): void;
 
 @external("tw:js/global", "Canvas#draw(arr<ListingItem>,ShapeObject,BorderColor)", "tw, throws:err")
-declare function __Canvas_draw9(p0: externref, p1: FixedArray<ListingItem>, p2: ShapeObject, p3: BorderColor): void;
-
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,Shape,BorderTop)", "tw, throws:err")
-declare function __Canvas_draw10(p0: externref, p1: FixedArray<ListingItem>, p2: i32, p3: externref | null, p4: BorderTop): void;
+declare function __Canvas_draw4(p0: externref, p1: FixedArray<ListingItem>, p2: ShapeObject, p3: BorderColor): void;
 
 @external("tw:js/global", "Canvas#draw(arr<ListingItem>,str,BorderTop)", "tw, throws:err")
-declare function __Canvas_draw11(p0: externref, p1: FixedArray<ListingItem>, p2: String, p3: BorderTop): void;
+declare function __Canvas_draw5(p0: externref, p1: FixedArray<ListingItem>, p2: String, p3: BorderTop): void;
 
 @external("tw:js/global", "Canvas#draw(arr<ListingItem>,ShapeObject,BorderTop)", "tw, throws:err")
-declare function __Canvas_draw12(p0: externref, p1: FixedArray<ListingItem>, p2: ShapeObject, p3: BorderTop): void;
+declare function __Canvas_draw6(p0: externref, p1: FixedArray<ListingItem>, p2: ShapeObject, p3: BorderTop): void;
 
 @external("tw:js/global", "Search.new()", "tw")
 declare function __Search_new(): externref;
@@ -863,29 +796,6 @@ declare function __Record_setAt<V>(p0: externref, p1: String, p2: V): void;
 
 @external("tw:js/global", "search(Search,Streaming,PartialHeaders2)", "tw, throws:err")
 declare function __search(p0: Search, p1: Streaming, p2: PartialHeaders2): void;
-
-export function __Filter_encode(v: Filter | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is FilterStr) { return (1, (v as FilterStr).value.handle); }
-  if (v is FilterFilterOpMap) { return (2, ((v as FilterFilterOpMap).value as externref)); }
-  if (v is FilterCollectionOpMap) { return (3, ((v as FilterCollectionOpMap).value as externref)); }
-  return (0, null);
-}
-
-export function __Shape_encode(v: Shape | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is ShapeStr) { return (1, (v as ShapeStr).value.handle); }
-  if (v is ShapeShapeObject) { return (2, ((v as ShapeShapeObject).value as externref)); }
-  return (0, null);
-}
-
-export function __Border_encode(v: Border | null): inline (i32, f64, externref | null) {
-  if (v == null) { return (0, 0.0, null); }
-  if (v is BorderF64) { return (1, (v as BorderF64).value, null); }
-  if (v is BorderBorderColor) { return (2, 0.0, ((v as BorderBorderColor).value as externref)); }
-  if (v is BorderBorderTop) { return (3, 0.0, ((v as BorderBorderTop).value as externref)); }
-  return (0, 0.0, null);
-}
 
 export function __XCustomCostKind_decode(arm: i32, s0: externref | null): XCustomCostKind | null {
   if (arm == 1) { return new XCustomCostKindHeaders2XCustomCostPerToken((s0 as Headers2XCustomCostPerToken)); }

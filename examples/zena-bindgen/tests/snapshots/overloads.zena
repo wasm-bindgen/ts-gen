@@ -295,16 +295,6 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
-export sealed class KVValue {
-  case KVValueStr(value: String)
-  case KVValueArrayBuffer(value: ArrayBuffer)
-}
-
-export sealed class NodeChild {
-  case NodeChildNode(value: Node)
-  case NodeChildStr(value: String)
-}
-
 export enum PickMode {
   Fast = 1,
   Slow = 2,
@@ -319,30 +309,20 @@ export extension class KV on externref {
     let r0 = __KV_getJson((this as externref), key);
     return __tw_any_in(__tw_await<externref>(r0 as externref));
   }
-  put(key: String, value: KVValue): Future<void> {
-    let (t1, t2) = __KVValue_encode(value);
-    let r0 = __KV_put((this as externref), key, t1, t2);
-    return __tw_await<void>(r0 as externref);
-  }
   put(key: String, value: String): Future<void> {
-    let r0 = __KV_put2((this as externref), key, value);
+    let r0 = __KV_put((this as externref), key, value);
     return __tw_await<void>(r0 as externref);
   }
   put(key: String, value: ArrayBuffer): Future<void> {
-    let r0 = __KV_put3((this as externref), key, value);
-    return __tw_await<void>(r0 as externref);
-  }
-  put(key: String, value: KVValue, options: PutOptions): Future<void> {
-    let (t3, t4) = __KVValue_encode(value);
-    let r0 = __KV_put4((this as externref), key, t3, t4, options);
+    let r0 = __KV_put2((this as externref), key, value);
     return __tw_await<void>(r0 as externref);
   }
   put(key: String, value: String, options: PutOptions): Future<void> {
-    let r0 = __KV_put5((this as externref), key, value, options);
+    let r0 = __KV_put3((this as externref), key, value, options);
     return __tw_await<void>(r0 as externref);
   }
   put(key: String, value: ArrayBuffer, options: PutOptions): Future<void> {
-    let r0 = __KV_put6((this as externref), key, value, options);
+    let r0 = __KV_put4((this as externref), key, value, options);
     return __tw_await<void>(r0 as externref);
   }
 }
@@ -382,15 +362,11 @@ export extension class Node on externref {
       __Node_signal2((this as externref), value);
     }
   }
-  append(child: NodeChild): void {
-    let (t5, t6) = __NodeChild_encode(child);
-    __Node_append((this as externref), t5, t6);
-  }
   append(child: Node): void {
-    __Node_append2((this as externref), child);
+    __Node_append((this as externref), child);
   }
   append(child: String): void {
-    __Node_append3((this as externref), child);
+    __Node_append2((this as externref), child);
   }
   remove(): void {
     __Node_remove((this as externref));
@@ -582,23 +558,17 @@ declare function __KV_getText(p0: externref, p1: String): externref;
 @external("tw:js/global", "KV#getJson(str)", "tw")
 declare function __KV_getJson(p0: externref, p1: String): externref;
 
-@external("tw:js/global", "KV#put(str,KVValue)", "tw")
-declare function __KV_put(p0: externref, p1: String, p2: i32, p3: externref | null): externref;
-
 @external("tw:js/global", "KV#put(str,str)", "tw")
-declare function __KV_put2(p0: externref, p1: String, p2: String): externref;
+declare function __KV_put(p0: externref, p1: String, p2: String): externref;
 
 @external("tw:js/global", "KV#put(str,ArrayBuffer)", "tw")
-declare function __KV_put3(p0: externref, p1: String, p2: ArrayBuffer): externref;
-
-@external("tw:js/global", "KV#put(str,KVValue,PutOptions)", "tw")
-declare function __KV_put4(p0: externref, p1: String, p2: i32, p3: externref | null, p4: PutOptions): externref;
+declare function __KV_put2(p0: externref, p1: String, p2: ArrayBuffer): externref;
 
 @external("tw:js/global", "KV#put(str,str,PutOptions)", "tw")
-declare function __KV_put5(p0: externref, p1: String, p2: String, p3: PutOptions): externref;
+declare function __KV_put3(p0: externref, p1: String, p2: String, p3: PutOptions): externref;
 
 @external("tw:js/global", "KV#put(str,ArrayBuffer,PutOptions)", "tw")
-declare function __KV_put6(p0: externref, p1: String, p2: ArrayBuffer, p3: PutOptions): externref;
+declare function __KV_put4(p0: externref, p1: String, p2: ArrayBuffer, p3: PutOptions): externref;
 
 @external("tw:js/global", "PutOptions.new()", "tw")
 declare function __PutOptions_new(): externref;
@@ -609,14 +579,11 @@ declare function __PutOptions_ttl(p0: externref): inline (i32, f64);
 @external("tw:js/global", "PutOptions#set:ttl(f64)", "tw")
 declare function __PutOptions_ttl2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "Node#append(NodeChild)", "tw, throws:err")
-declare function __Node_append(p0: externref, p1: i32, p2: externref | null): void;
-
 @external("tw:js/global", "Node#append(Node)", "tw, throws:err")
-declare function __Node_append2(p0: externref, p1: Node): void;
+declare function __Node_append(p0: externref, p1: Node): void;
 
 @external("tw:js/global", "Node#append(str)", "tw, throws:err")
-declare function __Node_append3(p0: externref, p1: String): void;
+declare function __Node_append2(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Node#remove()", "tw, throws:err")
 declare function __Node_remove(p0: externref): void;
@@ -785,20 +752,6 @@ declare function __tupleRest2(p0: anyref, p1: i32, p2: f64, p3: FixedArray<exter
 
 @external("tw:js/global", "middle(str,f64?,str)", "tw, throws:err")
 declare function __middle(p0: String, p1: i32, p2: f64, p3: String): void;
-
-export function __KVValue_encode(v: KVValue | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is KVValueStr) { return (1, (v as KVValueStr).value.handle); }
-  if (v is KVValueArrayBuffer) { return (2, ((v as KVValueArrayBuffer).value as externref)); }
-  return (0, null);
-}
-
-export function __NodeChild_encode(v: NodeChild | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is NodeChildNode) { return (1, ((v as NodeChildNode).value as externref)); }
-  if (v is NodeChildStr) { return (2, (v as NodeChildStr).value.handle); }
-  return (0, null);
-}
 
 @export("tw:call:fn(...arr<Any>)", "tw")
 export function __tw_trampoline(env: anyref, p0_0: FixedArray<externref | null>): void {

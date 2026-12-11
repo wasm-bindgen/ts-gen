@@ -18,6 +18,18 @@
 //! whose `@export` name is templated the same way (`tw:call:fn({T})->{U}`),
 //! so it exports at each instantiation it is passed at.
 //!
+//! A parameter of a payload enum is an overload per arm (IR.md §7), each
+//! importing the arm's variant, which crosses as itself: no case object
+//! is made and none is encoded. A caller knows the arm it writes, so the
+//! enum itself is taken only where the program can hold one whose arm it
+//! doesn't name: one it reads, holds in an element or a type argument,
+//! or a lib declares, and one with a literal arm, which has no variant.
+//! A member one of whose arm overloads Zena can't bind takes it too.
+//! Zena has one constructor per name, so a constructor's arm variants
+//! are named constructors, named as a class's several constructors are
+//! (`new Response.newWithStrAndInit(...)`). A payload enum no binding
+//! names is not declared.
+//!
 //! A box as a type argument is typed for its conversion: `Str` and the
 //! scalar boxes are the instantiation at the unboxed type, and a tuple,
 //! array or typed array box is a handle class whose `unbox` converts it.
@@ -538,8 +550,9 @@ pub fn generate_with(ir: &Ir, libs: &[Lib<'_>], opts: &Options) -> anyhow::Resul
 }
 
 /// The bindings and the classes they declare. They are written again
-/// without each method Zena doesn't take of what was written, until it
-/// takes them all.
+/// without each method Zena doesn't take of what was written, and with
+/// the enum of each member an arm overload of which it can't bind, until
+/// neither is left.
 fn declared(
     ir: &Ir,
     libs: &[Lib<'_>],
@@ -550,28 +563,34 @@ fn declared(
         before.extend(declared(lib.ir, &libs[i + 1..], &Options::default())?.1);
     }
     let mut refused = HashMap::new();
+    let mut whole = HashSet::new();
     loop {
-        let (out, classes) = pass(ir, libs, opts, &refused)?;
+        let (out, classes, unbound) = pass(ir, libs, opts, &refused, &whole)?;
         let more = overloads::refused(&before, &classes);
-        if more.is_empty() {
+        if more.is_empty() && unbound.is_empty() {
             return Ok((out, classes));
         }
         refused.extend(more);
+        whole.extend(unbound);
     }
 }
 
-/// The bindings without the methods `refused` lists, by class and key.
+/// The bindings without the methods `refused` lists, by class and key,
+/// and with the members `whole` lists taking their enums whole. Also
+/// returns the members left to arm overloads one of which was skipped.
 fn pass(
     ir: &Ir,
     libs: &[Lib<'_>],
     opts: &Options,
     refused: &HashMap<(String, String), String>,
-) -> anyhow::Result<(Output, Vec<overloads::Class>)> {
+    whole: &HashSet<String>,
+) -> anyhow::Result<(Output, Vec<overloads::Class>, HashSet<String>)> {
     let profile = profile();
     let irs: Vec<&Ir> = libs.iter().map(|l| l.ir).collect();
     let layouts = Layouts::with_libs(ir, &irs, &profile);
     let mut g = Gen::new(&layouts, opts);
     g.refused = refused.clone();
+    g.whole = whole.clone();
     g.lib = ir.lib.is_some();
     g.collect(&ir.items, None, &mut Vec::new());
     g.assign_names();
@@ -662,10 +681,13 @@ fn pass(
         })
         .collect();
     g.enums()?;
+    g.held = g.held(&members);
     g.classes(&members)?;
     g.functions(&members)?;
+    g.declare_enums();
     let classes = std::mem::take(&mut g.declared);
-    Ok((g.finish(), classes))
+    let unbound = std::mem::take(&mut g.unbound);
+    Ok((g.finish(), classes, unbound))
 }
 
 impl<'a> Gen<'a> {
@@ -698,6 +720,11 @@ impl<'a> Gen<'a> {
             lib_names: HashMap::new(),
             lib_used: RefCell::new(BTreeSet::new()),
             arm: None,
+            held: HashSet::new(),
+            whole: HashSet::new(),
+            unbound: HashSet::new(),
+            enum_decls: Vec::new(),
+            enum_refs: HashSet::new(),
             boxes: HashMap::new(),
             nulls: HashMap::new(),
             iter_result: None,
@@ -764,6 +791,11 @@ struct Gen<'a> {
     in_export: bool,
     /// Enums left out, by canonical location: what names one is left out too.
     skipped_enums: HashSet<String>,
+    /// The IR's enum declarations, which [`Gen::types`] takes at their
+    /// offsets once the bindings are written ([`Gen::declare_enums`]).
+    enum_decls: Vec<EnumDecl>,
+    /// The IR's payload enums the bindings name, by canonical location.
+    enum_refs: HashSet<String>,
     /// The entry module's export wrappers, and the names it imports from
     /// the bindings and the app.
     exports: String,
@@ -778,6 +810,15 @@ struct Gen<'a> {
     /// The arm variant (IR.md §7) being emitted: its key and parameter
     /// types.
     arm: Option<Arm>,
+    /// The enums the program can hold a value of ([`Gen::held`]), by
+    /// [`EnumLayout::id`].
+    held: HashSet<String>,
+    /// Members that take their enums whole, by key: an arm overload of
+    /// theirs was skipped ([`Gen::unbound`]).
+    whole: HashSet<String>,
+    /// Members left to their arm overloads, by key, one of which was
+    /// skipped: the arm is reached only through the enum.
+    unbound: HashSet<String>,
     /// Box handle classes, by the box's canonical spelling.
     boxes: HashMap<String, String>,
     /// The classes of `T!` and `Str?` type arguments
@@ -810,6 +851,14 @@ struct Gen<'a> {
     /// The methods to leave out, by their class in [`Gen::declared`] and
     /// key, each with the reason.
     refused: HashMap<(String, String), String>,
+}
+
+struct EnumDecl {
+    canonical: String,
+    text: String,
+    at: usize,
+    /// For a payload enum, the payload enums its text names.
+    refs: Option<HashSet<String>>,
 }
 
 /// The class a `throws` enum's tag carries, the enum of its arms, and the
@@ -1522,16 +1571,58 @@ impl<'a> Gen<'a> {
                 TypeDecl::Alias(_) => continue,
             };
             let name = self.names[&canonical].clone();
+            let payload = matches!(&layout, Ok(l) if matches!(l.shape, Shape::Payload { .. }));
+            let written = |g: &Self| [&g.types, &g.helpers, &g.externs, &g.funcs].map(|t| t.len());
+            let before = written(self);
+            let outer = std::mem::take(&mut self.enum_refs);
             let ty = layout.and_then(|layout| self.enum_type(&name, &layout));
-            match ty {
-                Ok(t) => self.types.push_str(&t),
-                Err(Skip(why)) => {
-                    let _ = writeln!(self.types, "// skipped enum {canonical}: {why}\n");
-                    self.skipped_enums.insert(canonical);
-                }
+            let mut refs = std::mem::replace(&mut self.enum_refs, outer);
+            // What the declaration writes beside it, such as a box class,
+            // is written whether or not it is, with what it names.
+            if written(self) != before {
+                self.enum_refs.extend(refs.drain());
             }
+            let (text, refs) = match ty {
+                Ok(t) => (t, payload.then_some(refs)),
+                Err(Skip(why)) => {
+                    self.skipped_enums.insert(canonical.clone());
+                    (format!("// skipped enum {canonical}: {why}\n\n"), None)
+                }
+            };
+            let at = self.types.len();
+            self.enum_decls.push(EnumDecl {
+                canonical,
+                text,
+                at,
+                refs,
+            });
         }
         Ok(())
+    }
+
+    /// Declares the IR's enums, at their place: a payload enum only where
+    /// the bindings name it, so one taken by its arms alone has no sealed
+    /// class. A lib's are all declared, for the modules over it.
+    fn declare_enums(&mut self) {
+        let mut todo: Vec<&String> = self.enum_refs.iter().collect();
+        let mut named = HashSet::new();
+        while let Some(path) = todo.pop() {
+            if !named.insert(path) {
+                continue;
+            }
+            let decl = self.enum_decls.iter().find(|d| d.canonical == *path);
+            todo.extend(decl.and_then(|d| d.refs.as_ref()).into_iter().flatten());
+        }
+        let keep = |d: &EnumDecl| self.lib || d.refs.is_none() || named.contains(&d.canonical);
+        let kept: Vec<(usize, String)> = self
+            .enum_decls
+            .iter()
+            .filter(|d| keep(d))
+            .map(|d| (d.at, d.text.clone()))
+            .collect();
+        for (at, text) in kept.into_iter().rev() {
+            self.types.insert_str(at, &text);
+        }
     }
 
     fn enum_type(&mut self, name: &str, layout: &EnumLayout) -> R<String> {
@@ -1580,6 +1671,9 @@ impl<'a> Gen<'a> {
     fn enum_name(&mut self, layout: &EnumLayout) -> R<String> {
         if self.skipped_enums.contains(&layout.path) {
             return skip(format!("`{}` was skipped", layout.path));
+        }
+        if layout.lib.is_none() {
+            self.enum_refs.insert(layout.path.clone());
         }
         self.name_of(&layout.path)
     }
@@ -1838,14 +1932,22 @@ impl<'a> Gen<'a> {
         // share a name.
         let mut accessors: BTreeMap<(bool, String), Accessor> = BTreeMap::new();
         let mut methods = String::new();
-        let ctor_names = self.ctor_names(&own);
         // Overloads Zena can't tell apart, such as `f64[]` and `arr<f64>`
         // (both `FixedArray<f64>`), take numbered names.
         let mut sigs: HashSet<String> = HashSet::new();
+        let reserved: HashSet<String> = own
+            .iter()
+            .filter_map(|k| match &k.member.kind {
+                MemberKind::Method(n) => Some(ident(n)),
+                _ => None,
+            })
+            .collect();
         let own = match spec {
             None if c.tparams.is_empty() => self.with_arms(&own),
             _ => own.into_iter().map(|k| (k, None)).collect(),
         };
+        let ctor_names = self.ctor_names(&own);
+        let alone = left_to_arms(&own);
         for (k, arm) in own {
             self.arm = arm;
             if k.role == Role::Export {
@@ -1880,6 +1982,9 @@ impl<'a> Gen<'a> {
             let call = match call {
                 Ok(call) => call,
                 Err(Skip(why)) => {
+                    if alone.contains(k.key.as_str()) {
+                        self.unbound.insert(k.key.clone());
+                    }
                     let _ = writeln!(body, "  // skipped {key}: {why}");
                     self.skipped.push(Skipped { key, reason: why });
                     continue;
@@ -1896,13 +2001,11 @@ impl<'a> Gen<'a> {
             let invoke = format!("{raw}{targs}({})", call.args.join(", "));
             let doc = m.meta.doc.as_deref();
             match &m.kind {
-                MemberKind::New(ctor_name) => {
-                    let label = match ctor_name {
-                        Some(n) => format!(" {}", ident(n)),
-                        None => match ctor_names.get(k.key.as_str()) {
-                            Some(n) if n != "new" => format!(" {}", ident(n)),
-                            _ => String::new(),
-                        },
+                MemberKind::New(_) => {
+                    let variant = self.arm.as_ref().map_or(&k.key, |(key, _)| key);
+                    let label = match &ctor_names[variant] {
+                        n if n == "new" => String::new(),
+                        n => format!(" {}", ident(n)),
                     };
                     if !generic {
                         let named = label.trim_start();
@@ -1948,7 +2051,8 @@ impl<'a> Gen<'a> {
                     }
                 }
                 MemberKind::Method(n) => {
-                    let mname = overload_name(&mut sigs, m.is_static, &ident(n), &call.params);
+                    let mname =
+                        overload_name(&mut sigs, &reserved, m.is_static, &ident(n), &call.params);
                     // A static's are all its own, the class's among them.
                     let own: Vec<String> = match m.is_static {
                         true => c.tparams.iter().chain(&m.tparams),
@@ -2030,7 +2134,9 @@ impl<'a> Gen<'a> {
         for ((_, n), a) in accessors {
             let is_static = a.is_static;
             let zname = unique(&mut accessor_names[usize::from(is_static)], ident(&n));
-            for (params, result, access) in emit_accessor(&mut body, &zname, a, &mut sigs) {
+            for (params, result, access) in
+                emit_accessor(&mut body, &zname, a, &mut sigs, &reserved)
+            {
                 if c.tparams.is_empty() || spec.is_some() {
                     let (recv, on) = if is_static {
                         (None, name.as_str())
@@ -2064,58 +2170,225 @@ impl<'a> Gen<'a> {
         })
     }
 
-    /// Each member, then the arm variants of a method's or setter's enum
-    /// parameters, which no member's key already is: Zena overloads them,
-    /// as it does no constructor or function.
+    /// Each member, then the arm variants of its enum parameters, which no
+    /// member's key already is: a function's and a method's overload its
+    /// name, and a constructor's are named ([`Gen::ctor_names`]). A member
+    /// is left to its variants where a parameter's enum needn't be taken
+    /// whole ([`Gen::takes_whole`]), and so is each variant taking it
+    /// whole.
     fn with_arms<'k>(&self, members: &[&'k Keyed<'a>]) -> Vec<(&'k Keyed<'a>, Option<Arm>)> {
         let keys = &self.layouts.keys;
         let mut out = Vec::new();
         for &k in members {
-            out.push((k, None));
-            if !k.member.tparams.is_empty()
-                || k.role == Role::Export
-                || matches!(k.member.kind, MemberKind::New(_))
-            {
+            if !k.member.tparams.is_empty() || k.role == Role::Export {
+                out.push((k, None));
                 continue;
             }
-            for arm in ts_gen_abi::union::variants(keys, k) {
-                if !members.iter().any(|m| m.key == arm.0) {
-                    out.push((k, Some(arm)));
-                }
+            let params = &k.member.params;
+            let whole: Vec<bool> = params
+                .iter()
+                .map(|p| {
+                    !ts_gen_abi::union::expands(keys, &p.ty, &k.cx)
+                        || self.takes_whole(&p.ty, &k.cx)
+                })
+                .collect();
+            let named = |tys: &[Type]| {
+                params
+                    .iter()
+                    .zip(tys)
+                    .zip(&whole)
+                    .all(|((p, t), whole)| *whole || *t != p.ty)
+            };
+            let arms: Vec<Arm> = ts_gen_abi::union::variants(keys, k)
+                .into_iter()
+                .filter(|(key, tys)| !members.iter().any(|m| m.key == *key) && named(tys))
+                .collect();
+            if arms.is_empty() || whole.iter().all(|w| *w) || self.whole.contains(&k.key) {
+                out.push((k, None));
             }
+            out.extend(arms.into_iter().map(|arm| (k, Some(arm))));
         }
         out
     }
 
-    /// Names for a class's unnamed constructors by key: the first is `new`,
-    /// and the others are named for how they differ from it.
-    fn ctor_names<'k>(&self, own: &[&'k Keyed<'_>]) -> HashMap<&'k str, String> {
-        let symbols = &self.layouts.keys.symbols;
-        let ctors: Vec<&Keyed> = own
-            .iter()
-            .copied()
-            .filter(|k| k.role != Role::Export && matches!(k.member.kind, MemberKind::New(None)))
-            .collect();
-        let slots: Vec<Vec<Slot>> = ctors
-            .iter()
-            .map(|k| {
-                k.member
-                    .params
-                    .iter()
-                    .map(|p| Slot::Param {
-                        name: &p.name,
-                        ty: &p.ty,
-                        rest: false,
-                        dictionary: ts_gen_abi::naming::is_dictionary(symbols, &p.ty, &k.cx),
-                    })
-                    .collect()
-            })
-            .collect();
-        if ctors.is_empty() {
-            return HashMap::new();
+    /// The enums the program can hold a value of with an arm it doesn't
+    /// name: one read from JS, as a result or a callback's argument, one in
+    /// an element or a type argument, a parent's, a type parameter's
+    /// default or row, and an arm of one it holds. A parameter with a
+    /// variant per arm holds only its arms' enums: the caller names the
+    /// arm.
+    fn held(&self, members: &[Keyed<'a>]) -> HashSet<String> {
+        let keys = &self.layouts.keys;
+        let symbols = &keys.symbols;
+        let found: RefCell<Vec<std::rc::Rc<EnumLayout>>> = RefCell::default();
+        fn reprs(r: &Repr, found: &mut Vec<std::rc::Rc<EnumLayout>>) {
+            match &r.kind {
+                Kind::Enum { layout, .. } => found.push(layout.clone()),
+                Kind::Array { elem, .. } => reprs(elem, found),
+                Kind::Tuple { elems, .. } => elems.iter().for_each(|e| reprs(e, found)),
+                Kind::Fn { sig, .. } => {
+                    sig.params.iter().for_each(|p| reprs(p, found));
+                    reprs(&sig.result, found);
+                }
+                _ => {}
+            }
         }
-        let names = ts_gen_abi::naming::variant_names("new", &slots);
-        ctors.iter().map(|k| k.key.as_str()).zip(names).collect()
+        // A named type is walked as laid out too, which sees through an
+        // alias.
+        let walk = |t: &Type, cx: &Context<'_>| {
+            t.map(&|t| {
+                if let Type::Named(_) = t {
+                    if let Ok(r) = self.repr(t, cx, Flow::ToLang) {
+                        reprs(&r, &mut found.borrow_mut());
+                    }
+                }
+                None
+            });
+        };
+        let tparams = |ps: &[TypeParam], cx: &Context<'_>| {
+            for p in ps {
+                let bound = match &p.bound {
+                    Some(Bound::In(rows)) => rows.iter().collect(),
+                    Some(Bound::Subtype(t)) => vec![t],
+                    _ => Vec::new(),
+                };
+                for t in bound.into_iter().chain(&p.default) {
+                    walk(t, cx);
+                }
+            }
+        };
+        for d in &self.decls {
+            let TypeDecl::Class(c) = d.decl else {
+                continue;
+            };
+            let cx = class_cx(&d.loc).with_tparams(&c.tparams);
+            tparams(&c.tparams, &cx);
+            for p in &c.extends {
+                walk(&Type::Named(p.clone()), &cx);
+            }
+            for (_, t) in c.assoc.iter().flat_map(|a| &a.rows) {
+                walk(t, &cx);
+            }
+        }
+        for k in members {
+            tparams(&k.member.tparams, &k.cx);
+            walk(&k.member.result, &k.cx);
+            for p in &k.member.params {
+                let import = matches!(k.role, Role::Import(_));
+                if !import || !ts_gen_abi::union::expands(keys, &p.ty, &k.cx) {
+                    walk(&p.ty, &k.cx);
+                    continue;
+                }
+                let arms = ts_gen_abi::union::with_flat(symbols, &p.ty, &k.cx, |flat| {
+                    ts_gen_abi::union::payloads(symbols, flat)
+                });
+                for a in arms.flatten().into_iter().flatten() {
+                    walk(&a, &k.cx);
+                }
+            }
+        }
+        let mut held = HashSet::new();
+        loop {
+            let Some(layout) = found.borrow_mut().pop() else {
+                break;
+            };
+            if !held.insert(layout.id()) {
+                continue;
+            }
+            // A lib's enum is taken whole, and none of its arms is ours.
+            let (Origin::Decl(loc), None) = (&layout.origin, layout.lib) else {
+                continue;
+            };
+            let cx = Context {
+                module: loc.module.as_deref(),
+                ..Context::default()
+            };
+            let t = Type::Named(TypeRef {
+                path: Path::new(loc.path.clone()),
+                args: Vec::new(),
+            });
+            let arms = ts_gen_abi::union::with_flat(symbols, &t, &cx, |flat| {
+                ts_gen_abi::union::payloads(symbols, flat)
+            });
+            for a in arms.flatten().into_iter().flatten() {
+                walk(&a, &cx);
+            }
+        }
+        held
+    }
+
+    /// Whether a parameter of the enum `t`, which has a variant per arm,
+    /// is also taken whole: where the program can hold one
+    /// ([`Gen::held`]), where an arm is a literal, which has no variant,
+    /// and where a lib declares it, since a module over the lib can read
+    /// one that the lib's own members never do.
+    fn takes_whole(&self, t: &Type, cx: &Context<'_>) -> bool {
+        let Ok(Repr {
+            kind: Kind::Enum { layout, .. },
+            ..
+        }) = self.repr(t, cx, Flow::ToJs)
+        else {
+            return true;
+        };
+        self.lib
+            || layout.lib.is_some()
+            || self.held.contains(&layout.id())
+            || layout
+                .arms
+                .iter()
+                .any(|a| a.payload.is_empty() && !a.fallback)
+    }
+
+    /// Names for a class's constructors and their arm variants, by key:
+    /// Zena has one constructor per name. Of those declared with a name,
+    /// or unnamed (`new`), the first takes it, and the others are named
+    /// for how they differ from it.
+    fn ctor_names(&self, own: &[(&Keyed<'_>, Option<Arm>)]) -> HashMap<String, String> {
+        let symbols = &self.layouts.keys.symbols;
+        // Each constructor's name, key and slots.
+        let mut ctors: Vec<(&str, &str, Vec<Slot>)> = Vec::new();
+        for (k, arm) in own {
+            let MemberKind::New(name) = &k.member.kind else {
+                continue;
+            };
+            if k.role == Role::Export {
+                continue;
+            }
+            let (key, tys): (&str, Vec<&Type>) = match arm {
+                Some((key, tys)) => (key, tys.iter().collect()),
+                None => (&k.key, k.member.params.iter().map(|p| &p.ty).collect()),
+            };
+            let slots = k.member.params.iter().zip(tys);
+            let slots = slots.map(|(p, ty)| Slot::Param {
+                name: &p.name,
+                ty,
+                rest: false,
+                dictionary: ts_gen_abi::naming::is_dictionary(symbols, ty, &k.cx),
+            });
+            ctors.push((name.as_deref().unwrap_or("new"), key, slots.collect()));
+        }
+        let mut bases: Vec<&str> = Vec::new();
+        for (base, ..) in &ctors {
+            if !bases.contains(base) {
+                bases.push(base);
+            }
+        }
+        // A declared name is its constructor's before any variant's.
+        bases.sort_by_key(|base| *base == "new");
+        let mut used = HashSet::new();
+        let mut names = HashMap::new();
+        for base in bases {
+            let (keys, slots): (Vec<&str>, Vec<Vec<Slot>>) = ctors
+                .iter()
+                .filter(|(b, ..)| *b == base)
+                .map(|(_, key, slots)| (*key, slots.clone()))
+                .unzip();
+            let variants = ts_gen_abi::naming::variant_names(base, &slots);
+            for (key, name) in keys.into_iter().zip(variants) {
+                names.insert(key.to_string(), unique(&mut used, name));
+            }
+        }
+        names
     }
 
     /// A constructor's conversions, as a function its initializer calls.
@@ -2165,8 +2438,8 @@ impl<'a> Gen<'a> {
         Ok(format!("{name}<{}>", args?.join(", ")))
     }
 
-    /// Zena overloads declared functions only, so a wrapper's overloads
-    /// take variant names.
+    /// A function's overloads take variant names, as its arm variants
+    /// don't ([`Gen::functions`]).
     fn fn_names<'k>(&self, members: &'k [Keyed<'_>]) -> HashMap<&'k str, String> {
         let symbols = &self.layouts.keys.symbols;
         let mut groups: Vec<(Vec<&str>, &str, Vec<&Keyed>)> = Vec::new();
@@ -2210,10 +2483,21 @@ impl<'a> Gen<'a> {
 
     fn functions(&mut self, members: &[Keyed<'a>]) -> anyhow::Result<()> {
         let fn_names = self.fn_names(members);
-        for k in members {
-            if k.owner.is_some() {
-                continue;
+        let top: Vec<&Keyed<'a>> = members.iter().filter(|k| k.owner.is_none()).collect();
+        // A function's arm variants overload its name, and those Zena types
+        // alike take numbered ones, which no function's name is.
+        let mut names: HashMap<&str, String> = HashMap::new();
+        for k in &top {
+            if k.role != Role::Export {
+                let n = unique(&mut self.used, fn_names[k.key.as_str()].clone());
+                names.insert(&k.key, n);
             }
+        }
+        let mut sigs: HashSet<String> = HashSet::new();
+        let entries = self.with_arms(&top);
+        let alone = left_to_arms(&entries);
+        for (k, arm) in entries {
+            self.arm = arm;
             if k.role == Role::Export {
                 if let Err(Skip(why)) = self.export(k) {
                     let _ = writeln!(self.funcs, "// skipped export {}: {why}", k.key);
@@ -2224,6 +2508,7 @@ impl<'a> Gen<'a> {
                 }
                 continue;
             }
+            let key = self.arm.as_ref().map_or(&k.key, |(key, _)| key).clone();
             let generic = !k.member.tparams.is_empty();
             let call = if generic {
                 self.generic_call(k)
@@ -2233,17 +2518,19 @@ impl<'a> Gen<'a> {
             let call = match call {
                 Ok(c) => c,
                 Err(Skip(why)) => {
-                    let _ = writeln!(self.funcs, "// skipped {}: {why}", k.key);
-                    self.skipped.push(Skipped {
-                        key: k.key.clone(),
-                        reason: why,
-                    });
+                    if alone.contains(k.key.as_str()) {
+                        self.unbound.insert(k.key.clone());
+                    }
+                    let _ = writeln!(self.funcs, "// skipped {key}: {why}");
+                    self.skipped.push(Skipped { key, reason: why });
                     continue;
                 }
             };
             let raw = self.external(k, &call, generic, None);
             let m = k.member;
-            let fname = unique(&mut self.used, fn_names[k.key.as_str()].clone());
+            let base = names[k.key.as_str()].clone();
+            let fname = overload_name(&mut sigs, &self.used, false, &base, &call.params);
+            self.used.insert(fname.clone());
             let targs = if generic {
                 raw_targs_member(m)
             } else {
@@ -2266,6 +2553,7 @@ impl<'a> Gen<'a> {
                 wrapper_body(&call, &invoke, "  ")
             );
         }
+        self.arm = None;
         Ok(())
     }
 
@@ -4786,6 +5074,7 @@ fn emit_accessor(
     name: &str,
     a: Accessor,
     sigs: &mut HashSet<String>,
+    reserved: &HashSet<String>,
 ) -> Vec<Reach> {
     let mut reach = Vec::new();
     let stat = if a.is_static { "static " } else { "" };
@@ -4825,6 +5114,7 @@ fn emit_accessor(
         let params = if none { vec![] } else { vec![(pn, pt)] };
         let m = overload_name(
             sigs,
+            reserved,
             a.is_static,
             &ident(&format!("set{}", upper_first(name))),
             &params,
@@ -4843,8 +5133,22 @@ fn emit_accessor(
     reach
 }
 
+/// The keys of the members `entries` leaves to their arm variants.
+fn left_to_arms<'k>(entries: &[(&'k Keyed<'_>, Option<Arm>)]) -> HashSet<&'k str> {
+    let whole: HashSet<&str> = entries
+        .iter()
+        .filter(|(_, arm)| arm.is_none())
+        .map(|(k, _)| k.key.as_str())
+        .collect();
+    let keys = entries.iter().map(|(k, _)| k.key.as_str());
+    keys.filter(|k| !whole.contains(k)).collect()
+}
+
+/// `base`, or where an overload of it already has `params`' types, the
+/// first numbered name that hasn't and isn't `reserved`.
 fn overload_name(
     sigs: &mut HashSet<String>,
+    reserved: &HashSet<String>,
     is_static: bool,
     base: &str,
     params: &[(String, String)],
@@ -4852,7 +5156,9 @@ fn overload_name(
     let types: Vec<&str> = params.iter().map(|(_, t)| t.as_str()).collect();
     let mut name = base.to_string();
     let mut n = 2;
-    while !sigs.insert(format!("{is_static}|{name}|{}", types.join(","))) {
+    while name != base && reserved.contains(&name)
+        || !sigs.insert(format!("{is_static}|{name}|{}", types.join(",")))
+    {
         name = format!("{base}{n}");
         n += 1;
     }

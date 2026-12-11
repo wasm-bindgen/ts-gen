@@ -409,6 +409,7 @@ export extension class Cue on externref {
     }
   }
   new(line: CueLine, snap: CueSnap) : super(__Cue_new2(line, snap));
+  new newWithF64(line: f64, snap: CueSnap) : super(__Cue_new3(line, snap));
 }
 
 export extension class Rounding<U> on externref {
@@ -498,6 +499,9 @@ declare function __PublicKeyCredentialDescriptor_hintPublicKey(p0: externref): v
 
 @external("tw:js/global", "Cue.new(CueLine,CueSnap)", "tw")
 declare function __Cue_new(p0: i32, p1: f64, p2: CueSnap): externref;
+
+@external("tw:js/global", "Cue.new(f64,CueSnap)", "tw")
+declare function __Cue_new3(p0: f64, p1: CueSnap): externref;
 
 @external("tw:js/global", "Cue#get:line()", "tw")
 declare function __Cue_line(p0: externref): inline (i32, f64);

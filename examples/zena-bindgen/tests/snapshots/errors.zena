@@ -291,69 +291,6 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
-export sealed class DOMExceptionErr {
-  case DOMExceptionErrTypeError(value: externref)
-  case DOMExceptionErrError(value: externref)
-  case DOMExceptionErrDOMException(value: externref)
-}
-
-export sealed class DOMExceptionOrQuotaExceededErr {
-  case DOMExceptionOrQuotaExceededErrTypeError(value: externref)
-  case DOMExceptionOrQuotaExceededErrError(value: externref)
-  case DOMExceptionOrQuotaExceededErrDOMException(value: externref)
-  case DOMExceptionOrQuotaExceededErrQuotaExceededError(value: externref)
-}
-
-export sealed class TypeErr {
-  case TypeErrTypeError(value: externref)
-  case TypeErrError(value: externref)
-}
-
-export sealed class TypeOrRangeErr {
-  case TypeOrRangeErrTypeError(value: externref)
-  case TypeOrRangeErrRangeError(value: externref)
-  case TypeOrRangeErrError(value: externref)
-}
-
-export sealed class ErrorErr {
-  case ErrorErrTypeError(value: externref)
-  case ErrorErrError(value: externref)
-}
-
-export sealed class TypeOrAbortErr {
-  case TypeOrAbortErrTypeError(value: externref)
-  case TypeOrAbortErrAbortError(value: externref)
-  case TypeOrAbortErrError(value: externref)
-}
-
-export sealed class AbortOrDOMExceptionErr {
-  case AbortOrDOMExceptionErrTypeError(value: externref)
-  case AbortOrDOMExceptionErrError(value: externref)
-  case AbortOrDOMExceptionErrAbortError(value: externref)
-  case AbortOrDOMExceptionErrDOMException(value: externref)
-}
-
-export sealed class NotReadyOrTimeoutErr {
-  case NotReadyOrTimeoutErrTypeError(value: externref)
-  case NotReadyOrTimeoutErrError(value: externref)
-  case NotReadyOrTimeoutErrNotReadyError(value: externref)
-  case NotReadyOrTimeoutErrTimeoutError(value: externref)
-}
-
-export sealed class StorageOrDOMExceptionErr {
-  case StorageOrDOMExceptionErrTypeError(value: externref)
-  case StorageOrDOMExceptionErrError(value: externref)
-  case StorageOrDOMExceptionErrStorageError(value: externref)
-  case StorageOrDOMExceptionErrDOMException(value: externref)
-}
-
-export sealed class TypeOrRangeOrDOMExceptionErr {
-  case TypeOrRangeOrDOMExceptionErrTypeError(value: externref)
-  case TypeOrRangeOrDOMExceptionErrRangeError(value: externref)
-  case TypeOrRangeOrDOMExceptionErrDOMException(value: externref)
-  case TypeOrRangeOrDOMExceptionErrError(value: externref)
-}
-
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,

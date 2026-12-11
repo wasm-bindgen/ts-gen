@@ -18,11 +18,6 @@ export sealed class Source {
   case SourceStream(value: Stream)
 }
 
-export sealed class SourceOrStr {
-  case SourceOrStrSource(value: Source)
-  case SourceOrStrStr(value: String)
-}
-
 export enum Base {
   A = 1,
   B = 2,
@@ -230,11 +225,23 @@ declare function __Stepper_next<T, R>(p0: externref): inline (i32, externref | n
 @external("tw:js/global", "write(StrOrBlob)", "tw")
 declare function __write(p0: i32, p1: externref | null): void;
 
+@external("tw:js/global", "write(str)", "tw")
+declare function __write2(p0: String): void;
+
+@external("tw:js/global", "write(Blob)", "tw")
+declare function __write3(p0: Blob): void;
+
 @external("tw:js/global", "size()", "tw")
 declare function __size(): inline (i32, f64, externref | null);
 
 @external("tw:js/global", "length()", "tw")
 declare function __length(): inline (i32, f64, externref | null);
+
+@external("tw:js/global", "from(Source)", "tw")
+declare function __from_(p0: i32, p1: externref | null): void;
+
+@external("tw:js/global", "from(str)", "tw")
+declare function __from_2(p0: String): void;
 
 @external("tw:js/global", "base()", "tw")
 declare function __base(): Base;
@@ -304,6 +311,13 @@ export function __Size_decode(arm: i32, s0: f64, s1: externref | null): Size | n
   return null;
 }
 
+export function __Source_encode(v: Source | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is SourceBlob) { return (1, ((v as SourceBlob).value as externref)); }
+  if (v is SourceStream) { return (2, ((v as SourceStream).value as externref)); }
+  return (0, null);
+}
+
 export function __MinuteOrStr_decode(arm: i32, s0: externref | null): MinuteOrStr | null {
   if (arm == 1) { return new MinuteOrStrMinute(); }
   return new MinuteOrStrOther((s0 as externref));
@@ -333,6 +347,14 @@ export function write(chunk: StrOrBlob): void {
   __write(t3, t4);
 }
 
+export function write(chunk: String): void {
+  __write2(chunk);
+}
+
+export function write(chunk: Blob): void {
+  __write3(chunk);
+}
+
 export function size(): Size {
   let (r0, r1, r2) = __size();
   return (__Size_decode(r0, r1, r2) as Size);
@@ -343,7 +365,15 @@ export function length(): Size {
   return (__Size_decode(r0, r1, r2) as Size);
 }
 
-// skipped from(SourceOrStr): `Source` payloads
+export function from_(source: Source): void {
+  let (t5, t6) = __Source_encode(source);
+  __from_(t5, t6);
+}
+
+export function from_(source: String): void {
+  __from_2(source);
+}
+
 export function base(): Base {
   return __base();
 }
@@ -366,8 +396,8 @@ export function unit(): MinuteOrStr {
 }
 
 export function span(d: Day, h: Hour, w: Week, y: Year): Day {
-  let (t5, t6) = __Day_encode(d);
-  let (t7, t8) = __Hour_encode(h);
-  let (r0, r1) = __span(t5, t6, t7, t8, w, y);
+  let (t7, t8) = __Day_encode(d);
+  let (t9, t10) = __Hour_encode(h);
+  let (r0, r1) = __span(t7, t8, t9, t10, w, y);
   return (__Day_decode(r0, r1) as Day);
 }

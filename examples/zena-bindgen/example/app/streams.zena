@@ -1,7 +1,7 @@
 // Streams: a source, a transform, a reader, and a streamed response body.
 import { Future } from 'zena:async';
 import {
-  BodyInitReadableStream, ReadableStream, ReadableStreamDefaultController, ReadableWritablePair, Response,
+  ReadableStream, ReadableStreamDefaultController, ReadableWritablePair, Response,
   ResponseInit, TextEncoderStream, TransformStream, TransformStreamDefaultController, Transformer, UnderlyingSource
 } from '../bindings.zena';
 import { Uint8Array } from '../std.zena';
@@ -61,5 +61,5 @@ export async function stream(): Future<Response> {
   // encoder is viewed as one.
   let encoder = (new TextEncoderStream() as externref) as ReadableWritablePair<Uint8Array, String>;
   let body = chunks(lines).pipeThrough<Uint8Array>(encoder);
-  return new Response.newWithBodyAndInit(new BodyInitReadableStream(body), new ResponseInit());
+  return new Response.newWithReadableStreamAndInit(body, new ResponseInit());
 }

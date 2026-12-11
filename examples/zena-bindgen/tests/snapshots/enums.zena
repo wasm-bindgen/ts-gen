@@ -18,12 +18,6 @@ export enum Unit_ {
   Hour = 2,
 }
 
-export sealed class Time_Body {
-  case Time_BodyStr(value: String)
-  case Time_BodyArrayBuffer(value: ArrayBuffer)
-  case Time_BodyReadableStream(value: ReadableStream)
-}
-
 export enum Base {
   A = 1,
   B = 2,
@@ -44,12 +38,6 @@ export enum Fine_Grade {
   Five = 2,
   N10 = 3,
   Auto = 4,
-}
-
-export sealed class Fine_Span {
-  case Fine_SpanHour
-  case Fine_SpanWeek
-  case Fine_SpanOther(value: externref)
 }
 
 export enum Color {
@@ -82,12 +70,6 @@ export enum Grade {
   Auto = 4,
 }
 
-export sealed class Span {
-  case SpanHour
-  case SpanMinute
-  case SpanOther(value: externref)
-}
-
 export enum Tone {
   Soft = 1,
   Loud = 2,
@@ -100,14 +82,6 @@ export enum Rank {
   Two = 2,
   True = 3,
   Off = 4,
-}
-
-export sealed class Tint {
-  case TintWarm
-  case TintCool
-  case TintBool(value: boolean)
-  case TintF64(value: f64)
-  case TintOther(value: externref)
 }
 
 export enum AlignWhere {
@@ -273,11 +247,6 @@ export sealed class ShapeFill {
   case ShapeFillBuffer(value: FixedArray<u8>)
   case ShapeFillAuto
   case ShapeFillOther(value: externref)
-}
-
-export sealed class PadTo {
-  case PadToF64(value: f64)
-  case PadToStr(value: String)
 }
 
 export sealed class SpanOf {
@@ -502,8 +471,8 @@ export extension class Shape on externref {
       return (__ShapeFill_decode(r0, r1, r2) as ShapeFill);
     }
     set(value) {
-      let (t22, t23, t24) = __ShapeFill_encode(value);
-      __Shape_fill2((this as externref), t22, t23, t24);
+      let (t92, t93, t94) = __ShapeFill_encode(value);
+      __Shape_fill2((this as externref), t92, t93, t94);
     }
   }
   setFill(value: FixedArray<u8>): void {
@@ -524,8 +493,8 @@ export extension class Shape on externref {
       return (__ShapeHidden_decode(r0, r1) as ShapeHidden);
     }
     set(value) {
-      let (t17, t18) = __ShapeHidden_encode(value);
-      __Shape_hidden2((this as externref), t17, t18);
+      let (t87, t88) = __ShapeHidden_encode(value);
+      __Shape_hidden2((this as externref), t87, t88);
     }
   }
   setHidden(value: boolean): void {
@@ -537,8 +506,8 @@ export extension class Shape on externref {
       return (__ShapeSize_decode(r0, r1, r2) as ShapeSize);
     }
     set(value) {
-      let (t19, t20, t21) = __ShapeSize_encode(value);
-      __Shape_size2((this as externref), t19, t20, t21);
+      let (t89, t90, t91) = __ShapeSize_encode(value);
+      __Shape_size2((this as externref), t89, t90, t91);
     }
   }
   setSize(value: f64): void {
@@ -548,6 +517,35 @@ export extension class Shape on externref {
     __Shape_size4((this as externref), value);
   }
   new(hidden: ShapeHidden, size: ShapeSize, fill: ShapeFill) : super(__Shape_new2(hidden, size, fill));
+  new newWithBool(hidden: boolean, size: ShapeSize, fill: ShapeFill) : super(__Shape_new4(hidden, size, fill));
+  new newWithF64(hidden: ShapeHidden, size: f64, fill: ShapeFill) : super(__Shape_new6(hidden, size, fill));
+  new newWithBoolAndF64(hidden: boolean, size: f64, fill: ShapeFill) : super(__Shape_new8(hidden, size, fill));
+  new newWithReadableStream(hidden: ShapeHidden, size: ReadableStream, fill: ShapeFill) : super(__Shape_new10(hidden, size, fill));
+  new newWithBoolAndReadableStream(hidden: boolean, size: ReadableStream, fill: ShapeFill) : super(__Shape_new12(hidden, size, fill));
+  new newWithBuffer(hidden: ShapeHidden, size: ShapeSize, fill: FixedArray<u8>) : super(__Shape_new14(hidden, size, fill));
+  new newWithBoolAndBuffer(hidden: boolean, size: ShapeSize, fill: FixedArray<u8>) : super(__Shape_new16(hidden, size, fill));
+  new newWithF64AndBuffer(hidden: ShapeHidden, size: f64, fill: FixedArray<u8>) : super(__Shape_new18(hidden, size, fill));
+  new newWithBoolAndF64AndBuffer(hidden: boolean, size: f64, fill: FixedArray<u8>) : super(__Shape_new19(hidden, size, fill));
+  new newWithReadableStreamAndBuffer(hidden: ShapeHidden, size: ReadableStream, fill: FixedArray<u8>) : super(__Shape_new21(hidden, size, fill));
+  new newWithBoolAndReadableStreamAndBuffer(hidden: boolean, size: ReadableStream, fill: FixedArray<u8>) : super(__Shape_new22(hidden, size, fill));
+  new newWithArrayBuffer(hidden: ShapeHidden, size: ShapeSize, fill: ArrayBuffer) : super(__Shape_new24(hidden, size, fill));
+  new newWithBoolAndArrayBuffer(hidden: boolean, size: ShapeSize, fill: ArrayBuffer) : super(__Shape_new26(hidden, size, fill));
+  new newWithF64AndArrayBuffer(hidden: ShapeHidden, size: f64, fill: ArrayBuffer) : super(__Shape_new28(hidden, size, fill));
+  new newWithBoolAndF64AndArrayBuffer(hidden: boolean, size: f64, fill: ArrayBuffer) : super(__Shape_new29(hidden, size, fill));
+  new newWithReadableStreamAndArrayBuffer(hidden: ShapeHidden, size: ReadableStream, fill: ArrayBuffer) : super(__Shape_new31(hidden, size, fill));
+  new newWithBoolAndReadableStreamAndArrayBuffer(hidden: boolean, size: ReadableStream, fill: ArrayBuffer) : super(__Shape_new32(hidden, size, fill));
+  new newWithArrayBufferView(hidden: ShapeHidden, size: ShapeSize, fill: ArrayBufferView) : super(__Shape_new34(hidden, size, fill));
+  new newWithBoolAndArrayBufferView(hidden: boolean, size: ShapeSize, fill: ArrayBufferView) : super(__Shape_new36(hidden, size, fill));
+  new newWithF64AndArrayBufferView(hidden: ShapeHidden, size: f64, fill: ArrayBufferView) : super(__Shape_new38(hidden, size, fill));
+  new newWithBoolAndF64AndArrayBufferView(hidden: boolean, size: f64, fill: ArrayBufferView) : super(__Shape_new39(hidden, size, fill));
+  new newWithReadableStreamAndArrayBufferView(hidden: ShapeHidden, size: ReadableStream, fill: ArrayBufferView) : super(__Shape_new41(hidden, size, fill));
+  new newWithBoolAndReadableStreamAndArrayBufferView(hidden: boolean, size: ReadableStream, fill: ArrayBufferView) : super(__Shape_new42(hidden, size, fill));
+  new newWithStr(hidden: ShapeHidden, size: ShapeSize, fill: externref) : super(__Shape_new44(hidden, size, fill));
+  new newWithBoolAndStr(hidden: boolean, size: ShapeSize, fill: externref) : super(__Shape_new46(hidden, size, fill));
+  new newWithF64AndStr(hidden: ShapeHidden, size: f64, fill: externref) : super(__Shape_new48(hidden, size, fill));
+  new newWithBoolAndF64AndStr(hidden: boolean, size: f64, fill: externref) : super(__Shape_new49(hidden, size, fill));
+  new newWithReadableStreamAndStr(hidden: ShapeHidden, size: ReadableStream, fill: externref) : super(__Shape_new51(hidden, size, fill));
+  new newWithBoolAndReadableStreamAndStr(hidden: boolean, size: ReadableStream, fill: externref) : super(__Shape_new52(hidden, size, fill));
 }
 
 export extension class ArrayBuffer on externref {
@@ -691,6 +689,93 @@ declare function __Canvas_clear2(p0: externref, p1: CanvasMode, p2: CanvasQualit
 @external("tw:js/global", "Shape.new(ShapeHidden,ShapeSize,ShapeFill)", "tw")
 declare function __Shape_new(p0: i32, p1: i32, p2: i32, p3: f64, p4: externref | null, p5: i32, p6: array<var u8> | null, p7: externref | null): externref;
 
+@external("tw:js/global", "Shape.new(bool,ShapeSize,ShapeFill)", "tw")
+declare function __Shape_new3(p0: boolean, p1: i32, p2: f64, p3: externref | null, p4: i32, p5: array<var u8> | null, p6: externref | null): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,f64,ShapeFill)", "tw")
+declare function __Shape_new5(p0: i32, p1: i32, p2: f64, p3: i32, p4: array<var u8> | null, p5: externref | null): externref;
+
+@external("tw:js/global", "Shape.new(bool,f64,ShapeFill)", "tw")
+declare function __Shape_new7(p0: boolean, p1: f64, p2: i32, p3: array<var u8> | null, p4: externref | null): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,ReadableStream,ShapeFill)", "tw")
+declare function __Shape_new9(p0: i32, p1: i32, p2: ReadableStream, p3: i32, p4: array<var u8> | null, p5: externref | null): externref;
+
+@external("tw:js/global", "Shape.new(bool,ReadableStream,ShapeFill)", "tw")
+declare function __Shape_new11(p0: boolean, p1: ReadableStream, p2: i32, p3: array<var u8> | null, p4: externref | null): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,ShapeSize,buffer)", "tw")
+declare function __Shape_new13(p0: i32, p1: i32, p2: i32, p3: f64, p4: externref | null, p5: FixedArray<u8>): externref;
+
+@external("tw:js/global", "Shape.new(bool,ShapeSize,buffer)", "tw")
+declare function __Shape_new15(p0: boolean, p1: i32, p2: f64, p3: externref | null, p4: FixedArray<u8>): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,f64,buffer)", "tw")
+declare function __Shape_new17(p0: i32, p1: i32, p2: f64, p3: FixedArray<u8>): externref;
+
+@external("tw:js/global", "Shape.new(bool,f64,buffer)", "tw")
+declare function __Shape_new19(p0: boolean, p1: f64, p2: FixedArray<u8>): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,ReadableStream,buffer)", "tw")
+declare function __Shape_new20(p0: i32, p1: i32, p2: ReadableStream, p3: FixedArray<u8>): externref;
+
+@external("tw:js/global", "Shape.new(bool,ReadableStream,buffer)", "tw")
+declare function __Shape_new22(p0: boolean, p1: ReadableStream, p2: FixedArray<u8>): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,ShapeSize,ArrayBuffer)", "tw")
+declare function __Shape_new23(p0: i32, p1: i32, p2: i32, p3: f64, p4: externref | null, p5: ArrayBuffer): externref;
+
+@external("tw:js/global", "Shape.new(bool,ShapeSize,ArrayBuffer)", "tw")
+declare function __Shape_new25(p0: boolean, p1: i32, p2: f64, p3: externref | null, p4: ArrayBuffer): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,f64,ArrayBuffer)", "tw")
+declare function __Shape_new27(p0: i32, p1: i32, p2: f64, p3: ArrayBuffer): externref;
+
+@external("tw:js/global", "Shape.new(bool,f64,ArrayBuffer)", "tw")
+declare function __Shape_new29(p0: boolean, p1: f64, p2: ArrayBuffer): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,ReadableStream,ArrayBuffer)", "tw")
+declare function __Shape_new30(p0: i32, p1: i32, p2: ReadableStream, p3: ArrayBuffer): externref;
+
+@external("tw:js/global", "Shape.new(bool,ReadableStream,ArrayBuffer)", "tw")
+declare function __Shape_new32(p0: boolean, p1: ReadableStream, p2: ArrayBuffer): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,ShapeSize,ArrayBufferView)", "tw")
+declare function __Shape_new33(p0: i32, p1: i32, p2: i32, p3: f64, p4: externref | null, p5: ArrayBufferView): externref;
+
+@external("tw:js/global", "Shape.new(bool,ShapeSize,ArrayBufferView)", "tw")
+declare function __Shape_new35(p0: boolean, p1: i32, p2: f64, p3: externref | null, p4: ArrayBufferView): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,f64,ArrayBufferView)", "tw")
+declare function __Shape_new37(p0: i32, p1: i32, p2: f64, p3: ArrayBufferView): externref;
+
+@external("tw:js/global", "Shape.new(bool,f64,ArrayBufferView)", "tw")
+declare function __Shape_new39(p0: boolean, p1: f64, p2: ArrayBufferView): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,ReadableStream,ArrayBufferView)", "tw")
+declare function __Shape_new40(p0: i32, p1: i32, p2: ReadableStream, p3: ArrayBufferView): externref;
+
+@external("tw:js/global", "Shape.new(bool,ReadableStream,ArrayBufferView)", "tw")
+declare function __Shape_new42(p0: boolean, p1: ReadableStream, p2: ArrayBufferView): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,ShapeSize,Str)", "tw")
+declare function __Shape_new43(p0: i32, p1: i32, p2: i32, p3: f64, p4: externref | null, p5: externref): externref;
+
+@external("tw:js/global", "Shape.new(bool,ShapeSize,Str)", "tw")
+declare function __Shape_new45(p0: boolean, p1: i32, p2: f64, p3: externref | null, p4: externref): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,f64,Str)", "tw")
+declare function __Shape_new47(p0: i32, p1: i32, p2: f64, p3: externref): externref;
+
+@external("tw:js/global", "Shape.new(bool,f64,Str)", "tw")
+declare function __Shape_new49(p0: boolean, p1: f64, p2: externref): externref;
+
+@external("tw:js/global", "Shape.new(ShapeHidden,ReadableStream,Str)", "tw")
+declare function __Shape_new50(p0: i32, p1: i32, p2: ReadableStream, p3: externref): externref;
+
+@external("tw:js/global", "Shape.new(bool,ReadableStream,Str)", "tw")
+declare function __Shape_new52(p0: boolean, p1: ReadableStream, p2: externref): externref;
+
 @external("tw:js/global", "Shape#get:hidden()", "tw")
 declare function __Shape_hidden(p0: externref): inline (i32, i32);
 
@@ -733,8 +818,14 @@ declare function __Shape_fill6(p0: externref, p1: externref): void;
 @external("tw:js/global", "Time.add(f64,Unit_)", "tw, throws:err")
 declare function __Time_add(p0: f64, p1: Unit_): void;
 
-@external("tw:js/global", "Time.send(Time.Body)", "tw, throws:err")
-declare function __Time_send(p0: i32, p1: externref | null): void;
+@external("tw:js/global", "Time.send(str)", "tw, throws:err")
+declare function __Time_send(p0: String): void;
+
+@external("tw:js/global", "Time.send(ArrayBuffer)", "tw, throws:err")
+declare function __Time_send2(p0: ArrayBuffer): void;
+
+@external("tw:js/global", "Time.send(ReadableStream)", "tw, throws:err")
+declare function __Time_send3(p0: ReadableStream): void;
 
 @external("tw:js/global", "Time.round<{U}>(U)", "tw, throws:err")
 declare function __Time_round<U>(p0: U): U;
@@ -823,14 +914,23 @@ declare function __paint(p0: ModeKind): PaintResult;
 @external("tw:js/global", "get:theme()", "tw")
 declare function __theme(): ThemeKind;
 
-@external("tw:js/global", "pad(PadTo)", "tw, throws:err")
-declare function __pad(p0: i32, p1: f64, p2: externref | null): void;
+@external("tw:js/global", "pad(f64)", "tw, throws:err")
+declare function __pad(p0: f64): void;
+
+@external("tw:js/global", "pad(str)", "tw, throws:err")
+declare function __pad2(p0: String): void;
 
 @external("tw:js/global", "span(SpanOf)", "tw, throws:err")
 declare function __span(p0: i32, p1: externref | null): void;
 
+@external("tw:js/global", "span(ReadableStream)", "tw, throws:err")
+declare function __span2(p0: ReadableStream): void;
+
 @external("tw:js/global", "unspan(UnspanOf)", "tw, throws:err")
 declare function __unspan(p0: i32, p1: externref | null): void;
+
+@external("tw:js/global", "unspan(ReadableStream)", "tw, throws:err")
+declare function __unspan2(p0: ReadableStream): void;
 
 export function __TimerSpan_encode(v: TimerSpan | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
@@ -899,6 +999,118 @@ export function __Shape_new2(hidden: ShapeHidden, size: ShapeSize, fill: ShapeFi
   return __Shape_new(t9, t10, t11, t12, t13, t14, t15, t16);
 }
 
+export function __Shape_new4(hidden: boolean, size: ShapeSize, fill: ShapeFill): externref {
+  let (t17, t18, t19) = __ShapeSize_encode(size);
+  let (t20, t21, t22) = __ShapeFill_encode(fill);
+  return __Shape_new3(hidden, t17, t18, t19, t20, t21, t22);
+}
+
+export function __Shape_new6(hidden: ShapeHidden, size: f64, fill: ShapeFill): externref {
+  let (t23, t24) = __ShapeHidden_encode(hidden);
+  let (t25, t26, t27) = __ShapeFill_encode(fill);
+  return __Shape_new5(t23, t24, size, t25, t26, t27);
+}
+
+export function __Shape_new8(hidden: boolean, size: f64, fill: ShapeFill): externref {
+  let (t28, t29, t30) = __ShapeFill_encode(fill);
+  return __Shape_new7(hidden, size, t28, t29, t30);
+}
+
+export function __Shape_new10(hidden: ShapeHidden, size: ReadableStream, fill: ShapeFill): externref {
+  let (t31, t32) = __ShapeHidden_encode(hidden);
+  let (t33, t34, t35) = __ShapeFill_encode(fill);
+  return __Shape_new9(t31, t32, size, t33, t34, t35);
+}
+
+export function __Shape_new12(hidden: boolean, size: ReadableStream, fill: ShapeFill): externref {
+  let (t36, t37, t38) = __ShapeFill_encode(fill);
+  return __Shape_new11(hidden, size, t36, t37, t38);
+}
+
+export function __Shape_new14(hidden: ShapeHidden, size: ShapeSize, fill: FixedArray<u8>): externref {
+  let (t39, t40) = __ShapeHidden_encode(hidden);
+  let (t41, t42, t43) = __ShapeSize_encode(size);
+  return __Shape_new13(t39, t40, t41, t42, t43, fill);
+}
+
+export function __Shape_new16(hidden: boolean, size: ShapeSize, fill: FixedArray<u8>): externref {
+  let (t44, t45, t46) = __ShapeSize_encode(size);
+  return __Shape_new15(hidden, t44, t45, t46, fill);
+}
+
+export function __Shape_new18(hidden: ShapeHidden, size: f64, fill: FixedArray<u8>): externref {
+  let (t47, t48) = __ShapeHidden_encode(hidden);
+  return __Shape_new17(t47, t48, size, fill);
+}
+
+export function __Shape_new21(hidden: ShapeHidden, size: ReadableStream, fill: FixedArray<u8>): externref {
+  let (t49, t50) = __ShapeHidden_encode(hidden);
+  return __Shape_new20(t49, t50, size, fill);
+}
+
+export function __Shape_new24(hidden: ShapeHidden, size: ShapeSize, fill: ArrayBuffer): externref {
+  let (t51, t52) = __ShapeHidden_encode(hidden);
+  let (t53, t54, t55) = __ShapeSize_encode(size);
+  return __Shape_new23(t51, t52, t53, t54, t55, fill);
+}
+
+export function __Shape_new26(hidden: boolean, size: ShapeSize, fill: ArrayBuffer): externref {
+  let (t56, t57, t58) = __ShapeSize_encode(size);
+  return __Shape_new25(hidden, t56, t57, t58, fill);
+}
+
+export function __Shape_new28(hidden: ShapeHidden, size: f64, fill: ArrayBuffer): externref {
+  let (t59, t60) = __ShapeHidden_encode(hidden);
+  return __Shape_new27(t59, t60, size, fill);
+}
+
+export function __Shape_new31(hidden: ShapeHidden, size: ReadableStream, fill: ArrayBuffer): externref {
+  let (t61, t62) = __ShapeHidden_encode(hidden);
+  return __Shape_new30(t61, t62, size, fill);
+}
+
+export function __Shape_new34(hidden: ShapeHidden, size: ShapeSize, fill: ArrayBufferView): externref {
+  let (t63, t64) = __ShapeHidden_encode(hidden);
+  let (t65, t66, t67) = __ShapeSize_encode(size);
+  return __Shape_new33(t63, t64, t65, t66, t67, fill);
+}
+
+export function __Shape_new36(hidden: boolean, size: ShapeSize, fill: ArrayBufferView): externref {
+  let (t68, t69, t70) = __ShapeSize_encode(size);
+  return __Shape_new35(hidden, t68, t69, t70, fill);
+}
+
+export function __Shape_new38(hidden: ShapeHidden, size: f64, fill: ArrayBufferView): externref {
+  let (t71, t72) = __ShapeHidden_encode(hidden);
+  return __Shape_new37(t71, t72, size, fill);
+}
+
+export function __Shape_new41(hidden: ShapeHidden, size: ReadableStream, fill: ArrayBufferView): externref {
+  let (t73, t74) = __ShapeHidden_encode(hidden);
+  return __Shape_new40(t73, t74, size, fill);
+}
+
+export function __Shape_new44(hidden: ShapeHidden, size: ShapeSize, fill: externref): externref {
+  let (t75, t76) = __ShapeHidden_encode(hidden);
+  let (t77, t78, t79) = __ShapeSize_encode(size);
+  return __Shape_new43(t75, t76, t77, t78, t79, fill);
+}
+
+export function __Shape_new46(hidden: boolean, size: ShapeSize, fill: externref): externref {
+  let (t80, t81, t82) = __ShapeSize_encode(size);
+  return __Shape_new45(hidden, t80, t81, t82, fill);
+}
+
+export function __Shape_new48(hidden: ShapeHidden, size: f64, fill: externref): externref {
+  let (t83, t84) = __ShapeHidden_encode(hidden);
+  return __Shape_new47(t83, t84, size, fill);
+}
+
+export function __Shape_new51(hidden: ShapeHidden, size: ReadableStream, fill: externref): externref {
+  let (t85, t86) = __ShapeHidden_encode(hidden);
+  return __Shape_new50(t85, t86, size, fill);
+}
+
 export function __ShapeHidden_decode(arm: i32, s0: i32): ShapeHidden | null {
   if (arm == 1) { return new ShapeHiddenBool(s0 != 0); }
   if (arm == 2) { return new ShapeHiddenUntilFound(); }
@@ -917,14 +1129,6 @@ export function __ShapeFill_decode(arm: i32, s0: array<var u8> | null, s1: exter
   if (arm == 2) { return new ShapeFillBuffer((s0 as FixedArray<u8>)); }
   if (arm == 3) { return new ShapeFillAuto(); }
   return new ShapeFillOther((s1 as externref));
-}
-
-export function __Time_Body_encode(v: Time_Body | null): inline (i32, externref | null) {
-  if (v == null) { return (0, null); }
-  if (v is Time_BodyStr) { return (1, (v as Time_BodyStr).value.handle); }
-  if (v is Time_BodyArrayBuffer) { return (2, ((v as Time_BodyArrayBuffer).value as externref)); }
-  if (v is Time_BodyReadableStream) { return (3, ((v as Time_BodyReadableStream).value as externref)); }
-  return (0, null);
 }
 
 export function __MinuteOrStr_encode(v: MinuteOrStr | null): inline (i32, externref | null) {
@@ -991,13 +1195,6 @@ export function __TierResult_decode(arm: i32, s0: f64, s1: externref | null): Ti
   return new TierResultOther((s1 as externref));
 }
 
-export function __PadTo_encode(v: PadTo | null): inline (i32, f64, externref | null) {
-  if (v == null) { return (0, 0.0, null); }
-  if (v is PadToF64) { return (1, (v as PadToF64).value, null); }
-  if (v is PadToStr) { return (2, 0.0, (v as PadToStr).value.handle); }
-  return (0, 0.0, null);
-}
-
 export function __SpanOf_encode(v: SpanOf | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
   if (v is SpanOfReadableStream) { return (1, ((v as SpanOfReadableStream).value as externref)); }
@@ -1016,9 +1213,16 @@ export function Time_add(amount: f64, unit: Unit_): void {
   __Time_add(amount, unit);
 }
 
-export function Time_send(body: Time_Body): void {
-  let (t25, t26) = __Time_Body_encode(body);
-  __Time_send(t25, t26);
+export function Time_send(body: String): void {
+  __Time_send(body);
+}
+
+export function Time_send(body: ArrayBuffer): void {
+  __Time_send2(body);
+}
+
+export function Time_send(body: ReadableStream): void {
+  __Time_send3(body);
 }
 
 export function Time_round<U>(unit: U): U {
@@ -1079,8 +1283,8 @@ export function grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo {
 }
 
 export function spanned(s: MinuteOrStr): MinuteOrStr {
-  let (t27, t28) = __MinuteOrStr_encode(s);
-  let (r0, r1) = __spanned(t27, t28);
+  let (t95, t96) = __MinuteOrStr_encode(s);
+  let (r0, r1) = __spanned(t95, t96);
   return (__MinuteOrStr_decode(r0, r1) as MinuteOrStr);
 }
 
@@ -1093,8 +1297,8 @@ export function ranked(): RankedResult {
 }
 
 export function tint(t: TintT): void {
-  let (t29, t30) = __TintT_encode(t);
-  __tint(t29, t30);
+  let (t97, t98) = __TintT_encode(t);
+  __tint(t97, t98);
 }
 
 export function tint2(): void {
@@ -1107,8 +1311,8 @@ export function tinted(): TintedResult {
 }
 
 export function marks(g: ZeroOrFiveOrN10, s: WeekOrStr): void {
-  let (t31, t32) = __WeekOrStr_encode(s);
-  __marks(g, t31, t32);
+  let (t99, t100) = __WeekOrStr_encode(s);
+  __marks(g, t99, t100);
 }
 
 export function parse(s: String): Color {
@@ -1121,20 +1325,20 @@ export function all(): FixedArray<Color> {
 }
 
 export function mode(m: Mode): Mode {
-  let (t33, t34) = __Mode_encode(m);
-  let (r0, r1) = __mode(t33, t34);
+  let (t101, t102) = __Mode_encode(m);
+  let (r0, r1) = __mode(t101, t102);
   return (__Mode_decode(r0, r1) as Mode);
 }
 
 export function speed(m: Mode): void {
-  let (t35, t36) = __Mode_encode(m);
-  __speed(t35, t36);
+  let (t103, t104) = __Mode_encode(m);
+  __speed(t103, t104);
 }
 
 export function speedWithHint(m: Mode, hint: SpeedHint): void {
-  let (t37, t38) = __Mode_encode(m);
-  let (t39, t40) = __SpeedHint_encode(hint);
-  __speed2(t37, t38, t39, t40);
+  let (t105, t106) = __Mode_encode(m);
+  let (t107, t108) = __SpeedHint_encode(hint);
+  __speed2(t105, t106, t107, t108);
 }
 
 export function tier(): TierResult | null {
@@ -1150,19 +1354,30 @@ export function theme(): ThemeKind {
   return __theme();
 }
 
-export function pad(to: PadTo): void {
-  let (t41, t42, t43) = __PadTo_encode(to);
-  __pad(t41, t42, t43);
+export function pad(to: f64): void {
+  __pad(to);
+}
+
+export function pad(to: String): void {
+  __pad2(to);
 }
 
 export function span(of: SpanOf): void {
-  let (t44, t45) = __SpanOf_encode(of);
-  __span(t44, t45);
+  let (t109, t110) = __SpanOf_encode(of);
+  __span(t109, t110);
+}
+
+export function span(of: ReadableStream): void {
+  __span2(of);
 }
 
 export function unspan(of: UnspanOf): void {
-  let (t46, t47) = __UnspanOf_encode(of);
-  __unspan(t46, t47);
+  let (t111, t112) = __UnspanOf_encode(of);
+  __unspan(t111, t112);
+}
+
+export function unspan(of: ReadableStream): void {
+  __unspan2(of);
 }
 
 // skipped levelOrNumber(): `Level` payloads

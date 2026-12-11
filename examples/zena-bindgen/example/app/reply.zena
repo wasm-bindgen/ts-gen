@@ -19,7 +19,7 @@ export function reply(status: u16, body: String): Response {
   let init = new ResponseInit();
   init.setStatus(status);
   init.setHeaders(new HeadersInitHeaders(headers));
-  return new Response.newWithBodyAndInit(new BodyInitStr(body), init);
+  return new Response.newWithStrAndInit(body, init);
 }
 
 export function ok(body: String): Response {
