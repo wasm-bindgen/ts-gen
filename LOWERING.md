@@ -1741,7 +1741,9 @@ names it so, then each the list renames it to. One its block doesn't
 export is the block's own, and is not declared. A class or a nested
 namespace keeps its name for the paths that reach it and states its JS
 name, the first of those names, which a function merged with the
-namespace is declared by too:
+namespace is declared by too. One the block doesn't export is still
+declared, under its own name, and an enum merged with a namespace keeps
+its own name where the list renames it:
 
 ```ts
 declare namespace ns {
