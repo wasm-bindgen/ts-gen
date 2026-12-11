@@ -110,7 +110,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageOptions;
     #[wasm_bindgen(method, getter)]
-    pub fn border(this: &ImageOptions) -> Option<BorderKind>;
+    pub fn border(this: &ImageOptions) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
     pub fn set_border(this: &ImageOptions, val: &ImageOptionsBorderWidth);
     #[wasm_bindgen(method, setter, js_name = "border")]
@@ -302,42 +302,4 @@ impl ::core::convert::From<&CursorCostReturnPerItem> for CostKind {
         )))
     }
 }
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum BorderKind {
-    Object(Object),
-}
-impl ::core::convert::From<Object> for BorderKind {
-    fn from(value: Object) -> Self {
-        Self::Object(value)
-    }
-}
-impl ::core::convert::From<&Object> for BorderKind {
-    fn from(value: &Object) -> Self {
-        Self::Object(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<ImageOptionsBorderWidth> for BorderKind {
-    fn from(value: ImageOptionsBorderWidth) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&ImageOptionsBorderWidth> for BorderKind {
-    fn from(value: &ImageOptionsBorderWidth) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
-impl ::core::convert::From<ImageOptionsBorderTop> for BorderKind {
-    fn from(value: ImageOptionsBorderTop) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&ImageOptionsBorderTop> for BorderKind {
-    fn from(value: &ImageOptionsBorderTop) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
+pub type BorderKind = Object;

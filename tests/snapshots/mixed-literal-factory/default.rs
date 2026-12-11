@@ -12,22 +12,25 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &BoolOrStrings) -> BoolOrStringsModeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &BoolOrStrings, val: &BoolOrStringsModeKind);
+    pub fn set_mode(this: &BoolOrStrings, val: XOrY);
     #[wasm_bindgen(method, setter, js_name = "mode")]
-    pub fn set_mode_with_x_or_y(this: &BoolOrStrings, val: XOrY);
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    pub fn set_mode_with_bool(this: &BoolOrStrings, val: bool);
+    fn __set_mode_true(this: &BoolOrStrings, val: bool);
+}
+impl BoolOrStrings {
+    pub fn set_mode_true(&self) {
+        self.__set_mode_true(true)
+    }
 }
 impl BoolOrStrings {
     pub fn new(mode: XOrY) -> BoolOrStrings {
         let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_x_or_y(mode);
+        inner.set_mode(mode);
         inner
     }
     #[doc = " Construct with `mode: true`."]
     pub fn new_true() -> BoolOrStrings {
         let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_bool(true);
+        inner.set_mode_true();
         inner
     }
 }
@@ -39,22 +42,25 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &NumberOrStrings) -> NumberOrStringsModeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &NumberOrStrings, val: &NumberOrStringsModeKind);
+    pub fn set_mode(this: &NumberOrStrings, val: XOrY);
     #[wasm_bindgen(method, setter, js_name = "mode")]
-    pub fn set_mode_with_x_or_y(this: &NumberOrStrings, val: XOrY);
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    pub fn set_mode_with_f64(this: &NumberOrStrings, val: f64);
+    fn __set_mode_0(this: &NumberOrStrings, val: f64);
+}
+impl NumberOrStrings {
+    pub fn set_mode_0(&self) {
+        self.__set_mode_0(0.0)
+    }
 }
 impl NumberOrStrings {
     pub fn new(mode: XOrY) -> NumberOrStrings {
         let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_x_or_y(mode);
+        inner.set_mode(mode);
         inner
     }
     #[doc = " Construct with `mode: 0`."]
     pub fn new_0() -> NumberOrStrings {
         let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_f64(0.0);
+        inner.set_mode_0();
         inner
     }
 }
@@ -66,18 +72,21 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &Mixed) -> MixedModeKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Mixed, val: &MixedModeKind);
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    pub fn set_mode_with_f64(this: &Mixed, val: f64);
+    pub fn set_mode(this: &Mixed, val: f64);
     #[wasm_bindgen(method, setter, js_name = "mode")]
     pub fn set_mode_with_x_or_y(this: &Mixed, val: XOrY);
     #[wasm_bindgen(method, setter, js_name = "mode")]
-    pub fn set_mode_with_bool(this: &Mixed, val: bool);
+    fn __set_mode_false(this: &Mixed, val: bool);
+}
+impl Mixed {
+    pub fn set_mode_false(&self) {
+        self.__set_mode_false(false)
+    }
 }
 impl Mixed {
     pub fn new(mode: f64) -> Mixed {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_f64(mode);
+        inner.set_mode(mode);
         inner
     }
     pub fn new_with_x_or_y(mode: XOrY) -> Mixed {
@@ -88,7 +97,7 @@ impl Mixed {
     #[doc = " Construct with `mode: false`."]
     pub fn new_false() -> Mixed {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_bool(false);
+        inner.set_mode_false();
         inner
     }
 }

@@ -1238,12 +1238,17 @@ extern "C" {
     pub type StoreReader;
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &StoreReader) -> String;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &StoreReader, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &StoreReader, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn size(this: &StoreReader) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_size(this: &StoreReader, val: f64);
+}
+impl StoreReader {
+    pub fn set_mode(&self) {
+        self.__set_mode("byob")
+    }
 }
 impl StoreReader {
     #[doc = " Construct with `mode: \"byob\"`."]
@@ -1253,7 +1258,7 @@ impl StoreReader {
     #[doc = " Start a builder with `mode: \"byob\"`."]
     pub fn builder() -> StoreReaderBuilder {
         let inner: StoreReader = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode("byob");
+        inner.set_mode();
         StoreReaderBuilder { inner }
     }
 }
@@ -1286,14 +1291,19 @@ extern "C" {
     pub type StoreOptions;
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &StoreOptions) -> String;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &StoreOptions, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &StoreOptions, val: &str);
+}
+impl StoreOptions {
+    pub fn set_mode(&self) {
+        self.__set_mode("byob")
+    }
 }
 impl StoreOptions {
     #[doc = " Construct with `mode: \"byob\"`."]
     pub fn new() -> StoreOptions {
         let inner: StoreOptions = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode("byob");
+        inner.set_mode();
         inner
     }
 }
@@ -1309,14 +1319,19 @@ extern "C" {
     pub type StoreHow;
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &StoreHow) -> String;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &StoreHow, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &StoreHow, val: &str);
+}
+impl StoreHow {
+    pub fn set_mode(&self) {
+        self.__set_mode("exclusive")
+    }
 }
 impl StoreHow {
     #[doc = " Construct with `mode: \"exclusive\"`."]
     pub fn new() -> StoreHow {
         let inner: StoreHow = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode("exclusive");
+        inner.set_mode();
         inner
     }
 }

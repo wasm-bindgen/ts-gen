@@ -385,9 +385,7 @@ impl<'a> Gen<'a> {
                 }
             }
         };
-        for v in self.variants(set, class, &base, &cx, at, &unbound, &mut |m, why| {
-            skipped(m, why)
-        }) {
+        for v in self.variants(set, &base, &cx, at, &unbound, &mut |m, why| skipped(m, why)) {
             let naming = Naming::new(scope, js);
             let (plain, typed) = self.readings(&v, class, &cx, at).unzip();
             let read = plain.as_ref().map(|r| r.variant());

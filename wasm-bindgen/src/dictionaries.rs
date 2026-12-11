@@ -438,7 +438,7 @@ impl<'a> Gen<'a> {
         for set in overloads(all.iter().copied().filter(setter)) {
             let base = member_base(set[0], &Scope::default(), None);
             let at = At::default();
-            let named = self.variants(&set, Some(p), &base, &pcx, &at, &|_| None, &mut |_, _| ());
+            let named = self.variants(&set, &base, &pcx, &at, &|_| None, &mut |_, _| ());
             let named = named.iter().map(|v| public(&v.name)).collect();
             names.push((js_name(set[0]).to_string(), named));
         }
@@ -512,15 +512,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
     ) -> Vec<Variant<'m>> {
         let unbound = |v: &Variant<'_>| self.bind(v, owner).err();
         let skipped = &mut |_: &Member, why| skipped(why);
-        (self.gen).field_variants(
-            set,
-            Some(self.class),
-            base,
-            &self.cx,
-            self.at,
-            &unbound,
-            skipped,
-        )
+        (self.gen).field_variants(set, base, &self.cx, self.at, &unbound, skipped)
     }
 
     /// The fields of `members`, the last `declared` of them the type's
@@ -1671,7 +1663,7 @@ mod tests {
     }
 
     #[test]
-    fn a_literal_is_written_as_the_enum_its_getter_reads() {
+    fn a_literal_a_setter_writes_is_its_constant() {
         let out = erased(
             "enum Digits { @js(\"auto\") Auto; Number(f64); }
              interface Options { @js(object) new(); get digits(): Digits?;
@@ -1680,9 +1672,10 @@ mod tests {
         has(
             &out,
             &[
-                "pub fn set_digits(this: &Options, val: &Digits);",
-                "pub fn set_digits_with_f64(this: &Options, val: f64);",
-                "pub fn digits(self, val: &Digits) -> Self { self.inner.set_digits(val); self }",
+                "pub fn set_digits(this: &Options, val: f64);",
+                "pub fn set_digits_auto(&self) { self.__set_digits_auto(\"auto\") }",
+                "pub fn digits(self, val: f64) -> Self { self.inner.set_digits(val); self }",
+                "pub fn digits_auto(self) -> Self { self.inner.set_digits_auto(); self }",
             ],
         );
     }
@@ -1699,11 +1692,11 @@ mod tests {
         has(
             &out,
             &[
-                "pub fn set_mode(this: &Toggle, val: &ModeOrBool);",
-                "pub fn set_mode_with_mode(this: &Toggle, val: Mode);",
+                "pub fn set_mode(this: &Toggle, val: Mode);",
+                "pub fn set_mode_true(&self) { self.__set_mode_true(true) }",
                 "pub fn new(mode: Mode) -> Toggle {
                     let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
-                    inner.set_mode_with_mode(mode); inner }",
+                    inner.set_mode(mode); inner }",
             ],
         );
     }

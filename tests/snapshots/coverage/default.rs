@@ -55,12 +55,17 @@ extern "C" {
     pub type StreamingRequest;
     #[wasm_bindgen(method, getter)]
     pub fn stream(this: &StreamingRequest) -> bool;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_stream(this: &StreamingRequest, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "stream")]
+    fn __set_stream(this: &StreamingRequest, val: bool);
     #[wasm_bindgen(method, getter)]
     pub fn model(this: &StreamingRequest) -> Option<String>;
     #[wasm_bindgen(method, setter)]
     pub fn set_model(this: &StreamingRequest, val: &str);
+}
+impl StreamingRequest {
+    pub fn set_stream(&self) {
+        self.__set_stream(true)
+    }
 }
 impl StreamingRequest {
     #[doc = " Construct with `stream: true`."]
@@ -71,7 +76,7 @@ impl StreamingRequest {
     pub fn builder(name: &str) -> StreamingRequestBuilder {
         let inner: StreamingRequest = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
-        inner.set_stream(true);
+        inner.set_stream();
         StreamingRequestBuilder { inner }
     }
 }

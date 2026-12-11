@@ -121,14 +121,19 @@ extern "C" {
     pub type UnderlyingByteSource;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &UnderlyingByteSource) -> String;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_type(this: &UnderlyingByteSource, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type(this: &UnderlyingByteSource, val: &str);
+}
+impl UnderlyingByteSource {
+    pub fn set_type(&self) {
+        self.__set_type("bytes")
+    }
 }
 impl UnderlyingByteSource {
     #[doc = " Construct with `type: \"bytes\"`."]
     pub fn new() -> UnderlyingByteSource {
         let inner: UnderlyingByteSource = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_type("bytes");
+        inner.set_type();
         inner
     }
 }

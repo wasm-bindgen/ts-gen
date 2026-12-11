@@ -176,19 +176,19 @@ extern "C" {
     pub fn set_zoned(this: &RelativeOptions, val: &ZonedLike);
     #[doc = " Only dictionaries."]
     #[wasm_bindgen(method, getter)]
-    pub fn fields(this: &RelativeOptions) -> Fields;
+    pub fn fields(this: &RelativeOptions) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_fields(this: &RelativeOptions, val: &Fields);
+    pub fn set_fields(this: &RelativeOptions, val: &Object);
 }
 impl RelativeOptions {
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn new(zone: &Zone, fields: &Fields) -> RelativeOptions {
+    pub fn new(zone: &Zone, fields: &Object) -> RelativeOptions {
         Self::builder(zone, fields).build()
     }
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn builder(zone: &Zone, fields: &Fields) -> RelativeOptionsBuilder {
+    pub fn builder(zone: &Zone, fields: &Object) -> RelativeOptionsBuilder {
         let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_zone(zone);
         inner.set_fields(fields);
@@ -298,12 +298,12 @@ extern "C" {
 #[wasm_bindgen(module = "union-alias-reads", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeFields")]
-    pub fn describe_fields(fields: &Fields) -> Result<String, JsValue>;
+    pub fn describe_fields(fields: &Object) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "union-alias-reads", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeFields")]
-    pub fn describe_fields_js_string(fields: &Fields) -> Result<JsString, JsValue>;
+    pub fn describe_fields_js_string(fields: &Object) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "union-alias-reads", experimental_generic_mono)]
 extern "C" {
@@ -525,45 +525,7 @@ impl ::core::convert::From<&::js_sys::JsString> for Zone {
         Self::String(::std::string::String::from(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum Fields {
-    Object(Object),
-}
-impl ::core::convert::From<Object> for Fields {
-    fn from(value: Object) -> Self {
-        Self::Object(value)
-    }
-}
-impl ::core::convert::From<&Object> for Fields {
-    fn from(value: &Object) -> Self {
-        Self::Object(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<ZonedFields> for Fields {
-    fn from(value: ZonedFields) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&ZonedFields> for Fields {
-    fn from(value: &ZonedFields) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
-impl ::core::convert::From<DayFields> for Fields {
-    fn from(value: DayFields) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&DayFields> for Fields {
-    fn from(value: &DayFields) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
+pub type Fields = Object;
 #[allow(dead_code)]
 pub type MaybeDay = JsValue;
 #[wasm_bindgen(private)]

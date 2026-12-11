@@ -11,26 +11,23 @@ fn is_f64(kind: Option<FractionalSecondDigitsKind>, expected: f64) -> bool {
     matches!(kind, Some(FractionalSecondDigitsKind::F64(n)) if n == expected)
 }
 
-// Dictionaries need no backing module, so this writes the mixed
-// string/number enum through wasm-bindgen and reads it back.
+// Dictionaries need no backing module, so this writes each value of the
+// mixed string/number field through wasm-bindgen and reads its enum back.
 #[wasm_bindgen_test]
 fn mixed_literal_enum_round_trips() {
     let options = DigitsOptions::builder()
-        .fractional_second_digits(&FractionalSecondDigitsKind::F64(3.0))
+        .fractional_second_digits(3.0)
         .build();
     assert!(is_f64(options.fractional_second_digits(), 3.0));
 
-    options.set_fractional_second_digits(&FractionalSecondDigitsKind::Auto);
+    options.set_fractional_second_digits_auto();
     assert!(matches!(
         options.fractional_second_digits(),
         Some(FractionalSecondDigitsKind::Auto)
     ));
 
-    options.set_fractional_second_digits_with_f64(9.0);
-    let read = options.fractional_second_digits().unwrap();
-    let copy = DigitsOptions::new();
-    copy.set_fractional_second_digits(&read);
-    assert!(is_f64(copy.fractional_second_digits(), 9.0));
+    options.set_fractional_second_digits(9.0);
+    assert!(is_f64(options.fractional_second_digits(), 9.0));
 
     assert!(matches!(
         RequiredDigits::new_auto().digits(),
@@ -43,9 +40,10 @@ fn mixed_literal_enum_round_trips() {
 
     let toggle = Toggle::new_true();
     assert!(matches!(toggle.mode(), BoolOrXOrY::Bool(true)));
-    toggle.set_mode(&BoolOrXOrY::Y);
-    toggle.set_mode(&toggle.mode());
+    toggle.set_mode(XOrY::Y);
     assert!(matches!(toggle.mode(), BoolOrXOrY::Y));
+    toggle.set_mode_true();
+    assert!(matches!(toggle.mode(), BoolOrXOrY::Bool(true)));
 }
 
 // A synthesised enum is a value like any declared one: a literal-only read
@@ -65,7 +63,6 @@ fn synthesised_enum_derives() {
 
     let toggle = Toggle::new(XOrY::X);
     let mode = toggle.mode();
-    toggle.set_mode(&mode);
     assert_eq!(format!("{mode:?}"), "X");
     assert!(matches!(toggle.mode(), BoolOrXOrY::X));
 }

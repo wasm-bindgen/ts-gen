@@ -1129,7 +1129,7 @@ impl User {
     pub fn new(name: &str) -> User { Self::builder(name).build() }
     pub fn builder(name: &str) -> UserBuilder {
         let inner: User = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind("user");
+        inner.set_kind();
         inner.set_name(name);
         UserBuilder { inner }
     }
@@ -1143,8 +1143,9 @@ A dictionary whose required fields are all single literals
 The branches of a [discriminated union](#discriminated-unions) each
 fill one literal, which names each branch's factory (`new_inline`,
 `new_attachment`).
-A constant is written through the property's public setter where that
-takes the constant's primitive: `inner.set_kind("user")`,
+A constant is written through the property's
+[setter of that constant](#union-setters), `inner.set_kind()`, or else
+its public setter where that takes the constant's primitive:
 `inner.set_done(false)`, and a number as a float literal matching the
 `f64` setter, `inner.set_code(200.0)`. Where the property has no such
 setter, because its setter takes an enum (`disposition` above reads and
@@ -1248,15 +1249,13 @@ no other optional field has no builder.
 ### Union setters
 
 A setter takes what the IR's setter does
-([LOWERING.md](LOWERING.md#a-setters-union)). A `union` value is a
-setter per arm, and a builder method per arm of an optional property,
-with the standard `_with_<type>` suffix: `headers?: Headers | string[][]
-| Record<string, string>` has `headers`, `headers_with_slice` and
+([LOWERING.md](LOWERING.md#a-setters-union)), as any callable takes its
+parameters: Rust merges and widens none. A `union` value is a setter per
+arm, and a builder method per arm of an optional property, with the
+standard `_with_<type>` suffix: `headers?: Headers | string[][] |
+Record<string, string>` has `headers`, `headers_with_slice` and
 `headers_with_record`. Calling more than one of them on the same builder
-overwrites earlier values. A value the IR takes whole is the
-[enum](#unions) the getter reads, by value where it is one of literals
-alone and borrowed otherwise, so the getter's value can be passed
-straight back.
+overwrites earlier values.
 
 ```ts
 interface Options {
@@ -1264,51 +1263,66 @@ interface Options {
   inline: "x" | "y";
   level: 0 | 1 | 2;
   digits?: "auto" | 0 | 1 | 2 | 3;
+  width?: number | "auto";
   open?: "x" | string;
+  kind?: "text";
 }
+```
+
+```
+get mode(): ModeKind;
+set mode(value: XOrY);
+@js(name = "mode", args = (true))
+set modeTrue();
+get digits(): DigitsKind?;
+set digits(value: f64);
+@js(name = "digits", args = ("auto"))
+set digitsAuto();
+get width(): WidthKind?;
+set width(value: union WidthKind);
+get open(): OpenKind?;
+set open(value: OpenKind);
+@js(name = "kind", args = ("text"))
+set kindText();
 ```
 
 ```rust
 pub fn mode(this: &Options) -> ModeKind;
-pub fn set_mode(this: &Options, val: &ModeKind);
-pub fn set_mode_with_x_or_y(this: &Options, val: XOrY);
-pub fn set_mode_with_bool(this: &Options, val: bool);
+pub fn set_mode(this: &Options, val: XOrY);
+pub fn set_mode_true(&self);
 pub fn set_inline(this: &Options, val: XOrY);
 pub fn set_level(this: &Options, val: LevelKind);
 pub fn digits(this: &Options) -> Option<DigitsKind>;
-pub fn set_digits(this: &Options, val: &DigitsKind);
-pub fn set_digits_with_f64(this: &Options, val: f64);
+pub fn set_digits(this: &Options, val: f64);
+pub fn set_digits_auto(&self);
+pub fn set_width(this: &Options, val: &WidthKind);
+pub fn set_width_with_f64(this: &Options, val: f64);
 pub fn set_open(this: &Options, val: &OpenKind);
+pub fn set_kind(&self);
 ```
 
-* A widened `&str` or `f64` setter would accept values outside the union,
-  the enum does not.
-* A field's string literals are variants of the enum it reads. Where the
-  IR writes them apart from the field's other values, as constants
-  (`set digits(value: f64)` beside a constant `"auto"`) or as arms of a
-  `union` value (`width: number | "auto"`), the unsuffixed setter takes
-  that enum in their place and the other values follow it:
-  `set_digits(&DigitsKind)` and `set_digits_with_f64(f64)`,
-  `set_width(&WidthKind)` and `set_width_with_f64(f64)`. However many
-  number literals there are, they share the one `f64` overload.
-* A number or boolean literal the IR writes as a constant is set as its
-  primitive: `mode` above is `set mode(value: XOrY)` beside a constant
-  `true` in the IR, and `set_mode_with_bool(bool)` in Rust. The two
-  write every arm of `ModeKind` between them, so the unsuffixed setter
-  takes it, `set_mode(&ModeKind)`, and the enum of the literals follows
-  as `set_mode_with_x_or_y(XOrY)`.
-* A `string` beside the literals takes them all. One the IR takes whole
-  is its enum (`set_open(&OpenKind)`), and a `union` value of `type Fill
-  = Base | string`, over `type Base = "off" | "on"`, has `set_a(&str)`
-  alone.
-* A literal that an enum beside it already holds merges nothing, and is
-  set as a string: `code: Code | "a"` reads `Code`, and has
-  `set_code(Code)` and `set_code_with_str(&str)`.
+* A literal the IR's setter writes as a constant is a setter of no
+  argument, [as a literal parameter is](#inline-wrappers), named for
+  the literal where another setter of the field is beside it:
+  `set_mode_true()` beside `set_mode(XOrY)`, `set_digits_auto()` beside
+  `set_digits(f64)`, and `set_kind()` alone. It is a wrapper passing the
+  literal to a private import of the setter. No setter takes the
+  literal's primitive, which would accept `false` or any string.
+* A value the IR takes whole is its type: an enum of literals by value
+  (`set_inline(XOrY)`) and one with a payload borrowed
+  (`set_open(&OpenKind)`), which is the [enum](#unions) the getter
+  reads, so its value can be passed straight back.
+* A `union` value of an enum with string literals takes the enum in
+  their place, and its other arms follow: `set_width(&WidthKind)` and
+  `set_width_with_f64(f64)`. A `string` beside the literals takes them
+  all: a `union` value of `type Fill = Base | string`, over `type Base =
+  "off" | "on"`, has `set_a(&str)` alone.
 * Literal enums beside each other, or beside more literals, are one
   enum of them all in the IR, and one setter: `country?: Code | "T1"` has
   `set_country(CountryKind)`, and `unit?: DateUnit | TimeUnit` has
   `set_unit(UnitKind)`.
-* Builder methods for optional fields follow their setter.
+* Builder methods for optional fields follow their setter:
+  `digits(f64)` and `digits_auto()`.
 
 ## Anonymous interface synthesis
 
@@ -3335,7 +3349,9 @@ declares once for the uses that share it
 ([IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#unions)). Rust
 declares one enum for each IR enum, under the IR's name and where the IR
 declares it, a namespace's in its `pub mod`. It names, merges and drops
-none of its own: two IR enums of the same arms are two Rust enums.
+none of its own: two IR enums of the same arms are two Rust enums. One
+with [a single variant](#one-variant) is declared as that variant's
+type.
 `null` and `undefined` are no arms but the empties of a use
 ([Optional and nullable types](#optional-and-nullable-types)).
 
@@ -3448,8 +3464,7 @@ A variant is an arm a read can tell from the others, in the IR's order.
   `#[wasm_bindgen(fallback)]`, which wasm-bindgen recommends for an arm
   with no runtime witness: whatever the earlier arms don't take lands
   there. Two or more can't be told apart, so they share one
-  `Object(Object)` variant, with a warning, and an enum of shapes alone
-  is that one variant.
+  `Object(Object)` variant, with a warning.
 * An arm that reads as `JsValue` takes anything, so it is one variant,
   last, and so does an arm of a type no crate declares, which is
   `JsValue` under its name. The shape arm before it keeps its
@@ -3495,6 +3510,38 @@ pub enum PickAnyKind {
 An enum with a payload holds a `String` or a JS handle, so it derives
 `Clone, Debug`, where a [string or numeric enum](#string-and-numeric-enums)
 is a plain value deriving `Debug, Clone, Copy, PartialEq, Eq`.
+
+#### One variant
+
+An enum whose arms all make the one variant has nothing for a read to
+tell apart, so it is that variant's type: Rust declares it as an alias,
+and a use of it is a use of the type, in every position. It is so for
+an enum of shapes alone, which is `Object`, for arms of one Rust
+payload, and for one that holds only itself, which is `JsValue`. It has
+no `From` impls: a shape is an `Object` by `.into()` or `upcast`.
+
+```ts
+interface At { at: number }
+interface After { after: string }
+interface Onset { info(): At | After; }
+```
+
+```
+enum InfoKind { At(At); After(After); }
+interface Onset { info(): InfoKind throws; }
+```
+
+```rust
+pub type InfoKind = Object;
+
+extern "C" {
+    pub fn info(this: &Onset) -> Object;
+}
+```
+
+A [`union` parameter](#reads-and-writes) of one still binds each arm
+with its own type (`&At`, `&After`), and an enum holding such an enum as
+an arm [has its arms](#variants), not the alias.
 
 ### Reads and writes
 

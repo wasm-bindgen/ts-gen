@@ -8,12 +8,8 @@
 //! parameter, by type word where a sibling has the same parameter with
 //! another type.
 
-use std::collections::HashMap;
-
 use proc_macro2::TokenStream;
-use ts_gen_abi::ir::{
-    Base, Class, JsEntries, Literal, Member, MemberKind, Param, Path, Scalar, Type,
-};
+use ts_gen_abi::ir::{Base, JsEntries, Literal, Member, MemberKind, Param, Path, Scalar, Type};
 use ts_gen_abi::naming::{self as shared, Slot};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
@@ -263,101 +259,6 @@ impl<'a> Gen<'a> {
         Ok(arms)
     }
 
-    /// What a read of the field the setter `set` of `class` writes is: the
-    /// result of its getter, the class's own or one it inherits, readable
-    /// from any context.
-    fn field_read(&self, class: &Class, set: &Member, cx: &Context<'_>) -> Option<Type> {
-        let name = crate::calls::js_name(set);
-        let getter = |m: &&Member| {
-            matches!(m.kind, MemberKind::Get(_))
-                && m.is_static == set.is_static
-                && crate::calls::js_name(m) == name
-        };
-        if let Some(m) = class.members.iter().find(getter) {
-            return Some(self.symbols.absolute(&m.result, cx, &HashMap::new()));
-        }
-        class.extends.iter().find_map(|r| {
-            let (_, TypeDecl::Class(parent)) = self.symbols.resolve_decl(&r.path, cx)? else {
-                return None;
-            };
-            let inside = self.symbols.inside(&r.path, cx)?;
-            self.field_read(parent, set, &inside.with_class(parent))
-        })
-    }
-
-    /// The setters `bindings` of one field, which reads as `read`, where
-    /// that is the enum of all they write and some write a string
-    /// literal: those are variants of the enum, which one setter takes in
-    /// their place, before the others. A string beside them takes them
-    /// all, and a literal an enum beside it holds merges nothing.
-    fn merge_literals(
-        &self,
-        bindings: &mut Vec<(usize, &Member, Vec<Arg>)>,
-        read: &Type,
-        cx: &Context<'_>,
-        at: &At<'_>,
-    ) {
-        let any = Context::default();
-        let Some(mut union) = self.enum_union(read, &any) else {
-            return;
-        };
-        while let Type::Nullable(inner, _) = union {
-            union = *inner;
-        }
-        let Type::Union(arms) = union else { return };
-        let value = |b: &(usize, &Member, Vec<Arg>)| match &b.2[..] {
-            [a] if a.constant().is_none() => {
-                let (ty, ..) = self.symbols.empties(&a.arm.ty, cx);
-                Some(self.symbols.absolute(&ty, cx, &HashMap::new()))
-            }
-            _ => None,
-        };
-        let Some(values) = bindings.iter().map(value).collect::<Option<Vec<Type>>>() else {
-            return;
-        };
-        let flat = |t: &Type| self.enum_arms(t, &any).unwrap_or_else(|| vec![t.clone()]);
-        let held: Vec<Type> = values
-            .iter()
-            .filter(|t| !matches!(t, Type::Lit(_)))
-            .flat_map(flat)
-            .collect();
-        let literal_arm = |t: &Type| matches!(t, Type::Lit(Literal::Str(_)));
-        let literal = |t: &Type| literal_arm(t) && !held.contains(t);
-        let string = |t: &Type| matches!(t, Type::Str | Type::StrBox);
-        // An enum of string literals stays a setter beside the merged one.
-        let set = |t: &Type| !matches!(t, Type::Lit(_)) && flat(t).iter().all(literal_arm);
-        let first = values.iter().position(literal);
-        let Some(first) = first.or_else(|| values.iter().position(set)) else {
-            return;
-        };
-        if held.iter().any(string) || values.iter().all(literal) {
-            return;
-        }
-        let arms: Vec<Type> = arms.iter().flat_map(flat).collect();
-        // A setter's other literal is written as the primitive it is.
-        let written = values.iter().flat_map(|t| match t {
-            Type::Lit(l) if !literal(t) => vec![ts_gen_abi::keyed::base(l)],
-            t => flat(t),
-        });
-        let written: Vec<Type> = written.collect();
-        if !written.iter().all(|t| arms.contains(t)) || !arms.iter().all(|t| written.contains(t)) {
-            return;
-        }
-        let (bare, ..) = self.symbols.empties(read, &any);
-        let Ok(enumeration) = self.ty(&bare, &any, at, Pos::Arg) else {
-            return;
-        };
-        let (_, member, args) = &bindings[first];
-        let arg = Arg {
-            arm: self.arm(&bare, enumeration, cx),
-            ..args[0].clone()
-        };
-        let merged = (usize::MAX, *member, vec![arg]);
-        let mut held = values.iter().map(literal);
-        bindings.retain(|_| !held.next().unwrap_or(false));
-        bindings.insert(0, merged);
-    }
-
     /// The JS arguments of `m`, in the call's order, each with its arms:
     /// its parameters, in order. `set` are the overloads it is one of,
     /// and `fields` says its parameters each write a field, as a
@@ -472,44 +373,36 @@ impl<'a> Gen<'a> {
     /// `base`, the primary first. An overload with a parameter the
     /// generator doesn't bind, and a binding `unbound` gives a reason
     /// for, is reported to `skipped` and names nothing.
-    ///
-    /// The setters of a field `class` reads as an enum take that enum
-    /// for its string literals ([`Gen::merge_literals`]).
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn variants<'m>(
         &self,
         set: &[&'m Member],
-        class: Option<&Class>,
         base: &str,
         cx: &Context<'_>,
         at: &At<'_>,
         unbound: &dyn Fn(&Variant<'m>) -> Option<Unbound>,
         skipped: &mut dyn FnMut(&'m Member, Unbound),
     ) -> Vec<Variant<'m>> {
-        self.variants_of(set, class, base, false, cx, at, unbound, skipped)
+        self.variants_of(set, base, false, cx, at, unbound, skipped)
     }
 
     /// [`Gen::variants`] of factories, whose parameters each write a
     /// field ([`Gen::field_arms`]).
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn field_variants<'m>(
         &self,
         set: &[&'m Member],
-        class: Option<&Class>,
         base: &str,
         cx: &Context<'_>,
         at: &At<'_>,
         unbound: &dyn Fn(&Variant<'m>) -> Option<Unbound>,
         skipped: &mut dyn FnMut(&'m Member, Unbound),
     ) -> Vec<Variant<'m>> {
-        self.variants_of(set, class, base, true, cx, at, unbound, skipped)
+        self.variants_of(set, base, true, cx, at, unbound, skipped)
     }
 
     #[allow(clippy::too_many_arguments)]
     fn variants_of<'m>(
         &self,
         set: &[&'m Member],
-        class: Option<&Class>,
         base: &str,
         fields: bool,
         cx: &Context<'_>,
@@ -562,12 +455,6 @@ impl<'a> Gen<'a> {
         }
         if bindings.is_empty() {
             return Vec::new();
-        }
-        let read = setter
-            .zip(class)
-            .and_then(|(m, c)| self.field_read(c, m, cx));
-        if let Some(read) = read {
-            self.merge_literals(&mut bindings, &read, cx, at);
         }
         let tag =
             |args: &[Arg]| -> Vec<Literal> { args.iter().filter_map(Arg::tag).cloned().collect() };
@@ -940,35 +827,32 @@ mod tests {
     }
 
     #[test]
-    fn the_setters_of_a_field_take_its_literals_as_the_enum_it_reads() {
+    fn a_literal_a_setter_writes_is_a_constant_beside_its_other_setters() {
         let out = rust(
-            "ir 1;\nenum Code { @js(\"a\") A; @js(\"b\") B; }\nenum Digits { @js(\"auto\") Auto; Number(f64); }\nenum More { @js(\"a\") A; @js(\"b\") B; @js(\"z\") Z; Number(f64); }\ninterface I { get m(): Digits?; set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); get c(): More; set c(value: Code); @js(name = \"c\", args = (\"z\")) set cZ(); @js(name = \"c\", args = (1)) set c1(); get h(): Code; set h(value: Code); @js(name = \"h\", args = (\"a\")) set hA(); }\ninterface J extends I { set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); }",
+            "ir 1;\nenum Code { @js(\"a\") A; @js(\"b\") B; }\nenum Digits { @js(\"auto\") Auto; Number(f64); }\nenum More { @js(\"a\") A; @js(\"b\") B; @js(\"z\") Z; Number(f64); }\ninterface I { get m(): Digits?; set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); get c(): More; set c(value: Code); @js(name = \"c\", args = (\"z\")) set cZ(); @js(name = \"c\", args = (1)) set c1(); }\ninterface J extends I { set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_m(this: &I, val: &Digits);");
-        has(&out, "pub fn set_m_with_f64(this: &I, val: f64);");
-        has(&out, "pub fn set_c(this: &I, val: &More);");
-        // An enum of literals beside a literal of another kind is written
-        // as the enum the field reads too.
+        has(&out, "pub fn set_m(this: &I, val: f64);");
+        has(&out, "pub fn set_m_auto(&self) {");
+        has(&out, "pub fn set_c(this: &I, val: Code);");
+        has(&out, "pub fn set_c_z(&self) {");
+        has(&out, "pub fn set_c_1(&self) {");
+        has(&out, "pub fn set_m(this: &J, val: f64);");
+        // No setter takes the enum the field reads, nor a literal's
+        // primitive.
         let out = rust(
-            "ir 1;\nenum XY { @js(\"x\") X; @js(\"y\") Y; }\nenum Tog { Bool(bool); @js(\"x\") X; @js(\"y\") Y; }\nenum Nest { Bool(bool); XY(XY); }\ninterface T { get t(): Tog; set t(value: XY); @js(name = \"t\", args = (true)) set tTrue(); get n(): Nest; set n(value: XY); @js(name = \"n\", args = (true)) set nTrue(); }",
+            "ir 1;\nenum XY { @js(\"x\") X; @js(\"y\") Y; }\nenum Tog { Bool(bool); @js(\"x\") X; @js(\"y\") Y; }\ninterface T { get t(): Tog; set t(value: XY); @js(name = \"t\", args = (true)) set tTrue(); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_t(this: &T, val: &Tog);");
-        has(&out, "pub fn set_t_with_xy(this: &T, val: XY);");
-        has(&out, "pub fn set_t_with_bool(this: &T, val: bool);");
-        has(&out, "pub fn set_n(this: &T, val: &Nest);");
-        let out = rust(
-            "ir 1;\nenum Code { @js(\"a\") A; @js(\"b\") B; }\nenum Digits { @js(\"auto\") Auto; Number(f64); }\nenum More { @js(\"a\") A; @js(\"b\") B; @js(\"z\") Z; Number(f64); }\ninterface I { get m(): Digits?; set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); get c(): More; set c(value: Code); @js(name = \"c\", args = (\"z\")) set cZ(); @js(name = \"c\", args = (1)) set c1(); get h(): Code; set h(value: Code); @js(name = \"h\", args = (\"a\")) set hA(); }\ninterface J extends I { set m(value: f64); @js(name = \"m\", args = (\"auto\")) set mAuto(); }",
-            &GenerateOptions::new(),
+        has(&out, "pub fn set_t(this: &T, val: XY);");
+        has(
+            &out,
+            "pub fn set_t_true(&self) {\n        self.__set_t_true(true)\n    }",
         );
-        has(&out, "pub fn set_c_with_code(this: &I, val: Code);");
-        has(&out, "pub fn set_c_with_f64(this: &I, val: f64);");
-        // A literal the enum beside it holds is written as a string.
-        has(&out, "pub fn set_h(this: &I, val: Code);");
-        has(&out, "pub fn set_h_with_str(this: &I, val: &str);");
-        // A field a parent reads is read as the parent does.
-        has(&out, "pub fn set_m(this: &J, val: &Digits);");
+        assert!(
+            !out.contains("&Tog") && !out.contains("pub fn set_t_with"),
+            "{out}"
+        );
     }
 
     #[test]
@@ -999,14 +883,14 @@ mod tests {
     }
 
     #[test]
-    fn a_literal_beside_an_enum_holding_a_string_is_set_as_a_string() {
+    fn a_literal_beside_an_enum_holding_a_string_is_its_constant() {
         let out = rust(
             "ir 1;\nenum Duration { Text(str); Number(f64); }\nenum Delay { Text(str); Number(f64); @js(\"[dynamic]\") Dynamic; }\ninterface R { get delay(): Delay; set delay(value: Duration); @js(name = \"delay\", args = (\"[dynamic]\")) set delayDynamic(); }",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn set_delay(this: &R, val: &Duration);");
-        has(&out, "pub fn set_delay_with_str(this: &R, val: &str);");
-        assert!(!out.contains("set_delay_dynamic"), "{out}");
+        has(&out, "pub fn set_delay_dynamic(&self) {");
+        assert!(!out.contains("set_delay_with_str"), "{out}");
     }
 
     #[test]

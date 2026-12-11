@@ -29,11 +29,16 @@ pub mod uses {
         #[wasm_bindgen(method, setter, js_name = "code")]
         fn __set_code_with_null(this: &Held, val: &::wasm_bindgen::JsValue);
         #[wasm_bindgen(method, setter, js_name = "code")]
-        pub fn set_code_with_f64(this: &Held, val: f64);
+        fn __set_code_1(this: &Held, val: f64);
     }
     impl Held {
         pub fn set_code_with_null(&self) {
             self.__set_code_with_null(&::wasm_bindgen::JsValue::NULL)
+        }
+    }
+    impl Held {
+        pub fn set_code_1(&self) {
+            self.__set_code_1(1.0)
         }
     }
     impl Held {
@@ -50,7 +55,7 @@ pub mod uses {
         #[doc = " Construct with `code: 1`."]
         pub fn new_1() -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(1.0);
+            inner.set_code_1();
             inner
         }
     }

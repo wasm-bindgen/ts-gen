@@ -64,15 +64,10 @@ fn read_passes_straight_back() {
 
 #[wasm_bindgen_test]
 fn dictionaries_alone_share_the_object_arm() {
-    assert_eq!(
-        describe_fields(&(&ZonedFields::new("UTC")).into()),
-        "zone:UTC"
-    );
+    assert_eq!(describe_fields(&ZonedFields::new("UTC")), "zone:UTC");
     assert_eq!(describe_fields(&DayFields::new(4.0).into()), "day:4");
-    assert_eq!(
-        describe_fields(&Fields::Object(DayFields::new(5.0).into())),
-        "day:5"
-    );
+    let fields: Fields = DayFields::new(5.0).into();
+    assert_eq!(describe_fields(&fields), "day:5");
 }
 
 // Each arm converts to the enum: a class instance (owned or borrowed), a

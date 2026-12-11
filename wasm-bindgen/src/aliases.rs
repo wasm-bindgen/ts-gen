@@ -216,7 +216,7 @@ mod tests {
 
     #[test]
     fn a_default_naming_an_enum_of_payloads_is_any_value_in_either_mode() {
-        let ir = "ir 1;\ninterface S { get a(): f64; }\ninterface T { get b(): f64; }\ninterface Of<E> { get e(): E; }\nenum Either { S(S); T(T); }\ntype Handler<E = Either> = fn(Of<E>);\ntype Maybe<E = Either?> = fn(Of<E>);";
+        let ir = "ir 1;\ninterface S { get a(): f64; }\ninterface T { get b(): f64; }\ninterface Of<E> { get e(): E; }\nenum Either { S(S); N(f64); }\ntype Handler<E = Either> = fn(Of<E>);\ntype Maybe<E = Either?> = fn(Of<E>);";
         for options in [GenerateOptions::new(), mono()] {
             let out = rust(ir, &options);
             has(&out, "pub type Handler<E = JsValue> =");

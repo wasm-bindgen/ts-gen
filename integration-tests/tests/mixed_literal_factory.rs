@@ -6,24 +6,25 @@ use ts_gen_integration_tests::mixed_literal_factory::{
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
-// coverage that setters taking the getter's enum lower to Rust wasm-bindgen
-// accepts, and round-trip the getter's value.
+// coverage that each setter takes what the IR's does: an enum of literals by
+// value, and a literal of another kind as a setter of no argument.
 #[allow(dead_code)]
 fn mixed_literal_factory_compile() {
     let bool_or_strings = BoolOrStrings::new(XOrY::Y);
-    bool_or_strings.set_mode_with_bool(true);
-    bool_or_strings.set_mode(&BoolOrStringsModeKind::X);
-    bool_or_strings.set_mode(&bool_or_strings.mode());
+    bool_or_strings.set_mode_true();
+    bool_or_strings.set_mode(XOrY::X);
+    let _: BoolOrStringsModeKind = bool_or_strings.mode();
 
     let number_or_strings = NumberOrStrings::new(XOrY::X);
-    number_or_strings.set_mode_with_f64(0.0);
-    number_or_strings.set_mode(&NumberOrStringsModeKind::Y);
+    number_or_strings.set_mode_0();
+    number_or_strings.set_mode(XOrY::Y);
+    let _: NumberOrStringsModeKind = number_or_strings.mode();
 
     let mixed = Mixed::new(2.0);
-    mixed.set_mode(&MixedModeKind::X);
-    mixed.set_mode_with_f64(1.0);
-    mixed.set_mode_with_bool(false);
-    mixed.set_mode(&mixed.mode());
+    mixed.set_mode_with_x_or_y(XOrY::X);
+    mixed.set_mode(1.0);
+    mixed.set_mode_false();
+    let _: MixedModeKind = mixed.mode();
 
     let level = Level::new(LevelKind::V0);
     level.set_level(LevelKind::V2);

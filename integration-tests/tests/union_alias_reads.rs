@@ -4,7 +4,7 @@
 // and its arguments borrow. A union of aliases reads as one flat enum:
 // `ZonedLike | DayLike` has `Zoned` and `string` once, and its two
 // dictionaries share the `Object` arm, which takes what the class and
-// string arms don't. `Fields`, two dictionaries, has that one arm alone.
+// string arms don't. `Fields`, two dictionaries alone, is `Object`.
 use js_sys::{JsString, Object};
 use wasm_bindgen_test::*;
 
@@ -84,10 +84,10 @@ fn read_passes_straight_back() {
 
 #[wasm_bindgen_test]
 fn dictionaries_alone_share_the_object_arm() {
-    let Fields::Object(fields) = options("missing").fields();
+    let fields: Fields = options("missing").fields();
     assert_eq!(keys(&fields), "day");
     assert_eq!(describe_fields(&ZonedFields::new("UTC").into()), "zone:UTC");
-    assert_eq!(describe_fields(&(&DayFields::new(4.0)).into()), "day:4");
+    assert_eq!(describe_fields(&DayFields::new(4.0)), "day:4");
 }
 
 // A named union alias is one binding borrowing its enum: a class instance

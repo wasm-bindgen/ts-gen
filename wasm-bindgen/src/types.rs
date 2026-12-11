@@ -266,7 +266,7 @@ impl<'a> Gen<'a> {
 
     /// An enum that is no unit enum, named `path`, at `pos`: itself where
     /// it crosses as its value, borrowed as a parameter, and any value
-    /// elsewhere. One of numbers that don't fit is a number, and one with
+    /// elsewhere. One whose arms are all one Rust type is that type. One of numbers that don't fit is a number, and one with
     /// an arm no binding states any value.
     #[allow(clippy::too_many_arguments)]
     fn payload_enum_at(
@@ -285,6 +285,9 @@ impl<'a> Gen<'a> {
         let any = handle(quote! { JsValue }, pos);
         if self.reading_enum(loc) || self.payload_arms(loc, lib, e).is_none() {
             return Ok(any);
+        }
+        if let Some(one) = self.sole_arm(loc, lib, e) {
+            return self.ty(&one, &Context::default(), at, pos);
         }
         Ok(match pos {
             Pos::Ret | Pos::RetJs | Pos::Arg | Pos::Opt => handle(path, pos),

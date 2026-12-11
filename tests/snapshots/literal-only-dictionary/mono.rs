@@ -14,23 +14,34 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "certPresented")]
     pub fn cert_presented_js_string(this: &Placeholder) -> JsString;
     #[wasm_bindgen(method, setter, js_name = "certPresented")]
-    pub fn set_cert_presented(this: &Placeholder, val: impl ::wasm_bindgen::JsStringLike);
+    fn __set_cert_presented(this: &Placeholder, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter, js_name = "certVerified")]
     pub fn cert_verified(this: &Placeholder) -> String;
     #[wasm_bindgen(method, getter, js_name = "certVerified")]
     pub fn cert_verified_js_string(this: &Placeholder) -> JsString;
     #[wasm_bindgen(method, setter, js_name = "certVerified")]
-    pub fn set_cert_verified(this: &Placeholder, val: impl ::wasm_bindgen::JsStringLike);
+    fn __set_cert_verified(this: &Placeholder, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter, js_name = "certIssuerDN")]
     pub fn cert_issuer_dn(this: &Placeholder) -> String;
     #[wasm_bindgen(method, getter, js_name = "certIssuerDN")]
     pub fn cert_issuer_dn_js_string(this: &Placeholder) -> JsString;
     #[wasm_bindgen(method, setter, js_name = "certIssuerDN")]
-    pub fn set_cert_issuer_dn(this: &Placeholder, val: impl ::wasm_bindgen::JsStringLike);
+    fn __set_cert_issuer_dn(this: &Placeholder, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
     pub fn verified(this: &Placeholder) -> Option<bool>;
     #[wasm_bindgen(method, setter)]
     pub fn set_verified(this: &Placeholder, val: bool);
+}
+impl Placeholder {
+    pub fn set_cert_presented(&self) {
+        self.__set_cert_presented("0")
+    }
+    pub fn set_cert_verified(&self) {
+        self.__set_cert_verified("NONE")
+    }
+    pub fn set_cert_issuer_dn(&self) {
+        self.__set_cert_issuer_dn("")
+    }
 }
 impl Placeholder {
     #[doc = " Construct with `certPresented: \"0\"`, `certVerified: \"NONE\"` and `certIssuerDN: \"\"`."]
@@ -40,9 +51,9 @@ impl Placeholder {
     #[doc = " Start a builder with `certPresented: \"0\"`, `certVerified: \"NONE\"` and `certIssuerDN: \"\"`."]
     pub fn builder() -> PlaceholderBuilder {
         let inner: Placeholder = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_cert_presented("0");
-        inner.set_cert_verified("NONE");
-        inner.set_cert_issuer_dn("");
+        inner.set_cert_presented();
+        inner.set_cert_verified();
+        inner.set_cert_issuer_dn();
         PlaceholderBuilder { inner }
     }
 }
@@ -77,8 +88,8 @@ extern "C" {
     pub fn kind(this: &Attachment) -> String;
     #[wasm_bindgen(method, getter, js_name = "kind")]
     pub fn kind_js_string(this: &Attachment) -> JsString;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Attachment, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "kind")]
+    fn __set_kind(this: &Attachment, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
     pub fn disposition(this: &Attachment) -> DispositionKind;
     #[wasm_bindgen(method, setter)]
@@ -91,13 +102,18 @@ extern "C" {
     pub fn set_filename(this: &Attachment, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Attachment {
+    pub fn set_kind(&self) {
+        self.__set_kind("attachment")
+    }
+}
+impl Attachment {
     #[doc = " Construct with `kind: \"attachment\"`."]
     pub fn new(
         disposition: DispositionKind,
         filename: impl ::wasm_bindgen::JsStringLike,
     ) -> Attachment {
         let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind("attachment");
+        inner.set_kind();
         inner.set_disposition(disposition);
         inner.set_filename(filename);
         inner

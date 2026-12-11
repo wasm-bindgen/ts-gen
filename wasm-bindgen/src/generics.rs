@@ -884,7 +884,7 @@ mod tests {
 
     #[test]
     fn an_enum_of_payloads_in_an_argument_or_a_default_is_any_value() {
-        let ir = "ir 1;\ninterface S1 { get a(): f64; }\ninterface S2 { get b(): f64; }\nenum Sh { S1(S1); S2(S2); }\n\
+        let ir = "ir 1;\ninterface S1 { get a(): f64; }\ninterface S2 { get b(): f64; }\nenum Sh { S1(S1); N(f64); }\n\
                   class Hd<T> {}\nclass D<T = Sh?> {}\nclass E<T = Arr<Sh>> {}\n\
                   f(): Hd<Sh?>;\ng(): Hd<arr<Sh!>>;\nh(x: Hd<Sh?>);\ni(x: arr<Sh>);";
         let out = bound(ir, &GenerateOptions::new());

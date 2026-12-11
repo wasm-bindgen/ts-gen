@@ -34,6 +34,8 @@ pub(crate) struct Readings {
     held: Vec<Location>,
     /// What each read from no other is, by its lib.
     read: HashMap<(Location, Option<usize>), Result<Vec<Type>, Unread>>,
+    /// The one type each read from no other is, where it is one.
+    sole: HashMap<(Location, Option<usize>), Option<Type>>,
 }
 
 /// Why an enum has an arm no binding states: the reason its one type has
@@ -175,8 +177,9 @@ impl<'a> Gen<'a> {
 
 impl<'a> Gen<'a> {
     /// The enum of payloads `e`, declared at `loc` under the name `id`:
-    /// a variant for each arm a read tells apart. Nothing for one with
-    /// an arm no binding states.
+    /// a variant for each arm a read tells apart, and an alias of the
+    /// one type where a read tells none apart. Nothing for one with an
+    /// arm no binding states.
     fn payload_enum(
         &self,
         e: &'a Enum,
@@ -185,22 +188,64 @@ impl<'a> Gen<'a> {
         id: &syn::Ident,
         at: &At<'_>,
     ) -> TokenStream {
-        let Some(arms) = self.payload_arms(loc, lib, e) else {
+        let Some(variants) = self.payload_variants(loc, lib, e, at) else {
             return TokenStream::new();
         };
+        self.warn_merged(&id.to_string(), &variants);
+        if let [Variant {
+            payload: Some(one), ..
+        }] = &variants.variants[..]
+        {
+            return quote! { pub type #id = #one; };
+        }
+        let item = self.enum_item(id, &variants);
+        let conversions = conversions(id, &variants);
+        quote! { #item #conversions }
+    }
+
+    /// The variants of the enum of payloads `e` at `loc`, each payload
+    /// as `at` names it.
+    fn payload_variants(
+        &self,
+        loc: &Location,
+        lib: Option<usize>,
+        e: &'a Enum,
+        at: &At<'_>,
+    ) -> Option<Arms> {
+        let arms = self.payload_arms(loc, lib, e)?;
         // It holds any value where it holds itself.
         self.reading.borrow_mut().held.push(loc.clone());
         let mut flat = Vec::new();
         self.flat_arms(arms, &mut flat);
         let variants = self.declared_arms(&flat, at);
         self.reading.borrow_mut().held.pop();
-        let Ok(variants) = variants else {
-            return TokenStream::new();
+        variants.ok()
+    }
+
+    /// The one type every arm of the enum of payloads `e` at `loc` is in
+    /// Rust, which the enum is then an alias of: readable from any
+    /// context.
+    pub(crate) fn sole_arm(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> Option<Type> {
+        let key = (loc.clone(), lib);
+        if let Some(sole) = self.reading.borrow().sole.get(&key) {
+            return sole.clone();
+        }
+        let whole = self.reading.borrow().held.is_empty();
+        let variants = self.payload_variants(loc, lib, e, &At::default());
+        let sole = match variants.as_ref().map(|v| &v.variants[..]) {
+            Some(
+                [Variant {
+                    ty,
+                    payload: Some(_),
+                    ..
+                }],
+            ) => Some(ty.clone()),
+            _ => None,
         };
-        self.warn_merged(&id.to_string(), &variants);
-        let item = self.enum_item(id, &variants);
-        let conversions = conversions(id, &variants);
-        quote! { #item #conversions }
+        if whole {
+            self.reading.borrow_mut().sole.insert(key, sole.clone());
+        }
+        sole
     }
 
     /// The enums of a lib that the output names and no crate declares
@@ -598,14 +643,35 @@ mod tests {
     }
 
     #[test]
+    fn an_enum_whose_arms_are_one_type_is_that_type() {
+        let ir = "interface S { get a(): f64; }\ninterface T { get b(): f64; }\nclass Hd<V> {}\n\
+                  enum Either { S(S); T(T); }\nenum Wide { E(Either); N(f64); }\n\
+                  read(): Either?;\nwrite(x: Either);\neach(x: union Either);\nlist(): arr<Either>;\nheld(): Hd<Either>;\nwide(): Wide;";
+        let out = check(
+            ir,
+            &[
+                "pub type Either = Object;",
+                "pub fn read() -> Option<Object>;",
+                "pub fn write(x: &Object);",
+                "pub fn each(x: &S);",
+                "pub fn each_with_t(x: &T);",
+                "pub fn list() -> Vec<Object>;",
+                "pub fn held() -> Hd<Object>;",
+                "pub enum Wide {\n    F64(f64),\n    Object(Object),\n}",
+            ],
+        );
+        assert!(!out.contains("for Object"), "{out}");
+    }
+
+    #[test]
     fn an_enum_that_holds_itself_holds_any_value_there() {
         check(
             &format!("{PAYLOADS}enum Tree {{ Leaf(str); Fork(arr<Tree>); }}\nenum Loop {{ A(Loop); }}\ngrow(x: Tree): Tree?;\nturn(x: Loop?): Loop;"),
             &[
                 "pub fn grow(x: &Tree) -> Option<Tree>;",
                 "pub enum Tree {\n    String(String),\n    VecOfTree(Vec<JsValue>),\n}",
-                "pub fn turn(x: Option<&Loop>) -> Loop;",
-                "pub enum Loop {\n    JsValue(JsValue),\n}",
+                "pub fn turn(x: Option<&JsValue>) -> JsValue;",
+                "pub type Loop = JsValue;",
             ],
         );
     }

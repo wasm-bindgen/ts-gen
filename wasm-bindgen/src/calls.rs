@@ -192,7 +192,7 @@ impl<'a> Gen<'a> {
                 }
             };
             let unbound = |v: &Variant<'_>| bind(v, &Scope::default()).err();
-            for v in self.variants(&moved, None, &base, &cx, &to, &unbound, &mut |_, why| {
+            for v in self.variants(&moved, &base, &cx, &to, &unbound, &mut |_, why| {
                 skipped(why)
             }) {
                 match bind(&v, &scope) {
@@ -348,15 +348,6 @@ impl<'a> Gen<'a> {
                 Expr::Lit(Literal::Null) => {
                     let null = constant(Type::Lit(Literal::Null), Literal::Null);
                     (unnamed, vec![null], false)
-                }
-                Expr::Lit(l) if setter.is_some() => {
-                    let value = ts_gen_abi::keyed::base(l);
-                    let rust = self.ty(&value, cx, at, Pos::Arg)?;
-                    (
-                        unnamed,
-                        vec![self.arm(&Type::Lit(l.clone()), rust, cx)],
-                        false,
-                    )
                 }
                 Expr::Lit(l) => (
                     unnamed,
@@ -608,9 +599,10 @@ mod tests {
     }
 
     #[test]
-    fn a_setter_literal_is_a_value_the_caller_writes() {
+    fn a_setter_literal_is_a_constant() {
         let out = class("@js(name = \"s\", args = (true)) set sTrue();");
-        has(&out, "pub fn set_s(this: &C<K>, val: bool);");
+        has(&out, "fn __set_s(this: &C<K>, val: bool);");
+        has(&out, "pub fn set_s(&self) {");
     }
 
     #[test]

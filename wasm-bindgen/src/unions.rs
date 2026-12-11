@@ -618,7 +618,7 @@ mod tests {
 
     #[test]
     fn shapes_go_last_and_several_share_an_object_arm() {
-        check("ir 1;\nclass Ticket {}\ninterface Opts { get a(): f64; }\ninterface Init { get b(): f64; }\nenum One { Opts(Opts); Ticket(Ticket); }\nenum Two { Opts(Opts); Init(Init); Ticket(Ticket); }\nenum Both { Opts(Opts); Init(Init); }\npick(): One;\npickAny(): Two;\nboth(): Both;", &GenerateOptions::new(), &["#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum One {\n    Ticket(Ticket),\n    Opts(Opts),\n}", "pub enum Two {\n    Ticket(Ticket),\n    Object(Object),\n}", "pub enum Both {\n    Object(Object),\n}", "pub fn both() -> Both;", "impl ::core::convert::From<Opts> for Both {\n    fn from(value: Opts) -> Self {\n        Self::Object(::core::convert::Into::into(value))\n    }\n}", "impl ::core::convert::From<&Init> for Two {"]);
+        check("ir 1;\nclass Ticket {}\ninterface Opts { get a(): f64; }\ninterface Init { get b(): f64; }\nenum One { Opts(Opts); Ticket(Ticket); }\nenum Two { Opts(Opts); Init(Init); Ticket(Ticket); }\nenum Both { Opts(Opts); Init(Init); }\npick(): One;\npickAny(): Two;\nboth(): Both;", &GenerateOptions::new(), &["#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum One {\n    Ticket(Ticket),\n    Opts(Opts),\n}", "pub enum Two {\n    Ticket(Ticket),\n    Object(Object),\n}", "pub type Both = Object;", "pub fn both() -> Object;", "impl ::core::convert::From<&Init> for Two {"]);
     }
 
     #[test]

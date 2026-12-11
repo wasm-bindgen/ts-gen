@@ -11,18 +11,23 @@ extern "C" {
     pub type Ok_;
     #[wasm_bindgen(method, getter)]
     pub fn code(this: &Ok_) -> f64;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Ok_, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "code")]
+    fn __set_code(this: &Ok_, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &Ok_) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_body(this: &Ok_, val: &str);
 }
 impl Ok_ {
+    pub fn set_code(&self) {
+        self.__set_code(200.0)
+    }
+}
+impl Ok_ {
     #[doc = " Construct with `code: 200`."]
     pub fn new(body: &str) -> Ok_ {
         let inner: Ok_ = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code(200.0);
+        inner.set_code();
         inner.set_body(body);
         inner
     }
@@ -34,16 +39,21 @@ extern "C" {
     pub type Missing;
     #[wasm_bindgen(method, getter)]
     pub fn code(this: &Missing) -> f64;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Missing, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "code")]
+    fn __set_code(this: &Missing, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn path(this: &Missing) -> String;
+}
+impl Missing {
+    pub fn set_code(&self) {
+        self.__set_code(404.0)
+    }
 }
 impl Missing {
     #[doc = " Construct with `code: 404`."]
     pub fn new(path: &str) -> Missing {
         let inner: Missing = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code(404.0);
+        inner.set_code();
         inner.set_path(path);
         inner
     }
