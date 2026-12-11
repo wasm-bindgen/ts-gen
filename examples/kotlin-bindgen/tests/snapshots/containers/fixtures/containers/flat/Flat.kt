@@ -71,3 +71,27 @@ external fun Any_get_kind(p0: JsAny?): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun any(): JsAny?
 
+/** tw:js/global Shop.Stock.Item.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shop_Stock_Item_new_str(p0: JsAny?): JsAny?
+
+/** tw:js/global Shop.Stock.Item#set:id(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shop_Stock_Item_set_id_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Shop.Stock.Item#get:id() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shop_Stock_Item_get_id(p0: JsAny?): JsAny?
+
+/** tw:js/global Shop.Stock.find(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shop_Stock_find_str(p0: JsAny?): JsAny?
+
+/** tw:js/global Shop.Stock.Bins.count() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Shop_Stock_Bins_count(): Double
+
+/** tw:js/global restock(Shop.Stock.Item) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun restock_Shop_Stock_Item(p0: JsAny?)
+

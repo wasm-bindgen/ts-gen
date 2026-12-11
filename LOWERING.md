@@ -1637,7 +1637,8 @@ declaration exports every declaration; one with an export declaration
 exports those with an `export` modifier and those it names. Each
 `namespace N { … }` declaration is bound the same way: what it exports
 is a member of the namespace, shared with its other declarations in any
-file, and the rest is its own.
+file, and the rest is its own. A dotted `namespace A.B { … }` is
+`namespace A { export namespace B { … } }`.
 
 A name in a merged declaration resolves from the declaration it is
 written in, as in TypeScript: each method, property, construct

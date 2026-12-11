@@ -3291,7 +3291,8 @@ class Kv {
   import folds nothing, whatever the future's `E`: it rethrows what its
   call throws ([§15](#termination)).
 
-* An export or a callback that returns a `future` doesn't throw
+* An export or a callback that returns a `future`, written out, through
+  an alias or under an empty, doesn't throw
   synchronously either: its own argument validation failures (WebIDL's
   behaviour), and whatever unwinds the call, become the returned
   Promise's rejection. What Wasm can't catch terminates the instance all

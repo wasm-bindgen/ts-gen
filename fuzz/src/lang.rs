@@ -17,8 +17,6 @@ use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results, Throws};
 use ts_gen_abi::resolve::Context;
 use ts_gen_abi::{protocol, text, union};
 
-use crate::gaps;
-
 /// The allocator and table the bridge's own tests count with.
 const RUNTIME: &str = include_str!("../../bridge/tests/runtime.wat");
 
@@ -338,8 +336,7 @@ pub fn passthrough(
             import(module, &key, &l.status(&f))?;
         }
         if mono {
-            let taken = |(_, targs): &(String, Vec<Type>)| !gaps::mono_key_splits(targs);
-            for (key, targs) in keyed_variants(&keys, k).into_iter().filter(taken) {
+            for (key, targs) in keyed_variants(&keys, k) {
                 import(module, &key, &l.status(&l.member(k, &targs)?.core()))?;
             }
         }
@@ -364,14 +361,10 @@ pub fn passthrough(
     }
     let mut exports: Vec<(String, FuncType)> = Vec::new();
     for k in members.iter().filter(|k| k.role == Role::Export) {
-        let mut variants = match mono {
+        let variants = match mono {
             true => keyed_variants(&keys, k),
             false => Vec::new(),
         };
-        // The variants stand in for the member, so all of them or none.
-        if variants.iter().any(|(_, t)| gaps::mono_key_splits(t)) {
-            variants.clear();
-        }
         if variants.is_empty() {
             exports.push((k.key.clone(), l.member(k, &[])?.core()));
         }

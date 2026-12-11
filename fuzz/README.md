@@ -206,8 +206,8 @@ closes it. `--close` takes issues, or `all`, and closes their gaps: the
 shape is written, so the oracles say whether the defect is still there.
 
 ```sh
-just fuzz --close 304 validate-accepts      # fails while #304 isn't fixed
-just fuzz --close 304,305 --secs 60
+just fuzz --close 306 layout-total          # fails while #306 isn't fixed
+just fuzz --close 306,308 --secs 60
 just fuzz --stale --secs 10                 # each gap closed alone, for ten seconds
 ```
 
@@ -299,46 +299,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   g(x: union E);             // `g(unit)` has one
   ```
 
-* **`throws` after an alias of a function type**
-  ([#278](https://github.com/wasm-bindgen/ts-gen/issues/278)).
-  `names-link`'s shapes put no `throws` on a function type whose result
-  is an alias. A result that is a function type is spelled in
-  parentheses before `throws`, which would read as its own otherwise,
-  but not one behind an alias, so the key isn't the written-out one, and
-  reads back as another type. The bridge reads a `tw:box`'s name back,
-  and asks for a trampoline the JSON doesn't name:
-
-  ```ts
-  type A = fn();
-  f(p: fn() -> A throws);    // keyed `f(fn()->fn() throws err)`: `tw:call:fn()->fn() throws err`
-  g(p: fn() -> (fn()) throws); // keyed `g(fn()->(fn()) throws err)`
-  // the bridge, of `f`: "it must export `tw:call:fn()->fn()->unit throws err`"
-  ```
-
-* **A future's `get` over a quoted name**
-  ([#284](https://github.com/wasm-bindgen/ts-gen/issues/284)).
-  `names-link` leaves out the `get` of a future whose name quotes a
-  module specifier with a comma or a bracket in it. The bridge splits
-  `get<T,E>` at its commas and brackets, a quoted string's too:
-
-  ```ts
-  module "a,b" { enum E1 { @fallback Other(Str); } }
-  f(): future<never, "a,b".E1>;  // ("tw:future", "get<never,\"a,b\".E1>"): "unterminated string"
-  ```
-
-* **A mono key over a quoted name**
-  ([#284](https://github.com/wasm-bindgen/ts-gen/issues/284)).
-  `lang` takes no mono variant at a key whose name has a bracket that
-  doesn't pair, and an export with such a key is taken erased. The bridge
-  splits a mono key into its member's and its type arguments by counting
-  brackets, a quoted name's too:
-
-  ```ts
-  interface Sizes { get "a>b"(): str; }
-  f<K in keyof Sizes>(key: K): Sizes[K] = str;
-  // importing ("tw:js/global", "f<\"a>b\">(K)"): "no IR member or protocol operation has this name"
-  ```
-
 * **A literal type tested from JS**
   ([#287](https://github.com/wasm-bindgen/ts-gen/issues/287)).
   `bridge-total` and `names-link` take the refusal. A literal type's
@@ -386,31 +346,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   enum E { A((str, u8)); B(u8); }
   f(a: arr<E>);              // `all-linear, str = gc`
   // "unsupported: `E`: the payload `(str,u8)` mixes GC and other values inside a linear `T[]`"
-  ```
-
-* **A default from the root, under a type parameter of its name**
-  ([#304](https://github.com/wasm-bindgen/ts-gen/issues/304)).
-  `gen::valid` gives a type parameter no default that names, from the
-  root, a declaration a type parameter of the list is named like. `.Body`
-  is the declaration whatever is in scope (§4), but the validator reads
-  it as the parameter:
-
-  ```ts
-  interface Body {}
-  class Queue<Body = .Body> {}
-  // "`Body`'s default names `Body`, which isn't declared before it"
-  ```
-
-* **A member's type parameter named like its class**
-  ([#305](https://github.com/wasm-bindgen/ts-gen/issues/305)).
-  `gen::valid` names no type parameter of a member like the class the
-  member is in. It validates, and the layout looks its owner up by a path
-  of one segment, which names the parameter (§4):
-
-  ```ts
-  class Queue {
-    each<Queue>(x: u8);      // "can't resolve the owner of Queue#each(u8)", in its layout
-  }
   ```
 
 * **An enum that reaches itself through a function type**

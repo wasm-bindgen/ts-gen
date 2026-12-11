@@ -47,7 +47,12 @@ class Api {
   later(cb: fn(u32) -> future<u32>);
 }
 
+type Later = future<u32>;
+
 export namespace app {
   run(x: u32): future<u32>;
+  aliased(x: u32): Later;
+  maybe(x: u32): future<u32>?;
+  nulled(x: u32): future<u32>!;
   wait(p: future<str>): u32;
 }

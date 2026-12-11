@@ -47,6 +47,17 @@ val Any_.kind: String
         return r0!!.unsafeCast<JsString>().toString()
     }
 
+external interface Item : JsAny
+
+var Item.id: String
+    get() {
+        val r0 = fixtures.containers.flat.Shop_Stock_Item_get_id(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+    set(value) {
+        fixtures.containers.flat.Shop_Stock_Item_set_id_str(this, value.toJsString())
+    }
+
 external interface Uint8Array : JsAny
 
 fun Leaf(id: String): Leaf {
@@ -74,6 +85,15 @@ fun any(): Any_ {
     return r0!!.unsafeCast<Any_>()
 }
 
+fun Item(id: String): Item {
+    val r0 = fixtures.containers.flat.Shop_Stock_Item_new_str(id.toJsString())
+    return r0!!.unsafeCast<Item>()
+}
+
+fun restock(item: Item) {
+    try { fixtures.containers.flat.restock_Shop_Stock_Item(item) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
 object Outer {
     fun root(): Leaf {
         val r0 = try { fixtures.containers.flat.Outer_root() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -84,6 +104,22 @@ object Outer {
         fun make(): Leaf {
             val r2 = try { fixtures.containers.flat.Outer_Inner_make() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
             return r2!!.unsafeCast<Leaf>()
+        }
+    }
+}
+
+object Shop {
+    object Stock {
+        fun find(id: String): Item {
+            val r0 = try { fixtures.containers.flat.Shop_Stock_find_str(id.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+            return r0!!.unsafeCast<Item>()
+        }
+    
+        object Bins {
+            fun count(): Double {
+                val r0 = try { fixtures.containers.flat.Shop_Stock_Bins_count() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+                return r0
+            }
         }
     }
 }

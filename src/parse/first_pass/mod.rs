@@ -224,14 +224,25 @@ fn declaration_names(decl: &ast::Declaration<'_>, names: &mut Vec<String>) {
     }
 }
 
-/// Statements of `namespace N { ... }`. Dotted `namespace A.B {}` bodies
-/// are not descended into.
+/// Statements of `namespace N { ... }`: none for a dotted `namespace A.B
+/// {}`, whose `A` holds [`dotted_namespace`] alone.
 fn namespace_block_statements<'s, 'a>(
     ns: &'s ast::TSNamespaceDeclaration<'a>,
 ) -> &'s [ast::Statement<'a>] {
     match &ns.body {
         ast::TSNamespaceDeclarationBody::TSModuleBlock(block) => &block.body,
         ast::TSNamespaceDeclarationBody::TSNamespaceDeclaration(_) => &[],
+    }
+}
+
+/// `B` of a dotted `namespace A.B {}`, which is
+/// `namespace A { export namespace B {} }`.
+fn dotted_namespace<'s, 'a>(
+    ns: &'s ast::TSNamespaceDeclaration<'a>,
+) -> Option<&'s ast::TSNamespaceDeclaration<'a>> {
+    match &ns.body {
+        ast::TSNamespaceDeclarationBody::TSModuleBlock(_) => None,
+        ast::TSNamespaceDeclarationBody::TSNamespaceDeclaration(inner) => Some(inner),
     }
 }
 

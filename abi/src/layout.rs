@@ -1788,7 +1788,7 @@ impl<'a> Layouts<'a> {
         let owner = match k.owner {
             Some(c) => {
                 let p = Path::new([c.name.as_str()]);
-                match self.keys.symbols.resolve(&p, &k.cx) {
+                match self.keys.symbols.resolve(&p, &k.owner_cx()) {
                     Some(Target::Decl(loc, _)) => Some((c, loc.clone())),
                     _ => return invalid(format!("can't resolve the owner of {}", k.key)),
                 }
@@ -1808,7 +1808,7 @@ impl<'a> Layouts<'a> {
         };
         let exported = k
             .owner
-            .is_some_and(|c| self.is_exported(&Path::new([c.name.as_str()]), &k.cx));
+            .is_some_and(|c| self.is_exported(&Path::new([c.name.as_str()]), &k.owner_cx()));
         let exported_owner = owner.as_ref().filter(|_| exported);
         let mut params = Vec::new();
         if instance || (ctor && !import && exported_owner.is_some()) {
@@ -2053,7 +2053,7 @@ impl<'a> Layouts<'a> {
             match self
                 .keys
                 .symbols
-                .resolve(&Path::new([c.name.as_str()]), &k.cx)
+                .resolve(&Path::new([c.name.as_str()]), &k.owner_cx())
             {
                 Some(Target::Decl(loc, _)) if self.exported.contains(loc) && k.cx.lib.is_none() => {
                     Some(loc.clone())

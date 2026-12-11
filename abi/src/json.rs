@@ -838,13 +838,16 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
         Role::Import(module) => ("import", Json::str(l.profile.module(module))),
         Role::Export => ("export", Json::Null),
     };
-    let owner =
-        k.owner.and_then(
-            |c| match l.keys.symbols.resolve(&Path::new([c.name.as_str()]), &k.cx) {
-                Some(Target::Decl(loc, _)) => Some(key::location(loc)),
-                _ => None,
-            },
-        );
+    let owner = k.owner.and_then(|c| {
+        match l
+            .keys
+            .symbols
+            .resolve(&Path::new([c.name.as_str()]), &k.owner_cx())
+        {
+            Some(Target::Decl(loc, _)) => Some(key::location(loc)),
+            _ => None,
+        }
+    });
     let (kind, mname) = match &m.kind {
         MemberKind::Method(n) => ("method", Some(n.clone())),
         MemberKind::Get(n) => ("get", Some(n.clone())),
