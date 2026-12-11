@@ -15,6 +15,9 @@ export declare function describe(name: string | null): string;
 /** `undefined` takes the default `1`. */
 export declare function repeat(count?: number): string;
 
+/** A parameter that is only `undefined` takes its default `"mid"`. */
+export declare function between(first: string, middle: undefined, last: string): string;
+
 /** Omitted, explicit `null`, or a value: three distinct inputs. */
 export declare function greet(name?: string | null): string;
 

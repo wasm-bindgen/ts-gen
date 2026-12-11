@@ -16,6 +16,9 @@ module "node-nullable" {
   repeat(): str throws;
   /// `undefined` takes the default `1`.
   repeat(count: f64): str throws;
+  /// A parameter that is only `undefined` takes its default `"mid"`.
+  @js(args = (first, undefined, last))
+  between(first: str, last: str): str throws;
   /// Omitted, explicit `null`, or a value: three distinct inputs.
   greet(): str throws;
   /// Omitted, explicit `null`, or a value: three distinct inputs.
@@ -55,5 +58,5 @@ module "node-nullable" {
   @js(args = (null))
   onlyNull(): str throws;
 
-  export { describe, repeat, greet, lookup, lookupAsync, find, pending, classify, options, configure, arity, pick, onlyNull, Options, Pending };
+  export { describe, repeat, between, greet, lookup, lookupAsync, find, pending, classify, options, configure, arity, pick, onlyNull, Options, Pending };
 }

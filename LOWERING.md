@@ -111,7 +111,10 @@ undefined` with nothing else is `Any?`.
   from its type; one that cannot be omitted, or that another argument
   follows, keeps `T?`. A trailing parameter that admits only `undefined`
   (`a: undefined`, `a: void`) is left no arm, so it is only ever omitted:
-  `f(a: undefined)` is `f()` alone.
+  `f(a: undefined)` is `f()` alone. One that another argument follows is
+  no parameter either, and the call passes `undefined` in its place:
+  `f(a: A, b: undefined, c: A)` is `@js(args = (a, undefined, c)) f(a: A,
+  c: A)`.
 * A required `x: null | undefined` has `null` as the one value to write,
   which the constructor fills (`x = null`) and its setter passes
   (`@js(args = (null)) set x();`).

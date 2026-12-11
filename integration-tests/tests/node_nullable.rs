@@ -24,6 +24,11 @@ fn optional_parameter_is_omitted_or_present() {
 }
 
 #[wasm_bindgen_test]
+fn undefined_parameter_is_passed_between_values() {
+    assert_eq!(between("a", "z"), "a-mid-z");
+}
+
+#[wasm_bindgen_test]
 fn optional_nullable_parameter_is_omitted_or_present() {
     assert_eq!(greet(), "hello world");
     assert_eq!(greet_with_name("g"), "hello g");

@@ -3057,11 +3057,15 @@ is emitted under a private name and a non-extern `pub fn` of the public
 name converts over it. The rule is narrow on purpose: a wrapper is
 never emitted for ergonomics, only where no extern signature can carry
 the type, and the extern form stays reachable (within the module) under
-a `__`-prefixed name (`__<name>`). Three constructs qualify today:
+a `__`-prefixed name (`__<name>`). Four constructs qualify today:
 
 * **`null` arms.** The extern ABI has no type that only admits `null`,
   so `f(x: T | null)`'s `f_with_null()` binds `__f_with_null(x:
   &JsValue)` and passes `&JsValue::NULL` (see [Writes](#writes)).
+* **`undefined` arguments.** A template's `undefined` is a value no
+  caller gives, so `@js(args = (a, undefined, c)) f(a: A, c: A)` binds
+  `__f(a: &A, arg1: &JsValue, c: &A)`, and `f(a, c)` passes
+  `&JsValue::UNDEFINED` between them.
 * **Overloads keyed by a string literal**, below.
 * **Literal fields of a dictionary argument**, after it.
 

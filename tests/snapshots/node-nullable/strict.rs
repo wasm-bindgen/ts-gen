@@ -112,6 +112,28 @@ extern "C" {
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
+    #[wasm_bindgen(js_name = "between")]
+    fn __between(first: &str, arg1: &::wasm_bindgen::JsValue, last: &str) -> String;
+}
+#[doc = " A parameter that is only `undefined` takes its default `\"mid\"`."]
+pub fn between(first: &str, last: &str) -> String {
+    __between(first, &::wasm_bindgen::JsValue::UNDEFINED, last)
+}
+#[wasm_bindgen(module = "node-nullable")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "between")]
+    fn __try_between(
+        first: &str,
+        arg1: &::wasm_bindgen::JsValue,
+        last: &str,
+    ) -> Result<String, JsValue>;
+}
+#[doc = " A parameter that is only `undefined` takes its default `\"mid\"`."]
+pub fn try_between(first: &str, last: &str) -> Result<String, JsValue> {
+    __try_between(first, &::wasm_bindgen::JsValue::UNDEFINED, last)
+}
+#[wasm_bindgen(module = "node-nullable")]
+extern "C" {
     #[doc = " Omitted, explicit `null`, or a value: three distinct inputs."]
     pub fn greet() -> String;
 }

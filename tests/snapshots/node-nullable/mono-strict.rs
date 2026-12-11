@@ -118,6 +118,38 @@ extern "C" {
 }
 #[wasm_bindgen(module = "node-nullable", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "between")]
+    fn __between(
+        first: impl ::wasm_bindgen::JsStringLike,
+        arg1: &::wasm_bindgen::JsValue,
+        last: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+}
+#[doc = " A parameter that is only `undefined` takes its default `\"mid\"`."]
+pub fn between(
+    first: impl ::wasm_bindgen::JsStringLike,
+    last: impl ::wasm_bindgen::JsStringLike,
+) -> Result<String, JsValue> {
+    __between(first, &::wasm_bindgen::JsValue::UNDEFINED, last)
+}
+#[wasm_bindgen(module = "node-nullable", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "between")]
+    fn __between_js_string(
+        first: impl ::wasm_bindgen::JsStringLike,
+        arg1: &::wasm_bindgen::JsValue,
+        last: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+}
+#[doc = " A parameter that is only `undefined` takes its default `\"mid\"`."]
+pub fn between_js_string(
+    first: impl ::wasm_bindgen::JsStringLike,
+    last: impl ::wasm_bindgen::JsStringLike,
+) -> Result<JsString, JsValue> {
+    __between_js_string(first, &::wasm_bindgen::JsValue::UNDEFINED, last)
+}
+#[wasm_bindgen(module = "node-nullable", experimental_generic_mono)]
+extern "C" {
     #[doc = " Omitted, explicit `null`, or a value: three distinct inputs."]
     #[wasm_bindgen(catch)]
     pub fn greet() -> Result<String, JsValue>;
