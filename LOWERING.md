@@ -1735,9 +1735,10 @@ list, and JS has what it exports by the exported name alone, so a
 function or variable is declared by each name the namespace exports it
 under: its own first, where it has an `export` of its own or the list
 names it so, then each the list renames it to. One its block doesn't
-export is the block's own, and is not declared. A class keeps its name
-for the paths that reach it and states its JS name, the first of those
-names:
+export is the block's own, and is not declared. A class or a nested
+namespace keeps its name for the paths that reach it and states its JS
+name, the first of those names, which a function merged with the
+namespace is declared by too:
 
 ```ts
 declare namespace ns {
@@ -1745,7 +1746,8 @@ declare namespace ns {
   export function own(): void;
   function unlisted(): void;
   class Local {}
-  export { foo as bar, own as too, Local as Public };
+  namespace Inner { function run(): void; }
+  export { foo as bar, own as too, Local as Public, Inner as Outer };
 }
 ```
 
@@ -1756,6 +1758,10 @@ namespace ns {
   too() throws;
   @js(name = "Public")
   class Local {}
+  @js(name = "Outer")
+  namespace Inner {
+    run() throws;
+  }
   type Public = Local;
 }
 ```

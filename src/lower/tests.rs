@@ -4606,6 +4606,32 @@ declare namespace ns {
     assert!(!text.contains("@js(name"), "{text}");
 }
 
+/// JS has a nested namespace by the name its namespace exports it under,
+/// as it has the function merged with it.
+#[test]
+fn a_nested_namespace_is_bound_by_the_name_it_is_exported_under() {
+    let text = ir(r#"
+declare namespace ns {
+  namespace Inner { function f(): void; interface Opts { a: string } }
+  function make(): void;
+  namespace make { const v: number; }
+  export { Inner as Outer, make as create };
+}
+declare function use(o: ns.Outer.Opts): void;
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  @js(name = \"Outer\")",
+            "  namespace Inner {",
+            "  create() throws;",
+            "  @js(name = \"create\")",
+            "  namespace make {",
+            "use(o: ns.Inner.Opts) throws;",
+        ],
+    );
+}
+
 /// A block with an export list keeps a function or variable it doesn't
 /// export to itself: JS has no such member.
 #[test]

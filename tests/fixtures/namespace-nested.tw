@@ -46,6 +46,18 @@ namespace Renamed {
   get size(): f64;
   get extent(): f64;
 
+  @js(name = "Outer")
+  namespace Inner {
+    run(): str throws;
+  }
+
+  create(): str throws;
+
+  @js(name = "create")
+  namespace make {
+    get limit(): f64;
+  }
+
   type Shown = Hidden;
 }
 

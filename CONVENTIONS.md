@@ -3982,6 +3982,11 @@ With `export default make`, the members take `js_namespace = "default"`
 and the module keeps the local name, as `default` is no name of its own. A
 namespace exported under its own name as well keeps it.
 
+A namespace nested in another binds the same way through the name that
+one exports it under: with `namespace ns { namespace Inner { function
+run(): void } export { Inner as Outer } }`, `run` is `ns::outer::run()`
+with `js_namespace = ["ns", "Outer"]`.
+
 ## Type aliases and `export { X as Y }`
 
 The IR declares an alias as `type Name<T, U = D> = type;`

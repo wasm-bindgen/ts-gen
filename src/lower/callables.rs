@@ -128,7 +128,7 @@ impl Lowerer<'_> {
 
     fn decl_meta(&self, id: TypeId, doc: Option<String>, js: &str) -> abi::Meta {
         let name = &self.info[&id].name;
-        let js = self.exported_classes.get(&id).map_or(js, String::as_str);
+        let js = self.exported_names.get(&id).map_or(js, String::as_str);
         abi::Meta {
             doc,
             attrs: abi::Attrs {
@@ -694,7 +694,7 @@ impl Lowerer<'_> {
     pub(crate) fn literal_params(&mut self, id: TypeId, place: &Place) {
         let (params, scope) = match &self.gctx.get_type(id).kind {
             TypeKind::Namespace(ns) => {
-                let inner = place.child(&self.namespace_name(place, ns));
+                let inner = place.child(&self.namespace_name(place, id, ns));
                 for &child in &ns.declarations {
                     if self.in_lib(child, &inner) {
                         self.literal_params(child, &inner);

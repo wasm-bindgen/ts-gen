@@ -655,9 +655,9 @@ pub(crate) struct Lowerer<'a> {
     /// ([`Self::is_alias_class`]), each left out once the alias is
     /// declared.
     class_values: Vec<(TypeId, Place)>,
-    /// The name a namespace exports each class under, where it isn't the
-    /// class's own: its JS name.
-    exported_classes: HashMap<TypeId, String>,
+    /// The name a namespace exports each class or nested namespace under,
+    /// where it isn't its own: its JS name.
+    exported_names: HashMap<TypeId, String>,
     /// The full path of every class, for namespace folding.
     classes: HashSet<(Option<String>, Vec<String>)>,
     /// The full path of every interface with an `instance` (IR.md §4),
@@ -770,7 +770,7 @@ impl<'a> Lowerer<'a> {
             renames: Vec::new(),
             stating: None,
             class_values: Vec::new(),
-            exported_classes: HashMap::new(),
+            exported_names: HashMap::new(),
             classes: HashSet::new(),
             tested: HashSet::new(),
             // A synthesized name mustn't shadow a lib's global (`Object`).
@@ -934,8 +934,14 @@ impl<'a> Lowerer<'a> {
         let decl = self.gctx.get_type(id);
         let js_name = match &decl.kind {
             TypeKind::Namespace(ns) => {
-                let inner = place.child(&self.namespace_name(place, ns));
+                let inner = place.child(&self.namespace_name(place, id, ns));
                 for &child in &ns.declarations {
+                    // A nested namespace is named before its members are.
+                    let nested = matches!(self.gctx.get_type(child).kind, TypeKind::Namespace(_));
+                    let exported = self.exported_as(ns, child).filter(|_| nested);
+                    if let Some(name) = exported.into_iter().flatten().next() {
+                        self.exported_names.insert(child, name);
+                    }
                     self.index_decl(child, &inner);
                 }
                 self.index_renames(ns.child_scope, &inner);
@@ -1006,13 +1012,14 @@ impl<'a> Lowerer<'a> {
         );
     }
 
-    /// The name of `ns` in the container at `place`.
-    fn namespace_name(&mut self, place: &Place, ns: &NamespaceDecl) -> String {
+    /// The name of the namespace `id` in the container at `place`.
+    fn namespace_name(&mut self, place: &Place, id: TypeId, ns: &NamespaceDecl) -> String {
         if let Some(name) = self.namespace_names.get(&ns.child_scope) {
             return name.clone();
         }
         let name = names::unique(&ns.name, |n| self.namespaces.contains_key(&place.child(n)));
-        self.namespaces.insert(place.child(&name), ns.name.clone());
+        let js = self.exported_names.get(&id).unwrap_or(&ns.name).clone();
+        self.namespaces.insert(place.child(&name), js);
         self.namespace_names.insert(ns.child_scope, name.clone());
         name
     }
@@ -1042,7 +1049,7 @@ impl<'a> Lowerer<'a> {
         let doc = names::doc(&decl.doc);
         match &decl.kind {
             TypeKind::Namespace(ns) => {
-                let inner = place.child(&self.namespace_name(place, ns));
+                let inner = place.child(&self.namespace_name(place, id, ns));
                 let fold = self.folds_into_class(place, &ns.name);
                 // Make the namespace's container now, so it keeps its place
                 // among its siblings.
@@ -1065,7 +1072,7 @@ impl<'a> Lowerer<'a> {
                         }
                         None => {
                             if let Some(name) = names.into_iter().next() {
-                                self.exported_classes.insert(child, name);
+                                self.exported_names.insert(child, name);
                             }
                             self.decl(child, &inner);
                         }
@@ -1131,15 +1138,16 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// The names JS has the function, variable or class `id` by where they
-    /// are not its own alone: each the namespace `ns` exports it under, its
-    /// own first. None for a function or variable `ns` doesn't export, which
-    /// its block keeps to itself.
+    /// The names JS has the function, variable, class or namespace `id` by
+    /// where they are not its own alone: each the namespace `ns` exports it
+    /// under, its own first. None for a function or variable `ns` doesn't
+    /// export, which its block keeps to itself.
     fn exported_as(&self, ns: &NamespaceDecl, id: TypeId) -> Option<Vec<String>> {
         let (own, value) = match &self.gctx.get_type(id).kind {
             TypeKind::Function(f) => (&f.js_name, true),
             TypeKind::Variable(v) => (&v.js_name, true),
             TypeKind::Class(c) => (&c.js_name, false),
+            TypeKind::Namespace(n) => (&n.name, false),
             _ => return Some(Vec::new()),
         };
         // An export names what its local name declares in the scope binding

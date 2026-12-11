@@ -53,6 +53,8 @@ fn renamed_exports_bind_to_their_exported_names() {
             held() { return 'held'; },
             size: 5,
             extent: 6,
+            Outer: { run() { return 'run'; } },
+            create: Object.assign(() => 'made', { limit: 9 }),
             Shown: class { static make() { return new this(); } },
         };",
     )
@@ -66,6 +68,10 @@ fn renamed_exports_bind_to_their_exported_names() {
     assert_eq!(renamed::held(), "held");
     assert_eq!(renamed::size.with(|v| *v), 5.0);
     assert_eq!(renamed::extent.with(|v| *v), 6.0);
+    // A nested namespace's members bind through its exported name.
+    assert_eq!(renamed::outer::run(), "run");
+    assert_eq!(renamed::create(), "made");
+    assert_eq!(renamed::create::limit.with(|v| *v), 9.0);
     let made: renamed::Hidden = renamed::Hidden::make();
     let _: renamed::Shown = made;
     renamed::Hidden::new().unwrap();

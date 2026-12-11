@@ -137,6 +137,40 @@ pub mod renamed {
         #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
         pub static extent: f64;
     }
+    pub mod outer {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = ["Renamed" , "Outer"])]
+            pub fn run() -> String;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (catch , js_name = "run" , js_namespace = ["Renamed" , "Outer"])]
+            pub fn try_run() -> Result<String, JsValue>;
+        }
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = "Renamed")]
+        pub fn create() -> String;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "create", js_namespace = "Renamed")]
+        pub fn try_create() -> Result<String, JsValue>;
+    }
+    pub mod create {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen]
+        extern "C" {
+            #[allow(non_upper_case_globals)]
+            # [wasm_bindgen (thread_local_v2 , js_namespace = ["Renamed" , "create"])]
+            pub static limit: f64;
+        }
+    }
     #[allow(dead_code)]
     pub type Shown = Hidden;
 }
