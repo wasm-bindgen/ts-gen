@@ -34,8 +34,8 @@ module "nullability" {
     set owner(value: Registry!);
     get values(): arr<f64>?!;
     set values(value: arr<f64>!);
-    get key(): KeyKind?!;
-    set key(value: KeyKind!);
+    get key(): SettingsKey?!;
+    set key(value: SettingsKey!);
   }
 
   interface Slot {
@@ -114,8 +114,8 @@ module "nullability" {
   chainThree(a: str?, b: f64!) throws;
   chainThree(a: str?, b: f64?!, c: bool) throws;
   chainUnion() throws;
-  chainUnion(a: AKind) throws;
-  chainUnion(a: AKind?, b: f64) throws;
+  chainUnion(a: ChainUnionA) throws;
+  chainUnion(a: ChainUnionA?, b: f64) throws;
   chainAlias() throws;
   chainAlias(a: Source) throws;
   chainAlias(a: Source?, b: f64) throws;
@@ -159,8 +159,8 @@ module "nullability" {
     new inline(contentId: str, filename: str);
     @js(object = { disposition = "attachment", filename = filename })
     new attachment(filename: str);
-    get disposition(): DispositionKind;
-    set disposition(value: DispositionKind);
+    get disposition(): AttachmentDisposition;
+    set disposition(value: AttachmentDisposition);
     get contentId(): str?;
     set contentId(value: str);
     get filename(): str;
@@ -208,7 +208,7 @@ module "nullability" {
 
   type OptStr = str?;
 
-  enum KeyKind {
+  enum SettingsKey {
     Str(str);
     F64(f64);
   }
@@ -218,12 +218,12 @@ module "nullability" {
     F64(f64);
   }
 
-  enum AKind {
+  enum ChainUnionA {
     Str(str);
     StrArray(arr<str>);
   }
 
-  enum DispositionKind {
+  enum AttachmentDisposition {
     @js("inline") Inline;
     @js("attachment") Attachment;
   }

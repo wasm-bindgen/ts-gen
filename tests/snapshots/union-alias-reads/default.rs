@@ -207,31 +207,31 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "shift")]
     pub fn try_shift_with_bool(this: &Day, offset: bool) -> Result<Day, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn step(this: &Day, direction: DirectionKind, other: &Day) -> String;
+    pub fn step(this: &Day, direction: DayDirection, other: &Day) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
-    pub fn try_step(this: &Day, direction: DirectionKind, other: &Day) -> Result<String, JsValue>;
+    pub fn try_step(this: &Day, direction: DayDirection, other: &Day) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "step")]
-    pub fn step_with_zoned(this: &Day, direction: DirectionKind, other: &Zoned) -> String;
+    pub fn step_with_zoned(this: &Day, direction: DayDirection, other: &Zoned) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
     pub fn try_step_with_zoned(
         this: &Day,
-        direction: DirectionKind,
+        direction: DayDirection,
         other: &Zoned,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "step")]
-    pub fn step_with_other(this: &Day, direction: DirectionKind, other: &DayFields) -> String;
+    pub fn step_with_other(this: &Day, direction: DayDirection, other: &DayFields) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
     pub fn try_step_with_other(
         this: &Day,
-        direction: DirectionKind,
+        direction: DayDirection,
         other: &DayFields,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "step")]
-    pub fn step_with_str(this: &Day, direction: DirectionKind, other: &str) -> String;
+    pub fn step_with_str(this: &Day, direction: DayDirection, other: &str) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
     pub fn try_step_with_str(
         this: &Day,
-        direction: DirectionKind,
+        direction: DayDirection,
         other: &str,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method)]
@@ -435,9 +435,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FromOptions;
     #[wasm_bindgen(method, getter)]
-    pub fn overflow(this: &FromOptions) -> Option<OverflowKind>;
+    pub fn overflow(this: &FromOptions) -> Option<FromOptionsOverflow>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_overflow(this: &FromOptions, val: OverflowKind);
+    pub fn set_overflow(this: &FromOptions, val: FromOptionsOverflow);
 }
 impl FromOptions {
     pub fn new() -> FromOptions {
@@ -458,7 +458,7 @@ pub struct FromOptionsBuilder {
     inner: FromOptions,
 }
 impl FromOptionsBuilder {
-    pub fn overflow(self, val: OverflowKind) -> Self {
+    pub fn overflow(self, val: FromOptionsOverflow) -> Self {
         self.inner.set_overflow(val);
         self
     }
@@ -1038,13 +1038,13 @@ pub type Fields = Object;
 pub type MaybeDay = Option<DayLike>;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DirectionKind {
+pub enum DayDirection {
     Next = "next",
     Previous = "previous",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OverflowKind {
+pub enum FromOptionsOverflow {
     Constrain = "constrain",
     Reject = "reject",
 }
@@ -1137,41 +1137,41 @@ impl ::core::convert::From<&DayFields> for RelativeToKind {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ItemKind {
+pub enum EitherItem {
     Day(Day),
     String(String),
 }
-impl ::core::convert::From<Day> for ItemKind {
+impl ::core::convert::From<Day> for EitherItem {
     fn from(value: Day) -> Self {
         Self::Day(value)
     }
 }
-impl ::core::convert::From<&Day> for ItemKind {
+impl ::core::convert::From<&Day> for EitherItem {
     fn from(value: &Day) -> Self {
         Self::Day(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for ItemKind {
+impl ::core::convert::From<&str> for EitherItem {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for ItemKind {
+impl ::core::convert::From<::std::string::String> for EitherItem {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for ItemKind {
+impl ::core::convert::From<&::std::string::String> for EitherItem {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for ItemKind {
+impl ::core::convert::From<::js_sys::JsString> for EitherItem {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for ItemKind {
+impl ::core::convert::From<&::js_sys::JsString> for EitherItem {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }

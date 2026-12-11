@@ -37,7 +37,7 @@ namespace Time {
 
 level(): Level throws;
 format(f: Format) throws;
-align(where: WhereKind) throws;
+align(where: AlignWhere) throws;
 
 enum Base {
   @js("a") A;
@@ -47,7 +47,7 @@ enum Base {
 more(m: More) throws;
 base(): Base throws;
 code(): Code throws;
-retry(c: CKind) throws;
+retry(c: RetryC) throws;
 ratio(): f64 throws;
 big(n: bigint): bigint throws;
 
@@ -64,10 +64,10 @@ enum Last {
 interface Region {
   @js(object)
   new();
-  get code(): CodeKind?;
-  set code(value: CodeKind);
-  get pair(): PairKind?;
-  set pair(value: PairKind);
+  get code(): RegionCode?;
+  set code(value: RegionCode);
+  get pair(): RegionPair?;
+  set pair(value: RegionPair);
   get wide(): More?;
   set wide(value: More);
   get same(): Base?;
@@ -101,7 +101,7 @@ interface Scale {
 }
 
 class Timer {
-  set span(value: SpanKind);
+  set span(value: TimerSpan);
 }
 
 grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo throws;
@@ -109,17 +109,17 @@ spanned(s: MinuteOrStr): MinuteOrStr throws;
 
 interface Mix {
   @js(object = { tone = tone })
-  new(tone: ToneKind);
-  get tone(): ToneKind;
-  set tone(value: ToneKind);
+  new(tone: MixTone);
+  get tone(): MixTone;
+  set tone(value: MixTone);
 }
 
-rank(r: RKind) throws;
-ranked(): RankedKind throws;
-tint(t: TKind) throws;
+rank(r: RankR) throws;
+ranked(): RankedResult throws;
+tint(t: TintT) throws;
 @js(args = (true))
 tint() throws;
-tinted(): TintedKind throws;
+tinted(): TintedResult throws;
 
 namespace Fine {
   enum Grade {
@@ -156,8 +156,8 @@ enum Color: i32 {
 
 mode(m: Mode): Mode throws;
 speed(m: Mode) throws;
-speed(m: Mode, hint: SpeedHintKind) throws;
-tier(): TierKind! throws;
+speed(m: Mode, hint: SpeedHint) throws;
+tier(): TierResult! throws;
 
 class CompressionStream {
   new(format: FormatKind) throws;
@@ -173,33 +173,33 @@ interface Canvas {
   set fit(value: CoverOrContain);
   get crop(): CoverOrContain;
   set crop(value: CoverOrContain);
-  get quality(): QualityKind;
-  set quality(value: QualityKind);
-  get hint(): CanvasHintKind;
-  set hint(value: CanvasHintKind);
-  draw(fit: CoverOrContain, mode: FillOrStroke): DrawKind throws;
-  clear(mode: CanvasModeKind) throws;
-  clear(mode: CanvasModeKind, quality: QualityKind) throws;
+  get quality(): CanvasQuality;
+  set quality(value: CanvasQuality);
+  get hint(): CanvasHint;
+  set hint(value: CanvasHint);
+  draw(fit: CoverOrContain, mode: ModeKind): CanvasDrawResult throws;
+  clear(mode: CanvasMode) throws;
+  clear(mode: CanvasMode, quality: CanvasQuality) throws;
 }
 
-paint(mode: FillOrStroke): PaintKind throws;
+paint(mode: ModeKind): PaintResult throws;
 get theme(): ThemeKind;
 
 interface Shape {
   @js(object = { hidden = hidden, size = size, fill = fill })
-  new(hidden: HiddenKind, size: SizeKind, fill: FillKind);
-  get hidden(): HiddenKind;
-  set hidden(value: HiddenKind);
-  get size(): SizeKind;
-  set size(value: SizeKind);
-  get fill(): FillKind;
-  set fill(value: FillKind);
+  new(hidden: ShapeHidden, size: ShapeSize, fill: ShapeFill);
+  get hidden(): ShapeHidden;
+  set hidden(value: ShapeHidden);
+  get size(): ShapeSize;
+  set size(value: ShapeSize);
+  get fill(): ShapeFill;
+  set fill(value: ShapeFill);
 }
 
-pad(to: ToKind) throws;
-span(of: SpanOfKind) throws;
-unspan(of: UnspanOfKind) throws;
-levelOrNumber(): LevelOrNumberKind throws;
+pad(to: PadTo) throws;
+span(of: SpanOf) throws;
+unspan(of: UnspanOf) throws;
+levelOrNumber(): LevelOrNumberResult throws;
 
 enum More {
   @js("a") A;
@@ -260,24 +260,24 @@ class ReadableStream {}
 
 interface ArrayBufferView {}
 
-enum WhereKind {
+enum AlignWhere {
   @js("start") Start;
   @js("end") End;
 }
 
-enum CKind: i32 {
+enum RetryC: i32 {
   One = 1;
   Two = 2;
   Three = 3;
 }
 
-enum CodeKind {
+enum RegionCode {
   @js("a") A;
   @js("b") B;
   @js("z") Z;
 }
 
-enum PairKind {
+enum RegionPair {
   @js("a") A;
   @js("b") B;
   @js("y") Y;
@@ -296,7 +296,7 @@ enum ZeroOrOneOrTwo: i32 {
   Two = 2;
 }
 
-enum SpanKind {
+enum TimerSpan {
   @js("minute") Minute;
   @fallback Other(Str);
 }
@@ -306,31 +306,31 @@ enum MinuteOrStr {
   @fallback Other(Str);
 }
 
-enum ToneKind {
+enum MixTone {
   @js("soft") Soft;
   @js("loud") Loud;
   @js(true) True;
 }
 
-enum RKind {
+enum RankR {
   @js(1) One;
   @js(2) Two;
   @js(true) True;
 }
 
-enum RankedKind {
+enum RankedResult {
   @js(1) One;
   @js(2) Two;
   @js(true) True;
 }
 
-enum TKind {
+enum TintT {
   @js("warm") Warm;
   @js("cool") Cool;
   @fallback Other(Str);
 }
 
-enum TintedKind {
+enum TintedResult {
   @js("warm") Warm;
   @js("cool") Cool;
   Bool(bool);
@@ -348,12 +348,12 @@ enum WeekOrStr {
   @fallback Other(Str);
 }
 
-enum SpeedHintKind {
+enum SpeedHint {
   @js("x") X;
   @fallback Other(Str);
 }
 
-enum TierKind {
+enum TierResult {
   @js("lo") Lo;
   @js("hi") Hi;
   F64(f64);
@@ -371,33 +371,33 @@ enum CoverOrContain {
   @js("contain") Contain;
 }
 
-enum QualityKind: i32 {
+enum CanvasQuality: i32 {
   One = 1;
   Two = 2;
   Three = 3;
 }
 
-enum CanvasHintKind {
+enum CanvasHint {
   @js("auto") Auto;
   @fallback Other(Str);
 }
 
-enum FillOrStroke {
+enum ModeKind {
   @js("fill") Fill;
   @js("stroke") Stroke;
 }
 
-enum DrawKind {
+enum CanvasDrawResult {
   @js("done") Done;
   @js("queued") Queued;
 }
 
-enum CanvasModeKind {
+enum CanvasMode {
   @js("all") All;
   @js("dirty") Dirty;
 }
 
-enum PaintKind {
+enum PaintResult {
   @js("done") Done;
   @js("queued") Queued;
 }
@@ -407,40 +407,40 @@ enum ThemeKind {
   @js("dark") Dark;
 }
 
-enum HiddenKind {
+enum ShapeHidden {
   Bool(bool);
   @js("until-found") UntilFound;
 }
 
-enum SizeKind {
+enum ShapeSize {
   F64(f64);
   @js("auto") Auto;
   ReadableStream(ReadableStream);
 }
 
-enum FillKind {
+enum ShapeFill {
   @js("none") None;
   Buffer(buffer);
   @js("auto") Auto;
   @fallback Other(Str);
 }
 
-enum ToKind {
+enum PadTo {
   F64(f64);
   Str(str);
 }
 
-enum SpanOfKind {
+enum SpanOf {
   ReadableStream(ReadableStream);
   @js("all") All;
 }
 
-enum UnspanOfKind {
+enum UnspanOf {
   @js("all") All;
   ReadableStream(ReadableStream);
 }
 
-enum LevelOrNumberKind {
+enum LevelOrNumberResult {
   F64(f64);
   Level(Level);
 }

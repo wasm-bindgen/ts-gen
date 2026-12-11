@@ -38,11 +38,11 @@ interface PublicKeyCredentialDescriptor {
 
 interface Cue {
   @js(object = { line = line, snap = snap })
-  new(line: LineKind, snap: SnapKind);
-  get line(): LineKind;
-  set line(value: LineKind);
-  get snap(): SnapKind;
-  set snap(value: SnapKind);
+  new(line: CueLine, snap: CueSnap);
+  get line(): CueLine;
+  set line(value: CueLine);
+  get snap(): CueSnap;
+  set snap(value: CueSnap);
 }
 
 kinds(): arr<str> throws;
@@ -82,12 +82,12 @@ type Hourly = str;
 
 class ArrayBuffer {}
 
-enum LineKind {
+enum CueLine {
   F64(f64);
   @js("auto") Auto;
 }
 
-enum SnapKind {
+enum CueSnap {
   @js("auto") Auto;
   @js("public-key") PublicKey;
 }

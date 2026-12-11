@@ -13,7 +13,7 @@ class Bar {
 
 value(): Value throws;
 step(): Step throws;
-either(): EitherKind throws;
+either(): EitherResult throws;
 
 namespace Shadow {
   class Foo {
@@ -23,7 +23,7 @@ namespace Shadow {
 
   value(): Value throws;
   step(): Step throws;
-  either(): EitherKind throws;
+  either(): EitherResult throws;
 
   interface Held {
     @js(object = { value = value, step = step })
@@ -44,14 +44,14 @@ namespace Shadow {
     Six = 6;
   }
 
-  enum EitherKind {
+  enum EitherResult {
     Foo(Foo);
     Bar(Bar);
   }
 }
 
 namespace Twice {
-  outer(): OuterKind throws;
+  outer(): OuterResult throws;
 
   namespace Inner {
     class Foo {
@@ -60,14 +60,14 @@ namespace Twice {
     }
   }
 
-  inner(): InnerKind throws;
+  inner(): InnerResult throws;
 
-  enum OuterKind {
+  enum OuterResult {
     Foo(Foo);
     Bar(Bar);
   }
 
-  enum InnerKind {
+  enum InnerResult {
     Foo(Inner.Foo);
     Bar(Bar);
   }
@@ -80,7 +80,7 @@ namespace Kept {
   }
 }
 
-kept(): KeptKind throws;
+kept(): KeptResult throws;
 
 namespace Again {
   kept(): KeptKind throws;
@@ -113,12 +113,12 @@ enum Step: i32 {
 
 type Baz = Kept.Baz;
 
-enum EitherKind {
+enum EitherResult {
   Foo(Foo);
   Bar(Bar);
 }
 
-enum KeptKind {
+enum KeptResult {
   Baz(Kept.Baz);
   Bar(Bar);
 }

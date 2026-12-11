@@ -37,7 +37,7 @@ pub mod x {
         #[wasm_bindgen(module = "x:shapes", experimental_generic_mono)]
         extern "C" {
             #[wasm_bindgen(catch)]
-            pub fn list() -> Result<StrArrayOrFuture, JsValue>;
+            pub fn list() -> Result<ListResult, JsValue>;
         }
         #[allow(dead_code)]
         pub type Id = JsString;
@@ -69,26 +69,26 @@ pub mod x {
         }
         #[wasm_bindgen(private)]
         #[derive(Clone, Debug)]
-        pub enum StrArrayOrFuture {
+        pub enum ListResult {
             VecOfString(Vec<String>),
             Promise(Promise),
         }
-        impl ::core::convert::From<Vec<String>> for StrArrayOrFuture {
+        impl ::core::convert::From<Vec<String>> for ListResult {
             fn from(value: Vec<String>) -> Self {
                 Self::VecOfString(value)
             }
         }
-        impl ::core::convert::From<&Vec<String>> for StrArrayOrFuture {
+        impl ::core::convert::From<&Vec<String>> for ListResult {
             fn from(value: &Vec<String>) -> Self {
                 Self::VecOfString(::core::clone::Clone::clone(value))
             }
         }
-        impl ::core::convert::From<Promise> for StrArrayOrFuture {
+        impl ::core::convert::From<Promise> for ListResult {
             fn from(value: Promise) -> Self {
                 Self::Promise(value)
             }
         }
-        impl ::core::convert::From<&Promise> for StrArrayOrFuture {
+        impl ::core::convert::From<&Promise> for ListResult {
             fn from(value: &Promise) -> Self {
                 Self::Promise(::core::clone::Clone::clone(value))
             }

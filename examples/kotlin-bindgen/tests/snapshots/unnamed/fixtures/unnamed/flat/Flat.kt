@@ -67,9 +67,9 @@ external fun Document_createElement_K(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun WebSocket_addEventListener_K_fn_WebSocketEventMap_K_Any(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
-/** tw:js/global WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any,OptionsKind) */
+/** tw:js/global WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any,WebSocketOptions) */
 @JsFun("(p0, p1, p2, p3, p4, p5) => { throw new Error('ts-gen: unlinked import') }")
-external fun WebSocket_addEventListener_K_fn_WebSocketEventMap_K_Any_OptionsKind(p0: JsAny?, p1: JsAny?, p2: JsAny?, p3: Int, p4: Int, p5: JsAny?)
+external fun WebSocket_addEventListener_K_fn_WebSocketEventMap_K_Any_WebSocketOptions(p0: JsAny?, p1: JsAny?, p2: JsAny?, p3: Int, p4: Int, p5: JsAny?)
 
 /** tw:js/global AddEventListenerOptions.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -135,9 +135,9 @@ external fun Search_run_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Search_all_str(p0: JsAny?, p1: JsAny?): JsAny?
 
-/** tw:js/global dispatch(EventKind) */
+/** tw:js/global dispatch(DispatchEvent) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun dispatch_EventKind(p0: Int, p1: JsAny?): Int
+external fun dispatch_DispatchEvent(p0: Int, p1: JsAny?): Int
 
 /** tw:js/global pick(T) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -151,33 +151,33 @@ external fun unbox_Either(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Either(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox OptionsKind */
+/** tw:unbox WebSocketOptions */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_OptionsKind(p0: JsAny?): Int
+external fun unbox_WebSocketOptions(p0: JsAny?): Int
 
 /** tw:ret i32 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_i32(): Int
 
-/** tw:box OptionsKind */
+/** tw:box WebSocketOptions */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_OptionsKind(p0: Int, p1: Int, p2: JsAny?): JsAny?
+external fun box_WebSocketOptions(p0: Int, p1: Int, p2: JsAny?): JsAny?
 
-/** tw:unbox EventKind */
+/** tw:unbox DispatchEvent */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_EventKind(p0: JsAny?): Int
+external fun unbox_DispatchEvent(p0: JsAny?): Int
 
-/** tw:box EventKind */
+/** tw:box DispatchEvent */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_EventKind(p0: Int, p1: JsAny?): JsAny?
+external fun box_DispatchEvent(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox DispatchKind */
+/** tw:unbox DispatchResult */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_DispatchKind(p0: JsAny?): Int
+external fun unbox_DispatchResult(p0: JsAny?): Int
 
-/** tw:box DispatchKind */
+/** tw:box DispatchResult */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_DispatchKind(p0: Int, p1: JsAny?): JsAny?
+external fun box_DispatchResult(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:box fn(Event)->Any */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

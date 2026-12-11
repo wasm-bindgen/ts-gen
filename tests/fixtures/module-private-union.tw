@@ -15,7 +15,7 @@ module "x:shapes" {
     b() throws;
   }
 
-  list(): StrArrayOrFuture throws;
+  list(): ListResult throws;
 
   type Id = str;
 
@@ -24,7 +24,7 @@ module "x:shapes" {
     B(B);
   }
 
-  enum StrArrayOrFuture {
+  enum ListResult {
     StrArray(arr<str>);
     Future(future<AOrB>);
   }

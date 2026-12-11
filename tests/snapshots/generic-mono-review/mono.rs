@@ -89,7 +89,7 @@ extern "C" {
 #[wasm_bindgen(module = "generic-mono-review", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "literalUnion")]
-    pub fn literal_union() -> Result<LiteralUnionKind, JsValue>;
+    pub fn literal_union() -> Result<LiteralUnionResult, JsValue>;
 }
 #[wasm_bindgen(module = "generic-mono-review", experimental_generic_mono)]
 extern "C" {
@@ -100,7 +100,7 @@ extern "C" {
 pub type Id = JsString;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LiteralUnionKind {
+pub enum LiteralUnionResult {
     A = "a",
     B = "b",
 }

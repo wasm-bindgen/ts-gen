@@ -6,8 +6,8 @@ use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::literal_overloads::{
     lone, lone_free, pick_free, pick_free_with_null, store, try_lone_free, AOrB, BOrC, Boxed,
-    Clash, ClashKind, FormatKind, GetOptions, Headers, KVNamespace, KVNamespaceKind, KVStore,
-    LoneClass, Opener, Picker, Repeats, StoreReader, SubtleCrypto,
+    Clash, ClashKind, GetOptions, Headers, KVNamespace, KVNamespaceKind, KVStore, LoneClass,
+    Opener, Picker, Repeats, StoreReader, SubtleCrypto, SubtleCryptoFormat,
 };
 
 // Compile-only coverage that a literal union
@@ -31,7 +31,7 @@ async fn arms_compile(
     let _: Result<bool, JsValue> = kv.try_mode(KVNamespaceKind::Safe);
     let _: Vec<String> = headers.get_all();
     let _: Object = crypto.export_key_jwk("k").await?;
-    let _: ArrayBuffer = crypto.export_key(FormatKind::Spki, "k").await?;
+    let _: ArrayBuffer = crypto.export_key(SubtleCryptoFormat::Spki, "k").await?;
     let _: String = SubtleCrypto::describe_raw();
     Ok(())
 }

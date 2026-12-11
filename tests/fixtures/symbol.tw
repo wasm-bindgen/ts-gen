@@ -9,8 +9,8 @@ module "symbol" {
   find(name: str): Symbol! throws;
   all(): arr<Symbol> throws;
   forEach(callback: fn(Symbol)) throws;
-  setKey(key: KeyKind) throws;
-  lookup(): LookupKind throws;
+  setKey(key: SetKeyKey) throws;
+  lookup(): LookupResult throws;
   get marker(): Symbol;
 
   class Kinded {
@@ -26,12 +26,12 @@ module "symbol" {
     set alias(value: Symbol);
   }
 
-  enum KeyKind {
+  enum SetKeyKey {
     Str(str);
     Symbol(Symbol);
   }
 
-  enum LookupKind {
+  enum LookupResult {
     Str(str);
     Symbol(Symbol);
   }

@@ -18,7 +18,7 @@ module "type-eval" {
     @js("second") Second;
   }
 
-  roundTo(unit: UnitKind) throws;
+  roundTo(unit: RoundToUnit) throws;
   pickUnit(unit: Unit_) throws;
   present(value: str) throws;
   presentAlias(value: Options): Options throws;
@@ -90,10 +90,10 @@ module "type-eval" {
     @js("seconds") Seconds;
   }
 
-  plural(all: Plural, some: SomeKind) throws;
+  plural(all: Plural, some: PluralSome) throws;
 
   interface Rounding<U in (Unit_, Hour)> {
-    type PluralU = match U { Unit_ => Plural, Hour => PluralUKind };
+    type PluralU = match U { Unit_ => Plural, Hour => RoundingPluralU };
     type LargestUnit = match U { Unit_ => AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Hour => AutoOrHourOrHours };
     @js(object)
     new();
@@ -128,7 +128,7 @@ module "type-eval" {
     set extra(value: f64);
   }
 
-  extended(keys: KeysKind, partial: PartialExtended) throws;
+  extended(keys: ExtendedKeys, partial: PartialExtended) throws;
   fail(): never throws;
 
   namespace Scoped {
@@ -290,19 +290,19 @@ module "type-eval" {
 
   type OptionalOptions = Options?;
 
-  enum UnitKind {
+  enum RoundToUnit {
     @js("minute") Minute;
     @js("second") Second;
   }
 
-  enum SomeKind {
+  enum PluralSome {
     @js("hour") Hour;
     @js("minute") Minute;
     @js("hours") Hours;
     @js("minutes") Minutes;
   }
 
-  enum PluralUKind {
+  enum RoundingPluralU {
     @js("hour") Hour;
     @js("hours") Hours;
   }
@@ -323,7 +323,7 @@ module "type-eval" {
     @js("hours") Hours;
   }
 
-  enum KeysKind {
+  enum ExtendedKeys {
     @js("extra") Extra;
     @js("name") Name;
     @js("size") Size;

@@ -47,30 +47,30 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn utf8() -> Utf8Kind;
+    pub fn utf8() -> Utf8Result;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "utf8")]
-    pub fn try_utf8() -> Result<Utf8Kind, JsValue>;
+    pub fn try_utf8() -> Result<Utf8Result, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn utf16() -> Utf16Kind;
+    pub fn utf16() -> Utf16Result;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "utf16")]
-    pub fn try_utf16() -> Result<Utf16Kind, JsValue>;
+    pub fn try_utf16() -> Result<Utf16Result, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn open(mode: ModeKind);
+    pub fn open(mode: OpenMode);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "open")]
-    pub fn try_open(mode: ModeKind) -> Result<(), JsValue>;
+    pub fn try_open(mode: OpenMode) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -78,12 +78,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Opts;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Opts) -> LevelKind;
+    pub fn level(this: &Opts) -> OptsLevel;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Opts, val: LevelKind);
+    pub fn set_level(this: &Opts, val: OptsLevel);
 }
 impl Opts {
-    pub fn new(level: LevelKind) -> Opts {
+    pub fn new(level: OptsLevel) -> Opts {
         let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner
@@ -95,12 +95,12 @@ pub mod n {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "N")]
-        pub fn open(mode: ModeKind);
+        pub fn open(mode: OpenMode);
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "open", js_namespace = "N")]
-        pub fn try_open(mode: ModeKind) -> Result<(), JsValue>;
+        pub fn try_open(mode: OpenMode) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -108,12 +108,12 @@ pub mod n {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Opts;
         #[wasm_bindgen(method, getter)]
-        pub fn level(this: &Opts) -> LevelKind;
+        pub fn level(this: &Opts) -> OptsLevel;
         #[wasm_bindgen(method, setter)]
-        pub fn set_level(this: &Opts, val: LevelKind);
+        pub fn set_level(this: &Opts, val: OptsLevel);
     }
     impl Opts {
-        pub fn new(level: LevelKind) -> Opts {
+        pub fn new(level: OptsLevel) -> Opts {
             let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_level(level);
             inner
@@ -121,13 +121,13 @@ pub mod n {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum ModeKind {
+    pub enum OpenMode {
         R = "r",
         W = "w",
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum LevelKind {
+    pub enum OptsLevel {
         Low = "low",
         High = "high",
     }
@@ -154,30 +154,30 @@ pub mod m {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> GradeKind;
+    pub fn grade() -> GradeResult;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<GradeKind, JsValue>;
+    pub fn try_grade() -> Result<GradeResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade2() -> Grade2Kind;
+    pub fn grade2() -> Grade2Result;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade2")]
-    pub fn try_grade2() -> Result<Grade2Kind, JsValue>;
+    pub fn try_grade2() -> Result<Grade2Result, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn t3() -> T3Kind;
+    pub fn t3() -> T3Result;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "t3")]
-    pub fn try_t3() -> Result<T3Kind, JsValue>;
+    pub fn try_t3() -> Result<T3Result, JsValue>;
 }
 pub mod fourth {
     #[allow(unused_imports)]
@@ -185,12 +185,12 @@ pub mod fourth {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Fourth")]
-        pub fn t4() -> T4Kind;
+        pub fn t4() -> T4Result;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "t4", js_namespace = "Fourth")]
-        pub fn try_t4() -> Result<T4Kind, JsValue>;
+        pub fn try_t4() -> Result<T4Result, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -198,12 +198,12 @@ pub mod fourth {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Held;
         #[wasm_bindgen(method, getter)]
-        pub fn t(this: &Held) -> TKind;
+        pub fn t(this: &Held) -> HeldT;
         #[wasm_bindgen(method, setter)]
-        pub fn set_t(this: &Held, val: TKind);
+        pub fn set_t(this: &Held, val: HeldT);
     }
     impl Held {
-        pub fn new(t: TKind) -> Held {
+        pub fn new(t: HeldT) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_t(t);
             inner
@@ -221,7 +221,7 @@ pub mod fourth {
     #[wasm_bindgen(private, js_namespace = "Fourth")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum T4Kind {
+    pub enum T4Result {
         Zero = 0u32,
         One = 1u32,
         Two = 2u32,
@@ -229,7 +229,7 @@ pub mod fourth {
     #[wasm_bindgen(private, js_namespace = "Fourth")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum TKind {
+    pub enum HeldT {
         Zero = 0u32,
         One = 1u32,
         Two = 2u32,
@@ -241,9 +241,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Query;
     #[wasm_bindgen(method, getter)]
-    pub fn builder(this: &Query) -> BuilderKind;
+    pub fn builder(this: &Query) -> QueryBuilder;
     #[wasm_bindgen(method, setter)]
-    pub fn set_builder(this: &Query, val: BuilderKind);
+    pub fn set_builder(this: &Query, val: QueryBuilder);
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -297,53 +297,53 @@ pub enum AOrB {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Utf8Kind {
+pub enum Utf8Result {
     X = "x",
     Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Utf16Kind {
+pub enum Utf16Result {
     X = "x",
     Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ModeKind {
+pub enum OpenMode {
     R = "r",
     W = "w",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LevelKind {
+pub enum OptsLevel {
     Low = "low",
     High = "high",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum GradeKind {
+pub enum GradeResult {
     Zero = 0u32,
     One = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum Grade2Kind {
+pub enum Grade2Result {
     Zero = 0u32,
     One = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum T3Kind {
+pub enum T3Result {
     Zero = 0u32,
     One = 1u32,
     Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BuilderKind {
+pub enum QueryBuilder {
     X = "x",
     Y = "y",
 }

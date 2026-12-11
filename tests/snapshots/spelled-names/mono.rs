@@ -54,17 +54,17 @@ impl From<D> for DBuilder {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn media(r#type: TypeKind) -> Result<(), JsValue>;
+    pub fn media(r#type: MediaType) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn dotted(a: DottedAKind) -> Result<(), JsValue>;
+    pub fn dotted(a: DottedA) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn dashed(a: DashedAKind) -> Result<(), JsValue>;
+    pub fn dashed(a: DashedA) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -102,7 +102,7 @@ pub mod n {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "N")]
-        pub fn media(r#type: TypeKind) -> Result<(), JsValue>;
+        pub fn media(r#type: MediaType) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -161,7 +161,7 @@ pub mod n {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum TypeKind {
+    pub enum MediaType {
         ImagePng = "image/png",
         CD = "c.d",
     }
@@ -261,19 +261,19 @@ impl From<PromiseValueStringMsNumber> for PromiseValueStringMsNumberBuilder {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TypeKind {
+pub enum MediaType {
     TextPlain = "text/plain",
     AB = "a.b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DottedAKind {
+pub enum DottedA {
     BC = "b.c",
     D = "d",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DashedAKind {
+pub enum DashedA {
     BC = "b-c",
     D = "d",
 }

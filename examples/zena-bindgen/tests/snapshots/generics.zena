@@ -531,9 +531,9 @@ export enum AutoOrHourOrMinuteOrHoursOrMinutes {
   Minutes = 5,
 }
 
-export sealed class NextKind {
-  case NextKindStep(value: Step<externref>)
-  case NextKindDone(value: Done<externref>)
+export sealed class StepperNextResult {
+  case StepperNextResultStep(value: Step<externref>)
+  case StepperNextResultDone(value: Done<externref>)
 }
 
 export enum AutoOrHourOrWeek {
@@ -547,9 +547,9 @@ export enum AutoOrHour {
   Hour = 2,
 }
 
-export sealed class SizesKind {
-  case SizesKindF64(value: f64)
-  case SizesKindStr(value: String)
+export sealed class AiSizesResult {
+  case AiSizesResultF64(value: f64)
+  case AiSizesResultStr(value: String)
 }
 
 export enum YearOrMonthOrDayOrHourOrMinuteOrSecond {
@@ -606,6 +606,11 @@ export sealed class AiModelListInputsKind {
 export sealed class AiModelListPostProcessedOutputsKind {
   case AiModelListPostProcessedOutputsKindTextModelPostProcessedOutputs(value: TextModelPostProcessedOutputs)
   case AiModelListPostProcessedOutputsKindImageModelPostProcessedOutputs(value: ImageModelPostProcessedOutputs)
+}
+
+export sealed class SizesKind {
+  case SizesKindF64(value: f64)
+  case SizesKindStr(value: String)
 }
 
 export extension class Box<T> on externref {
@@ -1154,9 +1159,9 @@ export extension class Done<R> on externref {
 }
 
 export extension class Stepper<T, R> on externref {
-  next(): NextKind {
+  next(): StepperNextResult {
     let (r0, r1) = __Stepper_next<T, R>((this as externref));
-    return (__NextKind_decode(r0, r1) as NextKind);
+    return (__StepperNextResult_decode(r0, r1) as StepperNextResult);
   }
 }
 
@@ -1449,9 +1454,9 @@ export extension class Ai on externref {
     let (r0, r1, r2) = __Ai_size((this as externref), key);
     return (__SizesKind_decode(r0, r1, r2) as SizesKind);
   }
-  sizes(): SizesKind {
+  sizes(): AiSizesResult {
     let (r0, r1, r2) = __Ai_sizes((this as externref));
-    return (__SizesKind_decode(r0, r1, r2) as SizesKind);
+    return (__AiSizesResult_decode(r0, r1, r2) as AiSizesResult);
   }
 }
 
@@ -2184,9 +2189,9 @@ export function __tw_trampoline2<U>(env: anyref, p0_0: f64): U {
   return result;
 }
 
-export function __NextKind_decode(arm: i32, s0: externref | null): NextKind | null {
-  if (arm == 1) { return new NextKindStep((s0 as Step<externref>)); }
-  if (arm == 2) { return new NextKindDone((s0 as Done<externref>)); }
+export function __StepperNextResult_decode(arm: i32, s0: externref | null): StepperNextResult | null {
+  if (arm == 1) { return new StepperNextResultStep((s0 as Step<externref>)); }
+  if (arm == 2) { return new StepperNextResultDone((s0 as Done<externref>)); }
   return null;
 }
 
@@ -2231,6 +2236,12 @@ export function __tw_await_enum_AiModelListPostProcessedOutputsKind(future: exte
 export function __SizesKind_decode(arm: i32, s0: f64, s1: externref | null): SizesKind | null {
   if (arm == 1) { return new SizesKindF64(s0); }
   if (arm == 2) { return new SizesKindStr(String.fromHandle(s1 as externref)); }
+  return null;
+}
+
+export function __AiSizesResult_decode(arm: i32, s0: f64, s1: externref | null): AiSizesResult | null {
+  if (arm == 1) { return new AiSizesResultF64(s0); }
+  if (arm == 2) { return new AiSizesResultStr(String.fromHandle(s1 as externref)); }
   return null;
 }
 

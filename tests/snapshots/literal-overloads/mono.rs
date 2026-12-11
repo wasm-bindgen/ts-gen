@@ -604,13 +604,13 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
     pub async fn export_key(
         this: &SubtleCrypto,
-        format: FormatKind,
+        format: SubtleCryptoFormat,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<ArrayBuffer, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
     pub fn export_key_promise(
         this: &SubtleCrypto,
-        format: FormatKind,
+        format: SubtleCryptoFormat,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<ArrayBuffer>;
     # [wasm_bindgen (static_method_of = SubtleCrypto , catch , js_name = "describe")]
@@ -1718,7 +1718,7 @@ impl ::core::convert::From<f64> for StrOrF64 {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FormatKind {
+pub enum SubtleCryptoFormat {
     Raw = "raw",
     Pkcs8 = "pkcs8",
     Spki = "spki",

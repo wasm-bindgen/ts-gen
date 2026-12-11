@@ -77,10 +77,10 @@ interface Reply {
 
 reply(): Reply throws;
 result(): ResultKind throws;
-poll(): PollKind throws;
-fatal(): FatalKind throws;
-shape(): ShapeKind throws;
-send(outcome: OutcomeKind) throws;
+poll(): PollResult throws;
+fatal(): FatalResult throws;
+shape(): ShapeResult throws;
+send(outcome: SendOutcome) throws;
 
 enum PendingKind {
   @js("queued") Queued;
@@ -92,23 +92,23 @@ enum ResultKind {
   Fail(Fail);
 }
 
-enum PollKind {
+enum PollResult {
   Ok(Ok);
   Pending(Pending);
   Plain(Plain);
 }
 
-enum FatalKind {
+enum FatalResult {
   Ok(Ok);
   Fatal(Fatal);
 }
 
-enum ShapeKind {
+enum ShapeResult {
   Square(Square);
   Shape(Shape);
 }
 
-enum OutcomeKind {
+enum SendOutcome {
   Ok(Ok);
   Fail(Fail);
 }

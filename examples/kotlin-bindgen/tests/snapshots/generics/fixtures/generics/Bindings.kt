@@ -109,10 +109,10 @@ val <R : JsAny?> Done<R>.result: R
 
 external interface Stepper<T : JsAny?, R : JsAny?> : JsAny
 
-fun <T : JsAny?, R : JsAny?> Stepper<T, R>.next(): NextKind {
+fun <T : JsAny?, R : JsAny?> Stepper<T, R>.next(): StepperNextResult {
     val r0 = try { fixtures.generics.flat.Stepper_next(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.generics.flat.ret_externref()
-    return decodeNextKind(r0, s1)!!
+    return decodeStepperNextResult(r0, s1)!!
 }
 
 external interface Store : JsAny
@@ -369,11 +369,11 @@ fun Ai.size(key: String): SizesKind {
     return decodeSizesKind(r0, s1, s2)!!
 }
 
-fun Ai.sizes(): SizesKind {
+fun Ai.sizes(): AiSizesResult {
     val r0 = try { fixtures.generics.flat.Ai_sizes(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.generics.flat.ret_f64()
     val s2 = fixtures.generics.flat.ret_externref()
-    return decodeSizesKind(r0, s1, s2)!!
+    return decodeAiSizesResult(r0, s1, s2)!!
 }
 
 external interface TextModelInputs : JsAny
@@ -983,17 +983,17 @@ fun JsAny.toAutoOrHourOrMinuteOrHoursOrMinutes(): AutoOrHourOrMinuteOrHoursOrMin
     return AutoOrHourOrMinuteOrHoursOrMinutes.fromIndex(r0)
 }
 
-/** `NextKind` as its box: its arm's JS value. */
-fun NextKind.toJs(): JsAny {
-    val w0 = encodeNextKind(this)
-    return fixtures.generics.flat.box_NextKind(w0.arm, w0.s0)!!
+/** `StepperNextResult` as its box: its arm's JS value. */
+fun StepperNextResult.toJs(): JsAny {
+    val w0 = encodeStepperNextResult(this)
+    return fixtures.generics.flat.box_StepperNextResult(w0.arm, w0.s0)!!
 }
 
-/** The `NextKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toNextKind(): NextKind {
-    val r1 = fixtures.generics.flat.unbox_NextKind(this)
+/** The `StepperNextResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStepperNextResult(): StepperNextResult {
+    val r1 = fixtures.generics.flat.unbox_StepperNextResult(this)
     val s2 = fixtures.generics.flat.ret_externref()
-    return decodeNextKind(r1, s2)!!
+    return decodeStepperNextResult(r1, s2)!!
 }
 
 /** `AutoOrHourOrWeek` as its box: its arm's JS value. */
@@ -1018,18 +1018,18 @@ fun JsAny.toAutoOrHour(): AutoOrHour {
     return AutoOrHour.fromIndex(r0)
 }
 
-/** `SizesKind` as its box: its arm's JS value. */
-fun SizesKind.toJs(): JsAny {
-    val w0 = encodeSizesKind(this)
-    return fixtures.generics.flat.box_SizesKind(w0.arm, w0.s0, w0.s1)!!
+/** `AiSizesResult` as its box: its arm's JS value. */
+fun AiSizesResult.toJs(): JsAny {
+    val w0 = encodeAiSizesResult(this)
+    return fixtures.generics.flat.box_AiSizesResult(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `SizesKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toSizesKind(): SizesKind {
-    val r1 = fixtures.generics.flat.unbox_SizesKind(this)
+/** The `AiSizesResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAiSizesResult(): AiSizesResult {
+    val r1 = fixtures.generics.flat.unbox_AiSizesResult(this)
     val s2 = fixtures.generics.flat.ret_f64()
     val s3 = fixtures.generics.flat.ret_externref()
-    return decodeSizesKind(r1, s2, s3)!!
+    return decodeAiSizesResult(r1, s2, s3)!!
 }
 
 /** `YearOrMonthOrDayOrHourOrMinuteOrSecond` as its box: its arm's JS value. */
@@ -1146,6 +1146,20 @@ fun JsAny.toAiModelListPostProcessedOutputsKind(): AiModelListPostProcessedOutpu
     val r1 = fixtures.generics.flat.unbox_AiModelListPostProcessedOutputsKind(this)
     val s2 = fixtures.generics.flat.ret_externref()
     return decodeAiModelListPostProcessedOutputsKind(r1, s2)!!
+}
+
+/** `SizesKind` as its box: its arm's JS value. */
+fun SizesKind.toJs(): JsAny {
+    val w0 = encodeSizesKind(this)
+    return fixtures.generics.flat.box_SizesKind(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `SizesKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSizesKind(): SizesKind {
+    val r1 = fixtures.generics.flat.unbox_SizesKind(this)
+    val s2 = fixtures.generics.flat.ret_f64()
+    val s3 = fixtures.generics.flat.ret_externref()
+    return decodeSizesKind(r1, s2, s3)!!
 }
 
 enum class DateUnit(val index: Int) {
@@ -1519,24 +1533,24 @@ enum class AutoOrHourOrMinuteOrHoursOrMinutes(val index: Int) {
     }
 }
 
-sealed interface NextKind {
-    data class Step(val value: fixtures.generics.Step<*>) : NextKind
-    data class Done(val value: fixtures.generics.Done<*>) : NextKind
+sealed interface StepperNextResult {
+    data class Step(val value: fixtures.generics.Step<*>) : StepperNextResult
+    data class Done(val value: fixtures.generics.Done<*>) : StepperNextResult
 }
 
-class NextKindWire(val arm: Int, val s0: JsAny?)
+class StepperNextResultWire(val arm: Int, val s0: JsAny?)
 
-fun encodeNextKind(v: NextKind?): NextKindWire = when (v) {
-    null -> NextKindWire(0, null)
-    is NextKind.Step -> NextKindWire(1, v.value)
-    is NextKind.Done -> NextKindWire(2, v.value)
+fun encodeStepperNextResult(v: StepperNextResult?): StepperNextResultWire = when (v) {
+    null -> StepperNextResultWire(0, null)
+    is StepperNextResult.Step -> StepperNextResultWire(1, v.value)
+    is StepperNextResult.Done -> StepperNextResultWire(2, v.value)
 }
 
-fun decodeNextKind(arm: Int, s0: JsAny?): NextKind? = when (arm) {
+fun decodeStepperNextResult(arm: Int, s0: JsAny?): StepperNextResult? = when (arm) {
     0 -> null
-    1 -> NextKind.Step(s0!!.unsafeCast<Step<JsAny?>>())
-    2 -> NextKind.Done(s0!!.unsafeCast<Done<JsAny?>>())
-    else -> throw IllegalStateException("NextKind: arm $arm")
+    1 -> StepperNextResult.Step(s0!!.unsafeCast<Step<JsAny?>>())
+    2 -> StepperNextResult.Done(s0!!.unsafeCast<Done<JsAny?>>())
+    else -> throw IllegalStateException("StepperNextResult: arm $arm")
 }
 
 enum class AutoOrHourOrWeek(val index: Int) {
@@ -1558,24 +1572,24 @@ enum class AutoOrHour(val index: Int) {
     }
 }
 
-sealed interface SizesKind {
-    data class F64(val value: Double) : SizesKind
-    data class Str(val value: String) : SizesKind
+sealed interface AiSizesResult {
+    data class F64(val value: Double) : AiSizesResult
+    data class Str(val value: String) : AiSizesResult
 }
 
-class SizesKindWire(val arm: Int, val s0: Double, val s1: JsAny?)
+class AiSizesResultWire(val arm: Int, val s0: Double, val s1: JsAny?)
 
-fun encodeSizesKind(v: SizesKind?): SizesKindWire = when (v) {
-    null -> SizesKindWire(0, 0.0, null)
-    is SizesKind.F64 -> SizesKindWire(1, v.value, null)
-    is SizesKind.Str -> SizesKindWire(2, 0.0, v.value.toJsString())
+fun encodeAiSizesResult(v: AiSizesResult?): AiSizesResultWire = when (v) {
+    null -> AiSizesResultWire(0, 0.0, null)
+    is AiSizesResult.F64 -> AiSizesResultWire(1, v.value, null)
+    is AiSizesResult.Str -> AiSizesResultWire(2, 0.0, v.value.toJsString())
 }
 
-fun decodeSizesKind(arm: Int, s0: Double, s1: JsAny?): SizesKind? = when (arm) {
+fun decodeAiSizesResult(arm: Int, s0: Double, s1: JsAny?): AiSizesResult? = when (arm) {
     0 -> null
-    1 -> SizesKind.F64(s0)
-    2 -> SizesKind.Str(s1!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("SizesKind: arm $arm")
+    1 -> AiSizesResult.F64(s0)
+    2 -> AiSizesResult.Str(s1!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("AiSizesResult: arm $arm")
 }
 
 enum class YearOrMonthOrDayOrHourOrMinuteOrSecond(val index: Int) {
@@ -1705,6 +1719,26 @@ fun decodeAiModelListPostProcessedOutputsKind(arm: Int, s0: JsAny?): AiModelList
     1 -> AiModelListPostProcessedOutputsKind.TextModelPostProcessedOutputs(s0!!.unsafeCast<TextModelPostProcessedOutputs>())
     2 -> AiModelListPostProcessedOutputsKind.ImageModelPostProcessedOutputs(s0!!.unsafeCast<ImageModelPostProcessedOutputs>())
     else -> throw IllegalStateException("AiModelListPostProcessedOutputsKind: arm $arm")
+}
+
+sealed interface SizesKind {
+    data class F64(val value: Double) : SizesKind
+    data class Str(val value: String) : SizesKind
+}
+
+class SizesKindWire(val arm: Int, val s0: Double, val s1: JsAny?)
+
+fun encodeSizesKind(v: SizesKind?): SizesKindWire = when (v) {
+    null -> SizesKindWire(0, 0.0, null)
+    is SizesKind.F64 -> SizesKindWire(1, v.value, null)
+    is SizesKind.Str -> SizesKindWire(2, 0.0, v.value.toJsString())
+}
+
+fun decodeSizesKind(arm: Int, s0: Double, s1: JsAny?): SizesKind? = when (arm) {
+    0 -> null
+    1 -> SizesKind.F64(s0)
+    2 -> SizesKind.Str(s1!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("SizesKind: arm $arm")
 }
 
 sealed interface Err {

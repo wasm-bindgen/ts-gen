@@ -9,16 +9,16 @@ enum L {
 
 interface O {
   @js(object = { a = a, c = c, d = d })
-  new(a: L!, c: L!, d: DKind!);
+  new(a: L!, c: L!, d: OD!);
   get a(): L!;
   set a(value: L!);
   get c(): L!;
   set c(value: L!);
-  get d(): DKind!;
-  set d(value: DKind!);
+  get d(): OD!;
+  set d(value: OD!);
 }
 
-enum DKind {
+enum OD {
   @js("low") Low;
   @js("medium") Medium;
 }

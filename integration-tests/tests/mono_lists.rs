@@ -85,7 +85,7 @@ async fn awaited_string_lists_have_a_handle_variant() {
 fn boolean_lists_cross_as_bool() {
     assert_eq!(flags(&[true, false]), "Array(boolean:true,boolean:false)");
     assert_eq!(get_flags(), [true, false]);
-    assert!(matches!(get_value(), GetValueKind::VecOfBool(v) if v == [true, false]));
+    assert!(matches!(get_value(), GetValueResult::VecOfBool(v) if v == [true, false]));
 }
 
 #[wasm_bindgen_test]
@@ -144,7 +144,7 @@ fn union_lists_keep_the_enum_as_their_element() {
     assert_eq!(options.marks().map(|marks| marks.len()), Some(2));
 
     // A list of a union is an arm of a union.
-    let Some(ToKind::VecOfPart(to)) = route().to() else {
+    let Some(MarkRouteTo::VecOfPart(to)) = route().to() else {
         panic!("expected the list arm");
     };
     assert!(matches!(&to[0], Part::Mark(m) if m.text() == "m"));
@@ -179,7 +179,7 @@ fn literal_lists_keep_the_enum_as_their_element() {
     // A getter reads what its setter wrote.
     let options = ModeOptions::builder()
         .modes(&[Mode::Fast])
-        .kinds(&[KindsKind::Y, KindsKind::X])
+        .kinds(&[ModeOptionsKinds::Y, ModeOptionsKinds::X])
         .levels(&[OneOrTwo::Two])
         .build();
     assert_eq!(
@@ -187,7 +187,10 @@ fn literal_lists_keep_the_enum_as_their_element() {
         "Array(string:fast) Array(string:y,string:x) Array(number:2)"
     );
     assert_eq!(options.modes(), Some(vec![Mode::Fast]));
-    assert_eq!(options.kinds(), Some(vec![KindsKind::Y, KindsKind::X]));
+    assert_eq!(
+        options.kinds(),
+        Some(vec![ModeOptionsKinds::Y, ModeOptionsKinds::X])
+    );
     options.set_levels(&options.levels().unwrap());
     assert_eq!(options.levels(), Some(vec![OneOrTwo::Two]));
 }

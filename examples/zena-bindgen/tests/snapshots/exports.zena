@@ -291,9 +291,9 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
-export sealed class FetchKind {
-  case FetchKindResponse(value: Response)
-  case FetchKindFuture(value: Future<Response>)
+export sealed class HandlerFetchResult {
+  case HandlerFetchResultResponse(value: Response)
+  case HandlerFetchResultFuture(value: Future<Response>)
 }
 
 export extension class Env on externref {
@@ -319,9 +319,9 @@ export class ErrException extends Error {
 }
 
 export extension class Handler on externref {
-  fetch(request: Request, env: Env): FetchKind {
+  fetch(request: Request, env: Env): HandlerFetchResult {
     let (r0, r1) = __Handler_fetch((this as externref), request, env);
-    return (__FetchKind_decode(r0, r1) as FetchKind);
+    return (__HandlerFetchResult_decode(r0, r1) as HandlerFetchResult);
   }
   scheduled(time: f64): void {
     __Handler_scheduled((this as externref), time);
@@ -340,9 +340,9 @@ declare function __Handler_scheduled(p0: externref, p1: f64): void;
 @external("tw:js/global", "Handler#queue(arr<str>)", "tw, throws:err")
 declare function __Handler_queue(p0: externref, p1: array<var externref | null>): void;
 
-export function __FetchKind_decode(arm: i32, s0: externref | null): FetchKind | null {
-  if (arm == 1) { return new FetchKindResponse((s0 as Response)); }
-  if (arm == 2) { return new FetchKindFuture(__tw_await<Response>(s0 as externref)); }
+export function __HandlerFetchResult_decode(arm: i32, s0: externref | null): HandlerFetchResult | null {
+  if (arm == 1) { return new HandlerFetchResultResponse((s0 as Response)); }
+  if (arm == 2) { return new HandlerFetchResultFuture(__tw_await<Response>(s0 as externref)); }
   return null;
 }
 

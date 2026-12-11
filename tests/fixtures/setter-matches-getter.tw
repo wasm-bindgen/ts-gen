@@ -4,26 +4,26 @@ ir 1;
 interface DigitsOptions {
   @js(object)
   new();
-  get fractionalSecondDigits(): FractionalSecondDigitsKind?;
-  set fractionalSecondDigits(value: FractionalSecondDigitsKind);
-  get roundingMode(): RoundingModeKind?;
-  set roundingMode(value: RoundingModeKind);
+  get fractionalSecondDigits(): DigitsOptionsFractionalSecondDigits?;
+  set fractionalSecondDigits(value: DigitsOptionsFractionalSecondDigits);
+  get roundingMode(): DigitsOptionsRoundingMode?;
+  set roundingMode(value: DigitsOptionsRoundingMode);
 }
 
 @js(instance = [digits = "auto"] | [digits = 0] | [digits = 1] | [digits = 2])
 interface RequiredDigits {
   @js(object = { digits = digits })
-  new(digits: DigitsKind);
-  get digits(): DigitsKind;
-  set digits(value: DigitsKind);
+  new(digits: RequiredDigitsDigits);
+  get digits(): RequiredDigitsDigits;
+  set digits(value: RequiredDigitsDigits);
 }
 
 @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
 interface Toggle {
   @js(object = { mode = mode })
-  new(mode: ModeKind);
-  get mode(): ModeKind;
-  set mode(value: ModeKind);
+  new(mode: ToggleMode);
+  get mode(): ToggleMode;
+  set mode(value: ToggleMode);
 }
 
 interface Reasoning {
@@ -31,8 +31,8 @@ interface Reasoning {
   new();
   get effort(): ReasoningEffort?;
   set effort(value: ReasoningEffort!);
-  get verbosity(): VerbosityKind?;
-  set verbosity(value: VerbosityKind!);
+  get verbosity(): ReasoningVerbosity?;
+  set verbosity(value: ReasoningVerbosity!);
 }
 
 enum ReasoningEffort {
@@ -42,7 +42,7 @@ enum ReasoningEffort {
   @js("high") High;
 }
 
-enum FractionalSecondDigitsKind {
+enum DigitsOptionsFractionalSecondDigits {
   @js("auto") Auto;
   @js(0) Zero;
   @js(1) One;
@@ -56,25 +56,25 @@ enum FractionalSecondDigitsKind {
   @js(9) Nine;
 }
 
-enum RoundingModeKind {
+enum DigitsOptionsRoundingMode {
   @js("ceil") Ceil;
   @js("floor") Floor;
 }
 
-enum DigitsKind {
+enum RequiredDigitsDigits {
   @js("auto") Auto;
   @js(0) Zero;
   @js(1) One;
   @js(2) Two;
 }
 
-enum ModeKind {
+enum ToggleMode {
   @js(true) True;
   @js("x") X;
   @js("y") Y;
 }
 
-enum VerbosityKind {
+enum ReasoningVerbosity {
   @js("low") Low;
   @js("medium") Medium;
   @js("high") High;

@@ -3,30 +3,30 @@ ir 1;
 with std;
 
 module "property-key" {
-  hasKey(key: KeyKind): bool throws;
-  firstKey(): FirstKeyKind throws;
-  keys(): arr<KeysKind> throws;
-  setValue(value: ValueKind) throws;
+  hasKey(key: HasKeyKey): bool throws;
+  firstKey(): FirstKeyResult throws;
+  keys(): arr<KeysResult> throws;
+  setValue(value: SetValueValue) throws;
 
-  enum KeyKind {
+  enum HasKeyKey {
     Str(str);
     F64(f64);
     Symbol(Symbol);
   }
 
-  enum FirstKeyKind {
+  enum FirstKeyResult {
     Str(str);
     F64(f64);
     Symbol(Symbol);
   }
 
-  enum KeysKind {
+  enum KeysResult {
     Str(str);
     F64(f64);
     Symbol(Symbol);
   }
 
-  enum ValueKind {
+  enum SetValueValue {
     Str(str);
     F64(f64);
   }

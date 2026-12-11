@@ -23,20 +23,20 @@ module "literal-discriminants" {
   }
 
   level(): KeepAlive throws;
-  direction(): DirectionKind throws;
+  direction(): DirectionResult throws;
 
   interface Feedback {
     @js(object = { value = value })
-    new(value: ValueKind!);
-    get value(): ValueKind!;
+    new(value: FeedbackValue!);
+    get value(): FeedbackValue!;
   }
 
   ratio(): f64 throws;
   count(): f64 throws;
-  wide(): WideKind throws;
-  size(): SizeKind throws;
-  repeat(): RepeatKind throws;
-  flag(): FlagKind throws;
+  wide(): WideResult throws;
+  size(): SizeResult throws;
+  repeat(): RepeatResult throws;
+  flag(): FlagResult throws;
 
   enum KeepAlive: i32 {
     Zero = 0;
@@ -44,34 +44,34 @@ module "literal-discriminants" {
     Two = 2;
   }
 
-  enum DirectionKind: i32 {
+  enum DirectionResult: i32 {
     NegOne = -1;
     Zero = 0;
     One = 1;
   }
 
-  enum ValueKind: i32 {
+  enum FeedbackValue: i32 {
     NegOne = -1;
     One = 1;
   }
 
-  enum WideKind: i64 {
+  enum WideResult: i64 {
     Zero = 0;
     N4294967296 = 4294967296;
   }
 
-  enum SizeKind {
+  enum SizeResult {
     @js("auto") Auto;
     @js(0) Zero;
   }
 
-  enum RepeatKind {
+  enum RepeatResult {
     @js(true) True;
     @js("x") X;
     @js("y") Y;
   }
 
-  enum FlagKind {
+  enum FlagResult {
     Bool(bool);
     ArrayBuffer(ArrayBuffer);
   }

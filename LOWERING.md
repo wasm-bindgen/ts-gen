@@ -176,9 +176,9 @@ take(values: u8[]) throws;
 take64(values: BigInt64Array) throws;
 take64(values: i64[]) throws;
 take64(values: arr<bigint>) throws;
-fill(data: DataKind) throws;
+fill(data: FillData) throws;
 
-enum DataKind { Uint8ClampedArray(Uint8ClampedArray); F64Array(arr<f64>); }
+enum FillData { Uint8ClampedArray(Uint8ClampedArray); F64Array(arr<f64>); }
 ```
 
 The pairing applies after aliases and optional parameters are flattened,
@@ -243,10 +243,10 @@ function read(key: string): ArrayBuffer | ArrayBufferView | undefined;
 
 ```
 digest(data: buffer): future<ArrayBuffer>;
-put(key: str, value: ValueKind) throws;
+put(key: str, value: PutValue) throws;
 read(key: str): buffer? throws;
 
-enum ValueKind { Str(str); Buffer(buffer); }
+enum PutValue { Str(str); Buffer(buffer); }
 ```
 
 A named alias of the union is the same `buffer`, under any name (`type
@@ -281,8 +281,9 @@ literals alone its literals are listed in its place, since an enum of
 literals has no payload: `Mode | "x"` is `Fast`, `Slow`, `X`.
 
 Literals alone of more than one kind are one enum of them, each an arm
-in the order written ([IR.md §8](IR.md#unions)): `true | "x" | "y"` is
-`enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }`,
+in the order written ([IR.md §8](IR.md#unions)):
+`mode: true | "x" | "y"` in `Options` is
+`enum OptionsMode { @js(true) True; @js("x") X; @js("y") Y; }`,
 `"auto" | 0 | 1 | 2` is `Auto`, `Zero`, `One`, `Two`, and `Mode | 1` is
 `Fast`, `Slow`, `One`. It is the type of every use, read or written: a
 result, a parameter, a setter's value, a constructor's field. Any
@@ -290,8 +291,8 @@ other literal isn't an arm of such an enum:
 
 * one literal is a [constant](#literal-parameters) where it's written
   and its primitive where it's read;
-* integers alone are their carrier enum, `0 | 1 | 2` being
-  `enum LevelKind: i32 { Zero = 0; One = 1; Two = 2; }`;
+* integers alone are their carrier enum, `level: 0 | 1 | 2` in `Options`
+  being `enum OptionsLevel: i32 { Zero = 0; One = 1; Two = 2; }`;
 * a literal beside a type widens to its primitive: `number | "auto"` is
   `F64(f64); @js("auto") Auto;`, `Foo | true` is `Foo(Foo); Bool(bool);`,
   and `true | false | "x"`, which is `boolean | "x"`, is `Bool(bool);
@@ -311,16 +312,45 @@ of the same name, a property's, a parameter's, or a callable's for its
 result. Linking carries from use to use, so no order of declarations
 changes it.
 
-The enum is named for its uses:
+The enum is named for its uses, and after its owner where it has one,
+so that no other owner's declarations name it:
 
-1. `<Use>Kind`, where every use has that one name and no other enum takes
-   it. A property named `kind` is its owner's (`ShapeKind`).
-2. Where another takes it too and its uses have one owner, that owner's
-   name before it: `MailContentKind`.
-3. Otherwise for its arms, `StrOrStrArray`, and every enum of those arms
+1. `<Owner><Use>`, where every use has that one name and one owner, a
+   class, an interface or a function. It is the path to the value:
+   `MailContent`, `ConnectAddress` for the parameter of a function
+   `connect`, and `ShapeKind` for a property named `kind`. What a method
+   gives is `<Owner><Method>Result`, a method's name being what it does:
+   `R2BucketGetResult` for the result of `R2Bucket.get`, and
+   `<Function>Result` for a function's own.
+2. That name with `Kind`, beside a declaration of it: with an `interface
+   RequestInit`, `init: string | RequestInit` in `Request` is
+   `RequestInitKind`.
+3. `<Use>Kind`, where every use has that one name and the uses have
+   several owners: `keys: string | string[]` in `Kv.delete` and in
+   `Cache.remove` is the one `KeysKind`.
+4. Otherwise for its arms, `StrOrStrArray`, and every enum of those arms
    named so is the one enum. A name over 64 characters keeps its leading
    arms and counts the rest (`AOrBOr3More`), and two that still spell the
-   same are numbered.
+   same are numbered. This is the name of two enums that claim one of the
+   names above: two unions under one name in one owner, or two that
+   several owners share.
+
+So a declaration renames another owner's enum in two ways alone. One
+uses the same arms under the same name, which makes the two uses one
+enum: adding `Cache.remove(keys: string | string[])` renames `KvKeys` to
+`KeysKind`, and adding `Other { keys: string | number }` renames nothing.
+The other declares a type of exactly the enum's name: adding an
+`interface KvKeys` renames the enum `KvKeysKind`.
+
+A use names the one union its type is, or is of: `keys: (string |
+number)[]` in `Kv` is `arr<KvKeys>`. A union inside another's arm is the
+type of an element or an argument of it and takes no name of the use, so
+`to: string | (string | number)[]` in `Nest` is `NestTo`, of `Str` and
+`arr<StrOrF64>`. Two unions a use is of both claim its name and are named
+for their arms: a getter's and its setter's where they differ (`get x():
+string | number` beside `set x(v: string | number | boolean)` are
+`StrOrF64` and `StrOrF64OrBool`), the results of two overloads, and a
+function type's parameter and its result.
 
 An arm is named for what it holds ([IR.md §8](IR.md#8-enums)), and a
 name is an identifier. One that is a lone digit is its word, a number's
@@ -354,23 +384,23 @@ interface Mail {
   get replyTo(): StrOrEmailAddress?;
   get to(): StrOrStrArray;
   get cc(): StrOrStrArray?;
-  get disposition(): DispositionKind;
-  get content(): MailContentKind;
+  get disposition(): MailDisposition;
+  get content(): MailContent;
 }
 interface Embed { get text(): StrOrStrArray; get queries(): StrOrStrArray?; }
 interface Pool { get pooling(): PoolingKind; }
 interface Rank { get queries(): StrOrStrArray; get pooling(): PoolingKind; }
-interface Kv { delete(keys: KeysKind) throws; }
-interface Page { get content(): PageContentKind; }
+interface Kv { delete(keys: KvKeys) throws; }
+interface Page { get content(): PageContent; }
 enum StrOrStrArray { Str(str); StrArray(arr<str>); }
-enum KeysKind { Str(str); StrArray(arr<str>); }
+enum KvKeys { Str(str); StrArray(arr<str>); }
 ```
 
 `to` and `cc` share an owner and `queries` a name, so each is one enum of
 two names, named for its arms, and both are then the one `StrOrStrArray`.
-`keys` is linked to neither and is `KeysKind`. `pooling` is one enum of
-two owners, and the two `content`s, of different arms, take their owners'
-names.
+`keys` is linked to neither and is `Kv`'s own, `KvKeys`, as
+`disposition` and each `content` are their owners'. `pooling` is one enum
+of two owners, `PoolingKind`.
 
 An enum has no type parameters. A union alias that has them declares
 nothing: each use is the enum of its arguments, named as the alias where
@@ -403,9 +433,9 @@ arguments, so they are dropped ```), unless every one of them is `any`.
 A union the input writes is the input's own enum, even with the arms of
 an enum a `with` lib declares: only a use that names the lib's alias is
 the lib's enum. It is named apart from every name of its libs, so a use
-named `timeZoneName` in `ZonedDateTimeToStringOptions` is
-`ZonedDateTimeToStringOptionsTimeZoneNameKind` beside std's
-`Intl.TimeZoneNameKind`.
+named `timeZoneName` in an input's own `DateTimeFormatOptions` leaves
+`DateTimeFormatOptionsTimeZoneName` to std's `Intl` and is
+`DateTimeFormatOptionsTimeZoneNameKind`.
 
 ### A parameter's union
 
@@ -436,12 +466,12 @@ whole(x: Whole) throws;
 generic(x: Generic) throws;
 lists(x: Lists) throws;
 nested(x: Nested) throws;
-inline(x: XKind) throws;
+inline(x: InlineX) throws;
 beside(x: Generic) throws;
 beside(x: Blob) throws;
 many(x: arr<Whole>) throws;
 
-enum XKind { Blob(Blob); F64(f64); }
+enum InlineX { Blob(Blob); F64(f64); }
 ```
 
 A union written in place is an overload per arm where the bridge can't
@@ -489,16 +519,16 @@ class K {
 
 A union a union utility leaves is declared as any other is
 ([type-level evaluation](#type-level-evaluation)):
-`eq?: Exclude<Value, string[]>` is `get eq(): EqKind?` and
-`set eq(value: EqKind)`, with `enum EqKind { Str(str); F64(f64);
-Bool(bool); }`. What `Exclude` leaves of a literal union is declared the
-same way, integers and open sets included.
+`eq?: Exclude<Value, string[]>` in `Filter` is `get eq(): FilterEq?`
+and `set eq(value: FilterEq)`, with `enum FilterEq {
+Str(str); F64(f64); Bool(bool); }`. What `Exclude` leaves of a literal
+union is declared the same way, integers and open sets included.
 
 A setter takes the enum its getter returns. These are written arm by
 arm, as any anonymous union in their place is:
 
 * An export's setter over a member that isn't a literal. Over literals
-  alone it takes the enum (`set g(value: GKind)`).
+  alone it takes the enum (`set g(value: CounterG)` in `Counter`).
 * Arms the bridge can't tell apart: with
   `type Either = Foo | Bar | string[]`, `fb: Exclude<Either, string[]>`
   has `set fb(value: Foo)` and `set fb(value: Bar)`.
@@ -511,9 +541,9 @@ arm, as any anonymous union in their place is:
 
 Literals of more than one kind are the one enum both ways, as literals
 of one kind are: with `type Tone = "soft" | "loud" | true | "off"`,
-`tone: Exclude<Tone, "off">` is `get tone(): ToneKind` and
-`set tone(value: ToneKind)`, with `enum ToneKind { @js("soft") Soft;
-@js("loud") Loud; @js(true) True; }`.
+`tone: Exclude<Tone, "off">` in `Filter` is `get tone(): FilterTone`
+and `set tone(value: FilterTone)`, with `enum FilterTone {
+@js("soft") Soft; @js("loud") Loud; @js(true) True; }`.
 
 ## Intersections take their most specific member
 
@@ -791,7 +821,7 @@ interface R2BucketOptions extends R2GetOptions {
   new(onlyIf: R2Conditional);
   @js(object = { onlyIf = onlyIf })
   new(onlyIf: Headers);
-  get onlyIf(): OnlyIfKind;
+  get onlyIf(): R2BucketOptionsOnlyIf;
   set onlyIf(value: R2Conditional);
   set onlyIf(value: Headers);
 }
@@ -801,7 +831,7 @@ interface D1Result<T = Any> extends D1Response {
   get results(): arr<T>;
   set results(value: arr<T>);
 }
-enum OnlyIfKind { R2Conditional(R2Conditional); Headers(Headers); }
+enum R2BucketOptionsOnlyIf { R2Conditional(R2Conditional); Headers(Headers); }
 ```
 
 Several literals in one intersection are merged with the **meet** of
@@ -871,7 +901,7 @@ argument, or an arm of a union. A property's is named
 on `I` is `INested` over `INestedInner`), an array's the same (`arr: { z:
 number }[]` on `Nested` holds `NestedArr`), each arm of a property's
 union by its first property too (`u: { a: 1 } | { b: 2 } | string` is
-`enum UKind { NestedUA(NestedUA); NestedUB(NestedUB); Str(str); }`), and
+`enum NestedU { NestedUA(NestedUA); NestedUB(NestedUB); Str(str); }`), and
 one a type argument holds by
 [the words of the reference](#type-level-evaluation) (`Record<string, {
 z: number }>` holds a `RecordStringZNumber`).
@@ -1078,9 +1108,9 @@ exported by ([the export map](#the-export-map)):
 ```
 module "cloudflare:email" {
   class EmailMessage {
-    new(from: str, to: str, raw: RawKind) throws;
+    new(from: str, to: str, raw: EmailMessageRaw) throws;
   }
-  enum RawKind { ReadableStream(ReadableStream); Str(str); }
+  enum EmailMessageRaw { ReadableStream(ReadableStream); Str(str); }
   export { EmailMessage };
 }
 ```
@@ -1160,11 +1190,11 @@ fetch(url: str, init: RequestInit): future<Response>;
 f(a: str) throws;
 f(a: str, b: f64) throws;
 f(a: str, b: f64?, c: bool) throws;
-send(body: BodyKind) throws;
+send(body: SendBody) throws;
 @js(args = (...args))
 log(args: arr<Any>) throws;
 
-enum BodyKind { Str(str); ArrayBuffer(ArrayBuffer); }
+enum SendBody { Str(str); ArrayBuffer(ArrayBuffer); }
 ```
 
 A function's declarations are its overloads wherever they merge:
@@ -1239,16 +1269,15 @@ close() throws;
 closeNow() throws;
 @js(args = ("jwk", key))
 exportKey(key: str) throws;
-exportKey(format: FormatKind, key: str) throws;
+exportKey(format: KVFormat, key: str) throws;
 mode(kind: KVKind!) throws;
 
-enum FormatKind { @js("raw") Raw; @js("pkcs8") Pkcs8; @js("spki") Spki; }
+enum KVFormat { @js("raw") Raw; @js("pkcs8") Pkcs8; @js("spki") Spki; }
 enum KVKind { @js("x") X; @js("y") Y; }
 ```
 
-The methods here are those of an `interface KV`: a parameter named
-`kind`, like [a property](#declared-and-named) of that name, is its
-owner's.
+The methods here are those of an `interface KV`, whose name goes
+before [its parameters'](#declared-and-named).
 
 A literal a dictionary argument's type fixes is a constant too, a field
 the call fills on a copy of the options
@@ -2037,7 +2066,7 @@ onEvent(name: str, listener: Events.Listener<str>) throws;
   with the parameters substituted, and one of a union alias is the enum
   of its arguments, which the use names: `type Info<M> = Request<M> |
   string` used as `send(input: Info<Meta>)` is `send(input: union
-  InputKind)` over `enum InputKind { Request(.Request<Meta>); Str(str);
+  SendInput)` over `enum SendInput { Request(.Request<Meta>); Str(str);
   }`. A bare `Info` substitutes the parameter defaults (`any` when none
   is declared), in order, so a default can name an earlier parameter,
   and is named as the alias: `enum Info { Request(.Request<Any>);
@@ -2222,10 +2251,10 @@ interface Named extends Omit<Options, "size"> { label?: string }
 lowers to:
 
 ```
-roundTo(unit: UnitKind) throws;
+roundTo(unit: RoundToUnit) throws;
 configure(partial: PartialOptions, picked: PickOptionsName) throws;
 enum OptionKey { @js("name") Name; @js("size") Size; @js("fixed") Fixed; }
-enum UnitKind { @js("minute") Minute; @js("second") Second; }
+enum RoundToUnit { @js("minute") Minute; @js("second") Second; }
 
 // All-optional dictionaries:
 interface PartialOptions { … }   // name?, size?, fixed? (readonly)
@@ -2240,7 +2269,7 @@ interface Sized { … }            // size?
   a dictionary interface of that spelling, PascalCased with its
   arguments: `Partial<Options>` is `PartialOptions`. A literal result is
   a union like any other, the [enum of its use](#declared-and-named):
-  `Exclude<Unit, "hour">` is the `UnitKind` of `roundTo`'s `unit`.
+  `Exclude<Unit, "hour">` is the `RoundToUnit` of `roundTo`'s `unit`.
   An object utility names its dictionary wherever it is written, not only
   where it is the whole type: `Partial<Options>[]`,
   `Promise<Partial<Options>>` and `() => Partial<Options>` hold the
@@ -2331,7 +2360,7 @@ interface Sized { … }            // size?
   field is an associated type of `U`
   ([IR.md §13](IR.md#associated-types)), whose row for the bound is
   every unit's, an enum of `Plural`'s arms named for the use
-  (`PluralUKind`): the one type every instantiation is assignable to.
+  (`RoundingPluralU`): the one type every instantiation is assignable to.
 * **Mapped types** evaluate over a literal key set. Over `keyof T`
   (possibly through `Exclude`) they are homomorphic: a property keeps the
   optionality and `readonly` it has in `T` unless a `?` / `-?` /
@@ -2485,8 +2514,8 @@ export class Counter extends DurableObject {
   its declared type, as its getter's result and its setter's parameter: it
   has no call for JS to await, and a writable one hands back the value JS
   set. That holds for a property of function type, result included
-  (`handler: () => T | Promise<T>` is a getter of `fn() -> HandlerKind`,
-  an enum with a `Future` arm),
+  (`handler: () => T | Promise<T>` in `Counter` is a getter of
+  `fn() -> CounterHandler`, an enum with a `Future` arm),
   where the same property of an exported object is a provided function and
   takes the rule. A parameter keeps its type too, being a value JS passes.
 * It applies only to what `--provides` names. Everywhere else, in an

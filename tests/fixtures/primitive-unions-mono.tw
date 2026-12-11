@@ -4,10 +4,10 @@ with std;
 
 module "primitive-unions-mono" {
   setValue(value: Id) throws;
-  setFlag(value: SetFlagValueKind) throws;
-  setAny(value: SetAnyValueKind) throws;
-  setKeyed(value: SetKeyedValueKind) throws;
-  setLevel(level: SetLevelLevelKind) throws;
+  setFlag(value: SetFlagValue) throws;
+  setAny(value: SetAnyValue) throws;
+  setKeyed(value: SetKeyedValue) throws;
+  setLevel(level: SetLevelLevel) throws;
   setNullable(value: Id!) throws;
   setMaybe() throws;
   setMaybe(value: Id) throws;
@@ -22,27 +22,27 @@ module "primitive-unions-mono" {
     set name(value: str);
   }
 
-  send(to: ToKind) throws;
-  setMode(mode: ModeKind) throws;
+  send(to: SendTo) throws;
+  setMode(mode: SetModeMode) throws;
   current(): Id throws;
 
   class Store {
     new(key: KeyKind) throws;
     get(key: Id): str throws;
-    static of(value: StoreValueKind): Store throws;
+    static of(value: StoreValue): Store throws;
   }
 
   interface Settings {
     @js(object = { level = level, id = id, from = from })
-    new(level: SettingsLevelKind, id: Id, from: FromKind);
-    get level(): SettingsLevelKind;
-    set level(value: SettingsLevelKind);
+    new(level: SettingsLevel, id: Id, from: SettingsFrom);
+    get level(): SettingsLevel;
+    set level(value: SettingsLevel);
     get id(): Id;
     set id(value: Id);
-    get label(): LabelKind?;
-    set label(value: LabelKind);
-    get from(): FromKind;
-    set from(value: FromKind);
+    get label(): SettingsLabel?;
+    set label(value: SettingsLabel);
+    get from(): SettingsFrom;
+    set from(value: SettingsFrom);
   }
 
   enum Id {
@@ -50,12 +50,12 @@ module "primitive-unions-mono" {
     F64(f64);
   }
 
-  enum SetFlagValueKind {
+  enum SetFlagValue {
     Bool(bool);
     BigInt(bigint);
   }
 
-  enum SetAnyValueKind {
+  enum SetAnyValue {
     BigInt(bigint);
     Bool(bool);
     F64(f64);
@@ -63,12 +63,12 @@ module "primitive-unions-mono" {
     Symbol(Symbol);
   }
 
-  enum SetKeyedValueKind {
+  enum SetKeyedValue {
     Str(str);
     Symbol(Symbol);
   }
 
-  enum SetLevelLevelKind {
+  enum SetLevelLevel {
     @js(1) One;
     @js(2) Two;
     @js("auto") Auto;
@@ -80,36 +80,36 @@ module "primitive-unions-mono" {
     Symbol(Symbol);
   }
 
-  enum ToKind {
+  enum SendTo {
     Target(Target);
     Str(str);
     F64(f64);
   }
 
-  enum ModeKind {
+  enum SetModeMode {
     @js("a") A;
     @js("b") B;
     @fallback Other(Str);
   }
 
-  enum StoreValueKind {
+  enum StoreValue {
     Bool(bool);
     F64(f64);
   }
 
-  enum SettingsLevelKind {
+  enum SettingsLevel {
     @js("low") Low;
     @js("high") High;
     F64(f64);
   }
 
-  enum FromKind {
+  enum SettingsFrom {
     Target(Target);
     Str(str);
     Bool(bool);
   }
 
-  enum LabelKind {
+  enum SettingsLabel {
     Str(str);
     Bool(bool);
   }

@@ -116,16 +116,16 @@ fun D(a: A): D {
     return r0!!.unsafeCast<D>()
 }
 
-fun media(type: TypeKind) {
-    try { fixtures.spelled_names.flat.media_TypeKind(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun media(type: MediaType) {
+    try { fixtures.spelled_names.flat.media_MediaType(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun dotted(a: DottedAKind) {
-    try { fixtures.spelled_names.flat.dotted_DottedAKind(a.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun dotted(a: DottedA) {
+    try { fixtures.spelled_names.flat.dotted_DottedA(a.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun dashed(a: DashedAKind) {
-    try { fixtures.spelled_names.flat.dashed_DashedAKind(a.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun dashed(a: DashedA) {
+    try { fixtures.spelled_names.flat.dashed_DashedA(a.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun callback(): tsgen.runtime.Future<(List<PartialD>) -> A> {
@@ -154,13 +154,13 @@ fun PromiseValueStringMsNumber(value: String): PromiseValueStringMsNumber {
     return r0!!.unsafeCast<PromiseValueStringMsNumber>()
 }
 
-fun media(type: _m_TypeKind) {
-    try { fixtures.spelled_names.flat.media_m_TypeKind(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun media(type: _m_MediaType) {
+    try { fixtures.spelled_names.flat.media_m_MediaType(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 object N {
-    fun media(type: N_TypeKind) {
-        try { fixtures.spelled_names.flat.N_media_N_TypeKind(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    fun media(type: N_MediaType) {
+        try { fixtures.spelled_names.flat.N_media_N_MediaType(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     }
 }
 
@@ -172,103 +172,103 @@ fun futureOf_PartialD_str(block: suspend () -> Pair<PartialD, String>): tsgen.ru
     return tsgen.runtime.Future<Pair<PartialD, String>>(future!!, { f -> val r0 = try { fixtures.spelled_names.flat.get_PartialD_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s1 = fixtures.spelled_names.flat.ret_externref(); val s2 = fixtures.spelled_names.flat.ret_externref(); if (r0 == 0) null else tsgen.runtime.Fulfilled(Pair(s1!!.unsafeCast<PartialD>(), s2!!.unsafeCast<JsString>().toString())) }, { f -> futureErrorErr(f) })
 }
 
-/** `N_TypeKind` as its box: its arm's JS value. */
-fun N_TypeKind.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_N_TypeKind(this.index)!!
+/** `N_MediaType` as its box: its arm's JS value. */
+fun N_MediaType.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_N_MediaType(this.index)!!
 }
 
-/** The `N_TypeKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toN_TypeKind(): N_TypeKind {
-    val r0 = fixtures.spelled_names.flat.unbox_N_TypeKind(this)
-    return N_TypeKind.fromIndex(r0)
+/** The `N_MediaType` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toN_MediaType(): N_MediaType {
+    val r0 = fixtures.spelled_names.flat.unbox_N_MediaType(this)
+    return N_MediaType.fromIndex(r0)
 }
 
-/** `_m_TypeKind` as its box: its arm's JS value. */
-fun _m_TypeKind.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_m_TypeKind(this.index)!!
+/** `_m_MediaType` as its box: its arm's JS value. */
+fun _m_MediaType.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_m_MediaType(this.index)!!
 }
 
-/** The `_m_TypeKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.to_m_TypeKind(): _m_TypeKind {
-    val r0 = fixtures.spelled_names.flat.unbox_m_TypeKind(this)
-    return _m_TypeKind.fromIndex(r0)
+/** The `_m_MediaType` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.to_m_MediaType(): _m_MediaType {
+    val r0 = fixtures.spelled_names.flat.unbox_m_MediaType(this)
+    return _m_MediaType.fromIndex(r0)
 }
 
-/** `TypeKind` as its box: its arm's JS value. */
-fun TypeKind.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_TypeKind(this.index)!!
+/** `MediaType` as its box: its arm's JS value. */
+fun MediaType.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_MediaType(this.index)!!
 }
 
-/** The `TypeKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toTypeKind(): TypeKind {
-    val r0 = fixtures.spelled_names.flat.unbox_TypeKind(this)
-    return TypeKind.fromIndex(r0)
+/** The `MediaType` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toMediaType(): MediaType {
+    val r0 = fixtures.spelled_names.flat.unbox_MediaType(this)
+    return MediaType.fromIndex(r0)
 }
 
-/** `DottedAKind` as its box: its arm's JS value. */
-fun DottedAKind.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_DottedAKind(this.index)!!
+/** `DottedA` as its box: its arm's JS value. */
+fun DottedA.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_DottedA(this.index)!!
 }
 
-/** The `DottedAKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toDottedAKind(): DottedAKind {
-    val r0 = fixtures.spelled_names.flat.unbox_DottedAKind(this)
-    return DottedAKind.fromIndex(r0)
+/** The `DottedA` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDottedA(): DottedA {
+    val r0 = fixtures.spelled_names.flat.unbox_DottedA(this)
+    return DottedA.fromIndex(r0)
 }
 
-/** `DashedAKind` as its box: its arm's JS value. */
-fun DashedAKind.toJs(): JsAny {
-    return fixtures.spelled_names.flat.box_DashedAKind(this.index)!!
+/** `DashedA` as its box: its arm's JS value. */
+fun DashedA.toJs(): JsAny {
+    return fixtures.spelled_names.flat.box_DashedA(this.index)!!
 }
 
-/** The `DashedAKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toDashedAKind(): DashedAKind {
-    val r0 = fixtures.spelled_names.flat.unbox_DashedAKind(this)
-    return DashedAKind.fromIndex(r0)
+/** The `DashedA` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDashedA(): DashedA {
+    val r0 = fixtures.spelled_names.flat.unbox_DashedA(this)
+    return DashedA.fromIndex(r0)
 }
 
-enum class N_TypeKind(val index: Int) {
+enum class N_MediaType(val index: Int) {
     ImagePng(1),
     CD(2);
 
     companion object {
-        fun fromIndex(index: Int): N_TypeKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): N_MediaType = entries.first { it.index == index }
     }
 }
 
-enum class _m_TypeKind(val index: Int) {
+enum class _m_MediaType(val index: Int) {
     VideoMp4(1),
     EF(2);
 
     companion object {
-        fun fromIndex(index: Int): _m_TypeKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): _m_MediaType = entries.first { it.index == index }
     }
 }
 
-enum class TypeKind(val index: Int) {
+enum class MediaType(val index: Int) {
     TextPlain(1),
     AB(2);
 
     companion object {
-        fun fromIndex(index: Int): TypeKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): MediaType = entries.first { it.index == index }
     }
 }
 
-enum class DottedAKind(val index: Int) {
+enum class DottedA(val index: Int) {
     BC(1),
     D(2);
 
     companion object {
-        fun fromIndex(index: Int): DottedAKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): DottedA = entries.first { it.index == index }
     }
 }
 
-enum class DashedAKind(val index: Int) {
+enum class DashedA(val index: Int) {
     BC(1),
     D(2);
 
     companion object {
-        fun fromIndex(index: Int): DashedAKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): DashedA = entries.first { it.index == index }
     }
 }
 

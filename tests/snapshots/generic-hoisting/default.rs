@@ -209,41 +209,41 @@ impl ::core::convert::From<&::js_sys::JsString> for Loose {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum EnvelopeKind {
+pub enum CourierEnvelope {
     Envelope(Envelope),
     String(String),
 }
-impl ::core::convert::From<Envelope> for EnvelopeKind {
+impl ::core::convert::From<Envelope> for CourierEnvelope {
     fn from(value: Envelope) -> Self {
         Self::Envelope(value)
     }
 }
-impl ::core::convert::From<&Envelope> for EnvelopeKind {
+impl ::core::convert::From<&Envelope> for CourierEnvelope {
     fn from(value: &Envelope) -> Self {
         Self::Envelope(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for EnvelopeKind {
+impl ::core::convert::From<&str> for CourierEnvelope {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for EnvelopeKind {
+impl ::core::convert::From<::std::string::String> for CourierEnvelope {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for EnvelopeKind {
+impl ::core::convert::From<&::std::string::String> for CourierEnvelope {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for EnvelopeKind {
+impl ::core::convert::From<::js_sys::JsString> for CourierEnvelope {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for EnvelopeKind {
+impl ::core::convert::From<&::js_sys::JsString> for CourierEnvelope {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }

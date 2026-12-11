@@ -8,11 +8,11 @@ class SE {
   init(type: str, bubbles: bool) throws;
   init(type: str, bubbles: bool?, key: str) throws;
   init(type: str, bubbles: bool?, key: str?, oldValue: str) throws;
-  init(type: str, bubbles: bool?, key: str?, oldValue: str?, url: UrlKind) throws;
-  init(type: str, bubbles: bool?, key: str?, oldValue: str?, url: UrlKind?, area: C) throws;
+  init(type: str, bubbles: bool?, key: str?, oldValue: str?, url: SEUrl) throws;
+  init(type: str, bubbles: bool?, key: str?, oldValue: str?, url: SEUrl?, area: C) throws;
 }
 
-enum UrlKind {
+enum SEUrl {
   Str(str);
   C(C);
 }

@@ -10,12 +10,11 @@ use ts_gen_integration_tests::dictionary_polish_mono::{
         spans::{self, HourSpan, Span},
         steps::{self, AnySpan, DaySpan, DaySpan2},
         Approximate, AutoOrHour, AutoOrHourOrHours, AutoOrHourOrMinuteOrHoursOrMinutes,
-        AutoOrMinuteOrMinutes, Bounded, DayOrHourOrDaysOrHours, DirectionKind, Gauge, Holder, Hour,
-        HourOrHours, HourOrMinuteOrHoursOrMinutes, HourSpanning, HourStepping, Minute,
-        MinuteOrMinutes, MinuteStepping, NoneOrDayOrHourOrDaysOrHours, Options,
-        PartialBoxLikeObject, PartialOmitLikeBoxLikeObject, PickedRounding, PluralizeUnit, Rounder,
-        Rounding, RoundingU, Stepped, TimeLikeObject, TimePicking, TimeUnit, ToKind, Transition,
-        UnitKind,
+        AutoOrMinuteOrMinutes, Bounded, DayOrHourOrDaysOrHours, Gauge, Holder, Hour, HourOrHours,
+        HourOrMinuteOrHoursOrMinutes, HourSpanning, HourStepping, Minute, MinuteOrMinutes,
+        MinuteStepping, NoneOrDayOrHourOrDaysOrHours, Options, OptionsUnit, PartialBoxLikeObject,
+        PartialOmitLikeBoxLikeObject, PickedRounding, PluralizeUnit, Rounder, RounderTo, Rounding,
+        RoundingU, Stepped, TimeLikeObject, TimePicking, TimeUnit, Transition, TransitionDirection,
     },
     DayOrHour, HourOrMinuteOrDay,
 };
@@ -37,8 +36,8 @@ fn short_and_deduplicated_instantiations() {
     options.set_omitted(&PartialOmitLikeBoxLikeObject::builder().height(4.0).build());
     assert_eq!(options.omitted().unwrap().height(), Some(4.0));
 
-    options.set_unit(UnitKind::Minutes);
-    assert!(matches!(options.unit(), Some(UnitKind::Minutes)));
+    options.set_unit(OptionsUnit::Minutes);
+    assert!(matches!(options.unit(), Some(OptionsUnit::Minutes)));
 
     let holder: Holder<JsString> = Default::default();
     assert_eq!(holder.value(), None);
@@ -47,12 +46,15 @@ fn short_and_deduplicated_instantiations() {
 #[wasm_bindgen_test]
 fn literal_factories_keep_a_builder() {
     assert!(matches!(
-        Transition::new(DirectionKind::Next).direction(),
-        DirectionKind::Next
+        Transition::new(TransitionDirection::Next).direction(),
+        TransitionDirection::Next
     ));
-    let transition = Transition::new(DirectionKind::Next);
-    transition.set_direction(DirectionKind::Previous);
-    assert!(matches!(transition.direction(), DirectionKind::Previous));
+    let transition = Transition::new(TransitionDirection::Next);
+    transition.set_direction(TransitionDirection::Previous);
+    assert!(matches!(
+        transition.direction(),
+        TransitionDirection::Previous
+    ));
 }
 
 // Generic over any instantiation, through the trait bounding `U`.
@@ -155,11 +157,11 @@ fn associated_types_resolve_within_their_family() {
 
     // `Spans.Unit` and `Steps.Unit` are two arguments of `Span`.
     let hour = HourSpan::builder()
-        .largest_unit(spans::AutoOrHourOrHours::Hours)
+        .largest_unit(spans::LargestUnitKind::Hours)
         .build();
     assert!(matches!(
         hour.largest_unit(),
-        Some(spans::AutoOrHourOrHours::Hours)
+        Some(spans::LargestUnitKind::Hours)
     ));
     let day = DaySpan::builder()
         .largest_unit(spans::AutoOrHoursOrDay::Day)
@@ -179,11 +181,11 @@ fn associated_types_resolve_within_their_family() {
     ));
     // Left to its default, `Unit` is `Spans.Unit`, where `Spanned` declares it.
     let any = AnySpan::builder()
-        .largest_unit(spans::AutoOrHourOrHours::Hour)
+        .largest_unit(spans::LargestUnitKind::Hour)
         .build();
     assert!(matches!(
         any.largest_unit(),
-        Some(spans::AutoOrHourOrHours::Hour)
+        Some(spans::LargestUnitKind::Hour)
     ));
 }
 
@@ -197,7 +199,7 @@ fn use_sites_take_their_instantiation(rounder: &Rounder) {
     rounder.step(&HourStepping::new_typed());
     rounder.bound(&Bounded::<DayOrHour>::new_typed());
     let _: HourOrHours = rounder.clock().now();
-    rounder.snap(ToKind::Hours);
+    rounder.snap(RounderTo::Hours);
     rounder.snap_with_to(&Rounding::<TimeUnit>::new_typed());
     rounder.nudge(&Rounding::<TimeUnit>::new_typed());
     rounder.nudge_with_rounding(&Rounding::<Hour>::new_typed());

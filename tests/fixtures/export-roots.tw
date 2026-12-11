@@ -78,8 +78,8 @@ interface Socket {
 interface SocketOptions {
   @js(object)
   new();
-  get secureTransport(): SecureTransportKind?;
-  set secureTransport(value: SecureTransportKind);
+  get secureTransport(): SocketOptionsSecureTransport?;
+  set secureTransport(value: SocketOptionsSecureTransport);
 }
 
 interface Notice {
@@ -146,7 +146,7 @@ interface Record<V> {
   setAt(key: str, value: V);
 }
 
-enum SecureTransportKind {
+enum SocketOptionsSecureTransport {
   @js("off") Off;
   @js("on") On;
 }

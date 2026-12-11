@@ -44,12 +44,12 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn either() -> EitherKind;
+    pub fn either() -> EitherResult;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "either")]
-    pub fn try_either() -> Result<EitherKind, JsValue>;
+    pub fn try_either() -> Result<EitherResult, JsValue>;
 }
 pub mod shadow {
     #[allow(unused_imports)]
@@ -87,12 +87,12 @@ pub mod shadow {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Shadow")]
-        pub fn either() -> EitherKind;
+        pub fn either() -> EitherResult;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
-        pub fn try_either() -> Result<EitherKind, JsValue>;
+        pub fn try_either() -> Result<EitherResult, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -169,26 +169,26 @@ pub mod shadow {
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum EitherKind {
+    pub enum EitherResult {
         Foo(Foo),
         Bar(super::Bar),
     }
-    impl ::core::convert::From<Foo> for EitherKind {
+    impl ::core::convert::From<Foo> for EitherResult {
         fn from(value: Foo) -> Self {
             Self::Foo(value)
         }
     }
-    impl ::core::convert::From<&Foo> for EitherKind {
+    impl ::core::convert::From<&Foo> for EitherResult {
         fn from(value: &Foo) -> Self {
             Self::Foo(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<super::Bar> for EitherKind {
+    impl ::core::convert::From<super::Bar> for EitherResult {
         fn from(value: super::Bar) -> Self {
             Self::Bar(value)
         }
     }
-    impl ::core::convert::From<&super::Bar> for EitherKind {
+    impl ::core::convert::From<&super::Bar> for EitherResult {
         fn from(value: &super::Bar) -> Self {
             Self::Bar(::core::clone::Clone::clone(value))
         }
@@ -200,12 +200,12 @@ pub mod twice {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Twice")]
-        pub fn outer() -> OuterKind;
+        pub fn outer() -> OuterResult;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "outer", js_namespace = "Twice")]
-        pub fn try_outer() -> Result<OuterKind, JsValue>;
+        pub fn try_outer() -> Result<OuterResult, JsValue>;
     }
     pub mod inner {
         #[allow(unused_imports)]
@@ -224,61 +224,61 @@ pub mod twice {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Twice")]
-        pub fn inner() -> InnerKind;
+        pub fn inner() -> InnerResult;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "inner", js_namespace = "Twice")]
-        pub fn try_inner() -> Result<InnerKind, JsValue>;
+        pub fn try_inner() -> Result<InnerResult, JsValue>;
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum OuterKind {
+    pub enum OuterResult {
         Foo(super::Foo),
         Bar(super::Bar),
     }
-    impl ::core::convert::From<super::Foo> for OuterKind {
+    impl ::core::convert::From<super::Foo> for OuterResult {
         fn from(value: super::Foo) -> Self {
             Self::Foo(value)
         }
     }
-    impl ::core::convert::From<&super::Foo> for OuterKind {
+    impl ::core::convert::From<&super::Foo> for OuterResult {
         fn from(value: &super::Foo) -> Self {
             Self::Foo(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<super::Bar> for OuterKind {
+    impl ::core::convert::From<super::Bar> for OuterResult {
         fn from(value: super::Bar) -> Self {
             Self::Bar(value)
         }
     }
-    impl ::core::convert::From<&super::Bar> for OuterKind {
+    impl ::core::convert::From<&super::Bar> for OuterResult {
         fn from(value: &super::Bar) -> Self {
             Self::Bar(::core::clone::Clone::clone(value))
         }
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum InnerKind {
+    pub enum InnerResult {
         Foo(inner::Foo),
         Bar(super::Bar),
     }
-    impl ::core::convert::From<inner::Foo> for InnerKind {
+    impl ::core::convert::From<inner::Foo> for InnerResult {
         fn from(value: inner::Foo) -> Self {
             Self::Foo(value)
         }
     }
-    impl ::core::convert::From<&inner::Foo> for InnerKind {
+    impl ::core::convert::From<&inner::Foo> for InnerResult {
         fn from(value: &inner::Foo) -> Self {
             Self::Foo(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<super::Bar> for InnerKind {
+    impl ::core::convert::From<super::Bar> for InnerResult {
         fn from(value: super::Bar) -> Self {
             Self::Bar(value)
         }
     }
-    impl ::core::convert::From<&super::Bar> for InnerKind {
+    impl ::core::convert::From<&super::Bar> for InnerResult {
         fn from(value: &super::Bar) -> Self {
             Self::Bar(::core::clone::Clone::clone(value))
         }
@@ -300,12 +300,12 @@ pub mod kept {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn kept() -> KeptKind;
+    pub fn kept() -> KeptResult;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "kept")]
-    pub fn try_kept() -> Result<KeptKind, JsValue>;
+    pub fn try_kept() -> Result<KeptResult, JsValue>;
 }
 pub mod again {
     #[allow(unused_imports)]
@@ -421,52 +421,52 @@ pub enum Step {
 pub type Baz = kept::Baz;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum EitherKind {
+pub enum EitherResult {
     Foo(Foo),
     Bar(Bar),
 }
-impl ::core::convert::From<Foo> for EitherKind {
+impl ::core::convert::From<Foo> for EitherResult {
     fn from(value: Foo) -> Self {
         Self::Foo(value)
     }
 }
-impl ::core::convert::From<&Foo> for EitherKind {
+impl ::core::convert::From<&Foo> for EitherResult {
     fn from(value: &Foo) -> Self {
         Self::Foo(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Bar> for EitherKind {
+impl ::core::convert::From<Bar> for EitherResult {
     fn from(value: Bar) -> Self {
         Self::Bar(value)
     }
 }
-impl ::core::convert::From<&Bar> for EitherKind {
+impl ::core::convert::From<&Bar> for EitherResult {
     fn from(value: &Bar) -> Self {
         Self::Bar(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum KeptKind {
+pub enum KeptResult {
     Baz(kept::Baz),
     Bar(Bar),
 }
-impl ::core::convert::From<kept::Baz> for KeptKind {
+impl ::core::convert::From<kept::Baz> for KeptResult {
     fn from(value: kept::Baz) -> Self {
         Self::Baz(value)
     }
 }
-impl ::core::convert::From<&kept::Baz> for KeptKind {
+impl ::core::convert::From<&kept::Baz> for KeptResult {
     fn from(value: &kept::Baz) -> Self {
         Self::Baz(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Bar> for KeptKind {
+impl ::core::convert::From<Bar> for KeptResult {
     fn from(value: Bar) -> Self {
         Self::Bar(value)
     }
 }
-impl ::core::convert::From<&Bar> for KeptKind {
+impl ::core::convert::From<&Bar> for KeptResult {
     fn from(value: &Bar) -> Self {
         Self::Bar(::core::clone::Clone::clone(value))
     }

@@ -19,7 +19,7 @@ module "union-alias-reads" {
     until(other: DayLike): f64 throws;
     until(other: DayLike, options: FromOptions): f64 throws;
     shift(offset: Offset): Day throws;
-    step(direction: DirectionKind, other: DayLike): str throws;
+    step(direction: DayDirection, other: DayLike): str throws;
     pick(): str throws;
     pick(other: DayLike): str throws;
     between(start: DayLike?, end: DayLike): str throws;
@@ -43,8 +43,8 @@ module "union-alias-reads" {
   interface FromOptions {
     @js(object)
     new();
-    get overflow(): OverflowKind?;
-    set overflow(value: OverflowKind);
+    get overflow(): FromOptionsOverflow?;
+    set overflow(value: FromOptionsOverflow);
   }
 
   interface RelativeOptions {
@@ -84,7 +84,7 @@ module "union-alias-reads" {
   describeAll(items: arr<DayLike>): str throws;
   describeSpan(span: Span): str throws;
   describeFields(fields: Fields): str throws;
-  either(item: ItemKind): str throws;
+  either(item: EitherItem): str throws;
 
   enum DayLike {
     Day(Day);
@@ -117,12 +117,12 @@ module "union-alias-reads" {
 
   type MaybeDay = DayLike?;
 
-  enum DirectionKind {
+  enum DayDirection {
     @js("next") Next;
     @js("previous") Previous;
   }
 
-  enum OverflowKind {
+  enum FromOptionsOverflow {
     @js("constrain") Constrain;
     @js("reject") Reject;
   }
@@ -132,7 +132,7 @@ module "union-alias-reads" {
     DayLike(DayLike);
   }
 
-  enum ItemKind {
+  enum EitherItem {
     Day(Day);
     Str(str);
   }

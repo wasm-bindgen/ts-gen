@@ -9,8 +9,8 @@ module "discriminated-union-enum" {
     new inline(contentId: str);
     @js(object = { disposition = "attachment", filename = filename })
     new attachment(filename: str);
-    get disposition(): DispositionKind;
-    set disposition(value: DispositionKind);
+    get disposition(): AttachmentDisposition;
+    set disposition(value: AttachmentDisposition);
     get contentId(): str?;
     set contentId(value: str);
     get filename(): str?;
@@ -23,8 +23,8 @@ module "discriminated-union-enum" {
     new "200"(body: str);
     @js(object = { code = 404, reason = reason })
     new "404"(reason: str);
-    get code(): CodeKind;
-    set code(value: CodeKind);
+    get code(): ReplyCode;
+    set code(value: ReplyCode);
     get body(): str?;
     set body(value: str);
     get reason(): str?;
@@ -39,18 +39,18 @@ module "discriminated-union-enum" {
     new binary(data: ArrayBuffer);
     get kind(): PayloadKind;
     set kind(value: PayloadKind);
-    get data(): DataKind;
-    set data(value: DataKind);
+    get data(): PayloadData;
+    set data(value: PayloadData);
   }
 
   send(attachment: Attachment, reply: Reply, payload: Payload) throws;
 
-  enum DispositionKind {
+  enum AttachmentDisposition {
     @js("inline") Inline;
     @js("attachment") Attachment;
   }
 
-  enum CodeKind: i32 {
+  enum ReplyCode: i32 {
     N200 = 200;
     N404 = 404;
   }
@@ -60,7 +60,7 @@ module "discriminated-union-enum" {
     @js("binary") Binary;
   }
 
-  enum DataKind {
+  enum PayloadData {
     Str(str);
     ArrayBuffer(ArrayBuffer);
   }

@@ -6,7 +6,7 @@ ir 1;
 class Cursor<T> {
   next(): CursorNextReturn<T> throws;
   address(): CursorAddressReturn throws;
-  cost(): CostKind throws;
+  cost(): CursorCostResult throws;
 }
 
 interface CursorNextReturn<T> {
@@ -30,7 +30,7 @@ interface CursorAddressReturn {
 interface ImageOptions {
   @js(object)
   new();
-  get border(): BorderKind?;
+  get border(): ImageOptionsBorder?;
   set border(value: ImageOptionsBorderWidth);
   set border(value: ImageOptionsBorderTop);
 }
@@ -67,13 +67,13 @@ interface ImageOptionsBorderTop {
   set top(value: f64);
 }
 
-enum CostKind {
+enum CursorCostResult {
   CursorCostReturnTotal(CursorCostReturnTotal);
   CursorCostReturnPerItem(CursorCostReturnPerItem);
   Str(str);
 }
 
-enum BorderKind {
+enum ImageOptionsBorder {
   ImageOptionsBorderWidth(ImageOptionsBorderWidth);
   ImageOptionsBorderTop(ImageOptionsBorderTop);
 }

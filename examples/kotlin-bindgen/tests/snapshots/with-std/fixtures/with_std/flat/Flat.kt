@@ -79,9 +79,9 @@ external fun FormatSettings_set_nullable_Intl_LocalesArgument(p0: JsAny?, p1: In
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_get_nullable(p0: JsAny?): Int
 
-/** tw:js/global display(StyleKind) */
+/** tw:js/global display(DisplayStyle) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun display_StyleKind(p0: Int)
+external fun display_DisplayStyle(p0: Int)
 
 /** tw:js/global Store#env() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -103,9 +103,9 @@ external fun store_Store_unit(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun describe_Symbol(p0: JsAny?): JsAny?
 
-/** tw:js/global keyOf(KKind) */
+/** tw:js/global keyOf(KeyOfK) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun keyOf_KKind(p0: Int, p1: JsAny?, p2: Double)
+external fun keyOf_KeyOfK(p0: Int, p1: JsAny?, p2: Double)
 
 /** tw:js/global get:tag() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -123,23 +123,23 @@ external fun unbox_Intl_LocalesArgument(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Intl_LocalesArgument(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox StyleKind */
+/** tw:unbox DisplayStyle */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_StyleKind(p0: JsAny?): Int
+external fun unbox_DisplayStyle(p0: JsAny?): Int
 
-/** tw:box StyleKind */
+/** tw:box DisplayStyle */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_StyleKind(p0: Int): JsAny?
+external fun box_DisplayStyle(p0: Int): JsAny?
 
-/** tw:unbox KKind */
+/** tw:unbox KeyOfK */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_KKind(p0: JsAny?): Int
+external fun unbox_KeyOfK(p0: JsAny?): Int
 
 /** tw:ret f64 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_f64(): Double
 
-/** tw:box KKind */
+/** tw:box KeyOfK */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_KKind(p0: Int, p1: JsAny?, p2: Double): JsAny?
+external fun box_KeyOfK(p0: Int, p1: JsAny?, p2: Double): JsAny?
 

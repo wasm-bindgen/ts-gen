@@ -399,13 +399,13 @@ external fun PartialScored_get_label(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PartialScored_set_label_str(p0: JsAny?, p1: JsAny?)
 
-/** tw:unbox KeysKind */
+/** tw:unbox KeysResult */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_KeysKind(p0: JsAny?): Int
+external fun unbox_KeysResult(p0: JsAny?): Int
 
-/** tw:box KeysKind */
+/** tw:box KeysResult */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_KeysKind(p0: Int): JsAny?
+external fun box_KeysResult(p0: Int): JsAny?
 
 /** tw:box fn()->PartialD */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

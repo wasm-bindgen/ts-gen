@@ -5,61 +5,61 @@ module "mixed-literal-factory" {
   @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
   interface BoolOrStrings {
     @js(object = { mode = mode })
-    new(mode: BoolOrStringsModeKind);
-    get mode(): BoolOrStringsModeKind;
-    set mode(value: BoolOrStringsModeKind);
+    new(mode: BoolOrStringsMode);
+    get mode(): BoolOrStringsMode;
+    set mode(value: BoolOrStringsMode);
   }
 
   @js(instance = [mode = 0] | [mode = "x"] | [mode = "y"])
   interface NumberOrStrings {
     @js(object = { mode = mode })
-    new(mode: NumberOrStringsModeKind);
-    get mode(): NumberOrStringsModeKind;
-    set mode(value: NumberOrStringsModeKind);
+    new(mode: NumberOrStringsMode);
+    get mode(): NumberOrStringsMode;
+    set mode(value: NumberOrStringsMode);
   }
 
   interface Mixed {
     @js(object = { mode = mode })
-    new(mode: MixedModeKind);
-    get mode(): MixedModeKind;
-    set mode(value: MixedModeKind);
+    new(mode: MixedMode);
+    get mode(): MixedMode;
+    set mode(value: MixedMode);
   }
 
   @js(instance = [level = 0] | [level = 1] | [level = 2])
   interface Level {
     @js(object = { level = level })
-    new(level: LevelKind);
-    get level(): LevelKind;
-    set level(value: LevelKind);
+    new(level: LevelLevel);
+    get level(): LevelLevel;
+    set level(value: LevelLevel);
   }
 
   interface Open {
     @js(object = { mode = mode })
-    new(mode: OpenModeKind);
-    get mode(): OpenModeKind;
-    set mode(value: OpenModeKind);
+    new(mode: OpenMode);
+    get mode(): OpenMode;
+    set mode(value: OpenMode);
   }
 
   interface Optional {
     @js(object)
     new();
-    get mode(): OptionalModeKind?;
-    set mode(value: OptionalModeKind);
+    get mode(): OptionalMode?;
+    set mode(value: OptionalMode);
   }
 
-  enum BoolOrStringsModeKind {
+  enum BoolOrStringsMode {
     @js(true) True;
     @js("x") X;
     @js("y") Y;
   }
 
-  enum NumberOrStringsModeKind {
+  enum NumberOrStringsMode {
     @js(0) Zero;
     @js("x") X;
     @js("y") Y;
   }
 
-  enum MixedModeKind {
+  enum MixedMode {
     @js("x") X;
     @js("y") Y;
     @js(1) One;
@@ -67,18 +67,18 @@ module "mixed-literal-factory" {
     @js(false) False;
   }
 
-  enum LevelKind: i32 {
+  enum LevelLevel: i32 {
     Zero = 0;
     One = 1;
     Two = 2;
   }
 
-  enum OpenModeKind {
+  enum OpenMode {
     @js("x") X;
     @fallback Other(Str);
   }
 
-  enum OptionalModeKind {
+  enum OptionalMode {
     @js("x") X;
     @js("y") Y;
   }

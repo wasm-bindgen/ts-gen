@@ -21,7 +21,7 @@ val Env.flags: NumberRecord<JsBoolean>
     }
 
 fun Env.lookup(headers: Record<*>): Record<Env> {
-    val r2 = try { fixtures.records.flat.Env_lookup_Record_HeadersKind(this, headers) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val r2 = try { fixtures.records.flat.Env_lookup_Record_EnvHeaders(this, headers) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r2!!.unsafeCast<Record<Env>>()
 }
 
@@ -108,37 +108,37 @@ fun Keyed(label: String): Keyed {
     return r0!!.unsafeCast<Keyed>()
 }
 
-/** `HeadersKind` as its box: its arm's JS value. */
-fun HeadersKind.toJs(): JsAny {
-    val w0 = encodeHeadersKind(this)
-    return fixtures.records.flat.box_HeadersKind(w0.arm, w0.s0)!!
+/** `EnvHeaders` as its box: its arm's JS value. */
+fun EnvHeaders.toJs(): JsAny {
+    val w0 = encodeEnvHeaders(this)
+    return fixtures.records.flat.box_EnvHeaders(w0.arm, w0.s0)!!
 }
 
-/** The `HeadersKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toHeadersKind(): HeadersKind {
-    val r1 = fixtures.records.flat.unbox_HeadersKind(this)
+/** The `EnvHeaders` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toEnvHeaders(): EnvHeaders {
+    val r1 = fixtures.records.flat.unbox_EnvHeaders(this)
     val s2 = fixtures.records.flat.ret_externref()
-    return decodeHeadersKind(r1, s2)!!
+    return decodeEnvHeaders(r1, s2)!!
 }
 
-sealed interface HeadersKind {
-    data class Str(val value: String) : HeadersKind
-    data class StrArray(val value: List<String>) : HeadersKind
+sealed interface EnvHeaders {
+    data class Str(val value: String) : EnvHeaders
+    data class StrArray(val value: List<String>) : EnvHeaders
 }
 
-class HeadersKindWire(val arm: Int, val s0: JsAny?)
+class EnvHeadersWire(val arm: Int, val s0: JsAny?)
 
-fun encodeHeadersKind(v: HeadersKind?): HeadersKindWire = when (v) {
-    null -> HeadersKindWire(0, null)
-    is HeadersKind.Str -> HeadersKindWire(1, v.value.toJsString())
-    is HeadersKind.StrArray -> HeadersKindWire(2, v.value.map { it.toJsString() }.toJsArray())
+fun encodeEnvHeaders(v: EnvHeaders?): EnvHeadersWire = when (v) {
+    null -> EnvHeadersWire(0, null)
+    is EnvHeaders.Str -> EnvHeadersWire(1, v.value.toJsString())
+    is EnvHeaders.StrArray -> EnvHeadersWire(2, v.value.map { it.toJsString() }.toJsArray())
 }
 
-fun decodeHeadersKind(arm: Int, s0: JsAny?): HeadersKind? = when (arm) {
+fun decodeEnvHeaders(arm: Int, s0: JsAny?): EnvHeaders? = when (arm) {
     0 -> null
-    1 -> HeadersKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> HeadersKind.StrArray(s0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } })
-    else -> throw IllegalStateException("HeadersKind: arm $arm")
+    1 -> EnvHeaders.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> EnvHeaders.StrArray(s0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } })
+    else -> throw IllegalStateException("EnvHeaders: arm $arm")
 }
 
 sealed interface Err {

@@ -139,21 +139,21 @@ fun Filter.setNe(value: Boolean) = setNe(StrOrF64OrBool.Bool(value))
 
 external interface Flagged : JsAny
 
-val Flagged.flag: FlagKind?
+val Flagged.flag: FlaggedFlag?
     get() {
         val r0 = fixtures.union_params.flat.Flagged_get_flag(this)
         val s1 = fixtures.union_params.flat.ret_externref()
         val s2 = fixtures.union_params.flat.ret_i32()
-        return decodeFlagKind(r0, s1, s2)
+        return decodeFlaggedFlag(r0, s1, s2)
     }
 
-fun Flagged.setFlag(value: FlagKind) {
-    val w0 = encodeFlagKind(value)
-    fixtures.union_params.flat.Flagged_set_flag_FlagKind(this, w0.arm, w0.s0, w0.s1)
+fun Flagged.setFlag(value: FlaggedFlag) {
+    val w0 = encodeFlaggedFlag(value)
+    fixtures.union_params.flat.Flagged_set_flag_FlaggedFlag(this, w0.arm, w0.s0, w0.s1)
 }
 
-fun Flagged.setFlag(value: String) = setFlag(FlagKind.Str(value))
-fun Flagged.setFlag(value: Boolean) = setFlag(FlagKind.Bool(value))
+fun Flagged.setFlag(value: String) = setFlag(FlaggedFlag.Str(value))
+fun Flagged.setFlag(value: Boolean) = setFlag(FlaggedFlag.Bool(value))
 
 external interface Box<T : JsAny?> : JsAny
 
@@ -177,20 +177,20 @@ var Frame.payload: ByteArray
         fixtures.union_params.flat.Frame_set_payload_buffer(this, tsgen.runtime.typedArray("Uint8Array", value))
     }
 
-val Frame.tag: TagKind?
+val Frame.tag: FrameTag?
     get() {
         val r0 = fixtures.union_params.flat.Frame_get_tag(this)
         val s1 = fixtures.union_params.flat.ret_externref()
-        return decodeTagKind(r0, s1)
+        return decodeFrameTag(r0, s1)
     }
 
-fun Frame.setTag(value: TagKind) {
-    val w0 = encodeTagKind(value)
-    fixtures.union_params.flat.Frame_set_tag_TagKind(this, w0.arm, w0.s0)
+fun Frame.setTag(value: FrameTag) {
+    val w0 = encodeFrameTag(value)
+    fixtures.union_params.flat.Frame_set_tag_FrameTag(this, w0.arm, w0.s0)
 }
 
-fun Frame.setTag(value: ByteArray) = setTag(TagKind.Buffer(value))
-fun Frame.setTag(value: String) = setTag(TagKind.Str(value))
+fun Frame.setTag(value: ByteArray) = setTag(FrameTag.Buffer(value))
+fun Frame.setTag(value: String) = setTag(FrameTag.Str(value))
 
 external interface ArrayBuffer : JsAny
 
@@ -230,13 +230,13 @@ fun sendMaybe(body: String) = sendMaybe(Body.Str(body))
 fun sendMaybe(body: Blob) = sendMaybe(Body.Blob(body))
 fun sendMaybe(body: Stream) = sendMaybe(Body.Stream(body))
 
-fun sendAny(body: BodyKind) {
-    val w0 = encodeBodyKind(body)
-    try { fixtures.union_params.flat.sendAny_BodyKind(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun sendAny(body: SendAnyBody) {
+    val w0 = encodeSendAnyBody(body)
+    try { fixtures.union_params.flat.sendAny_SendAnyBody(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun sendAny(body: String) = sendAny(BodyKind.Str(body))
-fun sendAny(body: Blob) = sendAny(BodyKind.Blob(body))
+fun sendAny(body: String) = sendAny(SendAnyBody.Str(body))
+fun sendAny(body: Blob) = sendAny(SendAnyBody.Blob(body))
 
 fun sendPiece(piece: Piece) {
     val w0 = encodePiece(piece)
@@ -272,13 +272,13 @@ fun wrapDefault(w: Wrapped) {
 fun wrapDefault(w: Chunk) = wrapDefault(Wrapped.Chunk(w))
 fun wrapDefault(w: Part) = wrapDefault(Wrapped.Part(w))
 
-fun wrapBlob(w: WKind) {
-    val w0 = encodeWKind(w)
-    try { fixtures.union_params.flat.wrapBlob_WKind(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun wrapBlob(w: WrapBlobW) {
+    val w0 = encodeWrapBlobW(w)
+    try { fixtures.union_params.flat.wrapBlob_WrapBlobW(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun wrapBlob(w: Blob) = wrapBlob(WKind.Blob(w))
-fun wrapBlob(w: Part) = wrapBlob(WKind.Part(w))
+fun wrapBlob(w: Blob) = wrapBlob(WrapBlobW.Blob(w))
+fun wrapBlob(w: Part) = wrapBlob(WrapBlobW.Part(w))
 
 fun tagged(t: Tagged) {
     val w0 = encodeTagged(t)
@@ -288,13 +288,13 @@ fun tagged(t: Tagged) {
 fun tagged(t: Blob) = tagged(Tagged.Blob(t))
 fun tagged(t: Stream) = tagged(Tagged.Stream(t))
 
-fun scalar(v: VKind?) {
-    val w0 = encodeVKind(v)
-    try { fixtures.union_params.flat.scalar_VKind(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun scalar(v: ScalarV?) {
+    val w0 = encodeScalarV(v)
+    try { fixtures.union_params.flat.scalar_ScalarV(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun scalar(v: String) = scalar(VKind.Str(v))
-fun scalar(v: Double) = scalar(VKind.F64(v))
+fun scalar(v: String) = scalar(ScalarV.Str(v))
+fun scalar(v: Double) = scalar(ScalarV.F64(v))
 
 fun sendRest(body: Body) {
     val w0 = encodeBody(body)
@@ -319,14 +319,14 @@ fun configure(s: Universal) {
     try { fixtures.union_params.flat.configure_Universal(s) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun compare(operand: OperandKind) {
-    val w0 = encodeOperandKind(operand)
-    try { fixtures.union_params.flat.compare_OperandKind(w0.arm, w0.s0, w0.s1, w0.s2) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun compare(operand: CompareOperand) {
+    val w0 = encodeCompareOperand(operand)
+    try { fixtures.union_params.flat.compare_CompareOperand(w0.arm, w0.s0, w0.s1, w0.s2) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun compare(operand: String) = compare(OperandKind.Str(operand))
-fun compare(operand: Double) = compare(OperandKind.F64(operand))
-fun compare(operand: Boolean) = compare(OperandKind.Bool(operand))
+fun compare(operand: String) = compare(CompareOperand.Str(operand))
+fun compare(operand: Double) = compare(CompareOperand.F64(operand))
+fun compare(operand: Boolean) = compare(CompareOperand.Bool(operand))
 
 fun Filter(): Filter {
     val r0 = fixtures.union_params.flat.Filter_new()
@@ -338,45 +338,45 @@ fun Flagged(): Flagged {
     return r0!!.unsafeCast<Flagged>()
 }
 
-fun flagged(flag: FlagKind) {
-    val w0 = encodeFlagKind(flag)
-    try { fixtures.union_params.flat.flagged_FlagKind(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun flagged(flag: FlaggedFlag) {
+    val w0 = encodeFlaggedFlag(flag)
+    try { fixtures.union_params.flat.flagged_FlaggedFlag(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun flagged(flag: String) = flagged(FlagKind.Str(flag))
-fun flagged(flag: Boolean) = flagged(FlagKind.Bool(flag))
+fun flagged(flag: String) = flagged(FlaggedFlag.Str(flag))
+fun flagged(flag: Boolean) = flagged(FlaggedFlag.Bool(flag))
 
 fun digest(data: ByteArray): ArrayBuffer {
     val r0 = try { fixtures.union_params.flat.digest_buffer(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<ArrayBuffer>()
 }
 
-fun store(key: String, value: StoreValueKind) {
-    val w0 = encodeStoreValueKind(value)
-    try { fixtures.union_params.flat.store_str_StoreValueKind(key.toJsString(), w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun store(key: String, value: StoreValue) {
+    val w0 = encodeStoreValue(value)
+    try { fixtures.union_params.flat.store_str_StoreValue(key.toJsString(), w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun store(key: String, value: String) = store(key, StoreValueKind.Str(value))
-fun store(key: String, value: ByteArray) = store(key, StoreValueKind.Buffer(value))
+fun store(key: String, value: String) = store(key, StoreValue.Str(value))
+fun store(key: String, value: ByteArray) = store(key, StoreValue.Buffer(value))
 
-fun storeBlob(value: StoreBlobValueKind) {
-    val w0 = encodeStoreBlobValueKind(value)
-    try { fixtures.union_params.flat.storeBlob_StoreBlobValueKind(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun storeBlob(value: StoreBlobValue) {
+    val w0 = encodeStoreBlobValue(value)
+    try { fixtures.union_params.flat.storeBlob_StoreBlobValue(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun storeBlob(value: Blob) = storeBlob(StoreBlobValueKind.Blob(value))
-fun storeBlob(value: ByteArray) = storeBlob(StoreBlobValueKind.Buffer(value))
-fun storeBlob(value: String) = storeBlob(StoreBlobValueKind.Str(value))
+fun storeBlob(value: Blob) = storeBlob(StoreBlobValue.Blob(value))
+fun storeBlob(value: ByteArray) = storeBlob(StoreBlobValue.Buffer(value))
+fun storeBlob(value: String) = storeBlob(StoreBlobValue.Str(value))
 
 fun load(): ByteArray? {
     val r0 = try { fixtures.union_params.flat.load() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0?.let { tsgen.runtime.byteArray(it) }
 }
 
-fun loadText(): LoadTextKind {
+fun loadText(): LoadTextResult {
     val r0 = try { fixtures.union_params.flat.loadText() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.union_params.flat.ret_externref()
-    return decodeLoadTextKind(r0, s1)!!
+    return decodeLoadTextResult(r0, s1)!!
 }
 
 fun join(parts: JsArray<JsAny?>): tsgen.runtime.Future<ByteArray> {
@@ -526,17 +526,17 @@ fun JsAny.toScalar(): Scalar {
     return decodeScalar(r1, s2, s3, s4)!!
 }
 
-/** `BodyKind` as its box: its arm's JS value. */
-fun BodyKind.toJs(): JsAny {
-    val w0 = encodeBodyKind(this)
-    return fixtures.union_params.flat.box_BodyKind(w0.arm, w0.s0)!!
+/** `SendAnyBody` as its box: its arm's JS value. */
+fun SendAnyBody.toJs(): JsAny {
+    val w0 = encodeSendAnyBody(this)
+    return fixtures.union_params.flat.box_SendAnyBody(w0.arm, w0.s0)!!
 }
 
-/** The `BodyKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toBodyKind(): BodyKind {
-    val r1 = fixtures.union_params.flat.unbox_BodyKind(this)
+/** The `SendAnyBody` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSendAnyBody(): SendAnyBody {
+    val r1 = fixtures.union_params.flat.unbox_SendAnyBody(this)
     val s2 = fixtures.union_params.flat.ret_externref()
-    return decodeBodyKind(r1, s2)!!
+    return decodeSendAnyBody(r1, s2)!!
 }
 
 /** `Wrapped` as its box: its arm's JS value. */
@@ -552,17 +552,17 @@ fun JsAny.toWrapped(): Wrapped {
     return decodeWrapped(r1, s2)!!
 }
 
-/** `WKind` as its box: its arm's JS value. */
-fun WKind.toJs(): JsAny {
-    val w0 = encodeWKind(this)
-    return fixtures.union_params.flat.box_WKind(w0.arm, w0.s0)!!
+/** `WrapBlobW` as its box: its arm's JS value. */
+fun WrapBlobW.toJs(): JsAny {
+    val w0 = encodeWrapBlobW(this)
+    return fixtures.union_params.flat.box_WrapBlobW(w0.arm, w0.s0)!!
 }
 
-/** The `WKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toWKind(): WKind {
-    val r1 = fixtures.union_params.flat.unbox_WKind(this)
+/** The `WrapBlobW` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toWrapBlobW(): WrapBlobW {
+    val r1 = fixtures.union_params.flat.unbox_WrapBlobW(this)
     val s2 = fixtures.union_params.flat.ret_externref()
-    return decodeWKind(r1, s2)!!
+    return decodeWrapBlobW(r1, s2)!!
 }
 
 /** `Tagged` as its box: its arm's JS value. */
@@ -578,33 +578,33 @@ fun JsAny.toTagged(): Tagged {
     return decodeTagged(r1, s2)!!
 }
 
-/** `VKind` as its box: its arm's JS value. */
-fun VKind.toJs(): JsAny {
-    val w0 = encodeVKind(this)
-    return fixtures.union_params.flat.box_VKind(w0.arm, w0.s0, w0.s1)!!
+/** `ScalarV` as its box: its arm's JS value. */
+fun ScalarV.toJs(): JsAny {
+    val w0 = encodeScalarV(this)
+    return fixtures.union_params.flat.box_ScalarV(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `VKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toVKind(): VKind {
-    val r1 = fixtures.union_params.flat.unbox_VKind(this)
+/** The `ScalarV` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toScalarV(): ScalarV {
+    val r1 = fixtures.union_params.flat.unbox_ScalarV(this)
     val s2 = fixtures.union_params.flat.ret_externref()
     val s3 = fixtures.union_params.flat.ret_f64()
-    return decodeVKind(r1, s2, s3)!!
+    return decodeScalarV(r1, s2, s3)!!
 }
 
-/** `OperandKind` as its box: its arm's JS value. */
-fun OperandKind.toJs(): JsAny {
-    val w0 = encodeOperandKind(this)
-    return fixtures.union_params.flat.box_OperandKind(w0.arm, w0.s0, w0.s1, w0.s2)!!
+/** `CompareOperand` as its box: its arm's JS value. */
+fun CompareOperand.toJs(): JsAny {
+    val w0 = encodeCompareOperand(this)
+    return fixtures.union_params.flat.box_CompareOperand(w0.arm, w0.s0, w0.s1, w0.s2)!!
 }
 
-/** The `OperandKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOperandKind(): OperandKind {
-    val r1 = fixtures.union_params.flat.unbox_OperandKind(this)
+/** The `CompareOperand` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toCompareOperand(): CompareOperand {
+    val r1 = fixtures.union_params.flat.unbox_CompareOperand(this)
     val s2 = fixtures.union_params.flat.ret_externref()
     val s3 = fixtures.union_params.flat.ret_f64()
     val s4 = fixtures.union_params.flat.ret_i32()
-    return decodeOperandKind(r1, s2, s3, s4)!!
+    return decodeCompareOperand(r1, s2, s3, s4)!!
 }
 
 /** `StrOrF64OrBool` as its box: its arm's JS value. */
@@ -622,83 +622,83 @@ fun JsAny.toStrOrF64OrBool(): StrOrF64OrBool {
     return decodeStrOrF64OrBool(r1, s2, s3, s4)!!
 }
 
-/** `FlagKind` as its box: its arm's JS value. */
-fun FlagKind.toJs(): JsAny {
-    val w0 = encodeFlagKind(this)
-    return fixtures.union_params.flat.box_FlagKind(w0.arm, w0.s0, w0.s1)!!
+/** `FlaggedFlag` as its box: its arm's JS value. */
+fun FlaggedFlag.toJs(): JsAny {
+    val w0 = encodeFlaggedFlag(this)
+    return fixtures.union_params.flat.box_FlaggedFlag(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `FlagKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toFlagKind(): FlagKind {
-    val r1 = fixtures.union_params.flat.unbox_FlagKind(this)
+/** The `FlaggedFlag` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFlaggedFlag(): FlaggedFlag {
+    val r1 = fixtures.union_params.flat.unbox_FlaggedFlag(this)
     val s2 = fixtures.union_params.flat.ret_externref()
     val s3 = fixtures.union_params.flat.ret_i32()
-    return decodeFlagKind(r1, s2, s3)!!
+    return decodeFlaggedFlag(r1, s2, s3)!!
 }
 
-/** `StoreValueKind` as its box: its arm's JS value. */
-fun StoreValueKind.toJs(): JsAny {
-    val w0 = encodeStoreValueKind(this)
-    return fixtures.union_params.flat.box_StoreValueKind(w0.arm, w0.s0)!!
+/** `StoreValue` as its box: its arm's JS value. */
+fun StoreValue.toJs(): JsAny {
+    val w0 = encodeStoreValue(this)
+    return fixtures.union_params.flat.box_StoreValue(w0.arm, w0.s0)!!
 }
 
-/** The `StoreValueKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStoreValueKind(): StoreValueKind {
-    val r1 = fixtures.union_params.flat.unbox_StoreValueKind(this)
+/** The `StoreValue` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStoreValue(): StoreValue {
+    val r1 = fixtures.union_params.flat.unbox_StoreValue(this)
     val s2 = fixtures.union_params.flat.ret_externref()
-    return decodeStoreValueKind(r1, s2)!!
+    return decodeStoreValue(r1, s2)!!
 }
 
-/** `StoreBlobValueKind` as its box: its arm's JS value. */
-fun StoreBlobValueKind.toJs(): JsAny {
-    val w0 = encodeStoreBlobValueKind(this)
-    return fixtures.union_params.flat.box_StoreBlobValueKind(w0.arm, w0.s0)!!
+/** `StoreBlobValue` as its box: its arm's JS value. */
+fun StoreBlobValue.toJs(): JsAny {
+    val w0 = encodeStoreBlobValue(this)
+    return fixtures.union_params.flat.box_StoreBlobValue(w0.arm, w0.s0)!!
 }
 
-/** The `StoreBlobValueKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStoreBlobValueKind(): StoreBlobValueKind {
-    val r1 = fixtures.union_params.flat.unbox_StoreBlobValueKind(this)
+/** The `StoreBlobValue` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStoreBlobValue(): StoreBlobValue {
+    val r1 = fixtures.union_params.flat.unbox_StoreBlobValue(this)
     val s2 = fixtures.union_params.flat.ret_externref()
-    return decodeStoreBlobValueKind(r1, s2)!!
+    return decodeStoreBlobValue(r1, s2)!!
 }
 
-/** `LoadTextKind` as its box: its arm's JS value. */
-fun LoadTextKind.toJs(): JsAny {
-    val w0 = encodeLoadTextKind(this)
-    return fixtures.union_params.flat.box_LoadTextKind(w0.arm, w0.s0)!!
+/** `LoadTextResult` as its box: its arm's JS value. */
+fun LoadTextResult.toJs(): JsAny {
+    val w0 = encodeLoadTextResult(this)
+    return fixtures.union_params.flat.box_LoadTextResult(w0.arm, w0.s0)!!
 }
 
-/** The `LoadTextKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLoadTextKind(): LoadTextKind {
-    val r1 = fixtures.union_params.flat.unbox_LoadTextKind(this)
+/** The `LoadTextResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLoadTextResult(): LoadTextResult {
+    val r1 = fixtures.union_params.flat.unbox_LoadTextResult(this)
     val s2 = fixtures.union_params.flat.ret_externref()
-    return decodeLoadTextKind(r1, s2)!!
+    return decodeLoadTextResult(r1, s2)!!
 }
 
-/** `BoxedKind` as its box: its arm's JS value. */
-fun BoxedKind.toJs(): JsAny {
-    val w0 = encodeBoxedKind(this)
-    return fixtures.union_params.flat.box_BoxedKind(w0.arm, w0.s0)!!
+/** `BoxedResult` as its box: its arm's JS value. */
+fun BoxedResult.toJs(): JsAny {
+    val w0 = encodeBoxedResult(this)
+    return fixtures.union_params.flat.box_BoxedResult(w0.arm, w0.s0)!!
 }
 
-/** The `BoxedKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toBoxedKind(): BoxedKind {
-    val r1 = fixtures.union_params.flat.unbox_BoxedKind(this)
+/** The `BoxedResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toBoxedResult(): BoxedResult {
+    val r1 = fixtures.union_params.flat.unbox_BoxedResult(this)
     val s2 = fixtures.union_params.flat.ret_externref()
-    return decodeBoxedKind(r1, s2)!!
+    return decodeBoxedResult(r1, s2)!!
 }
 
-/** `TagKind` as its box: its arm's JS value. */
-fun TagKind.toJs(): JsAny {
-    val w0 = encodeTagKind(this)
-    return fixtures.union_params.flat.box_TagKind(w0.arm, w0.s0)!!
+/** `FrameTag` as its box: its arm's JS value. */
+fun FrameTag.toJs(): JsAny {
+    val w0 = encodeFrameTag(this)
+    return fixtures.union_params.flat.box_FrameTag(w0.arm, w0.s0)!!
 }
 
-/** The `TagKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toTagKind(): TagKind {
-    val r1 = fixtures.union_params.flat.unbox_TagKind(this)
+/** The `FrameTag` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFrameTag(): FrameTag {
+    val r1 = fixtures.union_params.flat.unbox_FrameTag(this)
     val s2 = fixtures.union_params.flat.ret_externref()
-    return decodeTagKind(r1, s2)!!
+    return decodeFrameTag(r1, s2)!!
 }
 
 sealed interface Flag_Value {
@@ -816,24 +816,24 @@ fun decodeScalar(arm: Int, s0: JsAny?, s1: Double, s2: Int): Scalar? = when (arm
     else -> throw IllegalStateException("Scalar: arm $arm")
 }
 
-sealed interface BodyKind {
-    data class Str(val value: String) : BodyKind
-    data class Blob(val value: fixtures.union_params.Blob) : BodyKind
+sealed interface SendAnyBody {
+    data class Str(val value: String) : SendAnyBody
+    data class Blob(val value: fixtures.union_params.Blob) : SendAnyBody
 }
 
-class BodyKindWire(val arm: Int, val s0: JsAny?)
+class SendAnyBodyWire(val arm: Int, val s0: JsAny?)
 
-fun encodeBodyKind(v: BodyKind?): BodyKindWire = when (v) {
-    null -> BodyKindWire(0, null)
-    is BodyKind.Str -> BodyKindWire(1, v.value.toJsString())
-    is BodyKind.Blob -> BodyKindWire(2, v.value)
+fun encodeSendAnyBody(v: SendAnyBody?): SendAnyBodyWire = when (v) {
+    null -> SendAnyBodyWire(0, null)
+    is SendAnyBody.Str -> SendAnyBodyWire(1, v.value.toJsString())
+    is SendAnyBody.Blob -> SendAnyBodyWire(2, v.value)
 }
 
-fun decodeBodyKind(arm: Int, s0: JsAny?): BodyKind? = when (arm) {
+fun decodeSendAnyBody(arm: Int, s0: JsAny?): SendAnyBody? = when (arm) {
     0 -> null
-    1 -> BodyKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> BodyKind.Blob(s0!!.unsafeCast<Blob>())
-    else -> throw IllegalStateException("BodyKind: arm $arm")
+    1 -> SendAnyBody.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> SendAnyBody.Blob(s0!!.unsafeCast<Blob>())
+    else -> throw IllegalStateException("SendAnyBody: arm $arm")
 }
 
 sealed interface Wrapped {
@@ -856,24 +856,24 @@ fun decodeWrapped(arm: Int, s0: JsAny?): Wrapped? = when (arm) {
     else -> throw IllegalStateException("Wrapped: arm $arm")
 }
 
-sealed interface WKind {
-    data class Blob(val value: fixtures.union_params.Blob) : WKind
-    data class Part(val value: fixtures.union_params.Part) : WKind
+sealed interface WrapBlobW {
+    data class Blob(val value: fixtures.union_params.Blob) : WrapBlobW
+    data class Part(val value: fixtures.union_params.Part) : WrapBlobW
 }
 
-class WKindWire(val arm: Int, val s0: JsAny?)
+class WrapBlobWWire(val arm: Int, val s0: JsAny?)
 
-fun encodeWKind(v: WKind?): WKindWire = when (v) {
-    null -> WKindWire(0, null)
-    is WKind.Blob -> WKindWire(1, v.value)
-    is WKind.Part -> WKindWire(2, v.value)
+fun encodeWrapBlobW(v: WrapBlobW?): WrapBlobWWire = when (v) {
+    null -> WrapBlobWWire(0, null)
+    is WrapBlobW.Blob -> WrapBlobWWire(1, v.value)
+    is WrapBlobW.Part -> WrapBlobWWire(2, v.value)
 }
 
-fun decodeWKind(arm: Int, s0: JsAny?): WKind? = when (arm) {
+fun decodeWrapBlobW(arm: Int, s0: JsAny?): WrapBlobW? = when (arm) {
     0 -> null
-    1 -> WKind.Blob(s0!!.unsafeCast<Blob>())
-    2 -> WKind.Part(s0!!.unsafeCast<Part>())
-    else -> throw IllegalStateException("WKind: arm $arm")
+    1 -> WrapBlobW.Blob(s0!!.unsafeCast<Blob>())
+    2 -> WrapBlobW.Part(s0!!.unsafeCast<Part>())
+    else -> throw IllegalStateException("WrapBlobW: arm $arm")
 }
 
 sealed interface Tagged {
@@ -896,47 +896,47 @@ fun decodeTagged(arm: Int, s0: JsAny?): Tagged? = when (arm) {
     else -> throw IllegalStateException("Tagged: arm $arm")
 }
 
-sealed interface VKind {
-    data class Str(val value: String) : VKind
-    data class F64(val value: Double) : VKind
+sealed interface ScalarV {
+    data class Str(val value: String) : ScalarV
+    data class F64(val value: Double) : ScalarV
 }
 
-class VKindWire(val arm: Int, val s0: JsAny?, val s1: Double)
+class ScalarVWire(val arm: Int, val s0: JsAny?, val s1: Double)
 
-fun encodeVKind(v: VKind?): VKindWire = when (v) {
-    null -> VKindWire(0, null, 0.0)
-    is VKind.Str -> VKindWire(1, v.value.toJsString(), 0.0)
-    is VKind.F64 -> VKindWire(2, null, v.value)
+fun encodeScalarV(v: ScalarV?): ScalarVWire = when (v) {
+    null -> ScalarVWire(0, null, 0.0)
+    is ScalarV.Str -> ScalarVWire(1, v.value.toJsString(), 0.0)
+    is ScalarV.F64 -> ScalarVWire(2, null, v.value)
 }
 
-fun decodeVKind(arm: Int, s0: JsAny?, s1: Double): VKind? = when (arm) {
+fun decodeScalarV(arm: Int, s0: JsAny?, s1: Double): ScalarV? = when (arm) {
     0 -> null
-    1 -> VKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> VKind.F64(s1)
-    else -> throw IllegalStateException("VKind: arm $arm")
+    1 -> ScalarV.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> ScalarV.F64(s1)
+    else -> throw IllegalStateException("ScalarV: arm $arm")
 }
 
-sealed interface OperandKind {
-    data class Str(val value: String) : OperandKind
-    data class F64(val value: Double) : OperandKind
-    data class Bool(val value: Boolean) : OperandKind
+sealed interface CompareOperand {
+    data class Str(val value: String) : CompareOperand
+    data class F64(val value: Double) : CompareOperand
+    data class Bool(val value: Boolean) : CompareOperand
 }
 
-class OperandKindWire(val arm: Int, val s0: JsAny?, val s1: Double, val s2: Int)
+class CompareOperandWire(val arm: Int, val s0: JsAny?, val s1: Double, val s2: Int)
 
-fun encodeOperandKind(v: OperandKind?): OperandKindWire = when (v) {
-    null -> OperandKindWire(0, null, 0.0, 0)
-    is OperandKind.Str -> OperandKindWire(1, v.value.toJsString(), 0.0, 0)
-    is OperandKind.F64 -> OperandKindWire(2, null, v.value, 0)
-    is OperandKind.Bool -> OperandKindWire(3, null, 0.0, (if (v.value) 1 else 0))
+fun encodeCompareOperand(v: CompareOperand?): CompareOperandWire = when (v) {
+    null -> CompareOperandWire(0, null, 0.0, 0)
+    is CompareOperand.Str -> CompareOperandWire(1, v.value.toJsString(), 0.0, 0)
+    is CompareOperand.F64 -> CompareOperandWire(2, null, v.value, 0)
+    is CompareOperand.Bool -> CompareOperandWire(3, null, 0.0, (if (v.value) 1 else 0))
 }
 
-fun decodeOperandKind(arm: Int, s0: JsAny?, s1: Double, s2: Int): OperandKind? = when (arm) {
+fun decodeCompareOperand(arm: Int, s0: JsAny?, s1: Double, s2: Int): CompareOperand? = when (arm) {
     0 -> null
-    1 -> OperandKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> OperandKind.F64(s1)
-    3 -> OperandKind.Bool((s2 != 0))
-    else -> throw IllegalStateException("OperandKind: arm $arm")
+    1 -> CompareOperand.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> CompareOperand.F64(s1)
+    3 -> CompareOperand.Bool((s2 != 0))
+    else -> throw IllegalStateException("CompareOperand: arm $arm")
 }
 
 sealed interface StrOrF64OrBool {
@@ -962,127 +962,127 @@ fun decodeStrOrF64OrBool(arm: Int, s0: JsAny?, s1: Double, s2: Int): StrOrF64OrB
     else -> throw IllegalStateException("StrOrF64OrBool: arm $arm")
 }
 
-sealed interface FlagKind {
-    data class Str(val value: String) : FlagKind
-    data class Bool(val value: Boolean) : FlagKind
+sealed interface FlaggedFlag {
+    data class Str(val value: String) : FlaggedFlag
+    data class Bool(val value: Boolean) : FlaggedFlag
 }
 
-class FlagKindWire(val arm: Int, val s0: JsAny?, val s1: Int)
+class FlaggedFlagWire(val arm: Int, val s0: JsAny?, val s1: Int)
 
-fun encodeFlagKind(v: FlagKind?): FlagKindWire = when (v) {
-    null -> FlagKindWire(0, null, 0)
-    is FlagKind.Str -> FlagKindWire(1, v.value.toJsString(), 0)
-    is FlagKind.Bool -> FlagKindWire(2, null, (if (v.value) 1 else 0))
+fun encodeFlaggedFlag(v: FlaggedFlag?): FlaggedFlagWire = when (v) {
+    null -> FlaggedFlagWire(0, null, 0)
+    is FlaggedFlag.Str -> FlaggedFlagWire(1, v.value.toJsString(), 0)
+    is FlaggedFlag.Bool -> FlaggedFlagWire(2, null, (if (v.value) 1 else 0))
 }
 
-fun decodeFlagKind(arm: Int, s0: JsAny?, s1: Int): FlagKind? = when (arm) {
+fun decodeFlaggedFlag(arm: Int, s0: JsAny?, s1: Int): FlaggedFlag? = when (arm) {
     0 -> null
-    1 -> FlagKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> FlagKind.Bool((s1 != 0))
-    else -> throw IllegalStateException("FlagKind: arm $arm")
+    1 -> FlaggedFlag.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> FlaggedFlag.Bool((s1 != 0))
+    else -> throw IllegalStateException("FlaggedFlag: arm $arm")
 }
 
-sealed interface StoreValueKind {
-    data class Str(val value: String) : StoreValueKind
-    data class Buffer(val value: ByteArray) : StoreValueKind
+sealed interface StoreValue {
+    data class Str(val value: String) : StoreValue
+    data class Buffer(val value: ByteArray) : StoreValue
 }
 
-class StoreValueKindWire(val arm: Int, val s0: JsAny?)
+class StoreValueWire(val arm: Int, val s0: JsAny?)
 
-fun encodeStoreValueKind(v: StoreValueKind?): StoreValueKindWire = when (v) {
-    null -> StoreValueKindWire(0, null)
-    is StoreValueKind.Str -> StoreValueKindWire(1, v.value.toJsString())
-    is StoreValueKind.Buffer -> StoreValueKindWire(2, tsgen.runtime.typedArray("Uint8Array", v.value))
+fun encodeStoreValue(v: StoreValue?): StoreValueWire = when (v) {
+    null -> StoreValueWire(0, null)
+    is StoreValue.Str -> StoreValueWire(1, v.value.toJsString())
+    is StoreValue.Buffer -> StoreValueWire(2, tsgen.runtime.typedArray("Uint8Array", v.value))
 }
 
-fun decodeStoreValueKind(arm: Int, s0: JsAny?): StoreValueKind? = when (arm) {
+fun decodeStoreValue(arm: Int, s0: JsAny?): StoreValue? = when (arm) {
     0 -> null
-    1 -> StoreValueKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> StoreValueKind.Buffer(tsgen.runtime.byteArray(s0!!))
-    else -> throw IllegalStateException("StoreValueKind: arm $arm")
+    1 -> StoreValue.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> StoreValue.Buffer(tsgen.runtime.byteArray(s0!!))
+    else -> throw IllegalStateException("StoreValue: arm $arm")
 }
 
-sealed interface StoreBlobValueKind {
-    data class Blob(val value: fixtures.union_params.Blob) : StoreBlobValueKind
-    data class Buffer(val value: ByteArray) : StoreBlobValueKind
-    data class Str(val value: String) : StoreBlobValueKind
+sealed interface StoreBlobValue {
+    data class Blob(val value: fixtures.union_params.Blob) : StoreBlobValue
+    data class Buffer(val value: ByteArray) : StoreBlobValue
+    data class Str(val value: String) : StoreBlobValue
 }
 
-class StoreBlobValueKindWire(val arm: Int, val s0: JsAny?)
+class StoreBlobValueWire(val arm: Int, val s0: JsAny?)
 
-fun encodeStoreBlobValueKind(v: StoreBlobValueKind?): StoreBlobValueKindWire = when (v) {
-    null -> StoreBlobValueKindWire(0, null)
-    is StoreBlobValueKind.Blob -> StoreBlobValueKindWire(1, v.value)
-    is StoreBlobValueKind.Buffer -> StoreBlobValueKindWire(2, tsgen.runtime.typedArray("Uint8Array", v.value))
-    is StoreBlobValueKind.Str -> StoreBlobValueKindWire(3, v.value.toJsString())
+fun encodeStoreBlobValue(v: StoreBlobValue?): StoreBlobValueWire = when (v) {
+    null -> StoreBlobValueWire(0, null)
+    is StoreBlobValue.Blob -> StoreBlobValueWire(1, v.value)
+    is StoreBlobValue.Buffer -> StoreBlobValueWire(2, tsgen.runtime.typedArray("Uint8Array", v.value))
+    is StoreBlobValue.Str -> StoreBlobValueWire(3, v.value.toJsString())
 }
 
-fun decodeStoreBlobValueKind(arm: Int, s0: JsAny?): StoreBlobValueKind? = when (arm) {
+fun decodeStoreBlobValue(arm: Int, s0: JsAny?): StoreBlobValue? = when (arm) {
     0 -> null
-    1 -> StoreBlobValueKind.Blob(s0!!.unsafeCast<Blob>())
-    2 -> StoreBlobValueKind.Buffer(tsgen.runtime.byteArray(s0!!))
-    3 -> StoreBlobValueKind.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("StoreBlobValueKind: arm $arm")
+    1 -> StoreBlobValue.Blob(s0!!.unsafeCast<Blob>())
+    2 -> StoreBlobValue.Buffer(tsgen.runtime.byteArray(s0!!))
+    3 -> StoreBlobValue.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("StoreBlobValue: arm $arm")
 }
 
-sealed interface LoadTextKind {
-    data class Buffer(val value: ByteArray) : LoadTextKind
-    data class Str(val value: String) : LoadTextKind
+sealed interface LoadTextResult {
+    data class Buffer(val value: ByteArray) : LoadTextResult
+    data class Str(val value: String) : LoadTextResult
 }
 
-class LoadTextKindWire(val arm: Int, val s0: JsAny?)
+class LoadTextResultWire(val arm: Int, val s0: JsAny?)
 
-fun encodeLoadTextKind(v: LoadTextKind?): LoadTextKindWire = when (v) {
-    null -> LoadTextKindWire(0, null)
-    is LoadTextKind.Buffer -> LoadTextKindWire(1, tsgen.runtime.typedArray("Uint8Array", v.value))
-    is LoadTextKind.Str -> LoadTextKindWire(2, v.value.toJsString())
+fun encodeLoadTextResult(v: LoadTextResult?): LoadTextResultWire = when (v) {
+    null -> LoadTextResultWire(0, null)
+    is LoadTextResult.Buffer -> LoadTextResultWire(1, tsgen.runtime.typedArray("Uint8Array", v.value))
+    is LoadTextResult.Str -> LoadTextResultWire(2, v.value.toJsString())
 }
 
-fun decodeLoadTextKind(arm: Int, s0: JsAny?): LoadTextKind? = when (arm) {
+fun decodeLoadTextResult(arm: Int, s0: JsAny?): LoadTextResult? = when (arm) {
     0 -> null
-    1 -> LoadTextKind.Buffer(tsgen.runtime.byteArray(s0!!))
-    2 -> LoadTextKind.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("LoadTextKind: arm $arm")
+    1 -> LoadTextResult.Buffer(tsgen.runtime.byteArray(s0!!))
+    2 -> LoadTextResult.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("LoadTextResult: arm $arm")
 }
 
-sealed interface BoxedKind {
-    data class ArrayBuffer(val value: fixtures.union_params.ArrayBuffer) : BoxedKind
-    data class ArrayBufferView(val value: fixtures.union_params.ArrayBufferView) : BoxedKind
+sealed interface BoxedResult {
+    data class ArrayBuffer(val value: fixtures.union_params.ArrayBuffer) : BoxedResult
+    data class ArrayBufferView(val value: fixtures.union_params.ArrayBufferView) : BoxedResult
 }
 
-class BoxedKindWire(val arm: Int, val s0: JsAny?)
+class BoxedResultWire(val arm: Int, val s0: JsAny?)
 
-fun encodeBoxedKind(v: BoxedKind?): BoxedKindWire = when (v) {
-    null -> BoxedKindWire(0, null)
-    is BoxedKind.ArrayBuffer -> BoxedKindWire(1, v.value)
-    is BoxedKind.ArrayBufferView -> BoxedKindWire(2, v.value)
+fun encodeBoxedResult(v: BoxedResult?): BoxedResultWire = when (v) {
+    null -> BoxedResultWire(0, null)
+    is BoxedResult.ArrayBuffer -> BoxedResultWire(1, v.value)
+    is BoxedResult.ArrayBufferView -> BoxedResultWire(2, v.value)
 }
 
-fun decodeBoxedKind(arm: Int, s0: JsAny?): BoxedKind? = when (arm) {
+fun decodeBoxedResult(arm: Int, s0: JsAny?): BoxedResult? = when (arm) {
     0 -> null
-    1 -> BoxedKind.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
-    2 -> BoxedKind.ArrayBufferView(s0!!.unsafeCast<ArrayBufferView>())
-    else -> throw IllegalStateException("BoxedKind: arm $arm")
+    1 -> BoxedResult.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    2 -> BoxedResult.ArrayBufferView(s0!!.unsafeCast<ArrayBufferView>())
+    else -> throw IllegalStateException("BoxedResult: arm $arm")
 }
 
-sealed interface TagKind {
-    data class Buffer(val value: ByteArray) : TagKind
-    data class Str(val value: String) : TagKind
+sealed interface FrameTag {
+    data class Buffer(val value: ByteArray) : FrameTag
+    data class Str(val value: String) : FrameTag
 }
 
-class TagKindWire(val arm: Int, val s0: JsAny?)
+class FrameTagWire(val arm: Int, val s0: JsAny?)
 
-fun encodeTagKind(v: TagKind?): TagKindWire = when (v) {
-    null -> TagKindWire(0, null)
-    is TagKind.Buffer -> TagKindWire(1, tsgen.runtime.typedArray("Uint8Array", v.value))
-    is TagKind.Str -> TagKindWire(2, v.value.toJsString())
+fun encodeFrameTag(v: FrameTag?): FrameTagWire = when (v) {
+    null -> FrameTagWire(0, null)
+    is FrameTag.Buffer -> FrameTagWire(1, tsgen.runtime.typedArray("Uint8Array", v.value))
+    is FrameTag.Str -> FrameTagWire(2, v.value.toJsString())
 }
 
-fun decodeTagKind(arm: Int, s0: JsAny?): TagKind? = when (arm) {
+fun decodeFrameTag(arm: Int, s0: JsAny?): FrameTag? = when (arm) {
     0 -> null
-    1 -> TagKind.Buffer(tsgen.runtime.byteArray(s0!!))
-    2 -> TagKind.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("TagKind: arm $arm")
+    1 -> FrameTag.Buffer(tsgen.runtime.byteArray(s0!!))
+    2 -> FrameTag.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("FrameTag: arm $arm")
 }
 
 sealed interface Err {

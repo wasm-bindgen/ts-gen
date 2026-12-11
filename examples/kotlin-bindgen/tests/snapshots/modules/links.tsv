@@ -22,10 +22,10 @@ js_code	fixtures.modules.flat.StepConfigRetries_new_f64	steps	StepConfigRetries.
 js_code	fixtures.modules.flat.StepConfigRetries_get_limit	steps	StepConfigRetries#get:limit()
 js_code	fixtures.modules.flat.StepConfigRetries_set_limit_f64	steps	StepConfigRetries#set:limit(f64)
 js_code	fixtures.modules.flat.peek	sink	peek()
-js_code	fixtures.modules.flat.unbox_sink_PeekKind	tw:unbox	"sink".PeekKind
-js_code	fixtures.modules.flat.box_sink_PeekKind	tw:box	"sink".PeekKind
-js_code	fixtures.modules.flat.unbox_ReadKind	tw:unbox	ReadKind
-js_code	fixtures.modules.flat.box_ReadKind	tw:box	ReadKind
+js_code	fixtures.modules.flat.unbox_sink_PeekResult	tw:unbox	"sink".PeekResult
+js_code	fixtures.modules.flat.box_sink_PeekResult	tw:box	"sink".PeekResult
+js_code	fixtures.modules.flat.unbox_ReadResult	tw:unbox	ReadResult
+js_code	fixtures.modules.flat.box_ReadResult	tw:box	ReadResult
 js_code	tsgen.runtime.futureState	tw:future	state
 js_code	tsgen.runtime.futureCancel	tw:future	cancel
 js_code	tsgen.runtime.futureAddListener	tw:future	add_listener

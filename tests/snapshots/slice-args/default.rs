@@ -1136,125 +1136,125 @@ pub type BufferSource = Buffer;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum LiteralsValuesKind {
+pub enum LiteralsValues {
     One = 1u32,
     Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum Uint8ClampedArrayOrF64Array {
+pub enum ValuesKind {
     Uint8ClampedArray(Uint8ClampedArray),
     VecOfF64(Vec<f64>),
 }
-impl ::core::convert::From<Uint8ClampedArray> for Uint8ClampedArrayOrF64Array {
+impl ::core::convert::From<Uint8ClampedArray> for ValuesKind {
     fn from(value: Uint8ClampedArray) -> Self {
         Self::Uint8ClampedArray(value)
     }
 }
-impl ::core::convert::From<&Uint8ClampedArray> for Uint8ClampedArrayOrF64Array {
+impl ::core::convert::From<&Uint8ClampedArray> for ValuesKind {
     fn from(value: &Uint8ClampedArray) -> Self {
         Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Vec<f64>> for Uint8ClampedArrayOrF64Array {
+impl ::core::convert::From<Vec<f64>> for ValuesKind {
     fn from(value: Vec<f64>) -> Self {
         Self::VecOfF64(value)
     }
 }
-impl ::core::convert::From<&Vec<f64>> for Uint8ClampedArrayOrF64Array {
+impl ::core::convert::From<&Vec<f64>> for ValuesKind {
     fn from(value: &Vec<f64>) -> Self {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ValueKind {
+pub enum StoreValue {
     String(String),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
 }
-impl ::core::convert::From<&str> for ValueKind {
+impl ::core::convert::From<&str> for StoreValue {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for ValueKind {
+impl ::core::convert::From<::std::string::String> for StoreValue {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for ValueKind {
+impl ::core::convert::From<&::std::string::String> for StoreValue {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for ValueKind {
+impl ::core::convert::From<::js_sys::JsString> for StoreValue {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for ValueKind {
+impl ::core::convert::From<&::js_sys::JsString> for StoreValue {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for ValueKind {
+impl ::core::convert::From<ArrayBuffer> for StoreValue {
     fn from(value: ArrayBuffer) -> Self {
         Self::ArrayBuffer(value)
     }
 }
-impl ::core::convert::From<&ArrayBuffer> for ValueKind {
+impl ::core::convert::From<&ArrayBuffer> for StoreValue {
     fn from(value: &ArrayBuffer) -> Self {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Uint8Array> for ValueKind {
+impl ::core::convert::From<Uint8Array> for StoreValue {
     fn from(value: Uint8Array) -> Self {
         Self::Uint8Array(value)
     }
 }
-impl ::core::convert::From<&Uint8Array> for ValueKind {
+impl ::core::convert::From<&Uint8Array> for StoreValue {
     fn from(value: &Uint8Array) -> Self {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LabelKind {
+pub enum PeekAsLabel {
     String(String),
     Item(Item),
 }
-impl ::core::convert::From<&str> for LabelKind {
+impl ::core::convert::From<&str> for PeekAsLabel {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for LabelKind {
+impl ::core::convert::From<::std::string::String> for PeekAsLabel {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for LabelKind {
+impl ::core::convert::From<&::std::string::String> for PeekAsLabel {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for LabelKind {
+impl ::core::convert::From<::js_sys::JsString> for PeekAsLabel {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for LabelKind {
+impl ::core::convert::From<&::js_sys::JsString> for PeekAsLabel {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Item> for LabelKind {
+impl ::core::convert::From<Item> for PeekAsLabel {
     fn from(value: Item) -> Self {
         Self::Item(value)
     }
 }
-impl ::core::convert::From<&Item> for LabelKind {
+impl ::core::convert::From<&Item> for PeekAsLabel {
     fn from(value: &Item) -> Self {
         Self::Item(::core::clone::Clone::clone(value))
     }

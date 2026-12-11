@@ -888,24 +888,24 @@ mod tests {
     /// bare from any module.
     #[test]
     fn a_lib_enum_no_crate_declares_is_declared_once_at_the_top_level() {
-        let ir = "class C { style(s: Intl.NumberFormatOptionsStyle): Intl.NumberFormatOptionsStyle?; digits(d: Intl.FractionalDigitsKind); prim(): ToPrimitiveKind; take(p: ToPrimitiveKind, c: arr<CompareFnKind>); }\nnamespace N { again(s: Intl.NumberFormatOptionsStyle); }";
+        let ir = "class C { style(s: Intl.NumberFormatOptionsStyle): Intl.NumberFormatOptionsStyle?; digits(d: Intl.DurationFormatOptionsFractionalDigits); prim(): DateToPrimitiveResult; take(p: DateToPrimitiveResult, c: arr<CompareFnKind>); }\nnamespace N { again(s: Intl.NumberFormatOptionsStyle); }";
         let out = check(
             ir,
             &[
                 "pub fn style(this: &C, s: NumberFormatOptionsStyle) -> Option<NumberFormatOptionsStyle>;",
-                "pub fn digits(this: &C, d: FractionalDigitsKind);",
-                "pub fn prim(this: &C) -> ToPrimitiveKind;",
+                "pub fn digits(this: &C, d: DurationFormatOptionsFractionalDigits);",
+                "pub fn prim(this: &C) -> DateToPrimitiveResult;",
                 "pub fn take(this: &C, p: &str, c: &[CompareFnKind]);",
                 "pub fn take_with_f64(this: &C, p: f64, c: &[CompareFnKind]);",
                 "pub fn again(s: NumberFormatOptionsStyle);",
                 "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",
-                "#[repr(u32)]\npub enum FractionalDigitsKind {\n    Zero = 0u32,",
-                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum ToPrimitiveKind {\n    String(String),\n    F64(f64),\n}",
+                "#[repr(u32)]\npub enum DurationFormatOptionsFractionalDigits {\n    Zero = 0u32,",
+                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum DateToPrimitiveResult {\n    String(String),\n    F64(f64),\n}",
                 "pub enum CompareFnKind {\n    F64(f64),\n    BigInt(BigInt),\n}",
-                "impl ::core::convert::From<f64> for ToPrimitiveKind {",
+                "impl ::core::convert::From<f64> for DateToPrimitiveResult {",
             ],
         );
-        for name in ["NumberFormatOptionsStyle", "ToPrimitiveKind"] {
+        for name in ["NumberFormatOptionsStyle", "DateToPrimitiveResult"] {
             assert_eq!(
                 out.matches(&format!("pub enum {name} ")).count(),
                 1,

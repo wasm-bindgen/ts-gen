@@ -74,7 +74,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "values")]
     fn __set_values_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn key(this: &Settings) -> Option<Nullable<KeyKind>>;
+    pub fn key(this: &Settings) -> Option<Nullable<SettingsKey>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_key(this: &Settings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "key")]
@@ -1917,9 +1917,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Attachment) -> DispositionKind;
+    pub fn disposition(this: &Attachment) -> AttachmentDisposition;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Attachment, val: DispositionKind);
+    pub fn set_disposition(this: &Attachment, val: AttachmentDisposition);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &Attachment) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "contentId")]
@@ -2172,36 +2172,36 @@ pub type MaybeStr = JsNullable<JsString>;
 pub type OptStr = JsOption<JsString>;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum KeyKind {
+pub enum SettingsKey {
     String(String),
     F64(f64),
 }
-impl ::core::convert::From<&str> for KeyKind {
+impl ::core::convert::From<&str> for SettingsKey {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for KeyKind {
+impl ::core::convert::From<::std::string::String> for SettingsKey {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for KeyKind {
+impl ::core::convert::From<&::std::string::String> for SettingsKey {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for KeyKind {
+impl ::core::convert::From<::js_sys::JsString> for SettingsKey {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for KeyKind {
+impl ::core::convert::From<&::js_sys::JsString> for SettingsKey {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for KeyKind {
+impl ::core::convert::From<f64> for SettingsKey {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }
@@ -2244,48 +2244,48 @@ impl ::core::convert::From<f64> for XKind {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum AKind {
+pub enum ChainUnionA {
     String(String),
     VecOfString(Vec<String>),
 }
-impl ::core::convert::From<&str> for AKind {
+impl ::core::convert::From<&str> for ChainUnionA {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for AKind {
+impl ::core::convert::From<::std::string::String> for ChainUnionA {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for AKind {
+impl ::core::convert::From<&::std::string::String> for ChainUnionA {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for AKind {
+impl ::core::convert::From<::js_sys::JsString> for ChainUnionA {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for AKind {
+impl ::core::convert::From<&::js_sys::JsString> for ChainUnionA {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<String>> for AKind {
+impl ::core::convert::From<Vec<String>> for ChainUnionA {
     fn from(value: Vec<String>) -> Self {
         Self::VecOfString(value)
     }
 }
-impl ::core::convert::From<&Vec<String>> for AKind {
+impl ::core::convert::From<&Vec<String>> for ChainUnionA {
     fn from(value: &Vec<String>) -> Self {
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DispositionKind {
+pub enum AttachmentDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }

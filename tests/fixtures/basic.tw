@@ -78,7 +78,7 @@ class DurableObject {
   get env(): Record<Any>;
   set env(value: Record<Any>);
   alarm(): future<unit>;
-  webSocketMessage(ws: WebSocket, message: MessageKind): future<unit>;
+  webSocketMessage(ws: WebSocket, message: DurableObjectMessage): future<unit>;
 }
 
 namespace WebAssembly {
@@ -175,7 +175,7 @@ class Navigator {}
 
 class ServiceWorkerGlobalScope {}
 
-enum MessageKind {
+enum DurableObjectMessage {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }

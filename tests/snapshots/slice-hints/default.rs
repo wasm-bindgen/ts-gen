@@ -387,7 +387,7 @@ extern "C" {
     pub type Target;
     #[doc = " The write destination."]
     #[wasm_bindgen(method, getter)]
-    pub fn buffer(this: &Target) -> Option<BufferKind>;
+    pub fn buffer(this: &Target) -> Option<TargetBuffer>;
     #[wasm_bindgen(method, setter)]
     pub fn set_buffer(this: &Target, val: &Float64Array);
     #[wasm_bindgen(method, setter, js_name = "buffer")]
@@ -445,7 +445,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Weights;
     #[wasm_bindgen(method, getter)]
-    pub fn values(this: &Weights) -> ValuesKind;
+    pub fn values(this: &Weights) -> WeightsValues;
     #[wasm_bindgen(method, setter)]
     pub fn set_values(this: &Weights, val: &Float64Array);
     #[wasm_bindgen(method, setter, js_name = "values")]
@@ -502,52 +502,52 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BufferKind {
+pub enum TargetBuffer {
     Float64Array(Float64Array),
     VecOfF64(Vec<f64>),
 }
-impl ::core::convert::From<Float64Array> for BufferKind {
+impl ::core::convert::From<Float64Array> for TargetBuffer {
     fn from(value: Float64Array) -> Self {
         Self::Float64Array(value)
     }
 }
-impl ::core::convert::From<&Float64Array> for BufferKind {
+impl ::core::convert::From<&Float64Array> for TargetBuffer {
     fn from(value: &Float64Array) -> Self {
         Self::Float64Array(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Vec<f64>> for BufferKind {
+impl ::core::convert::From<Vec<f64>> for TargetBuffer {
     fn from(value: Vec<f64>) -> Self {
         Self::VecOfF64(value)
     }
 }
-impl ::core::convert::From<&Vec<f64>> for BufferKind {
+impl ::core::convert::From<&Vec<f64>> for TargetBuffer {
     fn from(value: &Vec<f64>) -> Self {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ValuesKind {
+pub enum WeightsValues {
     Float64Array(Float64Array),
     VecOfF64(Vec<f64>),
 }
-impl ::core::convert::From<Float64Array> for ValuesKind {
+impl ::core::convert::From<Float64Array> for WeightsValues {
     fn from(value: Float64Array) -> Self {
         Self::Float64Array(value)
     }
 }
-impl ::core::convert::From<&Float64Array> for ValuesKind {
+impl ::core::convert::From<&Float64Array> for WeightsValues {
     fn from(value: &Float64Array) -> Self {
         Self::Float64Array(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Vec<f64>> for ValuesKind {
+impl ::core::convert::From<Vec<f64>> for WeightsValues {
     fn from(value: Vec<f64>) -> Self {
         Self::VecOfF64(value)
     }
 }
-impl ::core::convert::From<&Vec<f64>> for ValuesKind {
+impl ::core::convert::From<&Vec<f64>> for WeightsValues {
     fn from(value: &Vec<f64>) -> Self {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }

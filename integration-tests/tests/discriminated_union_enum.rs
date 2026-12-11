@@ -2,7 +2,7 @@
 
 use js_sys::ArrayBuffer;
 use ts_gen_integration_tests::discriminated_union_enum::{
-    Attachment, CodeKind, DispositionKind, Payload, Reply,
+    Attachment, AttachmentDisposition, Payload, Reply, ReplyCode,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -13,11 +13,11 @@ use ts_gen_integration_tests::discriminated_union_enum::{
 fn discriminated_union_enum_compile() {
     let inline: Attachment = Attachment::builder_inline("cid").build();
     let _: Attachment = Attachment::builder_attachment("a.txt").build();
-    inline.set_disposition(DispositionKind::Attachment);
+    inline.set_disposition(AttachmentDisposition::Attachment);
 
     let ok: Reply = Reply::builder_200("body").build();
     let _: Reply = Reply::builder_404("missing").build();
-    ok.set_code(CodeKind::N404);
+    ok.set_code(ReplyCode::N404);
 
     let _: Payload = Payload::new_text("hi");
     let _: Payload = Payload::new_binary(&ArrayBuffer::new(1));

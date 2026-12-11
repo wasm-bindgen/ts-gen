@@ -93,7 +93,7 @@ fn ir_warnings() {
         .arg(d.join("api.d.ts"))
         .output()
         .unwrap();
-    assert!(stdout(&out).contains("pet(): PetKind throws;"));
+    assert!(stdout(&out).contains("pet(): PetResult throws;"));
     let warned = String::from_utf8_lossy(&out.stderr);
     assert!(
         warned.contains(

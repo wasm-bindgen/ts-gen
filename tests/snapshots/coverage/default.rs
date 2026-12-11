@@ -607,13 +607,13 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_method(this: &FetchOptions, val: &str);
     #[wasm_bindgen(method, getter)]
-    pub fn headers(this: &FetchOptions) -> Option<HeadersKind>;
+    pub fn headers(this: &FetchOptions) -> Option<FetchOptionsHeaders>;
     #[wasm_bindgen(method, setter)]
     pub fn set_headers(this: &FetchOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_record(this: &FetchOptions, val: &Object<JsString>);
     #[wasm_bindgen(method, getter)]
-    pub fn body(this: &FetchOptions) -> Option<BodyKind>;
+    pub fn body(this: &FetchOptions) -> Option<FetchOptionsBody>;
     #[wasm_bindgen(method, setter)]
     pub fn set_body(this: &FetchOptions, val: &str);
     #[wasm_bindgen(method, setter, js_name = "body")]
@@ -808,7 +808,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MutableWidget;
     #[wasm_bindgen(method, getter)]
-    pub fn label(this: &MutableWidget) -> LabelKind;
+    pub fn label(this: &MutableWidget) -> MutableWidgetLabel;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &MutableWidget, val: &str);
     #[wasm_bindgen(method, setter, js_name = "label")]
@@ -898,103 +898,103 @@ pub mod my_module {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum HeadersKind {
+pub enum FetchOptionsHeaders {
     Headers(Headers),
     Record(Object<JsString>),
 }
-impl ::core::convert::From<Headers> for HeadersKind {
+impl ::core::convert::From<Headers> for FetchOptionsHeaders {
     fn from(value: Headers) -> Self {
         Self::Headers(value)
     }
 }
-impl ::core::convert::From<&Headers> for HeadersKind {
+impl ::core::convert::From<&Headers> for FetchOptionsHeaders {
     fn from(value: &Headers) -> Self {
         Self::Headers(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Object<JsString>> for HeadersKind {
+impl ::core::convert::From<Object<JsString>> for FetchOptionsHeaders {
     fn from(value: Object<JsString>) -> Self {
         Self::Record(value)
     }
 }
-impl ::core::convert::From<&Object<JsString>> for HeadersKind {
+impl ::core::convert::From<&Object<JsString>> for FetchOptionsHeaders {
     fn from(value: &Object<JsString>) -> Self {
         Self::Record(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BodyKind {
+pub enum FetchOptionsBody {
     String(String),
     ArrayBuffer(ArrayBuffer),
 }
-impl ::core::convert::From<&str> for BodyKind {
+impl ::core::convert::From<&str> for FetchOptionsBody {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for BodyKind {
+impl ::core::convert::From<::std::string::String> for FetchOptionsBody {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for BodyKind {
+impl ::core::convert::From<&::std::string::String> for FetchOptionsBody {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for BodyKind {
+impl ::core::convert::From<::js_sys::JsString> for FetchOptionsBody {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for BodyKind {
+impl ::core::convert::From<&::js_sys::JsString> for FetchOptionsBody {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for BodyKind {
+impl ::core::convert::From<ArrayBuffer> for FetchOptionsBody {
     fn from(value: ArrayBuffer) -> Self {
         Self::ArrayBuffer(value)
     }
 }
-impl ::core::convert::From<&ArrayBuffer> for BodyKind {
+impl ::core::convert::From<&ArrayBuffer> for FetchOptionsBody {
     fn from(value: &ArrayBuffer) -> Self {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LabelKind {
+pub enum MutableWidgetLabel {
     String(String),
     F64(f64),
 }
-impl ::core::convert::From<&str> for LabelKind {
+impl ::core::convert::From<&str> for MutableWidgetLabel {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for LabelKind {
+impl ::core::convert::From<::std::string::String> for MutableWidgetLabel {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for LabelKind {
+impl ::core::convert::From<&::std::string::String> for MutableWidgetLabel {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for LabelKind {
+impl ::core::convert::From<::js_sys::JsString> for MutableWidgetLabel {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for LabelKind {
+impl ::core::convert::From<&::js_sys::JsString> for MutableWidgetLabel {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for LabelKind {
+impl ::core::convert::From<f64> for MutableWidgetLabel {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }

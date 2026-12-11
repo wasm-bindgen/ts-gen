@@ -6,21 +6,21 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> GradeKind;
+    pub fn grade() -> GradeResult;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<GradeKind, JsValue>;
+    pub fn try_grade() -> Result<GradeResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn level() -> LevelKind;
+    pub fn level() -> LevelResult;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "level")]
-    pub fn try_level() -> Result<LevelKind, JsValue>;
+    pub fn try_level() -> Result<LevelResult, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -62,12 +62,12 @@ pub mod scale {
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(js_name = "grade")]
-    pub fn grade_2() -> GradeKind;
+    pub fn grade_2() -> GradeResult;
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade_2() -> Result<GradeKind, JsValue>;
+    pub fn try_grade_2() -> Result<GradeResult, JsValue>;
 }
 pub mod inner {
     #[allow(unused_imports)]
@@ -90,34 +90,34 @@ pub mod inner {
     #[wasm_bindgen(module = "grades")]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Inner")]
-        pub fn grade() -> GradeKind;
+        pub fn grade() -> GradeResult;
     }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "grade", js_namespace = "Inner")]
-        pub fn try_grade() -> Result<GradeKind, JsValue>;
+        pub fn try_grade() -> Result<GradeResult, JsValue>;
     }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Inner")]
-        pub fn outer() -> OuterKind;
+        pub fn outer() -> OuterResult;
     }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "outer", js_namespace = "Inner")]
-        pub fn try_outer() -> Result<OuterKind, JsValue>;
+        pub fn try_outer() -> Result<OuterResult, JsValue>;
     }
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum GradeKind {
+    pub enum GradeResult {
         Zero = 0u32,
         Seven = 7u32,
     }
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum OuterKind {
+    pub enum OuterResult {
         Zero = 0u32,
         Five = 5u32,
         N10 = 10u32,
@@ -157,17 +157,17 @@ pub mod slow {
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
-    pub fn rate() -> RateKind;
+    pub fn rate() -> RateResult;
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "rate")]
-    pub fn try_rate() -> Result<RateKind, JsValue>;
+    pub fn try_rate() -> Result<RateResult, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum GradeKind {
+pub enum GradeResult {
     Zero = 0u32,
     Five = 5u32,
     N10 = 10u32,
@@ -175,7 +175,7 @@ pub enum GradeKind {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum RateKind {
+pub enum RateResult {
     Zero = 0u32,
     Three = 3u32,
 }
@@ -199,21 +199,21 @@ pub mod other {
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn grade() -> GradeKind;
+        pub fn grade() -> GradeResult;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "grade")]
-        pub fn try_grade() -> Result<GradeKind, JsValue>;
+        pub fn try_grade() -> Result<GradeResult, JsValue>;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn global() -> GlobalKind;
+        pub fn global() -> GlobalResult;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "global")]
-        pub fn try_global() -> Result<GlobalKind, JsValue>;
+        pub fn try_global() -> Result<GlobalResult, JsValue>;
     }
     pub mod tier {
         #[allow(unused_imports)]
@@ -232,22 +232,22 @@ pub mod other {
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn level() -> LevelKind;
+        pub fn level() -> LevelResult;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "level")]
-        pub fn try_level() -> Result<LevelKind, JsValue>;
+        pub fn try_level() -> Result<LevelResult, JsValue>;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(js_name = "rootLevel")]
-        pub fn root_level() -> RootLevelKind;
+        pub fn root_level() -> RootLevelResult;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "rootLevel")]
-        pub fn try_root_level() -> Result<RootLevelKind, JsValue>;
+        pub fn try_root_level() -> Result<RootLevelResult, JsValue>;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
@@ -283,24 +283,24 @@ pub mod other {
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
-        pub fn rate() -> RateKind;
+        pub fn rate() -> RateResult;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "rate")]
-        pub fn try_rate() -> Result<RateKind, JsValue>;
+        pub fn try_rate() -> Result<RateResult, JsValue>;
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum GradeKind {
+    pub enum GradeResult {
         Zero = 0u32,
         Nine = 9u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum GlobalKind {
+    pub enum GlobalResult {
         Zero = 0u32,
         One = 1u32,
         Two = 2u32,
@@ -308,21 +308,21 @@ pub mod other {
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum LevelKind {
+    pub enum LevelResult {
         Zero = 0u32,
         Three = 3u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum RootLevelKind {
+    pub enum RootLevelResult {
         Zero = 0u32,
         One = 1u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum RateKind {
+    pub enum RateResult {
         Zero = 0u32,
         Four = 4u32,
     }
@@ -330,7 +330,7 @@ pub mod other {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum GradeKind {
+pub enum GradeResult {
     Zero = 0u32,
     One = 1u32,
     Two = 2u32,
@@ -338,7 +338,7 @@ pub enum GradeKind {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum LevelKind {
+pub enum LevelResult {
     Zero = 0u32,
     One = 1u32,
 }

@@ -908,13 +908,13 @@ export function emptyDefault(): EmptyDefault<Response>;",
             "export keyList(): KeyList throws;",
             "export val(): Val throws;",
             "export tpl(): Tpl throws;",
-            "export keyDefault(): KeyDefaultKind throws;",
-            "export topDefault(): TopDefaultKind throws;",
-            "export tplDefault(): TplDefaultKind throws;",
-            "export flagsDefault(): FlagsDefaultKind throws;",
-            "export objectDefault(): ObjectDefaultKind throws;",
+            "export keyDefault(): KeyDefaultResult throws;",
+            "export topDefault(): TopDefaultResult throws;",
+            "export tplDefault(): TplDefaultResult throws;",
+            "export flagsDefault(): FlagsDefaultResult throws;",
+            "export objectDefault(): ObjectDefaultResult throws;",
             "enum Picked {",
-            "enum KeyDefaultKind {",
+            "enum KeyDefaultResult {",
             "export unknownDefault(): future<Response>;",
             "export emptyDefault(): future<Response>;",
         ],
@@ -1089,8 +1089,8 @@ declare function one(of: OneOf<string>): OneOf<Init>;
             "class Request<Meta = Any, Cf = CfProperties> {",
             // A use that leaves a default out writes it with the arguments
             // before it in place, and the alias names its defaults alone.
-            "fetch(input: RequestInfo, other: Request<Str, OtherKind>): Request<Any, CfProperties> throws;",
-            "one(of: OfKind): OneKind throws;",
+            "fetch(input: RequestInfo, other: Request<Str, FetchOther>): Request<Any, CfProperties> throws;",
+            "one(of: OneOf): OneResult throws;",
         ],
     );
     for (name, arms) in [
@@ -1098,13 +1098,13 @@ declare function one(of: OneOf<string>): OneOf<Init>;
             "CfProperties",
             ["Incoming(.Incoming<Any>);", "Init(.Init);"],
         ),
-        ("OtherKind", ["Incoming(.Incoming<Str>);", "Init(.Init);"]),
+        ("FetchOther", ["Incoming(.Incoming<Str>);", "Init(.Init);"]),
         (
             "RequestInfo",
             ["Request(.Request<Any, CfProperties>);", "Str(str);"],
         ),
-        ("OfKind", ["Str(str);", "F64Array(arr<f64>);"]),
-        ("OneKind", ["F64Array(arr<f64>);", "Init(Init);"]),
+        ("OneOf", ["Str(str);", "F64Array(arr<f64>);"]),
+        ("OneResult", ["F64Array(arr<f64>);", "Init(Init);"]),
     ] {
         assert_eq!(enum_arms(&text, name), arms, "{name}");
     }
@@ -1175,8 +1175,8 @@ interface Bag { whole: Whole; generic?: Generic | null; lists: Lists; inline: Bl
     assert!(text.contains("set whole(value: Whole);"), "{text}");
     assert!(text.contains("set generic(value: Generic!);"), "{text}");
     assert!(text.contains("set lists(value: Lists);"), "{text}");
-    assert!(text.contains("set inline(value: InlineKind);"), "{text}");
-    assert_eq!(enum_arms(&text, "InlineKind"), ["Blob(Blob);", "F64(f64);"]);
+    assert!(text.contains("set inline(value: BagInline);"), "{text}");
+    assert_eq!(enum_arms(&text, "BagInline"), ["Blob(Blob);", "F64(f64);"]);
 }
 
 /// The IR of the typed-array uses, with the unions spelled as given.
@@ -1306,7 +1306,7 @@ declare namespace N {
         &[
             "  plain(v: Float32Array) throws;",
             "  plain(v: f32[]) throws;",
-            "  read(): ReadKind throws;",
+            "  read(): ReadResult throws;",
             "enum Float32List {",
         ],
     );
@@ -1352,18 +1352,18 @@ declare function sized(x: Sized): void;
     assert_lines(
         &text,
         &[
-            "  get hidden(): HiddenKind;",
-            "  get mixed(): MixedKind;",
-            "  get flag(): FlagKind;",
-            "b(x: XKind) throws;",
+            "  get hidden(): ElHidden;",
+            "  get mixed(): ElMixed;",
+            "  get flag(): ElFlag;",
+            "b(x: BX) throws;",
         ],
     );
     assert_eq!(
-        enum_arms(&text, "HiddenKind"),
+        enum_arms(&text, "ElHidden"),
         ["Bool(bool);", r#"@js("until-found") UntilFound;"#]
     );
     assert_eq!(
-        enum_arms(&text, "MixedKind"),
+        enum_arms(&text, "ElMixed"),
         [
             "Blob(Blob);",
             r#"@js("x") X;"#,
@@ -1373,11 +1373,11 @@ declare function sized(x: Sized): void;
     );
     // Both boolean literals are one `bool`, where the first is written.
     assert_eq!(
-        enum_arms(&text, "FlagKind"),
+        enum_arms(&text, "ElFlag"),
         [r#"@js("on") On;"#, "Bool(bool);", "StrArray(arr<str>);"]
     );
     // A widened literal is its primitive's arm, where it's written.
-    assert_eq!(enum_arms(&text, "XKind"), ["F64(f64);", "Str(str);"]);
+    assert_eq!(enum_arms(&text, "BX"), ["F64(f64);", "Str(str);"]);
     assert_eq!(
         enum_arms(&text, "Sized"),
         ["F64(f64);", r#"@js("auto") Auto;"#, "Blob(Blob);"]
@@ -1399,10 +1399,10 @@ declare function last(): Tagged["n"] | 1;
     let text = printed(&lowered);
     assert_lines(
         &text,
-        &["first(): FirstKind throws;", "last(): LastKind throws;"],
+        &["first(): FirstResult throws;", "last(): LastResult throws;"],
     );
-    assert_eq!(enum_arms(&text, "FirstKind"), ["F64(f64);", "U32(u32);"]);
-    assert_eq!(enum_arms(&text, "LastKind"), ["U32(u32);", "F64(f64);"]);
+    assert_eq!(enum_arms(&text, "FirstResult"), ["F64(f64);", "U32(u32);"]);
+    assert_eq!(enum_arms(&text, "LastResult"), ["U32(u32);", "F64(f64);"]);
     // The bridge tests both as numbers, so this is the one read the
     // place of a widened literal decides.
     for (member, arm) in [("first", "F64"), ("last", "U32")] {
@@ -1437,13 +1437,13 @@ interface El {
         &text,
         &[
             "  get count(): Count;",
-            "  get n(): NKind;",
-            "  get b(): BKind;",
+            "  get n(): ElN;",
+            "  get b(): ElB;",
         ],
     );
     assert_eq!(enum_arms(&text, "Count"), ["F64(f64);", "Blob(Blob);"]);
-    assert_eq!(enum_arms(&text, "NKind"), ["Blob(Blob);", "F64(f64);"]);
-    assert_eq!(enum_arms(&text, "BKind"), ["Blob(Blob);", "Bool(bool);"]);
+    assert_eq!(enum_arms(&text, "ElN"), ["Blob(Blob);", "F64(f64);"]);
+    assert_eq!(enum_arms(&text, "ElB"), ["Blob(Blob);", "Bool(bool);"]);
 }
 
 #[test]
@@ -1453,20 +1453,14 @@ fn a_union_written_in_another_order_is_another_type() {
 interface El { p: "auto" | Blob; q: Blob | "auto"; }
 "#,
     );
+    assert_eq!(accessors(&text, "p"), "get p(): ElP; set p(value: ElP);");
+    assert_eq!(accessors(&text, "q"), "get q(): ElQ; set q(value: ElQ);");
     assert_eq!(
-        accessors(&text, "p"),
-        "get p(): PKind; set p(value: PKind);"
-    );
-    assert_eq!(
-        accessors(&text, "q"),
-        "get q(): QKind; set q(value: QKind);"
-    );
-    assert_eq!(
-        enum_arms(&text, "PKind"),
+        enum_arms(&text, "ElP"),
         [r#"@js("auto") Auto;"#, "Blob(Blob);"]
     );
     assert_eq!(
-        enum_arms(&text, "QKind"),
+        enum_arms(&text, "ElQ"),
         ["Blob(Blob);", r#"@js("auto") Auto;"#]
     );
 }
@@ -1487,7 +1481,7 @@ interface El {
         &text,
         &[
             "  get level(): BlobOrLevelOrOff;",
-            "  get nested(): NestedKind;",
+            "  get nested(): ElNested;",
         ],
     );
     // A literal alias beside another type is an arm where it's written,
@@ -1497,7 +1491,7 @@ interface El {
         ["Blob(Blob);", "Level(Level);", r#"@js("off") Off;"#]
     );
     assert_eq!(
-        enum_arms(&text, "NestedKind"),
+        enum_arms(&text, "ElNested"),
         ["F64(f64);", "Inner(Inner);", "Bool(bool);"]
     );
 }
@@ -1509,9 +1503,9 @@ fn an_open_sets_str_is_its_last_arm() {
 interface El { open: string | "a" | Blob | "b"; }
 "#,
     );
-    assert_lines(&text, &["  get open(): OpenKind;"]);
+    assert_lines(&text, &["  get open(): ElOpen;"]);
     assert_eq!(
-        enum_arms(&text, "OpenKind"),
+        enum_arms(&text, "ElOpen"),
         [
             r#"@js("a") A;"#,
             "Blob(Blob);",
@@ -1532,10 +1526,10 @@ declare function boxed(): Box<ArrayBufferView | ArrayBuffer>;
     );
     assert_lines(
         &text,
-        &["  get tag(): TagKind;", "boxed(): Box<BoxedKind> throws;"],
+        &["  get tag(): ElTag;", "boxed(): Box<BoxedResult> throws;"],
     );
     assert_eq!(
-        enum_arms(&text, "TagKind"),
+        enum_arms(&text, "ElTag"),
         [
             r#"@js("none") None;"#,
             "Buffer(buffer);",
@@ -1543,7 +1537,7 @@ declare function boxed(): Box<ArrayBufferView | ArrayBuffer>;
         ]
     );
     assert_eq!(
-        enum_arms(&text, "BoxedKind"),
+        enum_arms(&text, "BoxedResult"),
         [
             "ArrayBuffer(ArrayBuffer);",
             "ArrayBufferView(ArrayBufferView);"
@@ -1560,14 +1554,8 @@ interface El { data: Bytes | ArrayBufferView | string | ArrayBuffer; }
 declare function whole(): ArrayBuffer | Bytes | ArrayBufferView;
 "#,
     );
-    assert_lines(
-        &text,
-        &["  get data(): DataKind;", "whole(): buffer throws;"],
-    );
-    assert_eq!(
-        enum_arms(&text, "DataKind"),
-        ["Buffer(buffer);", "Str(str);"]
-    );
+    assert_lines(&text, &["  get data(): ElData;", "whole(): buffer throws;"]);
+    assert_eq!(enum_arms(&text, "ElData"), ["Buffer(buffer);", "Str(str);"]);
 }
 
 /// Uses of one union in one owner are one enum, named for its arms where
@@ -1618,34 +1606,34 @@ fn uses_sharing_no_owner_and_no_name_are_two_enums() {
     let text = ir("
 interface Mail { to: string | string[] }
 interface Kv { keys: string | string[] }");
-    assert_lines(&text, &["  get to(): ToKind;", "  get keys(): KeysKind;"]);
-    assert_eq!(enums(&text), ["ToKind", "KeysKind"], "{text}");
-    assert_eq!(enum_arms(&text, "ToKind"), enum_arms(&text, "KeysKind"));
+    assert_lines(&text, &["  get to(): MailTo;", "  get keys(): KvKeys;"]);
+    assert_eq!(enums(&text), ["MailTo", "KvKeys"], "{text}");
+    assert_eq!(enum_arms(&text, "MailTo"), enum_arms(&text, "KvKeys"));
 }
 
-/// An enum is named for its uses where they agree, and for its arms where
-/// a second use is named otherwise.
+/// An enum is named for its uses where they agree on a name, and for its
+/// arms where a second use is named otherwise.
 #[test]
 fn an_enum_is_named_for_its_uses_only_where_they_agree() {
     let text = ir("interface Mail { to: string | string[] }");
-    assert_eq!(enums(&text), ["ToKind"], "{text}");
+    assert_eq!(enums(&text), ["MailTo"], "{text}");
     let text = ir("interface Mail { to: string | string[]; cc: string | string[] }");
     assert_eq!(enums(&text), ["StrOrStrArray"], "{text}");
 }
 
-/// A name two enums' uses agree on is neither's: one with a single owner
-/// is named after it, and one with several is named for its arms.
+/// An enum of one owner is named after it, whatever another owner's is
+/// named, and one that several owners share is named for its use alone.
 #[test]
-fn a_name_two_enums_claim_follows_a_single_owner() {
+fn an_enum_is_named_after_its_one_owner() {
     let text = ir(r#"
 interface Reader { mode: "text" | "bytes" }
 interface Writer { mode: "append" | "truncate" }"#);
-    assert_eq!(enums(&text), ["ReaderModeKind", "WriterModeKind"], "{text}");
+    assert_eq!(enums(&text), ["ReaderMode", "WriterMode"], "{text}");
     let text = ir("
 interface EmailAttachmentInline { content: string | number }
 interface EmailAttachmentFile { content: string | number }
 interface Message { content: string | string[] }");
-    assert_eq!(enums(&text), ["StrOrF64", "MessageContentKind"], "{text}");
+    assert_eq!(enums(&text), ["ContentKind", "MessageContent"], "{text}");
 }
 
 /// A function owns its result as it does its parameters, so one union
@@ -1659,10 +1647,10 @@ declare function fetchOne(): string | number[];");
         &text,
         &[
             "levels(values: arr<StrOrF64>): arr<StrOrF64> throws;",
-            "fetchOne(): FetchOneKind throws;",
+            "fetchOne(): FetchOneResult throws;",
         ],
     );
-    assert_eq!(enums(&text), ["StrOrF64", "FetchOneKind"], "{text}");
+    assert_eq!(enums(&text), ["StrOrF64", "FetchOneResult"], "{text}");
 }
 
 /// A named set of string literals beside another type is an arm naming
@@ -1674,13 +1662,16 @@ type Mode = "fast" | "slow";
 declare function mixed(): Mode | number;
 declare function more(): Mode | "x" | number | "fast";
 declare function flat(): Mode | "x";"#);
-    assert_eq!(enum_arms(&text, "MixedKind"), ["Mode(Mode);", "F64(f64);"]);
     assert_eq!(
-        enum_arms(&text, "MoreKind"),
+        enum_arms(&text, "MixedResult"),
+        ["Mode(Mode);", "F64(f64);"]
+    );
+    assert_eq!(
+        enum_arms(&text, "MoreResult"),
         ["Mode(Mode);", "@js(\"x\") X;", "F64(f64);"]
     );
     assert_eq!(
-        enum_arms(&text, "FlatKind"),
+        enum_arms(&text, "FlatResult"),
         [
             "@js(\"fast\") Fast;",
             "@js(\"slow\") Slow;",
@@ -1700,11 +1691,11 @@ declare function mixed<T, U>(z: T | U | string): void;");
         &text,
         &[
             "either<T, U>(x: Any) throws;",
-            "mixed<T, U>(z: ZKind) throws;",
+            "mixed<T, U>(z: MixedZ) throws;",
         ],
     );
-    assert_eq!(enums(&text), ["ZKind"], "{text}");
-    assert_eq!(enum_arms(&text, "ZKind"), ["Str(str);", "Any(Any);"]);
+    assert_eq!(enums(&text), ["MixedZ"], "{text}");
+    assert_eq!(enum_arms(&text, "MixedZ"), ["Str(str);", "Any(Any);"]);
     let src = "declare function mixed<T>(z: T | string): void;";
     let (module, gctx) = crate::parse_source(src, None).unwrap();
     assert_eq!(
@@ -1732,7 +1723,7 @@ type Body = string | Blob;
 type Part = string | Blob;
 declare class Blob {}
 interface Mail { content: string | Blob }");
-    assert_eq!(enums(&text), ["Body", "Part", "ContentKind"], "{text}");
+    assert_eq!(enums(&text), ["Body", "Part", "MailContent"], "{text}");
     // An alias with type parameters names the enum of its defaults.
     let text = ir("
 declare class Cell<T = unknown> { value: T }
@@ -1770,10 +1761,10 @@ declare function refetch(again: Info<Request>): void;");
         &text,
         &[
             "fetch(input: Info) throws;",
-            "refetch(again: AgainKind) throws;",
+            "refetch(again: RefetchAgain) throws;",
         ],
     );
-    assert_eq!(enums(&text), ["Info", "AgainKind"], "{text}");
+    assert_eq!(enums(&text), ["Info", "RefetchAgain"], "{text}");
 }
 
 /// The arms of the enum `name` in `text`, as written in it.
@@ -1874,11 +1865,11 @@ declare function result(): Ok | Fail;
         &[
             "@js(instance = [kind = \"ok\"])",
             "@js(instance = [kind = \"fail\"])",
-            "send(outcome: OutcomeKind) throws;",
+            "send(outcome: SendOutcome) throws;",
             "result(): ResultKind throws;",
         ],
     );
-    for name in ["OutcomeKind", "ResultKind"] {
+    for name in ["SendOutcome", "ResultKind"] {
         assert_eq!(enum_arms(&text, name), ["Ok(Ok);", "Fail(Fail);"], "{name}");
     }
 }
@@ -2550,9 +2541,13 @@ declare namespace inner {
     );
     assert_eq!(
         enum_arms(&text, "SignalMapKind"),
-        ["Signal(Signal);", "Halt(Halt);", "LabelKind(LabelKind);"]
+        [
+            "Signal(Signal);",
+            "Halt(Halt);",
+            "SignalMapLabel(SignalMapLabel);"
+        ]
     );
-    assert_eq!(enums(&text), ["LabelKind", "SignalMapKind"], "{text}");
+    assert_eq!(enums(&text), ["SignalMapLabel", "SignalMapKind"], "{text}");
 }
 
 /// A lookup's enum warns of the arms a read can't tell apart, as any
@@ -2605,14 +2600,15 @@ declare class TakenKind {}
 declare function run<K extends keyof Models>(k: K, inputs: Models[K]["inputs"]): Models[K]["outputs"];
 declare function take<K extends keyof Taken>(k: K): Taken[K];
 interface Same { a: B; b: string }
-declare function same(): B | string;
+interface P { same: B | string }
+interface Q { same: B | string }
 declare function look<K extends keyof Same>(k: K): Same[K];"#);
     assert_lines(
         &text,
         &[
             r#"run<K in keyof Models>(k: K, inputs: Models[K]["inputs"] = AOrB): Models[K]["outputs"] = ModelsOutputsKind throws;"#,
             "take<K in keyof Taken>(k: K): Taken[K] = TakenKind2 throws;",
-            "same(): SameKind throws;",
+            "  get same(): SameKind;",
             "look<K in keyof Same>(k: K): Same[K] = SameKind throws;",
         ],
     );
@@ -2729,8 +2725,8 @@ declare class C { s(p: string): Promise<A>; s(p: string): Promise<(A | B)[] | D>
     let text = ir(&format!(
         "{src}\ndeclare function either(): AutoRagAiSearchResponse | Response;"
     ));
-    assert_lines(&text, &["either(): EitherKind throws;"]);
-    assert_eq!(enums(&text), ["EitherKind"], "{text}");
+    assert_lines(&text, &["either(): EitherResult throws;"]);
+    assert_eq!(enums(&text), ["EitherResult"], "{text}");
 }
 
 #[test]
@@ -2840,9 +2836,9 @@ type Mine = IteratorResult<boolean>;"#;
             "  feed(r: IteratorResult) throws;",
             "  bare(): IteratorResult throws;",
             "  get named(): Intl.DurationFormatStyle;",
-            "  get written(): WrittenKind;",
+            "  get written(): WalkerWritten;",
             "type Mine = IteratorResult;",
-            "enum WrittenKind {",
+            "enum WalkerWritten {",
         ],
     );
     assert!(!text.contains("enum IteratorResult"), "{text}");
@@ -2934,15 +2930,15 @@ declare module "m" {
         &text,
         &[
             // An evaluated union is named for where it's used.
-            "g(a: AKind) throws;",
+            "g(a: GA) throws;",
             "f(a: future<fn(...arr<PartialD>) -> A>) throws;",
             "interface PartialD {",
-            "  g(a: AKind) throws;",
+            "  g(a: GA) throws;",
             "    get(): future<PromiseValueStringMsNumber>;",
             "  interface PromiseValueStringMsNumber {",
-            "enum AKind {",
+            "enum GA {",
             "  @js(\"b.c\") BC;",
-            "  enum AKind {",
+            "  enum GA {",
             "    @js(\"y/z\") YZ;",
             "    @js(\"q:r\") QR;",
         ],
@@ -3332,7 +3328,7 @@ interface Cost { cost: { per?: number } | { total?: number } | string; at: numbe
     assert_lines(
         &text,
         &[
-            "  set from(value: FromKind);",
+            "  set from(value: EmailFrom);",
             "  set cost(value: CostCostPer);",
             "  set cost(value: CostCostTotal);",
             "  set cost(value: str);",
@@ -3341,14 +3337,14 @@ interface Cost { cost: { per?: number } | { total?: number } | string; at: numbe
     assert_eq!(
         constructors(&text, "Email"),
         ["@js(object = { from = from, to = to, subject = subject }) \
-          new(from: FromKind, to: ToKind, subject: str);"]
+          new(from: EmailFrom, to: EmailTo, subject: str);"]
     );
     assert_eq!(
-        enum_arms(&text, "FromKind"),
+        enum_arms(&text, "EmailFrom"),
         ["Str(str);", "Address(Address);"]
     );
     assert_eq!(
-        enum_arms(&text, "ToKind"),
+        enum_arms(&text, "EmailTo"),
         ["Str(str);", "StrArray(arr<str>);"]
     );
     // A union its setter expands is a constructor per overload.
@@ -3577,11 +3573,11 @@ type Result = { readonly ok: true; readonly value: string } | { readonly ok: fal
     assert_eq!(
         constructors(&text, "Entry"),
         [
-            r#"@js(object = { id = id, name = name, kind = "entry", level = level }) new(id: str, name: str, level: LevelKind);"#
+            r#"@js(object = { id = id, name = name, kind = "entry", level = level }) new(id: str, name: str, level: EntryLevel);"#
         ]
     );
     assert_eq!(
-        enum_arms(&text, "LevelKind"),
+        enum_arms(&text, "EntryLevel"),
         [r#"@js("low") Low;"#, r#"@js("high") High;"#]
     );
     assert_eq!(
@@ -3661,10 +3657,10 @@ interface Retries { delay: Duration | (() => void) }"#);
     // literals.
     assert_eq!(
         constructors(&text, "Boxed"),
-        ["@js(object = { code = code }) new(code: CodeKind);"]
+        ["@js(object = { code = code }) new(code: BoxedCode);"]
     );
     assert_eq!(
-        enum_arms(&text, "CodeKind"),
+        enum_arms(&text, "BoxedCode"),
         [r#"@js("a") A;"#, r#"@js("b") B;"#, "@js(1) One;"]
     );
     assert_eq!(
@@ -3699,10 +3695,10 @@ interface AgentMemoryMessage { role: "system" | "user" | "assistant"; content: s
 interface Scale { by: -1 | 2; unit: string }"#);
     assert_eq!(
         constructors(&text, "AgentMemoryMessage"),
-        ["@js(object = { role = role, content = content }) new(role: RoleKind, content: str);"]
+        ["@js(object = { role = role, content = content }) new(role: AgentMemoryMessageRole, content: str);"]
     );
     assert_eq!(
-        enum_arms(&text, "RoleKind"),
+        enum_arms(&text, "AgentMemoryMessageRole"),
         [
             r#"@js("system") System;"#,
             r#"@js("user") User;"#,
@@ -3711,11 +3707,11 @@ interface Scale { by: -1 | 2; unit: string }"#);
     );
     assert_eq!(
         constructors(&text, "Scale"),
-        ["@js(object = { by = by, unit = unit }) new(by: ByKind, unit: str);"]
+        ["@js(object = { by = by, unit = unit }) new(by: ScaleBy, unit: str);"]
     );
     assert_lines(
         &text,
-        &["enum ByKind: i32 {", "  NegOne = -1;", "  Two = 2;"],
+        &["enum ScaleBy: i32 {", "  NegOne = -1;", "  Two = 2;"],
     );
     // An alias of them is the same shape as the literals written in place.
     let text = ir(r#"
@@ -3734,14 +3730,14 @@ interface InPlace { level: "low" | "high"; name: string }"#);
     let text = ir(r#"interface Corner { side: "left" | "right"; edge: "top" | "bottom" }"#);
     assert_eq!(
         constructors(&text, "Corner"),
-        ["@js(object = { side = side, edge = edge }) new(side: SideKind, edge: EdgeKind);"]
+        ["@js(object = { side = side, edge = edge }) new(side: CornerSide, edge: CornerEdge);"]
     );
     assert_eq!(
-        enum_arms(&text, "SideKind"),
+        enum_arms(&text, "CornerSide"),
         [r#"@js("left") Left;"#, r#"@js("right") Right;"#]
     );
     assert_eq!(
-        enum_arms(&text, "EdgeKind"),
+        enum_arms(&text, "CornerEdge"),
         [r#"@js("top") Top;"#, r#"@js("bottom") Bottom;"#]
     );
     // However many literals, and whatever they'd be named.
@@ -3752,15 +3748,15 @@ interface InPlace { level: "low" | "high"; name: string }"#);
     ));
     assert_eq!(
         constructors(&text, "Twelve"),
-        ["@js(object = { d = d }) new(d: DKind);"]
+        ["@js(object = { d = d }) new(d: TwelveD);"]
     );
-    assert_eq!(enum_arms(&text, "DKind").len(), 12);
+    assert_eq!(enum_arms(&text, "TwelveD").len(), 12);
     assert_eq!(
         constructors(&text, "Sep"),
-        ["@js(object = { sep = sep }) new(sep: SepKind);"]
+        ["@js(object = { sep = sep }) new(sep: SepSep);"]
     );
     assert_eq!(
-        enum_arms(&text, "SepKind"),
+        enum_arms(&text, "SepSep"),
         [r#"@js("a-b") AB;"#, r#"@js("a b") AB2;"#]
     );
 }
@@ -3774,10 +3770,10 @@ interface Open { disposition: "inline" | string }
 interface Either { v: A | B | "x" }"#);
     assert_eq!(
         constructors(&text, "Open"),
-        ["@js(object = { disposition = disposition }) new(disposition: DispositionKind);"]
+        ["@js(object = { disposition = disposition }) new(disposition: OpenDisposition);"]
     );
     assert_eq!(
-        enum_arms(&text, "DispositionKind"),
+        enum_arms(&text, "OpenDisposition"),
         [r#"@js("inline") Inline;"#, "@fallback Other(Str);"]
     );
     // A literal its setter passes for an overload is that constructor's
@@ -3796,14 +3792,14 @@ interface Either { v: A | B | "x" }"#);
     );
     assert_eq!(
         constructors(&text, "Toggle"),
-        ["@js(object = { mode = mode }) new(mode: ToggleModeKind);"]
+        ["@js(object = { mode = mode }) new(mode: ToggleMode);"]
     );
     assert_eq!(
         constructors(&text, "Mixed"),
-        ["@js(object = { mode = mode }) new(mode: MixedModeKind);"]
+        ["@js(object = { mode = mode }) new(mode: MixedMode);"]
     );
     assert_eq!(
-        enum_arms(&text, "MixedModeKind"),
+        enum_arms(&text, "MixedMode"),
         [
             r#"@js("x") X;"#,
             r#"@js("y") Y;"#,
@@ -3847,12 +3843,12 @@ type Status = { code: 200; body: string } | { code: 404; reason: string };
     assert_eq!(
         constructors(&text, "Attachment"),
         [
-            r#"@js(object = { disposition = "inline", contentId = contentId, content = content }) new inline(contentId: str, content: ContentKind);"#,
-            r#"@js(object = { disposition = "attachment", content = content }) new attachment(content: ContentKind);"#,
+            r#"@js(object = { disposition = "inline", contentId = contentId, content = content }) new inline(contentId: str, content: AttachmentContent);"#,
+            r#"@js(object = { disposition = "attachment", content = content }) new attachment(content: AttachmentContent);"#,
         ]
     );
     assert_eq!(
-        enum_arms(&text, "ContentKind"),
+        enum_arms(&text, "AttachmentContent"),
         ["Str(str);", "ArrayBuffer(ArrayBuffer);"]
     );
     assert_eq!(
@@ -3875,12 +3871,12 @@ type Status = { code: 200; body: string } | { code: 404; reason: string };
     assert_eq!(
         constructors(&text, "Shape"),
         [
-            r#"@js(object = { kind = "a", level = level }) new a(level: LevelKind);"#,
+            r#"@js(object = { kind = "a", level = level }) new a(level: ShapeLevel);"#,
             r#"@js(object = { kind = "b" }) new b();"#,
         ]
     );
     assert_eq!(
-        enum_arms(&text, "LevelKind"),
+        enum_arms(&text, "ShapeLevel"),
         [r#"@js("low") Low;"#, r#"@js("high") High;"#]
     );
 }
@@ -3890,9 +3886,9 @@ fn a_branch_is_built_from_one_arm_of_the_property_it_narrows() {
     let text = ir(r#"
 type Part = { type: "text"; data: string } | { type: "bytes"; data: ArrayBuffer } | { type: "none"; data: never };
 "#);
-    assert_lines(&text, &["  get data(): DataKind;"]);
+    assert_lines(&text, &["  get data(): PartData;"]);
     assert_eq!(
-        enum_arms(&text, "DataKind"),
+        enum_arms(&text, "PartData"),
         ["Str(str);", "ArrayBuffer(ArrayBuffer);"]
     );
     // A branch that can't be built has no constructor.
@@ -4419,11 +4415,11 @@ declare function step(by: Step, at?: 1 | "end" | null): Step;
     assert_eq!(lowered.diagnostics, [] as [&str; 0]);
     let text = printed(&lowered);
     assert_eq!(
-        enum_arms(&text, "ModeKind"),
+        enum_arms(&text, "OptionsMode"),
         ["@js(true) True;", r#"@js("x") X;"#, r#"@js("y") Y;"#]
     );
     assert_eq!(
-        enum_arms(&text, "DigitsKind"),
+        enum_arms(&text, "OptionsDigits"),
         [
             r#"@js("auto") Auto;"#,
             "@js(0) Zero;",
@@ -4434,15 +4430,15 @@ declare function step(by: Step, at?: 1 | "end" | null): Step;
     );
     assert_eq!(
         accessors(&text, "mode"),
-        "get mode(): ModeKind; set mode(value: ModeKind);"
+        "get mode(): OptionsMode; set mode(value: OptionsMode);"
     );
     assert_eq!(
         accessors(&text, "digits"),
-        "get digits(): DigitsKind?; set digits(value: DigitsKind);"
+        "get digits(): OptionsDigits?; set digits(value: OptionsDigits);"
     );
     assert_eq!(
         constructors(&text, "Options"),
-        ["@js(object = { mode = mode }) new(mode: ModeKind);"]
+        ["@js(object = { mode = mode }) new(mode: OptionsMode);"]
     );
     // A set of string literals among them is its literals.
     assert_eq!(
@@ -4459,11 +4455,11 @@ declare function step(by: Step, at?: 1 | "end" | null): Step;
         &text,
         &[
             "step(by: Step): Step throws;",
-            "step(by: Step, at: AtKind): Step throws;",
+            "step(by: Step, at: StepAt): Step throws;",
         ],
     );
     assert_eq!(
-        enum_arms(&text, "AtKind"),
+        enum_arms(&text, "StepAt"),
         ["@js(1) One;", r#"@js("end") End;"#]
     );
     assert!(!text.contains("union"), "{text}");
@@ -4491,10 +4487,10 @@ interface Kept {
         ("kind", "get kind(): str;"),
         (
             "level",
-            "get level(): LevelKind; set level(value: LevelKind);",
+            "get level(): KeptLevel; set level(value: KeptLevel);",
         ),
         ("size", "get size(): F64OrAuto; set size(value: F64OrAuto);"),
-        ("on", "get on(): OnKind; set on(value: OnKind);"),
+        ("on", "get on(): KeptOn; set on(value: KeptOn);"),
         ("both", "get both(): BoolOrX; set both(value: BoolOrX);"),
         ("each", "get each(): BoolOrX; set each(value: BoolOrX);"),
         ("part", "get part(): F64OrAuto; set part(value: f64);"),
@@ -4513,13 +4509,13 @@ interface Kept {
     assert_lines(
         &text,
         &[
-            "enum LevelKind: i32 {",
+            "enum KeptLevel: i32 {",
             "  Zero = 0;",
             "  One = 1;",
             "  Two = 2;",
         ],
     );
-    assert_eq!(enum_arms(&text, "OnKind"), ["Foo(Foo);", "Bool(bool);"]);
+    assert_eq!(enum_arms(&text, "KeptOn"), ["Foo(Foo);", "Bool(bool);"]);
     assert_eq!(
         enum_arms(&text, "BoolOrX"),
         ["Bool(bool);", r#"@js("x") X;"#]
@@ -4680,5 +4676,169 @@ declare namespace ns {
     assert!(
         !text.contains("hidden") && !text.contains("secret"),
         "{text}"
+    );
+}
+
+#[test]
+fn an_enum_of_one_owner_is_named_for_it() {
+    let kv = "interface Kv { delete(keys: string | string[]): void; get(): string | Blob; }\n";
+    let alone = ir(kv);
+    assert_lines(
+        &alone,
+        &[
+            "  delete(keys: KvKeys) throws;",
+            "  get(): KvGetResult throws;",
+        ],
+    );
+    // A use of another union under the same name, in another owner,
+    // renames neither.
+    let beside = ir(&format!(
+        "{kv}interface Other {{ keys: string | number; get(): number | Blob; }}\n"
+    ));
+    assert_lines(
+        &beside,
+        &[
+            "  delete(keys: KvKeys) throws;",
+            "  get(): KvGetResult throws;",
+            "  get keys(): OtherKeys;",
+            "  get(): OtherGetResult throws;",
+        ],
+    );
+    assert_eq!(enum_arms(&alone, "KvKeys"), enum_arms(&beside, "KvKeys"));
+}
+
+#[test]
+fn an_enum_several_owners_share_is_named_for_its_use_alone() {
+    // The same union under the same name links the two owners' uses, and
+    // no one owner's name is the enum's.
+    let text = ir(r#"
+interface Kv { delete(keys: string | string[]): void; }
+interface Other { remove(keys: string | string[]): void; }
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  delete(keys: KeysKind) throws;",
+            "  remove(keys: KeysKind) throws;",
+        ],
+    );
+    assert_eq!(enums(&text), ["KeysKind"], "{text}");
+}
+
+#[test]
+fn a_functions_enums_are_named_for_it() {
+    let text = ir(r#"
+declare class Blob {}
+declare function connect(address: string | Blob): number | Blob;
+interface Shape { kind: string | number; getResult(): string | Blob; }
+"#);
+    assert_lines(
+        &text,
+        &[
+            "connect(address: ConnectAddress): ConnectResult throws;",
+            "  get kind(): ShapeKind;",
+            // A method named a result isn't one twice.
+            "  getResult(): ShapeGetResult throws;",
+        ],
+    );
+}
+
+#[test]
+fn an_owners_enum_beside_a_declaration_of_its_name_is_a_kind() {
+    let kv = "interface Kv { keys: string | string[]; list(): string | number; }\n";
+    assert_lines(
+        &ir(kv),
+        &["  get keys(): KvKeys;", "  list(): KvListResult throws;"],
+    );
+    // A declaration of exactly the enum's name renames it.
+    let declared = ir(&format!(
+        "{kv}interface KvKeys {{ a: string }}\ninterface KvListResult {{ a: string }}\n"
+    ));
+    assert_lines(
+        &declared,
+        &[
+            "  get keys(): KvKeysKind;",
+            "  list(): KvListResultKind throws;",
+        ],
+    );
+    // And one of that name too leaves the enum to its arms.
+    let both = ir(&format!(
+        "{kv}interface KvKeys {{ a: string }}\ninterface KvKeysKind {{ a: string }}\n"
+    ));
+    assert_lines(&both, &["  get keys(): StrOrStrArray;"]);
+}
+
+#[test]
+fn two_unions_of_one_owner_under_one_name_are_named_for_their_arms() {
+    let text = ir(r#"
+declare class Blob {}
+interface Store {
+  put(value: string | Blob): void;
+  add(value: number | Blob): void;
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  put(value: StrOrBlob) throws;",
+            "  add(value: F64OrBlob) throws;",
+        ],
+    );
+}
+
+#[test]
+fn a_union_inside_another_of_its_use_is_named_for_its_arms() {
+    let text = ir(r#"
+interface Nest {
+  to: string | (string | number)[];
+}
+interface Flat {
+  keys: (boolean | number)[];
+  list(): Promise<string | (boolean | number)[]>;
+}
+type Tree<X = boolean> = X | (X | string)[];
+interface Leaf {
+  tree: Tree;
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  get to(): NestTo;",
+            "enum NestTo {",
+            "  StrOrF64Array(arr<StrOrF64>);",
+            "  get keys(): arr<FlatKeys>;",
+            "  list(): future<FlatListResult>;",
+            "  FlatKeysArray(arr<FlatKeys>);",
+            "  get tree(): Tree;",
+            "enum Tree {",
+        ],
+    );
+    assert!(
+        text.contains("enum Tree {\n  Bool(bool);\n  BoolOrStrArray(arr<BoolOrStr>);\n}"),
+        "{text}"
+    );
+}
+
+#[test]
+fn two_unions_at_one_path_are_named_for_their_arms() {
+    let text = ir(r#"
+interface Acc {
+  get x(): string | number;
+  set x(v: string | number | boolean);
+}
+interface Over {
+  m(a: string): string | number;
+  m(a: number): number | boolean;
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  get x(): StrOrF64;",
+            "  set x(value: StrOrF64OrBool);",
+            "  m(a: str): StrOrF64 throws;",
+            "  m(a: f64): F64OrBool throws;",
+        ],
     );
 }

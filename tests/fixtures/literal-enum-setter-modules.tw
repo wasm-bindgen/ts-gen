@@ -14,14 +14,14 @@ module "codes" {
 module "uses" {
   interface Held {
     @js(object = { code = code })
-    new(code: CodeKind!);
-    get code(): CodeKind!;
-    set code(value: CodeKind!);
+    new(code: HeldCode!);
+    get code(): HeldCode!;
+    set code(value: HeldCode!);
   }
 
   type Maybe<T> = T!;
 
-  enum CodeKind {
+  enum HeldCode {
     @js("x") X;
     @js("y") Y;
     @js(1) One;

@@ -20,9 +20,9 @@ js_code	fixtures.aliases.flat.view	tw:js/global	view()
 js_code	fixtures.aliases.flat.fields	tw:js/global	fields()
 js_code	fixtures.aliases.flat.locate	tw:js/global	locate()
 js_code	fixtures.aliases.flat.err_PointErr	tw:err	PointErr
-js_code	fixtures.aliases.flat.Flag_new_ModeKind	tw:js/global	Flag.new(ModeKind)
+js_code	fixtures.aliases.flat.Flag_new_FlagModeKind	tw:js/global	Flag.new(FlagModeKind)
 js_code	fixtures.aliases.flat.Flag_get_mode	tw:js/global	Flag#get:mode()
-js_code	fixtures.aliases.flat.Flag_set_mode_ModeKind	tw:js/global	Flag#set:mode(ModeKind)
+js_code	fixtures.aliases.flat.Flag_set_mode_FlagModeKind	tw:js/global	Flag#set:mode(FlagModeKind)
 js_code	fixtures.aliases.flat.get_corner	tw:js/global	get:corner()
 js_code	fixtures.aliases.flat.set_corner_Corner2	tw:js/global	set:corner(Corner2)
 js_code	fixtures.aliases.flat.Corner2_new_Point	tw:js/global	Corner2.new(Point)
@@ -42,8 +42,8 @@ js_code	fixtures.aliases.flat.box_Lonely	tw:box	Lonely
 js_code	fixtures.aliases.flat.unbox_FieldsKind	tw:unbox	FieldsKind
 js_code	fixtures.aliases.flat.ret_i32	tw:ret	i32
 js_code	fixtures.aliases.flat.box_FieldsKind	tw:box	FieldsKind
-js_code	fixtures.aliases.flat.unbox_ModeKind	tw:unbox	ModeKind
-js_code	fixtures.aliases.flat.box_ModeKind	tw:box	ModeKind
+js_code	fixtures.aliases.flat.unbox_FlagModeKind	tw:unbox	FlagModeKind
+js_code	fixtures.aliases.flat.box_FlagModeKind	tw:box	FlagModeKind
 js_code	fixtures.aliases.flat.unbox_ModesKind	tw:unbox	ModesKind
 js_code	fixtures.aliases.flat.box_ModesKind	tw:box	ModesKind
 js_code	fixtures.aliases.flat.box_fn_str	tw:box	fn(str)

@@ -1,8 +1,8 @@
 #![cfg(target_arch = "wasm32")]
 
 use ts_gen_integration_tests::literal_discriminants::{
-    count, direction, flag, level, ratio, repeat, size, wide, DirectionKind, Feedback, FlagKind,
-    KeepAlive, Options, RepeatKind, Scaled, SizeKind, ValueKind,
+    count, direction, flag, level, ratio, repeat, size, wide, DirectionResult, Feedback,
+    FeedbackValue, FlagResult, KeepAlive, Options, RepeatResult, Scaled, SizeResult,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -18,22 +18,22 @@ fn literal_discriminants_compile(feedback: &Feedback) {
         KeepAlive::Zero | KeepAlive::One | KeepAlive::Two => {}
     }
     match direction() {
-        DirectionKind::NegOne | DirectionKind::Zero | DirectionKind::One => {}
+        DirectionResult::NegOne | DirectionResult::Zero | DirectionResult::One => {}
     }
     match feedback.value() {
-        Some(ValueKind::NegOne | ValueKind::One) | None => {}
+        Some(FeedbackValue::NegOne | FeedbackValue::One) | None => {}
     }
 
     let _: f64 = ratio();
     let _: f64 = count();
     let _: f64 = wide();
     match size() {
-        SizeKind::Auto | SizeKind::F64(_) => {}
+        SizeResult::Auto | SizeResult::F64(_) => {}
     }
     match repeat() {
-        RepeatKind::Bool(_) | RepeatKind::X | RepeatKind::Y => {}
+        RepeatResult::Bool(_) | RepeatResult::X | RepeatResult::Y => {}
     }
     match flag() {
-        FlagKind::Bool(_) | FlagKind::ArrayBuffer(_) => {}
+        FlagResult::Bool(_) | FlagResult::ArrayBuffer(_) => {}
     }
 }

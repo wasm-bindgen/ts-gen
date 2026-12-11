@@ -156,17 +156,17 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "modeOrNumber")]
     pub fn try_mode_or_number(this: &Probe) -> Result<ModeOrF64, JsValue>;
     #[wasm_bindgen(method, js_name = "modeOrString")]
-    pub fn mode_or_string(this: &Probe) -> ModeOrStringKind;
+    pub fn mode_or_string(this: &Probe) -> ProbeModeOrStringResult;
     #[wasm_bindgen(method, catch, js_name = "modeOrString")]
-    pub fn try_mode_or_string(this: &Probe) -> Result<ModeOrStringKind, JsValue>;
+    pub fn try_mode_or_string(this: &Probe) -> Result<ProbeModeOrStringResult, JsValue>;
     #[wasm_bindgen(method, js_name = "modeOrRegion")]
-    pub fn mode_or_region(this: &Probe) -> ModeOrRegionKind;
+    pub fn mode_or_region(this: &Probe) -> ProbeModeOrRegionResult;
     #[wasm_bindgen(method, catch, js_name = "modeOrRegion")]
-    pub fn try_mode_or_region(this: &Probe) -> Result<ModeOrRegionKind, JsValue>;
+    pub fn try_mode_or_region(this: &Probe) -> Result<ProbeModeOrRegionResult, JsValue>;
     #[wasm_bindgen(method, js_name = "levelOrString")]
-    pub fn level_or_string(this: &Probe) -> LevelOrStringKind;
+    pub fn level_or_string(this: &Probe) -> ProbeLevelOrStringResult;
     #[wasm_bindgen(method, catch, js_name = "levelOrString")]
-    pub fn try_level_or_string(this: &Probe) -> Result<LevelOrStringKind, JsValue>;
+    pub fn try_level_or_string(this: &Probe) -> Result<ProbeLevelOrStringResult, JsValue>;
     #[wasm_bindgen(method)]
     pub fn holder(this: &Probe, h: &Holder<JsString>) -> Holder<Number>;
     #[wasm_bindgen(method, catch, js_name = "holder")]
@@ -233,48 +233,48 @@ impl ::core::convert::From<f64> for ModeOrF64 {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ModeOrStringKind {
+pub enum ProbeModeOrStringResult {
     Mode(Mode),
     String(String),
 }
-impl ::core::convert::From<Mode> for ModeOrStringKind {
+impl ::core::convert::From<Mode> for ProbeModeOrStringResult {
     fn from(value: Mode) -> Self {
         Self::Mode(value)
     }
 }
-impl ::core::convert::From<&Mode> for ModeOrStringKind {
+impl ::core::convert::From<&Mode> for ProbeModeOrStringResult {
     fn from(value: &Mode) -> Self {
         Self::Mode(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for ModeOrStringKind {
+impl ::core::convert::From<&str> for ProbeModeOrStringResult {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for ModeOrStringKind {
+impl ::core::convert::From<::std::string::String> for ProbeModeOrStringResult {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for ModeOrStringKind {
+impl ::core::convert::From<&::std::string::String> for ProbeModeOrStringResult {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for ModeOrStringKind {
+impl ::core::convert::From<::js_sys::JsString> for ProbeModeOrStringResult {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for ModeOrStringKind {
+impl ::core::convert::From<&::js_sys::JsString> for ProbeModeOrStringResult {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ModeOrRegionKind {
+pub enum ProbeModeOrRegionResult {
     Fast = "fast",
     Slow = "slow",
     Eu = "eu",
@@ -282,41 +282,41 @@ pub enum ModeOrRegionKind {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LevelOrStringKind {
+pub enum ProbeLevelOrStringResult {
     Level(Level),
     String(String),
 }
-impl ::core::convert::From<Level> for LevelOrStringKind {
+impl ::core::convert::From<Level> for ProbeLevelOrStringResult {
     fn from(value: Level) -> Self {
         Self::Level(value)
     }
 }
-impl ::core::convert::From<&Level> for LevelOrStringKind {
+impl ::core::convert::From<&Level> for ProbeLevelOrStringResult {
     fn from(value: &Level) -> Self {
         Self::Level(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for LevelOrStringKind {
+impl ::core::convert::From<&str> for ProbeLevelOrStringResult {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for LevelOrStringKind {
+impl ::core::convert::From<::std::string::String> for ProbeLevelOrStringResult {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for LevelOrStringKind {
+impl ::core::convert::From<&::std::string::String> for ProbeLevelOrStringResult {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for LevelOrStringKind {
+impl ::core::convert::From<::js_sys::JsString> for ProbeLevelOrStringResult {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for LevelOrStringKind {
+impl ::core::convert::From<&::js_sys::JsString> for ProbeLevelOrStringResult {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }

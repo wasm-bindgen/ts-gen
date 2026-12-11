@@ -1124,7 +1124,15 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         let path = self.path;
         let loc = self.at.loc(&c.name);
         let id = self.gen.type_ident(&loc);
-        let builder = ident(&format!("{}Builder", self.gen.type_name(&loc)));
+        let builder = format!("{}Builder", self.gen.type_name(&loc));
+        // A type declared beside it under that name keeps it.
+        let beside = self.at.loc(&builder);
+        let builder = match self.gen.surface.ty(&beside).is_some()
+            && self.gen.type_name(&beside) == builder
+        {
+            true => format_ident!("{builder}_"),
+            false => ident(&builder),
+        };
         let ids: Vec<syn::Ident> = c.tparams.iter().map(|p| ident(&p.name)).collect();
         let args = match generic {
             true => quote! { <#(#ids),*> },
@@ -1362,6 +1370,23 @@ mod tests {
                 "pub struct I8Builder { inner: I8, }",
                 "pub type Map_;",
                 "pub struct MapBuilder { inner: Map_, }",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_builder_named_as_a_type_beside_it_is_moved_aside() {
+        let out = erased(
+            "interface Options { @js(object) new();
+             get builder(): OptionsBuilder?; set builder(value: OptionsBuilder); }
+             enum OptionsBuilder { @js(\"a\") A; @js(\"b\") B; }",
+        );
+        has(
+            &out,
+            &[
+                "pub enum OptionsBuilder {",
+                "pub struct OptionsBuilder_ { inner: Options, }",
+                "pub fn builder() -> OptionsBuilder_ {",
             ],
         );
     }

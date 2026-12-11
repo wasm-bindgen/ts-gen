@@ -79,41 +79,41 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum UrlKind {
+pub enum SEUrl {
     String(String),
     C(C),
 }
-impl ::core::convert::From<&str> for UrlKind {
+impl ::core::convert::From<&str> for SEUrl {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for UrlKind {
+impl ::core::convert::From<::std::string::String> for SEUrl {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for UrlKind {
+impl ::core::convert::From<&::std::string::String> for SEUrl {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for UrlKind {
+impl ::core::convert::From<::js_sys::JsString> for SEUrl {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for UrlKind {
+impl ::core::convert::From<&::js_sys::JsString> for SEUrl {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<C> for UrlKind {
+impl ::core::convert::From<C> for SEUrl {
     fn from(value: C) -> Self {
         Self::C(value)
     }
 }
-impl ::core::convert::From<&C> for UrlKind {
+impl ::core::convert::From<&C> for SEUrl {
     fn from(value: &C) -> Self {
         Self::C(::core::clone::Clone::clone(value))
     }

@@ -164,21 +164,21 @@ pub mod uses {
     }
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum EKind {
+    pub enum EitherE {
         F64(f64),
         Hidden(super::hidden::Hidden),
     }
-    impl ::core::convert::From<f64> for EKind {
+    impl ::core::convert::From<f64> for EitherE {
         fn from(value: f64) -> Self {
             Self::F64(value)
         }
     }
-    impl ::core::convert::From<super::hidden::Hidden> for EKind {
+    impl ::core::convert::From<super::hidden::Hidden> for EitherE {
         fn from(value: super::hidden::Hidden) -> Self {
             Self::Hidden(value)
         }
     }
-    impl ::core::convert::From<&super::hidden::Hidden> for EKind {
+    impl ::core::convert::From<&super::hidden::Hidden> for EitherE {
         fn from(value: &super::hidden::Hidden) -> Self {
             Self::Hidden(::core::clone::Clone::clone(value))
         }
@@ -186,41 +186,41 @@ pub mod uses {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum InputKind {
+pub enum ClientInput {
     String(String),
     Request(Request<Request>),
 }
-impl ::core::convert::From<&str> for InputKind {
+impl ::core::convert::From<&str> for ClientInput {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for InputKind {
+impl ::core::convert::From<::std::string::String> for ClientInput {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for InputKind {
+impl ::core::convert::From<&::std::string::String> for ClientInput {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for InputKind {
+impl ::core::convert::From<::js_sys::JsString> for ClientInput {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for InputKind {
+impl ::core::convert::From<&::js_sys::JsString> for ClientInput {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Request<Request>> for InputKind {
+impl ::core::convert::From<Request<Request>> for ClientInput {
     fn from(value: Request<Request>) -> Self {
         Self::Request(value)
     }
 }
-impl ::core::convert::From<&Request<Request>> for InputKind {
+impl ::core::convert::From<&Request<Request>> for ClientInput {
     fn from(value: &Request<Request>) -> Self {
         Self::Request(::core::clone::Clone::clone(value))
     }

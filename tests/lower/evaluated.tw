@@ -78,7 +78,7 @@ interface Box<T> {
 }
 
 unbox(): BoxQ2 throws;
-keys(): KeysKind throws;
+keys(): KeysResult throws;
 
 interface Scored {
   @js(object = { score = score, label = label })
@@ -182,7 +182,7 @@ type Filtered = arr<PartialD>;
 
 type Kept = arr<PartialD>;
 
-enum KeysKind {
+enum KeysResult {
   @js("p") P;
   @js("q") Q;
 }

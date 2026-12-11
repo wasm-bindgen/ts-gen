@@ -1092,7 +1092,7 @@ The producer writes these from a dictionary's `.d.ts`:
 
   ```
   @js(object = { role = role, content = content })
-  new(role: RoleKind, content: str);
+  new(role: AgentMemoryMessageRole, content: str);
   ```
 
   The enum is the parameter's type however many literals it has, written

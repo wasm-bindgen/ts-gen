@@ -1,8 +1,8 @@
 // ts-gen-wasm-bindgen --lib-name grades --export grades --export other --export .Grade .grade .Level .level
 ir 1;
 
-grade(): GradeKind throws;
-level(): LevelKind throws;
+grade(): GradeResult throws;
+level(): LevelResult throws;
 
 enum Grade {
   @js(0) Zero;
@@ -27,7 +27,7 @@ module "grades" {
     }
   }
 
-  grade(): GradeKind throws;
+  grade(): GradeResult throws;
 
   namespace Inner {
     namespace Fine {
@@ -38,15 +38,15 @@ module "grades" {
       }
     }
 
-    grade(): GradeKind throws;
-    outer(): OuterKind throws;
+    grade(): GradeResult throws;
+    outer(): OuterResult throws;
 
-    enum GradeKind: i32 {
+    enum GradeResult: i32 {
       Zero = 0;
       Seven = 7;
     }
 
-    enum OuterKind: i32 {
+    enum OuterResult: i32 {
       Zero = 0;
       Five = 5;
       N10 = 10;
@@ -68,15 +68,15 @@ module "grades" {
     }
   }
 
-  rate(): RateKind throws;
+  rate(): RateResult throws;
 
-  enum GradeKind: i32 {
+  enum GradeResult: i32 {
     Zero = 0;
     Five = 5;
     N10 = 10;
   }
 
-  enum RateKind: i32 {
+  enum RateResult: i32 {
     Zero = 0;
     Three = 3;
   }
@@ -93,8 +93,8 @@ module "other" {
     }
   }
 
-  grade(): GradeKind throws;
-  global(): GlobalKind throws;
+  grade(): GradeResult throws;
+  global(): GlobalResult throws;
 
   namespace Tier {
     enum Level {
@@ -104,8 +104,8 @@ module "other" {
     }
   }
 
-  level(): LevelKind throws;
-  rootLevel(): RootLevelKind throws;
+  level(): LevelResult throws;
+  rootLevel(): RootLevelResult throws;
 
   interface ExcludeRateMax {
     @js(object = { y = y })
@@ -122,30 +122,30 @@ module "other" {
     }
   }
 
-  rate(): RateKind throws;
+  rate(): RateResult throws;
 
-  enum GradeKind: i32 {
+  enum GradeResult: i32 {
     Zero = 0;
     Nine = 9;
   }
 
-  enum GlobalKind: i32 {
+  enum GlobalResult: i32 {
     Zero = 0;
     One = 1;
     Two = 2;
   }
 
-  enum LevelKind: i32 {
+  enum LevelResult: i32 {
     Zero = 0;
     Three = 3;
   }
 
-  enum RootLevelKind: i32 {
+  enum RootLevelResult: i32 {
     Zero = 0;
     One = 1;
   }
 
-  enum RateKind: i32 {
+  enum RateResult: i32 {
     Zero = 0;
     Four = 4;
   }
@@ -153,13 +153,13 @@ module "other" {
   export { grade, global, level, rootLevel, rate, ExcludeRateMax, Scale, Tier, Fast };
 }
 
-enum GradeKind: i32 {
+enum GradeResult: i32 {
   Zero = 0;
   One = 1;
   Two = 2;
 }
 
-enum LevelKind: i32 {
+enum LevelResult: i32 {
   Zero = 0;
   One = 1;
 }
