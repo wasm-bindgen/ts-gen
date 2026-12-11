@@ -22,7 +22,7 @@ use crate::decls::{member_base, overloads};
 use crate::families::Family;
 use crate::names::{fn_ident, ident, At};
 use crate::naming;
-use crate::overloads::{js_name, Arg, Arm, Given, Variant};
+use crate::overloads::{js_name, Arg, Arm, Given, Variant, LIMIT};
 use crate::scopes::{public, Key, Naming, Scope};
 use crate::types::{Pos, Unbound};
 use crate::wrappers::{Binding, Slot, Wrapper};
@@ -80,9 +80,6 @@ fn undefinable(t: &Type) -> bool {
         _ => false,
     }
 }
-
-/// The factories one object constructor makes at most.
-const FACTORY_LIMIT: usize = 64;
 
 /// A member only a dictionary's helpers name.
 fn synthetic(kind: MemberKind, is_static: bool, js: Vec<JsEntry>, params: Vec<Param>) -> Member {
@@ -503,16 +500,18 @@ impl<'d, 'a> Dictionary<'d, 'a> {
 
     /// The variants of the overloads `set` that bind, named from `base`:
     /// setters, or a factory, whose parameters each write a field.
+    /// `whole` says which take each parameter as one arm.
     fn variants<'m>(
         &self,
         set: &[&'m Member],
         base: &str,
         owner: &Owner<'_>,
+        whole: &dyn Fn(&Member) -> bool,
         skipped: &mut dyn FnMut(Unbound),
     ) -> Vec<Variant<'m>> {
         let unbound = |v: &Variant<'_>| self.bind(v, owner).err();
         let skipped = &mut |_: &Member, why| skipped(why);
-        (self.gen).field_variants(set, base, &self.cx, self.at, &unbound, skipped)
+        (self.gen).field_variants(set, base, whole, &self.cx, self.at, &unbound, skipped)
     }
 
     /// The fields of `members`, the last `declared` of them the type's
@@ -562,8 +561,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 let names = of.filter_map(|(_, value)| value.as_name());
                 let params = names.filter_map(|n| m.params.iter().find(|p| p.name == n));
                 for p in params.filter(|p| !undefinable(&p.ty)) {
-                    let same = |w: &Param| w.ty == p.ty && w.union == p.union;
-                    if !field.written.iter().any(same) {
+                    if !field.written.iter().any(|w| w.ty == p.ty) {
                         field.written.push(p.clone());
                     }
                 }
@@ -574,7 +572,8 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             field.setters.extend(bound.filter_map(Option::take));
             // The parent's block reports a setter it doesn't bind.
             for set in sets.iter().filter(|set| writes(set[0])) {
-                let variants = self.variants(set, &field.setter, self.owner, &mut |_| ());
+                let variants =
+                    self.variants(set, &field.setter, self.owner, &|_| false, &mut |_| ());
                 // The nearest parent's names, where it binds as many.
                 let named = self.names.iter().rev().find(|(of, _)| of == js);
                 let named = named.filter(|(_, names)| names.len() == variants.len());
@@ -680,13 +679,14 @@ impl<'d, 'a> Dictionary<'d, 'a> {
     }
 
     /// The setter that writes `arg`, an arm of the parameter `p` the
-    /// constructor `index` takes, to `field`: the public one that sets
-    /// it, else a private one of the constructor's.
+    /// constructor `index` takes, or with `whole` the parameter as one,
+    /// to `field`: the public one that sets it, else a private one of
+    /// the constructor's.
     fn argument(
         &self,
         field: &Field<'_>,
         (p, arg): (&Param, &Arg),
-        index: usize,
+        (index, whole): (usize, bool),
         private: &mut Private,
     ) -> Result<syn::Ident, Unbound> {
         if let Some(setter) = field.setters.iter().find(|s| s.sets(arg)) {
@@ -695,20 +695,21 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         if field.writable && field.setters.is_empty() {
             return Err(format!("`{}`, which no setter writes", field.js));
         }
-        let fills = self.fills(field, p, index, private)?;
+        let fills = self.fills(field, p, (index, whole), private)?;
         let name = fills.iter().find(|(a, _)| alike(a, arg));
         let name = name.map(|(_, name)| ident(name));
         name.ok_or_else(|| format!("private setter of `{}`", field.js))
     }
 
     /// The private setters of `field` for the parameter `p` of the
-    /// constructor `index`: each arm no public setter sets, as the
-    /// argument it takes and its name.
+    /// constructor `index`: each arm no public setter sets, or with
+    /// `whole` the parameter as one, as the argument it takes and its
+    /// name.
     fn fills(
         &self,
         field: &Field<'_>,
         p: &Param,
-        index: usize,
+        (index, whole): (usize, bool),
         private: &mut Private,
     ) -> Result<Vec<(Arg, String)>, Unbound> {
         let Owner::Type {
@@ -732,7 +733,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         };
         // A field without a setter has one private setter, an overload
         // for each type a constructor writes it as.
-        let same = |w: &&Param| w.ty == p.ty && w.union == p.union;
+        let same = |w: &&Param| w.ty == p.ty;
         let written: Vec<&Param> = match field.written.iter().position(|w| same(&w)) {
             Some(_) => field.written.iter().collect(),
             None => vec![p],
@@ -755,7 +756,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         };
         let mut why = format!("private setter of `{}`", field.js);
         let mut out = Vec::new();
-        for mut v in self.variants(&set, &base, &owner, &mut |w| why = w) {
+        for mut v in self.variants(&set, &base, &owner, &|_| whole, &mut |w| why = w) {
             let [arg] = &v.args[..] else {
                 continue;
             };
@@ -781,31 +782,28 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         }
     }
 
-    /// `params`, each taken as its first arm where their arms multiply
-    /// past [`FACTORY_LIMIT`] factories: the builder's methods still set
-    /// a field every way.
-    fn capped(&self, mut params: Vec<Param>) -> Vec<Param> {
-        let arms = |p: &Param| self.gen.field_arms(p, false, &self.cx, self.at);
-        let Ok(arms) = params.iter().map(arms).collect::<Result<Vec<_>, _>>() else {
-            return params;
+    /// `params`, each as one type where their arms multiply past
+    /// [`LIMIT`] factories, which the result says: an enum whole, and
+    /// no `null` in place of a value. The builder's methods still set a
+    /// field every way.
+    fn capped(&self, mut params: Vec<Param>) -> (Vec<Param>, bool) {
+        let arms = |p: &Param, whole| self.gen.arms(p, whole, &self.cx, self.at);
+        let each: Result<Vec<_>, _> = params.iter().map(|p| arms(p, false)).collect();
+        let count = each.map(|a| a.iter().fold(1usize, |n, a| n.saturating_mul(a.len())));
+        let Some(count) = count.ok().filter(|count| *count > LIMIT) else {
+            return (params, false);
         };
-        let count = (arms.iter()).fold(1usize, |n, arms| n.saturating_mul(arms.len()));
-        if count <= FACTORY_LIMIT {
-            return params;
-        }
         self.gen.warn(format!(
-            "dictionary `{}` factory cartesian is {count} combinations (above the \
-             {FACTORY_LIMIT}-combo limit) — collapsing each required field's setter \
-             overloads to its idiomatic form and suppressing ABI fan-out for this \
-             required set",
+            "dictionary `{}`: its factory's arguments expand to {count} factories (above the \
+             {LIMIT}-binding limit), so each is taken as one type, an enum whole",
             self.class.name
         ));
-        for (p, arms) in params.iter_mut().zip(arms) {
-            if let Some(first) = arms.into_iter().next() {
-                (p.ty, p.union) = (first.ty, false);
+        for p in &mut params {
+            if let Some(first) = arms(p, true).ok().and_then(|a| a.into_iter().next()) {
+                p.ty = first.ty;
             }
         }
-        params
+        (params, true)
     }
 
     /// The factories of the constructors `group`, which fill the same
@@ -827,23 +825,29 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 name: f.base.clone(),
                 ..(*p).clone()
             });
-            let params = self.capped(params.collect());
-            synthetic(MemberKind::Method(base.clone()), true, Vec::new(), params)
+            let (params, whole) = self.capped(params.collect());
+            let method = MemberKind::Method(base.clone());
+            (synthetic(method, true, Vec::new(), params), whole)
         };
-        let callables: Vec<Member> = group.iter().map(callable).collect();
+        let (callables, capped): (Vec<Member>, Vec<bool>) = group.iter().map(callable).unzip();
         let set: Vec<&Member> = callables.iter().collect();
+        let whole = |m: &Member| {
+            let capped = callables
+                .iter()
+                .zip(&capped)
+                .find(|(c, _)| std::ptr::eq(*c, m));
+            capped.is_some_and(|(_, whole)| *whole)
+        };
         let mut skipped = Vec::new();
         let skip = &mut |why| skipped.push(why);
-        let mut variants = self.variants(&set, &base, self.owner, skip);
+        let mut variants = self.variants(&set, &base, self.owner, &whole, skip);
         // A constructor's factories are in its arms' order, a later
         // argument's turning first.
         let place = |v: &Variant<'_>| {
             let of = set.iter().position(|m| std::ptr::eq(*m, v.member));
             let arm = |(p, a): (&Param, &Arg)| {
-                let arms = self
-                    .gen
-                    .field_arms(p, false, &self.cx, self.at)
-                    .unwrap_or_default();
+                let arms = self.gen.arms(p, v.whole, &self.cx, self.at);
+                let arms = arms.unwrap_or_default();
                 let same = |arm: &Arm| {
                     arm.ty == a.arm.ty
                         && matches!(arm.given, Given::Const(_))
@@ -917,7 +921,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 Written::Argument(i) => *i,
             };
             let (arg, (_, p)) = (v.args.get(i).zip(c.args.get(i))).ok_or("factory arguments")?;
-            let setter = self.argument(field, (p, arg), index, private)?;
+            let setter = self.argument(field, (p, arg), (index, v.whole), private)?;
             let Some(ty) = arg.arm.given.taken() else {
                 // An arm that passes a constant only names the factory
                 // (`new_with_null`).
@@ -939,7 +943,6 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             f.taken.push(Param {
                 name: field.base.clone(),
                 ty: arg.arm.ty.clone(),
-                union: false,
                 ..(*p).clone()
             });
             if field.doc.is_some() {
@@ -963,7 +966,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
             )
         };
         let (first, given) = (of(first), of(given));
-        let variants = self.variants(&[&first, &given], &base, self.owner, &mut |_| ());
+        let variants = self.variants(&[&first, &given], &base, self.owner, &|_| true, &mut |_| ());
         let named = variants.iter().find(|v| std::ptr::eq(v.member, &given))?;
         named.name.strip_prefix("new").map(str::to_string)
     }
@@ -1073,7 +1076,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         for f in fields.iter().filter(|f| !f.writable) {
             for (index, c) in constructors.iter().enumerate() {
                 if let Some((_, p)) = c.args.iter().find(|(g, _)| g.js == f.js) {
-                    let _ = self.fills(f, p, index, &mut private);
+                    let _ = self.fills(f, p, (index, false), &mut private);
                 }
             }
         }
@@ -1591,8 +1594,8 @@ mod tests {
     fn the_arms_of_an_argument_are_factories_a_later_one_turning_first() {
         let out = erased(
             "enum Value { Text(str); Number(f64); }
-             interface Pair { @js(object = { a = a, b = b }) new(a: union Value, b: str!);
-             get a(): Value; set a(value: union Value); get b(): str!; set b(value: str!); }",
+             interface Pair { @js(object = { a = a, b = b }) new(a: Value, b: str!);
+             get a(): Value; set a(value: Value); get b(): str!; set b(value: str!); }",
         );
         let order = [
             "new(",
@@ -1626,6 +1629,39 @@ mod tests {
         ));
         has(&out, &["pub fn new(f0: &str, f1: &str,"]);
         assert!(!out.contains("pub fn new_with"), "{out}");
+    }
+
+    #[test]
+    fn past_the_limit_an_argument_of_an_enum_takes_it_whole() {
+        let fields = ["a", "b", "c", "d"];
+        let fill: Vec<String> = fields.iter().map(|f| format!("{f} = {f}")).collect();
+        let params: Vec<String> = fields.iter().map(|f| format!("{f}: V")).collect();
+        let members: Vec<String> = (fields.iter())
+            .map(|f| format!("get {f}(): V; set {f}(value: V);"))
+            .collect();
+        let ir = format!(
+            "ir 1;\nenum V {{ Text(str); Number(f64); Flag(bool); }}\n\
+             interface Wide {{ @js(object = {{ {} }}) new({}); {} }}",
+            fill.join(", "),
+            params.join(", "),
+            members.join(" ")
+        );
+        let out = rust(&ir, &GenerateOptions::new());
+        has(
+            &out,
+            &[
+                "pub fn new(a: &V, b: &V, c: &V, d: &V) -> Wide {",
+                "fn __set_a(this: &Wide, val: &V);",
+                "inner.__set_a(a);",
+                "pub fn set_a(this: &Wide, val: &str);",
+                "pub fn set_a_with_f64(this: &Wide, val: f64);",
+            ],
+        );
+        assert!(!out.contains("pub fn new_with"), "{out}");
+        let said = crate::warnings(&ir, &GenerateOptions::new());
+        let limit = "dictionary `Wide`: its factory's arguments expand to 81 factories (above the \
+                     64-binding limit), so each is taken as one type, an enum whole";
+        assert_eq!(said, limit);
     }
 
     #[test]

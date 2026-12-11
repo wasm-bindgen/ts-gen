@@ -1,10 +1,9 @@
 //! The enum the producer declares for a TypeScript union's arms (IR.md
 //! §8): its arms and its names.
 //!
-//! `union` parameters (IR.md §7): the flag round-trips, validation keeps
-//! it to payload enums on import parameters whose arms each derive a key
-//! of their own, and each arm derives a variant key making the same JS
-//! call.
+//! A parameter of an enum (IR.md §7): an import's parameter of a payload
+//! enum whose arms each derive a key of their own has a variant key per
+//! arm, making the same JS call.
 
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::Keys;
@@ -32,31 +31,9 @@ enum Id { Name(str); Num(u32); }
 ";
 
 #[test]
-fn round_trips() {
-    let src = format!(
-        "ir 1;\n{ENUMS}class C {{\n  f(a: union Body, b: union Id?, c: union Id!, d: union Id?!, union: str): u32;\n}}\n"
-    );
-    let ir = text::parse(&src).unwrap();
-    let m = match &ir.items[3] {
-        Decl::Class(c) => &c.members[0],
-        _ => unreachable!(),
-    };
-    let flags: Vec<bool> = m.params.iter().map(|p| p.union).collect();
-    assert_eq!(flags, [true, true, true, true, false]);
-    let printed = text::print(&ir);
-    assert!(
-        printed.contains(
-            "f(a: union Body, b: union Id?, c: union Id!, d: union Id?!, union: str): u32;"
-        ),
-        "{printed}"
-    );
-    assert_eq!(text::print(&text::parse(&printed).unwrap()), printed);
-}
-
-#[test]
 fn variants() {
     let ir = parse(&format!(
-        "{ENUMS}class C {{\n  f(a: union Id, n: u32, b: union Id?): u32;\n  set v(x: union Body);\n}}\n"
+        "{ENUMS}class C {{\n  f(a: Id, n: u32, b: Id?): u32;\n  set v(x: Body);\n}}\n"
     ));
     let keys = Keys::new(&ir);
     let all = |name: &str| {
@@ -90,7 +67,7 @@ fn variants() {
 }
 
 #[test]
-fn a_union_parameter_derives_a_variant_per_value_arm() {
+fn a_parameter_of_a_payload_enum_derives_a_variant_per_value_arm() {
     let ir = parse(
         "class Stream {}
 enum BodyInit { Str(str); Bytes(u8[]); Stream(Stream); }
@@ -99,12 +76,12 @@ enum Like { Stream(Stream); Str(str); }
 enum Other { Like(Like); F64(f64); }
 enum Open { @js(\"a\") A; @js(\"b\") B; @fallback Other(Str); }
 class R {
-  new(body: union BodyInit?);
-  static error(reason: union Reason): R;
-  until(other: union Other);
-  open(x: union Open);
-  maybe(x: union Like?);
-  both(x: union Like?!);
+  new(body: BodyInit?);
+  static error(reason: Reason): R;
+  until(other: Other);
+  open(x: Open);
+  maybe(x: Like?);
+  both(x: Like?!);
 }
 ",
     );
@@ -124,8 +101,9 @@ class R {
     assert_eq!(all("R.error(Reason)"), ["R.error(str)", "R.error(Stream)"]);
     // An enum that is an arm is the one type it is, whole.
     assert_eq!(all("R#until(Other)"), ["R#until(Like)", "R#until(f64)"]);
-    // A literal arm derives none: it's written through the enum.
-    assert_eq!(all("R#open(Open)"), ["R#open(Str)"]);
+    // A literal arm derives none: it's written through the enum, and so
+    // is an open set of literals, whose one value is its fallback's.
+    assert_eq!(all("R#open(Open)"), Vec::<String>::new());
     // The parameter's empties are each variant's.
     assert_eq!(all("R#maybe(Like?)"), ["R#maybe(Stream?)", "R#maybe(str?)"]);
     assert_eq!(all("R#both(Like?!)"), ["R#both(Stream?!)", "R#both(str?!)"]);
@@ -135,110 +113,87 @@ class R {
     );
 }
 
+/// A parameter derives its variants by its type alone: one of a
+/// literal-only enum, of no enum, or of an export, which comes from JS,
+/// has none.
 #[test]
-fn invalid() {
-    let cases = [
-        (
-            "class C { f(x: union str); }",
-            "`x`: `union` takes a payload enum",
-        ),
-        (
-            "enum M { A; B; }\nclass C { f(x: union M); }",
-            "`M` has no payload arm; a literal-only enum is passed as a value",
-        ),
-        (
-            "enum Id { Name(str); Num(u32); }\nexport class C { f(x: union Id); }",
-            "`union` applies to an import's parameter; `x` comes from JS",
-        ),
-        (
-            "enum Id { Name(str); Num(u32); }\nclass C {\n  f(x: union Id);\n  @js(name = \"g\") f(x: str);\n}",
-            "`C#f(str)` is an arm variant of `C#f(Id)`'s `union`, but a different JS call",
-        ),
-    ];
-    for (src, want) in cases {
-        let es = errors(src);
-        assert!(es.iter().any(|e| e.contains(want)), "{src}\n{es:?}");
+fn only_an_import_s_parameter_of_a_payload_enum_derives_variants() {
+    let src = "enum M { @js(\"a\") A; @js(\"b\") B; }\nenum Id { Name(str); Num(u32); }\nclass C { f(x: str); g(x: M); h(x: arr<Id>); }\nexport class E { f(x: Id); }";
+    assert_eq!(errors(src), Vec::<String>::new());
+    let ir = parse(src);
+    let keys = Keys::new(&ir);
+    for k in keys.members() {
+        assert_eq!(union::variants(&keys, &k), Vec::new(), "{}", k.key);
     }
+}
+
+#[test]
+fn a_declared_arm_variant_makes_the_same_call() {
+    let es = errors(
+        "enum Id { Name(str); Num(u32); }\nclass C {\n  f(x: Id);\n  @js(name = \"g\") f(x: str);\n}",
+    );
+    let want = "`C#f(str)` is an arm variant of `C#f(Id)`, but a different JS call";
+    assert!(es.iter().any(|e| e.contains(want)), "{es:?}");
     // A real overload making the same call is a valid stand-in.
     assert_eq!(
-        errors("enum Id { Name(str); Num(u32); }\nclass C {\n  f(x: union Id);\n  f(y: str);\n}"),
+        errors("enum Id { Name(str); Num(u32); }\nclass C {\n  f(x: Id);\n  f(y: str);\n}"),
         Vec::<String>::new()
     );
     // An object constructor's call is its fill, whatever its parameters'
     // names.
     let ctors = |real: &str| {
         errors(&format!(
-            "enum Id {{ Name(str); Num(u32); }}\ninterface I {{\n  @js(object = {{ id = x }}) new(x: union Id);\n  @js(object = {{ {real} = y }}) new(y: str);\n  get id(): Id;\n  get was(): Id;\n}}"
+            "enum Id {{ Name(str); Num(u32); }}\ninterface I {{\n  @js(object = {{ id = x }}) new(x: Id);\n  @js(object = {{ {real} = y }}) new(y: str);\n  get id(): Id;\n  get was(): Id;\n}}"
         ))
     };
     assert_eq!(ctors("id"), Vec::<String>::new());
     let es = ctors("was");
-    let want = "`I.new(str)` is an arm variant of `I.new(Id)`'s `union`, but a different JS call";
+    let want = "`I.new(str)` is an arm variant of `I.new(Id)`, but a different JS call";
     assert!(es.iter().any(|e| e.contains(want)), "{es:?}");
 }
 
+/// Arms that would derive the same variant derive none: the parameter
+/// takes its enum alone.
 #[test]
-fn arms_derive_distinct_keys() {
+fn arms_of_one_key_derive_no_variant() {
     let cases = [
-        (
-            "enum P { A(str); B(str); }\nclass C { f(x: union P); }",
-            "`x`: `P`'s arms `A` and `B` both derive `str`",
-        ),
-        (
-            "enum P { A(str, u32); B(str, u32); }\nclass C { f(x: union P); }",
-            "`P`'s arms `A` and `B` both derive `(str,u32)`",
-        ),
+        "enum P { A(str); B(str); }\nclass C { f(x: P); }",
+        "enum P { A(str, u32); B(str, u32); }\nclass C { f(x: P); }",
         // A base's arms are the enum's too.
-        (
-            "enum Id { Name(str); Num(u32); }\nenum P extends Id { Text(str); }\nclass C { f(x: union P?); }",
-            "`P`'s arms `Name` and `Text` both derive `str?`",
-        ),
+        "enum Id { Name(str); Num(u32); }\nenum P extends Id { Text(str); }\nclass C { f(x: P?); }",
         // One class, however each arm's enum names it.
-        (
-            "namespace ns {\n  class K {}\n  enum Q { A(K); }\n}\nenum P extends ns.Q { B(ns.K); }\nclass C { set v(x: union P); }",
-            "`P`'s arms `A` and `B` both derive `ns.K`",
-        ),
-        (
-            "enum P { A(Any); @fallback Other(Any); }\nclass C { f(x: union P); }",
-            "`P`'s arms `A` and `Other` both derive `Any`",
-        ),
+        "namespace ns {\n  class K {}\n  enum Q { A(K); }\n}\nenum P extends ns.Q { B(ns.K); }\nclass C { set v(x: P); }",
+        "enum P { A(Any); @fallback Other(Any); }\nclass C { f(x: P); }",
         // A key spells an alias as its type, and a `?` once.
-        (
-            "type Text = str;\nenum P { A(Text); B(str); }\nclass C { f(x: union P); }",
-            "`P`'s arms `A` and `B` both derive `str`",
-        ),
-        (
-            "type Pair<T> = (T, u32);\nenum P { A(Pair<str>); B(str, u32); }\nclass C { f(x: union P); }",
-            "`P`'s arms `A` and `B` both derive `(str,u32)`",
-        ),
-        (
-            "enum P { A(str); B(str?); }\nclass C { f(x: union P?); }",
-            "`x`: `P`'s arms `A` and `B` both derive `str?`",
-        ),
+        "type Text = str;\nenum P { A(Text); B(str); }\nclass C { f(x: P); }",
+        "type Pair<T> = (T, u32);\nenum P { A(Pair<str>); B(str, u32); }\nclass C { f(x: P); }",
+        "enum P { A(str); B(str?); }\nclass C { f(x: P?); }",
         // A `buffer` arm also derives each class it's one of.
-        (
-            "class ArrayBuffer {}\nenum P { A(buffer); B(ArrayBuffer); }\nclass C { f(x: union P); }",
-            "`x`: `P`'s arms `A` and `B` both derive `ArrayBuffer`",
-        ),
+        "class ArrayBuffer {}\nenum P { A(buffer); B(ArrayBuffer); }\nclass C { f(x: P); }",
     ];
-    for (src, want) in cases {
-        let es = errors(src);
-        assert!(es.iter().any(|e| e.contains(want)), "{src}\n{es:?}");
+    for src in cases {
+        assert_eq!(errors(src), Vec::<String>::new(), "{src}");
+        let ir = parse(src);
+        let keys = Keys::new(&ir);
+        let k = keys.members().into_iter().find(|k| k.key.contains("C#"));
+        assert_eq!(union::variants(&keys, &k.unwrap()), Vec::new(), "{src}");
     }
     // The same two arms under a parameter that isn't optional.
     assert_eq!(
-        errors("enum P { A(str); B(str?); }\nclass C { f(x: union P); }"),
+        errors("enum P { A(str); B(str?); }\nclass C { f(x: P); }"),
         Vec::<String>::new()
     );
     // Writing an enum tells nothing apart, so arms of one arm test are
     // valid: two numbers, two interfaces, a type and its box, a nested
     // enum beside one of its arms' types.
     for src in [
-        "enum N { A(u8); B(f64); }\nclass C { f(x: union N); }",
-        "enum O { A(Ia); B(Ib); }\ninterface Ia {}\ninterface Ib {}\nclass C { f(x: union O); }",
-        "enum S { A(str); B(Str); }\nclass C { f(x: union S); }",
-        "class K<T> {}\nenum G { A(K<Str>); B(K<F64>); }\nclass C { f(x: union G); }",
-        &format!("{ENUMS}enum W {{ Id(Id); Text(str); @fallback Other(Any); }}\nclass C {{ f(x: union W); }}"),
+        "enum N { A(u8); B(f64); }\nclass C { f(x: N); }",
+        "enum O { A(Ia); B(Ib); }\ninterface Ia {}\ninterface Ib {}\nclass C { f(x: O); }",
+        "enum S { A(str); B(Str); }\nclass C { f(x: S); }",
+        "class K<T> {}\nenum G { A(K<Str>); B(K<F64>); }\nclass C { f(x: G); }",
+        &format!(
+            "{ENUMS}enum W {{ Id(Id); Text(str); @fallback Other(Any); }}\nclass C {{ f(x: W); }}"
+        ),
     ] {
         assert_eq!(errors(src), Vec::<String>::new(), "{src}");
     }
@@ -340,7 +295,7 @@ enum Same {{ A(Ta); C(Tc); @js(instance = [kind = \"a\"]) Own(Ib); }}
 #[test]
 fn buffer_variants() {
     let ir = parse(
-        "class ArrayBuffer {}\ninterface ArrayBufferView {}\nenum Data { Text(str); Buffer(buffer); }\nclass C {\n  put(k: str, v: buffer?): u32;\n  send(d: union Data): u32;\n  view(v: *buffer);\n}\n",
+        "class ArrayBuffer {}\ninterface ArrayBufferView {}\nenum Data { Text(str); Buffer(buffer); }\nclass C {\n  put(k: str, v: buffer?): u32;\n  send(d: Data): u32;\n  view(v: *buffer);\n}\n",
     );
     let keys = Keys::new(&ir);
     let all = |name: &str| {
@@ -534,4 +489,22 @@ fn arm_names() {
         assert_eq!(naming::arm_name(&ty(src)), want, "for {src}");
     }
     assert_eq!(naming::union_name(["Str", "Blob"]), "StrOrBlob");
+}
+
+/// An alias is the type it names, so a parameter of an alias of an enum
+/// derives the enum's variants.
+#[test]
+fn a_parameter_of_an_alias_of_an_enum_derives_its_variants() {
+    let src = "enum AB { A(str); B(f64); }\ntype Al = AB;\ntype Opt = AB?;\nclass C { f(x: Al); g(x: Al?); h(x: Opt); }";
+    assert_eq!(errors(src), Vec::<String>::new());
+    let ir = parse(src);
+    let keys = Keys::new(&ir);
+    let all = |key: &str| {
+        let k = keys.members().into_iter().find(|k| k.key == key).unwrap();
+        let variants = union::variants(&keys, &k);
+        variants.into_iter().map(|(k, _)| k).collect::<Vec<_>>()
+    };
+    assert_eq!(all("C#f(AB)"), ["C#f(str)", "C#f(f64)"]);
+    assert_eq!(all("C#g(AB?)"), ["C#g(str?)", "C#g(f64?)"]);
+    assert_eq!(all("C#h(AB?)"), ["C#h(str?)", "C#h(f64?)"]);
 }

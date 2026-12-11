@@ -1,22 +1,22 @@
 //! Unions (IR.md §8): [`decl`] is the enum a union reads as.
 //!
-//! `x: union U` parameters (IR.md §7): every value arm of `U` makes the
-//! same JS call, so an import also has a variant per arm, the key with
-//! that arm's type in place of `U`, which the bridge derives when a
-//! language imports it.
+//! An import's parameter of a payload enum `U` (IR.md §7): every value
+//! arm of `U` makes the same JS call, so the import also has a variant per
+//! arm, the key with that arm's type in place of `U`, which the bridge
+//! derives when a language imports it.
 
 use std::collections::HashMap;
 
 use crate::enums::{self, Flat, Shape};
 use crate::ir::*;
-use crate::key::{Keyed, Keys};
+use crate::key::{Keyed, Keys, Role};
 use crate::naming;
 use crate::resolve::{Context, Symbols, TypeDecl};
 
 /// Derived variants past this many per member aren't enumerated.
 pub const MAX_VARIANTS: usize = 4096;
 
-/// The enum a `union` parameter's type names, through its `?`s.
+/// The enum a parameter's type names, through its `?`s.
 pub fn enum_path(t: &Type) -> Option<&Path> {
     match t {
         Type::Nullable(t, _) => enum_path(t),
@@ -134,7 +134,7 @@ fn substitute(t: &Type, with: &Type) -> Type {
     }
 }
 
-/// `with` under the empties of `t`, a `union` parameter's type: those
+/// `with` under the empties of `t`, a parameter's type: those
 /// written on it, and those its aliases and a union's arms bring it.
 fn under(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>, with: &Type) -> Type {
     let (_, undefined, null) = symbols.empties(t, cx);
@@ -159,14 +159,15 @@ pub fn with_flat<R>(
     f: impl FnOnce(&Flat<'_>) -> R,
 ) -> Option<Option<R>> {
     let (inner, ..) = symbols.empties(t, cx);
-    if let (Type::Union(arms), ..) = symbols.empties(&symbols.head(&inner, cx), cx) {
+    let head = symbols.head(&inner, cx);
+    if let (Type::Union(arms), ..) = symbols.empties(&head, cx) {
         let decl = decl(&arms).ok();
         let flat = decl
             .as_ref()
             .and_then(|d| enums::flatten_union(symbols, d, cx).ok());
         return Some(flat.as_ref().map(f));
     }
-    let e = enums::resolve(symbols, enum_path(&inner)?, cx)?;
+    let e = enums::resolve(symbols, enum_path(&head)?, cx)?;
     Some(enums::flatten(symbols, e).ok().as_ref().map(f))
 }
 
@@ -187,24 +188,22 @@ pub fn payloads(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<Type> {
         .collect()
 }
 
-/// Why `U`, a `union` parameter's type, can't be one: no payload enum.
-pub fn invalid(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
-    let whole = |flat: &Flat<'_>| {
-        (flat.shape != Shape::Payload).then(|| match flat.this.loc {
-            Some(_) => format!(
-                "`{}` has no payload arm; a literal-only enum is passed as a value",
-                flat.this
-            ),
-            None => "a union of literals alone is passed as a value".into(),
-        })
-    };
-    match with_flat(symbols, t, cx, whole) {
-        Some(why) => why.flatten(),
-        None => Some("`union` takes a payload enum".into()),
-    }
+/// Whether `flat` has a value arm: a payload that is no fallback's, which
+/// an open set of literals has none of.
+pub fn valued(flat: &Flat<'_>) -> bool {
+    let value = |a: &enums::FlatArm<'_>| !a.arm.payload.is_empty() && !a.is_fallback();
+    flat.shape == Shape::Payload && flat.arms.iter().any(value)
 }
 
-/// The first two arms of a `union` parameter of type `t` to derive the
+/// Whether an import's parameter of type `t` has a variant per arm (§7):
+/// it names a payload enum under its empties, with an arm that holds a
+/// value other than its fallback's, and no two arms derive the same
+/// variant ([`clash`]). An open set of literals is passed as a value.
+pub fn expands(keys: &Keys<'_>, t: &Type, cx: &Context<'_>) -> bool {
+    with_flat(&keys.symbols, t, cx, valued).flatten() == Some(true) && clash(keys, t, cx).is_none()
+}
+
+/// The first two arms of a parameter of the enum `t` to derive the
 /// same variant, as its key spells it: an alias as its type, the
 /// parameter's `?` once, a `buffer` also as each class it's one of. A
 /// union that is an arm is the one type it is.
@@ -332,9 +331,12 @@ pub(crate) fn is_buffer(t: &Type) -> bool {
     }
 }
 
-/// Whether `m` has [`variants`]: a `union` or `buffer` parameter.
-pub fn varies(m: &Member) -> bool {
-    m.params.iter().any(|p| p.union || is_buffer(&p.ty))
+/// Whether `k` has [`variants`]: an import with a parameter of a payload
+/// enum ([`expands`]) or a `buffer`.
+pub fn varies(keys: &Keys<'_>, k: &Keyed<'_>) -> bool {
+    let import = matches!(k.role, Role::Import(_));
+    let varies = |p: &Param| is_buffer(&p.ty) || import && expands(keys, &p.ty, &k.cx);
+    k.member.params.iter().any(varies)
 }
 
 /// `t` and, where it's a `buffer`, each class it also takes as the
@@ -357,14 +359,15 @@ fn with_handles(t: Type) -> Vec<Type> {
 }
 
 /// Each specialized variant of `k`'s parameters, as its key and parameter
-/// types. A `union` parameter takes `U` or one value arm's type and a
+/// types. A parameter of a payload enum `U` takes `U` or one value arm's type and a
 /// `buffer` its bytes or one of its classes, independently, and at least
 /// one parameter takes other than its own type.
 pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
     let m = k.member;
-    if !varies(m) {
+    if !varies(keys, k) {
         return Vec::new();
     }
+    let import = matches!(k.role, Role::Import(_));
     let own: Vec<String> = m.params.iter().map(|p| keys.ty(&p.ty, &k.cx)).collect();
     let tail = format!("({})", own.join(","));
     let Some(prefix) = k.key.strip_suffix(&tail) else {
@@ -373,7 +376,7 @@ pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
     let mut choices: Vec<Vec<Type>> = Vec::new();
     for p in &m.params {
         let mut c = with_handles(p.ty.clone());
-        if p.union {
+        if import && expands(keys, &p.ty, &k.cx) {
             let symbols = &keys.symbols;
             let arms = with_flat(symbols, &p.ty, &k.cx, |flat| payloads(symbols, flat));
             for a in arms.flatten().into_iter().flatten() {

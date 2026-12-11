@@ -86,18 +86,16 @@ fn constant(ty: Type, value: Literal) -> Arm {
 impl<'a> Gen<'a> {
     /// The arms of an argument of the type `t`, which admits no empty:
     ///
-    /// * one taken by `union` is one arm per arm of its enum
-    ///   ([`Gen::union_arms`]), unless `whole` asks for it as one;
+    /// * the arms of an enum ([`Gen::arm_union`]) are an arm each
+    ///   ([`Gen::union_arms`]);
     /// * a `buffer` is its arms, and any other type its one.
     pub(crate) fn value_arms(
         &self,
         t: &Type,
-        union: bool,
-        whole: bool,
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<Vec<Arm>, Unbound> {
-        if union && !whole {
+        if matches!(t, Type::Union(_)) {
             return self.union_arms(t, cx, at);
         }
         if let Some(arms) = self.buffer_arms(t, cx, at) {
@@ -216,7 +214,6 @@ impl<'a> Gen<'a> {
     pub(crate) fn empty_arms(
         &self,
         p: &Param,
-        whole: bool,
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Option<Result<Vec<Arm>, Unbound>> {
@@ -226,7 +223,7 @@ impl<'a> Gen<'a> {
         }
         let top = self.top(&core, cx);
         let arms = || -> Result<Vec<Arm>, Unbound> {
-            let mut arms = self.value_arms(&core, p.union, whole, cx, at)?;
+            let mut arms = self.value_arms(&core, cx, at)?;
             // The first arm that takes a value: a literal passes its own.
             let valued = |a: &&mut Arm| !matches!(a.given, Given::Const(_));
             let first = arms.iter_mut().find(valued).filter(|_| undefined && !top);
@@ -376,13 +373,7 @@ impl<'a> Gen<'a> {
                 },
                 e => {
                     let p = e.as_name().and_then(param).ok_or_else(computed)?;
-                    // A setter's value writes a field, named in a template
-                    // or not.
-                    let arms = match setter {
-                        Some(_) => self.field_arms(p, whole, cx, at)?,
-                        None => self.arms(p, whole, cx, at)?,
-                    };
-                    (named(p), arms, false)
+                    (named(p), self.arms(p, whole, cx, at)?, false)
                 }
             });
         }
@@ -451,7 +442,7 @@ mod tests {
 
     #[test]
     fn only_the_first_arm_of_a_union_is_an_option() {
-        let out = class("f(a: union StrOrA?, b: f64);");
+        let out = class("f(a: StrOrA?, b: f64);");
         has(&out, "pub fn f(this: &C<K>, a: Option<&str>, b: f64);");
         has(&out, "pub fn f_with_a(this: &C<K>, a: &A, b: f64);");
     }
@@ -606,14 +597,15 @@ mod tests {
     }
 
     #[test]
-    fn a_setter_s_parameter_a_template_names_writes_its_field() {
+    fn a_setter_s_parameter_a_template_names_binds_as_one_it_doesnt() {
         let ir = "ir 1;\nenum E { A(i8); @js(\"x\") B; }\n\
-                  interface I { set a(p: union E); @js(args = (p)) set b(p: union E); }";
+                  interface I { set a(p: E); @js(args = (p)) set b(p: E); }";
         let out = rust(ir, &GenerateOptions::new());
-        has(&out, "pub fn set_a(this: &I, val: &E);");
-        has(&out, "pub fn set_b(this: &I, val: &E);");
-        has(&out, "pub fn set_b_with_i8(this: &I, val: i8);");
-        assert!(!out.contains("set_b_x"), "{out}");
+        has(&out, "pub fn set_a(this: &I, val: i8);");
+        has(&out, "pub fn set_a_x(&self) {");
+        has(&out, "pub fn set_b(this: &I, val: i8);");
+        has(&out, "pub fn set_b_x(&self) {");
+        assert!(!out.contains("&E"), "{out}");
     }
 
     #[test]

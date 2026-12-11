@@ -974,10 +974,10 @@ impl Lowerer<'_> {
         ty: &TypeRef,
         hint: Option<SliceModeHint>,
         cx: &Tcx,
-    ) -> (Vec<Arm>, bool) {
-        let (arms, union) = self.arms(ty, cx);
+    ) -> Vec<Arm> {
+        let arms = self.arms(ty, cx);
         let Some(hint) = hint.filter(|_| !cx.export) else {
-            return (arms, union);
+            return arms;
         };
         // A property keeps its value past the call, so nothing lends it a
         // view.
@@ -1000,7 +1000,7 @@ impl Lowerer<'_> {
                 _ => None,
             })
             .collect();
-        (hinted(arms, hint, &listed), union)
+        hinted(arms, hint, &listed)
     }
 
     /// A setter per value arm. `undefined` is expressed by not setting,
@@ -1016,7 +1016,7 @@ impl Lowerer<'_> {
         cx: &Tcx,
     ) -> Vec<Overload> {
         let cx = cx.anchored(js).set();
-        let (mut arms, union) = self.written(js, ty, hint, &cx);
+        let mut arms = self.written(js, ty, hint, &cx);
         if cx.export {
             arms = fold_absent(arms, true);
         } else {
@@ -1032,10 +1032,7 @@ impl Lowerer<'_> {
                 lets: Vec::new(),
             };
             match arm {
-                Arm::Value(t) => {
-                    v.push_param("value", t, None);
-                    v.params[0].union = union;
-                }
+                Arm::Value(t) => v.push_param("value", t, None),
                 Arm::Const(lit) => v.push_const("value", lit),
                 Arm::Undefined => continue,
             }
@@ -1259,20 +1256,13 @@ impl Lowerer<'_> {
     }
 
     /// The union a parameter of values (not only literals) is written as,
-    /// when one type can hold every member, and whether an import writes
-    /// it inline: a `union` parameter then, whatever its arms, where an
-    /// alias's waits on `expand_unions`. A union `alias` is one type, an
-    /// export's when told apart, since it comes from JS, and an import's
-    /// unless its parameter is written out ([`pairs_beside_array`]). An
-    /// import's union no alias names is when told apart and its typed
-    /// arrays don't pair with copies, but not in a lib, whose inputs name
-    /// its types.
-    fn union_enum(
-        &mut self,
-        l: &Leaves,
-        alias: Option<&TypeRef>,
-        cx: &Tcx,
-    ) -> Option<(abi::Type, bool)> {
+    /// when one type can hold every member. A union `alias` is one type,
+    /// an export's when told apart, since it comes from JS, and an
+    /// import's unless its parameter is written out
+    /// ([`pairs_beside_array`]). An import's union no alias names is when
+    /// told apart and its typed arrays don't pair with copies, but not in
+    /// a lib, whose inputs name its types.
+    fn union_enum(&mut self, l: &Leaves, alias: Option<&TypeRef>, cx: &Tcx) -> Option<abi::Type> {
         // A union over a key is an overload per arm (IR.md §13).
         let keyed = |t: &abi::Type| {
             let mut keyed = false;
@@ -1300,12 +1290,11 @@ impl Lowerer<'_> {
         if cx.view && l.values.contains(&abi::Type::Buffer) {
             return None;
         }
-        let union = !cx.export;
         let fits = match alias {
             Some(_) if cx.export => self.discriminable(l, cx),
             Some(_) => !(cx.written_out() && pairs_beside_array(&l.values)),
             None => {
-                union
+                !cx.export
                     && self.opts.lib.is_none()
                     && pair_typed_arrays(l.values.clone()) == l.values
                     && self.discriminable(l, cx)
@@ -1314,20 +1303,19 @@ impl Lowerer<'_> {
         if !fits {
             return None;
         }
-        let (t, inline) = match alias.and_then(|m| self.alias_ref(m, cx)) {
-            Some((t, _)) => (t, false),
-            None => (self.join(l.value(), cx, Read::Inner).0, union),
+        let t = match alias.and_then(|m| self.alias_ref(m, cx)) {
+            Some((t, _)) => t,
+            None => self.join(l.value(), cx, Read::Inner).0,
         };
-        self.is_enum(&t, &cx.place).then_some((t, inline))
+        self.is_enum(&t, &cx.place).then_some(t)
     }
 
     /// The arms of a written value: each value type, `null` as a constant,
-    /// literals as constants or one union, and whether its value arm is a
-    /// `union` parameter as written.
-    fn arms(&mut self, ty: &TypeRef, cx: &Tcx) -> (Vec<Arm>, bool) {
+    /// and literals as constants or one union.
+    fn arms(&mut self, ty: &TypeRef, cx: &Tcx) -> Vec<Arm> {
         if let Some(t) = self.assoc_type(ty, cx) {
             let (null, undefined) = super::assoc::absent(ty);
-            return (whole(t, null, undefined, self.opts.strict_nullable), false);
+            return whole(t, null, undefined, self.opts.strict_nullable);
         }
         let mut raw = Vec::new();
         self.arm_leaves(ty, cx, &mut raw);
@@ -1335,7 +1323,7 @@ impl Lowerer<'_> {
         let mut l = Leaves::of(raw);
         // `any` holds `null` and `undefined` itself (IR.md §9).
         if l.top {
-            return (vec![Arm::Value(abi::Type::Any)], false);
+            return vec![Arm::Value(abi::Type::Any)];
         }
         // The alias a read names it by.
         let alias = self.alias_named(ty, cx).map(|(m, ..)| m);
@@ -1343,31 +1331,16 @@ impl Lowerer<'_> {
         // read as.
         if let Some(value) = self.literal_arms(&l, cx) {
             let value = self.alias_of_value(alias.as_ref(), value, cx);
-            return (
-                whole(value, l.null, l.undefined, self.opts.strict_nullable),
-                false,
-            );
+            return whole(value, l.null, l.undefined, self.opts.strict_nullable);
         }
         // One a write reads through is still declared, for a read to name
         // and for an input against a lib of it.
         if alias.is_some() && cx.written_out() && pairs_beside_array(&l.values) {
             self.join_type(ty, cx, Read::Inner);
         }
-        if let Some((t, union)) = self.union_enum(&l, alias.as_ref(), cx) {
-            return (
-                whole(t, l.null, l.undefined, self.opts.strict_nullable),
-                union,
-            );
+        if let Some(t) = self.union_enum(&l, alias.as_ref(), cx) {
+            return whole(t, l.null, l.undefined, self.opts.strict_nullable);
         }
-        // An evaluated union left with one alias (`Exclude<Like, number>`)
-        // reads that alias's union as its one leaf.
-        let union = alias.is_none()
-            && self.evaluates(ty)
-            && !cx.export
-            && l.strs.is_empty()
-            && l.nums.is_empty()
-            && l.bools.is_empty()
-            && matches!(l.values.as_slice(), [v] if self.is_enum(v, &cx.place));
         // An alias beside `null` names a union with a value arm only: its
         // literals stay the use's.
         let alias = alias.filter(|_| matches!(ty, TypeRef::Reference { .. }));
@@ -1449,10 +1422,7 @@ impl Lowerer<'_> {
         // Values first, so the plain arm keeps the plain name.
         let mut out = values;
         out.extend(arms);
-        (
-            absent_arms(out, l.null, l.undefined, self.opts.strict_nullable),
-            union,
-        )
+        absent_arms(out, l.null, l.undefined, self.opts.strict_nullable)
     }
 
     /// Expand one signature into its IR overloads.
@@ -2019,7 +1989,6 @@ impl Lowerer<'_> {
             .collect();
         let unshared: Vec<bool> = params.iter().map(|p| rejects_shared(&p.type_ref)).collect();
         let mut never = None;
-        let mut unions = Vec::new();
         let arms: Vec<(Vec<Arm>, bool)> = fixed
             .iter()
             .enumerate()
@@ -2036,8 +2005,7 @@ impl Lowerer<'_> {
                 if raw.is_empty() {
                     never.get_or_insert(i);
                 }
-                let (mut arms, union) = self.arms(ty, &pcx);
-                unions.push(union);
+                let mut arms = self.arms(ty, &pcx);
                 // An export receives JS `null` as its own absence.
                 if cx.export {
                     arms = fold_absent(arms, false);
@@ -2153,7 +2121,6 @@ impl Lowerer<'_> {
                             v.push_param(name, t, tags[i].clone());
                             let p = v.params.last_mut().unwrap();
                             p.unshared = view && unshared[i];
-                            p.union = unions[i];
                             if !fills[i].1.is_empty() {
                                 v.fill_last(fills[i].1.clone());
                             }
@@ -2546,7 +2513,6 @@ fn param(name: &str, ty: abi::Type) -> abi::Param {
         ty,
         once: false,
         unshared: false,
-        union: false,
         span: abi::Span::default(),
     }
 }
@@ -2991,9 +2957,8 @@ impl<'a> Lowerer<'a> {
         discriminant: Option<&str>,
     ) -> Result<Vec<Overload>, String> {
         let strict = self.opts.strict_nullable;
-        // Each required property, the parameter that takes it, its arms,
-        // and whether they're `union`.
-        let mut choices: Vec<(&str, String, Vec<Arm>, bool)> = Vec::new();
+        // Each required property, the parameter that takes it and its arms.
+        let mut choices: Vec<(&str, String, Vec<Arm>)> = Vec::new();
         for f in fields.iter().filter(|f| !f.get.optional) {
             let js = f.get.js_name.as_str();
             let (ty, scope) = match f.set {
@@ -3007,7 +2972,7 @@ impl<'a> Lowerer<'a> {
                 return Ok(Vec::new());
             }
             let hint = f.set.and_then(|s| s.slice_mode);
-            let (mut arms, union) = self.written(js, ty, hint, &cx);
+            let mut arms = self.written(js, ty, hint, &cx);
             let undefined = arms.contains(&Arm::Undefined);
             arms.retain(|a| *a != Arm::Undefined);
             if arms.is_empty() {
@@ -3064,7 +3029,7 @@ impl<'a> Lowerer<'a> {
                     print_type(&read)
                 ));
             }
-            choices.push((js, name, arms, union));
+            choices.push((js, name, arms));
         }
         let mut out = Vec::new();
         let combos: Vec<Vec<Arm>> = choices.iter().map(|c| c.2.clone()).collect();
@@ -3077,11 +3042,10 @@ impl<'a> Lowerer<'a> {
                 lets: Vec::new(),
             };
             let mut fill = Vec::new();
-            for ((js, name, _, union), arm) in choices.iter().zip(combo) {
+            for ((js, name, _), arm) in choices.iter().zip(combo) {
                 let value = match arm {
                     Arm::Value(t) => {
                         v.push_param(name, t, None);
-                        v.params.last_mut().unwrap().union = *union;
                         abi::Expr::name(name)
                     }
                     Arm::Const(value) => {

@@ -82,7 +82,7 @@ interface Request<Meta = Any, Cf = Incoming> {
   get cf(): Cf?;
 }
 
-fetch(input: union RequestInfo): future<Request<Any, Incoming>>;
+fetch(input: RequestInfo): future<Request<Any, Incoming>>;
 
 enum TypeErr {
   @js(instance = TypeError) TypeError(Str);

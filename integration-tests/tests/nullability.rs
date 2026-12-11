@@ -123,10 +123,11 @@ fn nullability_signatures_compile(
     chain_union_with_slice(&["a".to_string()]);
     chain_union_with_str_and_b(None, 1.0);
     chain_union_with_slice_and_b(&["a".to_string()], 1.0);
-    chain_alias_with_a(&"a".into());
-    chain_alias_with_a_and_b(Some(&"a".into()), 1.0);
-    chain_alias_with_a_and_b(Some(&registry_value.into()), 1.0);
-    chain_alias_with_a_and_b(None, 1.0);
+    chain_alias_with_str("a");
+    chain_alias_with_registry(registry_value);
+    chain_alias_with_str_and_b(Some("a"), 1.0);
+    chain_alias_with_registry_and_b(registry_value, 1.0);
+    chain_alias_with_str_and_b(None, 1.0);
     let _: Object<JsOption<Number>> = record(&Object::new().unchecked_into());
 
     let _: Upload = Upload::builder_file("path").build();

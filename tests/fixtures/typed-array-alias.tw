@@ -17,7 +17,7 @@ module "typed-array-alias" {
   /// * `data` - copied by the callee
   write(data: *f32[]) throws;
   current(): Float32List throws;
-  half(values: union Float16List) throws;
+  half(values: Float16List) throws;
 
   interface Uniforms {
     @js(object = { weights = weights })

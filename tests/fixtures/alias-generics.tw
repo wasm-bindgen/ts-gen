@@ -9,8 +9,8 @@ interface Request<Meta = Any> {
 }
 
 class Client {
-  send(input: union InputKind) throws;
-  sendDefault(input: union Info) throws;
+  send(input: InputKind) throws;
+  sendDefault(input: Info) throws;
   pairs(): future<(f64, str)>;
   same(): future<(f64, f64)>;
   boxed(items: arr<str>) throws;

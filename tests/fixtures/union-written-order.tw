@@ -8,7 +8,7 @@ class Item {
 @js(instance = [width = 2] | [width = 4] | [width = "auto"])
 interface Layout {
   @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = width })
-  new(size: union Size, swapped: union ItemOrAuto, again: union ItemOrAuto, count: Count, counted: union CountedKind, width: WidthKind);
+  new(size: Size, swapped: ItemOrAuto, again: ItemOrAuto, count: Count, counted: CountedKind, width: WidthKind);
   /// The alias's own order.
   get size(): Size;
   /// Another order than the alias's is an enum of its own.

@@ -77,16 +77,24 @@ pub mod shadow {
         #[wasm_bindgen(method, getter)]
         pub fn value(this: &Held) -> Value;
         #[wasm_bindgen(method, setter)]
-        pub fn set_value(this: &Held, val: &Value);
+        pub fn set_value(this: &Held, val: impl ::wasm_bindgen::JsStringLike);
+        #[wasm_bindgen(method, setter, js_name = "value")]
+        pub fn set_value_with_bool(this: &Held, val: bool);
         #[wasm_bindgen(method, getter)]
         pub fn step(this: &Held) -> Step;
         #[wasm_bindgen(method, setter)]
         pub fn set_step(this: &Held, val: Step);
     }
     impl Held {
-        pub fn new(value: &Value, step: Step) -> Held {
+        pub fn new(value: impl ::wasm_bindgen::JsStringLike, step: Step) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value(value);
+            inner.set_step(step);
+            inner
+        }
+        pub fn new_with_bool(value: bool, step: Step) -> Held {
+            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_value_with_bool(value);
             inner.set_step(step);
             inner
         }

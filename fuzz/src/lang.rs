@@ -2,7 +2,7 @@
 //! generator's third input.
 //!
 //! It passes values through. Each import is re-exported as `call:<key>`,
-//! the variants its `union` and `buffer` parameters derive (§7) beside
+//! the variants its parameters of an enum and of a `buffer` derive (§7) beside
 //! it, and each export forwards to `("test:impl", key)`, so JS on both
 //! sides sees what crosses. The exports are the IR's own and those the bridge
 //! asks for by name: a callback's trampoline, a handle's drop.
@@ -126,7 +126,7 @@ fn take(index: bool, v: &ValType, at: &str) -> String {
 }
 
 /// The derived variants of `k` (§7) a language can import: one for each
-/// arm a `union` parameter takes in its enum's place, and those of a
+/// arm a parameter of an enum takes in the enum's place, and those of a
 /// `buffer`, which name `ArrayBuffer` and `ArrayBufferView`, where the IR
 /// or a lib declares them.
 pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {

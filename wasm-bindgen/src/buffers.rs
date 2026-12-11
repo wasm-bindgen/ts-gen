@@ -366,7 +366,7 @@ mod tests {
     #[test]
     fn a_buffer_argument_is_each_class_and_the_bytes() {
         let out = rust(
-            "ir 1;\nenum Value { Text(str); Bytes(buffer); }\nput(key: str, value: union Value);",
+            "ir 1;\nenum Value { Text(str); Bytes(buffer); }\nput(key: str, value: Value);",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn put(key: &str, value: &str);");
@@ -386,7 +386,7 @@ mod tests {
 
     #[test]
     fn a_buffer_argument_is_one_under_mono() {
-        let ir = "ir 1;\nenum Value { Text(str); Bytes(buffer); }\nput(key: str, value: union Value);\njoin(parts: arr<buffer>);";
+        let ir = "ir 1;\nenum Value { Text(str); Bytes(buffer); }\nput(key: str, value: Value);\njoin(parts: arr<buffer>);";
         let out = rust(ir, &mono());
         has(&out, "pub fn put_with_buffer( key: impl ::wasm_bindgen::JsStringLike, #[wasm_bindgen(slice = \"copy\")] value: impl ::js_sys::BufferSourceLike, );");
         has(

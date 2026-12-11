@@ -18,7 +18,7 @@ interface RequestInit {
   @js(object)
   new();
   get headers(): HeadersInit?;
-  set headers(value: union HeadersInit);
+  set headers(value: HeadersInit);
 }
 
 // What else an element holds: a carrier enum, an arm with several

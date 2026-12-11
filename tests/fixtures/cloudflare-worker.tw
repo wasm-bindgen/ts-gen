@@ -4,7 +4,7 @@ with std;
 
 class Headers {
   new() throws;
-  new(init: union HeadersInit) throws;
+  new(init: HeadersInit) throws;
   append(name: str, value: str) throws;
   delete(name: str) throws;
   get(name: str): str! throws;
@@ -39,7 +39,7 @@ interface RequestInit {
   get method(): str?;
   set method(value: str);
   get headers(): HeadersInit?;
-  set headers(value: union HeadersInit);
+  set headers(value: HeadersInit);
   get body(): BodyInit?;
   set body(value: BodyInit!);
   get redirect(): str?;
@@ -79,7 +79,7 @@ interface ResponseInit {
   get statusText(): str?;
   set statusText(value: str);
   get headers(): HeadersInit?;
-  set headers(value: union HeadersInit);
+  set headers(value: HeadersInit);
 }
 
 interface ExecutionContext {

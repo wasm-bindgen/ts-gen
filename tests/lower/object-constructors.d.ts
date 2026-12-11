@@ -41,7 +41,7 @@ interface Sealed {
   seal: never;
 }
 
-// A union is a parameter as the property's setter takes it: `union`, or
+// A union is a parameter as the property's setter takes it: its enum, or
 // a constructor per overload.
 interface Address {
   email: string;

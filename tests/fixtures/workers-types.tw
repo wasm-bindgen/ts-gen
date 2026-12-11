@@ -670,11 +670,11 @@ interface ServiceWorkerGlobalScope extends WorkerGlobalScope {
   structuredClone<T>(value: T, options: StructuredSerializeOptions): T throws;
   reportError(error: Any) throws;
   @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: union RequestInfo): future<Response>;
+  fetch(input: RequestInfo): future<Response>;
   @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
   fetch(input: URL): future<Response>;
   @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: union RequestInfo, init: RequestInit<RequestInitCfProperties>?): future<Response>;
+  fetch(input: RequestInfo, init: RequestInit<RequestInitCfProperties>?): future<Response>;
   @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
   fetch(input: URL, init: RequestInit<RequestInitCfProperties>?): future<Response>;
   get self(): ServiceWorkerGlobalScope;
@@ -810,12 +810,12 @@ interface ServiceWorkerGlobalScope extends WorkerGlobalScope {
 
 addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>) throws;
 addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>) throws;
-addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>, options: union EventTargetAddEventListenerOptionsOrBool) throws;
-addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>, options: union EventTargetAddEventListenerOptionsOrBool) throws;
+addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>, options: EventTargetAddEventListenerOptionsOrBool) throws;
+addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>, options: EventTargetAddEventListenerOptionsOrBool) throws;
 removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>) throws;
 removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>) throws;
-removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>, options: union EventTargetEventListenerOptionsOrBool) throws;
-removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>, options: union EventTargetEventListenerOptionsOrBool) throws;
+removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>, options: EventTargetEventListenerOptionsOrBool) throws;
+removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>, options: EventTargetEventListenerOptionsOrBool) throws;
 /// The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order.
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)
@@ -849,11 +849,11 @@ structuredClone<T>(value: T): T throws;
 structuredClone<T>(value: T, options: StructuredSerializeOptions): T throws;
 reportError(error: Any) throws;
 @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
-fetch(input: union RequestInfo): future<Response>;
+fetch(input: RequestInfo): future<Response>;
 @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
 fetch(input: URL): future<Response>;
 @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
-fetch(input: union RequestInfo, init: RequestInit<RequestInitCfProperties>?): future<Response>;
+fetch(input: RequestInfo, init: RequestInit<RequestInitCfProperties>?): future<Response>;
 @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
 fetch(input: URL, init: RequestInit<RequestInitCfProperties>?): future<Response>;
 get self(): ServiceWorkerGlobalScope;
@@ -984,7 +984,7 @@ namespace TailStream {
   @js(instance = [type = "hibernatableWebSocket"])
   interface HibernatableWebSocketEventInfo {
     @js(object = { type = "hibernatableWebSocket", info = info })
-    new(info: union HibernatableWebSocketEventInfoInfoKind);
+    new(info: HibernatableWebSocketEventInfoInfoKind);
     get type(): str;
     get info(): HibernatableWebSocketEventInfoInfoKind;
   }
@@ -1029,7 +1029,7 @@ namespace TailStream {
   @js(instance = [type = "onset"])
   interface Onset {
     @js(object = { type = "onset", attributes = attributes, spanId = spanId, executionModel = executionModel, info = info })
-    new(attributes: arr<Attribute>, spanId: str, executionModel: str, info: union OnsetInfoKind);
+    new(attributes: arr<Attribute>, spanId: str, executionModel: str, info: OnsetInfoKind);
     get type(): str;
     get attributes(): arr<Attribute>;
     get spanId(): str;
@@ -1283,7 +1283,7 @@ interface StructuredSerializeOptions {
 
 class Navigator {
   sendBeacon(url: str): bool throws;
-  sendBeacon(url: str, body: union BodyInit): bool throws;
+  sendBeacon(url: str, body: BodyInit): bool throws;
   get userAgent(): str;
   get hardwareConcurrency(): f64;
   get language(): str;
@@ -1307,7 +1307,7 @@ interface DurableObject {
   fetch(request: Request<Any, CfProperties>): FetchKind throws;
   alarm(): future<unit>? throws;
   alarm(alarmInfo: AlarmInvocationInfo): future<unit>? throws;
-  webSocketMessage(ws: WebSocket, message: union DurableObjectMessageKind): future<unit>? throws;
+  webSocketMessage(ws: WebSocket, message: DurableObjectMessageKind): future<unit>? throws;
   webSocketClose(ws: WebSocket, code: f64, reason: str, wasClean: bool): future<unit>? throws;
   webSocketError(ws: WebSocket, error: Any): future<unit>? throws;
 }
@@ -1415,8 +1415,8 @@ interface DurableObjectTransaction {
   rollback() throws;
   getAlarm(): future<f64!>;
   getAlarm(options: DurableObjectGetAlarmOptions): future<f64!>;
-  setAlarm(scheduledTime: union F64OrDate): future<unit>;
-  setAlarm(scheduledTime: union F64OrDate, options: DurableObjectSetAlarmOptions): future<unit>;
+  setAlarm(scheduledTime: F64OrDate): future<unit>;
+  setAlarm(scheduledTime: F64OrDate, options: DurableObjectSetAlarmOptions): future<unit>;
   deleteAlarm(): future<unit>;
   deleteAlarm(options: DurableObjectSetAlarmOptions): future<unit>;
 }
@@ -1441,8 +1441,8 @@ interface DurableObjectStorage {
   transaction<T>(closure: fn(DurableObjectTransaction) -> future<T>): future<T>;
   getAlarm(): future<f64!>;
   getAlarm(options: DurableObjectGetAlarmOptions): future<f64!>;
-  setAlarm(scheduledTime: union F64OrDate): future<unit>;
-  setAlarm(scheduledTime: union F64OrDate, options: DurableObjectSetAlarmOptions): future<unit>;
+  setAlarm(scheduledTime: F64OrDate): future<unit>;
+  setAlarm(scheduledTime: F64OrDate, options: DurableObjectSetAlarmOptions): future<unit>;
   deleteAlarm(): future<unit>;
   deleteAlarm(options: DurableObjectSetAlarmOptions): future<unit>;
   sync(): future<unit>;
@@ -1452,7 +1452,7 @@ interface DurableObjectStorage {
   set kv(value: SyncKvStorage);
   transactionSync<T>(closure: fn() -> T): T throws;
   getCurrentBookmark(): future<str>;
-  getBookmarkForTime(timestamp: union F64OrDate): future<str>;
+  getBookmarkForTime(timestamp: F64OrDate): future<str>;
   onNextSessionRestoreBookmark(bookmark: str): future<str>;
 }
 
@@ -1654,11 +1654,11 @@ class EventTarget<EventMap: Record<Event> = Record<Event>> {
   /// The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)
-  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>, options: union EventTargetAddEventListenerOptionsOrBool) throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>, options: EventTargetAddEventListenerOptionsOrBool) throws;
   /// The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)
-  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>, options: union EventTargetAddEventListenerOptionsOrBool) throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>, options: EventTargetAddEventListenerOptionsOrBool) throws;
   /// The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)
@@ -1670,11 +1670,11 @@ class EventTarget<EventMap: Record<Event> = Record<Event>> {
   /// The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)
-  removeEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>, options: union EventTargetEventListenerOptionsOrBool) throws;
+  removeEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>, options: EventTargetEventListenerOptionsOrBool) throws;
   /// The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)
-  removeEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>, options: union EventTargetEventListenerOptionsOrBool) throws;
+  removeEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>, options: EventTargetEventListenerOptionsOrBool) throws;
   /// The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)
@@ -1908,15 +1908,15 @@ class CacheStorage {
 ///
 /// [Cloudflare Docs Reference](https://developers.cloudflare.com/workers/runtime-apis/cache/)
 class Cache {
-  delete(request: union RequestInfo): future<bool>;
+  delete(request: RequestInfo): future<bool>;
   delete(request: URL): future<bool>;
-  delete(request: union RequestInfo, options: CacheQueryOptions): future<bool>;
+  delete(request: RequestInfo, options: CacheQueryOptions): future<bool>;
   delete(request: URL, options: CacheQueryOptions): future<bool>;
-  match(request: union RequestInfo): future<Response?>;
+  match(request: RequestInfo): future<Response?>;
   match(request: URL): future<Response?>;
-  match(request: union RequestInfo, options: CacheQueryOptions): future<Response?>;
+  match(request: RequestInfo, options: CacheQueryOptions): future<Response?>;
   match(request: URL, options: CacheQueryOptions): future<Response?>;
-  put(request: union RequestInfo, response: Response): future<unit>;
+  put(request: RequestInfo, response: Response): future<unit>;
   put(request: URL, response: Response): future<unit>;
 }
 
@@ -1960,47 +1960,47 @@ class SubtleCrypto {
   /// The **`encrypt()`** method of the SubtleCrypto interface encrypts data.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/encrypt)
-  encrypt(algorithm: union StrOrSubtleCryptoEncryptAlgorithm, key: CryptoKey, plainText: buffer): future<ArrayBuffer>;
+  encrypt(algorithm: StrOrSubtleCryptoEncryptAlgorithm, key: CryptoKey, plainText: buffer): future<ArrayBuffer>;
   /// The **`decrypt()`** method of the SubtleCrypto interface decrypts some encrypted data.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/decrypt)
-  decrypt(algorithm: union StrOrSubtleCryptoEncryptAlgorithm, key: CryptoKey, cipherText: buffer): future<ArrayBuffer>;
+  decrypt(algorithm: StrOrSubtleCryptoEncryptAlgorithm, key: CryptoKey, cipherText: buffer): future<ArrayBuffer>;
   /// The **`sign()`** method of the SubtleCrypto interface generates a digital signature.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/sign)
-  sign(algorithm: union StrOrSubtleCryptoSignAlgorithm, key: CryptoKey, data: buffer): future<ArrayBuffer>;
+  sign(algorithm: StrOrSubtleCryptoSignAlgorithm, key: CryptoKey, data: buffer): future<ArrayBuffer>;
   /// The **`verify()`** method of the SubtleCrypto interface verifies a digital signature.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)
-  verify(algorithm: union StrOrSubtleCryptoSignAlgorithm, key: CryptoKey, signature: buffer, data: buffer): future<bool>;
+  verify(algorithm: StrOrSubtleCryptoSignAlgorithm, key: CryptoKey, signature: buffer, data: buffer): future<bool>;
   /// The **`digest()`** method of the SubtleCrypto interface generates a _digest_ of the given data, using the specified hash function.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/digest)
-  digest(algorithm: union StrOrSubtleCryptoHashAlgorithm, data: buffer): future<ArrayBuffer>;
+  digest(algorithm: StrOrSubtleCryptoHashAlgorithm, data: buffer): future<ArrayBuffer>;
   /// The **`generateKey()`** method of the SubtleCrypto interface is used to generate a new key (for symmetric algorithms) or key pair (for public-key algorithms).
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/generateKey)
-  generateKey(algorithm: union StrOrSubtleCryptoGenerateKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<GenerateKeyKind>;
+  generateKey(algorithm: StrOrSubtleCryptoGenerateKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<GenerateKeyKind>;
   /// The **`deriveKey()`** method of the SubtleCrypto interface can be used to derive a secret key from a master key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveKey)
-  deriveKey(algorithm: union StrOrSubtleCryptoDeriveKeyAlgorithm, baseKey: CryptoKey, derivedKeyAlgorithm: union StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
+  deriveKey(algorithm: StrOrSubtleCryptoDeriveKeyAlgorithm, baseKey: CryptoKey, derivedKeyAlgorithm: StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
   /// The **`deriveBits()`** method of the key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveBits)
-  deriveBits(algorithm: union StrOrSubtleCryptoDeriveKeyAlgorithm, baseKey: CryptoKey): future<ArrayBuffer>;
+  deriveBits(algorithm: StrOrSubtleCryptoDeriveKeyAlgorithm, baseKey: CryptoKey): future<ArrayBuffer>;
   /// The **`deriveBits()`** method of the key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveBits)
-  deriveBits(algorithm: union StrOrSubtleCryptoDeriveKeyAlgorithm, baseKey: CryptoKey, length: f64): future<ArrayBuffer>;
+  deriveBits(algorithm: StrOrSubtleCryptoDeriveKeyAlgorithm, baseKey: CryptoKey, length: f64): future<ArrayBuffer>;
   /// The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)
-  importKey(format: str, keyData: buffer, algorithm: union StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
+  importKey(format: str, keyData: buffer, algorithm: StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
   /// The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)
-  importKey(format: str, keyData: JsonWebKey, algorithm: union StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
+  importKey(format: str, keyData: JsonWebKey, algorithm: StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
   /// The **`exportKey()`** method of the SubtleCrypto interface exports a key: that is, it takes as input a CryptoKey object and gives you the key in an external, portable format.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/exportKey)
@@ -2008,11 +2008,11 @@ class SubtleCrypto {
   /// The **`wrapKey()`** method of the SubtleCrypto interface 'wraps' a key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/wrapKey)
-  wrapKey(format: str, key: CryptoKey, wrappingKey: CryptoKey, wrapAlgorithm: union StrOrSubtleCryptoEncryptAlgorithm): future<ArrayBuffer>;
+  wrapKey(format: str, key: CryptoKey, wrappingKey: CryptoKey, wrapAlgorithm: StrOrSubtleCryptoEncryptAlgorithm): future<ArrayBuffer>;
   /// The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)
-  unwrapKey(format: str, wrappedKey: buffer, unwrappingKey: CryptoKey, unwrapAlgorithm: union StrOrSubtleCryptoEncryptAlgorithm, unwrappedKeyAlgorithm: union StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
+  unwrapKey(format: str, wrappedKey: buffer, unwrappingKey: CryptoKey, unwrapAlgorithm: StrOrSubtleCryptoEncryptAlgorithm, unwrappedKeyAlgorithm: StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
   timingSafeEqual(a: buffer, b: buffer): bool throws;
 }
 
@@ -2110,7 +2110,7 @@ interface SubtleCryptoDeriveKeyAlgorithm {
   get iterations(): f64?;
   set iterations(value: f64);
   get hash(): HashKind?;
-  set hash(value: union HashKind);
+  set hash(value: HashKind);
   get $public(): CryptoKey?;
   set $public(value: CryptoKey);
   get info(): buffer?;
@@ -2142,7 +2142,7 @@ interface SubtleCryptoGenerateKeyAlgorithm {
   get name(): str;
   set name(value: str);
   get hash(): HashKind?;
-  set hash(value: union HashKind);
+  set hash(value: HashKind);
   get modulusLength(): f64?;
   set modulusLength(value: f64);
   get publicExponent(): buffer?;
@@ -2166,7 +2166,7 @@ interface SubtleCryptoImportKeyAlgorithm {
   get name(): str;
   set name(value: str);
   get hash(): HashKind?;
-  set hash(value: union HashKind);
+  set hash(value: HashKind);
   get length(): f64?;
   set length(value: f64);
   get namedCurve(): str?;
@@ -2181,7 +2181,7 @@ interface SubtleCryptoSignAlgorithm {
   get name(): str;
   set name(value: str);
   get hash(): HashKind?;
-  set hash(value: union HashKind);
+  set hash(value: HashKind);
   get dataLength(): f64?;
   set dataLength(value: f64);
   get saltLength(): f64?;
@@ -2251,7 +2251,7 @@ interface CryptoKeyArbitraryKeyAlgorithm {
 }
 
 class DigestStream extends WritableStream<DigestStreamKind> {
-  new(algorithm: union StrOrSubtleCryptoHashAlgorithm) throws;
+  new(algorithm: StrOrSubtleCryptoHashAlgorithm) throws;
   get digest(): future<ArrayBuffer>;
   get bytesWritten(): BytesWrittenKind;
 }
@@ -2401,9 +2401,9 @@ class MessageEvent extends Event {
 
 interface MessageEventInit {
   @js(object = { data = data })
-  new(data: union MessageEventInitDataKind);
+  new(data: MessageEventInitDataKind);
   get data(): MessageEventInitDataKind;
-  set data(value: union MessageEventInitDataKind);
+  set data(value: MessageEventInitDataKind);
 }
 
 /// The **`PromiseRejectionEvent`** interface represents events which are sent to the global script context when JavaScript Promises are rejected.
@@ -2428,7 +2428,7 @@ class FormData {
   /// The **`append()`** method of the FormData interface appends a new value onto an existing key inside a `FormData` object, or adds the key if it does not already exist.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/append)
-  append(name: str, value: union FormDataValueKind) throws;
+  append(name: str, value: FormDataValueKind) throws;
   /// The **`append()`** method of the FormData interface appends a new value onto an existing key inside a `FormData` object, or adds the key if it does not already exist.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/append)
@@ -2452,7 +2452,7 @@ class FormData {
   /// The **`set()`** method of the FormData interface sets a new value for an existing key inside a `FormData` object, or adds the key/value if it does not already exist.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/set)
-  set(name: str, value: union FormDataValueKind) throws;
+  set(name: str, value: FormDataValueKind) throws;
   /// The **`set()`** method of the FormData interface sets a new value for an existing key inside a `FormData` object, or adds the key/value if it does not already exist.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/set)
@@ -2522,30 +2522,30 @@ interface Element {
   hasAttribute(name: str): bool throws;
   setAttribute(name: str, value: str): Element throws;
   removeAttribute(name: str): Element throws;
-  before(content: union StrOrReadableStreamOrResponse): Element throws;
-  before(content: union StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
-  after(content: union StrOrReadableStreamOrResponse): Element throws;
-  after(content: union StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
-  prepend(content: union StrOrReadableStreamOrResponse): Element throws;
-  prepend(content: union StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
-  append(content: union StrOrReadableStreamOrResponse): Element throws;
-  append(content: union StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
-  replace(content: union StrOrReadableStreamOrResponse): Element throws;
-  replace(content: union StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
+  before(content: StrOrReadableStreamOrResponse): Element throws;
+  before(content: StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
+  after(content: StrOrReadableStreamOrResponse): Element throws;
+  after(content: StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
+  prepend(content: StrOrReadableStreamOrResponse): Element throws;
+  prepend(content: StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
+  append(content: StrOrReadableStreamOrResponse): Element throws;
+  append(content: StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
+  replace(content: StrOrReadableStreamOrResponse): Element throws;
+  replace(content: StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
   remove(): Element throws;
   removeAndKeepContent(): Element throws;
-  setInnerContent(content: union StrOrReadableStreamOrResponse): Element throws;
-  setInnerContent(content: union StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
+  setInnerContent(content: StrOrReadableStreamOrResponse): Element throws;
+  setInnerContent(content: StrOrReadableStreamOrResponse, options: ContentOptions): Element throws;
   onEndTag(handler: fn(EndTag) -> future<unit>?) throws;
 }
 
 interface EndTag {
   get name(): str;
   set name(value: str);
-  before(content: union StrOrReadableStreamOrResponse): EndTag throws;
-  before(content: union StrOrReadableStreamOrResponse, options: ContentOptions): EndTag throws;
-  after(content: union StrOrReadableStreamOrResponse): EndTag throws;
-  after(content: union StrOrReadableStreamOrResponse, options: ContentOptions): EndTag throws;
+  before(content: StrOrReadableStreamOrResponse): EndTag throws;
+  before(content: StrOrReadableStreamOrResponse, options: ContentOptions): EndTag throws;
+  after(content: StrOrReadableStreamOrResponse): EndTag throws;
+  after(content: StrOrReadableStreamOrResponse, options: ContentOptions): EndTag throws;
   remove(): EndTag throws;
 }
 
@@ -2566,12 +2566,12 @@ interface Text {
   get text(): str;
   get lastInTextNode(): bool;
   get removed(): bool;
-  before(content: union StrOrReadableStreamOrResponse): Text throws;
-  before(content: union StrOrReadableStreamOrResponse, options: ContentOptions): Text throws;
-  after(content: union StrOrReadableStreamOrResponse): Text throws;
-  after(content: union StrOrReadableStreamOrResponse, options: ContentOptions): Text throws;
-  replace(content: union StrOrReadableStreamOrResponse): Text throws;
-  replace(content: union StrOrReadableStreamOrResponse, options: ContentOptions): Text throws;
+  before(content: StrOrReadableStreamOrResponse): Text throws;
+  before(content: StrOrReadableStreamOrResponse, options: ContentOptions): Text throws;
+  after(content: StrOrReadableStreamOrResponse): Text throws;
+  after(content: StrOrReadableStreamOrResponse, options: ContentOptions): Text throws;
+  replace(content: StrOrReadableStreamOrResponse): Text throws;
+  replace(content: StrOrReadableStreamOrResponse, options: ContentOptions): Text throws;
   remove(): Text throws;
 }
 
@@ -2591,7 +2591,7 @@ class FetchEvent extends ExtendableEvent {
   /// The **`respondWith()`** method of allows you to provide a promise for a Response yourself.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FetchEvent/respondWith)
-  respondWith(promise: union PromiseKind) throws;
+  respondWith(promise: PromiseKind) throws;
   passThroughOnException() throws;
 }
 
@@ -2600,7 +2600,7 @@ class FetchEvent extends ExtendableEvent {
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers)
 class Headers {
   new() throws;
-  new(init: union HeadersInit) throws;
+  new(init: HeadersInit) throws;
   /// The **`get()`** method of the Headers interface returns a byte string of all the values of a header within a `Headers` object with a given name.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/get)
@@ -2651,8 +2651,8 @@ class Body {
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Response)
 class Response extends Body {
   new() throws;
-  new(body: union BodyInit) throws;
-  new(body: union BodyInit?, init: ResponseInit) throws;
+  new(body: BodyInit) throws;
+  new(body: BodyInit?, init: ResponseInit) throws;
   static error(): Response throws;
   static redirect(url: str): Response throws;
   static redirect(url: str, status: f64): Response throws;
@@ -2712,7 +2712,7 @@ interface ResponseInit {
   get statusText(): str?;
   set statusText(value: str);
   get headers(): HeadersInit?;
-  set headers(value: union HeadersInit);
+  set headers(value: HeadersInit);
   get cf(): Any?;
   set cf(value: Any);
   get webSocket(): WebSocket?;
@@ -2725,9 +2725,9 @@ interface ResponseInit {
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Request)
 class Request<CfHostMetadata = Any, Cf = CfProperties> extends Body {
-  new(input: union RequestOrStr) throws;
+  new(input: RequestOrStr) throws;
   new(input: URL) throws;
-  new(input: union RequestOrStr, init: RequestInit<Cf>) throws;
+  new(input: RequestOrStr, init: RequestInit<Cf>) throws;
   new(input: URL, init: RequestInit<Cf>) throws;
   /// The **`clone()`** method of the Request interface creates a copy of the current `Request` object.
   ///
@@ -2785,9 +2785,9 @@ interface RequestInit<Cf = CfProperties> {
   get method(): str?;
   set method(value: str);
   get headers(): HeadersInit?;
-  set headers(value: union HeadersInit);
+  set headers(value: HeadersInit);
   get body(): BodyInit?;
-  set body(value: union BodyInit!);
+  set body(value: BodyInit!);
   get redirect(): str?;
   set redirect(value: str);
   get fetcher(): Fetcher<unit>?;
@@ -2867,15 +2867,15 @@ namespace Rpc {
 
 interface Fetcher<T = unit> {
   @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: union RequestInfo): future<Response>;
+  fetch(input: RequestInfo): future<Response>;
   @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
   fetch(input: URL): future<Response>;
   @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: union RequestInfo, init: RequestInit<CfProperties>?): future<Response>;
+  fetch(input: RequestInfo, init: RequestInit<CfProperties>?): future<Response>;
   @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
   fetch(input: URL, init: RequestInit<CfProperties>?): future<Response>;
-  connect(address: union AddressKind): Socket throws;
-  connect(address: union AddressKind, options: SocketOptions): Socket throws;
+  connect(address: AddressKind): Socket throws;
+  connect(address: AddressKind, options: SocketOptions): Socket throws;
 }
 
 interface KVNamespaceListKey<Metadata> {
@@ -3136,7 +3136,7 @@ class R2Bucket {
   createMultipartUpload(key: str): future<R2MultipartUpload>;
   createMultipartUpload(key: str, options: R2MultipartOptions): future<R2MultipartUpload>;
   resumeMultipartUpload(key: str, uploadId: str): R2MultipartUpload throws;
-  delete(keys: union KeysKind): future<unit>;
+  delete(keys: KeysKind): future<unit>;
   list(): future<R2Objects>;
   list(options: R2ListOptions): future<R2Objects>;
 }
@@ -3247,7 +3247,7 @@ interface R2GetOptions {
   set range(value: R2Range);
   set range(value: Headers);
   get ssecKey(): SsecKeyKind?;
-  set ssecKey(value: union SsecKeyKind);
+  set ssecKey(value: SsecKeyKind);
 }
 
 interface R2PutOptions {
@@ -3262,19 +3262,19 @@ interface R2PutOptions {
   get customMetadata(): Record<Str>?;
   set customMetadata(value: Record<Str>);
   get md5(): BufferOrStr?;
-  set md5(value: union BufferOrStr);
+  set md5(value: BufferOrStr);
   get sha1(): BufferOrStr?;
-  set sha1(value: union BufferOrStr);
+  set sha1(value: BufferOrStr);
   get sha256(): BufferOrStr?;
-  set sha256(value: union BufferOrStr);
+  set sha256(value: BufferOrStr);
   get sha384(): BufferOrStr?;
-  set sha384(value: union BufferOrStr);
+  set sha384(value: BufferOrStr);
   get sha512(): BufferOrStr?;
-  set sha512(value: union BufferOrStr);
+  set sha512(value: BufferOrStr);
   get storageClass(): str?;
   set storageClass(value: str);
   get ssecKey(): SsecKeyKind?;
-  set ssecKey(value: union SsecKeyKind);
+  set ssecKey(value: SsecKeyKind);
 }
 
 interface R2MultipartOptions {
@@ -3288,7 +3288,7 @@ interface R2MultipartOptions {
   get storageClass(): str?;
   set storageClass(value: str);
   get ssecKey(): SsecKeyKind?;
-  set ssecKey(value: union SsecKeyKind);
+  set ssecKey(value: SsecKeyKind);
 }
 
 interface R2Checksums {
@@ -3350,7 +3350,7 @@ interface R2UploadPartOptions {
   @js(object)
   new();
   get ssecKey(): SsecKeyKind?;
-  set ssecKey(value: union SsecKeyKind);
+  set ssecKey(value: SsecKeyKind);
 }
 
 class ScheduledEvent extends ExtendableEvent {
@@ -3369,7 +3369,7 @@ interface QueuingStrategy<T = Any> {
   @js(object)
   new();
   get highWaterMark(): F64OrBigInt?;
-  set highWaterMark(value: union F64OrBigInt);
+  set highWaterMark(value: F64OrBigInt);
   get size(): (fn(T) -> F64OrBigInt)?;
   set size(value: fn(T) -> F64OrBigInt);
 }
@@ -3419,7 +3419,7 @@ interface UnderlyingSource<R = Any> {
   get cancel(): (fn(Any) -> future<unit>?)?;
   set cancel(value: fn(Any) -> future<unit>?);
   get expectedLength(): ExpectedLengthKind?;
-  set expectedLength(value: union ExpectedLengthKind);
+  set expectedLength(value: ExpectedLengthKind);
 }
 
 interface Transformer<I = Any, O = Any> {
@@ -3817,8 +3817,8 @@ class TransformStream<I = Any, O = Any> {
 }
 
 class FixedLengthStream extends IdentityTransformStream {
-  new(expectedLength: union ExpectedLengthKind) throws;
-  new(expectedLength: union ExpectedLengthKind, queuingStrategy: IdentityTransformStreamQueuingStrategy) throws;
+  new(expectedLength: ExpectedLengthKind) throws;
+  new(expectedLength: ExpectedLengthKind, queuingStrategy: IdentityTransformStreamQueuingStrategy) throws;
 }
 
 class IdentityTransformStream extends TransformStream<IdentityTransformStreamKind, Uint8Array> {
@@ -3830,7 +3830,7 @@ interface IdentityTransformStreamQueuingStrategy {
   @js(object)
   new();
   get highWaterMark(): F64OrBigInt?;
-  set highWaterMark(value: union F64OrBigInt);
+  set highWaterMark(value: F64OrBigInt);
 }
 
 interface ReadableStreamValuesOptions {
@@ -4109,8 +4109,8 @@ interface UnsafeTraceMetrics {
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL)
 class URL {
-  new(url: union StrOrURL) throws;
-  new(url: union StrOrURL, base: union StrOrURL) throws;
+  new(url: StrOrURL) throws;
+  new(url: StrOrURL, base: StrOrURL) throws;
   /// The **`origin`** read-only property of the URL interface returns a string containing the Unicode serialization of the origin of the represented URL.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/origin)
@@ -4223,7 +4223,7 @@ class URL {
   /// The **`createObjectURL()`** static method of the URL interface creates a string containing a URL representing the object given in the parameter.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/createObjectURL_static)
-  static createObjectURL(object: union ObjectKind): str throws;
+  static createObjectURL(object: ObjectKind): str throws;
   /// The **`revokeObjectURL()`** static method of the URL interface releases an existing object URL which was previously created by calling Call this method when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/revokeObjectURL_static)
@@ -4290,9 +4290,9 @@ class URLSearchParams {
 
 class URLPattern {
   new() throws;
-  new(input: union URLPatternInputKind) throws;
-  new(input: union URLPatternInputKind?, baseURL: union BaseURLKind) throws;
-  new(input: union URLPatternInputKind?, baseURL: union BaseURLKind?, patternOptions: URLPatternOptions) throws;
+  new(input: URLPatternInputKind) throws;
+  new(input: URLPatternInputKind?, baseURL: BaseURLKind) throws;
+  new(input: URLPatternInputKind?, baseURL: BaseURLKind?, patternOptions: URLPatternOptions) throws;
   get protocol(): str;
   get username(): str;
   get password(): str;
@@ -4303,11 +4303,11 @@ class URLPattern {
   get hash(): str;
   get hasRegExpGroups(): bool;
   test(): bool throws;
-  test(input: union URLPatternInputKind): bool throws;
-  test(input: union URLPatternInputKind?, baseURL: str): bool throws;
+  test(input: URLPatternInputKind): bool throws;
+  test(input: URLPatternInputKind?, baseURL: str): bool throws;
   exec(): URLPatternResult! throws;
-  exec(input: union URLPatternInputKind): URLPatternResult! throws;
-  exec(input: union URLPatternInputKind?, baseURL: str): URLPatternResult! throws;
+  exec(input: URLPatternInputKind): URLPatternResult! throws;
+  exec(input: URLPatternInputKind?, baseURL: str): URLPatternResult! throws;
 }
 
 interface URLPatternInit {
@@ -4421,7 +4421,7 @@ interface WebSocketEventMap {
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket)
 class WebSocket extends EventTarget<WebSocketEventMap> {
   new(url: str) throws;
-  new(url: str, protocols: union ProtocolsKind) throws;
+  new(url: str, protocols: ProtocolsKind) throws;
   static get READY_STATE_CONNECTING(): f64;
   static get CONNECTING(): f64;
   static get READY_STATE_OPEN(): f64;
@@ -4435,7 +4435,7 @@ class WebSocket extends EventTarget<WebSocketEventMap> {
   /// The **`WebSocket.send()`** method enqueues the specified data to be transmitted to the server over the WebSocket connection, increasing the value of `bufferedAmount` by the number of bytes needed to contain the data.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/send)
-  send(message: union WebSocketMessageKind) throws;
+  send(message: WebSocketMessageKind) throws;
   /// The **`WebSocket.close()`** method closes the already `CLOSED`, this method does nothing.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebSocket/close)
@@ -4552,7 +4552,7 @@ interface SocketOptions {
   get allowHalfOpen(): bool;
   set allowHalfOpen(value: bool);
   get highWaterMark(): F64OrBigInt?;
-  set highWaterMark(value: union F64OrBigInt);
+  set highWaterMark(value: F64OrBigInt);
 }
 
 interface SocketAddress {
@@ -4632,7 +4632,7 @@ interface Container {
   destroy(error: Any): future<unit>;
   signal(signo: f64) throws;
   getTcpPort(port: f64): Fetcher<unit> throws;
-  setInactivityTimeout(durationMs: union DurationMsKind): future<unit>;
+  setInactivityTimeout(durationMs: DurationMsKind): future<unit>;
   interceptOutboundHttp(addr: str, binding: Fetcher<unit>): future<unit>;
   interceptAllOutboundHttp(binding: Fetcher<unit>): future<unit>;
 }
@@ -4647,7 +4647,7 @@ interface ContainerStartupOptions {
   get env(): Record<Str>?;
   set env(value: Record<Str>);
   get hardTimeout(): HardTimeoutKind?;
-  set hardTimeout(value: union HardTimeoutKind);
+  set hardTimeout(value: HardTimeoutKind);
 }
 
 /// The **`MessagePort`** interface of the Channel Messaging API represents one of the two ports of a MessageChannel, allowing messages to be sent from one port and listening out for them arriving at the other.
@@ -4665,7 +4665,7 @@ class MessagePort extends EventTarget<Record<Event>> {
   /// The **`postMessage()`** method of the transfers ownership of objects to other browsing contexts.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/postMessage)
-  postMessage(data: Any?, options: union MessagePortOptionsKind) throws;
+  postMessage(data: Any?, options: MessagePortOptionsKind) throws;
   /// The **`close()`** method of the MessagePort interface disconnects the port, so it is no longer active.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/MessagePort/close)
@@ -5152,9 +5152,9 @@ class BaseAiTextClassification {
 
 interface AiTextEmbeddingsInput {
   @js(object = { text = text })
-  new(text: union StrOrStrArray);
+  new(text: StrOrStrArray);
   get text(): StrOrStrArray;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
 }
 
 interface AiTextEmbeddingsOutput {
@@ -5399,11 +5399,11 @@ interface ResponsesInput {
   get background(): bool?;
   set background(value: bool!);
   get conversation(): ConversationKind?;
-  set conversation(value: union ConversationKind!);
+  set conversation(value: ConversationKind!);
   get include(): arr<ResponseIncludable>?;
   set include(value: arr<ResponseIncludable>!);
   get input(): ResponsesInputInputKind?;
-  set input(value: union ResponsesInputInputKind);
+  set input(value: ResponsesInputInputKind);
   get instructions(): str?;
   set instructions(value: str!);
   get max_output_tokens(): f64?;
@@ -5429,7 +5429,7 @@ interface ResponsesInput {
   get text(): ResponseTextConfig?;
   set text(value: ResponseTextConfig);
   get tool_choice(): ToolChoiceKind?;
-  set tool_choice(value: union ToolChoiceKind);
+  set tool_choice(value: ToolChoiceKind);
   get tools(): arr<ResponsesFunctionTool>?;
   set tools(value: arr<ResponsesFunctionTool>);
   get top_p(): f64?;
@@ -5452,7 +5452,7 @@ interface ResponsesOutput {
   get incomplete_details(): ResponseIncompleteDetails?;
   set incomplete_details(value: ResponseIncompleteDetails!);
   get instructions(): InstructionsKind?;
-  set instructions(value: union InstructionsKind!);
+  set instructions(value: InstructionsKind!);
   get object(): str?;
   @js(name = "object", args = ("response"))
   set objectResponse();
@@ -5463,7 +5463,7 @@ interface ResponsesOutput {
   get temperature(): f64?;
   set temperature(value: f64!);
   get tool_choice(): ToolChoiceKind?;
-  set tool_choice(value: union ToolChoiceKind);
+  set tool_choice(value: ToolChoiceKind);
   get tools(): arr<ResponsesFunctionTool>?;
   set tools(value: arr<ResponsesFunctionTool>);
   get top_p(): f64?;
@@ -5493,9 +5493,9 @@ interface ResponsesOutput {
 @js(instance = [role = "user"] | [role = "assistant"] | [role = "system"] | [role = "developer"])
 interface EasyInputMessage {
   @js(object = { content = content, role = role })
-  new(content: union EasyInputMessageContentKind, role: EasyInputMessageRoleKind);
+  new(content: EasyInputMessageContentKind, role: EasyInputMessageRoleKind);
   get content(): EasyInputMessageContentKind;
-  set content(value: union EasyInputMessageContentKind);
+  set content(value: EasyInputMessageContentKind);
   get role(): EasyInputMessageRoleKind;
   set role(value: EasyInputMessageRoleKind);
   get type(): str?;
@@ -5583,11 +5583,11 @@ interface ResponseCreatedEvent {
 @js(instance = [type = "custom_tool_call_output"])
 interface ResponseCustomToolCallOutput {
   @js(object = { call_id = call_id, output = output, type = "custom_tool_call_output" })
-  new(call_id: str, output: union StrOrResponseInputTextOrResponseInputImageArray);
+  new(call_id: str, output: StrOrResponseInputTextOrResponseInputImageArray);
   get call_id(): str;
   set call_id(value: str);
   get output(): StrOrResponseInputTextOrResponseInputImageArray;
-  set output(value: union StrOrResponseInputTextOrResponseInputImageArray);
+  set output(value: StrOrResponseInputTextOrResponseInputImageArray);
   get type(): str;
   @js(name = "type", args = ("custom_tool_call_output"))
   set typeCustomToolCallOutput();
@@ -5735,13 +5735,13 @@ interface ResponseFunctionToolCallItem extends ResponseFunctionToolCall {
 @js(instance = [type = "function_call_output"])
 interface ResponseFunctionToolCallOutputItem {
   @js(object = { id = id, call_id = call_id, output = output, type = "function_call_output" })
-  new(id: str, call_id: str, output: union StrOrResponseInputTextOrResponseInputImageArray);
+  new(id: str, call_id: str, output: StrOrResponseInputTextOrResponseInputImageArray);
   get id(): str;
   set id(value: str);
   get call_id(): str;
   set call_id(value: str);
   get output(): StrOrResponseInputTextOrResponseInputImageArray;
-  set output(value: union StrOrResponseInputTextOrResponseInputImageArray);
+  set output(value: StrOrResponseInputTextOrResponseInputImageArray);
   get type(): str;
   @js(name = "type", args = ("function_call_output"))
   set typeFunctionCallOutput();
@@ -5798,11 +5798,11 @@ interface ResponseInputImageContent {
 @js(instance = [type = "function_call_output"])
 interface ResponseInputItemFunctionCallOutput {
   @js(object = { call_id = call_id, output = output, type = "function_call_output" })
-  new(call_id: str, output: union ResponseInputItemFunctionCallOutputOutputKind);
+  new(call_id: str, output: ResponseInputItemFunctionCallOutputOutputKind);
   get call_id(): str;
   set call_id(value: str);
   get output(): ResponseInputItemFunctionCallOutputOutputKind;
-  set output(value: union ResponseInputItemFunctionCallOutputOutputKind);
+  set output(value: ResponseInputItemFunctionCallOutputOutputKind);
   get type(): str;
   @js(name = "type", args = ("function_call_output"))
   set typeFunctionCallOutput();
@@ -6181,7 +6181,7 @@ interface Ai_Cf_Baai_Bge_Base_En_V1_5_Input {
   @js(object)
   new();
   get text(): StrOrStrArray?;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
   /// The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy.
   get pooling(): PoolingKind?;
   set pooling(value: PoolingKind);
@@ -6262,7 +6262,7 @@ interface Ai_Cf_Baai_Bge_Small_En_V1_5_Input {
   @js(object)
   new();
   get text(): StrOrStrArray?;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
   /// The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy.
   get pooling(): PoolingKind?;
   set pooling(value: PoolingKind);
@@ -6290,7 +6290,7 @@ interface Ai_Cf_Baai_Bge_Large_En_V1_5_Input {
   @js(object)
   new();
   get text(): StrOrStrArray?;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
   /// The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy.
   get pooling(): PoolingKind?;
   set pooling(value: PoolingKind);
@@ -6413,9 +6413,9 @@ interface Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts {
 
 interface Ai_Cf_Baai_Bge_M3_Input_Embedding {
   @js(object = { text = text })
-  new(text: union StrOrStrArray);
+  new(text: StrOrStrArray);
   get text(): StrOrStrArray;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
   /// When provided with too long context should the model error out or truncate the context to fit?
   get truncate_inputs(): bool?;
   set truncate_inputs(value: bool);
@@ -6437,9 +6437,9 @@ interface Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts_1 {
 
 interface Ai_Cf_Baai_Bge_M3_Input_Embedding_1 {
   @js(object = { text = text })
-  new(text: union StrOrStrArray);
+  new(text: StrOrStrArray);
   get text(): StrOrStrArray;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
   /// When provided with too long context should the model error out or truncate the context to fit?
   get truncate_inputs(): bool?;
   set truncate_inputs(value: bool);
@@ -6525,7 +6525,7 @@ interface Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt {
   get prompt(): str;
   set prompt(value: str);
   get image(): F64ArrayOrStr?;
-  set image(value: union F64ArrayOrStr);
+  set image(value: F64ArrayOrStr);
   /// If true, a chat template is not applied and you must adhere to the specific model's expected formatting.
   get raw(): bool?;
   set raw(value: bool);
@@ -6568,7 +6568,7 @@ interface Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages {
   get messages(): arr<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages>;
   set messages(value: arr<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages>);
   get image(): F64ArrayOrStr?;
-  set image(value: union F64ArrayOrStr);
+  set image(value: F64ArrayOrStr);
   get functions(): arr<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesFunctions>?;
   set functions(value: arr<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesFunctions>);
   /// A list of tools available for the assistant to use.
@@ -6779,7 +6779,7 @@ interface Ai_Cf_Meta_Llama_Guard_3_8B_Output {
   @js(object)
   new();
   get response(): ResponseKind?;
-  set response(value: union ResponseKind);
+  set response(value: ResponseKind);
   /// Usage statistics for the inference request
   get usage(): Ai_Cf_Meta_Llama_Guard_3_8B_OutputUsage?;
   set usage(value: Ai_Cf_Meta_Llama_Guard_3_8B_OutputUsage);
@@ -7902,14 +7902,14 @@ interface Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input {
   @js(object)
   new();
   get queries(): StrOrStrArray?;
-  set queries(value: union StrOrStrArray);
+  set queries(value: StrOrStrArray);
   /// Optional instruction for the task
   get instruction(): str?;
   set instruction(value: str);
   get documents(): StrOrStrArray?;
-  set documents(value: union StrOrStrArray);
+  set documents(value: StrOrStrArray);
   get text(): StrOrStrArray?;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
 }
 
 interface Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Output {
@@ -7930,10 +7930,10 @@ class Base_Ai_Cf_Qwen_Qwen3_Embedding_0_6B {
 
 interface Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input {
   @js(object = { audio = audio })
-  new(audio: union AudioKind);
+  new(audio: AudioKind);
   /// readable stream with audio data and content-type specified for that data
   get audio(): AudioKind;
-  set audio(value: union AudioKind);
+  set audio(value: AudioKind);
   /// type of data PCM data that's sent to the inference server as raw array
   get dtype(): DtypeKind?;
   set dtype(value: DtypeKind);
@@ -8077,10 +8077,10 @@ class Base_Ai_Cf_Deepgram_Aura_1 {
 
 interface Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
   @js(object = { text = text, target_language = target_language })
-  new(text: union StrOrStrArray, target_language: TargetLanguageKind);
+  new(text: StrOrStrArray, target_language: TargetLanguageKind);
   /// Input text to translate. Can be a single string or a list of strings.
   get text(): StrOrStrArray;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
   /// Target language to translate to
   get target_language(): TargetLanguageKind;
   set target_language(value: TargetLanguageKind);
@@ -8388,10 +8388,10 @@ class Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It {
 
 interface Ai_Cf_Pfnet_Plamo_Embedding_1B_Input {
   @js(object = { text = text })
-  new(text: union StrOrStrArray);
+  new(text: StrOrStrArray);
   /// Input text to embed. Can be a single string or a list of strings.
   get text(): StrOrStrArray;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
 }
 
 interface Ai_Cf_Pfnet_Plamo_Embedding_1B_Output {
@@ -8997,35 +8997,35 @@ enum AIGatewayProviders {
 
 interface AIGatewayHeaders {
   @js(object = { "cf-aig-metadata" = cfAigMetadata, "cf-aig-custom-cost" = cfAigCustomCost, "cf-aig-cache-ttl" = cfAigCacheTtl, "cf-aig-skip-cache" = cfAigSkipCache, "cf-aig-cache-key" = cfAigCacheKey, "cf-aig-event-id" = cfAigEventId, "cf-aig-request-timeout" = cfAigRequestTimeout, "cf-aig-max-attempts" = cfAigMaxAttempts, "cf-aig-retry-delay" = cfAigRetryDelay, "cf-aig-backoff" = cfAigBackoff, "cf-aig-collect-log" = cfAigCollectLog, Authorization = Authorization, "Content-Type" = contentType })
-  new(cfAigMetadata: union RecordOrStr, cfAigCustomCost: AIGatewayHeadersCfAigCustomCostPerTokenIn, cfAigCacheTtl: union F64OrStr, cfAigSkipCache: union BoolOrStr, cfAigCacheKey: str, cfAigEventId: str, cfAigRequestTimeout: union F64OrStr, cfAigMaxAttempts: union F64OrStr, cfAigRetryDelay: union F64OrStr, cfAigBackoff: str, cfAigCollectLog: union BoolOrStr, Authorization: str, contentType: str);
+  new(cfAigMetadata: RecordOrStr, cfAigCustomCost: AIGatewayHeadersCfAigCustomCostPerTokenIn, cfAigCacheTtl: F64OrStr, cfAigSkipCache: BoolOrStr, cfAigCacheKey: str, cfAigEventId: str, cfAigRequestTimeout: F64OrStr, cfAigMaxAttempts: F64OrStr, cfAigRetryDelay: F64OrStr, cfAigBackoff: str, cfAigCollectLog: BoolOrStr, Authorization: str, contentType: str);
   @js(object = { "cf-aig-metadata" = cfAigMetadata, "cf-aig-custom-cost" = cfAigCustomCost, "cf-aig-cache-ttl" = cfAigCacheTtl, "cf-aig-skip-cache" = cfAigSkipCache, "cf-aig-cache-key" = cfAigCacheKey, "cf-aig-event-id" = cfAigEventId, "cf-aig-request-timeout" = cfAigRequestTimeout, "cf-aig-max-attempts" = cfAigMaxAttempts, "cf-aig-retry-delay" = cfAigRetryDelay, "cf-aig-backoff" = cfAigBackoff, "cf-aig-collect-log" = cfAigCollectLog, Authorization = Authorization, "Content-Type" = contentType })
-  new(cfAigMetadata: union RecordOrStr, cfAigCustomCost: AIGatewayHeadersCfAigCustomCostTotalCost, cfAigCacheTtl: union F64OrStr, cfAigSkipCache: union BoolOrStr, cfAigCacheKey: str, cfAigEventId: str, cfAigRequestTimeout: union F64OrStr, cfAigMaxAttempts: union F64OrStr, cfAigRetryDelay: union F64OrStr, cfAigBackoff: str, cfAigCollectLog: union BoolOrStr, Authorization: str, contentType: str);
+  new(cfAigMetadata: RecordOrStr, cfAigCustomCost: AIGatewayHeadersCfAigCustomCostTotalCost, cfAigCacheTtl: F64OrStr, cfAigSkipCache: BoolOrStr, cfAigCacheKey: str, cfAigEventId: str, cfAigRequestTimeout: F64OrStr, cfAigMaxAttempts: F64OrStr, cfAigRetryDelay: F64OrStr, cfAigBackoff: str, cfAigCollectLog: BoolOrStr, Authorization: str, contentType: str);
   @js(object = { "cf-aig-metadata" = cfAigMetadata, "cf-aig-custom-cost" = cfAigCustomCost, "cf-aig-cache-ttl" = cfAigCacheTtl, "cf-aig-skip-cache" = cfAigSkipCache, "cf-aig-cache-key" = cfAigCacheKey, "cf-aig-event-id" = cfAigEventId, "cf-aig-request-timeout" = cfAigRequestTimeout, "cf-aig-max-attempts" = cfAigMaxAttempts, "cf-aig-retry-delay" = cfAigRetryDelay, "cf-aig-backoff" = cfAigBackoff, "cf-aig-collect-log" = cfAigCollectLog, Authorization = Authorization, "Content-Type" = contentType })
-  new(cfAigMetadata: union RecordOrStr, cfAigCustomCost: str, cfAigCacheTtl: union F64OrStr, cfAigSkipCache: union BoolOrStr, cfAigCacheKey: str, cfAigEventId: str, cfAigRequestTimeout: union F64OrStr, cfAigMaxAttempts: union F64OrStr, cfAigRetryDelay: union F64OrStr, cfAigBackoff: str, cfAigCollectLog: union BoolOrStr, Authorization: str, contentType: str);
+  new(cfAigMetadata: RecordOrStr, cfAigCustomCost: str, cfAigCacheTtl: F64OrStr, cfAigSkipCache: BoolOrStr, cfAigCacheKey: str, cfAigEventId: str, cfAigRequestTimeout: F64OrStr, cfAigMaxAttempts: F64OrStr, cfAigRetryDelay: F64OrStr, cfAigBackoff: str, cfAigCollectLog: BoolOrStr, Authorization: str, contentType: str);
   get "cf-aig-metadata"(): RecordOrStr;
-  set "cf-aig-metadata"(value: union RecordOrStr);
+  set "cf-aig-metadata"(value: RecordOrStr);
   get "cf-aig-custom-cost"(): CfAigCustomCostKind;
   set "cf-aig-custom-cost"(value: AIGatewayHeadersCfAigCustomCostPerTokenIn);
   set "cf-aig-custom-cost"(value: AIGatewayHeadersCfAigCustomCostTotalCost);
   set "cf-aig-custom-cost"(value: str);
   get "cf-aig-cache-ttl"(): F64OrStr;
-  set "cf-aig-cache-ttl"(value: union F64OrStr);
+  set "cf-aig-cache-ttl"(value: F64OrStr);
   get "cf-aig-skip-cache"(): BoolOrStr;
-  set "cf-aig-skip-cache"(value: union BoolOrStr);
+  set "cf-aig-skip-cache"(value: BoolOrStr);
   get "cf-aig-cache-key"(): str;
   set "cf-aig-cache-key"(value: str);
   get "cf-aig-event-id"(): str;
   set "cf-aig-event-id"(value: str);
   get "cf-aig-request-timeout"(): F64OrStr;
-  set "cf-aig-request-timeout"(value: union F64OrStr);
+  set "cf-aig-request-timeout"(value: F64OrStr);
   get "cf-aig-max-attempts"(): F64OrStr;
-  set "cf-aig-max-attempts"(value: union F64OrStr);
+  set "cf-aig-max-attempts"(value: F64OrStr);
   get "cf-aig-retry-delay"(): F64OrStr;
-  set "cf-aig-retry-delay"(value: union F64OrStr);
+  set "cf-aig-retry-delay"(value: F64OrStr);
   get "cf-aig-backoff"(): str;
   set "cf-aig-backoff"(value: str);
   get "cf-aig-collect-log"(): BoolOrStr;
-  set "cf-aig-collect-log"(value: union BoolOrStr);
+  set "cf-aig-collect-log"(value: BoolOrStr);
   get Authorization(): str;
   set Authorization(value: str);
   get "Content-Type"(): str;
@@ -9033,7 +9033,7 @@ interface AIGatewayHeaders {
   @js(index)
   at(key: str): StrOrF64OrBoolOrObject?;
   @js(index)
-  setAt(key: str, value: union StrOrF64OrBoolOrObject);
+  setAt(key: str, value: StrOrF64OrBoolOrObject);
 }
 
 interface AIGatewayUniversalRequest {
@@ -9059,8 +9059,8 @@ interface AiGatewayLogNotFound extends Error {}
 class AiGateway {
   patchLog(logId: str, data: AiGatewayPatchLog): future<unit>;
   getLog(logId: str): future<AiGatewayLog>;
-  run(data: union AiGatewayDataKind): future<Response>;
-  run(data: union AiGatewayDataKind, options: AiGatewayOptions): future<Response>;
+  run(data: AiGatewayDataKind): future<Response>;
+  run(data: AiGatewayDataKind, options: AiGatewayOptions): future<Response>;
   getUrl(): future<str>;
   getUrl(provider: AIGatewayProviders): future<str>;
   getUrl(provider: str): future<str>;
@@ -9092,13 +9092,13 @@ interface AutoRAGNameNotSetError extends Error {}
 
 interface ComparisonFilter {
   @js(object = { key = key, type = type, value = value })
-  new(key: str, type: ComparisonFilterTypeKind, value: union ComparisonFilterValueKind);
+  new(key: str, type: ComparisonFilterTypeKind, value: ComparisonFilterValueKind);
   get key(): str;
   set key(value: str);
   get type(): ComparisonFilterTypeKind;
   set type(value: ComparisonFilterTypeKind);
   get value(): ComparisonFilterValueKind;
-  set value(value: union ComparisonFilterValueKind);
+  set value(value: ComparisonFilterValueKind);
 }
 
 @js(instance = [type = "and"] | [type = "or"])
@@ -9120,7 +9120,7 @@ interface AutoRagSearchRequest {
   get query(): str;
   set query(value: str);
   get filters(): FiltersKind?;
-  set filters(value: union FiltersKind);
+  set filters(value: FiltersKind);
   get max_num_results(): f64?;
   set max_num_results(value: f64);
   get ranking_options(): AutoRagSearchRequestRankingOptions?;
@@ -9158,7 +9158,7 @@ interface AutoRagAiSearchRequestStreaming {
   get query(): str;
   set query(value: str);
   get filters(): FiltersKind?;
-  set filters(value: union FiltersKind);
+  set filters(value: FiltersKind);
   get max_num_results(): f64?;
   set max_num_results(value: f64);
   get ranking_options(): AutoRagSearchRequestRankingOptions?;
@@ -9277,7 +9277,7 @@ interface BasicImageTransformations {
   /// preserve as much as possible around a point at 20% of the height of the
   /// source image.
   get gravity(): BasicImageTransformationsGravityKind?;
-  set gravity(value: union BasicImageTransformationsGravityKind);
+  set gravity(value: BasicImageTransformationsGravityKind);
   /// Background color to add underneath the image. Applies only to images with
   /// transparency (such as PNG). Accepts any CSS color (#RRGGBB, rgba(â€¦),
   /// hsl(â€¦), etc.)
@@ -9424,12 +9424,12 @@ interface RequestInitCfPropertiesImage extends BasicImageTransformations {
   ///    - tolerance: difference from color to treat as color
   ///    - keep: the number of pixels of border to keep
   get trim(): RequestInitCfPropertiesImageTrimKind?;
-  set trim(value: union RequestInitCfPropertiesImageTrimKind);
+  set trim(value: RequestInitCfPropertiesImageTrimKind);
   /// Quality setting from 1-100 (useful values are in 60-90 range). Lower values
   /// make images look worse, but load faster. The default is 85. It applies only
   /// to JPEG and WebP images. It doesnâ€™t have any effect on PNG.
   get quality(): QualityKind?;
-  set quality(value: union QualityKind);
+  set quality(value: QualityKind);
   /// Output format to generate. It can be:
   ///  - avif: generate images in AVIF format.
   ///  - webp: generate images in Google WebP format. Set quality to 100 to get
@@ -9544,7 +9544,7 @@ interface RequestInitCfPropertiesR2 {
 /// Request metadata provided by Cloudflare's edge.
 interface IncomingRequestCfProperties<HostMetadata = Any> extends IncomingRequestCfPropertiesBase, IncomingRequestCfPropertiesBotManagementEnterprise, IncomingRequestCfPropertiesCloudflareForSaaSEnterprise<HostMetadata>, IncomingRequestCfPropertiesGeographicInformation, IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
   @js(object = { colo = colo, edgeRequestKeepAliveStatus = edgeRequestKeepAliveStatus, httpProtocol = httpProtocol, requestPriority = requestPriority, tlsVersion = tlsVersion, tlsCipher = tlsCipher, clientTrustScore = clientTrustScore, botManagement = botManagement, tlsClientAuth = tlsClientAuth })
-  new(colo: str, edgeRequestKeepAliveStatus: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus, httpProtocol: str, requestPriority: str, tlsVersion: str, tlsCipher: str, clientTrustScore: f64, botManagement: IncomingRequestCfPropertiesBotManagementBase, tlsClientAuth: union TlsClientAuthKind);
+  new(colo: str, edgeRequestKeepAliveStatus: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus, httpProtocol: str, requestPriority: str, tlsVersion: str, tlsCipher: str, clientTrustScore: f64, botManagement: IncomingRequestCfPropertiesBotManagementBase, tlsClientAuth: TlsClientAuthKind);
 }
 
 interface IncomingRequestCfPropertiesBase extends Record<Any> {
@@ -9676,7 +9676,7 @@ interface IncomingRequestCfPropertiesCloudflareForSaaSEnterprise<HostMetadata> {
 
 interface IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
   @js(object = { tlsClientAuth = tlsClientAuth })
-  new(tlsClientAuth: union TlsClientAuthKind);
+  new(tlsClientAuth: TlsClientAuthKind);
   /// Information about the client certificate presented to Cloudflare.
   ///
   /// This is populated when the incoming request is served over TLS using
@@ -9690,7 +9690,7 @@ interface IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
   /// The property `certPresented` will be set to `"1"` when
   /// the object is populated (i.e. the above conditions were met).
   get tlsClientAuth(): TlsClientAuthKind;
-  set tlsClientAuth(value: union TlsClientAuthKind);
+  set tlsClientAuth(value: TlsClientAuthKind);
 }
 
 /// Metadata about the request's TLS handshake
@@ -10392,9 +10392,9 @@ interface ForwardableEmailMessage extends "cloudflare:email".EmailMessage {
 @js(instance = [disposition = "inline"] | [disposition = "attachment"])
 interface EmailAttachment {
   @js(object = { disposition = "inline", contentId = contentId, filename = filename, type = type, content = content })
-  new inline(contentId: str, filename: str, type: str, content: union EmailAttachmentContentKind);
+  new inline(contentId: str, filename: str, type: str, content: EmailAttachmentContentKind);
   @js(object = { disposition = "attachment", filename = filename, type = type, content = content })
-  new attachment(filename: str, type: str, content: union EmailAttachmentContentKind);
+  new attachment(filename: str, type: str, content: EmailAttachmentContentKind);
   get disposition(): DispositionKind;
   set disposition(value: DispositionKind);
   get contentId(): str?;
@@ -10404,7 +10404,7 @@ interface EmailAttachment {
   get type(): str;
   set type(value: str);
   get content(): EmailAttachmentContentKind;
-  set content(value: union EmailAttachmentContentKind);
+  set content(value: EmailAttachmentContentKind);
 }
 
 /// An Email Address
@@ -10425,19 +10425,19 @@ interface SendEmail {
 
 interface SendEmailBuilder {
   @js(object = { from = from, to = to, subject = subject })
-  new(from: union StrOrEmailAddress, to: union StrOrStrArray, subject: str);
+  new(from: StrOrEmailAddress, to: StrOrStrArray, subject: str);
   get from(): StrOrEmailAddress;
-  set from(value: union StrOrEmailAddress);
+  set from(value: StrOrEmailAddress);
   get to(): StrOrStrArray;
-  set to(value: union StrOrStrArray);
+  set to(value: StrOrStrArray);
   get subject(): str;
   set subject(value: str);
   get replyTo(): StrOrEmailAddress?;
-  set replyTo(value: union StrOrEmailAddress);
+  set replyTo(value: StrOrEmailAddress);
   get cc(): StrOrStrArray?;
-  set cc(value: union StrOrStrArray);
+  set cc(value: StrOrStrArray);
   get bcc(): StrOrStrArray?;
-  set bcc(value: union StrOrStrArray);
+  set bcc(value: StrOrStrArray);
   get headers(): Record<Str>?;
   set headers(value: Record<Str>);
   get text(): str?;
@@ -10523,7 +10523,7 @@ interface ImageTransform {
   @js(name = "segment", args = ("foreground"))
   set segmentForeground();
   get gravity(): ImageTransformGravityKind?;
-  set gravity(value: union ImageTransformGravityKind);
+  set gravity(value: ImageTransformGravityKind);
   get rotate(): ImageTransformRotateKind?;
   set rotate(value: ImageTransformRotateKind);
   get saturation(): f64?;
@@ -10531,7 +10531,7 @@ interface ImageTransform {
   get sharpen(): f64?;
   set sharpen(value: f64);
   get trim(): ImageTransformTrimKind?;
-  set trim(value: union ImageTransformTrimKind);
+  set trim(value: ImageTransformTrimKind);
 }
 
 interface ImageDrawOptions {
@@ -10540,7 +10540,7 @@ interface ImageDrawOptions {
   get opacity(): f64?;
   set opacity(value: f64);
   get repeat(): ImageDrawOptionsRepeatKind?;
-  set repeat(value: union ImageDrawOptionsRepeatKind);
+  set repeat(value: ImageDrawOptionsRepeatKind);
   get top(): f64?;
   set top(value: f64);
   get left(): f64?;
@@ -10669,7 +10669,7 @@ interface HostedImagesBinding {
   /// ## Errors
   ///
   /// * `ImagesError` — if upload fails
-  upload(image: union HostedImagesBindingImageKind): future<ImageMetadata, ImagesErr>;
+  upload(image: HostedImagesBindingImageKind): future<ImageMetadata, ImagesErr>;
   /// Upload a new hosted image
   ///
   /// * `image` - The image file to upload
@@ -10680,7 +10680,7 @@ interface HostedImagesBinding {
   /// ## Errors
   ///
   /// * `ImagesError` — if upload fails
-  upload(image: union HostedImagesBindingImageKind, options: ImageUploadOptions): future<ImageMetadata, ImagesErr>;
+  upload(image: HostedImagesBindingImageKind, options: ImageUploadOptions): future<ImageMetadata, ImagesErr>;
   /// Update hosted image metadata
   ///
   /// * `imageId` - The ID of the image
@@ -10764,13 +10764,13 @@ interface ImageTransformer {
   ///
   /// * `image` - The image (or transformer that will give the image) to draw
   /// * `options` - The options configuring how to draw the image
-  draw(image: union ImageTransformerImageKind): ImageTransformer throws;
+  draw(image: ImageTransformerImageKind): ImageTransformer throws;
   /// Draw an image on this transformer, returning a transform handle.
   /// You can then apply more transformations, draw, or retrieve the output.
   ///
   /// * `image` - The image (or transformer that will give the image) to draw
   /// * `options` - The options configuring how to draw the image
-  draw(image: union ImageTransformerImageKind, options: ImageDrawOptions): ImageTransformer throws;
+  draw(image: ImageTransformerImageKind, options: ImageDrawOptions): ImageTransformer throws;
   /// Retrieve the image that results from applying the transforms to the
   /// provided input
   ///
@@ -12056,7 +12056,7 @@ interface VectorizeVectorMetadataFilter {
   @js(index)
   at(key: str): StrOrF64OrBoolOr2More?;
   @js(index)
-  setAt(key: str, value: union StrOrF64OrBoolOr2More!);
+  setAt(key: str, value: StrOrF64OrBoolOr2More!);
 }
 
 /// Supported distance metrics for an index.
@@ -12625,7 +12625,7 @@ interface Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject {
 
 interface Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
   @js(object = { image = image })
-  new(image: union F64ArrayOrStr);
+  new(image: F64ArrayOrStr);
   get prompt(): str?;
   set prompt(value: str);
   get raw(): bool?;
@@ -12643,7 +12643,7 @@ interface Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
   get presence_penalty(): f64?;
   set presence_penalty(value: f64);
   get image(): F64ArrayOrStr;
-  set image(value: union F64ArrayOrStr);
+  set image(value: F64ArrayOrStr);
   get max_tokens(): f64?;
   set max_tokens(value: f64);
 }
@@ -12847,9 +12847,9 @@ interface AiTextGenerationToolOutputFunction {
 
 interface Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
   @js(object = { text = text })
-  new(text: union StrOrStrArray);
+  new(text: StrOrStrArray);
   get text(): StrOrStrArray;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
   get pooling(): PoolingKind?;
   set pooling(value: PoolingKind);
 }
@@ -12878,18 +12878,18 @@ interface Ai_Cf_Meta_M2M100_1_2B_InputRequests {
 
 interface Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
   @js(object = { text = text })
-  new(text: union StrOrStrArray);
+  new(text: StrOrStrArray);
   get text(): StrOrStrArray;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
   get pooling(): PoolingKind?;
   set pooling(value: PoolingKind);
 }
 
 interface Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
   @js(object = { text = text })
-  new(text: union StrOrStrArray);
+  new(text: StrOrStrArray);
   get text(): StrOrStrArray;
-  set text(value: union StrOrStrArray);
+  set text(value: StrOrStrArray);
   get pooling(): PoolingKind?;
   set pooling(value: PoolingKind);
 }
@@ -12999,7 +12999,7 @@ interface Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages {
   get tool_call_id(): str?;
   set tool_call_id(value: str);
   get content(): AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind?;
-  set content(value: union AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind);
+  set content(value: AiCfMetaLlama3211BVisionInstructMessagesMessagesContentKind);
 }
 
 interface Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesFunctions {
@@ -13302,7 +13302,7 @@ interface Ai_Cf_Qwen_Qwq_32B_MessagesMessages {
   get tool_call_id(): str?;
   set tool_call_id(value: str);
   get content(): AiCfQwenQwq32BMessagesMessagesContentKind?;
-  set content(value: union AiCfQwenQwq32BMessagesMessagesContentKind);
+  set content(value: AiCfQwenQwq32BMessagesMessagesContentKind);
 }
 
 interface Ai_Cf_Qwen_Qwq_32B_MessagesFunctions {
@@ -13400,7 +13400,7 @@ interface Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages {
   get tool_call_id(): str?;
   set tool_call_id(value: str);
   get content(): AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind?;
-  set content(value: union AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind);
+  set content(value: AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentKind);
 }
 
 interface Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesFunctions {
@@ -13496,7 +13496,7 @@ interface Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages {
   get role(): str?;
   set role(value: str);
   get content(): AiCfGoogleGemma312BItMessagesMessagesContentKind?;
-  set content(value: union AiCfGoogleGemma312BItMessagesMessagesContentKind);
+  set content(value: AiCfGoogleGemma312BItMessagesMessagesContentKind);
 }
 
 interface Ai_Cf_Google_Gemma_3_12B_It_MessagesFunctions {
@@ -13594,7 +13594,7 @@ interface Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages {
   get tool_call_id(): str?;
   set tool_call_id(value: str);
   get content(): AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind?;
-  set content(value: union AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind);
+  set content(value: AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentKind);
 }
 
 interface Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesFunctions {
@@ -13672,7 +13672,7 @@ interface Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages {
   get tool_call_id(): str?;
   set tool_call_id(value: str);
   get content(): AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind?;
-  set content(value: union AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind);
+  set content(value: AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentKind);
 }
 
 interface Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerFunctions {
@@ -14316,29 +14316,29 @@ interface PartialAiGatewayHeaders {
   @js(object)
   new();
   get "cf-aig-metadata"(): RecordOrStr?;
-  set "cf-aig-metadata"(value: union RecordOrStr);
+  set "cf-aig-metadata"(value: RecordOrStr);
   get "cf-aig-custom-cost"(): CfAigCustomCostKind?;
   set "cf-aig-custom-cost"(value: AIGatewayHeadersCfAigCustomCostPerTokenIn);
   set "cf-aig-custom-cost"(value: AIGatewayHeadersCfAigCustomCostTotalCost);
   set "cf-aig-custom-cost"(value: str);
   get "cf-aig-cache-ttl"(): F64OrStr?;
-  set "cf-aig-cache-ttl"(value: union F64OrStr);
+  set "cf-aig-cache-ttl"(value: F64OrStr);
   get "cf-aig-skip-cache"(): BoolOrStr?;
-  set "cf-aig-skip-cache"(value: union BoolOrStr);
+  set "cf-aig-skip-cache"(value: BoolOrStr);
   get "cf-aig-cache-key"(): str?;
   set "cf-aig-cache-key"(value: str);
   get "cf-aig-event-id"(): str?;
   set "cf-aig-event-id"(value: str);
   get "cf-aig-request-timeout"(): F64OrStr?;
-  set "cf-aig-request-timeout"(value: union F64OrStr);
+  set "cf-aig-request-timeout"(value: F64OrStr);
   get "cf-aig-max-attempts"(): F64OrStr?;
-  set "cf-aig-max-attempts"(value: union F64OrStr);
+  set "cf-aig-max-attempts"(value: F64OrStr);
   get "cf-aig-retry-delay"(): F64OrStr?;
-  set "cf-aig-retry-delay"(value: union F64OrStr);
+  set "cf-aig-retry-delay"(value: F64OrStr);
   get "cf-aig-backoff"(): str?;
   set "cf-aig-backoff"(value: str);
   get "cf-aig-collect-log"(): BoolOrStr?;
-  set "cf-aig-collect-log"(value: union BoolOrStr);
+  set "cf-aig-collect-log"(value: BoolOrStr);
   get Authorization(): str?;
   set Authorization(value: str);
   get "Content-Type"(): str?;
@@ -14416,7 +14416,7 @@ interface RequestInitCfPropertiesImageTrim {
   get height(): f64?;
   set height(value: f64);
   get border(): RequestInitCfPropertiesImageTrimBorderKind?;
-  set border(value: union RequestInitCfPropertiesImageTrimBorderKind);
+  set border(value: RequestInitCfPropertiesImageTrimBorderKind);
 }
 
 interface RequestInitCfPropertiesImageBorderWidth {
@@ -14527,7 +14527,7 @@ interface ImageTransformTrim {
   get height(): f64?;
   set height(value: f64);
   get border(): ImageTransformTrimBorderKind?;
-  set border(value: union ImageTransformTrimBorderKind);
+  set border(value: ImageTransformTrimBorderKind);
 }
 
 interface ConversionOptionsHtmlImages {
@@ -14568,17 +14568,17 @@ interface VectorizeVectorMetadataFilterOpMap {
   @js(object)
   new();
   get $eq(): StrOrF64OrBool?;
-  set $eq(value: union StrOrF64OrBool!);
+  set $eq(value: StrOrF64OrBool!);
   get $ne(): StrOrF64OrBool?;
-  set $ne(value: union StrOrF64OrBool!);
+  set $ne(value: StrOrF64OrBool!);
   get $lt(): StrOrF64OrBool?;
-  set $lt(value: union StrOrF64OrBool!);
+  set $lt(value: StrOrF64OrBool!);
   get $lte(): StrOrF64OrBool?;
-  set $lte(value: union StrOrF64OrBool!);
+  set $lte(value: StrOrF64OrBool!);
   get $gt(): StrOrF64OrBool?;
-  set $gt(value: union StrOrF64OrBool!);
+  set $gt(value: StrOrF64OrBool!);
   get $gte(): StrOrF64OrBool?;
-  set $gte(value: union StrOrF64OrBool!);
+  set $gte(value: StrOrF64OrBool!);
 }
 
 interface VectorizeVectorMetadataFilterCollectionOpMap {
@@ -15012,7 +15012,7 @@ type WorkflowRetentionDuration = WorkflowSleepDuration;
 
 module "cloudflare:email" {
   class EmailMessage {
-    new(from: str, to: str, raw: union RawKind) throws;
+    new(from: str, to: str, raw: RawKind) throws;
     /// Envelope From attribute of the email message.
     get from(): str;
     /// Envelope To attribute of the email message.
@@ -15124,7 +15124,7 @@ module "cloudflare:workers" {
     alarm(): future<unit>? throws;
     alarm(alarmInfo: AlarmInvocationInfo): future<unit>? throws;
     fetch(request: Request<Any, CfProperties>): FetchKind throws;
-    webSocketMessage(ws: WebSocket, message: union MessageKind): future<unit>? throws;
+    webSocketMessage(ws: WebSocket, message: MessageKind): future<unit>? throws;
     webSocketClose(ws: WebSocket, code: f64, reason: str, wasClean: bool): future<unit>? throws;
     webSocketError(ws: WebSocket, error: Any): future<unit>? throws;
   }
@@ -15282,8 +15282,8 @@ module "cloudflare:workers" {
 }
 
 module "cloudflare:sockets" {
-  _connect(address: union AddressKind): Socket throws;
-  _connect(address: union AddressKind, options: SocketOptions): Socket throws;
+  _connect(address: AddressKind): Socket throws;
+  _connect(address: AddressKind, options: SocketOptions): Socket throws;
 
   enum AddressKind {
     Str(str);

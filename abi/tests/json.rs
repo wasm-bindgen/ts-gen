@@ -244,6 +244,53 @@ fn an_arms_literal_is_its_json_value() {
     assert!(out.contains("\"kind\": \"index\""), "{out}");
 }
 
+/// A parameter says whether it has a variant per arm of its enum (§7),
+/// which nothing in the IR flags: an import's, of an enum with a value
+/// arm, no two arms of which derive one variant.
+#[test]
+fn a_parameter_says_whether_its_enum_expands() {
+    let ir = text::parse(
+        "ir 1;\nclass Blob {}\nenum Body { Str(str); Blob(Blob); }\nenum Twice { A(str); B(str); }\n\
+         enum Mode { @js(\"a\") A; @js(\"b\") B; }\nenum Open { @js(\"a\") A; @fallback Other(Str); }\n\
+         send(body: Body?, twice: Twice, mode: Mode, open: Open, all: arr<Body>);\n\
+         export take(body: Body);\n",
+    )
+    .unwrap();
+    let field = |j: &Json, name: &str| match j {
+        Json::Obj(fields) => fields
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.clone()),
+        _ => None,
+    };
+    let out = json::lower(&ir, &Profile::all_host());
+    let Some(Json::Arr(members)) = field(&out, "members") else {
+        panic!("no members");
+    };
+    let flags = |m: &Json| -> Vec<(String, bool)> {
+        let Some(Json::Arr(params)) = field(m, "params") else {
+            panic!("no params");
+        };
+        let flag = |p: &Json| match (field(p, "name"), field(p, "union")) {
+            (Some(Json::Str(name)), Some(Json::Bool(union))) => (name, union),
+            _ => panic!("a parameter without `name` or `union`"),
+        };
+        params.iter().map(flag).collect()
+    };
+    let expands: Vec<Vec<(String, bool)>> = members.iter().map(flags).collect();
+    let named = |flags: &[(&str, bool)]| -> Vec<(String, bool)> {
+        flags.iter().map(|(n, u)| (n.to_string(), *u)).collect()
+    };
+    let send = [
+        ("body", true),
+        ("twice", false),
+        ("mode", false),
+        ("open", false),
+        ("all", false),
+    ];
+    assert_eq!(expands, [named(&send), named(&[("body", false)])]);
+}
+
 /// A parameter `@js(args)` spreads is marked, for a generator with
 /// variadic parameters.
 #[test]

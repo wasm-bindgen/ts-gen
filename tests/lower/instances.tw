@@ -80,7 +80,7 @@ result(): ResultKind throws;
 poll(): PollKind throws;
 fatal(): FatalKind throws;
 shape(): ShapeKind throws;
-send(outcome: union OutcomeKind) throws;
+send(outcome: OutcomeKind) throws;
 
 enum PendingKind {
   @js("queued") Queued;

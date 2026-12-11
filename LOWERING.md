@@ -173,7 +173,7 @@ take(values: u8[]) throws;
 take64(values: BigInt64Array) throws;
 take64(values: i64[]) throws;
 take64(values: arr<bigint>) throws;
-fill(data: union DataKind) throws;
+fill(data: DataKind) throws;
 
 enum DataKind { Uint8ClampedArray(Uint8ClampedArray); F64Array(arr<f64>); }
 ```
@@ -186,8 +186,8 @@ alias that holds an array beside the typed array to do so: `take(values:
 Uint8List)` with `type Uint8List = Uint8Array | number[]` lowers to the
 same two, with a `{@slice view}` hint's view, also beside `null` or
 other arms, and a setter's value does the same. An alias without an
-array arm is taken as [any other](#whole-or-expanded): `type Bytes =
-Uint8Array | string` is passed whole.
+array arm is its enum, as [any other](#a-parameters-union) is: a
+parameter of `type Bytes = Uint8Array | string` is `x: Bytes`.
 
 A bare typed array has the copy too (`f(data: Uint8Array)` is
 `f(data: Uint8Array)` and `f(data: u8[])`), and so does a property's
@@ -240,7 +240,7 @@ function read(key: string): ArrayBuffer | ArrayBufferView | undefined;
 
 ```
 digest(data: buffer): future<ArrayBuffer>;
-put(key: str, value: union ValueKind) throws;
+put(key: str, value: ValueKind) throws;
 read(key: str): buffer? throws;
 
 enum ValueKind { Str(str); Buffer(buffer); }
@@ -357,7 +357,7 @@ interface Mail {
 interface Embed { get text(): StrOrStrArray; get queries(): StrOrStrArray?; }
 interface Pool { get pooling(): PoolingKind; }
 interface Rank { get queries(): StrOrStrArray; get pooling(): PoolingKind; }
-interface Kv { delete(keys: union KeysKind) throws; }
+interface Kv { delete(keys: KeysKind) throws; }
 interface Page { get content(): PageContentKind; }
 enum StrOrStrArray { Str(str); StrArray(arr<str>); }
 enum KeysKind { Str(str); StrArray(arr<str>); }
@@ -404,16 +404,15 @@ named `timeZoneName` in `ZonedDateTimeToStringOptions` is
 `ZonedDateTimeToStringOptionsTimeZoneNameKind` beside std's
 `Intl.TimeZoneNameKind`.
 
-### Whole or expanded
+### A parameter's union
 
-The producer (`src/lower`) decides once, for every generator, whether a
-parameter takes its union whole or expanded, as the parameter's `union`
-flag ([IR.md §7](IR.md#union-parameters)). An import's parameter or
-setter typed by a union with a value arm is `union`, one binding per
-arm, unless it is typed by a named alias each of whose arms is a string,
-number, boolean, `symbol`, `object`, the `buffer` of `ArrayBuffer |
-ArrayBufferView`, or a class or interface without type parameters. That
-one takes the union whole:
+A parameter or setter typed by a union is typed by the union's enum,
+however the declaration spells it: a named alias is its enum, and a
+union written in place the enum of its use. The IR has no flag for how a
+generator takes it. Which parameters have a variant per arm is derived
+from the enum ([IR.md §7](IR.md#a-parameter-of-an-enum)), and each
+generator binds the enum as its language does
+([CONVENTIONS.md](CONVENTIONS.md#reads-and-writes) for Rust):
 
 ```ts
 type Whole = Blob | Fields | string;
@@ -424,49 +423,71 @@ declare function whole(x: Whole): void;
 declare function generic(x: Generic): void;
 declare function lists(x: Lists): void;
 declare function nested(x: Nested): void;
-declare function inline(x: Blob | Fields | string): void;
+declare function inline(x: Blob | number): void;
 declare function beside(x: Generic | Blob): void;
+declare function many(x: Whole[]): void;
 ```
 
 ```
 whole(x: Whole) throws;
-generic(x: union Generic) throws;
-lists(x: union Lists) throws;
-nested(x: union Nested) throws;
-inline(x: union XKind) throws;
-beside(x: union Generic) throws;
+generic(x: Generic) throws;
+lists(x: Lists) throws;
+nested(x: Nested) throws;
+inline(x: XKind) throws;
+beside(x: Generic) throws;
 beside(x: Blob) throws;
+many(x: arr<Whole>) throws;
 
-enum XKind { Blob(Blob); Fields(Fields); Str(str); }
+enum XKind { Blob(Blob); F64(f64); }
 ```
 
-An alias with any other arm (a generic class, an array, a function, a
-string literal, a `bigint`, another union alias) expands, and so does a
-union written inline, which is the enum of its use, and is an overload
-per arm where the bridge can't tell two of its arms apart, as
-[a setter's](#a-setters-union) is. An alias of an array beside a typed array that pairs with a copy
+A union written in place is an overload per arm where the bridge can't
+tell two of its arms apart, as [a setter's](#a-setters-union) is. An
+alias of an array beside a typed array that pairs with a copy
 is no parameter's enum: it is written as its union written out, [an
 overload per arm and copy](#typed-array-unions), also inside another
 alias, and so is a setter's value. A parameter of an alias that holds a
-`Float16Array` keeps the enum, `union`. A number or boolean literal arm
-reads as its primitive, and an instance of a generic alias is tested by
-its own arms. An alias beside other arms is taken as it is alone, whole
-or `union`, with an overload per other arm it doesn't already hold. The
-flag doesn't ask that the bridge can tell the arms apart, since a write
-names its arm. An enum whose only payload is its `@fallback`'s (an open
-set of literals) is whole, as its literals are. An enum a `with` lib
-declares is a named alias's, tested by its arms as the lib declares
-them: a parameter of one of an array beside a typed array that pairs is
-written out too, as the lib's own build writes the alias. An alias that
-is only written out still declares its enum, for a read of the same
-union and an input against a lib of it to name.
+`Float16Array` keeps the enum. An alias beside other arms is its enum
+as it is alone, with an overload per other arm it doesn't already hold.
+An enum a `with` lib declares is a named alias's: a parameter of one of
+an array beside a typed array that pairs is written out too, as the
+lib's own build writes the alias. An alias that is only written out
+still declares its enum, for a read of the same union and an input
+against a lib of it to name.
+
+An overload that is one arm of another overload's enum parameter, the
+same call with the same result, is dropped: the enum's
+[derived variants](IR.md#a-parameter-of-an-enum) state it. So the
+overload is dropped beside a parameter of an enum with a variant per arm,
+however the union was spelt, and kept beside any other parameter, a
+`buffer`'s among them:
+
+```ts
+type Whole = Blob | string;
+declare class K {
+  f(x: Whole): void;
+  f(x: string): void;
+  f(x: number): void;
+  g(x: ArrayBuffer | ArrayBufferView): void;
+  g(x: ArrayBuffer): void;
+}
+```
+
+```
+class K {
+  f(x: Whole) throws;
+  f(x: f64) throws;
+  g(x: buffer) throws;
+  g(x: ArrayBuffer) throws;
+}
+```
 
 ### A setter's union
 
 A union a union utility leaves is declared as any other is
 ([type-level evaluation](#type-level-evaluation)):
 `eq?: Exclude<Value, string[]>` is `get eq(): EqKind?` and
-`set eq(value: union EqKind)`, with `enum EqKind { Str(str); F64(f64);
+`set eq(value: EqKind)`, with `enum EqKind { Str(str); F64(f64);
 Bool(bool); }`. What `Exclude` leaves of a literal union is declared the
 same way, integers and open sets included.
 
@@ -737,8 +758,8 @@ discriminator is detected (see [Discriminated unions](#discriminated-unions)):
 
 * **An interface like any other** when no shared literal-typed required
   field exists: [classified](#classes-and-interfaces) as a written one is, a
-  property typed `from: string | EmailAddress` a `union` setter and
-  constructor parameter.
+  property typed `from: string | EmailAddress` a setter and a
+  constructor parameter of its enum.
 * **A discriminated union** when at least one shared literal-typed
   required field exists, with the constructor per branch described in
   the next section.
@@ -1046,7 +1067,7 @@ exported by ([the export map](#the-export-map)):
 ```
 module "cloudflare:email" {
   class EmailMessage {
-    new(from: str, to: str, raw: union RawKind) throws;
+    new(from: str, to: str, raw: RawKind) throws;
   }
   enum RawKind { ReadableStream(ReadableStream); Str(str); }
   export { EmailMessage };
@@ -1115,7 +1136,7 @@ function fetch(url: string, init: RequestInit): Promise<Response>;
 // Optional parameters — `?` is an overload per prefix.
 function f(a: string, b?: number, c?: boolean): void;
 
-// Union-typed parameters — one parameter, `union` where it expands.
+// Union-typed parameters — one parameter of the union's enum.
 function send(body: string | ArrayBuffer): void;
 
 // Variadic — `...args` is spread.
@@ -1128,7 +1149,7 @@ fetch(url: str, init: RequestInit): future<Response>;
 f(a: str) throws;
 f(a: str, b: f64) throws;
 f(a: str, b: f64?, c: bool) throws;
-send(body: union BodyKind) throws;
+send(body: BodyKind) throws;
 @js(args = (...args))
 log(args: arr<Any>) throws;
 

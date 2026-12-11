@@ -35,7 +35,7 @@ module "nullability" {
     get values(): arr<f64>?;
     set values(value: arr<f64>!);
     get key(): KeyKind?;
-    set key(value: union KeyKind!);
+    set key(value: KeyKind!);
   }
 
   interface Slot {
@@ -94,11 +94,11 @@ module "nullability" {
   registryOptional() throws;
   registryOptional(r: Registry) throws;
   scalar() throws;
-  scalar(x: union XKind) throws;
-  scalarNull(x: union XKind!) throws;
+  scalar(x: XKind) throws;
+  scalarNull(x: XKind!) throws;
   scalarOptional() throws;
-  scalarOptional(x: union XKind) throws;
-  pair(x: union XKind) throws;
+  scalarOptional(x: XKind) throws;
+  pair(x: XKind) throws;
   leading(a: str?, b: f64) throws;
   leadingNull(a: str?, b: f64) throws;
   trailing(a: f64) throws;
@@ -114,8 +114,8 @@ module "nullability" {
   chainThree(a: str?, b: f64) throws;
   chainThree(a: str?, b: f64?, c: bool) throws;
   chainUnion() throws;
-  chainUnion(a: union AKind) throws;
-  chainUnion(a: union AKind?, b: f64) throws;
+  chainUnion(a: AKind) throws;
+  chainUnion(a: AKind?, b: f64) throws;
   chainAlias() throws;
   chainAlias(a: Source) throws;
   chainAlias(a: Source?, b: f64) throws;

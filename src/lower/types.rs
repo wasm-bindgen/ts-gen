@@ -705,20 +705,6 @@ impl Lowerer<'_> {
         (!declared).then_some(name)
     }
 
-    /// Whether `t` applies a lib union utility, also beside `null` and
-    /// `undefined`.
-    pub(crate) fn evaluates(&self, t: &TypeRef) -> bool {
-        let members = match t {
-            TypeRef::Union(u) => u.members(),
-            t => std::slice::from_ref(t),
-        };
-        let mut rest = members
-            .iter()
-            .filter(|m| !matches!(m, TypeRef::Null | TypeRef::Undefined));
-        matches!((rest.next(), rest.next()),
-            (Some(TypeRef::Reference { segments, .. }), None) if self.utility(segments).is_some())
-    }
-
     /// `Exclude`, `Extract` and `NonNullable` over leaves, with sets of
     /// string literals read as their literals.
     fn utility_leaves(

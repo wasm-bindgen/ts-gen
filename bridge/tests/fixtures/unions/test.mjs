@@ -51,7 +51,7 @@ const st = new Stream();
 assert.equal(L.call("Sink#write(Stream)", s, st), 1);
 assert.equal(seen(), st);
 
-// Each `union` parameter varies independently.
+// Each parameter of an enum varies independently.
 assert.equal(L.call("Sink#pair(str,u32)", s, ...L.str("a"), 7), 2);
 assert.deepEqual(seen(), ["a", 7]);
 assert.equal(L.call("Sink#pair(Id,str)", s, 2, 7, 0, ...L.str("b")), 2);

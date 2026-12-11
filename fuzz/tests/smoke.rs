@@ -452,9 +452,10 @@ mod reach {
         assert_eq!(stood, [&("", ""); 0]);
     }
 
-    /// How an import's parameter takes a payload enum (§7): whole or
-    /// expanded as `union`, an enum whose arms the bridge tells apart
-    /// (§8) or one with two arms of one test, under each empty.
+    /// How an import's parameter takes a payload enum (§7): expanded,
+    /// or whole where two arms derive one variant or none holds a value,
+    /// an enum whose arms the bridge tells apart (§8) or one with two
+    /// arms of one test, under each empty.
     const TAKEN: [&str; 16] = [
         "whole, apart",
         "whole, apart?",
@@ -464,17 +465,17 @@ mod reach {
         "whole, of one test?",
         "whole, of one test!",
         "whole, of one test?!",
-        "union, apart",
-        "union, apart?",
-        "union, apart!",
-        "union, apart?!",
-        "union, of one test",
-        "union, of one test?",
-        "union, of one test!",
-        "union, of one test?!",
+        "expanded, apart",
+        "expanded, apart?",
+        "expanded, apart!",
+        "expanded, apart?!",
+        "expanded, of one test",
+        "expanded, of one test?",
+        "expanded, of one test!",
+        "expanded, of one test?!",
     ];
 
-    /// What an arm of a `union` parameter's enum is, each of which
+    /// What an arm of an expanded parameter's enum is, each of which
     /// derives a variant key (§7).
     const ARMS: [&str; 7] = [
         "a base's",
@@ -488,7 +489,7 @@ mod reach {
 
     fn enum_parameters() -> BTreeSet<String> {
         let mut out = BTreeSet::new();
-        for seed in 0..2000 {
+        for seed in 0..4000 {
             let bytes = seed_bytes(seed);
             let ir = valid::ir(&mut Source::new(&bytes));
             let keys = Keys::new(&ir);
@@ -504,7 +505,8 @@ mod reach {
                     if flat.shape != enums::Shape::Payload {
                         continue;
                     }
-                    let reading = if p.union { "union" } else { "whole" };
+                    let expands = union::expands(&keys, &p.ty, &k.cx);
+                    let reading = if expands { "expanded" } else { "whole" };
                     let told = match union::indistinct(symbols, &flat).is_empty() {
                         true => "apart",
                         false => "of one test",
@@ -516,7 +518,7 @@ mod reach {
                         _ => "",
                     };
                     out.insert(format!("{reading}, {told}{empties}"));
-                    for a in flat.arms.iter().filter(|_| p.union) {
+                    for a in flat.arms.iter().filter(|_| expands) {
                         let cx = a.owner.loc.as_ref().map(|l| l.context());
                         let cx = cx.unwrap_or_default();
                         let what = match a.arm.payload.as_slice() {

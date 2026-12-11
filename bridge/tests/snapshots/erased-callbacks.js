@@ -1030,24 +1030,40 @@ function $f9(w0_0, w1_0, w1_1, w1_2) {
   return t2;
 }
 
+// ("tw:js/global", "Server#setTimeout(str)")
+function $f10(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const r = w0_0.setTimeout(t1);
+  const t2 = $num(r, "f64");
+  return t2;
+}
+
+// ("tw:js/global", "Server#setTimeout(fn()->Any)")
+function $f11(w0_0, w1_0) {
+  const t1 = $h11(w1_0);
+  const r = w0_0.setTimeout(t1);
+  const t2 = $num(r, "f64");
+  return t2;
+}
+
 // ("tw:js/global", "Server#tail(future<TailStream.TailEventHandlerType>)")
-function $f10(w0_0, w1_0) {
+function $f12(w0_0, w1_0) {
   const t1 = $promise(w1_0);
   w0_0.tail(t1);
 }
 
 // ("tw:future", "state")
-function $f11(f) {
+function $f13(f) {
   return $isFuture(f).state;
 }
 
 // ("tw:future", "new")
-function $f12() {
+function $f14() {
   return $newFuture();
 }
 
 // ("tw:future", "get<Any>")
-function $f13(w0_0) {
+function $f15(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -1070,36 +1086,36 @@ function $f13(w0_0) {
 }
 
 // ("tw:future", "resolve<Any>")
-function $f14(w0_0, w1_0) {
+function $f16(w0_0, w1_0) {
   $resolver(w0_0).resolve(w1_0);
 }
 
 // ("tw:future", "resolve<TailStream.TailEventHandlerType>")
-function $f15(w0_0, w1_0, w1_1, w1_2) {
+function $f17(w0_0, w1_0, w1_1, w1_2) {
   $resolver(w0_0).resolve($h14(w1_0, w1_1, w1_2));
 }
 
 // ("tw:call", "fn(Any)->f64")
-function $f16(w0_0, w1_0) {
+function $f18(w0_0, w1_0) {
   const r = w0_0(w1_0);
   const t1 = $num(r, "f64");
   return t1;
 }
 
 // ("tw:call", "fn(Request,Any)->f64")
-function $f17(w0_0, w1_0, w2_0) {
+function $f19(w0_0, w1_0, w2_0) {
   const r = w0_0(w1_0, w2_0);
   const t1 = $num(r, "f64");
   return t1;
 }
 
 // ("tw:box", "TimerHandler")
-function $f18(w0_0, w0_1, w0_2) {
+function $f20(w0_0, w0_1, w0_2) {
   return $h10(w0_0, w0_1, w0_2);
 }
 
 // ("tw:unbox", "TimerHandler")
-function $f19(v) {
+function $f21(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1122,7 +1138,7 @@ function $f19(v) {
 }
 
 // ("tw:unbox", "fn(Request,Any)->f64")
-function $f20(v) {
+function $f22(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1147,7 +1163,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r7: $f7, r13: $f13, r19: $f19, throw_value: $throwValue },
+    "tw:glue": { r0: $f0, r7: $f7, r15: $f15, r21: $f21, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -1165,25 +1181,27 @@ export function instantiate(language, bridge, imports = {}) {
       "WorkerEntrypoint#tailStream(TailStream.TailEvent<TailStream.Onset>)": $B.f7,
       "Server#serve(fn(Request,Env)->f64)": $f8,
       "Server#setTimeout(TimerHandler)": $f9,
-      "Server#tail(future<TailStream.TailEventHandlerType>)": $f10,
+      "Server#setTimeout(str)": $f10,
+      "Server#setTimeout(fn()->Any)": $f11,
+      "Server#tail(future<TailStream.TailEventHandlerType>)": $f12,
     },
     "tw:future": {
-      "state": $f11,
-      "new": $f12,
-      "get<Any>": $B.f13,
-      "resolve<Any>": $f14,
-      "resolve<TailStream.TailEventHandlerType>": $f15,
+      "state": $f13,
+      "new": $f14,
+      "get<Any>": $B.f15,
+      "resolve<Any>": $f16,
+      "resolve<TailStream.TailEventHandlerType>": $f17,
     },
     "tw:call": {
-      "fn(Any)->f64": $f16,
-      "fn(Request,Any)->f64": $f17,
+      "fn(Any)->f64": $f18,
+      "fn(Request,Any)->f64": $f19,
     },
     "tw:box": {
-      "TimerHandler": $f18,
+      "TimerHandler": $f20,
     },
     "tw:unbox": {
-      "TimerHandler": $B.f19,
-      "fn(Request,Any)->f64": $f20,
+      "TimerHandler": $B.f21,
+      "fn(Request,Any)->f64": $f22,
     },
   });
   $X = instance.exports;

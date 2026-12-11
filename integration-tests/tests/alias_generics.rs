@@ -15,6 +15,7 @@ fn unchased_instantiations_name_emitted_aliases(
     hidden: &hidden::Hidden,
 ) {
     uses::triple(triple);
-    uses::either(&1.0.into());
-    uses::either(&uses::EKind::from(hidden));
+    uses::either(1.0);
+    uses::either_with_e(hidden);
+    let _: uses::EKind = hidden.into();
 }

@@ -85,7 +85,7 @@ module "mono-lists" {
     @js(object)
     new();
     get to(): ToKind?;
-    set to(value: union ToKind);
+    set to(value: ToKind);
   }
 
   route(): MarkRoute throws;

@@ -287,7 +287,7 @@ mod tests {
 
     #[test]
     fn an_alias_of_an_enum_is_a_rust_alias_of_it() {
-        check("ir 1;\nclass Day {}\nenum Mode { @js(\"fast\") Fast; @js(\"slow\") Slow; }\nenum DayLike { Day(Day); Text(str); }\ntype Same = Mode;\ntype Like = DayLike;\ntype One = \"only\";\nset(m: Same, d: Like, e: Like?): Like;", &GenerateOptions::new(), &["pub type Same = Mode;", "pub type Like = DayLike;", "pub type One = JsString;", "pub fn set(m: Mode, d: &DayLike, e: Option<&DayLike>) -> DayLike;"]);
+        check("ir 1;\nclass Day {}\nenum Mode { @js(\"fast\") Fast; @js(\"slow\") Slow; }\nenum DayLike { Day(Day); Text(str); }\ntype Same = Mode;\ntype Like = DayLike;\ntype One = \"only\";\nset(m: Same, d: Like, e: Like?): Like;", &GenerateOptions::new(), &["pub type Same = Mode;", "pub type Like = DayLike;", "pub type One = JsString;", "pub fn set(m: Mode, d: &Day, e: Option<&Day>) -> DayLike;", "pub fn set_with_str_and_str(m: Mode, d: &str, e: &str) -> DayLike;"]);
     }
 
     #[test]
@@ -362,7 +362,7 @@ mod tests {
 
     #[test]
     fn the_libs_iterator_result_is_the_one_type_js_sys_has_for_it() {
-        let ir = "ir 1;\ntype A = IteratorResult;\nenum B { Result(IteratorResult); Number(f64); }\nclass C { next(): IteratorResult; i(x: union IteratorResult); i(x: str); y(a: A): B; }";
+        let ir = "ir 1;\ntype A = IteratorResult;\nenum B { Result(IteratorResult); Number(f64); }\nclass C { next(): IteratorResult; i(x: IteratorResult); i(x: str); y(a: A): B; }";
         for options in [GenerateOptions::new(), mono()] {
             let out = rust(ir, &options);
             for item in [

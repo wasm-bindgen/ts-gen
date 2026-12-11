@@ -12,18 +12,18 @@ class Bar {
   set b(value: str);
 }
 
-write(v: union WriteVKind) throws;
+write(v: WriteVKind) throws;
 read(): ReadKind throws;
 grade(): GradeKind throws;
-value(v: union ValueVKind) throws;
+value(v: ValueVKind) throws;
 
 interface Held {
   @js(object = { grade = grade, either = either })
-  new(grade: GradeKind, either: union EitherKind);
+  new(grade: GradeKind, either: EitherKind);
   get grade(): GradeKind;
   set grade(value: GradeKind);
   get either(): EitherKind;
-  set either(value: union EitherKind);
+  set either(value: EitherKind);
 }
 
 either(): EitherKind throws;
@@ -94,13 +94,13 @@ module "writer" {
     set y(value: str);
   }
 
-  write(v: union FooOrBar2) throws;
-  value(v: union ValueVKind) throws;
+  write(v: FooOrBar2) throws;
+  value(v: ValueVKind) throws;
 
   class Keeper {
-    new(v: union FooOrBar2) throws;
-    set kept(value: union KeptKind);
-    keep(v: union FooOrBar2) throws;
+    new(v: FooOrBar2) throws;
+    set kept(value: KeptKind);
+    keep(v: FooOrBar2) throws;
   }
 
   enum FooOrBar2 {

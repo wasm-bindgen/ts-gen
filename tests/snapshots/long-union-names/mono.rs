@@ -209,7 +209,23 @@ impl Connection {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn attach(part: &MessagePart) -> Result<MessagePart, JsValue>;
+    pub fn attach(
+        part: &WorkersAiTextGenerationMessagesContentPartImageUrl,
+    ) -> Result<MessagePart, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "attach")]
+    pub fn attach_with_workers_ai_text_generation_messages_content_part_input_audio(
+        part: &WorkersAiTextGenerationMessagesContentPartInputAudio,
+    ) -> Result<MessagePart, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "attach")]
+    pub fn attach_with_workers_ai_text_generation_messages_content_part_image_url_with_detail(
+        part: &WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
+    ) -> Result<MessagePart, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

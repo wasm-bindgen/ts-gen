@@ -13,7 +13,8 @@
   (import "tw:glue" "g9" (func $g9 (param externref i32 i32 externref)))
   (import "tw:glue" "g10" (func $g10 (param externref) (result externref)))
   (import "tw:glue" "g11" (func $g11 (param externref i32 externref f64)))
-  (import "tw:glue" "g12" (func $g12 (param externref externref) (result externref)))
+  (import "tw:glue" "g12" (func $g12 (param externref externref)))
+  (import "tw:glue" "g14" (func $g14 (param externref externref) (result externref)))
   (import "wasm:js-string" "length" (func $js_length (param externref) (result i32)))
   (import "wasm:js-string" "fromCharCodeArray" (func $js_from (param (ref null $d0)) (param i32 i32) (result (ref extern))))
   (import "wasm:js-string" "intoCharCodeArray" (func $js_into (param externref) (param (ref null $d0)) (param i32) (result i32)))
@@ -821,7 +822,27 @@
     (throw_ref (local.get $l3)))
     (call $restore (local.get $l1) (local.get $l2))
   )
-  (func $f12 (export "f12") (param $p0 externref) (param $p1 (ref $d0)) (result (ref $d0))
+  (func $f12 (export "f12") (param $p0 externref) (param $p1 (ref $d0))
+    (local $l1 i32)
+    (local $l2 i32)
+    (local $l101 externref)
+    (local $l3 exnref)
+    (local.set $l1 (call $sp))
+    (local.set $l2 (call $tsp))
+    (block $done
+    (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      local.get $p1
+      call $h2
+      local.set $l101
+      local.get $p0
+      local.get $l101
+      call $g12
+    ) (br $done)))
+    (call $restore (local.get $l1) (local.get $l2))
+    (throw_ref (local.get $l3)))
+    (call $restore (local.get $l1) (local.get $l2))
+  )
+  (func $f14 (export "f14") (param $p0 externref) (param $p1 (ref $d0)) (result (ref $d0))
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 externref)
@@ -839,7 +860,7 @@
       local.set $l101
       local.get $p0
       local.get $l101
-      call $g12
+      call $g14
       local.set $l102
       local.get $l102
       call $h1

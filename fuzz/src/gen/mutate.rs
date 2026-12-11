@@ -6,9 +6,7 @@
 //! validator's own tests put it.
 
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::Keys;
 
-use crate::gaps;
 use crate::source::Source;
 
 pub struct Mutation {
@@ -224,68 +222,6 @@ fn plain(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Member)) -> bo
 
 fn literal_arm(a: &Arm) -> bool {
     a.meta.attrs.js.literal().is_some()
-}
-
-/// The name of each enum a `union` parameter takes.
-fn expanded(ir: &mut Ir) -> Vec<String> {
-    let mut names = Vec::new();
-    let mut take = |m: &Member| {
-        for p in m.params.iter().filter(|p| p.union) {
-            let mut t = &p.ty;
-            while let Type::Nullable(inner, _) = t {
-                t = inner;
-            }
-            if let Type::Named(r) = t {
-                names.extend(r.path.segments.last().cloned());
-            }
-        }
-    };
-    match gaps::keyed_alone() {
-        true => Keys::new(ir).members().iter().for_each(|k| take(k.member)),
-        false => each_member(ir, &mut |m, _, _| take(m)),
-    }
-    names
-}
-
-fn twin(payload: Vec<Type>) -> Arm {
-    Arm {
-        meta: Meta::default(),
-        name: "Twin".into(),
-        payload,
-        value: None,
-    }
-}
-
-/// Gives an enum a `union` parameter takes an arm of each of `payloads`,
-/// ahead of its own.
-fn twins(ir: &mut Ir, src: &mut Source, payloads: [Vec<Type>; 2]) -> bool {
-    let taken = expanded(ir);
-    let want = |e: &Enum, _| taken.contains(&e.name);
-    one(ir, src, enums, &want, &mut |e| {
-        let [one, other] = payloads.clone();
-        e.arms.insert(0, twin(one));
-        e.arms.insert(
-            0,
-            Arm {
-                name: "Again".into(),
-                ..twin(other)
-            },
-        );
-    })
-}
-
-/// A class, declared at the top level.
-fn class(name: &str) -> Decl {
-    Decl::Class(Class {
-        meta: Meta::default(),
-        kind: ClassKind::Class,
-        export: false,
-        name: name.into(),
-        tparams: Vec::new(),
-        extends: Vec::new(),
-        assoc: Vec::new(),
-        members: Vec::new(),
-    })
 }
 
 pub const MUTATIONS: &[Mutation] = &[
@@ -539,7 +475,7 @@ pub const MUTATIONS: &[Mutation] = &[
             let want = |m: &Member, _| matches!(m.kind, MemberKind::Set(_)) && !m.params.is_empty();
             one(ir, src, members, &want, &mut |m| {
                 let p = &mut m.params[0];
-                (p.ty, p.once, p.union, p.unshared) = (arr(Type::Str), false, false, false);
+                (p.ty, p.once, p.unshared) = (arr(Type::Str), false, false);
                 let spread = Expr::Spread(p.name.clone());
                 m.meta.attrs.js.retain(|j| !matches!(j, JsEntry::Args(_)));
                 m.meta.attrs.js.push(JsEntry::Args(vec![spread]));
@@ -563,7 +499,7 @@ pub const MUTATIONS: &[Mutation] = &[
             one(ir, src, members, &want, &mut |m| {
                 let mut again = m.params[0].clone();
                 again.ty = Type::Str;
-                (again.once, again.unshared, again.union) = (false, false, false);
+                (again.once, again.unshared) = (false, false);
                 m.params.push(again);
             })
         },
@@ -575,7 +511,7 @@ pub const MUTATIONS: &[Mutation] = &[
             let want = |m: &Member, (_, export): (Owner, bool)| !export && !m.params.is_empty();
             one(ir, src, members, &want, &mut |m| {
                 let p = &mut m.params[0];
-                (p.ty, p.once, p.union, p.unshared) = (Type::Str, true, false, false);
+                (p.ty, p.once, p.unshared) = (Type::Str, true, false);
             })
         },
     },
@@ -586,7 +522,7 @@ pub const MUTATIONS: &[Mutation] = &[
             let want = |m: &Member, _| !m.params.is_empty();
             one(ir, src, members, &want, &mut |m| {
                 let p = &mut m.params[0];
-                (p.ty, p.once, p.union, p.unshared) = (Type::Str, false, false, true);
+                (p.ty, p.once, p.unshared) = (Type::Str, false, true);
             })
         },
     },
@@ -912,110 +848,6 @@ pub const MUTATIONS: &[Mutation] = &[
                     }
                     _ => false,
                 })
-            })
-        },
-    },
-    // §7, of a `union` parameter's enum: "no two of its arms derive the
-    // same variant key: two of one payload type as a key spells it (an
-    // alias as its type, the parameter's `?` once), or a `buffer` beside a
-    // class it's one of. A base's arms and a `@fallback` count".
-    Mutation {
-        name: "union-arms-of-one-type",
-        rule: "both derive",
-        apply: |ir, src| {
-            let pair = vec![Type::Str, Type::Scalar(Scalar::U32)];
-            let payloads = match src.flip() {
-                false => [vec![Type::Str], vec![Type::Str]],
-                // Several payloads derive a tuple.
-                true => [pair.clone(), vec![Type::Tuple(pair)]],
-            };
-            twins(ir, src, payloads)
-        },
-    },
-    Mutation {
-        name: "union-arm-of-an-alias",
-        rule: "both derive",
-        apply: |ir, src| {
-            let alias = Type::Named(TypeRef {
-                path: Path::rooted(["Twin"]),
-                args: Vec::new(),
-            });
-            let applies = twins(ir, src, [vec![alias], vec![Type::Str]]);
-            if applies {
-                ir.items.push(Decl::Alias(Alias {
-                    meta: Meta::default(),
-                    name: "Twin".into(),
-                    tparams: Vec::new(),
-                    ty: Type::Str,
-                }));
-            }
-            applies
-        },
-    },
-    Mutation {
-        name: "union-arms-under-one-empty",
-        rule: "both derive",
-        apply: |ir, src| {
-            // Apart where the parameter has no `?`: `str`, and `str?`.
-            each_member(ir, &mut |m, _, _| {
-                for p in m.params.iter_mut().filter(|p| p.union) {
-                    p.ty = Type::optional(p.ty.clone(), false);
-                }
-            });
-            twins(ir, src, [vec![Type::Str], vec![nullable(Type::Str)]])
-        },
-    },
-    Mutation {
-        name: "union-buffer-beside-its-class",
-        rule: "both derive",
-        apply: |ir, src| {
-            let name = *src.pick(&["ArrayBuffer", "ArrayBufferView"]);
-            let handle = Type::Named(TypeRef {
-                path: Path::rooted([name]),
-                args: Vec::new(),
-            });
-            let applies = twins(ir, src, [vec![Type::Buffer], vec![handle]]);
-            if applies {
-                ir.items.push(class(name));
-            }
-            applies
-        },
-    },
-    Mutation {
-        name: "union-arm-beside-a-fallback",
-        rule: "both derive",
-        apply: |ir, src| {
-            let taken = expanded(ir);
-            let fallback = |e: &Enum| e.arms.iter().find(|a| a.meta.attrs.fallback).cloned();
-            let want = |e: &Enum, _| {
-                taken.contains(&e.name) && fallback(e).is_some_and(|a| !a.payload.is_empty())
-            };
-            one(ir, src, enums, &want, &mut |e| {
-                let payload = fallback(e).map(|a| a.payload).unwrap_or_default();
-                e.arms.insert(0, twin(payload));
-            })
-        },
-    },
-    Mutation {
-        name: "union-arm-of-a-base",
-        rule: "both derive",
-        apply: |ir, src| {
-            let taken = expanded(ir);
-            // Each enum's first payload, which what extends it repeats.
-            let mut payloads: Vec<(String, Vec<Type>)> = Vec::new();
-            each_enum(ir, &mut |e| {
-                let own = e.arms.iter().find(|a| !a.payload.is_empty());
-                payloads.extend(own.map(|a| (e.name.clone(), a.payload.clone())));
-            });
-            let inherited = |e: &Enum| {
-                let base = e.extends.first()?.segments.last()?;
-                let (_, payload) = payloads.iter().find(|(name, _)| name == base)?;
-                Some(payload.clone())
-            };
-            let want = |e: &Enum, _| taken.contains(&e.name) && inherited(e).is_some();
-            one(ir, src, enums, &want, &mut |e| {
-                let payload = inherited(e).unwrap_or_default();
-                e.arms.insert(0, twin(payload));
             })
         },
     },

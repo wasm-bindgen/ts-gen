@@ -3,10 +3,10 @@ ir 1;
 with std;
 
 module "property-key" {
-  hasKey(key: union KeyKind): bool throws;
+  hasKey(key: KeyKind): bool throws;
   firstKey(): FirstKeyKind throws;
   keys(): arr<KeysKind> throws;
-  setValue(value: union ValueKind) throws;
+  setValue(value: ValueKind) throws;
 
   enum KeyKind {
     Str(str);

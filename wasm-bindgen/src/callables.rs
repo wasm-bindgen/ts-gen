@@ -724,7 +724,7 @@ mod tests {
 
     #[test]
     fn a_static_s_wrapper_stands_where_wasm_bindgen_declares_its_import() {
-        let ir = "ir 1;\nenum E { A(str); @js(\"k\") K; }\nclass C<T, U> { static a(p: union E): U; static b(p: union E): C<T, U>; static c(p: union E): C<Str, U>; static f(p: T, q: union E): f64; static h<M>(p: union E, m: M): C<M, U>; }";
+        let ir = "ir 1;\nenum E { A(str); @js(\"k\") K; }\nclass C<T, U> { static a(p: E): U; static b(p: E): C<T, U>; static c(p: E): C<Str, U>; static f(p: T, q: E): f64; static h<M>(p: E, m: M): C<M, U>; }";
         let out = rust(ir, &GenerateOptions::new());
         let g = "::wasm_bindgen::JsGeneric";
         // The type's defaults have a static, but one returning the type.

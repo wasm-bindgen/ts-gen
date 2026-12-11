@@ -237,7 +237,6 @@ impl Syntax<'_, '_> {
                 ty: self.ty(DEPTH),
                 once: self.src.chance(24),
                 unshared: self.src.chance(24),
-                union: self.src.chance(32),
                 span: Span::default(),
             })
             .collect()

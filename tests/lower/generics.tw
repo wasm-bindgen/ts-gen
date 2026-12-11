@@ -99,7 +99,7 @@ namespace Intl {
 }
 
 format(): str throws;
-format(locales: union Intl.LocalesArgument): str throws;
+format(locales: Intl.LocalesArgument): str throws;
 
 interface RoundToOptions<Units in (YearOrMonthOrDayOrHourOrMinuteOrSecond, MonthOrDay)> extends RoundingOptions<Units> {
   @js(object = { smallestUnit = smallestUnit })

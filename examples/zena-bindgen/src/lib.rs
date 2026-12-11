@@ -2064,7 +2064,7 @@ impl<'a> Gen<'a> {
         })
     }
 
-    /// Each member, then the arm variants of a method's or setter's `union`
+    /// Each member, then the arm variants of a method's or setter's enum
     /// parameters, which no member's key already is: Zena overloads them,
     /// as it does no constructor or function.
     fn with_arms<'k>(&self, members: &[&'k Keyed<'a>]) -> Vec<(&'k Keyed<'a>, Option<Arm>)> {
@@ -3489,7 +3489,9 @@ impl<'a> Gen<'a> {
     fn zeros(&mut self, r: &Repr) -> R<String> {
         Ok(match &r.kind {
             Kind::Scalar(s) => zero(*s).into(),
-            Kind::Str { nullable: true, .. } | Kind::Host { .. } => "null".into(),
+            Kind::Str { nullable: true, .. }
+            | Kind::Host { nullable: true, .. }
+            | Kind::Host { of: Host::Any, .. } => "null".into(),
             _ => return skip("a nullable tuple of non-nullable references"),
         })
     }

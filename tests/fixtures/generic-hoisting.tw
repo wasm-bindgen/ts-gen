@@ -14,7 +14,7 @@ module "generic-hoisting" {
     send(envelope: Envelope<Any, Loose>): str throws;
     sendLabelled(envelope: Envelope<Str, Loose>): str throws;
     sendAsync(envelope: Envelope<Any, Loose>): future<str>;
-    sendEither(envelope: union EnvelopeKind): str throws;
+    sendEither(envelope: EnvelopeKind): str throws;
     sendMaybe(envelope: Envelope<Any, Loose>?, tag: str): str throws;
     static check(envelope: Envelope<Any, Loose>): str throws;
   }

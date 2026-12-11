@@ -32,9 +32,9 @@ interface ResponseExt extends Response {
 }
 
 /// Perform a fetch with extended options, returning an extended response.
-fetch(input: union InputKind): future<ResponseExt>;
+fetch(input: InputKind): future<ResponseExt>;
 /// Perform a fetch with extended options, returning an extended response.
-fetch(input: union InputKind, init: FetchOptions): future<ResponseExt>;
+fetch(input: InputKind, init: FetchOptions): future<ResponseExt>;
 
 class RequestInit {}
 

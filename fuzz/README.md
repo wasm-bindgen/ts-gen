@@ -30,7 +30,7 @@ change for what its build leaves of five minutes.
 | `validate-total` | validating any IR the grammar writes gives a verdict |
 | `validate-accepts` | an IR built valid from the spec's rules validates |
 | `validate-rejects` | a valid IR with one rule broken is rejected, for that rule |
-| `layout-total` | a valid IR has a layout for every member, and for the variant each arm of a `union` parameter derives, and a JSON lowering, under any profile |
+| `layout-total` | a valid IR has a layout for every member, and for the variant each arm of a parameter's payload enum derives, and a JSON lowering, under any profile |
 | `bridge-total` | a valid IR's bridge generates, or refuses it for a listed gap; its module validates and its glue parses |
 | `names-link` | a language module written from the lowered JSON alone links: the bridge takes each name it gives, with the type it gives |
 | `order-invariant` | declarations in another order have the same keys and signatures |
@@ -59,9 +59,9 @@ segment then names (§4). A unit arm's literal is a string, a boolean or
 an integer, each once in an enum and its bases (§8). A carrier enum
 stands as a payload, an element
 and the parameter that tells two overloads apart (§7). An import's
-parameter takes a payload enum whole, or expanded as `union` where each
-arm derives a variant key of its own, whether or not the bridge can tell
-the arms apart (§7, §8). An alias's body is
+parameter takes a payload enum, which derives a variant key per arm
+where each arm's is its own, whether or not the bridge can tell the
+arms apart (§7, §8). An alias's body is
 any type, a function type, a future and a nullable one too, and a
 function alias may name itself (§3). A member may be keyed by a map's
 property (§13), and a template may read a property through a parameter
@@ -86,7 +86,7 @@ that isn't a number or an `externref`, or a table of the language's.
 
 `lang` writes the bridge generator's third input, a language module, from
 the IR's layouts. It passes values through: each import is re-exported as
-`call:<key>`, the variants its `union` and `buffer` parameters derive
+`call:<key>`, the variants its enum and `buffer` parameters derive
 (§7) beside it, and each export forwards to `("test:impl", key)`. It exports
 what the bridge asks for by name too, a callback's trampoline and a
 handle's drop. Each protocol name is the profile's. For half of
@@ -103,8 +103,8 @@ gives it, under a profile that renames its group or its export too
 (§12). Where the JSON names an operation
 and gives it no type (a host box, a future, an error's tag), the module
 imports it with the type the bridge's error reports, so only its name is
-checked. The JSON says which parameters are `union` and names no
-variant of one (§7), so a member is imported whole. Half its cases are
+checked. The JSON says which parameters have a variant per arm and
+names no variant of one (§7), so a member is imported whole. Half its cases are
 `gen::valid`'s, and half are of the shapes whose names carry an empty: a
 function type, a future, a box and an array under each of `?`, `!` and
 `?!`, from JS and from the language, with a result that ends in one, and
@@ -121,8 +121,8 @@ empty.
 §13), in an IR that echoes one through the language: an export `echo`
 lends its argument to an import and returns it, and an export `make`
 returns what an import gives. A payload enum's arms each take what no
-other's test passes (§8), so a value has one arm, and the import takes
-the enum whole: no parameter is `union`. A unit arm's literal is a
+other's test passes (§8), so a value has one arm, and the import is
+called with the enum, never a variant of it. A unit arm's literal is a
 string, `true`, `0` or `-1`, and none is beside a boolean or a number
 arm, whose test takes it. A carrier enum is a
 value, and a payload, as its number. The type is echoed as it is, behind
@@ -278,29 +278,29 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 
 * **`Unit?!`**
   ([#271](https://github.com/wasm-bindgen/ts-gen/issues/271)).
-  `gen::valid` writes no `Unit?!`, and gives a `union` parameter no enum
-  an arm of which derives one. A box `T?!` is a box
+  `gen::valid` writes no `Unit?!`, and gives an import's parameter no
+  enum an arm of which derives one. A box `T?!` is a box
   of the unboxed `T?` (§9), and `unit?` is invalid, so under
   `box-none = unit` it validates and has no layout:
 
   ```ts
   f(): Unit?!;               // "`unit?` isn't a type"
   enum E { None(Unit); Text(str); }
-  g(x: union E?!);           // `g(Unit?!)`: "`unit` takes no empty"
+  g(x: E?!);                 // `g(Unit?!)`: "`unit` takes no empty"
   ```
 
 * **A `unit` arm's variant under an empty**
   ([#356](https://github.com/wasm-bindgen/ts-gen/issues/356)).
-  `gen::valid` gives a `union` parameter with a `?` or a `!` no enum with
-  a `unit` arm. An arm derives the variant that takes its payload type in
+  `gen::valid` gives an import's parameter with a `?` or a `!` no enum
+  with a `unit` arm. An arm derives the variant that takes its payload type in
   place of the enum, keeping the parameter's `?`s, and each such key is a
   valid import (§7), but `unit` takes no empty (§3), so the parameter
   validates and its variant has no layout:
 
   ```ts
   enum E { None(unit); Text(str); }
-  f(x: union E?);            // validates; `f(unit?)`: "`unit` takes no empty", in its layout
-  g(x: union E);             // `g(unit)` has one
+  f(x: E?);                  // validates; `f(unit?)`: "`unit` takes no empty", in its layout
+  g(x: E);                   // `g(unit)` has one
   ```
 
 * **A literal type tested from JS**
@@ -380,21 +380,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   type Cb = fn(Cb);
   g(x: Cb);                  // the JSON: `tw:call:fn(Cb)`
   // the bridge: "it must export `tw:call:fn(fn(Cb))`"
-  ```
-
-* **A member that validates, with no key**
-  ([#358](https://github.com/wasm-bindgen/ts-gen/issues/358)).
-  `validate-rejects` breaks a `union` parameter's rule only on a member
-  that has a key. A declaration its block doesn't export has no static
-  (§5), but an enum's static validates there and has no key. It's no
-  import, so it isn't held to the rules read off the keys:
-
-  ```ts
-  enum P { A(str); B(str); }
-  module "m" {
-    enum Shade { @js("dark") Dark; static mix(x: union P); }  // validates, with no key
-  }
-  h(x: union P);             // "`P`'s arms `A` and `B` both derive `str`"
   ```
 
 * **A generic alias's argument that isn't a value**

@@ -988,7 +988,7 @@ fn union_ir(src: &str) -> String {
 }
 
 #[test]
-fn an_inline_union_parameter_expands() {
+fn an_inline_union_parameter_is_its_enum() {
     let text = union_ir(
         r#"
 type Pair = Blob | string;
@@ -1001,11 +1001,11 @@ declare function spelled(x: Blob | string): void;
     assert_lines(
         &text,
         &[
-            "inline(x: union XKind) throws;",
-            "nullable(x: union XKind) throws;",
+            "inline(x: XKind) throws;",
+            "nullable(x: XKind) throws;",
             "named(x: Pair) throws;",
             // Written out, an alias's union is the alias's enum.
-            "spelled(x: union Pair) throws;",
+            "spelled(x: Pair) throws;",
         ],
     );
     assert_eq!(enum_arms(&text, "XKind"), ["Blob(Blob);", "F64(f64);"]);
@@ -1013,7 +1013,7 @@ declare function spelled(x: Blob | string): void;
 }
 
 #[test]
-fn a_union_alias_of_primitives_and_classes_is_taken_whole() {
+fn a_union_alias_of_primitives_and_classes_is_a_parameter_s_type() {
     let text = union_ir(
         r#"
 type Shapes = Fields | Other;
@@ -1034,6 +1034,44 @@ declare function bytes(x: Bytes): void;
 }
 
 #[test]
+fn an_overload_that_is_an_arm_of_anothers_enum_is_left_to_derive() {
+    let text = ir(r#"
+type Whole = Blob | string;
+declare class K {
+  f(x: Whole): void;
+  f(x: string): void;
+  f(x: number): void;
+}
+"#);
+    let f: Vec<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with("f("))
+        .collect();
+    assert_eq!(f, ["f(x: Whole) throws;", "f(x: f64) throws;"], "{text}");
+}
+
+#[test]
+fn an_overload_of_a_class_a_buffer_takes_stays() {
+    let text = ir(r#"
+declare class K {
+  g(x: ArrayBuffer | ArrayBufferView): void;
+  g(x: ArrayBuffer): void;
+}
+"#);
+    let g: Vec<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with("g("))
+        .collect();
+    assert_eq!(
+        g,
+        ["g(x: buffer) throws;", "g(x: ArrayBuffer) throws;"],
+        "{text}"
+    );
+}
+
+#[test]
 fn a_default_states_a_union_alias_over_the_parameters_before_it() {
     let text = ir(r#"
 interface Incoming<H = unknown> { host?: H; }
@@ -1051,8 +1089,8 @@ declare function one(of: OneOf<string>): OneOf<Init>;
             "class Request<Meta = Any, Cf = CfProperties> {",
             // A use that leaves a default out writes it with the arguments
             // before it in place, and the alias names its defaults alone.
-            "fetch(input: union RequestInfo, other: Request<Str, OtherKind>): Request<Any, CfProperties> throws;",
-            "one(of: union OfKind): OneKind throws;",
+            "fetch(input: RequestInfo, other: Request<Str, OtherKind>): Request<Any, CfProperties> throws;",
+            "one(of: OfKind): OneKind throws;",
         ],
     );
     for (name, arms) in [
@@ -1073,7 +1111,7 @@ declare function one(of: OneOf<string>): OneOf<Init>;
 }
 
 #[test]
-fn a_union_alias_with_any_other_arm_expands() {
+fn a_union_alias_with_any_other_arm_is_a_parameter_s_type() {
     let text = union_ir(
         r#"
 type Listy = string[] | string;
@@ -1089,18 +1127,12 @@ declare function tagged(x: Tagged): void;
 declare function big(x: Big): void;
 "#,
     );
-    assert!(
-        text.contains("\ngeneric(x: union Generic) throws;"),
-        "{text}"
-    );
-    assert!(text.contains("\nlisty(x: union Listy) throws;"), "{text}");
-    assert!(
-        text.contains("\ncallback(x: union Callback) throws;"),
-        "{text}"
-    );
-    assert!(text.contains("\nnested(x: union Nested) throws;"), "{text}");
-    assert!(text.contains("\ntagged(x: union Tagged) throws;"), "{text}");
-    assert!(text.contains("\nbig(x: union Big) throws;"), "{text}");
+    assert!(text.contains("\ngeneric(x: Generic) throws;"), "{text}");
+    assert!(text.contains("\nlisty(x: Listy) throws;"), "{text}");
+    assert!(text.contains("\ncallback(x: Callback) throws;"), "{text}");
+    assert!(text.contains("\nnested(x: Nested) throws;"), "{text}");
+    assert!(text.contains("\ntagged(x: Tagged) throws;"), "{text}");
+    assert!(text.contains("\nbig(x: Big) throws;"), "{text}");
 }
 
 #[test]
@@ -1111,17 +1143,14 @@ declare function expanded(x: Generic | Blob): void;
 declare function whole(x: Whole | Other): void;
 "#,
     );
-    assert!(
-        text.contains("\nexpanded(x: union Generic) throws;"),
-        "{text}"
-    );
+    assert!(text.contains("\nexpanded(x: Generic) throws;"), "{text}");
     assert!(text.contains("\nexpanded(x: Blob) throws;"), "{text}");
     assert!(text.contains("\nwhole(x: Whole) throws;"), "{text}");
     assert!(text.contains("\nwhole(x: Other) throws;"), "{text}");
 }
 
 #[test]
-fn a_union_of_arms_the_bridge_cant_tell_apart_expands() {
+fn a_union_of_arms_the_bridge_cant_tell_apart_is_a_parameter_s_type() {
     let text = union_ir(
         r#"
 type Streams = Stream<string> | Stream<number>;
@@ -1130,35 +1159,23 @@ declare function streams(x: Streams): void;
 interface Table { [key: string]: string | number; }
 "#,
     );
-    assert!(text.contains("\nlists(x: union Lists) throws;"), "{text}");
-    assert!(
-        text.contains("\nstreams(x: union Streams) throws;"),
-        "{text}"
-    );
-    assert!(
-        text.contains("setAt(key: str, value: union StrOrF64);"),
-        "{text}"
-    );
+    assert!(text.contains("\nlists(x: Lists) throws;"), "{text}");
+    assert!(text.contains("\nstreams(x: Streams) throws;"), "{text}");
+    assert!(text.contains("setAt(key: str, value: StrOrF64);"), "{text}");
     assert_eq!(enum_arms(&text, "StrOrF64"), ["Str(str);", "F64(f64);"]);
 }
 
 #[test]
-fn a_setter_is_union_as_a_parameter_is() {
+fn a_setter_takes_a_union_as_a_parameter_does() {
     let text = union_ir(
         r#"
 interface Bag { whole: Whole; generic?: Generic | null; lists: Lists; inline: Blob | number; }
 "#,
     );
     assert!(text.contains("set whole(value: Whole);"), "{text}");
-    assert!(
-        text.contains("set generic(value: union Generic!);"),
-        "{text}"
-    );
-    assert!(text.contains("set lists(value: union Lists);"), "{text}");
-    assert!(
-        text.contains("set inline(value: union InlineKind);"),
-        "{text}"
-    );
+    assert!(text.contains("set generic(value: Generic!);"), "{text}");
+    assert!(text.contains("set lists(value: Lists);"), "{text}");
+    assert!(text.contains("set inline(value: InlineKind);"), "{text}");
     assert_eq!(enum_arms(&text, "InlineKind"), ["Blob(Blob);", "F64(f64);"]);
 }
 
@@ -1207,7 +1224,7 @@ fn a_typed_array_alias_is_written_as_its_union_written_out() {
         &alias,
         &[
             "read(): Float32List throws;",
-            "clamped(v: union ClampedList) throws;",
+            "clamped(v: ClampedList) throws;",
             "nested(v: arr<Float32List>, f: fn(Float32List)) throws;",
             "  get field(): Float32List;",
             "  get maybe(): Float32List?;",
@@ -1217,7 +1234,7 @@ fn a_typed_array_alias_is_written_as_its_union_written_out() {
         &inline,
         &[
             "read(): Float32List throws;",
-            "clamped(v: union ClampedList) throws;",
+            "clamped(v: ClampedList) throws;",
             "nested(v: arr<Float32List>, f: fn(Float32List)) throws;",
             "  get field(): Float32List;",
             "  get maybe(): Float32List?;",
@@ -1245,7 +1262,7 @@ const WRITTEN_OUT: &[&str] = &[
     // An alias of classes alone is still passed whole.
     "views(v: Views) throws;",
     // Rust has no `f16` slice to bind a copy by.
-    "half(v: union Float16List) throws;",
+    "half(v: Float16List) throws;",
     "  set field(value: Float32Array);",
     "  set field(value: f32[]);",
     "  set maybe(value: Float32Array!);",
@@ -1297,7 +1314,7 @@ declare namespace N {
 }
 
 #[test]
-fn a_union_of_literals_is_never_union() {
+fn a_union_of_literals_is_its_enum() {
     let text = union_ir(
         r#"
 type Method = "GET" | "POST";
@@ -1338,7 +1355,7 @@ declare function sized(x: Sized): void;
             "  get hidden(): HiddenKind;",
             "  get mixed(): MixedKind;",
             "  get flag(): FlagKind;",
-            "b(x: union XKind) throws;",
+            "b(x: XKind) throws;",
         ],
     );
     assert_eq!(
@@ -1438,11 +1455,11 @@ interface El { p: "auto" | Blob; q: Blob | "auto"; }
     );
     assert_eq!(
         accessors(&text, "p"),
-        "get p(): PKind; set p(value: union PKind);"
+        "get p(): PKind; set p(value: PKind);"
     );
     assert_eq!(
         accessors(&text, "q"),
-        "get q(): QKind; set q(value: union QKind);"
+        "get q(): QKind; set q(value: QKind);"
     );
     assert_eq!(
         enum_arms(&text, "PKind"),
@@ -1683,7 +1700,7 @@ declare function mixed<T, U>(z: T | U | string): void;");
         &text,
         &[
             "either<T, U>(x: Any) throws;",
-            "mixed<T, U>(z: union ZKind) throws;",
+            "mixed<T, U>(z: ZKind) throws;",
         ],
     );
     assert_eq!(enums(&text), ["ZKind"], "{text}");
@@ -1707,10 +1724,7 @@ interface Mail { content: string | Blob }
 declare function send(payload: string | Blob): void;");
     assert_lines(
         &text,
-        &[
-            "  get content(): Body;",
-            "send(payload: union Body) throws;",
-        ],
+        &["  get content(): Body;", "send(payload: Body) throws;"],
     );
     assert_eq!(enums(&text), ["Body"], "{text}");
     let text = ir("
@@ -1725,7 +1739,7 @@ declare class Cell<T = unknown> { value: T }
 type Either<T = unknown> = Cell<T> | string;
 declare function one(e: Either): void;
 declare function two(x: Cell | string): void;");
-    assert_lines(&text, &["two(x: union Either) throws;"]);
+    assert_lines(&text, &["two(x: Either) throws;"]);
     assert_eq!(enums(&text), ["Either"], "{text}");
 }
 
@@ -1755,8 +1769,8 @@ declare function refetch(again: Info<Request>): void;");
     assert_lines(
         &text,
         &[
-            "fetch(input: union Info) throws;",
-            "refetch(again: union AgainKind) throws;",
+            "fetch(input: Info) throws;",
+            "refetch(again: AgainKind) throws;",
         ],
     );
     assert_eq!(enums(&text), ["Info", "AgainKind"], "{text}");
@@ -1860,7 +1874,7 @@ declare function result(): Ok | Fail;
         &[
             "@js(instance = [kind = \"ok\"])",
             "@js(instance = [kind = \"fail\"])",
-            "send(outcome: union OutcomeKind) throws;",
+            "send(outcome: OutcomeKind) throws;",
             "result(): ResultKind throws;",
         ],
     );
@@ -1911,7 +1925,7 @@ declare function f(): void;
 }
 
 #[test]
-fn an_exports_parameter_is_never_union() {
+fn an_exports_parameter_names_its_union_alias() {
     let text = ir_providing(
         UNION_DECLS,
         r#"
@@ -1924,7 +1938,7 @@ export declare function generic(x: Generic): void;
     );
 }
 
-/// A `with` lib's union alias is whole or expanded as one build has it.
+/// A `with` lib's union alias is a parameter's type as one build has it.
 #[test]
 fn a_with_libs_union_alias_is_taken_as_one_build_takes_it() {
     let decls = "declare class Blob {}
@@ -1963,13 +1977,13 @@ interface Bag { whole: Whole; generic: Generic; }
             &[
                 "whole(x: Whole) throws;",
                 "nullable(x: Whole!) throws;",
-                "generic(x: union Generic) throws;",
+                "generic(x: Generic) throws;",
                 "beside(x: Whole) throws;",
                 "beside(x: Sink) throws;",
-                "expanded(x: union Generic) throws;",
+                "expanded(x: Generic) throws;",
                 "expanded(x: Blob) throws;",
                 "  set whole(value: Whole);",
-                "  set generic(value: union Generic);",
+                "  set generic(value: Generic);",
             ],
         );
     }
@@ -2823,7 +2837,7 @@ type Mine = IteratorResult<boolean>;"#;
             "  step(): IteratorResult throws;",
             "  again(): IteratorResult throws;",
             "  both(): IteratorResult throws;",
-            "  feed(r: union IteratorResult) throws;",
+            "  feed(r: IteratorResult) throws;",
             "  bare(): IteratorResult throws;",
             "  get named(): Intl.DurationFormatStyle;",
             "  get written(): WrittenKind;",
@@ -2888,7 +2902,7 @@ declare function read(): OneOf<boolean>;";
     let lowered = lower_with(&module, &gctx, &opts);
     assert_lines(
         &ts_gen_abi::text::print(&lowered.ir),
-        &["a(x: union OneOf): Unread throws;"],
+        &["a(x: OneOf): Unread throws;"],
     );
     assert!(
         lowered
@@ -3294,7 +3308,7 @@ interface Cost { cost: { per?: number } | { total?: number } | string; at: numbe
     assert_lines(
         &text,
         &[
-            "  set from(value: union FromKind);",
+            "  set from(value: FromKind);",
             "  set cost(value: CostCostPer);",
             "  set cost(value: CostCostTotal);",
             "  set cost(value: str);",
@@ -3303,7 +3317,7 @@ interface Cost { cost: { per?: number } | { total?: number } | string; at: numbe
     assert_eq!(
         constructors(&text, "Email"),
         ["@js(object = { from = from, to = to, subject = subject }) \
-          new(from: union FromKind, to: union ToKind, subject: str);"]
+          new(from: FromKind, to: ToKind, subject: str);"]
     );
     assert_eq!(
         enum_arms(&text, "FromKind"),
@@ -3809,8 +3823,8 @@ type Status = { code: 200; body: string } | { code: 404; reason: string };
     assert_eq!(
         constructors(&text, "Attachment"),
         [
-            r#"@js(object = { disposition = "inline", contentId = contentId, content = content }) new inline(contentId: str, content: union ContentKind);"#,
-            r#"@js(object = { disposition = "attachment", content = content }) new attachment(content: union ContentKind);"#,
+            r#"@js(object = { disposition = "inline", contentId = contentId, content = content }) new inline(contentId: str, content: ContentKind);"#,
+            r#"@js(object = { disposition = "attachment", content = content }) new attachment(content: ContentKind);"#,
         ]
     );
     assert_eq!(
@@ -4453,19 +4467,10 @@ interface Kept {
             "level",
             "get level(): LevelKind; set level(value: LevelKind);",
         ),
-        (
-            "size",
-            "get size(): F64OrAuto; set size(value: union F64OrAuto);",
-        ),
-        ("on", "get on(): OnKind; set on(value: union OnKind);"),
-        (
-            "both",
-            "get both(): BoolOrX; set both(value: union BoolOrX);",
-        ),
-        (
-            "each",
-            "get each(): BoolOrX; set each(value: union BoolOrX);",
-        ),
+        ("size", "get size(): F64OrAuto; set size(value: F64OrAuto);"),
+        ("on", "get on(): OnKind; set on(value: OnKind);"),
+        ("both", "get both(): BoolOrX; set both(value: BoolOrX);"),
+        ("each", "get each(): BoolOrX; set each(value: BoolOrX);"),
         ("part", "get part(): F64OrAuto; set part(value: f64);"),
     ] {
         assert_eq!(accessors(&text, name), lines, "{text}");

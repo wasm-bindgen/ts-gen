@@ -1,8 +1,7 @@
 //! @ts-gen --provides Handler
 
 // A union parameter is one union: the alias a named one is, also beside
-// `null`, and its arms otherwise. It's `union`, to expand, but for a named
-// one of primitives and classes without type parameters, passed whole. A
+// `null`, and its arms otherwise, with no flag for how it's taken. A
 // union the bridge can't tell apart is one parameter only as a named
 // one, and an anonymous one expands into overloads, as an export's union
 // always does where it can't.

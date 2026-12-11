@@ -38,9 +38,9 @@ interface PublicKeyCredentialDescriptor {
 
 interface Cue {
   @js(object = { line = line, snap = snap })
-  new(line: union LineKind, snap: SnapKind);
+  new(line: LineKind, snap: SnapKind);
   get line(): LineKind;
-  set line(value: union LineKind);
+  set line(value: LineKind);
   get snap(): SnapKind;
   set snap(value: SnapKind);
 }

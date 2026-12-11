@@ -1247,8 +1247,54 @@ function $f6(w0_0, w1_0, w1_1, w1_2) {
   }
 }
 
-// ("tw:js/global", "Probe#flags(Flags)")
+// ("tw:js/global", "Probe#wrapped(Digits)")
 function $f7(w0_0, w1_0) {
+  const t1 = $h5(w1_0);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.wrapped(t1);
+    const t2 = $h8(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#wrapped(str)")
+function $f8(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.wrapped(t1);
+    const t2 = $h8(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#flags(Flags)")
+function $f9(w0_0, w1_0) {
   const t1 = (w1_0 >>> 0);
   const r = w0_0.flags(t1);
   const t2 = $int(r, 0, 4294967295, "u32");
@@ -1256,7 +1302,7 @@ function $f7(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#optFlags(Flags?)")
-function $f8(w0_0, w1_0, w1_1) {
+function $f10(w0_0, w1_0, w1_1) {
   const t1 = (w1_0 !== 0 ? (w1_1 >>> 0) : undefined);
   const r = w0_0.optFlags(t1);
   const t2 = (r == null ? 0 : 1);
@@ -1267,7 +1313,7 @@ function $f8(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#small(Small)")
-function $f9(w0_0, w1_0) {
+function $f11(w0_0, w1_0) {
   const t1 = (w1_0 << 24 >> 24);
   const r = w0_0.small(t1);
   const t2 = $int(r, -128, 127, "i8");
@@ -1275,7 +1321,7 @@ function $f9(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#body(Body)")
-function $f10(w0_0, w1_0, w1_1, w1_2, w1_3) {
+function $f12(w0_0, w1_0, w1_1, w1_2, w1_3) {
   const t1 = $h9(w1_0, w1_1, w1_2, w1_3);
   const cx = $cx;
   const cxm = cx.n;
@@ -1299,8 +1345,82 @@ function $f10(w0_0, w1_0, w1_1, w1_2, w1_3) {
   }
 }
 
+// ("tw:js/global", "Probe#body(str)")
+function $f13(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.body(t1);
+    const t2 = $h10(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.i32[2] = t4;
+    ra.i32[4] = t5;
+    return t6;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#body(u8[])")
+function $f14(w0_0, w1_0, w1_1) {
+  const t1 = $liftVec($L, w1_0, w1_1, Uint8Array);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.body(t1);
+    const t2 = $h10(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.i32[2] = t4;
+    ra.i32[4] = t5;
+    return t6;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#body(ReadableStream)")
+function $f15(w0_0, w1_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.body(w1_0);
+    const t1 = $h10(r, cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const t4 = t1[2];
+    const t5 = t1[3];
+    const ra = $ret();
+    ra.i32[0] = t2;
+    ra.i32[2] = t3;
+    ra.i32[4] = t4;
+    return t5;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Probe#optBody(Body?)")
-function $f11(w0_0, w1_0, w1_1, w1_2, w1_3) {
+function $f16(w0_0, w1_0, w1_1, w1_2, w1_3) {
   const t1 = (w1_0 === 0 ? undefined : $h9(w1_0, w1_1, w1_2, w1_3));
   const cx = $cx;
   const cxm = cx.n;
@@ -1324,8 +1444,83 @@ function $f11(w0_0, w1_0, w1_1, w1_2, w1_3) {
   }
 }
 
+// ("tw:js/global", "Probe#optBody(str?)")
+function $f17(w0_0, w1_0, w1_1) {
+  const t1 = (w1_1 === -1 ? undefined : $liftUtf8($L, w1_0, w1_1));
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.optBody(t1);
+    const t2 = (r == null ? [0, 0, 0, null] : $h10(r, cx));
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.i32[2] = t4;
+    ra.i32[4] = t5;
+    return t6;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#optBody(u8[]?)")
+function $f18(w0_0, w1_0, w1_1) {
+  const t1 = (w1_1 === -1 ? undefined : $liftVec($L, w1_0, w1_1, Uint8Array));
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.optBody(t1);
+    const t2 = (r == null ? [0, 0, 0, null] : $h10(r, cx));
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.i32[2] = t4;
+    ra.i32[4] = t5;
+    return t6;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#optBody(ReadableStream?)")
+function $f19(w0_0, w1_0) {
+  const t1 = (w1_0 ?? undefined);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.optBody(t1);
+    const t2 = (r == null ? [0, 0, 0, null] : $h10(r, cx));
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.i32[2] = t4;
+    ra.i32[4] = t5;
+    return t6;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Probe#data(Data)")
-function $f12(w0_0, w1_0, w1_1, w1_2) {
+function $f20(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h11(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -1347,8 +1542,98 @@ function $f12(w0_0, w1_0, w1_1, w1_2) {
   }
 }
 
+// ("tw:js/global", "Probe#data(str)")
+function $f21(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.data(t1);
+    const t2 = $h12(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#data(buffer)")
+function $f22(w0_0, w1_0, w1_1) {
+  const t1 = $liftVec($L, w1_0, w1_1, Uint8Array);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.data(t1);
+    const t2 = $h12(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#data(ArrayBuffer)")
+function $f23(w0_0, w1_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.data(w1_0);
+    const t1 = $h12(r, cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const t4 = t1[2];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.i32[2] = t4;
+    return t2;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#data(ArrayBufferView)")
+function $f24(w0_0, w1_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.data(w1_0);
+    const t1 = $h12(r, cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const t4 = t1[2];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.i32[2] = t4;
+    return t2;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Probe#value(Value)")
-function $f13(w0_0, w1_0, w1_1, w1_2, w1_3, w1_4, w1_5, w1_6) {
+function $f25(w0_0, w1_0, w1_1, w1_2, w1_3, w1_4, w1_5, w1_6) {
   const t1 = $h13(w1_0, w1_1, w1_2, w1_3, w1_4, w1_5, w1_6);
   const cx = $cx;
   const cxm = cx.n;
@@ -1378,8 +1663,222 @@ function $f13(w0_0, w1_0, w1_1, w1_2, w1_3, w1_4, w1_5, w1_6) {
   }
 }
 
+// ("tw:js/global", "Probe#value(f64)")
+function $f26(w0_0, w1_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.value(w1_0);
+    const t1 = $h15(r, cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const t4 = t1[2];
+    const t5 = t1[3];
+    const t6 = t1[4];
+    const t7 = t1[5];
+    const t8 = t1[6];
+    const ra = $ret();
+    ra.i32[0] = t2;
+    ra.f64[1] = t3;
+    ra.i32[4] = t4;
+    ra.i64[3] = t5;
+    ra.i32[8] = t6;
+    ra.i32[10] = t7;
+    return t8;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#value(bool)")
+function $f27(w0_0, w1_0) {
+  const t1 = (w1_0 !== 0);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.value(t1);
+    const t2 = $h15(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const t7 = t2[4];
+    const t8 = t2[5];
+    const t9 = t2[6];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.f64[1] = t4;
+    ra.i32[4] = t5;
+    ra.i64[3] = t6;
+    ra.i32[8] = t7;
+    ra.i32[10] = t8;
+    return t9;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#value(i64)")
+function $f28(w0_0, w1_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.value(w1_0);
+    const t1 = $h15(r, cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const t4 = t1[2];
+    const t5 = t1[3];
+    const t6 = t1[4];
+    const t7 = t1[5];
+    const t8 = t1[6];
+    const ra = $ret();
+    ra.i32[0] = t2;
+    ra.f64[1] = t3;
+    ra.i32[4] = t4;
+    ra.i64[3] = t5;
+    ra.i32[8] = t6;
+    ra.i32[10] = t7;
+    return t8;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#value((u32,str))")
+function $f29(w0_0, w1_0, w1_1, w1_2) {
+  const t1 = [(w1_0 >>> 0), $liftUtf8($L, w1_1, w1_2)];
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.value(t1);
+    const t2 = $h15(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const t7 = t2[4];
+    const t8 = t2[5];
+    const t9 = t2[6];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.f64[1] = t4;
+    ra.i32[4] = t5;
+    ra.i64[3] = t6;
+    ra.i32[8] = t7;
+    ra.i32[10] = t8;
+    return t9;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#value(Method)")
+function $f30(w0_0, w1_0) {
+  const t1 = $h1(w1_0);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.value(t1);
+    const t2 = $h15(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const t7 = t2[4];
+    const t8 = t2[5];
+    const t9 = t2[6];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.f64[1] = t4;
+    ra.i32[4] = t5;
+    ra.i64[3] = t6;
+    ra.i32[8] = t7;
+    ra.i32[10] = t8;
+    return t9;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#value(arr<Request>)")
+function $f31(w0_0, w1_0, w1_1) {
+  const t1 = $h14(w1_0, w1_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.value(t1);
+    const t2 = $h15(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const t7 = t2[4];
+    const t8 = t2[5];
+    const t9 = t2[6];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.f64[1] = t4;
+    ra.i32[4] = t5;
+    ra.i64[3] = t6;
+    ra.i32[8] = t7;
+    ra.i32[10] = t8;
+    return t9;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#value(Any)")
+function $f32(w0_0, w1_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.value(w1_0);
+    const t1 = $h15(r, cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const t4 = t1[2];
+    const t5 = t1[3];
+    const t6 = t1[4];
+    const t7 = t1[5];
+    const t8 = t1[6];
+    const ra = $ret();
+    ra.i32[0] = t2;
+    ra.f64[1] = t3;
+    ra.i32[4] = t4;
+    ra.i64[3] = t5;
+    ra.i32[8] = t6;
+    ra.i32[10] = t7;
+    return t8;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Probe#strict(Strict)")
-function $f14(w0_0, w1_0, w1_1, w1_2) {
+function $f33(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h17(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -1401,8 +1900,54 @@ function $f14(w0_0, w1_0, w1_1, w1_2) {
   }
 }
 
+// ("tw:js/global", "Probe#strict(u8)")
+function $f34(w0_0, w1_0) {
+  const t1 = (w1_0 & 255);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.strict(t1);
+    const t2 = $h18(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#strict(str)")
+function $f35(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.strict(t1);
+    const t2 = $h18(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Probe#arg()")
-function $f15(w0_0) {
+function $f36(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1426,7 +1971,7 @@ function $f15(w0_0) {
 }
 
 // ("tw:js/global", "Probe#unit(AnyUnit)")
-function $f16(w0_0, w1_0) {
+function $f37(w0_0, w1_0) {
   const t1 = $h20(w1_0);
   const r = w0_0.unit(t1);
   const t2 = $h21(r, null);
@@ -1434,7 +1979,7 @@ function $f16(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#time(TimeUnit)")
-function $f17(w0_0, w1_0) {
+function $f38(w0_0, w1_0) {
   const t1 = $h22(w1_0);
   const r = w0_0.time(t1);
   const t2 = $h23(r, null);
@@ -1442,7 +1987,7 @@ function $f17(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#gapped(Gapped)")
-function $f18(w0_0, w1_0, w1_1, w1_2) {
+function $f39(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h24(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -1464,8 +2009,54 @@ function $f18(w0_0, w1_0, w1_1, w1_2) {
   }
 }
 
+// ("tw:js/global", "Probe#gapped(u8)")
+function $f40(w0_0, w1_0) {
+  const t1 = (w1_0 & 255);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.gapped(t1);
+    const t2 = $h25(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#gapped(str)")
+function $f41(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.gapped(t1);
+    const t2 = $h25(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Probe#maybe(str?!)")
-function $f19(w0_0, w1_0, w1_1, w1_2) {
+function $f42(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h26(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -1488,7 +2079,7 @@ function $f19(w0_0, w1_0, w1_1, w1_2) {
 }
 
 // ("tw:js/global", "Probe#pick()")
-function $f20(w0_0) {
+function $f43(w0_0) {
   const r = w0_0.pick();
   const t1 = $h28(r, null);
   const t2 = t1[0];
@@ -1499,7 +2090,7 @@ function $f20(w0_0) {
 }
 
 // ("tw:js/global", "Probe#wide()")
-function $f21(w0_0) {
+function $f44(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1523,7 +2114,7 @@ function $f21(w0_0) {
 }
 
 // ("tw:js/global", "Probe#tri()")
-function $f22(w0_0) {
+function $f45(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1547,7 +2138,7 @@ function $f22(w0_0) {
 }
 
 // ("tw:js/global", "Probe#either()")
-function $f23(w0_0) {
+function $f46(w0_0) {
   const r = w0_0.either();
   const t1 = $h32(r, null);
   const t2 = t1[0];
@@ -1558,7 +2149,7 @@ function $f23(w0_0) {
 }
 
 // ("tw:js/global", "Probe#sized()")
-function $f24(w0_0) {
+function $f47(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1582,7 +2173,7 @@ function $f24(w0_0) {
 }
 
 // ("tw:js/global", "Probe#count()")
-function $f25(w0_0) {
+function $f48(w0_0) {
   const r = w0_0.count();
   const t1 = $h34(r, null);
   const t2 = t1[0];
@@ -1595,7 +2186,7 @@ function $f25(w0_0) {
 }
 
 // ("tw:js/global", "Probe#index()")
-function $f26(w0_0) {
+function $f49(w0_0) {
   const r = w0_0.index();
   const t1 = $h35(r, null);
   const t2 = t1[0];
@@ -1608,7 +2199,7 @@ function $f26(w0_0) {
 }
 
 // ("tw:js/global", "Probe#bigOrNum(BigOrNum)")
-function $f27(w0_0, w1_0, w1_1, w1_2) {
+function $f50(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h36(w1_0, w1_1, w1_2);
   const r = w0_0.bigOrNum(t1);
   const t2 = $h37(r, null);
@@ -1621,8 +2212,35 @@ function $f27(w0_0, w1_0, w1_1, w1_2) {
   return t3;
 }
 
+// ("tw:js/global", "Probe#bigOrNum(i64)")
+function $f51(w0_0, w1_0) {
+  const r = w0_0.bigOrNum(w1_0);
+  const t1 = $h37(r, null);
+  const t2 = t1[0];
+  const t3 = t1[1];
+  const t4 = t1[2];
+  const ra = $ret();
+  ra.i64[0] = t3;
+  ra.i32[2] = t4;
+  return t2;
+}
+
+// ("tw:js/global", "Probe#bigOrNum(u16)")
+function $f52(w0_0, w1_0) {
+  const t1 = (w1_0 & 65535);
+  const r = w0_0.bigOrNum(t1);
+  const t2 = $h37(r, null);
+  const t3 = t2[0];
+  const t4 = t2[1];
+  const t5 = t2[2];
+  const ra = $ret();
+  ra.i64[0] = t4;
+  ra.i32[2] = t5;
+  return t3;
+}
+
 // ("tw:js/global", "Probe#bigOrAny()")
-function $f28(w0_0) {
+function $f53(w0_0) {
   const r = w0_0.bigOrAny();
   const t1 = $h38(r, null);
   const t2 = t1[0];
@@ -1635,7 +2253,7 @@ function $f28(w0_0) {
 }
 
 // ("tw:js/global", "Probe#flagsOrName(FlagsOrName)")
-function $f29(w0_0, w1_0, w1_1, w1_2) {
+function $f54(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h39(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -1657,8 +2275,54 @@ function $f29(w0_0, w1_0, w1_1, w1_2) {
   }
 }
 
+// ("tw:js/global", "Probe#flagsOrName(Flags)")
+function $f55(w0_0, w1_0) {
+  const t1 = (w1_0 >>> 0);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.flagsOrName(t1);
+    const t2 = $h40(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#flagsOrName(str)")
+function $f56(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.flagsOrName(t1);
+    const t2 = $h40(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Probe#numOrFlags()")
-function $f30(w0_0) {
+function $f57(w0_0) {
   const r = w0_0.numOrFlags();
   const t1 = $h41(r, null);
   const t2 = t1[0];
@@ -1675,7 +2339,7 @@ export function instantiate(language, bridge, imports = {}) {
   $cls0 = $class(globalThis.ReadableStream);
   $cls1 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, r6: $f6, ig7: $f7, r8: $f8, ig9: $f9, r10: $f10, r11: $f11, r12: $f12, r13: $f13, r14: $f14, r15: $f15, ig16: $f16, ig17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, r22: $f22, r23: $f23, r24: $f24, r25: $f25, r26: $f26, r27: $f27, r28: $f28, r29: $f29, r30: $f30, throw_value: $throwValue },
+    "tw:glue": { r0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, r6: $f6, r7: $f7, r8: $f8, ig9: $f9, r10: $f10, ig11: $f11, r12: $f12, r13: $f13, r14: $f14, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, r22: $f22, r23: $f23, r24: $f24, r25: $f25, r26: $f26, r27: $f27, r28: $f28, r29: $f29, r30: $f30, r31: $f31, r32: $f32, r33: $f33, r34: $f34, r35: $f35, r36: $f36, ig37: $f37, ig38: $f38, r39: $f39, r40: $f40, r41: $f41, r42: $f42, r43: $f43, r44: $f44, r45: $f45, r46: $f46, r47: $f47, r48: $f48, r49: $f49, r50: $f50, r51: $f51, r52: $f52, r53: $f53, r54: $f54, r55: $f55, r56: $f56, r57: $f57, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -1690,30 +2354,57 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#digits(Digits)": $B.ix4,
       "Probe#optDigits(Digits?)": $B.ix5,
       "Probe#wrapped(Wrapped)": $B.ix6,
-      "Probe#flags(Flags)": $B.ix7,
-      "Probe#optFlags(Flags?)": $B.ix8,
-      "Probe#small(Small)": $B.ix9,
-      "Probe#body(Body)": $B.ix10,
-      "Probe#optBody(Body?)": $B.ix11,
-      "Probe#data(Data)": $B.ix12,
-      "Probe#value(Value)": $B.ix13,
-      "Probe#strict(Strict)": $B.ix14,
-      "Probe#arg()": $B.ix15,
-      "Probe#unit(AnyUnit)": $B.ix16,
-      "Probe#time(TimeUnit)": $B.ix17,
-      "Probe#gapped(Gapped)": $B.ix18,
-      "Probe#maybe(str?!)": $B.ix19,
-      "Probe#pick()": $B.ix20,
-      "Probe#wide()": $B.ix21,
-      "Probe#tri()": $B.ix22,
-      "Probe#either()": $B.ix23,
-      "Probe#sized()": $B.ix24,
-      "Probe#count()": $B.ix25,
-      "Probe#index()": $B.ix26,
-      "Probe#bigOrNum(BigOrNum)": $B.ix27,
-      "Probe#bigOrAny()": $B.ix28,
-      "Probe#flagsOrName(FlagsOrName)": $B.ix29,
-      "Probe#numOrFlags()": $B.ix30,
+      "Probe#wrapped(Digits)": $B.ix7,
+      "Probe#wrapped(str)": $B.ix8,
+      "Probe#flags(Flags)": $B.ix9,
+      "Probe#optFlags(Flags?)": $B.ix10,
+      "Probe#small(Small)": $B.ix11,
+      "Probe#body(Body)": $B.ix12,
+      "Probe#body(str)": $B.ix13,
+      "Probe#body(u8[])": $B.ix14,
+      "Probe#body(ReadableStream)": $B.ix15,
+      "Probe#optBody(Body?)": $B.ix16,
+      "Probe#optBody(str?)": $B.ix17,
+      "Probe#optBody(u8[]?)": $B.ix18,
+      "Probe#optBody(ReadableStream?)": $B.ix19,
+      "Probe#data(Data)": $B.ix20,
+      "Probe#data(str)": $B.ix21,
+      "Probe#data(buffer)": $B.ix22,
+      "Probe#data(ArrayBuffer)": $B.ix23,
+      "Probe#data(ArrayBufferView)": $B.ix24,
+      "Probe#value(Value)": $B.ix25,
+      "Probe#value(f64)": $B.ix26,
+      "Probe#value(bool)": $B.ix27,
+      "Probe#value(i64)": $B.ix28,
+      "Probe#value((u32,str))": $B.ix29,
+      "Probe#value(Method)": $B.ix30,
+      "Probe#value(arr<Request>)": $B.ix31,
+      "Probe#value(Any)": $B.ix32,
+      "Probe#strict(Strict)": $B.ix33,
+      "Probe#strict(u8)": $B.ix34,
+      "Probe#strict(str)": $B.ix35,
+      "Probe#arg()": $B.ix36,
+      "Probe#unit(AnyUnit)": $B.ix37,
+      "Probe#time(TimeUnit)": $B.ix38,
+      "Probe#gapped(Gapped)": $B.ix39,
+      "Probe#gapped(u8)": $B.ix40,
+      "Probe#gapped(str)": $B.ix41,
+      "Probe#maybe(str?!)": $B.ix42,
+      "Probe#pick()": $B.ix43,
+      "Probe#wide()": $B.ix44,
+      "Probe#tri()": $B.ix45,
+      "Probe#either()": $B.ix46,
+      "Probe#sized()": $B.ix47,
+      "Probe#count()": $B.ix48,
+      "Probe#index()": $B.ix49,
+      "Probe#bigOrNum(BigOrNum)": $B.ix50,
+      "Probe#bigOrNum(i64)": $B.ix51,
+      "Probe#bigOrNum(u16)": $B.ix52,
+      "Probe#bigOrAny()": $B.ix53,
+      "Probe#flagsOrName(FlagsOrName)": $B.ix54,
+      "Probe#flagsOrName(Flags)": $B.ix55,
+      "Probe#flagsOrName(str)": $B.ix56,
+      "Probe#numOrFlags()": $B.ix57,
     },
   });
   $X = instance.exports;

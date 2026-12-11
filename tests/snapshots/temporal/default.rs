@@ -39,7 +39,17 @@ pub mod temporal {
         #[wasm_bindgen(method, getter)]
         pub fn calendar(this: &DateLikeObject) -> Option<CalendarLike>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_calendar(this: &DateLikeObject, val: &CalendarLike);
+        pub fn set_calendar(this: &DateLikeObject, val: &PlainDate);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_plain_date_time(this: &DateLikeObject, val: &PlainDateTime);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_plain_month_day(this: &DateLikeObject, val: &PlainMonthDay);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_plain_year_month(this: &DateLikeObject, val: &PlainYearMonth);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_zoned_date_time(this: &DateLikeObject, val: &ZonedDateTime);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_str(this: &DateLikeObject, val: &str);
     }
     impl DateLikeObject {
         pub fn new(day: f64) -> DateLikeObject {
@@ -75,8 +85,28 @@ pub mod temporal {
             self.inner.set_month_code(val);
             self
         }
-        pub fn calendar(self, val: &CalendarLike) -> Self {
+        pub fn calendar(self, val: &PlainDate) -> Self {
             self.inner.set_calendar(val);
+            self
+        }
+        pub fn calendar_with_plain_date_time(self, val: &PlainDateTime) -> Self {
+            self.inner.set_calendar_with_plain_date_time(val);
+            self
+        }
+        pub fn calendar_with_plain_month_day(self, val: &PlainMonthDay) -> Self {
+            self.inner.set_calendar_with_plain_month_day(val);
+            self
+        }
+        pub fn calendar_with_plain_year_month(self, val: &PlainYearMonth) -> Self {
+            self.inner.set_calendar_with_plain_year_month(val);
+            self
+        }
+        pub fn calendar_with_zoned_date_time(self, val: &ZonedDateTime) -> Self {
+            self.inner.set_calendar_with_zoned_date_time(val);
+            self
+        }
+        pub fn calendar_with_str(self, val: &str) -> Self {
+            self.inner.set_calendar_with_str(val);
             self
         }
         pub fn build(self) -> DateLikeObject {
@@ -152,8 +182,28 @@ pub mod temporal {
             self.inner.set_month_code(val);
             self
         }
-        pub fn calendar(self, val: &CalendarLike) -> Self {
+        pub fn calendar(self, val: &PlainDate) -> Self {
             self.inner.set_calendar(val);
+            self
+        }
+        pub fn calendar_with_plain_date_time(self, val: &PlainDateTime) -> Self {
+            self.inner.set_calendar_with_plain_date_time(val);
+            self
+        }
+        pub fn calendar_with_plain_month_day(self, val: &PlainMonthDay) -> Self {
+            self.inner.set_calendar_with_plain_month_day(val);
+            self
+        }
+        pub fn calendar_with_plain_year_month(self, val: &PlainYearMonth) -> Self {
+            self.inner.set_calendar_with_plain_year_month(val);
+            self
+        }
+        pub fn calendar_with_zoned_date_time(self, val: &ZonedDateTime) -> Self {
+            self.inner.set_calendar_with_zoned_date_time(val);
+            self
+        }
+        pub fn calendar_with_str(self, val: &str) -> Self {
+            self.inner.set_calendar_with_str(val);
             self
         }
         pub fn hour(self, val: f64) -> Self {
@@ -413,7 +463,17 @@ pub mod temporal {
         #[wasm_bindgen(method, getter)]
         pub fn calendar(this: &YearMonthLikeObject) -> Option<CalendarLike>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_calendar(this: &YearMonthLikeObject, val: &CalendarLike);
+        pub fn set_calendar(this: &YearMonthLikeObject, val: &PlainDate);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_plain_date_time(this: &YearMonthLikeObject, val: &PlainDateTime);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_plain_month_day(this: &YearMonthLikeObject, val: &PlainMonthDay);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_plain_year_month(this: &YearMonthLikeObject, val: &PlainYearMonth);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_zoned_date_time(this: &YearMonthLikeObject, val: &ZonedDateTime);
+        #[wasm_bindgen(method, setter, js_name = "calendar")]
+        pub fn set_calendar_with_str(this: &YearMonthLikeObject, val: &str);
     }
     impl YearMonthLikeObject {
         pub fn new() -> YearMonthLikeObject {
@@ -454,8 +514,28 @@ pub mod temporal {
             self.inner.set_month_code(val);
             self
         }
-        pub fn calendar(self, val: &CalendarLike) -> Self {
+        pub fn calendar(self, val: &PlainDate) -> Self {
             self.inner.set_calendar(val);
+            self
+        }
+        pub fn calendar_with_plain_date_time(self, val: &PlainDateTime) -> Self {
+            self.inner.set_calendar_with_plain_date_time(val);
+            self
+        }
+        pub fn calendar_with_plain_month_day(self, val: &PlainMonthDay) -> Self {
+            self.inner.set_calendar_with_plain_month_day(val);
+            self
+        }
+        pub fn calendar_with_plain_year_month(self, val: &PlainYearMonth) -> Self {
+            self.inner.set_calendar_with_plain_year_month(val);
+            self
+        }
+        pub fn calendar_with_zoned_date_time(self, val: &ZonedDateTime) -> Self {
+            self.inner.set_calendar_with_zoned_date_time(val);
+            self
+        }
+        pub fn calendar_with_str(self, val: &str) -> Self {
+            self.inner.set_calendar_with_str(val);
             self
         }
         pub fn build(self) -> YearMonthLikeObject {
@@ -475,20 +555,31 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "timeZone")]
         pub fn time_zone(this: &ZonedDateTimeLikeObject) -> TimeZoneLike;
         #[wasm_bindgen(method, setter, js_name = "timeZone")]
-        pub fn set_time_zone(this: &ZonedDateTimeLikeObject, val: &TimeZoneLike);
+        pub fn set_time_zone(this: &ZonedDateTimeLikeObject, val: &ZonedDateTime);
+        #[wasm_bindgen(method, setter, js_name = "timeZone")]
+        pub fn set_time_zone_with_str(this: &ZonedDateTimeLikeObject, val: &str);
         #[wasm_bindgen(method, getter)]
         pub fn offset(this: &ZonedDateTimeLikeObject) -> Option<String>;
         #[wasm_bindgen(method, setter)]
         pub fn set_offset(this: &ZonedDateTimeLikeObject, val: &str);
     }
     impl ZonedDateTimeLikeObject {
-        pub fn new(day: f64, time_zone: &TimeZoneLike) -> ZonedDateTimeLikeObject {
+        pub fn new(day: f64, time_zone: &ZonedDateTime) -> ZonedDateTimeLikeObject {
             Self::builder(day, time_zone).build()
         }
-        pub fn builder(day: f64, time_zone: &TimeZoneLike) -> ZonedDateTimeLikeObjectBuilder {
+        pub fn new_with_str(day: f64, time_zone: &str) -> ZonedDateTimeLikeObject {
+            Self::builder_with_str(day, time_zone).build()
+        }
+        pub fn builder(day: f64, time_zone: &ZonedDateTime) -> ZonedDateTimeLikeObjectBuilder {
             let inner: ZonedDateTimeLikeObject = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_day(day);
             inner.set_time_zone(time_zone);
+            ZonedDateTimeLikeObjectBuilder { inner }
+        }
+        pub fn builder_with_str(day: f64, time_zone: &str) -> ZonedDateTimeLikeObjectBuilder {
+            let inner: ZonedDateTimeLikeObject = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_day(day);
+            inner.set_time_zone_with_str(time_zone);
             ZonedDateTimeLikeObjectBuilder { inner }
         }
     }
@@ -516,8 +607,28 @@ pub mod temporal {
             self.inner.set_month_code(val);
             self
         }
-        pub fn calendar(self, val: &CalendarLike) -> Self {
+        pub fn calendar(self, val: &PlainDate) -> Self {
             self.inner.set_calendar(val);
+            self
+        }
+        pub fn calendar_with_plain_date_time(self, val: &PlainDateTime) -> Self {
+            self.inner.set_calendar_with_plain_date_time(val);
+            self
+        }
+        pub fn calendar_with_plain_month_day(self, val: &PlainMonthDay) -> Self {
+            self.inner.set_calendar_with_plain_month_day(val);
+            self
+        }
+        pub fn calendar_with_plain_year_month(self, val: &PlainYearMonth) -> Self {
+            self.inner.set_calendar_with_plain_year_month(val);
+            self
+        }
+        pub fn calendar_with_zoned_date_time(self, val: &ZonedDateTime) -> Self {
+            self.inner.set_calendar_with_zoned_date_time(val);
+            self
+        }
+        pub fn calendar_with_str(self, val: &str) -> Self {
+            self.inner.set_calendar_with_str(val);
             self
         }
         pub fn hour(self, val: f64) -> Self {
@@ -1086,8 +1197,8 @@ pub mod temporal {
             #[doc = ""]
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (js_name = "plainDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
-            pub fn plain_date_time_iso_with_time_zone(
-                time_zone: &super::TimeZoneLike,
+            pub fn plain_date_time_iso_with_zoned_date_time(
+                time_zone: &super::ZonedDateTime,
             ) -> super::PlainDateTime;
         }
         #[wasm_bindgen]
@@ -1096,8 +1207,26 @@ pub mod temporal {
             #[doc = ""]
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (catch , js_name = "plainDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
-            pub fn try_plain_date_time_iso_with_time_zone(
-                time_zone: &super::TimeZoneLike,
+            pub fn try_plain_date_time_iso_with_zoned_date_time(
+                time_zone: &super::ZonedDateTime,
+            ) -> Result<super::PlainDateTime, RangeError>;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            #[doc = " ## Errors"]
+            #[doc = ""]
+            #[doc = " * `RangeError` — if the time zone is unknown"]
+            # [wasm_bindgen (js_name = "plainDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
+            pub fn plain_date_time_iso_with_str(time_zone: &str) -> super::PlainDateTime;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            #[doc = " ## Errors"]
+            #[doc = ""]
+            #[doc = " * `RangeError` — if the time zone is unknown"]
+            # [wasm_bindgen (catch , js_name = "plainDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
+            pub fn try_plain_date_time_iso_with_str(
+                time_zone: &str,
             ) -> Result<super::PlainDateTime, RangeError>;
         }
         #[wasm_bindgen]
@@ -1116,8 +1245,8 @@ pub mod temporal {
             #[doc = ""]
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (js_name = "zonedDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
-            pub fn zoned_date_time_iso_with_time_zone(
-                time_zone: &super::TimeZoneLike,
+            pub fn zoned_date_time_iso_with_zoned_date_time(
+                time_zone: &super::ZonedDateTime,
             ) -> super::ZonedDateTime;
         }
         #[wasm_bindgen]
@@ -1126,8 +1255,26 @@ pub mod temporal {
             #[doc = ""]
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (catch , js_name = "zonedDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
-            pub fn try_zoned_date_time_iso_with_time_zone(
-                time_zone: &super::TimeZoneLike,
+            pub fn try_zoned_date_time_iso_with_zoned_date_time(
+                time_zone: &super::ZonedDateTime,
+            ) -> Result<super::ZonedDateTime, RangeError>;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            #[doc = " ## Errors"]
+            #[doc = ""]
+            #[doc = " * `RangeError` — if the time zone is unknown"]
+            # [wasm_bindgen (js_name = "zonedDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
+            pub fn zoned_date_time_iso_with_str(time_zone: &str) -> super::ZonedDateTime;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            #[doc = " ## Errors"]
+            #[doc = ""]
+            #[doc = " * `RangeError` — if the time zone is unknown"]
+            # [wasm_bindgen (catch , js_name = "zonedDateTimeISO" , js_namespace = ["Temporal" , "Now"])]
+            pub fn try_zoned_date_time_iso_with_str(
+                time_zone: &str,
             ) -> Result<super::ZonedDateTime, RangeError>;
         }
         #[wasm_bindgen]
@@ -1146,8 +1293,8 @@ pub mod temporal {
             #[doc = ""]
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (js_name = "plainDateISO" , js_namespace = ["Temporal" , "Now"])]
-            pub fn plain_date_iso_with_time_zone(
-                time_zone: &super::TimeZoneLike,
+            pub fn plain_date_iso_with_zoned_date_time(
+                time_zone: &super::ZonedDateTime,
             ) -> super::PlainDate;
         }
         #[wasm_bindgen]
@@ -1156,8 +1303,26 @@ pub mod temporal {
             #[doc = ""]
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (catch , js_name = "plainDateISO" , js_namespace = ["Temporal" , "Now"])]
-            pub fn try_plain_date_iso_with_time_zone(
-                time_zone: &super::TimeZoneLike,
+            pub fn try_plain_date_iso_with_zoned_date_time(
+                time_zone: &super::ZonedDateTime,
+            ) -> Result<super::PlainDate, RangeError>;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            #[doc = " ## Errors"]
+            #[doc = ""]
+            #[doc = " * `RangeError` — if the time zone is unknown"]
+            # [wasm_bindgen (js_name = "plainDateISO" , js_namespace = ["Temporal" , "Now"])]
+            pub fn plain_date_iso_with_str(time_zone: &str) -> super::PlainDate;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            #[doc = " ## Errors"]
+            #[doc = ""]
+            #[doc = " * `RangeError` — if the time zone is unknown"]
+            # [wasm_bindgen (catch , js_name = "plainDateISO" , js_namespace = ["Temporal" , "Now"])]
+            pub fn try_plain_date_iso_with_str(
+                time_zone: &str,
             ) -> Result<super::PlainDate, RangeError>;
         }
         #[wasm_bindgen]
@@ -1176,8 +1341,8 @@ pub mod temporal {
             #[doc = ""]
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (js_name = "plainTimeISO" , js_namespace = ["Temporal" , "Now"])]
-            pub fn plain_time_iso_with_time_zone(
-                time_zone: &super::TimeZoneLike,
+            pub fn plain_time_iso_with_zoned_date_time(
+                time_zone: &super::ZonedDateTime,
             ) -> super::PlainTime;
         }
         #[wasm_bindgen]
@@ -1186,8 +1351,26 @@ pub mod temporal {
             #[doc = ""]
             #[doc = " * `RangeError` — if the time zone is unknown"]
             # [wasm_bindgen (catch , js_name = "plainTimeISO" , js_namespace = ["Temporal" , "Now"])]
-            pub fn try_plain_time_iso_with_time_zone(
-                time_zone: &super::TimeZoneLike,
+            pub fn try_plain_time_iso_with_zoned_date_time(
+                time_zone: &super::ZonedDateTime,
+            ) -> Result<super::PlainTime, RangeError>;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            #[doc = " ## Errors"]
+            #[doc = ""]
+            #[doc = " * `RangeError` — if the time zone is unknown"]
+            # [wasm_bindgen (js_name = "plainTimeISO" , js_namespace = ["Temporal" , "Now"])]
+            pub fn plain_time_iso_with_str(time_zone: &str) -> super::PlainTime;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            #[doc = " ## Errors"]
+            #[doc = ""]
+            #[doc = " * `RangeError` — if the time zone is unknown"]
+            # [wasm_bindgen (catch , js_name = "plainTimeISO" , js_namespace = ["Temporal" , "Now"])]
+            pub fn try_plain_time_iso_with_str(
+                time_zone: &str,
             ) -> Result<super::PlainTime, RangeError>;
         }
     }
@@ -1241,20 +1424,48 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "plainTime")]
         pub fn plain_time(this: &PlainDateToZonedDateTimeOptions) -> Option<PlainTimeLike>;
         #[wasm_bindgen(method, setter, js_name = "plainTime")]
-        pub fn set_plain_time(this: &PlainDateToZonedDateTimeOptions, val: &PlainTimeLike);
+        pub fn set_plain_time(this: &PlainDateToZonedDateTimeOptions, val: &PlainTime);
+        #[wasm_bindgen(method, setter, js_name = "plainTime")]
+        pub fn set_plain_time_with_plain_date_time(
+            this: &PlainDateToZonedDateTimeOptions,
+            val: &PlainDateTime,
+        );
+        #[wasm_bindgen(method, setter, js_name = "plainTime")]
+        pub fn set_plain_time_with_zoned_date_time(
+            this: &PlainDateToZonedDateTimeOptions,
+            val: &ZonedDateTime,
+        );
+        #[wasm_bindgen(method, setter, js_name = "plainTime")]
+        pub fn set_plain_time_with_time_like_object(
+            this: &PlainDateToZonedDateTimeOptions,
+            val: &TimeLikeObject,
+        );
+        #[wasm_bindgen(method, setter, js_name = "plainTime")]
+        pub fn set_plain_time_with_str(this: &PlainDateToZonedDateTimeOptions, val: &str);
         #[wasm_bindgen(method, getter, js_name = "timeZone")]
         pub fn time_zone(this: &PlainDateToZonedDateTimeOptions) -> TimeZoneLike;
         #[wasm_bindgen(method, setter, js_name = "timeZone")]
-        pub fn set_time_zone(this: &PlainDateToZonedDateTimeOptions, val: &TimeZoneLike);
+        pub fn set_time_zone(this: &PlainDateToZonedDateTimeOptions, val: &ZonedDateTime);
+        #[wasm_bindgen(method, setter, js_name = "timeZone")]
+        pub fn set_time_zone_with_str(this: &PlainDateToZonedDateTimeOptions, val: &str);
     }
     impl PlainDateToZonedDateTimeOptions {
-        pub fn new(time_zone: &TimeZoneLike) -> PlainDateToZonedDateTimeOptions {
+        pub fn new(time_zone: &ZonedDateTime) -> PlainDateToZonedDateTimeOptions {
             Self::builder(time_zone).build()
         }
-        pub fn builder(time_zone: &TimeZoneLike) -> PlainDateToZonedDateTimeOptionsBuilder {
+        pub fn new_with_str(time_zone: &str) -> PlainDateToZonedDateTimeOptions {
+            Self::builder_with_str(time_zone).build()
+        }
+        pub fn builder(time_zone: &ZonedDateTime) -> PlainDateToZonedDateTimeOptionsBuilder {
             let inner: PlainDateToZonedDateTimeOptions =
                 JsCast::unchecked_into(js_sys::Object::new());
             inner.set_time_zone(time_zone);
+            PlainDateToZonedDateTimeOptionsBuilder { inner }
+        }
+        pub fn builder_with_str(time_zone: &str) -> PlainDateToZonedDateTimeOptionsBuilder {
+            let inner: PlainDateToZonedDateTimeOptions =
+                JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_time_zone_with_str(time_zone);
             PlainDateToZonedDateTimeOptionsBuilder { inner }
         }
     }
@@ -1262,8 +1473,24 @@ pub mod temporal {
         inner: PlainDateToZonedDateTimeOptions,
     }
     impl PlainDateToZonedDateTimeOptionsBuilder {
-        pub fn plain_time(self, val: &PlainTimeLike) -> Self {
+        pub fn plain_time(self, val: &PlainTime) -> Self {
             self.inner.set_plain_time(val);
+            self
+        }
+        pub fn plain_time_with_plain_date_time(self, val: &PlainDateTime) -> Self {
+            self.inner.set_plain_time_with_plain_date_time(val);
+            self
+        }
+        pub fn plain_time_with_zoned_date_time(self, val: &ZonedDateTime) -> Self {
+            self.inner.set_plain_time_with_zoned_date_time(val);
+            self
+        }
+        pub fn plain_time_with_time_like_object(self, val: &TimeLikeObject) -> Self {
+            self.inner.set_plain_time_with_time_like_object(val);
+            self
+        }
+        pub fn plain_time_with_str(self, val: &str) -> Self {
+            self.inner.set_plain_time_with_str(val);
             self
         }
         pub fn build(self) -> PlainDateToZonedDateTimeOptions {
@@ -1300,26 +1527,143 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal")]
-        pub fn from(item: &PlainDateLike) -> PlainDate;
+        pub fn from(item: &PlainDate) -> PlainDate;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from(item: &PlainDateLike) -> Result<PlainDate, Error>;
+        pub fn try_from(item: &PlainDate) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "from")]
-        pub fn from_with_options(item: &PlainDateLike, options: &OverflowOptions) -> PlainDate;
+        pub fn from_with_zoned_date_time(item: &ZonedDateTime) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_zoned_date_time(item: &ZonedDateTime) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_plain_date_time(item: &PlainDateTime) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_plain_date_time(item: &PlainDateTime) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item(item: &DateLikeObject) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item(item: &DateLikeObject) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str(item: &str) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str(item: &str) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_options(item: &PlainDate, options: &OverflowOptions) -> PlainDate;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn try_from_with_options(
-            item: &PlainDateLike,
+            item: &PlainDate,
+            options: &OverflowOptions,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_zoned_date_time_and_options(
+            item: &ZonedDateTime,
+            options: &OverflowOptions,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_zoned_date_time_and_options(
+            item: &ZonedDateTime,
+            options: &OverflowOptions,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_plain_date_time_and_options(
+            item: &PlainDateTime,
+            options: &OverflowOptions,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_plain_date_time_and_options(
+            item: &PlainDateTime,
+            options: &OverflowOptions,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item_and_options(
+            item: &DateLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item_and_options(
+            item: &DateLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str_and_options(item: &str, options: &OverflowOptions) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str_and_options(
+            item: &str,
             options: &OverflowOptions,
         ) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
@@ -1327,13 +1671,394 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal")]
-        pub fn compare(one: &PlainDateLike, two: &PlainDateLike) -> f64;
+        pub fn compare(one: &PlainDate, two: &PlainDate) -> f64;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
-        pub fn try_compare(one: &PlainDateLike, two: &PlainDateLike) -> Result<f64, Error>;
+        pub fn try_compare(one: &PlainDate, two: &PlainDate) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_plain_date(
+            one: &ZonedDateTime,
+            two: &PlainDate,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_plain_date(
+            one: &ZonedDateTime,
+            two: &PlainDate,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_plain_date(
+            one: &PlainDateTime,
+            two: &PlainDate,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_plain_date(
+            one: &PlainDateTime,
+            two: &PlainDate,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one(one: &DateLikeObject, two: &PlainDate) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one(one: &DateLikeObject, two: &PlainDate) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_plain_date(one: &str, two: &PlainDate) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_plain_date(
+            one: &str,
+            two: &PlainDate,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_and_zoned_date_time(
+            one: &PlainDate,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_and_zoned_date_time(
+            one: &PlainDate,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_zoned_date_time(
+            one: &ZonedDateTime,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_zoned_date_time(
+            one: &ZonedDateTime,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_zoned_date_time(
+            one: &PlainDateTime,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_zoned_date_time(
+            one: &PlainDateTime,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_zoned_date_time(
+            one: &DateLikeObject,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_zoned_date_time(
+            one: &DateLikeObject,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_zoned_date_time(one: &str, two: &ZonedDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_zoned_date_time(
+            one: &str,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_and_plain_date_time(
+            one: &PlainDate,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_and_plain_date_time(
+            one: &PlainDate,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_plain_date_time(
+            one: &ZonedDateTime,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_plain_date_time(
+            one: &ZonedDateTime,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_plain_date_time(
+            one: &PlainDateTime,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_plain_date_time(
+            one: &PlainDateTime,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_plain_date_time(
+            one: &DateLikeObject,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_plain_date_time(
+            one: &DateLikeObject,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_plain_date_time(one: &str, two: &PlainDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_plain_date_time(
+            one: &str,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_two(one: &PlainDate, two: &DateLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_two(one: &PlainDate, two: &DateLikeObject) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_two(
+            one: &ZonedDateTime,
+            two: &DateLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_two(
+            one: &ZonedDateTime,
+            two: &DateLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_two(
+            one: &PlainDateTime,
+            two: &DateLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_two(
+            one: &PlainDateTime,
+            two: &DateLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_two(one: &DateLikeObject, two: &DateLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_two(
+            one: &DateLikeObject,
+            two: &DateLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_two(one: &str, two: &DateLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_two(one: &str, two: &DateLikeObject) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_and_str(one: &PlainDate, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_and_str(
+            one: &PlainDate,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_str(
+            one: &ZonedDateTime,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_str(one: &PlainDateTime, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_str(
+            one: &PlainDateTime,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_str(one: &DateLikeObject, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_str(one: &DateLikeObject, two: &str) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDate , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_str(one: &str, two: &str) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
         pub fn calendar_id(this: &PlainDate) -> String;
         #[wasm_bindgen(method, getter)]
@@ -1379,13 +2104,40 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn add(this: &PlainDate, duration: &DurationLike) -> PlainDate;
+        pub fn add(this: &PlainDate, duration: &Duration) -> PlainDate;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "add")]
-        pub fn try_add(this: &PlainDate, duration: &DurationLike) -> Result<PlainDate, Error>;
+        pub fn try_add(this: &PlainDate, duration: &Duration) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration(this: &PlainDate, duration: &DurationLikeObject) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration(
+            this: &PlainDate,
+            duration: &DurationLikeObject,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str(this: &PlainDate, duration: &str) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str(this: &PlainDate, duration: &str) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -1393,7 +2145,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "add")]
         pub fn add_with_options(
             this: &PlainDate,
-            duration: &DurationLike,
+            duration: &Duration,
             options: &OverflowOptions,
         ) -> PlainDate;
         #[doc = " ## Errors"]
@@ -1403,7 +2155,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "add")]
         pub fn try_add_with_options(
             this: &PlainDate,
-            duration: &DurationLike,
+            duration: &Duration,
+            options: &OverflowOptions,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration_and_options(
+            this: &PlainDate,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration_and_options(
+            this: &PlainDate,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str_and_options(
+            this: &PlainDate,
+            duration: &str,
+            options: &OverflowOptions,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str_and_options(
+            this: &PlainDate,
+            duration: &str,
             options: &OverflowOptions,
         ) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
@@ -1411,13 +2203,41 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn subtract(this: &PlainDate, duration: &DurationLike) -> PlainDate;
+        pub fn subtract(this: &PlainDate, duration: &Duration) -> PlainDate;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "subtract")]
-        pub fn try_subtract(this: &PlainDate, duration: &DurationLike) -> Result<PlainDate, Error>;
+        pub fn try_subtract(this: &PlainDate, duration: &Duration) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration(this: &PlainDate, duration: &DurationLikeObject)
+            -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration(
+            this: &PlainDate,
+            duration: &DurationLikeObject,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str(this: &PlainDate, duration: &str) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str(this: &PlainDate, duration: &str) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -1425,7 +2245,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "subtract")]
         pub fn subtract_with_options(
             this: &PlainDate,
-            duration: &DurationLike,
+            duration: &Duration,
             options: &OverflowOptions,
         ) -> PlainDate;
         #[doc = " ## Errors"]
@@ -1435,7 +2255,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn try_subtract_with_options(
             this: &PlainDate,
-            duration: &DurationLike,
+            duration: &Duration,
+            options: &OverflowOptions,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration_and_options(
+            this: &PlainDate,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration_and_options(
+            this: &PlainDate,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainDate, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str_and_options(
+            this: &PlainDate,
+            duration: &str,
+            options: &OverflowOptions,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str_and_options(
+            this: &PlainDate,
+            duration: &str,
             options: &OverflowOptions,
         ) -> Result<PlainDate, Error>;
         #[doc = " ## Errors"]
@@ -1477,27 +2337,161 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendar is unknown"]
         #[wasm_bindgen(method, js_name = "withCalendar")]
-        pub fn with_calendar(this: &PlainDate, calendar_like: &CalendarLike) -> PlainDate;
+        pub fn with_calendar(this: &PlainDate, calendar_like: &PlainDate) -> PlainDate;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendar is unknown"]
         #[wasm_bindgen(method, catch, js_name = "withCalendar")]
         pub fn try_with_calendar(
             this: &PlainDate,
-            calendar_like: &CalendarLike,
+            calendar_like: &PlainDate,
+        ) -> Result<PlainDate, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_plain_date_time(
+            this: &PlainDate,
+            calendar_like: &PlainDateTime,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_plain_date_time(
+            this: &PlainDate,
+            calendar_like: &PlainDateTime,
+        ) -> Result<PlainDate, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_plain_month_day(
+            this: &PlainDate,
+            calendar_like: &PlainMonthDay,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_plain_month_day(
+            this: &PlainDate,
+            calendar_like: &PlainMonthDay,
+        ) -> Result<PlainDate, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_plain_year_month(
+            this: &PlainDate,
+            calendar_like: &PlainYearMonth,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_plain_year_month(
+            this: &PlainDate,
+            calendar_like: &PlainYearMonth,
+        ) -> Result<PlainDate, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_zoned_date_time(
+            this: &PlainDate,
+            calendar_like: &ZonedDateTime,
+        ) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_zoned_date_time(
+            this: &PlainDate,
+            calendar_like: &ZonedDateTime,
+        ) -> Result<PlainDate, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_str(this: &PlainDate, calendar_like: &str) -> PlainDate;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_str(
+            this: &PlainDate,
+            calendar_like: &str,
         ) -> Result<PlainDate, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn until(this: &PlainDate, other: &PlainDateLike) -> Duration;
+        pub fn until(this: &PlainDate, other: &PlainDate) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "until")]
-        pub fn try_until(this: &PlainDate, other: &PlainDateLike) -> Result<Duration, Error>;
+        pub fn try_until(this: &PlainDate, other: &PlainDate) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_zoned_date_time(this: &PlainDate, other: &ZonedDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_zoned_date_time(
+            this: &PlainDate,
+            other: &ZonedDateTime,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_plain_date_time(this: &PlainDate, other: &PlainDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_plain_date_time(
+            this: &PlainDate,
+            other: &PlainDateTime,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_other(this: &PlainDate, other: &DateLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_other(
+            this: &PlainDate,
+            other: &DateLikeObject,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str(this: &PlainDate, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str(this: &PlainDate, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -1505,7 +2499,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "until")]
         pub fn until_with_options(
             this: &PlainDate,
-            other: &PlainDateLike,
+            other: &PlainDate,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -1515,7 +2509,87 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn try_until_with_options(
             this: &PlainDate,
-            other: &PlainDateLike,
+            other: &PlainDate,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_zoned_date_time_and_options(
+            this: &PlainDate,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_zoned_date_time_and_options(
+            this: &PlainDate,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_plain_date_time_and_options(
+            this: &PlainDate,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_plain_date_time_and_options(
+            this: &PlainDate,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_other_and_options(
+            this: &PlainDate,
+            other: &DateLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_other_and_options(
+            this: &PlainDate,
+            other: &DateLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str_and_options(
+            this: &PlainDate,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str_and_options(
+            this: &PlainDate,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -1523,13 +2597,70 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn since(this: &PlainDate, other: &PlainDateLike) -> Duration;
+        pub fn since(this: &PlainDate, other: &PlainDate) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "since")]
-        pub fn try_since(this: &PlainDate, other: &PlainDateLike) -> Result<Duration, Error>;
+        pub fn try_since(this: &PlainDate, other: &PlainDate) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_zoned_date_time(this: &PlainDate, other: &ZonedDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_zoned_date_time(
+            this: &PlainDate,
+            other: &ZonedDateTime,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_plain_date_time(this: &PlainDate, other: &PlainDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_plain_date_time(
+            this: &PlainDate,
+            other: &PlainDateTime,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_other(this: &PlainDate, other: &DateLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_other(
+            this: &PlainDate,
+            other: &DateLikeObject,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str(this: &PlainDate, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str(this: &PlainDate, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -1537,7 +2668,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "since")]
         pub fn since_with_options(
             this: &PlainDate,
-            other: &PlainDateLike,
+            other: &PlainDate,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -1547,7 +2678,87 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn try_since_with_options(
             this: &PlainDate,
-            other: &PlainDateLike,
+            other: &PlainDate,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_zoned_date_time_and_options(
+            this: &PlainDate,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_zoned_date_time_and_options(
+            this: &PlainDate,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_plain_date_time_and_options(
+            this: &PlainDate,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_plain_date_time_and_options(
+            this: &PlainDate,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_other_and_options(
+            this: &PlainDate,
+            other: &DateLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_other_and_options(
+            this: &PlainDate,
+            other: &DateLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str_and_options(
+            this: &PlainDate,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str_and_options(
+            this: &PlainDate,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -1555,13 +2766,70 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn equals(this: &PlainDate, other: &PlainDateLike) -> bool;
+        pub fn equals(this: &PlainDate, other: &PlainDate) -> bool;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "equals")]
-        pub fn try_equals(this: &PlainDate, other: &PlainDateLike) -> Result<bool, Error>;
+        pub fn try_equals(this: &PlainDate, other: &PlainDate) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_zoned_date_time(this: &PlainDate, other: &ZonedDateTime) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_zoned_date_time(
+            this: &PlainDate,
+            other: &ZonedDateTime,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_plain_date_time(this: &PlainDate, other: &PlainDateTime) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_plain_date_time(
+            this: &PlainDate,
+            other: &PlainDateTime,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_other(this: &PlainDate, other: &DateLikeObject) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_other(
+            this: &PlainDate,
+            other: &DateLikeObject,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_str(this: &PlainDate, other: &str) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_str(this: &PlainDate, other: &str) -> Result<bool, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the result is out of range"]
@@ -1577,9 +2845,63 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, js_name = "toPlainDateTime")]
+        pub fn to_plain_date_time_with_plain_time(
+            this: &PlainDate,
+            time: &PlainTime,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "toPlainDateTime")]
+        pub fn try_to_plain_date_time_with_plain_time(
+            this: &PlainDate,
+            time: &PlainTime,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "toPlainDateTime")]
+        pub fn to_plain_date_time_with_plain_date_time(
+            this: &PlainDate,
+            time: &PlainDateTime,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "toPlainDateTime")]
+        pub fn try_to_plain_date_time_with_plain_date_time(
+            this: &PlainDate,
+            time: &PlainDateTime,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "toPlainDateTime")]
+        pub fn to_plain_date_time_with_zoned_date_time(
+            this: &PlainDate,
+            time: &ZonedDateTime,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "toPlainDateTime")]
+        pub fn try_to_plain_date_time_with_zoned_date_time(
+            this: &PlainDate,
+            time: &ZonedDateTime,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "toPlainDateTime")]
         pub fn to_plain_date_time_with_time(
             this: &PlainDate,
-            time: &PlainTimeLike,
+            time: &TimeLikeObject,
         ) -> PlainDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -1588,20 +2910,48 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "toPlainDateTime")]
         pub fn try_to_plain_date_time_with_time(
             this: &PlainDate,
-            time: &PlainTimeLike,
+            time: &TimeLikeObject,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "toPlainDateTime")]
+        pub fn to_plain_date_time_with_str(this: &PlainDate, time: &str) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "toPlainDateTime")]
+        pub fn try_to_plain_date_time_with_str(
+            this: &PlainDate,
+            time: &str,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the time zone is unknown, or the result is out of range"]
         #[wasm_bindgen(method, js_name = "toZonedDateTime")]
-        pub fn to_zoned_date_time(this: &PlainDate, time_zone: &TimeZoneLike) -> ZonedDateTime;
+        pub fn to_zoned_date_time(this: &PlainDate, time_zone: &ZonedDateTime) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the time zone is unknown, or the result is out of range"]
         #[wasm_bindgen(method, catch, js_name = "toZonedDateTime")]
         pub fn try_to_zoned_date_time(
             this: &PlainDate,
-            time_zone: &TimeZoneLike,
+            time_zone: &ZonedDateTime,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown, or the result is out of range"]
+        #[wasm_bindgen(method, js_name = "toZonedDateTime")]
+        pub fn to_zoned_date_time_with_str(this: &PlainDate, time_zone: &str) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown, or the result is out of range"]
+        #[wasm_bindgen(method, catch, js_name = "toZonedDateTime")]
+        pub fn try_to_zoned_date_time_with_str(
+            this: &PlainDate,
+            time_zone: &str,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -1843,26 +3193,143 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal")]
-        pub fn from(item: &PlainTimeLike) -> PlainTime;
+        pub fn from(item: &PlainTime) -> PlainTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from(item: &PlainTimeLike) -> Result<PlainTime, Error>;
+        pub fn try_from(item: &PlainTime) -> Result<PlainTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "from")]
-        pub fn from_with_options(item: &PlainTimeLike, options: &OverflowOptions) -> PlainTime;
+        pub fn from_with_plain_date_time(item: &PlainDateTime) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_plain_date_time(item: &PlainDateTime) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_zoned_date_time(item: &ZonedDateTime) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_zoned_date_time(item: &ZonedDateTime) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item(item: &TimeLikeObject) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item(item: &TimeLikeObject) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str(item: &str) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str(item: &str) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_options(item: &PlainTime, options: &OverflowOptions) -> PlainTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn try_from_with_options(
-            item: &PlainTimeLike,
+            item: &PlainTime,
+            options: &OverflowOptions,
+        ) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_plain_date_time_and_options(
+            item: &PlainDateTime,
+            options: &OverflowOptions,
+        ) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_plain_date_time_and_options(
+            item: &PlainDateTime,
+            options: &OverflowOptions,
+        ) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_zoned_date_time_and_options(
+            item: &ZonedDateTime,
+            options: &OverflowOptions,
+        ) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_zoned_date_time_and_options(
+            item: &ZonedDateTime,
+            options: &OverflowOptions,
+        ) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item_and_options(
+            item: &TimeLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item_and_options(
+            item: &TimeLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str_and_options(item: &str, options: &OverflowOptions) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str_and_options(
+            item: &str,
             options: &OverflowOptions,
         ) -> Result<PlainTime, Error>;
         #[doc = " ## Errors"]
@@ -1870,13 +3337,394 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal")]
-        pub fn compare(one: &PlainTimeLike, two: &PlainTimeLike) -> f64;
+        pub fn compare(one: &PlainTime, two: &PlainTime) -> f64;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
-        pub fn try_compare(one: &PlainTimeLike, two: &PlainTimeLike) -> Result<f64, Error>;
+        pub fn try_compare(one: &PlainTime, two: &PlainTime) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_plain_time(
+            one: &PlainDateTime,
+            two: &PlainTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_plain_time(
+            one: &PlainDateTime,
+            two: &PlainTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_plain_time(
+            one: &ZonedDateTime,
+            two: &PlainTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_plain_time(
+            one: &ZonedDateTime,
+            two: &PlainTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one(one: &TimeLikeObject, two: &PlainTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one(one: &TimeLikeObject, two: &PlainTime) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_plain_time(one: &str, two: &PlainTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_plain_time(
+            one: &str,
+            two: &PlainTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_time_and_plain_date_time(
+            one: &PlainTime,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_time_and_plain_date_time(
+            one: &PlainTime,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_plain_date_time(
+            one: &PlainDateTime,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_plain_date_time(
+            one: &PlainDateTime,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_plain_date_time(
+            one: &ZonedDateTime,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_plain_date_time(
+            one: &ZonedDateTime,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_plain_date_time(
+            one: &TimeLikeObject,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_plain_date_time(
+            one: &TimeLikeObject,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_plain_date_time(one: &str, two: &PlainDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_plain_date_time(
+            one: &str,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_time_and_zoned_date_time(
+            one: &PlainTime,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_time_and_zoned_date_time(
+            one: &PlainTime,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_zoned_date_time(
+            one: &PlainDateTime,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_zoned_date_time(
+            one: &PlainDateTime,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_zoned_date_time(
+            one: &ZonedDateTime,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_zoned_date_time(
+            one: &ZonedDateTime,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_zoned_date_time(
+            one: &TimeLikeObject,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_zoned_date_time(
+            one: &TimeLikeObject,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_zoned_date_time(one: &str, two: &ZonedDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_zoned_date_time(
+            one: &str,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_two(one: &PlainTime, two: &TimeLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_two(one: &PlainTime, two: &TimeLikeObject) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_two(
+            one: &PlainDateTime,
+            two: &TimeLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_two(
+            one: &PlainDateTime,
+            two: &TimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_two(
+            one: &ZonedDateTime,
+            two: &TimeLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_two(
+            one: &ZonedDateTime,
+            two: &TimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_two(one: &TimeLikeObject, two: &TimeLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_two(
+            one: &TimeLikeObject,
+            two: &TimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_two(one: &str, two: &TimeLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_two(one: &str, two: &TimeLikeObject) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_time_and_str(one: &PlainTime, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_time_and_str(
+            one: &PlainTime,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_str(one: &PlainDateTime, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_str(
+            one: &PlainDateTime,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_str(
+            one: &ZonedDateTime,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_str(one: &TimeLikeObject, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_str(one: &TimeLikeObject, two: &str) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_str(one: &str, two: &str) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter)]
         pub fn hour(this: &PlainTime) -> f64;
         #[wasm_bindgen(method, getter)]
@@ -1894,25 +3742,80 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn add(this: &PlainTime, duration: &DurationLike) -> PlainTime;
+        pub fn add(this: &PlainTime, duration: &Duration) -> PlainTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "add")]
-        pub fn try_add(this: &PlainTime, duration: &DurationLike) -> Result<PlainTime, Error>;
+        pub fn try_add(this: &PlainTime, duration: &Duration) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration(this: &PlainTime, duration: &DurationLikeObject) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration(
+            this: &PlainTime,
+            duration: &DurationLikeObject,
+        ) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str(this: &PlainTime, duration: &str) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str(this: &PlainTime, duration: &str) -> Result<PlainTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn subtract(this: &PlainTime, duration: &DurationLike) -> PlainTime;
+        pub fn subtract(this: &PlainTime, duration: &Duration) -> PlainTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "subtract")]
-        pub fn try_subtract(this: &PlainTime, duration: &DurationLike) -> Result<PlainTime, Error>;
+        pub fn try_subtract(this: &PlainTime, duration: &Duration) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration(this: &PlainTime, duration: &DurationLikeObject)
+            -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration(
+            this: &PlainTime,
+            duration: &DurationLikeObject,
+        ) -> Result<PlainTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str(this: &PlainTime, duration: &str) -> PlainTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str(this: &PlainTime, duration: &str) -> Result<PlainTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a field is out of range"]
@@ -1950,13 +3853,70 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn until(this: &PlainTime, other: &PlainTimeLike) -> Duration;
+        pub fn until(this: &PlainTime, other: &PlainTime) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "until")]
-        pub fn try_until(this: &PlainTime, other: &PlainTimeLike) -> Result<Duration, Error>;
+        pub fn try_until(this: &PlainTime, other: &PlainTime) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_plain_date_time(this: &PlainTime, other: &PlainDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_plain_date_time(
+            this: &PlainTime,
+            other: &PlainDateTime,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_zoned_date_time(this: &PlainTime, other: &ZonedDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_zoned_date_time(
+            this: &PlainTime,
+            other: &ZonedDateTime,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_other(this: &PlainTime, other: &TimeLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_other(
+            this: &PlainTime,
+            other: &TimeLikeObject,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str(this: &PlainTime, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str(this: &PlainTime, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
@@ -1964,7 +3924,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "until")]
         pub fn until_with_options(
             this: &PlainTime,
-            other: &PlainTimeLike,
+            other: &PlainTime,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -1974,7 +3934,87 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn try_until_with_options(
             this: &PlainTime,
-            other: &PlainTimeLike,
+            other: &PlainTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_plain_date_time_and_options(
+            this: &PlainTime,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_plain_date_time_and_options(
+            this: &PlainTime,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_zoned_date_time_and_options(
+            this: &PlainTime,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_zoned_date_time_and_options(
+            this: &PlainTime,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_other_and_options(
+            this: &PlainTime,
+            other: &TimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_other_and_options(
+            this: &PlainTime,
+            other: &TimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str_and_options(
+            this: &PlainTime,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str_and_options(
+            this: &PlainTime,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -1982,13 +4022,70 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn since(this: &PlainTime, other: &PlainTimeLike) -> Duration;
+        pub fn since(this: &PlainTime, other: &PlainTime) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "since")]
-        pub fn try_since(this: &PlainTime, other: &PlainTimeLike) -> Result<Duration, Error>;
+        pub fn try_since(this: &PlainTime, other: &PlainTime) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_plain_date_time(this: &PlainTime, other: &PlainDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_plain_date_time(
+            this: &PlainTime,
+            other: &PlainDateTime,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_zoned_date_time(this: &PlainTime, other: &ZonedDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_zoned_date_time(
+            this: &PlainTime,
+            other: &ZonedDateTime,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_other(this: &PlainTime, other: &TimeLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_other(
+            this: &PlainTime,
+            other: &TimeLikeObject,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str(this: &PlainTime, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str(this: &PlainTime, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
@@ -1996,7 +4093,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "since")]
         pub fn since_with_options(
             this: &PlainTime,
-            other: &PlainTimeLike,
+            other: &PlainTime,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -2006,7 +4103,87 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn try_since_with_options(
             this: &PlainTime,
-            other: &PlainTimeLike,
+            other: &PlainTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_plain_date_time_and_options(
+            this: &PlainTime,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_plain_date_time_and_options(
+            this: &PlainTime,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_zoned_date_time_and_options(
+            this: &PlainTime,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_zoned_date_time_and_options(
+            this: &PlainTime,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_other_and_options(
+            this: &PlainTime,
+            other: &TimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_other_and_options(
+            this: &PlainTime,
+            other: &TimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str_and_options(
+            this: &PlainTime,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str_and_options(
+            this: &PlainTime,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -2014,13 +4191,70 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn equals(this: &PlainTime, other: &PlainTimeLike) -> bool;
+        pub fn equals(this: &PlainTime, other: &PlainTime) -> bool;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "equals")]
-        pub fn try_equals(this: &PlainTime, other: &PlainTimeLike) -> Result<bool, Error>;
+        pub fn try_equals(this: &PlainTime, other: &PlainTime) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_plain_date_time(this: &PlainTime, other: &PlainDateTime) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_plain_date_time(
+            this: &PlainTime,
+            other: &PlainDateTime,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_zoned_date_time(this: &PlainTime, other: &ZonedDateTime) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_zoned_date_time(
+            this: &PlainTime,
+            other: &ZonedDateTime,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_other(this: &PlainTime, other: &TimeLikeObject) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_other(
+            this: &PlainTime,
+            other: &TimeLikeObject,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_str(this: &PlainTime, other: &str) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_str(this: &PlainTime, other: &str) -> Result<bool, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
@@ -2336,20 +4570,85 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal")]
-        pub fn from(item: &PlainDateTimeLike) -> PlainDateTime;
+        pub fn from(item: &PlainDateTime) -> PlainDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from(item: &PlainDateTimeLike) -> Result<PlainDateTime, Error>;
+        pub fn try_from(item: &PlainDateTime) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "from")]
-        pub fn from_with_options(
-            item: &PlainDateTimeLike,
+        pub fn from_with_zoned_date_time(item: &ZonedDateTime) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_zoned_date_time(item: &ZonedDateTime) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_plain_date(item: &PlainDate) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_plain_date(item: &PlainDate) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_date_time_like_object(item: &DateTimeLikeObject) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_date_time_like_object(
+            item: &DateTimeLikeObject,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str(item: &str) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str(item: &str) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_options(item: &PlainDateTime, options: &OverflowOptions) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_options(
+            item: &PlainDateTime,
+            options: &OverflowOptions,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_zoned_date_time_and_options(
+            item: &ZonedDateTime,
             options: &OverflowOptions,
         ) -> PlainDateTime;
         #[doc = " ## Errors"]
@@ -2357,8 +4656,59 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from_with_options(
-            item: &PlainDateTimeLike,
+        pub fn try_from_with_zoned_date_time_and_options(
+            item: &ZonedDateTime,
+            options: &OverflowOptions,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_plain_date_and_options(
+            item: &PlainDate,
+            options: &OverflowOptions,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_plain_date_and_options(
+            item: &PlainDate,
+            options: &OverflowOptions,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_date_time_like_object_and_options(
+            item: &DateTimeLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_date_time_like_object_and_options(
+            item: &DateTimeLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str_and_options(item: &str, options: &OverflowOptions) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str_and_options(
+            item: &str,
             options: &OverflowOptions,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
@@ -2366,13 +4716,418 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal")]
-        pub fn compare(one: &PlainDateTimeLike, two: &PlainDateTimeLike) -> f64;
+        pub fn compare(one: &PlainDateTime, two: &PlainDateTime) -> f64;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
-        pub fn try_compare(one: &PlainDateTimeLike, two: &PlainDateTimeLike) -> Result<f64, Error>;
+        pub fn try_compare(one: &PlainDateTime, two: &PlainDateTime) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_plain_date_time(
+            one: &ZonedDateTime,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_plain_date_time(
+            one: &ZonedDateTime,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_and_plain_date_time(
+            one: &PlainDate,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_and_plain_date_time(
+            one: &PlainDate,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_date_time_like_object_and_plain_date_time(
+            one: &DateTimeLikeObject,
+            two: &PlainDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_date_time_like_object_and_plain_date_time(
+            one: &DateTimeLikeObject,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_plain_date_time(one: &str, two: &PlainDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_plain_date_time(
+            one: &str,
+            two: &PlainDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_zoned_date_time(
+            one: &PlainDateTime,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_zoned_date_time(
+            one: &PlainDateTime,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_zoned_date_time(
+            one: &ZonedDateTime,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_zoned_date_time(
+            one: &ZonedDateTime,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_and_zoned_date_time(
+            one: &PlainDate,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_and_zoned_date_time(
+            one: &PlainDate,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_date_time_like_object_and_zoned_date_time(
+            one: &DateTimeLikeObject,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_date_time_like_object_and_zoned_date_time(
+            one: &DateTimeLikeObject,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_zoned_date_time(one: &str, two: &ZonedDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_zoned_date_time(
+            one: &str,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_plain_date(
+            one: &PlainDateTime,
+            two: &PlainDate,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_plain_date(
+            one: &PlainDateTime,
+            two: &PlainDate,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_plain_date(
+            one: &ZonedDateTime,
+            two: &PlainDate,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_plain_date(
+            one: &ZonedDateTime,
+            two: &PlainDate,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_and_plain_date(one: &PlainDate, two: &PlainDate) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_and_plain_date(
+            one: &PlainDate,
+            two: &PlainDate,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_date_time_like_object_and_plain_date(
+            one: &DateTimeLikeObject,
+            two: &PlainDate,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_date_time_like_object_and_plain_date(
+            one: &DateTimeLikeObject,
+            two: &PlainDate,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_plain_date(one: &str, two: &PlainDate) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_plain_date(
+            one: &str,
+            two: &PlainDate,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_date_time_like_object(
+            one: &PlainDateTime,
+            two: &DateTimeLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_date_time_like_object(
+            one: &PlainDateTime,
+            two: &DateTimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_date_time_like_object(
+            one: &ZonedDateTime,
+            two: &DateTimeLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_date_time_like_object(
+            one: &ZonedDateTime,
+            two: &DateTimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_and_date_time_like_object(
+            one: &PlainDate,
+            two: &DateTimeLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_and_date_time_like_object(
+            one: &PlainDate,
+            two: &DateTimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_date_time_like_object_and_date_time_like_object(
+            one: &DateTimeLikeObject,
+            two: &DateTimeLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_date_time_like_object_and_date_time_like_object(
+            one: &DateTimeLikeObject,
+            two: &DateTimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_date_time_like_object(
+            one: &str,
+            two: &DateTimeLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_date_time_like_object(
+            one: &str,
+            two: &DateTimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_time_and_str(one: &PlainDateTime, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_time_and_str(
+            one: &PlainDateTime,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_str(
+            one: &ZonedDateTime,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_date_and_str(one: &PlainDate, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_date_and_str(
+            one: &PlainDate,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_date_time_like_object_and_str(
+            one: &DateTimeLikeObject,
+            two: &str,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_date_time_like_object_and_str(
+            one: &DateTimeLikeObject,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_str(one: &str, two: &str) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
         pub fn calendar_id(this: &PlainDateTime) -> String;
         #[wasm_bindgen(method, getter)]
@@ -2472,7 +5227,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "withPlainTime")]
         pub fn with_plain_time_with_plain_time(
             this: &PlainDateTime,
-            plain_time: &PlainTimeLike,
+            plain_time: &PlainTime,
         ) -> PlainDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2481,35 +5236,211 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
         pub fn try_with_plain_time_with_plain_time(
             this: &PlainDateTime,
-            plain_time: &PlainTimeLike,
+            plain_time: &PlainTime,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "withPlainTime")]
+        pub fn with_plain_time_with_plain_date_time(
+            this: &PlainDateTime,
+            plain_time: &PlainDateTime,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
+        pub fn try_with_plain_time_with_plain_date_time(
+            this: &PlainDateTime,
+            plain_time: &PlainDateTime,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "withPlainTime")]
+        pub fn with_plain_time_with_zoned_date_time(
+            this: &PlainDateTime,
+            plain_time: &ZonedDateTime,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
+        pub fn try_with_plain_time_with_zoned_date_time(
+            this: &PlainDateTime,
+            plain_time: &ZonedDateTime,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "withPlainTime")]
+        pub fn with_plain_time_with_plain_time_2(
+            this: &PlainDateTime,
+            plain_time: &TimeLikeObject,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
+        pub fn try_with_plain_time_with_plain_time_2(
+            this: &PlainDateTime,
+            plain_time: &TimeLikeObject,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "withPlainTime")]
+        pub fn with_plain_time_with_str(this: &PlainDateTime, plain_time: &str) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
+        pub fn try_with_plain_time_with_str(
+            this: &PlainDateTime,
+            plain_time: &str,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendar is unknown"]
         #[wasm_bindgen(method, js_name = "withCalendar")]
-        pub fn with_calendar(this: &PlainDateTime, calendar: &CalendarLike) -> PlainDateTime;
+        pub fn with_calendar(this: &PlainDateTime, calendar: &PlainDate) -> PlainDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendar is unknown"]
         #[wasm_bindgen(method, catch, js_name = "withCalendar")]
         pub fn try_with_calendar(
             this: &PlainDateTime,
-            calendar: &CalendarLike,
+            calendar: &PlainDate,
+        ) -> Result<PlainDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_plain_date_time(
+            this: &PlainDateTime,
+            calendar: &PlainDateTime,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_plain_date_time(
+            this: &PlainDateTime,
+            calendar: &PlainDateTime,
+        ) -> Result<PlainDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_plain_month_day(
+            this: &PlainDateTime,
+            calendar: &PlainMonthDay,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_plain_month_day(
+            this: &PlainDateTime,
+            calendar: &PlainMonthDay,
+        ) -> Result<PlainDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_plain_year_month(
+            this: &PlainDateTime,
+            calendar: &PlainYearMonth,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_plain_year_month(
+            this: &PlainDateTime,
+            calendar: &PlainYearMonth,
+        ) -> Result<PlainDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_zoned_date_time(
+            this: &PlainDateTime,
+            calendar: &ZonedDateTime,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_zoned_date_time(
+            this: &PlainDateTime,
+            calendar: &ZonedDateTime,
+        ) -> Result<PlainDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_str(this: &PlainDateTime, calendar: &str) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_str(
+            this: &PlainDateTime,
+            calendar: &str,
         ) -> Result<PlainDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn add(this: &PlainDateTime, duration: &DurationLike) -> PlainDateTime;
+        pub fn add(this: &PlainDateTime, duration: &Duration) -> PlainDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "add")]
-        pub fn try_add(
+        pub fn try_add(this: &PlainDateTime, duration: &Duration) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration(
             this: &PlainDateTime,
-            duration: &DurationLike,
+            duration: &DurationLikeObject,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration(
+            this: &PlainDateTime,
+            duration: &DurationLikeObject,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str(this: &PlainDateTime, duration: &str) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str(
+            this: &PlainDateTime,
+            duration: &str,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2518,7 +5449,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "add")]
         pub fn add_with_options(
             this: &PlainDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
             options: &OverflowOptions,
         ) -> PlainDateTime;
         #[doc = " ## Errors"]
@@ -2528,7 +5459,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "add")]
         pub fn try_add_with_options(
             this: &PlainDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
+            options: &OverflowOptions,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration_and_options(
+            this: &PlainDateTime,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration_and_options(
+            this: &PlainDateTime,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str_and_options(
+            this: &PlainDateTime,
+            duration: &str,
+            options: &OverflowOptions,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str_and_options(
+            this: &PlainDateTime,
+            duration: &str,
             options: &OverflowOptions,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
@@ -2536,7 +5507,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn subtract(this: &PlainDateTime, duration: &DurationLike) -> PlainDateTime;
+        pub fn subtract(this: &PlainDateTime, duration: &Duration) -> PlainDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -2544,7 +5515,40 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn try_subtract(
             this: &PlainDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration(
+            this: &PlainDateTime,
+            duration: &DurationLikeObject,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration(
+            this: &PlainDateTime,
+            duration: &DurationLikeObject,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str(this: &PlainDateTime, duration: &str) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str(
+            this: &PlainDateTime,
+            duration: &str,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2553,7 +5557,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "subtract")]
         pub fn subtract_with_options(
             this: &PlainDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
             options: &OverflowOptions,
         ) -> PlainDateTime;
         #[doc = " ## Errors"]
@@ -2563,7 +5567,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn try_subtract_with_options(
             this: &PlainDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
+            options: &OverflowOptions,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration_and_options(
+            this: &PlainDateTime,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration_and_options(
+            this: &PlainDateTime,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str_and_options(
+            this: &PlainDateTime,
+            duration: &str,
+            options: &OverflowOptions,
+        ) -> PlainDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str_and_options(
+            this: &PlainDateTime,
+            duration: &str,
             options: &OverflowOptions,
         ) -> Result<PlainDateTime, Error>;
         #[doc = " ## Errors"]
@@ -2571,16 +5615,73 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn until(this: &PlainDateTime, other: &PlainDateTimeLike) -> Duration;
+        pub fn until(this: &PlainDateTime, other: &PlainDateTime) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "until")]
-        pub fn try_until(
+        pub fn try_until(this: &PlainDateTime, other: &PlainDateTime) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_zoned_date_time(this: &PlainDateTime, other: &ZonedDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_zoned_date_time(
             this: &PlainDateTime,
-            other: &PlainDateTimeLike,
+            other: &ZonedDateTime,
         ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_plain_date(this: &PlainDateTime, other: &PlainDate) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_plain_date(
+            this: &PlainDateTime,
+            other: &PlainDate,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_date_time_like_object(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_date_time_like_object(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str(this: &PlainDateTime, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str(this: &PlainDateTime, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -2588,7 +5689,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "until")]
         pub fn until_with_options(
             this: &PlainDateTime,
-            other: &PlainDateTimeLike,
+            other: &PlainDateTime,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -2598,7 +5699,87 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn try_until_with_options(
             this: &PlainDateTime,
-            other: &PlainDateTimeLike,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_zoned_date_time_and_options(
+            this: &PlainDateTime,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_zoned_date_time_and_options(
+            this: &PlainDateTime,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_plain_date_and_options(
+            this: &PlainDateTime,
+            other: &PlainDate,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_plain_date_and_options(
+            this: &PlainDateTime,
+            other: &PlainDate,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_date_time_like_object_and_options(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_date_time_like_object_and_options(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str_and_options(
+            this: &PlainDateTime,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str_and_options(
+            this: &PlainDateTime,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -2606,16 +5787,73 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn since(this: &PlainDateTime, other: &PlainDateTimeLike) -> Duration;
+        pub fn since(this: &PlainDateTime, other: &PlainDateTime) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "since")]
-        pub fn try_since(
+        pub fn try_since(this: &PlainDateTime, other: &PlainDateTime) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_zoned_date_time(this: &PlainDateTime, other: &ZonedDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_zoned_date_time(
             this: &PlainDateTime,
-            other: &PlainDateTimeLike,
+            other: &ZonedDateTime,
         ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_plain_date(this: &PlainDateTime, other: &PlainDate) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_plain_date(
+            this: &PlainDateTime,
+            other: &PlainDate,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_date_time_like_object(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_date_time_like_object(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str(this: &PlainDateTime, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str(this: &PlainDateTime, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -2623,7 +5861,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "since")]
         pub fn since_with_options(
             this: &PlainDateTime,
-            other: &PlainDateTimeLike,
+            other: &PlainDateTime,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -2633,7 +5871,87 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn try_since_with_options(
             this: &PlainDateTime,
-            other: &PlainDateTimeLike,
+            other: &PlainDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_zoned_date_time_and_options(
+            this: &PlainDateTime,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_zoned_date_time_and_options(
+            this: &PlainDateTime,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_plain_date_and_options(
+            this: &PlainDateTime,
+            other: &PlainDate,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_plain_date_and_options(
+            this: &PlainDateTime,
+            other: &PlainDate,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_date_time_like_object_and_options(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_date_time_like_object_and_options(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str_and_options(
+            this: &PlainDateTime,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str_and_options(
+            this: &PlainDateTime,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -2673,13 +5991,73 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn equals(this: &PlainDateTime, other: &PlainDateTimeLike) -> bool;
+        pub fn equals(this: &PlainDateTime, other: &PlainDateTime) -> bool;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "equals")]
-        pub fn try_equals(this: &PlainDateTime, other: &PlainDateTimeLike) -> Result<bool, Error>;
+        pub fn try_equals(this: &PlainDateTime, other: &PlainDateTime) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_zoned_date_time(this: &PlainDateTime, other: &ZonedDateTime) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_zoned_date_time(
+            this: &PlainDateTime,
+            other: &ZonedDateTime,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_plain_date(this: &PlainDateTime, other: &PlainDate) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_plain_date(
+            this: &PlainDateTime,
+            other: &PlainDate,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_date_time_like_object(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+        ) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_date_time_like_object(
+            this: &PlainDateTime,
+            other: &DateTimeLikeObject,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_str(this: &PlainDateTime, other: &str) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_str(this: &PlainDateTime, other: &str) -> Result<bool, Error>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &PlainDateTime) -> Result<String, JsValue>;
         #[doc = " ## Errors"]
@@ -2790,14 +6168,28 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the time zone is unknown, the wall-clock time is ambiguous or skipped under `disambiguation: 'reject'`, or the result is out of range"]
         #[wasm_bindgen(method, js_name = "toZonedDateTime")]
-        pub fn to_zoned_date_time(this: &PlainDateTime, time_zone: &TimeZoneLike) -> ZonedDateTime;
+        pub fn to_zoned_date_time(this: &PlainDateTime, time_zone: &ZonedDateTime)
+            -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the time zone is unknown, the wall-clock time is ambiguous or skipped under `disambiguation: 'reject'`, or the result is out of range"]
         #[wasm_bindgen(method, catch, js_name = "toZonedDateTime")]
         pub fn try_to_zoned_date_time(
             this: &PlainDateTime,
-            time_zone: &TimeZoneLike,
+            time_zone: &ZonedDateTime,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown, the wall-clock time is ambiguous or skipped under `disambiguation: 'reject'`, or the result is out of range"]
+        #[wasm_bindgen(method, js_name = "toZonedDateTime")]
+        pub fn to_zoned_date_time_with_str(this: &PlainDateTime, time_zone: &str) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown, the wall-clock time is ambiguous or skipped under `disambiguation: 'reject'`, or the result is out of range"]
+        #[wasm_bindgen(method, catch, js_name = "toZonedDateTime")]
+        pub fn try_to_zoned_date_time_with_str(
+            this: &PlainDateTime,
+            time_zone: &str,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2805,7 +6197,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "toZonedDateTime")]
         pub fn to_zoned_date_time_with_options(
             this: &PlainDateTime,
-            time_zone: &TimeZoneLike,
+            time_zone: &ZonedDateTime,
             options: &DisambiguationOptions,
         ) -> ZonedDateTime;
         #[doc = " ## Errors"]
@@ -2814,7 +6206,25 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "toZonedDateTime")]
         pub fn try_to_zoned_date_time_with_options(
             this: &PlainDateTime,
-            time_zone: &TimeZoneLike,
+            time_zone: &ZonedDateTime,
+            options: &DisambiguationOptions,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown, the wall-clock time is ambiguous or skipped under `disambiguation: 'reject'`, or the result is out of range"]
+        #[wasm_bindgen(method, js_name = "toZonedDateTime")]
+        pub fn to_zoned_date_time_with_str_and_options(
+            this: &PlainDateTime,
+            time_zone: &str,
+            options: &DisambiguationOptions,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown, the wall-clock time is ambiguous or skipped under `disambiguation: 'reject'`, or the result is out of range"]
+        #[wasm_bindgen(method, catch, js_name = "toZonedDateTime")]
+        pub fn try_to_zoned_date_time_with_str_and_options(
+            this: &PlainDateTime,
+            time_zone: &str,
             options: &DisambiguationOptions,
         ) -> Result<ZonedDateTime, RangeError>;
         #[wasm_bindgen(method, js_name = "toPlainDate")]
@@ -2990,20 +6400,44 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal")]
-        pub fn from(item: &ZonedDateTimeLike) -> ZonedDateTime;
+        pub fn from(item: &ZonedDateTime) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from(item: &ZonedDateTimeLike) -> Result<ZonedDateTime, Error>;
+        pub fn try_from(item: &ZonedDateTime) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item(item: &ZonedDateTimeLikeObject) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item(item: &ZonedDateTimeLikeObject) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str(item: &str) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str(item: &str) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "from")]
         pub fn from_with_options(
-            item: &ZonedDateTimeLike,
+            item: &ZonedDateTime,
             options: &ZonedDateTimeFromOptions,
         ) -> ZonedDateTime;
         #[doc = " ## Errors"]
@@ -3012,7 +6446,43 @@ pub mod temporal {
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn try_from_with_options(
-            item: &ZonedDateTimeLike,
+            item: &ZonedDateTime,
+            options: &ZonedDateTimeFromOptions,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item_and_options(
+            item: &ZonedDateTimeLikeObject,
+            options: &ZonedDateTimeFromOptions,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item_and_options(
+            item: &ZonedDateTimeLikeObject,
+            options: &ZonedDateTimeFromOptions,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str_and_options(
+            item: &str,
+            options: &ZonedDateTimeFromOptions,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str_and_options(
+            item: &str,
             options: &ZonedDateTimeFromOptions,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
@@ -3020,13 +6490,133 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal")]
-        pub fn compare(one: &ZonedDateTimeLike, two: &ZonedDateTimeLike) -> f64;
+        pub fn compare(one: &ZonedDateTime, two: &ZonedDateTime) -> f64;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
-        pub fn try_compare(one: &ZonedDateTimeLike, two: &ZonedDateTimeLike) -> Result<f64, Error>;
+        pub fn try_compare(one: &ZonedDateTime, two: &ZonedDateTime) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one(one: &ZonedDateTimeLikeObject, two: &ZonedDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one(
+            one: &ZonedDateTimeLikeObject,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_zoned_date_time(one: &str, two: &ZonedDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_zoned_date_time(
+            one: &str,
+            two: &ZonedDateTime,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_two(one: &ZonedDateTime, two: &ZonedDateTimeLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_two(
+            one: &ZonedDateTime,
+            two: &ZonedDateTimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_two(
+            one: &ZonedDateTimeLikeObject,
+            two: &ZonedDateTimeLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_two(
+            one: &ZonedDateTimeLikeObject,
+            two: &ZonedDateTimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_two(one: &str, two: &ZonedDateTimeLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_two(
+            one: &str,
+            two: &ZonedDateTimeLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_str(
+            one: &ZonedDateTime,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_str(one: &ZonedDateTimeLikeObject, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_str(
+            one: &ZonedDateTimeLikeObject,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = ZonedDateTime , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_str(one: &str, two: &str) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
         pub fn calendar_id(this: &ZonedDateTime) -> String;
         #[wasm_bindgen(method, getter, js_name = "timeZoneId")]
@@ -3141,7 +6731,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "withPlainTime")]
         pub fn with_plain_time_with_plain_time(
             this: &ZonedDateTime,
-            plain_time: &PlainTimeLike,
+            plain_time: &PlainTime,
         ) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -3150,48 +6740,237 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
         pub fn try_with_plain_time_with_plain_time(
             this: &ZonedDateTime,
-            plain_time: &PlainTimeLike,
+            plain_time: &PlainTime,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "withPlainTime")]
+        pub fn with_plain_time_with_plain_date_time(
+            this: &ZonedDateTime,
+            plain_time: &PlainDateTime,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
+        pub fn try_with_plain_time_with_plain_date_time(
+            this: &ZonedDateTime,
+            plain_time: &PlainDateTime,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "withPlainTime")]
+        pub fn with_plain_time_with_zoned_date_time(
+            this: &ZonedDateTime,
+            plain_time: &ZonedDateTime,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
+        pub fn try_with_plain_time_with_zoned_date_time(
+            this: &ZonedDateTime,
+            plain_time: &ZonedDateTime,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "withPlainTime")]
+        pub fn with_plain_time_with_plain_time_2(
+            this: &ZonedDateTime,
+            plain_time: &TimeLikeObject,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
+        pub fn try_with_plain_time_with_plain_time_2(
+            this: &ZonedDateTime,
+            plain_time: &TimeLikeObject,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "withPlainTime")]
+        pub fn with_plain_time_with_str(this: &ZonedDateTime, plain_time: &str) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "withPlainTime")]
+        pub fn try_with_plain_time_with_str(
+            this: &ZonedDateTime,
+            plain_time: &str,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the time zone is unknown"]
         #[wasm_bindgen(method, js_name = "withTimeZone")]
-        pub fn with_time_zone(this: &ZonedDateTime, time_zone: &TimeZoneLike) -> ZonedDateTime;
+        pub fn with_time_zone(this: &ZonedDateTime, time_zone: &ZonedDateTime) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the time zone is unknown"]
         #[wasm_bindgen(method, catch, js_name = "withTimeZone")]
         pub fn try_with_time_zone(
             this: &ZonedDateTime,
-            time_zone: &TimeZoneLike,
+            time_zone: &ZonedDateTime,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown"]
+        #[wasm_bindgen(method, js_name = "withTimeZone")]
+        pub fn with_time_zone_with_str(this: &ZonedDateTime, time_zone: &str) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withTimeZone")]
+        pub fn try_with_time_zone_with_str(
+            this: &ZonedDateTime,
+            time_zone: &str,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendar is unknown"]
         #[wasm_bindgen(method, js_name = "withCalendar")]
-        pub fn with_calendar(this: &ZonedDateTime, calendar: &CalendarLike) -> ZonedDateTime;
+        pub fn with_calendar(this: &ZonedDateTime, calendar: &PlainDate) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendar is unknown"]
         #[wasm_bindgen(method, catch, js_name = "withCalendar")]
         pub fn try_with_calendar(
             this: &ZonedDateTime,
-            calendar: &CalendarLike,
+            calendar: &PlainDate,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_plain_date_time(
+            this: &ZonedDateTime,
+            calendar: &PlainDateTime,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_plain_date_time(
+            this: &ZonedDateTime,
+            calendar: &PlainDateTime,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_plain_month_day(
+            this: &ZonedDateTime,
+            calendar: &PlainMonthDay,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_plain_month_day(
+            this: &ZonedDateTime,
+            calendar: &PlainMonthDay,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_plain_year_month(
+            this: &ZonedDateTime,
+            calendar: &PlainYearMonth,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_plain_year_month(
+            this: &ZonedDateTime,
+            calendar: &PlainYearMonth,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_zoned_date_time(
+            this: &ZonedDateTime,
+            calendar: &ZonedDateTime,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_zoned_date_time(
+            this: &ZonedDateTime,
+            calendar: &ZonedDateTime,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, js_name = "withCalendar")]
+        pub fn with_calendar_with_str(this: &ZonedDateTime, calendar: &str) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendar is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "withCalendar")]
+        pub fn try_with_calendar_with_str(
+            this: &ZonedDateTime,
+            calendar: &str,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn add(this: &ZonedDateTime, duration: &DurationLike) -> ZonedDateTime;
+        pub fn add(this: &ZonedDateTime, duration: &Duration) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "add")]
-        pub fn try_add(
+        pub fn try_add(this: &ZonedDateTime, duration: &Duration) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration(
             this: &ZonedDateTime,
-            duration: &DurationLike,
+            duration: &DurationLikeObject,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration(
+            this: &ZonedDateTime,
+            duration: &DurationLikeObject,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str(this: &ZonedDateTime, duration: &str) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str(
+            this: &ZonedDateTime,
+            duration: &str,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -3200,7 +6979,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "add")]
         pub fn add_with_options(
             this: &ZonedDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
             options: &OverflowOptions,
         ) -> ZonedDateTime;
         #[doc = " ## Errors"]
@@ -3210,7 +6989,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "add")]
         pub fn try_add_with_options(
             this: &ZonedDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
+            options: &OverflowOptions,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration_and_options(
+            this: &ZonedDateTime,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration_and_options(
+            this: &ZonedDateTime,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str_and_options(
+            this: &ZonedDateTime,
+            duration: &str,
+            options: &OverflowOptions,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str_and_options(
+            this: &ZonedDateTime,
+            duration: &str,
             options: &OverflowOptions,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
@@ -3218,7 +7037,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn subtract(this: &ZonedDateTime, duration: &DurationLike) -> ZonedDateTime;
+        pub fn subtract(this: &ZonedDateTime, duration: &Duration) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -3226,7 +7045,40 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn try_subtract(
             this: &ZonedDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration(
+            this: &ZonedDateTime,
+            duration: &DurationLikeObject,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration(
+            this: &ZonedDateTime,
+            duration: &DurationLikeObject,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str(this: &ZonedDateTime, duration: &str) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str(
+            this: &ZonedDateTime,
+            duration: &str,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -3235,7 +7087,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "subtract")]
         pub fn subtract_with_options(
             this: &ZonedDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
             options: &OverflowOptions,
         ) -> ZonedDateTime;
         #[doc = " ## Errors"]
@@ -3245,7 +7097,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn try_subtract_with_options(
             this: &ZonedDateTime,
-            duration: &DurationLike,
+            duration: &Duration,
+            options: &OverflowOptions,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration_and_options(
+            this: &ZonedDateTime,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration_and_options(
+            this: &ZonedDateTime,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<ZonedDateTime, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str_and_options(
+            this: &ZonedDateTime,
+            duration: &str,
+            options: &OverflowOptions,
+        ) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str_and_options(
+            this: &ZonedDateTime,
+            duration: &str,
             options: &OverflowOptions,
         ) -> Result<ZonedDateTime, Error>;
         #[doc = " ## Errors"]
@@ -3253,16 +7145,40 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn until(this: &ZonedDateTime, other: &ZonedDateTimeLike) -> Duration;
+        pub fn until(this: &ZonedDateTime, other: &ZonedDateTime) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "until")]
-        pub fn try_until(
+        pub fn try_until(this: &ZonedDateTime, other: &ZonedDateTime) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_other(this: &ZonedDateTime, other: &ZonedDateTimeLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_other(
             this: &ZonedDateTime,
-            other: &ZonedDateTimeLike,
+            other: &ZonedDateTimeLikeObject,
         ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str(this: &ZonedDateTime, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str(this: &ZonedDateTime, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
@@ -3270,7 +7186,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "until")]
         pub fn until_with_options(
             this: &ZonedDateTime,
-            other: &ZonedDateTimeLike,
+            other: &ZonedDateTime,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -3280,7 +7196,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn try_until_with_options(
             this: &ZonedDateTime,
-            other: &ZonedDateTimeLike,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_other_and_options(
+            this: &ZonedDateTime,
+            other: &ZonedDateTimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_other_and_options(
+            this: &ZonedDateTime,
+            other: &ZonedDateTimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str_and_options(
+            this: &ZonedDateTime,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str_and_options(
+            this: &ZonedDateTime,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -3288,16 +7244,40 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn since(this: &ZonedDateTime, other: &ZonedDateTimeLike) -> Duration;
+        pub fn since(this: &ZonedDateTime, other: &ZonedDateTime) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "since")]
-        pub fn try_since(
+        pub fn try_since(this: &ZonedDateTime, other: &ZonedDateTime) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_other(this: &ZonedDateTime, other: &ZonedDateTimeLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_other(
             this: &ZonedDateTime,
-            other: &ZonedDateTimeLike,
+            other: &ZonedDateTimeLikeObject,
         ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str(this: &ZonedDateTime, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str(this: &ZonedDateTime, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
@@ -3305,7 +7285,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "since")]
         pub fn since_with_options(
             this: &ZonedDateTime,
-            other: &ZonedDateTimeLike,
+            other: &ZonedDateTime,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -3315,7 +7295,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn try_since_with_options(
             this: &ZonedDateTime,
-            other: &ZonedDateTimeLike,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_other_and_options(
+            this: &ZonedDateTime,
+            other: &ZonedDateTimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_other_and_options(
+            this: &ZonedDateTime,
+            other: &ZonedDateTimeLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str_and_options(
+            this: &ZonedDateTime,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str_and_options(
+            this: &ZonedDateTime,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -3355,13 +7375,40 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn equals(this: &ZonedDateTime, other: &ZonedDateTimeLike) -> bool;
+        pub fn equals(this: &ZonedDateTime, other: &ZonedDateTime) -> bool;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "equals")]
-        pub fn try_equals(this: &ZonedDateTime, other: &ZonedDateTimeLike) -> Result<bool, Error>;
+        pub fn try_equals(this: &ZonedDateTime, other: &ZonedDateTime) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_other(this: &ZonedDateTime, other: &ZonedDateTimeLikeObject) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_other(
+            this: &ZonedDateTime,
+            other: &ZonedDateTimeLikeObject,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_str(this: &ZonedDateTime, other: &str) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_str(this: &ZonedDateTime, other: &str) -> Result<bool, Error>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &ZonedDateTime) -> Result<String, JsValue>;
         #[doc = " ## Errors"]
@@ -3528,11 +7575,25 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "relativeTo")]
         pub fn relative_to(this: &DurationRelativeToOptions) -> Option<RelativeToKind>;
         #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-        pub fn set_relative_to(this: &DurationRelativeToOptions, val: &ZonedDateTimeLike);
+        pub fn set_relative_to(this: &DurationRelativeToOptions, val: &ZonedDateTime);
         #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-        pub fn set_relative_to_with_plain_date_like(
+        pub fn set_relative_to_with_zoned_date_time_like_object(
             this: &DurationRelativeToOptions,
-            val: &PlainDateLike,
+            val: &ZonedDateTimeLikeObject,
+        );
+        #[wasm_bindgen(method, setter, js_name = "relativeTo")]
+        pub fn set_relative_to_with_str(this: &DurationRelativeToOptions, val: &str);
+        #[wasm_bindgen(method, setter, js_name = "relativeTo")]
+        pub fn set_relative_to_with_plain_date(this: &DurationRelativeToOptions, val: &PlainDate);
+        #[wasm_bindgen(method, setter, js_name = "relativeTo")]
+        pub fn set_relative_to_with_plain_date_time(
+            this: &DurationRelativeToOptions,
+            val: &PlainDateTime,
+        );
+        #[wasm_bindgen(method, setter, js_name = "relativeTo")]
+        pub fn set_relative_to_with_date_like_object(
+            this: &DurationRelativeToOptions,
+            val: &DateLikeObject,
         );
     }
     impl DurationRelativeToOptions {
@@ -3554,12 +7615,32 @@ pub mod temporal {
         inner: DurationRelativeToOptions,
     }
     impl DurationRelativeToOptionsBuilder {
-        pub fn relative_to(self, val: &ZonedDateTimeLike) -> Self {
+        pub fn relative_to(self, val: &ZonedDateTime) -> Self {
             self.inner.set_relative_to(val);
             self
         }
-        pub fn relative_to_with_plain_date_like(self, val: &PlainDateLike) -> Self {
-            self.inner.set_relative_to_with_plain_date_like(val);
+        pub fn relative_to_with_zoned_date_time_like_object(
+            self,
+            val: &ZonedDateTimeLikeObject,
+        ) -> Self {
+            self.inner
+                .set_relative_to_with_zoned_date_time_like_object(val);
+            self
+        }
+        pub fn relative_to_with_str(self, val: &str) -> Self {
+            self.inner.set_relative_to_with_str(val);
+            self
+        }
+        pub fn relative_to_with_plain_date(self, val: &PlainDate) -> Self {
+            self.inner.set_relative_to_with_plain_date(val);
+            self
+        }
+        pub fn relative_to_with_plain_date_time(self, val: &PlainDateTime) -> Self {
+            self.inner.set_relative_to_with_plain_date_time(val);
+            self
+        }
+        pub fn relative_to_with_date_like_object(self, val: &DateLikeObject) -> Self {
+            self.inner.set_relative_to_with_date_like_object(val);
             self
         }
         pub fn build(self) -> DurationRelativeToOptions {
@@ -3617,12 +7698,32 @@ pub mod temporal {
         inner: DurationRoundingOptions,
     }
     impl DurationRoundingOptionsBuilder {
-        pub fn relative_to(self, val: &ZonedDateTimeLike) -> Self {
+        pub fn relative_to(self, val: &ZonedDateTime) -> Self {
             self.inner.set_relative_to(val);
             self
         }
-        pub fn relative_to_with_plain_date_like(self, val: &PlainDateLike) -> Self {
-            self.inner.set_relative_to_with_plain_date_like(val);
+        pub fn relative_to_with_zoned_date_time_like_object(
+            self,
+            val: &ZonedDateTimeLikeObject,
+        ) -> Self {
+            self.inner
+                .set_relative_to_with_zoned_date_time_like_object(val);
+            self
+        }
+        pub fn relative_to_with_str(self, val: &str) -> Self {
+            self.inner.set_relative_to_with_str(val);
+            self
+        }
+        pub fn relative_to_with_plain_date(self, val: &PlainDate) -> Self {
+            self.inner.set_relative_to_with_plain_date(val);
+            self
+        }
+        pub fn relative_to_with_plain_date_time(self, val: &PlainDateTime) -> Self {
+            self.inner.set_relative_to_with_plain_date_time(val);
+            self
+        }
+        pub fn relative_to_with_date_like_object(self, val: &DateLikeObject) -> Self {
+            self.inner.set_relative_to_with_date_like_object(val);
             self
         }
         pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
@@ -3720,12 +7821,32 @@ pub mod temporal {
         inner: DurationTotalOptions,
     }
     impl DurationTotalOptionsBuilder {
-        pub fn relative_to(self, val: &ZonedDateTimeLike) -> Self {
+        pub fn relative_to(self, val: &ZonedDateTime) -> Self {
             self.inner.set_relative_to(val);
             self
         }
-        pub fn relative_to_with_plain_date_like(self, val: &PlainDateLike) -> Self {
-            self.inner.set_relative_to_with_plain_date_like(val);
+        pub fn relative_to_with_zoned_date_time_like_object(
+            self,
+            val: &ZonedDateTimeLikeObject,
+        ) -> Self {
+            self.inner
+                .set_relative_to_with_zoned_date_time_like_object(val);
+            self
+        }
+        pub fn relative_to_with_str(self, val: &str) -> Self {
+            self.inner.set_relative_to_with_str(val);
+            self
+        }
+        pub fn relative_to_with_plain_date(self, val: &PlainDate) -> Self {
+            self.inner.set_relative_to_with_plain_date(val);
+            self
+        }
+        pub fn relative_to_with_plain_date_time(self, val: &PlainDateTime) -> Self {
+            self.inner.set_relative_to_with_plain_date_time(val);
+            self
+        }
+        pub fn relative_to_with_date_like_object(self, val: &DateLikeObject) -> Self {
+            self.inner.set_relative_to_with_date_like_object(val);
             self
         }
         pub fn build(self) -> DurationTotalOptions {
@@ -3865,33 +7986,164 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal")]
-        pub fn from(item: &DurationLike) -> Duration;
+        pub fn from(item: &Duration) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from(item: &DurationLike) -> Result<Duration, Error>;
+        pub fn try_from(item: &Duration) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item(item: &DurationLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item(item: &DurationLikeObject) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str(item: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str(item: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal")]
-        pub fn compare(one: &DurationLike, two: &DurationLike) -> f64;
+        pub fn compare(one: &Duration, two: &Duration) -> f64;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
-        pub fn try_compare(one: &DurationLike, two: &DurationLike) -> Result<f64, Error>;
+        pub fn try_compare(one: &Duration, two: &Duration) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one(one: &DurationLikeObject, two: &Duration) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one(one: &DurationLikeObject, two: &Duration)
+            -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_duration(one: &str, two: &Duration) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_duration(one: &str, two: &Duration) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_two(one: &Duration, two: &DurationLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_two(one: &Duration, two: &DurationLikeObject)
+            -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_two(one: &DurationLikeObject, two: &DurationLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_two(
+            one: &DurationLikeObject,
+            two: &DurationLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_two(one: &str, two: &DurationLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_two(
+            one: &str,
+            two: &DurationLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_duration_and_str(one: &Duration, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_duration_and_str(one: &Duration, two: &str) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_str(one: &DurationLikeObject, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_str(
+            one: &DurationLikeObject,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_str(one: &str, two: &str) -> Result<f64, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
         pub fn compare_with_options(
-            one: &DurationLike,
-            two: &DurationLike,
+            one: &Duration,
+            two: &Duration,
             options: &DurationRelativeToOptions,
         ) -> f64;
         #[doc = " ## Errors"]
@@ -3900,8 +8152,168 @@ pub mod temporal {
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
         pub fn try_compare_with_options(
-            one: &DurationLike,
-            two: &DurationLike,
+            one: &Duration,
+            two: &Duration,
+            options: &DurationRelativeToOptions,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_options(
+            one: &DurationLikeObject,
+            two: &Duration,
+            options: &DurationRelativeToOptions,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_options(
+            one: &DurationLikeObject,
+            two: &Duration,
+            options: &DurationRelativeToOptions,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_duration_and_options(
+            one: &str,
+            two: &Duration,
+            options: &DurationRelativeToOptions,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_duration_and_options(
+            one: &str,
+            two: &Duration,
+            options: &DurationRelativeToOptions,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_two_and_options(
+            one: &Duration,
+            two: &DurationLikeObject,
+            options: &DurationRelativeToOptions,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_two_and_options(
+            one: &Duration,
+            two: &DurationLikeObject,
+            options: &DurationRelativeToOptions,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_two_and_options(
+            one: &DurationLikeObject,
+            two: &DurationLikeObject,
+            options: &DurationRelativeToOptions,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_two_and_options(
+            one: &DurationLikeObject,
+            two: &DurationLikeObject,
+            options: &DurationRelativeToOptions,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_two_and_options(
+            one: &str,
+            two: &DurationLikeObject,
+            options: &DurationRelativeToOptions,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_two_and_options(
+            one: &str,
+            two: &DurationLikeObject,
+            options: &DurationRelativeToOptions,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_duration_and_str_and_options(
+            one: &Duration,
+            two: &str,
+            options: &DurationRelativeToOptions,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_duration_and_str_and_options(
+            one: &Duration,
+            two: &str,
+            options: &DurationRelativeToOptions,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_str_and_options(
+            one: &DurationLikeObject,
+            two: &str,
+            options: &DurationRelativeToOptions,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_str_and_options(
+            one: &DurationLikeObject,
+            two: &str,
+            options: &DurationRelativeToOptions,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_str_and_options(
+            one: &str,
+            two: &str,
+            options: &DurationRelativeToOptions,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = Duration , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_str_and_options(
+            one: &str,
+            two: &str,
             options: &DurationRelativeToOptions,
         ) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter)]
@@ -3956,25 +8368,79 @@ pub mod temporal {
         #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn add(this: &Duration, other: &DurationLike) -> Duration;
+        pub fn add(this: &Duration, other: &Duration) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "add")]
-        pub fn try_add(this: &Duration, other: &DurationLike) -> Result<Duration, Error>;
+        pub fn try_add(this: &Duration, other: &Duration) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_other(this: &Duration, other: &DurationLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_other(
+            this: &Duration,
+            other: &DurationLikeObject,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str(this: &Duration, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str(this: &Duration, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn subtract(this: &Duration, other: &DurationLike) -> Duration;
+        pub fn subtract(this: &Duration, other: &Duration) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "subtract")]
-        pub fn try_subtract(this: &Duration, other: &DurationLike) -> Result<Duration, Error>;
+        pub fn try_subtract(this: &Duration, other: &Duration) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_other(this: &Duration, other: &DurationLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_other(
+            this: &Duration,
+            other: &DurationLikeObject,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str(this: &Duration, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if either duration has calendar units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str(this: &Duration, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`"]
@@ -4148,7 +8614,9 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "timeZone")]
         pub fn time_zone(this: &InstantToStringOptions) -> Option<TimeZoneLike>;
         #[wasm_bindgen(method, setter, js_name = "timeZone")]
-        pub fn set_time_zone(this: &InstantToStringOptions, val: &TimeZoneLike);
+        pub fn set_time_zone(this: &InstantToStringOptions, val: &ZonedDateTime);
+        #[wasm_bindgen(method, setter, js_name = "timeZone")]
+        pub fn set_time_zone_with_str(this: &InstantToStringOptions, val: &str);
     }
     impl InstantToStringOptions {
         pub fn new() -> InstantToStringOptions {
@@ -4181,8 +8649,12 @@ pub mod temporal {
             self.inner.set_fractional_second_digits(val);
             self
         }
-        pub fn time_zone(self, val: &TimeZoneLike) -> Self {
+        pub fn time_zone(self, val: &ZonedDateTime) -> Self {
             self.inner.set_time_zone(val);
+            self
+        }
+        pub fn time_zone_with_str(self, val: &str) -> Self {
+            self.inner.set_time_zone_with_str(val);
             self
         }
         pub fn build(self) -> InstantToStringOptions {
@@ -4208,12 +8680,32 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
         # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal")]
-        pub fn from(item: &InstantLike) -> Instant;
+        pub fn from(item: &Instant) -> Instant;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
         # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from(item: &InstantLike) -> Result<Instant, RangeError>;
+        pub fn try_from(item: &Instant) -> Result<Instant, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_zoned_date_time(item: &ZonedDateTime) -> Instant;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_zoned_date_time(item: &ZonedDateTime) -> Result<Instant, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str(item: &str) -> Instant;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str(item: &str) -> Result<Instant, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the instant is outside the representable range"]
@@ -4240,12 +8732,116 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
         # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal")]
-        pub fn compare(one: &InstantLike, two: &InstantLike) -> f64;
+        pub fn compare(one: &Instant, two: &Instant) -> f64;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
         # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "compare")]
-        pub fn try_compare(one: &InstantLike, two: &InstantLike) -> Result<f64, RangeError>;
+        pub fn try_compare(one: &Instant, two: &Instant) -> Result<f64, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_instant(one: &ZonedDateTime, two: &Instant) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_instant(
+            one: &ZonedDateTime,
+            two: &Instant,
+        ) -> Result<f64, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_instant(one: &str, two: &Instant) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_instant(
+            one: &str,
+            two: &Instant,
+        ) -> Result<f64, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_instant_and_zoned_date_time(one: &Instant, two: &ZonedDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_instant_and_zoned_date_time(
+            one: &Instant,
+            two: &ZonedDateTime,
+        ) -> Result<f64, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_zoned_date_time(
+            one: &ZonedDateTime,
+            two: &ZonedDateTime,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_zoned_date_time(
+            one: &ZonedDateTime,
+            two: &ZonedDateTime,
+        ) -> Result<f64, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_zoned_date_time(one: &str, two: &ZonedDateTime) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_zoned_date_time(
+            one: &str,
+            two: &ZonedDateTime,
+        ) -> Result<f64, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_instant_and_str(one: &Instant, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_instant_and_str(
+            one: &Instant,
+            two: &str,
+        ) -> Result<f64, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_zoned_date_time_and_str(
+            one: &ZonedDateTime,
+            two: &str,
+        ) -> Result<f64, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or an instant is out of range"]
+        # [wasm_bindgen (static_method_of = Instant , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_str(one: &str, two: &str) -> Result<f64, RangeError>;
         #[wasm_bindgen(method, getter, js_name = "epochMilliseconds")]
         pub fn epoch_milliseconds(this: &Instant) -> f64;
         #[wasm_bindgen(method, getter, js_name = "epochNanoseconds")]
@@ -4255,42 +8851,119 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn add(this: &Instant, duration: &DurationLike) -> Instant;
+        pub fn add(this: &Instant, duration: &Duration) -> Instant;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "add")]
-        pub fn try_add(this: &Instant, duration: &DurationLike) -> Result<Instant, Error>;
+        pub fn try_add(this: &Instant, duration: &Duration) -> Result<Instant, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration(this: &Instant, duration: &DurationLikeObject) -> Instant;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration(
+            this: &Instant,
+            duration: &DurationLikeObject,
+        ) -> Result<Instant, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str(this: &Instant, duration: &str) -> Instant;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str(this: &Instant, duration: &str) -> Result<Instant, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn subtract(this: &Instant, duration: &DurationLike) -> Instant;
+        pub fn subtract(this: &Instant, duration: &Duration) -> Instant;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "subtract")]
-        pub fn try_subtract(this: &Instant, duration: &DurationLike) -> Result<Instant, Error>;
+        pub fn try_subtract(this: &Instant, duration: &Duration) -> Result<Instant, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration(this: &Instant, duration: &DurationLikeObject) -> Instant;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration(
+            this: &Instant,
+            duration: &DurationLikeObject,
+        ) -> Result<Instant, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str(this: &Instant, duration: &str) -> Instant;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the duration has date units, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str(this: &Instant, duration: &str) -> Result<Instant, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method)]
-        pub fn until(this: &Instant, other: &InstantLike) -> Duration;
+        pub fn until(this: &Instant, other: &Instant) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method, catch, js_name = "until")]
-        pub fn try_until(this: &Instant, other: &InstantLike) -> Result<Duration, RangeError>;
+        pub fn try_until(this: &Instant, other: &Instant) -> Result<Duration, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_zoned_date_time(this: &Instant, other: &ZonedDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_zoned_date_time(
+            this: &Instant,
+            other: &ZonedDateTime,
+        ) -> Result<Duration, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str(this: &Instant, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str(this: &Instant, other: &str) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method, js_name = "until")]
         pub fn until_with_options(
             this: &Instant,
-            other: &InstantLike,
+            other: &Instant,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -4299,26 +8972,85 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn try_until_with_options(
             this: &Instant,
-            other: &InstantLike,
+            other: &Instant,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_zoned_date_time_and_options(
+            this: &Instant,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_zoned_date_time_and_options(
+            this: &Instant,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str_and_options(
+            this: &Instant,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str_and_options(
+            this: &Instant,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method)]
-        pub fn since(this: &Instant, other: &InstantLike) -> Duration;
+        pub fn since(this: &Instant, other: &Instant) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method, catch, js_name = "since")]
-        pub fn try_since(this: &Instant, other: &InstantLike) -> Result<Duration, RangeError>;
+        pub fn try_since(this: &Instant, other: &Instant) -> Result<Duration, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_zoned_date_time(this: &Instant, other: &ZonedDateTime) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_zoned_date_time(
+            this: &Instant,
+            other: &ZonedDateTime,
+        ) -> Result<Duration, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str(this: &Instant, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str(this: &Instant, other: &str) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the options are invalid"]
         #[wasm_bindgen(method, js_name = "since")]
         pub fn since_with_options(
             this: &Instant,
-            other: &InstantLike,
+            other: &Instant,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -4327,7 +9059,43 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn try_since_with_options(
             this: &Instant,
-            other: &InstantLike,
+            other: &Instant,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_zoned_date_time_and_options(
+            this: &Instant,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_zoned_date_time_and_options(
+            this: &Instant,
+            other: &ZonedDateTime,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str_and_options(
+            this: &Instant,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the options are invalid"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str_and_options(
+            this: &Instant,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
@@ -4357,12 +9125,35 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
         #[wasm_bindgen(method)]
-        pub fn equals(this: &Instant, other: &InstantLike) -> bool;
+        pub fn equals(this: &Instant, other: &Instant) -> bool;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
         #[wasm_bindgen(method, catch, js_name = "equals")]
-        pub fn try_equals(this: &Instant, other: &InstantLike) -> Result<bool, RangeError>;
+        pub fn try_equals(this: &Instant, other: &Instant) -> Result<bool, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_zoned_date_time(this: &Instant, other: &ZonedDateTime) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_zoned_date_time(
+            this: &Instant,
+            other: &ZonedDateTime,
+        ) -> Result<bool, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_str(this: &Instant, other: &str) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the string does not parse, or the instant is out of range"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_str(this: &Instant, other: &str) -> Result<bool, RangeError>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &Instant) -> Result<String, JsValue>;
         #[doc = " ## Errors"]
@@ -4470,14 +9261,27 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the time zone is unknown"]
         #[wasm_bindgen(method, js_name = "toZonedDateTimeISO")]
-        pub fn to_zoned_date_time_iso(this: &Instant, time_zone: &TimeZoneLike) -> ZonedDateTime;
+        pub fn to_zoned_date_time_iso(this: &Instant, time_zone: &ZonedDateTime) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the time zone is unknown"]
         #[wasm_bindgen(method, catch, js_name = "toZonedDateTimeISO")]
         pub fn try_to_zoned_date_time_iso(
             this: &Instant,
-            time_zone: &TimeZoneLike,
+            time_zone: &ZonedDateTime,
+        ) -> Result<ZonedDateTime, RangeError>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown"]
+        #[wasm_bindgen(method, js_name = "toZonedDateTimeISO")]
+        pub fn to_zoned_date_time_iso_with_str(this: &Instant, time_zone: &str) -> ZonedDateTime;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the time zone is unknown"]
+        #[wasm_bindgen(method, catch, js_name = "toZonedDateTimeISO")]
+        pub fn try_to_zoned_date_time_iso_with_str(
+            this: &Instant,
+            time_zone: &str,
         ) -> Result<ZonedDateTime, RangeError>;
     }
     impl core::fmt::Display for Instant {
@@ -4537,20 +9341,44 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal")]
-        pub fn from(item: &PlainYearMonthLike) -> PlainYearMonth;
+        pub fn from(item: &PlainYearMonth) -> PlainYearMonth;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from(item: &PlainYearMonthLike) -> Result<PlainYearMonth, Error>;
+        pub fn try_from(item: &PlainYearMonth) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item(item: &YearMonthLikeObject) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item(item: &YearMonthLikeObject) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str(item: &str) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str(item: &str) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "from")]
         pub fn from_with_options(
-            item: &PlainYearMonthLike,
+            item: &PlainYearMonth,
             options: &OverflowOptions,
         ) -> PlainYearMonth;
         #[doc = " ## Errors"]
@@ -4559,7 +9387,40 @@ pub mod temporal {
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "from")]
         pub fn try_from_with_options(
-            item: &PlainYearMonthLike,
+            item: &PlainYearMonth,
+            options: &OverflowOptions,
+        ) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item_and_options(
+            item: &YearMonthLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item_and_options(
+            item: &YearMonthLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str_and_options(item: &str, options: &OverflowOptions) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str_and_options(
+            item: &str,
             options: &OverflowOptions,
         ) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
@@ -4567,16 +9428,133 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal")]
-        pub fn compare(one: &PlainYearMonthLike, two: &PlainYearMonthLike) -> f64;
+        pub fn compare(one: &PlainYearMonth, two: &PlainYearMonth) -> f64;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "compare")]
-        pub fn try_compare(
-            one: &PlainYearMonthLike,
-            two: &PlainYearMonthLike,
+        pub fn try_compare(one: &PlainYearMonth, two: &PlainYearMonth) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one(one: &YearMonthLikeObject, two: &PlainYearMonth) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one(
+            one: &YearMonthLikeObject,
+            two: &PlainYearMonth,
         ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_plain_year_month(one: &str, two: &PlainYearMonth) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_plain_year_month(
+            one: &str,
+            two: &PlainYearMonth,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_two(one: &PlainYearMonth, two: &YearMonthLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_two(
+            one: &PlainYearMonth,
+            two: &YearMonthLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_two(
+            one: &YearMonthLikeObject,
+            two: &YearMonthLikeObject,
+        ) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_two(
+            one: &YearMonthLikeObject,
+            two: &YearMonthLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_two(one: &str, two: &YearMonthLikeObject) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_two(
+            one: &str,
+            two: &YearMonthLikeObject,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_plain_year_month_and_str(one: &PlainYearMonth, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_plain_year_month_and_str(
+            one: &PlainYearMonth,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_one_and_str(one: &YearMonthLikeObject, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_one_and_str(
+            one: &YearMonthLikeObject,
+            two: &str,
+        ) -> Result<f64, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , js_name = "compare")]
+        pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainYearMonth , js_namespace = "Temporal" , catch , js_name = "compare")]
+        pub fn try_compare_with_str_and_str(one: &str, two: &str) -> Result<f64, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
         pub fn calendar_id(this: &PlainYearMonth) -> String;
         #[wasm_bindgen(method, getter)]
@@ -4640,15 +9618,46 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn add(this: &PlainYearMonth, duration: &DurationLike) -> PlainYearMonth;
+        pub fn add(this: &PlainYearMonth, duration: &Duration) -> PlainYearMonth;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "add")]
-        pub fn try_add(
+        pub fn try_add(this: &PlainYearMonth, duration: &Duration)
+            -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration(
             this: &PlainYearMonth,
-            duration: &DurationLike,
+            duration: &DurationLikeObject,
+        ) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration(
+            this: &PlainYearMonth,
+            duration: &DurationLikeObject,
+        ) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str(this: &PlainYearMonth, duration: &str) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str(
+            this: &PlainYearMonth,
+            duration: &str,
         ) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -4657,7 +9666,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "add")]
         pub fn add_with_options(
             this: &PlainYearMonth,
-            duration: &DurationLike,
+            duration: &Duration,
             options: &OverflowOptions,
         ) -> PlainYearMonth;
         #[doc = " ## Errors"]
@@ -4667,7 +9676,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "add")]
         pub fn try_add_with_options(
             this: &PlainYearMonth,
-            duration: &DurationLike,
+            duration: &Duration,
+            options: &OverflowOptions,
+        ) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_duration_and_options(
+            this: &PlainYearMonth,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_duration_and_options(
+            this: &PlainYearMonth,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "add")]
+        pub fn add_with_str_and_options(
+            this: &PlainYearMonth,
+            duration: &str,
+            options: &OverflowOptions,
+        ) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "add")]
+        pub fn try_add_with_str_and_options(
+            this: &PlainYearMonth,
+            duration: &str,
             options: &OverflowOptions,
         ) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
@@ -4675,7 +9724,7 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn subtract(this: &PlainYearMonth, duration: &DurationLike) -> PlainYearMonth;
+        pub fn subtract(this: &PlainYearMonth, duration: &Duration) -> PlainYearMonth;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
@@ -4683,7 +9732,40 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn try_subtract(
             this: &PlainYearMonth,
-            duration: &DurationLike,
+            duration: &Duration,
+        ) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration(
+            this: &PlainYearMonth,
+            duration: &DurationLikeObject,
+        ) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration(
+            this: &PlainYearMonth,
+            duration: &DurationLikeObject,
+        ) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str(this: &PlainYearMonth, duration: &str) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str(
+            this: &PlainYearMonth,
+            duration: &str,
         ) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -4692,7 +9774,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "subtract")]
         pub fn subtract_with_options(
             this: &PlainYearMonth,
-            duration: &DurationLike,
+            duration: &Duration,
             options: &OverflowOptions,
         ) -> PlainYearMonth;
         #[doc = " ## Errors"]
@@ -4702,7 +9784,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "subtract")]
         pub fn try_subtract_with_options(
             this: &PlainYearMonth,
-            duration: &DurationLike,
+            duration: &Duration,
+            options: &OverflowOptions,
+        ) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_duration_and_options(
+            this: &PlainYearMonth,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_duration_and_options(
+            this: &PlainYearMonth,
+            duration: &DurationLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainYearMonth, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "subtract")]
+        pub fn subtract_with_str_and_options(
+            this: &PlainYearMonth,
+            duration: &str,
+            options: &OverflowOptions,
+        ) -> PlainYearMonth;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "subtract")]
+        pub fn try_subtract_with_str_and_options(
+            this: &PlainYearMonth,
+            duration: &str,
             options: &OverflowOptions,
         ) -> Result<PlainYearMonth, Error>;
         #[doc = " ## Errors"]
@@ -4710,16 +9832,40 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn until(this: &PlainYearMonth, other: &PlainYearMonthLike) -> Duration;
+        pub fn until(this: &PlainYearMonth, other: &PlainYearMonth) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "until")]
-        pub fn try_until(
+        pub fn try_until(this: &PlainYearMonth, other: &PlainYearMonth) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_other(this: &PlainYearMonth, other: &YearMonthLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_other(
             this: &PlainYearMonth,
-            other: &PlainYearMonthLike,
+            other: &YearMonthLikeObject,
         ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str(this: &PlainYearMonth, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str(this: &PlainYearMonth, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -4727,7 +9873,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "until")]
         pub fn until_with_options(
             this: &PlainYearMonth,
-            other: &PlainYearMonthLike,
+            other: &PlainYearMonth,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -4737,7 +9883,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "until")]
         pub fn try_until_with_options(
             this: &PlainYearMonth,
-            other: &PlainYearMonthLike,
+            other: &PlainYearMonth,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_other_and_options(
+            this: &PlainYearMonth,
+            other: &YearMonthLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_other_and_options(
+            this: &PlainYearMonth,
+            other: &YearMonthLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "until")]
+        pub fn until_with_str_and_options(
+            this: &PlainYearMonth,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "until")]
+        pub fn try_until_with_str_and_options(
+            this: &PlainYearMonth,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -4745,16 +9931,40 @@ pub mod temporal {
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn since(this: &PlainYearMonth, other: &PlainYearMonthLike) -> Duration;
+        pub fn since(this: &PlainYearMonth, other: &PlainYearMonth) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "since")]
-        pub fn try_since(
+        pub fn try_since(this: &PlainYearMonth, other: &PlainYearMonth) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_other(this: &PlainYearMonth, other: &YearMonthLikeObject) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_other(
             this: &PlainYearMonth,
-            other: &PlainYearMonthLike,
+            other: &YearMonthLikeObject,
         ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str(this: &PlainYearMonth, other: &str) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str(this: &PlainYearMonth, other: &str) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
@@ -4762,7 +9972,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "since")]
         pub fn since_with_options(
             this: &PlainYearMonth,
-            other: &PlainYearMonthLike,
+            other: &PlainYearMonth,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[doc = " ## Errors"]
@@ -4772,7 +9982,47 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "since")]
         pub fn try_since_with_options(
             this: &PlainYearMonth,
-            other: &PlainYearMonthLike,
+            other: &PlainYearMonth,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_other_and_options(
+            this: &PlainYearMonth,
+            other: &YearMonthLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_other_and_options(
+            this: &PlainYearMonth,
+            other: &YearMonthLikeObject,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Result<Duration, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "since")]
+        pub fn since_with_str_and_options(
+            this: &PlainYearMonth,
+            other: &str,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
+        ) -> Duration;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if the calendars differ, or the options are invalid"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "since")]
+        pub fn try_since_with_str_and_options(
+            this: &PlainYearMonth,
+            other: &str,
             options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
@@ -4780,14 +10030,40 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn equals(this: &PlainYearMonth, other: &PlainYearMonthLike) -> bool;
+        pub fn equals(this: &PlainYearMonth, other: &PlainYearMonth) -> bool;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "equals")]
-        pub fn try_equals(this: &PlainYearMonth, other: &PlainYearMonthLike)
-            -> Result<bool, Error>;
+        pub fn try_equals(this: &PlainYearMonth, other: &PlainYearMonth) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_other(this: &PlainYearMonth, other: &YearMonthLikeObject) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_other(
+            this: &PlainYearMonth,
+            other: &YearMonthLikeObject,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_str(this: &PlainYearMonth, other: &str) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_str(this: &PlainYearMonth, other: &str) -> Result<bool, Error>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &PlainYearMonth) -> Result<String, JsValue>;
         #[wasm_bindgen(method, js_name = "toString")]
@@ -5002,20 +10278,59 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal")]
-        pub fn from(item: &PlainMonthDayLike) -> PlainMonthDay;
+        pub fn from(item: &PlainMonthDay) -> PlainMonthDay;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from(item: &PlainMonthDayLike) -> Result<PlainMonthDay, Error>;
+        pub fn try_from(item: &PlainMonthDay) -> Result<PlainMonthDay, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , js_name = "from")]
-        pub fn from_with_options(
-            item: &PlainMonthDayLike,
+        pub fn from_with_item(item: &DateLikeObject) -> PlainMonthDay;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_item(item: &DateLikeObject) -> Result<PlainMonthDay, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str(item: &str) -> PlainMonthDay;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str(item: &str) -> Result<PlainMonthDay, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_options(item: &PlainMonthDay, options: &OverflowOptions) -> PlainMonthDay;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_options(
+            item: &PlainMonthDay,
+            options: &OverflowOptions,
+        ) -> Result<PlainMonthDay, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_item_and_options(
+            item: &DateLikeObject,
             options: &OverflowOptions,
         ) -> PlainMonthDay;
         #[doc = " ## Errors"]
@@ -5023,8 +10338,23 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , catch , js_name = "from")]
-        pub fn try_from_with_options(
-            item: &PlainMonthDayLike,
+        pub fn try_from_with_item_and_options(
+            item: &DateLikeObject,
+            options: &OverflowOptions,
+        ) -> Result<PlainMonthDay, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , js_name = "from")]
+        pub fn from_with_str_and_options(item: &str, options: &OverflowOptions) -> PlainMonthDay;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, or a field is out of range"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        # [wasm_bindgen (static_method_of = PlainMonthDay , js_namespace = "Temporal" , catch , js_name = "from")]
+        pub fn try_from_with_str_and_options(
+            item: &str,
             options: &OverflowOptions,
         ) -> Result<PlainMonthDay, Error>;
         #[wasm_bindgen(method, getter, js_name = "calendarId")]
@@ -5073,13 +10403,40 @@ pub mod temporal {
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method)]
-        pub fn equals(this: &PlainMonthDay, other: &PlainMonthDayLike) -> bool;
+        pub fn equals(this: &PlainMonthDay, other: &PlainMonthDay) -> bool;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
         #[doc = " * `TypeError` — if an object is missing the fields it needs"]
         #[wasm_bindgen(method, catch, js_name = "equals")]
-        pub fn try_equals(this: &PlainMonthDay, other: &PlainMonthDayLike) -> Result<bool, Error>;
+        pub fn try_equals(this: &PlainMonthDay, other: &PlainMonthDay) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_other(this: &PlainMonthDay, other: &DateLikeObject) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_other(
+            this: &PlainMonthDay,
+            other: &DateLikeObject,
+        ) -> Result<bool, Error>;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, js_name = "equals")]
+        pub fn equals_with_str(this: &PlainMonthDay, other: &str) -> bool;
+        #[doc = " ## Errors"]
+        #[doc = ""]
+        #[doc = " * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown"]
+        #[doc = " * `TypeError` — if an object is missing the fields it needs"]
+        #[wasm_bindgen(method, catch, js_name = "equals")]
+        pub fn try_equals_with_str(this: &PlainMonthDay, other: &str) -> Result<bool, Error>;
         #[wasm_bindgen(method, catch, js_name = "toString")]
         pub fn try_to_string(this: &PlainMonthDay) -> Result<String, JsValue>;
         #[wasm_bindgen(method, js_name = "toString")]

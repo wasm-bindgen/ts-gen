@@ -87,9 +87,9 @@ namespace Again {
 
   interface Holder {
     @js(object = { kept = kept })
-    new(kept: union KeptKind);
+    new(kept: KeptKind);
     get kept(): KeptKind;
-    set kept(value: union KeptKind);
+    set kept(value: KeptKind);
   }
 
   type Baz = Kept.Baz;

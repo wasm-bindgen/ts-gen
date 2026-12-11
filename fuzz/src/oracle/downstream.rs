@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
-use ts_gen_abi::ir::{Decl, Enum, Ir, Type};
+use ts_gen_abi::ir::{Arm, Base, Decl, Enum, Ir, Path, Type};
 use ts_gen_abi::json::Json;
 use ts_gen_abi::key::{Keys, Role};
 use ts_gen_abi::layout::{self, Layouts, Signature};
@@ -20,7 +20,7 @@ use crate::{gaps, lang, stage, Failure, Oracle, Source};
 
 pub const LAYOUT: Oracle = Oracle {
     name: "layout-total",
-    about: "a valid IR has a layout for every member, and for the variant each arm of a `union` parameter derives, and a JSON lowering, under any profile",
+    about: "a valid IR has a layout for every member, and for the variant each arm of a parameter's enum derives, and a JSON lowering, under any profile",
     check: layout,
     cost: 4,
 };
@@ -89,22 +89,21 @@ fn enums<'a>(items: &'a [Decl], out: &mut BTreeMap<&'a str, &'a Enum>) {
 }
 
 /// The first member of `ir` whose parameters aren't taken as §7 has
-/// them, by its key. A `union` parameter takes its enum expanded: each
+/// them, by its key. An import's parameter of an enum with a value arm,
+/// no two arms of which derive one key, takes the enum expanded: each
 /// payload arm, a base's and a `@fallback` too, derives the variant that
 /// takes its payload in the enum's place, a key of its own, whatever the
 /// bridge can tell apart, and several such parameters each on their own.
-/// An enum parameter without `union` takes the enum whole, and derives
-/// none. `lowered` says of each parameter which it is.
+/// Any other takes its enum whole, and derives none. `lowered` says of
+/// each parameter which it is.
 fn unexpanded(ir: &Ir, lowered: &Json) -> Option<(String, String)> {
     let mut declared = BTreeMap::new();
     enums(&ir.items, &mut declared);
-    fn payloads(e: &Enum, declared: &BTreeMap<&str, &Enum>) -> Vec<Vec<Type>> {
+    fn arms<'e>(e: &'e Enum, declared: &BTreeMap<&str, &'e Enum>) -> Vec<&'e Arm> {
         let own = e.arms.iter().filter(|a| !a.payload.is_empty());
         let bases = e.extends.iter().filter_map(|b| b.segments.last());
         let bases = bases.filter_map(|b| declared.get(b.as_str()));
-        own.map(|a| a.payload.clone())
-            .chain(bases.flat_map(|b| payloads(b, declared)))
-            .collect()
+        own.chain(bases.flat_map(|b| arms(b, declared))).collect()
     }
     let buffer = |t: &Type| {
         let mut t = t;
@@ -128,22 +127,37 @@ fn unexpanded(ir: &Ir, lowered: &Json) -> Option<(String, String)> {
                 Some(Json::Arr(params)) => params.get(at).and_then(|p| field(p, "union")),
                 _ => None,
             };
-            if flag != Some(&Json::Bool(p.union)) {
+            // A type parameter in scope takes the bare name of an enum it
+            // shadows.
+            let shadowed = |path: &&Path| match (&path.base, path.segments.as_slice()) {
+                (Base::Lexical, [n]) => k.cx.tparams.contains(&n.as_str()),
+                _ => false,
+            };
+            let path = union::enum_path(&p.ty).filter(|path| !shadowed(path));
+            let name = path.and_then(|path| path.segments.last());
+            let arms = match name.and_then(|n| declared.get(n.as_str())) {
+                Some(e) => arms(e, &declared),
+                None => Vec::new(),
+            };
+            let valued = arms.iter().any(|a| !a.meta.attrs.fallback);
+            let expands = matches!(k.role, Role::Import(_))
+                && valued
+                && union::clash(&keys, &p.ty, &k.cx).is_none();
+            if flag != Some(&Json::Bool(expands)) {
                 let what = format!("the JSON says `union` is {flag:?} of `{}`", p.name);
                 return Some((k.key.clone(), what));
             }
-            let path = union::enum_path(&p.ty).filter(|_| p.union);
-            let name = path.and_then(|path| path.segments.last());
-            let arms = match name.and_then(|n| declared.get(n.as_str())) {
-                Some(e) => payloads(e, &declared),
-                None => Vec::new(),
-            };
-            let handles = |arm: &Vec<Type>| match arm.as_slice() {
+            let arms: Vec<&Vec<Type>> = arms
+                .iter()
+                .filter(|_| expands)
+                .map(|a| &a.payload)
+                .collect();
+            let handles = |arm: &&Vec<Type>| match arm.as_slice() {
                 [t] if buffer(t) => 3,
                 _ => 1,
             };
             wanted *= 1 + arms.len();
-            counted *= match p.union {
+            counted *= match expands {
                 true => 1 + arms.iter().map(handles).sum::<usize>(),
                 false if buffer(&p.ty) => 3,
                 false => 1,
@@ -157,7 +171,7 @@ fn unexpanded(ir: &Ir, lowered: &Json) -> Option<(String, String)> {
         if apart.len() != wanted - 1 || apart.contains(&k.key) {
             let derived: Vec<&str> = derived.iter().map(|(key, _)| key.as_str()).collect();
             let what = format!(
-                "it derives {} variants of a key of their own, where its `union` parameters have {}\n{}",
+                "it derives {} variants of a key of their own, where its parameters' enums have {}\n{}",
                 apart.len(),
                 wanted - 1,
                 derived.join("\n")
@@ -168,7 +182,7 @@ fn unexpanded(ir: &Ir, lowered: &Json) -> Option<(String, String)> {
     None
 }
 
-/// The members of `ir`, and the variants their `union` parameters
+/// The members of `ir`, and the variants their parameters of an enum
 /// derive (§7), that have no layout under `profile` where it carries
 /// them, each by its key with the error.
 fn unlaid(ir: &Ir, profile: &Profile) -> Vec<(String, String)> {
