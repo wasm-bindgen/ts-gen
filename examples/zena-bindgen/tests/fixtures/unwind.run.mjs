@@ -1,5 +1,5 @@
 // Runs tests/fixtures/unwind.tw's exports, printing how each ends. An
-// export still pending after its wait prints `pending`.
+// export that never settles prints `pending`.
 import { readFile } from 'node:fs/promises';
 
 const wasm = async (file, options) =>
@@ -51,8 +51,12 @@ bridge.instantiate(
   },
 );
 
+// An export still pending once the loop has nothing left to run stays so.
+let idle;
+process.on('beforeExit', () => idle('pending'));
+
 for (const name of process.argv.slice(2)) {
-  const pending = new Promise((resolve) => setTimeout(resolve, 200, 'pending'));
+  const pending = new Promise((resolve) => (idle = resolve));
   let end;
   try {
     end = await Promise.race([bridge[name](), pending]);
