@@ -49,6 +49,10 @@ fn renamed_exports_bind_to_their_exported_names() {
             shown() { return 'shown'; },
             also() { return 'also'; },
             total: 3,
+            kept() { return 'kept'; },
+            held() { return 'held'; },
+            size: 5,
+            extent: 6,
             Shown: class { static make() { return new this(); } },
         };",
     )
@@ -57,6 +61,11 @@ fn renamed_exports_bind_to_their_exported_names() {
     assert_eq!(renamed::shown(), "shown");
     assert_eq!(renamed::also(), "also");
     assert_eq!(renamed::total.with(|v| *v), 3.0);
+    // An `export` of its own keeps the declaration's name beside the list's.
+    assert_eq!(renamed::kept(), "kept");
+    assert_eq!(renamed::held(), "held");
+    assert_eq!(renamed::size.with(|v| *v), 5.0);
+    assert_eq!(renamed::extent.with(|v| *v), 6.0);
     let made: renamed::Hidden = renamed::Hidden::make();
     let _: renamed::Shown = made;
     renamed::Hidden::new().unwrap();

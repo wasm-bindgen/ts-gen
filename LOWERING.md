@@ -1733,20 +1733,27 @@ registered as an import from the named module.
 A `module` block's export list carries its renames. A namespace has no
 list, and JS has what it exports by the exported name alone, so a
 function or variable is declared by each name the namespace exports it
-under, and a class keeps its name for the paths that reach it and states
-its JS name:
+under: its own first, where it has an `export` of its own or the list
+names it so, then each the list renames it to. One its block doesn't
+export is the block's own, and is not declared. A class keeps its name
+for the paths that reach it and states its JS name, the first of those
+names:
 
 ```ts
 declare namespace ns {
   function foo(): void;
+  export function own(): void;
+  function unlisted(): void;
   class Local {}
-  export { foo as bar, Local as Public };
+  export { foo as bar, own as too, Local as Public };
 }
 ```
 
 ```
 namespace ns {
   bar() throws;
+  own() throws;
+  too() throws;
   @js(name = "Public")
   class Local {}
   type Public = Local;

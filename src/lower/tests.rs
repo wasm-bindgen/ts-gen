@@ -4588,3 +4588,42 @@ declare namespace ns {
     );
     assert!(!text.contains("foo") && !text.contains("count"), "{text}");
 }
+
+/// A declaration with an `export` of its own has that name as well.
+#[test]
+fn a_namespaces_exported_value_keeps_its_name_beside_another() {
+    let text = ir(r#"
+declare namespace ns {
+  export { k as kk, foo as bar, Own as Other };
+  export function foo(): void;
+  export const k: number;
+  export class Own { constructor(); }
+}
+"#);
+    let members = "  foo() throws;\n  bar() throws;\n  get k(): f64;\n  get kk(): f64;\n";
+    assert!(text.contains(members), "{text}");
+    assert_lines(&text, &["  class Own {", "  type Other = Own;"]);
+    assert!(!text.contains("@js(name"), "{text}");
+}
+
+/// A block with an export list keeps a function or variable it doesn't
+/// export to itself: JS has no such member.
+#[test]
+fn a_namespaces_unexported_value_is_not_bound() {
+    let text = ir(r#"
+declare namespace ns {
+  function hidden(): void;
+  const secret: number;
+  function shown(): void;
+  export { shown };
+}
+declare namespace ns {
+  function open(): void;
+}
+"#);
+    assert_lines(&text, &["  shown() throws;", "  open() throws;"]);
+    assert!(
+        !text.contains("hidden") && !text.contains("secret"),
+        "{text}"
+    );
+}

@@ -26,7 +26,9 @@ declare global {
   }
 
   // A value is a member of its namespace by the names it is exported
-  // under: JS has `Renamed.shown`, and no `Renamed.local`.
+  // under: JS has `Renamed.shown`, and no `Renamed.local`. One with an
+  // `export` of its own has that name too, and one the block doesn't
+  // export is no member.
   namespace Renamed {
     function local(): string;
     const count: number;
@@ -34,7 +36,10 @@ declare global {
       constructor();
       static make(): Hidden;
     }
-    export { local as shown, local as also, count as total, Hidden as Shown };
+    export function kept(): string;
+    export const size: number;
+    function unlisted(): void;
+    export { local as shown, local as also, count as total, Hidden as Shown, kept as held, size as extent };
   }
 }
 

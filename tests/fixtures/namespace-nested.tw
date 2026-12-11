@@ -41,6 +41,11 @@ namespace Renamed {
     static make(): Hidden throws;
   }
 
+  kept(): str throws;
+  held(): str throws;
+  get size(): f64;
+  get extent(): f64;
+
   type Shown = Hidden;
 }
 

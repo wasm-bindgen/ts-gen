@@ -96,6 +96,38 @@ pub mod renamed {
         # [wasm_bindgen (static_method_of = Hidden , js_class = "Shown" , js_namespace = "Renamed" , catch)]
         pub fn make() -> Result<Hidden, JsValue>;
     }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn kept() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "kept", js_namespace = "Renamed")]
+        pub fn kept_js_string() -> Result<JsString, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn held() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "held", js_namespace = "Renamed")]
+        pub fn held_js_string() -> Result<JsString, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[allow(non_upper_case_globals)]
+        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
+        pub static size: f64;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[allow(non_upper_case_globals)]
+        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
+        pub static extent: f64;
+    }
     #[allow(dead_code)]
     pub type Shown = Hidden;
 }

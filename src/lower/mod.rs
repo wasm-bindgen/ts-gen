@@ -1048,7 +1048,9 @@ impl<'a> Lowerer<'a> {
                 // among its siblings.
                 self.container(&inner);
                 for &child in &ns.declarations {
-                    let names = self.exported_as(ns, child);
+                    let Some(names) = self.exported_as(ns, child) else {
+                        continue;
+                    };
                     if fold && self.fold(child, place, &ns.name, &names) {
                         continue;
                     }
@@ -1129,25 +1131,34 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// The names the namespace `ns` exports the function, variable or class
-    /// `id` under, where they are not its own alone: JS has it by those.
-    fn exported_as(&self, ns: &NamespaceDecl, id: TypeId) -> Vec<String> {
-        let decl = self.gctx.get_type(id);
-        let own = match &decl.kind {
-            TypeKind::Function(f) => &f.js_name,
-            TypeKind::Variable(v) => &v.js_name,
-            TypeKind::Class(c) => &c.js_name,
-            _ => return Vec::new(),
+    /// The names JS has the function, variable or class `id` by where they
+    /// are not its own alone: each the namespace `ns` exports it under, its
+    /// own first. None for a function or variable `ns` doesn't export, which
+    /// its block keeps to itself.
+    fn exported_as(&self, ns: &NamespaceDecl, id: TypeId) -> Option<Vec<String>> {
+        let (own, value) = match &self.gctx.get_type(id).kind {
+            TypeKind::Function(f) => (&f.js_name, true),
+            TypeKind::Variable(v) => (&v.js_name, true),
+            TypeKind::Class(c) => (&c.js_name, false),
+            _ => return Some(Vec::new()),
         };
-        let names: Vec<String> = (self.gctx.exports.bindings(ns.child_scope))
+        // An export names what its local name declares in the scope binding
+        // it: the block's for a specifier, the namespace's for an `export`
+        // of the declaration's own.
+        let mut names: Vec<&str> = (self.gctx.exports.bindings(ns.child_scope))
             .filter(|&(public, local, scope)| {
-                local == own && scope == decl.scope_id && ts_gen_abi::text::is_ident(public)
+                local == own
+                    && self.gctx.declarations(scope, local).contains(&id)
+                    && ts_gen_abi::text::is_ident(public)
             })
-            .map(|(public, ..)| public.to_string())
+            .map(|(public, ..)| public)
             .collect();
-        match names.iter().all(|n| n == own) {
-            true => Vec::new(),
-            false => names,
+        names.sort_by_key(|&n| n != own);
+        match names[..] {
+            [] if value => None,
+            [] => Some(Vec::new()),
+            [name] if name == own => Some(Vec::new()),
+            _ => Some(names.into_iter().map(String::from).collect()),
         }
     }
 
