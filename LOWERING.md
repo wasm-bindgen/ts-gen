@@ -1730,6 +1730,29 @@ declaration of the block named `Public` is a different binding and is
 not that export. `export { X as Y } from "...";` (with source) is
 registered as an import from the named module.
 
+A `module` block's export list carries its renames. A namespace has no
+list, and JS has what it exports by the exported name alone, so a
+function or variable is declared by each name the namespace exports it
+under, and a class keeps its name for the paths that reach it and states
+its JS name:
+
+```ts
+declare namespace ns {
+  function foo(): void;
+  class Local {}
+  export { foo as bar, Local as Public };
+}
+```
+
+```
+namespace ns {
+  bar() throws;
+  @js(name = "Public")
+  class Local {}
+  type Public = Local;
+}
+```
+
 `export default class C`, `export default function f` and `export
 default x` (naming a declaration in the module) list the declaration as
 the module's `default` export. As in TypeScript, `export default x`

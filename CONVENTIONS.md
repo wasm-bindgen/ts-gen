@@ -4110,7 +4110,10 @@ and a `module` block lists what it exports, and under which names
   so there the IR declares a type's other public name as the alias itself
   (IR.md §3): `export { Writable as WritableStream }` is `type
   WritableStream = Writable;`, which Rust emits as `pub type
-  WritableStream = Writable;`.
+  WritableStream = Writable;`. A namespace's value is bound by the name
+  it is exported under: with `export { foo as bar, Local as Public }`,
+  `ns::bar()` calls `ns.bar`, and `ns::Local` has `js_name = "Public"`
+  beside `pub type Public = Local;`.
 * An entry `X as default` (`export default class C`, `export default
   function f`, `export default x`) binds the declaration as
   the module's `default` export. A default export has no name of its own,

@@ -4260,7 +4260,8 @@ declare namespace ns {
 
 /// The alias is all a rename adds: a name exported as itself, a value,
 /// and a name a `module` block exports, which its list carries (IR.md
-/// §5), state none.
+/// §5), state none. A namespace's value is declared by the name it is
+/// exported under.
 #[test]
 fn only_a_type_renamed_without_an_export_list_is_an_alias() {
     let text = ir(r#"
@@ -4275,9 +4276,10 @@ declare namespace ns {
 export { Same, Same as Same, foo as renamed, k as kk, ns as other };
 "#);
     assert!(!text.contains("type "), "{text}");
-    for name in ["renamed", "kk", "other", "baz", "outer"] {
+    for name in ["renamed", "kk", "other", "bar", "outer"] {
         assert!(!text.contains(name), "{text}");
     }
+    assert_lines(&text, &["  baz() throws;"]);
 
     let text = ir(r#"
 declare module "m" {
@@ -4548,4 +4550,41 @@ fn a_construct_signatures_instance_reads_its_type_parameter_as_the_constructor_d
         !out.contains("class T ") && !out.contains("class U "),
         "{out}"
     );
+}
+
+/// JS has a value by the names its namespace exports it under.
+#[test]
+fn a_namespaces_value_is_bound_by_the_names_it_is_exported_under() {
+    let text = ir(r#"
+declare namespace ns {
+  function foo(): void;
+  function foo(a: string): void;
+  const count: number;
+  let both: number;
+  class Local { constructor(); static make(): Local; }
+  function own(): void;
+  export { foo as bar, foo as baz, count as total, both, both as either, Local as Public, own };
+  export function use(l: Local): Local;
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  bar() throws;",
+            "  bar(a: str) throws;",
+            "  baz() throws;",
+            "  baz(a: str) throws;",
+            "  get total(): f64;",
+            "  get both(): f64;",
+            "  set both(value: f64);",
+            "  get either(): f64;",
+            "  set either(value: f64);",
+            "  @js(name = \"Public\")",
+            "  class Local {",
+            "  own() throws;",
+            "  use(l: Local): Local throws;",
+            "  type Public = Local;",
+        ],
+    );
+    assert!(!text.contains("foo") && !text.contains("count"), "{text}");
 }

@@ -655,6 +655,9 @@ pub(crate) struct Lowerer<'a> {
     /// ([`Self::is_alias_class`]), each left out once the alias is
     /// declared.
     class_values: Vec<(TypeId, Place)>,
+    /// The name a namespace exports each class under, where it isn't the
+    /// class's own: its JS name.
+    exported_classes: HashMap<TypeId, String>,
     /// The full path of every class, for namespace folding.
     classes: HashSet<(Option<String>, Vec<String>)>,
     /// The full path of every interface with an `instance` (IR.md §4),
@@ -767,6 +770,7 @@ impl<'a> Lowerer<'a> {
             renames: Vec::new(),
             stating: None,
             class_values: Vec::new(),
+            exported_classes: HashMap::new(),
             classes: HashSet::new(),
             tested: HashSet::new(),
             // A synthesized name mustn't shadow a lib's global (`Object`).
@@ -1044,13 +1048,26 @@ impl<'a> Lowerer<'a> {
                 // among its siblings.
                 self.container(&inner);
                 for &child in &ns.declarations {
-                    if fold && self.fold(child, place, &ns.name) {
+                    let names = self.exported_as(ns, child);
+                    if fold && self.fold(child, place, &ns.name, &names) {
                         continue;
                     }
                     if !self.in_lib(child, &inner) {
                         continue;
                     }
-                    self.decl(child, &inner);
+                    match self.values(child, &inner, false, &names) {
+                        Some(members) => {
+                            for o in members {
+                                self.push(&inner, abi::Decl::Member(o.member));
+                            }
+                        }
+                        None => {
+                            if let Some(name) = names.into_iter().next() {
+                                self.exported_classes.insert(child, name);
+                            }
+                            self.decl(child, &inner);
+                        }
+                    }
                 }
             }
             TypeKind::Class(c) => {
@@ -1112,6 +1129,65 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// The names the namespace `ns` exports the function, variable or class
+    /// `id` under, where they are not its own alone: JS has it by those.
+    fn exported_as(&self, ns: &NamespaceDecl, id: TypeId) -> Vec<String> {
+        let decl = self.gctx.get_type(id);
+        let own = match &decl.kind {
+            TypeKind::Function(f) => &f.js_name,
+            TypeKind::Variable(v) => &v.js_name,
+            TypeKind::Class(c) => &c.js_name,
+            _ => return Vec::new(),
+        };
+        let names: Vec<String> = (self.gctx.exports.bindings(ns.child_scope))
+            .filter(|&(public, local, scope)| {
+                local == own && scope == decl.scope_id && ts_gen_abi::text::is_ident(public)
+            })
+            .map(|(public, ..)| public.to_string())
+            .collect();
+        match names.iter().all(|n| n == own) {
+            true => Vec::new(),
+            false => names,
+        }
+    }
+
+    /// The function or variable `id` under each of `names`. None for
+    /// another declaration, or without a name: [`Self::decl`] has it.
+    fn values(
+        &mut self,
+        id: TypeId,
+        place: &Place,
+        is_static: bool,
+        names: &[String],
+    ) -> Option<Vec<callables::Overload>> {
+        let decl = self.gctx.get_type(id);
+        if names.is_empty() {
+            return None;
+        }
+        let mut out = Vec::new();
+        for name in names {
+            let doc = names::doc(&decl.doc);
+            match &decl.kind {
+                TypeKind::Function(f) => {
+                    let f = crate::ir::FunctionDecl {
+                        js_name: name.clone(),
+                        ..f.clone()
+                    };
+                    out.extend(self.function(&f, place, doc));
+                }
+                TypeKind::Variable(v) if !self.is_alias_class(v, decl.scope_id, place) => {
+                    let v = VariableDecl {
+                        js_name: name.clone(),
+                        ..v.clone()
+                    };
+                    out.extend(self.variable(&v, decl.scope_id, place, doc, is_static));
+                }
+                _ => return None,
+            }
+        }
+        Some(out)
+    }
+
     /// Whether `place` declares a class or `enum` named `name`, whose
     /// same-named namespace folds into its statics.
     fn folds_into_class(&self, place: &Place, name: &str) -> bool {
@@ -1123,13 +1199,14 @@ impl<'a> Lowerer<'a> {
 
     /// Fold a namespace member into the statics of the class it merges
     /// with. Returns whether `id` was folded.
-    fn fold(&mut self, id: TypeId, place: &Place, class: &str) -> bool {
+    fn fold(&mut self, id: TypeId, place: &Place, class: &str, names: &[String]) -> bool {
         let decl = self.gctx.get_type(id);
-        let doc = names::doc(&decl.doc);
         let said = self.unlowered.len();
-        let members = match &decl.kind {
-            TypeKind::Function(f) => self.function(f, place, doc),
-            TypeKind::Variable(v) => self.variable(v, decl.scope_id, place, doc, true),
+        let doc = names::doc(&decl.doc);
+        let members = match (self.values(id, place, true, names), &decl.kind) {
+            (Some(members), _) => members,
+            (None, TypeKind::Function(f)) => self.function(f, place, doc),
+            (None, TypeKind::Variable(v)) => self.variable(v, decl.scope_id, place, doc, true),
             _ => return false,
         };
         // The namespace declares it, though it lowers beside the class.

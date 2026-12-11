@@ -128,6 +128,7 @@ impl Lowerer<'_> {
 
     fn decl_meta(&self, id: TypeId, doc: Option<String>, js: &str) -> abi::Meta {
         let name = &self.info[&id].name;
+        let js = self.exported_classes.get(&id).map_or(js, String::as_str);
         abi::Meta {
             doc,
             attrs: abi::Attrs {

@@ -24,6 +24,18 @@ declare global {
       type Kind = "x" | "y";
     }
   }
+
+  // A value is a member of its namespace by the names it is exported
+  // under: JS has `Renamed.shown`, and no `Renamed.local`.
+  namespace Renamed {
+    function local(): string;
+    const count: number;
+    class Hidden {
+      constructor();
+      static make(): Hidden;
+    }
+    export { local as shown, local as also, count as total, Hidden as Shown };
+  }
 }
 
 // A dotted namespace is its namespaces, nested.
