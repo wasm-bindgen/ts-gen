@@ -24,9 +24,9 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_headers(init: &Headers) -> Result<Headers, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_record(init: &Object<JsString>) -> Result<Headers, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
     pub fn new_with_slice(init: &[ArrayTuple<(JsString, JsString)>]) -> Result<Headers, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_record(init: &Object<JsString>) -> Result<Headers, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub fn append(
         this: &Headers,
@@ -136,9 +136,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_headers(this: &RequestInit, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
-    pub fn set_headers_with_record(this: &RequestInit, val: &Object<JsString>);
-    #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_slice(this: &RequestInit, val: &[ArrayTuple<(JsString, JsString)>]);
+    #[wasm_bindgen(method, setter, js_name = "headers")]
+    pub fn set_headers_with_record(this: &RequestInit, val: &Object<JsString>);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &RequestInit) -> Option<BodyInit>;
     #[wasm_bindgen(method, setter)]
@@ -188,12 +188,12 @@ impl RequestInitBuilder {
         self.inner.set_headers(val);
         self
     }
-    pub fn headers_with_record(self, val: &Object<JsString>) -> Self {
-        self.inner.set_headers_with_record(val);
-        self
-    }
     pub fn headers_with_slice(self, val: &[ArrayTuple<(JsString, JsString)>]) -> Self {
         self.inner.set_headers_with_slice(val);
+        self
+    }
+    pub fn headers_with_record(self, val: &Object<JsString>) -> Self {
+        self.inner.set_headers_with_record(val);
         self
     }
     pub fn body(self, val: &BodyInit) -> Self {
@@ -315,9 +315,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_headers(this: &ResponseInit, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
-    pub fn set_headers_with_record(this: &ResponseInit, val: &Object<JsString>);
-    #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_slice(this: &ResponseInit, val: &[ArrayTuple<(JsString, JsString)>]);
+    #[wasm_bindgen(method, setter, js_name = "headers")]
+    pub fn set_headers_with_record(this: &ResponseInit, val: &Object<JsString>);
 }
 impl ResponseInit {
     pub fn new() -> ResponseInit {
@@ -350,12 +350,12 @@ impl ResponseInitBuilder {
         self.inner.set_headers(val);
         self
     }
-    pub fn headers_with_record(self, val: &Object<JsString>) -> Self {
-        self.inner.set_headers_with_record(val);
-        self
-    }
     pub fn headers_with_slice(self, val: &[ArrayTuple<(JsString, JsString)>]) -> Self {
         self.inner.set_headers_with_slice(val);
+        self
+    }
+    pub fn headers_with_record(self, val: &Object<JsString>) -> Self {
+        self.inner.set_headers_with_record(val);
         self
     }
     pub fn build(self) -> ResponseInit {

@@ -11,6 +11,7 @@ mod assoc;
 mod callables;
 mod kinds;
 mod names;
+mod order;
 mod pad;
 mod tops;
 mod types;
@@ -1428,6 +1429,9 @@ impl<'a> Lowerer<'a> {
             self.warn(warning);
         }
         for warning in kinds::name_unions(&mut ir, &self.opts.with) {
+            self.warn(warning);
+        }
+        for warning in order::arms(&mut ir, &self.opts.with) {
             self.warn(warning);
         }
         for warning in indistinct_reads(&ir, &self.opts.with, true) {

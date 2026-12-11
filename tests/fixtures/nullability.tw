@@ -150,6 +150,8 @@ module "nullability" {
   bytesBoth(xs: Uint8Array) throws;
   bytesBoth(xs: u8[]) throws;
   jsdoc(x: str!) throws;
+  absent() throws;
+  absentAfter(x: str) throws;
 
   @js(instance = [disposition = "inline"] | [disposition = "attachment"])
   interface Attachment {
@@ -237,7 +239,7 @@ module "nullability" {
     @js("blank") Blank;
   }
 
-  export { Registry, Holder, Body, optional, nullable, both, optionalBoth, aliased, aliasedNull, optAliasedNull, count, countNull, countOptional, flag, registry, registryNull, registryOptional, scalar, scalarNull, scalarOptional, pair, leading, leadingNull, trailing, chain, chainOptional, chainThree, chainUnion, chainAlias, modeArg, modeBoth, modeOptional, emptiesOnly, generic, genericBoth, inner, innerBoth, callback, record, holder, fetchNull, fetchOptional, fetchBoth, fetchGeneric, numbers, numbersBoth, numbersOptional, bytes, bytesBoth, jsdoc, send, upload, cover, Settings, Slot, Attachment, Upload, Cover, MaybeStr, OptStr, Mode, Source };
+  export { Registry, Holder, Body, optional, nullable, both, optionalBoth, aliased, aliasedNull, optAliasedNull, count, countNull, countOptional, flag, registry, registryNull, registryOptional, scalar, scalarNull, scalarOptional, pair, leading, leadingNull, trailing, chain, chainOptional, chainThree, chainUnion, chainAlias, modeArg, modeBoth, modeOptional, emptiesOnly, generic, genericBoth, inner, innerBoth, callback, record, holder, fetchNull, fetchOptional, fetchBoth, fetchGeneric, numbers, numbersBoth, numbersOptional, bytes, bytesBoth, jsdoc, absent, absentAfter, send, upload, cover, Settings, Slot, Attachment, Upload, Cover, MaybeStr, OptStr, Mode, Source };
 }
 
 interface Record<V> {

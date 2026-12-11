@@ -42,6 +42,16 @@ extern "C" {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
+    #[wasm_bindgen(js_name = "presentAlias")]
+    pub fn present_alias(value: &Options) -> Options;
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "presentAlias")]
+    pub fn try_present_alias(value: &Options) -> Result<Options, JsValue>;
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Options;
@@ -1103,6 +1113,10 @@ impl IndexedInline {
 }
 #[allow(dead_code)]
 pub type Supplier = Function<fn() -> PartialOptions>;
+#[allow(dead_code)]
+pub type MaybeOptions = JsNullable<Options>;
+#[allow(dead_code)]
+pub type OptionalOptions = JsOption<Options>;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnitKind {

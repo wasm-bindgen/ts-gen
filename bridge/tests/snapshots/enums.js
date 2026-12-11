@@ -52,6 +52,15 @@ function $i64(v) {
   $fail("i64", v);
 }
 
+function $u64(v) {
+  if (typeof v === "bigint") {
+    if (BigInt.asUintN(64, v) === v) return v;
+  } else if (typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 2 ** 64) {
+    return BigInt(v);
+  }
+  $fail("u64", v);
+}
+
 function $str(v) {
   if (typeof v !== "string") $fail("str", v);
   return v;
@@ -628,21 +637,21 @@ function $h5(arm, s0, s1, s2) {
 }
 
 function $h6(v, cx) {
-  if (v instanceof Uint8Array) {
-    const t1 = $lowerVec($L, $typed(v, Uint8Array, "u8[]"), Uint8Array, cx);
+  if (typeof v === "string") {
+    const t1 = $lowerUtf8($L, $str(v), cx);
     const t2 = t1[0];
     const t3 = t1[1];
-    return [2, t2, t3, null];
+    return [1, t2, t3, null];
+  }
+  if (v instanceof Uint8Array) {
+    const t4 = $lowerVec($L, $typed(v, Uint8Array, "u8[]"), Uint8Array, cx);
+    const t5 = t4[0];
+    const t6 = t4[1];
+    return [2, t5, t6, null];
   }
   if ($isInstance(v, $cls0)) {
-    const t4 = $instance(v, $cls0, "ReadableStream");
-    return [3, 0, 0, t4];
-  }
-  if (typeof v === "string") {
-    const t5 = $lowerUtf8($L, $str(v), cx);
-    const t6 = t5[0];
-    const t7 = t5[1];
-    return [1, t6, t7, null];
+    const t7 = $instance(v, $cls0, "ReadableStream");
+    return [3, 0, 0, t7];
   }
   $fail("Body", v);
 }
@@ -660,17 +669,17 @@ function $h7(arm, s0, s1) {
 }
 
 function $h8(v, cx) {
-  if ((v instanceof ArrayBuffer || ArrayBuffer.isView(v))) {
-    const t1 = $lowerVec($L, $bytes(v), Uint8Array, cx);
+  if (typeof v === "string") {
+    const t1 = $lowerUtf8($L, $str(v), cx);
     const t2 = t1[0];
     const t3 = t1[1];
-    return [2, t2, t3];
+    return [1, t2, t3];
   }
-  if (typeof v === "string") {
-    const t4 = $lowerUtf8($L, $str(v), cx);
+  if ((v instanceof ArrayBuffer || ArrayBuffer.isView(v))) {
+    const t4 = $lowerVec($L, $bytes(v), Uint8Array, cx);
     const t5 = t4[0];
     const t6 = t4[1];
-    return [1, t5, t6];
+    return [2, t5, t6];
   }
   $fail("Data", v);
 }
@@ -727,37 +736,37 @@ function $h12(v, cx) {
 }
 
 function $h11(v, cx) {
+  if (typeof v === "number") {
+    const t1 = $num(v, "f64");
+    return [1, t1, 0, 0n, 0, 0, null];
+  }
+  if (typeof v === "boolean") {
+    const t2 = $bool(v);
+    return [2, 0, t2, 0n, 0, 0, null];
+  }
+  if (typeof v === "bigint") {
+    const t3 = $i64(v);
+    return [3, 0, 0, t3, 0, 0, null];
+  }
+  if ((Array.isArray(v) && v.length === 2)) {
+    $tuple(v, 2, "Pair");
+    const t4 = v[0];
+    const t5 = $int(t4, 0, 4294967295, "u32");
+    const t6 = v[1];
+    const t7 = $lowerUtf8($L, $str(t6), cx);
+    const t8 = t7[0];
+    const t9 = t7[1];
+    return [4, 0, t5, 0n, t8, t9, null];
+  }
   if (v === "GET") {
     return [5, 0, 1, 0n, 0, 0, null];
   }
   if (v === "POST") {
     return [5, 0, 2, 0n, 0, 0, null];
   }
-  if ((Array.isArray(v) && v.length === 2)) {
-    $tuple(v, 2, "Pair");
-    const t1 = v[0];
-    const t2 = $int(t1, 0, 4294967295, "u32");
-    const t3 = v[1];
-    const t4 = $lowerUtf8($L, $str(t3), cx);
-    const t5 = t4[0];
-    const t6 = t4[1];
-    return [4, 0, t2, 0n, t5, t6, null];
-  }
   if (Array.isArray(v)) {
-    const t7 = $h12(v, cx);
-    return [6, 0, t7[0], 0n, t7[1], 0, null];
-  }
-  if (typeof v === "number") {
-    const t8 = $num(v, "f64");
-    return [1, t8, 0, 0n, 0, 0, null];
-  }
-  if (typeof v === "boolean") {
-    const t9 = $bool(v);
-    return [2, 0, t9, 0n, 0, 0, null];
-  }
-  if ((typeof v === "bigint" || typeof v === "number")) {
-    const t10 = $i64(v);
-    return [3, 0, 0, t10, 0, 0, null];
+    const t10 = $h12(v, cx);
+    return [6, 0, t10[0], 0n, t10[1], 0, null];
   }
   {
     return [-1, 0, 0, 0n, 0, 0, v];
@@ -795,15 +804,15 @@ function $h15(v, cx) {
     const t1 = $future(v);
     return [1, t1, 0, 0];
   }
-  if ($isObject(v)) {
-    const t2 = $some(v, "Init");
-    return [3, t2, 0, 0];
-  }
   if (typeof v === "string") {
-    const t3 = $lowerUtf8($L, $str(v), cx);
-    const t4 = t3[0];
-    const t5 = t3[1];
-    return [2, null, t4, t5];
+    const t2 = $lowerUtf8($L, $str(v), cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    return [2, null, t3, t4];
+  }
+  if ($isObject(v)) {
+    const t5 = $some(v, "Init");
+    return [3, t5, 0, 0];
   }
   $fail("Arg", v);
 }
@@ -975,12 +984,12 @@ function $h28(v, cx) {
 }
 
 function $h29(v, cx) {
-  if (v === "auto") {
-    return [2, 0, 0, 0];
-  }
   if (typeof v === "number") {
     const t1 = $num(v, "f64");
     return [1, t1, 0, 0];
+  }
+  if (v === "auto") {
+    return [2, 0, 0, 0];
   }
   if (typeof v === "string") {
     const t2 = $lowerUtf8($L, $str(v), cx);
@@ -1013,6 +1022,78 @@ function $h31(v, cx) {
     return [2, 0, t2];
   }
   $fail("Index", v);
+}
+
+function $h32(arm, s0, s1) {
+  switch (arm) {
+    case 1: {
+      return s0;
+    }
+    case 2: {
+      return (s1 & 65535);
+    }
+  }
+  throw new TypeError("an invalid `BigOrNum` arm");
+}
+
+function $h33(v, cx) {
+  if (typeof v === "bigint") {
+    const t1 = $i64(v);
+    return [1, t1, 0];
+  }
+  if (typeof v === "number") {
+    const t2 = $int(v, 0, 65535, "u16");
+    return [2, 0n, t2];
+  }
+  $fail("BigOrNum", v);
+}
+
+function $h34(v, cx) {
+  if (typeof v === "bigint") {
+    const t1 = $u64(v);
+    return [1, t1, null];
+  }
+  {
+    return [-1, 0n, v];
+  }
+}
+
+function $h35(arm, s0, s1) {
+  switch (arm) {
+    case 1: {
+      return (s0 >>> 0);
+    }
+    case 2: {
+      return $liftUtf8($L, s0, s1);
+    }
+  }
+  throw new TypeError("an invalid `FlagsOrName` arm");
+}
+
+function $h36(v, cx) {
+  if (typeof v === "number") {
+    const t1 = $int(v, 0, 4294967295, "u32");
+    return [1, t1, 0];
+  }
+  if (typeof v === "string") {
+    const t2 = $lowerUtf8($L, $str(v), cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    return [2, t3, t4];
+  }
+  $fail("FlagsOrName", v);
+}
+
+function $h37(v, cx) {
+  if (typeof v === "number") {
+    const t1 = $num(v, "f64");
+    return [1, t1, 0];
+  }
+  if (typeof v === "number") {
+    const t2 = $int(v, 0, 4294967295, "u32");
+    return [2, 0, t2];
+  }
+  $fail("NumOrFlags", v);
 }
 
 // ("tw:js/global", "Init#get:url()")
@@ -1419,12 +1500,75 @@ function $f23(w0_0) {
   return t2;
 }
 
+// ("tw:js/global", "Probe#bigOrNum(BigOrNum)")
+function $f24(w0_0, w1_0, w1_1, w1_2) {
+  const t1 = $h32(w1_0, w1_1, w1_2);
+  const r = w0_0.bigOrNum(t1);
+  const t2 = $h33(r, null);
+  const t3 = t2[0];
+  const t4 = t2[1];
+  const t5 = t2[2];
+  const ra = $ret();
+  ra.i64[0] = t4;
+  ra.i32[2] = t5;
+  return t3;
+}
+
+// ("tw:js/global", "Probe#bigOrAny()")
+function $f25(w0_0) {
+  const r = w0_0.bigOrAny();
+  const t1 = $h34(r, null);
+  const t2 = t1[0];
+  const t3 = t1[1];
+  const t4 = t1[2];
+  const ra = $ret();
+  ra.i32[0] = t2;
+  ra.i64[1] = t3;
+  return t4;
+}
+
+// ("tw:js/global", "Probe#flagsOrName(FlagsOrName)")
+function $f26(w0_0, w1_0, w1_1, w1_2) {
+  const t1 = $h35(w1_0, w1_1, w1_2);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.flagsOrName(t1);
+    const t2 = $h36(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#numOrFlags()")
+function $f27(w0_0) {
+  const r = w0_0.numOrFlags();
+  const t1 = $h37(r, null);
+  const t2 = t1[0];
+  const t3 = t1[1];
+  const t4 = t1[2];
+  const ra = $ret();
+  ra.f64[0] = t3;
+  ra.i32[2] = t4;
+  return t2;
+}
+
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.ReadableStream);
   $cls1 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r5: $f5, r7: $f7, r8: $f8, r9: $f9, r10: $f10, r11: $f11, r12: $f12, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, r22: $f22, r23: $f23, throw_value: $throwValue },
+    "tw:glue": { r0: $f0, r5: $f5, r7: $f7, r8: $f8, r9: $f9, r10: $f10, r11: $f11, r12: $f12, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, r22: $f22, r23: $f23, r24: $f24, r25: $f25, r26: $f26, r27: $f27, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -1456,6 +1600,10 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#sized()": $B.f21,
       "Probe#count()": $B.f22,
       "Probe#index()": $B.f23,
+      "Probe#bigOrNum(BigOrNum)": $B.f24,
+      "Probe#bigOrAny()": $B.f25,
+      "Probe#flagsOrName(FlagsOrName)": $B.f26,
+      "Probe#numOrFlags()": $B.f27,
     },
   });
   $X = instance.exports;

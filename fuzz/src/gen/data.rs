@@ -13,7 +13,6 @@
 
 use ts_gen_abi::ir::*;
 
-use crate::gaps;
 use crate::source::Source;
 
 /// What JS reads a type's values as.
@@ -116,7 +115,6 @@ impl Shape {
             Shape::Scalar(Scalar::Bool) => out.push(Takes::Bool),
             Shape::Scalar(Scalar::I64 | Scalar::U64) => {
                 out.push(Takes::BigInt);
-                out.extend(gaps::i64_arm_takes_number().then_some(Takes::Number));
             }
             Shape::BigInt => out.push(Takes::BigInt),
             Shape::Scalar(_) => out.push(Takes::Number),
@@ -218,9 +216,6 @@ struct Gen<'a, 'b> {
     writing: usize,
     /// The carrier enums declared, one a carrier.
     carriers: Vec<Enum>,
-    /// Inside what the bridge tests the type of: an arm's lone payload,
-    /// and an array's element.
-    tested: bool,
 }
 
 impl Gen<'_, '_> {
@@ -248,15 +243,12 @@ impl Gen<'_, '_> {
         self.writing += 1;
         let (mut arms, mut shapes, mut taken) = (Vec::new(), Vec::new(), Vec::new());
         for _ in 0..1 + self.src.count(4) {
-            let outer = self.tested;
             let (literal, payload, shape) = match self.src.below(6) {
                 0..=3 => {
-                    self.tested = true;
                     let (ty, shape) = self.nested(2);
                     (None, vec![ty], ArmShape::Payload(vec![shape]))
                 }
                 4 => {
-                    self.tested = false;
                     let n = 2 + self.src.count(1);
                     let (tys, shapes) = (0..n).map(|_| self.nested(1)).unzip();
                     (None, tys, ArmShape::Payload(shapes))
@@ -266,7 +258,6 @@ impl Gen<'_, '_> {
                     (Some(l), Vec::new(), ArmShape::Literal(l.into()))
                 }
             };
-            self.tested = outer;
             let mut takes = Vec::new();
             shape.takes(&mut takes);
             if takes.iter().any(|t| taken.iter().any(|u| t.meets(u))) {
@@ -335,9 +326,6 @@ impl Gen<'_, '_> {
             7 => (Type::Any, Shape::Any),
             8 => self.named(0),
             9 => self.enumeration(),
-            _ if gaps::no_carrier(self.tested) => {
-                (Type::Scalar(Scalar::U8), Shape::Scalar(Scalar::U8))
-            }
             _ => self.carrier(),
         }
     }
@@ -359,9 +347,7 @@ impl Gen<'_, '_> {
                 }
             }
             6 | 7 => {
-                let outer = std::mem::replace(&mut self.tested, true);
                 let (elem, shape) = self.nested(d);
-                self.tested = outer;
                 let shape = Shape::Arr(Box::new(shape));
                 match self.src.flip() {
                     false => (Type::Array(Box::new(elem)), shape),
@@ -369,9 +355,7 @@ impl Gen<'_, '_> {
                 }
             }
             8 | 9 => {
-                let outer = std::mem::replace(&mut self.tested, false);
                 let (tys, shapes) = (0..1 + self.src.count(2)).map(|_| self.nested(d)).unzip();
-                self.tested = outer;
                 let shape = Shape::Tuple(shapes);
                 match self.src.flip() {
                     false => (Type::Tuple(tys), shape),
@@ -476,7 +460,6 @@ pub fn echo(src: &mut Source) -> Echo {
         enums: Vec::new(),
         writing: 0,
         carriers: Vec::new(),
-        tested: false,
     };
     let (arms, shapes) = LITERALS
         .iter()

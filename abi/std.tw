@@ -6557,13 +6557,13 @@ enum ToPrimitiveKind {
 }
 
 enum RestKind {
-  Any(Any);
   Tuple((Any,));
+  Any(Any);
 }
 
 enum IteratorResult {
-  IteratorYieldResult(.IteratorYieldResult<Any>);
   IteratorReturnResult(.IteratorReturnResult<Any>);
+  IteratorYieldResult(.IteratorYieldResult<Any>);
 }
 
 enum CompareFnKind {

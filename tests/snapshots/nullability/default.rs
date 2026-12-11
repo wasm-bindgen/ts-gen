@@ -1469,6 +1469,25 @@ pub fn try_jsdoc_with_null() -> Result<(), JsValue> {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
+    pub fn absent();
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "absent")]
+    pub fn try_absent() -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(js_name = "absentAfter")]
+    pub fn absent_after(x: &str);
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "absentAfter")]
+    pub fn try_absent_after(x: &str) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;

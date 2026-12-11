@@ -2838,8 +2838,8 @@ namespace Rpc {
   }
 
   enum Stubable {
-    RpcTargetBranded(RpcTargetBranded);
     Fn(fn(...arr<Any>) -> Any);
+    RpcTargetBranded(RpcTargetBranded);
   }
 
   enum BaseType {
@@ -14632,10 +14632,10 @@ type ExportedHandlerQueueHandler<Env = Any, Message = Any, Props = Any> = fn(Mes
 enum BodyInit {
   ReadableStream(ReadableStream<Uint8Array>);
   Str(str);
-  Buffer(buffer);
   Blob(Blob);
   URLSearchParams(URLSearchParams);
   FormData(FormData);
+  Buffer(buffer);
   Iterable(Iterable<BodyInitKind>);
   AsyncIterable(AsyncIterable<BodyInitKind>);
 }
@@ -14658,9 +14658,9 @@ enum AiTextToSpeechOutput {
 }
 
 enum ResponseInputItem {
-  EasyInputMessage(EasyInputMessage);
   ResponseInputItemMessage(ResponseInputItemMessage);
   ResponseOutputMessage(ResponseOutputMessage);
+  EasyInputMessage(EasyInputMessage);
   ResponseFunctionToolCall(ResponseFunctionToolCall);
   ResponseInputItemFunctionCallOutput(ResponseInputItemFunctionCallOutput);
   ResponseReasoningItem(ResponseReasoningItem);
@@ -15267,8 +15267,8 @@ module "cloudflare:workers" {
   }
 
   enum TailStreamKind {
-    TailEventHandlerType(TailStream.TailEventHandlerType);
     Future(future<TailStream.TailEventHandlerType>);
+    TailEventHandlerType(TailStream.TailEventHandlerType);
   }
 
   enum MessageKind {
@@ -15355,15 +15355,15 @@ enum ArrayBufferOrStr {
 }
 
 enum BlobTypeKind {
+  Blob(Blob);
   Buffer(buffer);
   Str(str);
-  Blob(Blob);
 }
 
 enum BitsKind {
+  Blob(Blob);
   Buffer(buffer);
   Str(str);
-  Blob(Blob);
 }
 
 enum StrOrSubtleCryptoEncryptAlgorithm {
@@ -15497,8 +15497,8 @@ enum IncludeKind {
 }
 
 enum GetKind {
-  R2ObjectBody(R2ObjectBody);
   R2Object(R2Object);
+  R2ObjectBody(R2ObjectBody);
 }
 
 enum KeysKind {
@@ -15507,13 +15507,13 @@ enum KeysKind {
 }
 
 enum OnlyIfKind {
-  R2Conditional(R2Conditional);
   Headers(Headers);
+  R2Conditional(R2Conditional);
 }
 
 enum RangeKind {
-  R2Range(R2Range);
   Headers(Headers);
+  R2Range(R2Range);
 }
 
 enum SsecKeyKind {
@@ -15522,8 +15522,8 @@ enum SsecKeyKind {
 }
 
 enum HttpMetadataKind {
-  R2HTTPMetadata(R2HTTPMetadata);
   Headers(Headers);
+  R2HTTPMetadata(R2HTTPMetadata);
 }
 
 enum BufferOrStr {
@@ -15647,8 +15647,8 @@ enum MessagePortOptionsKind {
 }
 
 enum GetCodeKind {
-  WorkerLoaderWorkerCode(WorkerLoaderWorkerCode);
   Future(future<WorkerLoaderWorkerCode>);
+  WorkerLoaderWorkerCode(WorkerLoaderWorkerCode);
 }
 
 enum ModulesKind {
@@ -16137,8 +16137,8 @@ enum ProviderKind {
 }
 
 enum AiGatewayDataKind {
-  AIGatewayUniversalRequest(AIGatewayUniversalRequest);
   AIGatewayUniversalRequestArray(arr<AIGatewayUniversalRequest>);
+  AIGatewayUniversalRequest(AIGatewayUniversalRequest);
 }
 
 enum ComparisonFilterTypeKind {
@@ -16777,8 +16777,8 @@ enum ExportedHandlerFetchHandlerKind {
 }
 
 enum ExportedHandlerTailStreamHandlerKind {
-  TailEventHandlerType(TailStream.TailEventHandlerType);
   Future(future<TailStream.TailEventHandlerType>);
+  TailEventHandlerType(TailStream.TailEventHandlerType);
 }
 
 enum BodyInitKind {

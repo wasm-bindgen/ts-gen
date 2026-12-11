@@ -59,8 +59,8 @@ namespace TailStream {
 }
 
 enum TailEventHandlerTypeOrFuture {
-  TailEventHandlerType(TailStream.TailEventHandlerType);
   Future(future<TailStream.TailEventHandlerType>);
+  TailEventHandlerType(TailStream.TailEventHandlerType);
 }
 
 class WorkerEntrypoint {

@@ -239,84 +239,30 @@ fn carrier_ranges() {
 }
 
 #[test]
-fn a_test_that_narrows_another_comes_first() {
+fn arms_are_tested_as_declared() {
     let ir = parse(
-        "class Shape {}\nclass Round extends Shape {}\nclass Ball extends Round {}\ninterface Plain {}\n\
-         @js(instance = Shape[sides = 4]) interface Square extends Shape {}\n\
-         @js(instance = Square[color = \"red\"]) interface Red extends Square {}\n\
-         @js(instance = [kind = \"ok\"]) interface Ok {}\n\
-         @js(instance = Shape[kind = \"ok\"] | Round) interface Either {}\n\
-         enum Thing { Plain(Plain); Shape(Shape); Square(Square); Ok(Ok); Red(Red); \
-         @js(instance = [a = 1, b = 2, c = 3] | [a = 0]) Tagged(Plain); N(f64); }\n\
-         enum Classes { Shape(Shape); Many(arr<f64>); Round(Round); Plain(Plain); Ball(Ball); }\n\
-         enum Apart { Round(Round); Square(Square); }\n\
-         enum Swapped { Square(Square); Round(Round); }\n\
-         enum Alts { Ok(Ok); Either(Either); Shape(Shape); Ball(Ball); }",
+        "interface ArrayBufferView {}\nclass Blob {}\ninterface Init {}\n\
+         enum BodyInit { Str(str); ArrayBufferView(ArrayBufferView); Blob(Blob); \
+         @js(\"none\") None; @fallback Other(Any); }\n\
+         enum More extends BodyInit { Init(Init); Num(f64); Other2(Blob); }",
     );
     let s = Symbols::new(&ir);
-    let f = flat(&s, "Thing");
-    // `Red` tests what `Square` does and more, as `Square` does of
-    // `Shape`: each is moved ahead of the one it narrows, and the others
-    // keep their place.
     assert_eq!(
-        order(&f),
-        ["Red", "Square", "Shape", "Ok", "Tagged", "Plain", "N"]
+        order(&flat(&s, "BodyInit")),
+        ["Str", "ArrayBufferView", "Blob", "None", "Other"]
     );
-    assert_eq!(f.arm("Plain").unwrap().value, 1);
-    // A subclass narrows its class.
+    // The child's arms, then the base's, and the `@fallback` last.
     assert_eq!(
-        order(&flat(&s, "Classes")),
-        ["Ball", "Round", "Shape", "Many", "Plain"]
-    );
-    // Neither a subclass nor a test of properties narrows the other.
-    assert_eq!(order(&flat(&s, "Apart")), ["Round", "Square"]);
-    assert_eq!(order(&flat(&s, "Swapped")), ["Square", "Round"]);
-    // Every alternative has to pass the other test: `Either` narrows
-    // `Shape` alone, and `Ball` narrows both.
-    assert_eq!(order(&flat(&s, "Alts")), ["Ok", "Ball", "Either", "Shape"]);
-}
-
-#[test]
-fn class_tests_come_before_interface_and_primitive_tests() {
-    let ir = parse(
-        "interface ArrayBufferView {}\nclass Blob {}\nclass ReadableStream {}\ninterface Init {}\n\
-         enum BodyInit { Str(str); ArrayBufferView(ArrayBufferView); Blob(Blob); Bytes(u8[]); \
-         @js(\"none\") None; Any(Any); Stream(ReadableStream); Pair(u32, str); }\n\
-         enum More extends BodyInit { Init(Init); Num(f64); Other(Blob); }",
-    );
-    let s = Symbols::new(&ir);
-    let f = flat(&s, "BodyInit");
-    assert_eq!(
-        order(&f),
+        order(&flat(&s, "More")),
         [
-            "None",
-            "Blob",
-            "Bytes",
-            "Stream",
-            "Pair",
-            "ArrayBufferView",
-            "Str",
-            "Any"
-        ]
-    );
-    // Indices keep declaration order.
-    assert_eq!(f.arm("Str").unwrap().value, 1);
-    // Each tier is ranked on its own: the child's arms, then the base's.
-    let f = flat(&s, "More");
-    assert_eq!(
-        order(&f),
-        [
-            "Other",
             "Init",
             "Num",
-            "None",
-            "Blob",
-            "Bytes",
-            "Stream",
-            "Pair",
-            "ArrayBufferView",
+            "Other2",
             "Str",
-            "Any"
+            "ArrayBufferView",
+            "Blob",
+            "None",
+            "Other"
         ]
     );
 }

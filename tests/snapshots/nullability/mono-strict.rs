@@ -1305,6 +1305,16 @@ pub fn jsdoc_with_null() -> Result<(), JsValue> {
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn absent() -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "absentAfter")]
+    pub fn absent_after(x: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;

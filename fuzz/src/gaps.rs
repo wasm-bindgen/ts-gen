@@ -67,14 +67,10 @@ gaps! {
         ["layout-total", "bridge-total"];
     ThrowsAfterAlias: [278], "`throws` after an alias of a function type",
         ["names-link", "spelling-reads-back", "bridge-total"];
-    I64ArmNumber: [280], "An `i64` arm takes a number",
-        ["runtime-echo"];
     FutureGetQuoted: [284], "A future's `get` over a quoted name",
         ["names-link"];
     MonoKeyQuoted: [284], "A mono key over a quoted name",
         ["bridge-total"];
-    CarrierTest: [286], "A carrier enum's test",
-        ["runtime-echo"];
     LiteralTest: [287], "A literal type tested from JS",
         ["bridge-total", "names-link"];
     RecursiveAliasBridge: [288, 307], "A recursive alias where the bridge tests or translates",
@@ -97,9 +93,7 @@ gaps! {
         ["lower-total", "lower-siblings"];
     OverloadName: [313, 314], "An overload's name, taken already",
         ["lower-total"];
-    AliasUnderUtility: [291], "An alias under `NonNullable` and `Exclude`",
-        ["lower-siblings", "lower-total"];
-    PromotedAlias: [316, 317], "An alias promoted to an interface",
+    PromotedAlias: [316], "An alias promoted to an interface",
         ["lower-siblings", "lower-total"];
     NoValueOrLiteral: [291, 292], "A type with no value, and one literal",
         ["lower-siblings"];
@@ -274,19 +268,6 @@ pub(crate) fn throws_after(throws: Option<Path>, result_is_fn_alias: bool) -> Op
     throws.filter(|_| !(result_is_fn_alias && open(Gap::ThrowsAfterAlias)))
 }
 
-/// #280: the bridge's test of an `i64` or `u64` arm passes a number too,
-/// so no number arm is written beside one.
-pub(crate) fn i64_arm_takes_number() -> bool {
-    open(Gap::I64ArmNumber)
-}
-
-/// The steps of `js/runner.mjs`, as the JSON it reads them from.
-///
-/// #280: an enum's `@fallback` is sent no number an `i64` arm takes.
-pub(crate) fn runner() -> String {
-    format!("{{\"i64ArmTakesNumber\":{}}}", open(Gap::I64ArmNumber))
-}
-
 /// #284: whether the bridge splits a mono key inside its type arguments
 /// `targs`: at a bracket of a key's quoted name that doesn't pair, which
 /// it counts too. `lang` takes no mono variant at such a key.
@@ -307,12 +288,6 @@ pub(crate) fn mono_key_splits(targs: &[Type]) -> bool {
         depth != 0
     };
     open(Gap::MonoKeyQuoted) && targs.iter().any(unpaired)
-}
-
-/// #286: no carrier enum where the bridge tests one, `tested`: its test
-/// passes no value.
-pub(crate) fn no_carrier(tested: bool) -> bool {
-    tested && open(Gap::CarrierTest)
 }
 
 /// What the bridge refuses of a valid IR, by the shape of its message with
@@ -473,7 +448,6 @@ pub(crate) fn keeps_param(generic: bool, body: &Ty) -> bool {
 
 /// Whether alias `i` isn't named where the type being written stands.
 ///
-/// #291: under `NonNullable` or `Exclude`, which keeps the alias's empty.
 /// #313, #314: an alias of a function type in an overload's parameters,
 /// where two overloads lower to one key. #295 to #300, #320: for Rust, in
 /// a tuple.
@@ -484,14 +458,13 @@ pub(crate) fn alias_unnamed(g: &Dts, i: usize) -> bool {
         let arms = g.arms(&g.aliases[i].body);
         arms.values.iter().any(|t| matches!(t, Ty::Fn(..)))
     };
-    g.excluding && open(Gap::AliasUnderUtility)
-        || g.overloaded && function() && open(Gap::OverloadName)
+    g.overloaded && function() && open(Gap::OverloadName)
         || rust(g) && g.tuple && open(Gap::RustSkips)
 }
 
-/// #316, #317: whether an alias of `t` is promoted to an interface of its
-/// own, with no members or with no name: a utility type that leaves a
-/// class, or a class with an argument that is evaluated.
+/// #316: whether an alias of `t` is promoted to an interface of its own,
+/// with no members: a utility type that leaves a class, or a class with an
+/// argument that is evaluated.
 fn promoted(g: &Dts, t: &Ty) -> bool {
     let utility = |name: &str| matches!(name, "NonNullable" | "Exclude" | "Partial");
     let evaluated = |t: &Ty| match t {
@@ -503,11 +476,9 @@ fn promoted(g: &Dts, t: &Ty) -> bool {
         return false;
     };
     match name.as_str() {
-        // Over a `Partial` the alias's interface has the empty name.
         "NonNullable" | "Exclude" => {
             let class = |t: &Ty| matches!(t, Ty::Ref(..) | Ty::Word("object"));
-            let partial = |t: &Ty| matches!(t, Ty::Ref(name, _) if name == "Partial");
-            g.arms(t).values.iter().any(class) || g.any(t, &partial)
+            g.arms(t).values.iter().any(class)
         }
         "Partial" | "Array" | "ReadonlyArray" | "Record" => false,
         _ => match (g.aliases.iter().find(|a| a.name == *name), args.first()) {
@@ -520,7 +491,7 @@ fn promoted(g: &Dts, t: &Ty) -> bool {
 
 /// Whether an alias isn't given `body`.
 ///
-/// #316, #317: a type an alias is promoted for. #295 to #300, #320: for
+/// #316: a type an alias is promoted for. #295 to #300, #320: for
 /// Rust, one with an empty, at any depth both, or a generic alias's
 /// function type.
 pub(crate) fn body_unread(g: &Dts, body: &Ty) -> bool {
@@ -567,7 +538,7 @@ impl Siblings {
         let never = empty && !arms.null && !arms.undefined && valued;
         let empty = empty && valued;
 
-        // #316, #317: no `_s` member for a type an alias is promoted for.
+        // #316: no `_s` member for a type an alias is promoted for.
         let promoted = promoted(g, t) && open(Gap::PromotedAlias);
 
         // And no `later` member through `SP` for a `Promise` of a type
@@ -582,15 +553,11 @@ impl Siblings {
         let (top, undefined) = (arms.top() && argument, arms.undefined && argument);
 
         // For Rust, no `_s` member and no `later`. #321: for a union of
-        // literals, which is a constant per literal written out. #316,
-        // #317: for a promoted alias, which is declared unknown.
+        // literals, which is a constant per literal written out. #316:
+        // for a promoted alias, which is declared unknown.
         let literals = matches!(t, Ty::Union(ts) if ts.iter().any(|t| matches!(t, Ty::Lit(_))));
         let unread = literals && open(Gap::RustLiteralAlias) || promoted;
         let unread = rust(g) && unread;
-
-        // #291: no `nn` over an alias with an empty, which `NonNullable`
-        // keeps.
-        let alias_with_empty = alias_with_empty(g, t) && open(Gap::AliasUnderUtility);
 
         // #293, #315: no `nul` for a type with a `null` where
         // `@tw-nullish` leaves it, and no `nul_s` for one with a `null`
@@ -610,22 +577,10 @@ impl Siblings {
             nested,
             later,
             later_s: later && !promised,
-            nn: !empty && !alias_with_empty,
+            nn: !empty,
             nul: !null_out_of_reach,
             nul_s: aliases && !null_inside,
         }
-    }
-}
-
-/// Whether an arm of `t`'s union is an alias with an empty.
-fn alias_with_empty(g: &Dts, t: &Ty) -> bool {
-    match t {
-        Ty::Union(ts) => ts.iter().any(|t| alias_with_empty(g, t)),
-        Ty::Ref(name, _) if g.aliases.iter().any(|a| a.name == *name) => {
-            let arms = g.arms(t);
-            arms.null || arms.undefined
-        }
-        _ => false,
     }
 }
 

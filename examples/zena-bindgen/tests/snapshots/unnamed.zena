@@ -307,8 +307,8 @@ export sealed class OptionsKind {
 
 export sealed class EventKind {
   case EventKindCloseEvent(value: CloseEvent)
-  case EventKindEvent(value: Event)
   case EventKindMessageEvent(value: MessageEvent)
+  case EventKindEvent(value: Event)
 }
 
 export sealed class DispatchKind {
@@ -593,8 +593,8 @@ export function __tw_trampoline2(env: anyref, p0_0: Event): void {
 export function __EventKind_encode(v: EventKind | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
   if (v is EventKindCloseEvent) { return (1, ((v as EventKindCloseEvent).value as externref)); }
-  if (v is EventKindEvent) { return (2, ((v as EventKindEvent).value as externref)); }
-  if (v is EventKindMessageEvent) { return (3, ((v as EventKindMessageEvent).value as externref)); }
+  if (v is EventKindMessageEvent) { return (2, ((v as EventKindMessageEvent).value as externref)); }
+  if (v is EventKindEvent) { return (3, ((v as EventKindEvent).value as externref)); }
   return (0, null);
 }
 

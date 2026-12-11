@@ -40,19 +40,19 @@ for (const v of [{ kind: "fatal" }, { kind: "fatal", code: "1" }, {}, null, "ok"
   L.throwsType(() => call("outcome()", v), /Outcome/);
 }
 
-// The test of more properties runs first, a class's ahead of an
-// interface's with none, whatever order the arms are written in.
+// Arms are tested as written: the test of more properties first, and a
+// class's ahead of an interface's with none.
 const red = shape({ sides: 4, color: "red" });
 const sq = shape({ sides: 4, tagged: true });
 const sh = shape({ sides: 3 });
 const tagged = { tagged: true, sides: 4, color: "red" };
 const plain = { sides: 4 };
-assert.deepEqual(call("thing()", red), [4, red, 0]);
-assert.deepEqual(call("thing()", sq), [3, sq, 0]);
-assert.deepEqual(call("thing()", tagged), [5, tagged, 0]);
-assert.deepEqual(call("thing()", sh), [2, sh, 0]);
-assert.deepEqual(call("thing()", plain), [1, plain, 0]);
-assert.deepEqual(call("thing()", 1.5), [6, null, 1.5]);
+assert.deepEqual(call("thing()", red), [1, red, 0]);
+assert.deepEqual(call("thing()", sq), [2, sq, 0]);
+assert.deepEqual(call("thing()", tagged), [4, tagged, 0]);
+assert.deepEqual(call("thing()", sh), [3, sh, 0]);
+assert.deepEqual(call("thing()", plain), [6, plain, 0]);
+assert.deepEqual(call("thing()", 1.5), [7, null, 1.5]);
 
 // A value of the type is checked by the same test.
 assert.equal(call("square()", sq), sq);
@@ -81,7 +81,7 @@ const ta = { tag: "a" };
 assert.equal(call("tagged()", ta), ta);
 L.throwsType(() => call("tagged()", { tag: "b" }), /TaggedAbsent/);
 L.throwsType(() => call("tagged()", null), /TaggedAbsent/);
-assert.deepEqual(call("thing()", ta), [1, ta, 0]);
+assert.deepEqual(call("thing()", ta), [6, ta, 0]);
 assert.equal(L.call("instanceof:TaggedAbsent", ta), 0);
 
 // A thrown value picks its arm by the arm's `instance`.

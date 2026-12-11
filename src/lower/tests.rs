@@ -1066,7 +1066,7 @@ declare function one(of: OneOf<string>): OneOf<Init>;
             ["Request(.Request<Any, CfProperties>);", "Str(str);"],
         ),
         ("OfKind", ["Str(str);", "F64Array(arr<f64>);"]),
-        ("OneKind", ["Init(Init);", "F64Array(arr<f64>);"]),
+        ("OneKind", ["F64Array(arr<f64>);", "Init(Init);"]),
     ] {
         assert_eq!(enum_arms(&text, name), arms, "{name}");
     }
@@ -1687,7 +1687,7 @@ declare function mixed<T, U>(z: T | U | string): void;");
         ],
     );
     assert_eq!(enums(&text), ["ZKind"], "{text}");
-    assert_eq!(enum_arms(&text, "ZKind"), ["Any(Any);", "Str(str);"]);
+    assert_eq!(enum_arms(&text, "ZKind"), ["Str(str);", "Any(Any);"]);
     let src = "declare function mixed<T>(z: T | string): void;";
     let (module, gctx) = crate::parse_source(src, None).unwrap();
     assert_eq!(

@@ -5,6 +5,11 @@ enum KvError extends err {
   @js(instance = RangeError[code = 7]) Coded(Str);
 }
 
+enum Flags: u32 {
+  Read = 1;
+  Write = 2;
+}
+
 export class Counter {
   new(start: u32);
   get value(): u32;
@@ -66,6 +71,10 @@ export namespace util {
   @js(name = "arity") arity2(a: u32, b: u32): u32;
   @js(name = "either") eitherNum(x: u32): u32;
   @js(name = "either") eitherAny<T>(x: T): u32;
+  flag(a: Flags): u32;
+  flag(a: str): u32;
+  wide(a: i64): u32;
+  wide(a: u16): u32;
 }
 
 class Mode {

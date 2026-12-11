@@ -139,6 +139,19 @@ assert.equal(server.timer, timer);
   assert.equal(f, js);
 }
 
+// A promise is the `Future` arm, declared ahead of the nested enum whose
+// interface takes any object.
+{
+  const entry = { tailStream: () => Promise.resolve(() => {}) };
+  const key = "WorkerEntrypoint#tailStream(TailStream.TailEvent<TailStream.Onset>)";
+  const later = L.call(key, entry, { event: new Onset() });
+  assert.equal(later[0], 1);
+  assert.equal(typeof later[1].promise.then, "function");
+  const handler = () => {};
+  const now = L.call(key, { tailStream: () => handler }, { event: new Onset() });
+  assert.deepEqual(now.slice(0, 2), [2, handler]);
+}
+
 // A future the language resolves holds its function.
 {
   const [f, r] = L.call("future:new");

@@ -1,5 +1,6 @@
 // ts-gen-wasm-bindgen --lib-name union-alias-reads --export union-alias-reads
 // `RelativeOptions#get:fields()`: the result reads `Fields`, whose arms `ZonedFields` and `DayFields` can't be told apart (an object): each reads as `ZonedFields`
+// `"union-alias-reads".RelativeToKind`: arm `ZonedLike` is tested before `DayLike` and takes values that are its, and no order reads both
 ir 1;
 
 module "union-alias-reads" {

@@ -16,13 +16,13 @@ enum Outcome {
   Fail(Fail);
 }
 enum Thing {
-  Plain(Plain);
-  Shape(Shape);
-  Square(Square);
   Red(RedSquare);
+  Square(Square);
+  Shape(Shape);
   @js(instance = [tagged = true]) Tagged(Plain);
-  N(f64);
   Gone(TaggedAbsent);
+  Plain(Plain);
+  N(f64);
 }
 enum Fault extends err {
   @js(instance = DOMException[name = "AbortError"], args = ($payload, "AbortError")) Abort(Str);

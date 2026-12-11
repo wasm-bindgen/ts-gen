@@ -1,5 +1,14 @@
 ir 1;
 
+enum Flags: u32 {
+  Read = 1;
+  Write = 2;
+}
+enum FlagsOrName {
+  Flags(Flags);
+  Name(str);
+}
+
 export class Counter {
   new(start: u32);
   get value(): u32;
@@ -12,6 +21,8 @@ export namespace util {
   counters(xs: arr<Counter>): arr<Counter>;
   maybe(xs: f64[]?): f64[]?;
   boxes(xs: arr<Str?>): arr<Str?>;
+  flags(xs: arr<Flags>): arr<Flags>;
+  tagged(xs: arr<FlagsOrName>): arr<FlagsOrName>;
   apply(cb: fn(u32) -> u32, x: u32): u32;
 }
 

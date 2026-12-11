@@ -235,6 +235,10 @@ external fun Scored_get_label(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun scored_PartialScored(p0: JsAny?)
 
+/** tw:js/global filtered() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun filtered(): JsAny?
+
 /** tw:js/global PartialD.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun PartialD_new(): JsAny?

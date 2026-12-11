@@ -78,6 +78,8 @@ const impl = {
   },
   "util.maybe(f64[]?)": (xs) => xs,
   "util.boxes(arr<Str?>)": (xs) => xs,
+  "util.flags(arr<Flags>)": (xs) => xs,
+  "util.tagged(arr<FlagsOrName>)": (xs) => xs,
   "util.apply(fn(u32)->u32,u32)": (f, x) => ex["call:call:fn(u32)->u32"](f, x) + 1,
   "tw:call:fn(u32)->str": (env, x) => `${env.name}:${x}`,
 };
@@ -99,6 +101,14 @@ assert.deepEqual(util.maybe(new Float64Array([1.5])), new Float64Array([1.5]));
 // A box's none is an element like any other.
 assert.deepEqual(util.boxes(["a", undefined, null]), ["a", undefined, null]);
 assert.throws(() => util.boxes(["a", 1]), TypeError);
+// A carrier enum element is the number, validated as its carrier, alone
+// or as an arm's payload.
+assert.deepEqual(util.flags([1, 7]), [1, 7]);
+assert.throws(() => util.flags([-1]), /u32/);
+assert.throws(() => util.flags(["1"]), TypeError);
+assert.deepEqual(util.tagged([1, "n"]), [1, "n"]);
+assert.throws(() => util.tagged([-1]), /u32/);
+assert.throws(() => util.tagged([true]), /FlagsOrName/);
 p.next = new Uint8Array([4, 5]);
 const b = call("Probe#bytes()", p);
 assert.deepEqual(b, p.next);

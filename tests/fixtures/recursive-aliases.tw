@@ -28,6 +28,6 @@ type Step = Next<f64>;
 type Boxed<T> = arr<T>;
 
 enum Node {
-  Object(.Object);
   Fn(fn(Any));
+  Object(.Object);
 }

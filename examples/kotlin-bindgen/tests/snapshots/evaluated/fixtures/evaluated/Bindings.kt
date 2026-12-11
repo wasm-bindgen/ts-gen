@@ -9,6 +9,10 @@ typealias AiImageClassificationOutput = List<AiImageClassificationOutputItem>
 
 typealias AiObjectDetectionOutput = List<AiObjectDetectionOutputItem>
 
+typealias Filtered = List<PartialD>
+
+typealias Kept = List<PartialD>
+
 external interface A : JsAny
 
 external interface D : JsAny
@@ -441,6 +445,11 @@ fun Scored(score: Double, label: String): Scored {
 
 fun scored(s: PartialScored) {
     try { fixtures.evaluated.flat.scored_PartialScored(s) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun filtered(): List<PartialD> {
+    val r0 = try { fixtures.evaluated.flat.filtered() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return r0!!.unsafeCast<JsArray<PartialD>>().let { a -> a.toList() }
 }
 
 fun PartialD(): PartialD {

@@ -97,8 +97,8 @@ enum OptionsKind {
 
 enum EventKind {
   CloseEvent(CloseEvent);
-  Event(Event);
   MessageEvent(MessageEvent);
+  Event(Event);
 }
 
 enum DispatchKind {

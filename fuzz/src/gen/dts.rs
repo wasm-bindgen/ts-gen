@@ -334,8 +334,6 @@ pub struct Dts<'s, 'a> {
     dicts: Vec<Dict>,
     /// Inside the parameters of a member declared more than once.
     pub(crate) overloaded: bool,
-    /// Inside the argument of `NonNullable` or `Exclude`.
-    pub(crate) excluding: bool,
     /// Writing a function type's parameters, or an optional method's.
     pub(crate) function: bool,
     /// Inside a tuple.
@@ -375,7 +373,6 @@ impl<'s, 'a> Dts<'s, 'a> {
             classes: Vec::new(),
             dicts: vec![base_dict()],
             overloaded: false,
-            excluding: false,
             function: false,
             tuple: false,
             inside: 0,
@@ -700,9 +697,7 @@ impl<'s, 'a> Dts<'s, 'a> {
             let d = self.dict();
             return Ty::apply("Partial", Ty::named(&self.dicts[d].name));
         }
-        let outer = std::mem::replace(&mut self.excluding, true);
         let arg = self.ty(Pos::Value);
-        self.excluding = outer;
         match kind {
             0 => Ty::apply("NonNullable", arg),
             1 => Ty::Ref("Exclude".into(), vec![arg, NULL]),

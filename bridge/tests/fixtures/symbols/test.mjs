@@ -20,8 +20,8 @@ const call = (key, next) => {
   return L.call(key, p);
 };
 
-// A symbol is a primitive: `typeof`, in the primitive tier, after the
-// structural interface test, which a symbol never passes.
+// A symbol is a primitive: `typeof`, after the interface test, which a
+// symbol never passes.
 const s = Symbol("s");
 assert.deepEqual(call("Probe#key()", s).slice(0, 1), [2]);
 assert.equal(call("Probe#key()", s)[3], s);

@@ -432,27 +432,27 @@ function $h1(v, cx) {
     const t1 = $instance(v, $cls0, "Zoned");
     return [1, 1, t1, 0, 0];
   }
-  if ($isInstance(v, $cls1)) {
-    const t2 = $instance(v, $cls1, "Day");
-    return [2, 1, t2, 0, 0];
-  }
-  if ($isInstance(v, $cls0)) {
-    const t3 = $instance(v, $cls0, "Zoned");
-    return [2, 2, t3, 0, 0];
-  }
   if ($isObject(v)) {
-    const t4 = $some(v, "ZonedFields");
-    return [1, 2, t4, 0, 0];
-  }
-  if ($isObject(v)) {
-    const t5 = $some(v, "DayFields");
-    return [2, 3, t5, 0, 0];
+    const t2 = $some(v, "ZonedFields");
+    return [1, 2, t2, 0, 0];
   }
   if (typeof v === "string") {
-    const t6 = $lowerUtf8($L, $str(v), cx);
-    const t7 = t6[0];
-    const t8 = t6[1];
-    return [1, 3, null, t7, t8];
+    const t3 = $lowerUtf8($L, $str(v), cx);
+    const t4 = t3[0];
+    const t5 = t3[1];
+    return [1, 3, null, t4, t5];
+  }
+  if ($isInstance(v, $cls1)) {
+    const t6 = $instance(v, $cls1, "Day");
+    return [2, 1, t6, 0, 0];
+  }
+  if ($isInstance(v, $cls0)) {
+    const t7 = $instance(v, $cls0, "Zoned");
+    return [2, 2, t7, 0, 0];
+  }
+  if ($isObject(v)) {
+    const t8 = $some(v, "DayFields");
+    return [2, 3, t8, 0, 0];
   }
   if (typeof v === "string") {
     const t9 = $lowerUtf8($L, $str(v), cx);
@@ -464,17 +464,17 @@ function $h1(v, cx) {
 }
 
 function $h2(v, cx) {
-  if (v === "off") {
-    return [2, 0];
-  }
-  if (v === "low") {
-    return [3, 0];
-  }
   if (v === "low") {
     return [1, 1];
   }
   if (v === "high") {
     return [1, 2];
+  }
+  if (v === "off") {
+    return [2, 0];
+  }
+  if (v === "low") {
+    return [3, 0];
   }
   $fail("LevelOrOff", v);
 }

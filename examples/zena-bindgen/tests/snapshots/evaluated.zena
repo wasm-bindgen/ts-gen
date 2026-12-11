@@ -935,6 +935,9 @@ declare function __keys(): KeysKind;
 @external("tw:js/global", "scored(PartialScored)", "tw, throws:err")
 declare function __scored(p0: PartialScored): void;
 
+@external("tw:js/global", "filtered()", "tw, throws:err")
+declare function __filtered(): FixedArray<PartialD>;
+
 @export("tw:call:fn()->PartialD", "tw")
 export function __tw_trampoline(env: anyref): PartialD {
   let f = env as () => PartialD;
@@ -982,4 +985,8 @@ export function keys(): KeysKind {
 
 export function scored(s: PartialScored): void {
   __scored(s);
+}
+
+export function filtered(): FixedArray<PartialD> {
+  return __filtered();
 }

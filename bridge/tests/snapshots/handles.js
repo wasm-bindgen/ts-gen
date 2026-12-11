@@ -33,6 +33,15 @@ function $int(v, lo, hi, what) {
   return v;
 }
 
+function $i64(v) {
+  if (typeof v === "bigint") {
+    if (BigInt.asIntN(64, v) === v) return v;
+  } else if (typeof v === "number" && Number.isInteger(v) && v >= -(2 ** 63) && v < 2 ** 63) {
+    return BigInt(v);
+  }
+  $fail("i64", v);
+}
+
 function $str(v) {
   if (typeof v !== "string") $fail("str", v);
   return v;
@@ -1399,7 +1408,7 @@ const $X0 = function version(...a) {
   try {
     let r;
     try {
-      r = $E[36]();
+      r = $E[40]();
     } catch (e) {
       $unwound = [e, $unwound];
       $dead();
@@ -1707,6 +1716,90 @@ const $N1 = {
     }
     throw new TypeError("no overload of `either` matches its arguments");
   },
+  flag(...a) {
+    if (a.length >= 1 && typeof a[0] === "number") {
+      $checkLive();
+      try {
+        const t1 = a[0];
+        const t2 = $int(t1, 0, 4294967295, "u32");
+        let r;
+        try {
+          r = $E[36](t2);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    if (a.length >= 1 && typeof a[0] === "string") {
+      $checkLive();
+      const cx = $cx;
+      const cxm = cx.n;
+      try {
+        const t3 = a[0];
+        const t4 = $lowerUtf8($L, $str(t3), cx);
+        const t5 = t4[0];
+        const t6 = t4[1];
+        cx.n = cxm;
+        let r;
+        try {
+          r = $E[37](t5, t6);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        $release(cx, cxm);
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("no overload of `flag` matches its arguments");
+  },
+  wide(...a) {
+    if (a.length >= 1 && typeof a[0] === "bigint") {
+      $checkLive();
+      try {
+        const t1 = a[0];
+        const t2 = $i64(t1);
+        let r;
+        try {
+          r = $E[38](t2);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    if (a.length >= 1 && typeof a[0] === "number") {
+      $checkLive();
+      try {
+        const t3 = a[0];
+        const t4 = $int(t3, 0, 65535, "u16");
+        let r;
+        try {
+          r = $E[39](t4);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("no overload of `wide` matches its arguments");
+  },
 };
 
 export { $C0 as Counter, $C1 as Sub, $C2 as Orphan, $C3 as Dual, $C4 as Rest, $X0 as version, $N1 as util };
@@ -1803,7 +1896,11 @@ export function instantiate(language, bridge, imports = {}) {
   $E[33] = $X["util.arity2(u32,u32)"];
   $E[34] = $X["util.eitherNum(u32)"];
   $E[35] = $X["util.eitherAny(T)"];
-  $E[36] = $X["version()"];
+  $E[36] = $X["util.flag(Flags)"];
+  $E[37] = $X["util.flag(str)"];
+  $E[38] = $X["util.wide(i64)"];
+  $E[39] = $X["util.wide(u16)"];
+  $E[40] = $X["version()"];
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }

@@ -326,12 +326,12 @@
     local.get $l1
     (i32.load offset=8 (i32.const 0))
   )
-  (func $f7 (export "f7") (param $p0 externref) (param $p1 externref) (result i32 i32 externref)
+  (func $f7 (export "f7") (param $p0 externref) (param $p1 externref) (result i32 externref i32)
     (local $l1 externref)
     (local.set $l1 (call $r7 (local.get $p0) (local.get $p1)))
     (i32.load offset=8 (i32.const 0))
-    (i32.load offset=16 (i32.const 0))
     local.get $l1
+    (i32.load offset=16 (i32.const 0))
   )
   (func $f13 (export "f13") (param $p0 externref) (result i32 externref)
     (local $l1 externref)

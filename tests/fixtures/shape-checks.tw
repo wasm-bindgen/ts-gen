@@ -47,14 +47,14 @@ namespace Shapes {
   pickOrText(kind: f64): PickOrTextKind throws;
 
   enum PickKind {
-    RoundingOptions(RoundingOptions);
     Ticket(Ticket);
+    RoundingOptions(RoundingOptions);
   }
 
   enum PickAnyKind {
+    Ticket(Ticket);
     RoundingOptions(RoundingOptions);
     Init(Init);
-    Ticket(Ticket);
   }
 
   enum PickOrTextKind {

@@ -315,21 +315,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   // the bridge, of `f`: "it must export `tw:call:fn()->fn()->unit throws err`"
   ```
 
-* **An `i64` arm takes a number**
-  ([#280](https://github.com/wasm-bindgen/ts-gen/issues/280)).
-  `gen::data` writes no number arm beside an `i64` or `u64` arm, and the
-  runner sends such an enum's `@fallback` no number. An `i64` arm's test
-  is its `typeof`, a `bigint`, and a number arm's another (§8), but the
-  bridge's test of one passes a number too, so an `i64` arm declared
-  first takes the number another arm is for, under every profile:
-
-  ```ts
-  enum E { Big(i64); Num(u16); }
-  export f(x: E): E;         // `f(1)` is `1n`; with `Num` first, `1`
-  enum F { Big(u64); Num(F32); }
-  export g(x: F): F;         // `g(1.5)`: "expected u64, got the number 1.5"
-  ```
-
 * **A future's `get` over a quoted name**
   ([#284](https://github.com/wasm-bindgen/ts-gen/issues/284)).
   `names-link` leaves out the `get` of a future whose name quotes a
@@ -352,20 +337,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   interface Sizes { get "a>b"(): str; }
   f<K in keyof Sizes>(key: K): Sizes[K] = str;
   // importing ("tw:js/global", "f<\"a>b\">(K)"): "no IR member or protocol operation has this name"
-  ```
-
-* **A carrier enum's test**
-  ([#286](https://github.com/wasm-bindgen/ts-gen/issues/286)).
-  `gen::data` writes no carrier enum where the bridge tests one: alone in
-  an arm's payload, or as an array's element. A carrier enum is an open
-  set of its carrier's numbers (§8), but its test passes no value:
-
-  ```ts
-  enum F: u8 { R = 1; W = 2; }
-  enum E { A(F); }
-  export f(x: E): E;         // `f(1)`: "expected E, got the number 1"
-  export g(x: arr<F>): arr<F>;
-  // `all-host`: `g([255])`: "expected F, got the number 255"
   ```
 
 * **A literal type tested from JS**
@@ -508,41 +479,25 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   parameter its body leaves out. Two members lower to one key:
 
   ```ts
-  declare function f(a: undefined): void;   // `f()` and `f2()`
-  declare function f2(): void;              // "the key `f2()` is declared twice"
+  declare function f(a: "x"): void;         // `fX()`
+  declare function fX(): void;              // "the key `fX()` is declared twice"
   type F = () => void;
   declare function g(a: F): void;
   declare function g(a: () => void): void;  // "the key `g(fn())` is declared twice"
   ```
 
-* **An alias under `NonNullable` and `Exclude`**
-  ([#291](https://github.com/wasm-bindgen/ts-gen/issues/291)).
-  `gen::dts` names no alias in a utility type's argument, and `siblings`
-  writes no `nn` over an alias with an empty:
-
-  ```ts
-  type S = A | null;
-  declare function f(): NonNullable<S>;         // `A!`
-  declare function g(): NonNullable<A | null>;  // `A`
-  ```
-
 * **An alias promoted to an interface**
-  ([#316](https://github.com/wasm-bindgen/ts-gen/issues/316), [#317](https://github.com/wasm-bindgen/ts-gen/issues/317)).
+  ([#316](https://github.com/wasm-bindgen/ts-gen/issues/316)).
   `gen::dts` gives an alias no body that is a utility type leaving a
-  class, a class whose argument is evaluated, or a utility type over a
-  `Partial`, and `siblings` writes no `_s` member for one. An alias is
-  another name for its type (§3):
+  class, or a class whose argument is evaluated, and `siblings` writes no
+  `_s` member for one. An alias is another name for its type (§3):
 
   ```ts
   type S = NonNullable<A>;
   declare function f(): S;                   // `interface S {}`, and `f(): S`; written out, `A`
   type P = Promise<D["b"]>;
   declare function g(): P;                   // `interface P {}`, and `g(): P throws`; written out, `future<A?>`
-  type T = NonNullable<Partial<D>[]>;
-  declare function h(): T;                   // `interface "" { … }`, and `h(): arr<."">`
   ```
-
-  The last validates, and `lower-total` checks for it by name.
 
 * **A type with no value, and one literal**
   ([#291](https://github.com/wasm-bindgen/ts-gen/issues/291), [#292](https://github.com/wasm-bindgen/ts-gen/issues/292)).

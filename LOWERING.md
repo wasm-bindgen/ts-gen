@@ -109,7 +109,9 @@ undefined` with nothing else is `Any?`.
   parameter after it can be omitted too. An omittable parameter is an
   [overload per prefix](#overloads-and-parameters) and drops `undefined`
   from its type; one that cannot be omitted, or that another argument
-  follows, keeps `T?`.
+  follows, keeps `T?`. A trailing parameter that admits only `undefined`
+  (`a: undefined`, `a: void`) is left no arm, so it is only ever omitted:
+  `f(a: undefined)` is `f()` alone.
 * A required `x: null | undefined` has `null` as the one value to write,
   which the constructor fills (`x = null`) and its setter passes
   (`@js(args = (null)) set x();`).
@@ -255,7 +257,13 @@ view}` is an overload beside the buffer's (`peek(data: buffer)`,
 ## Unions
 
 A union lowers to an `enum` of its arms, in the order the TypeScript
-writes them ([IR.md §8](IR.md#8-enums)). `null` and `undefined` are its
+writes them ([IR.md §8](IR.md#8-enums)). An enum's arms are tested as
+declared and a union is unordered, so an arm is listed ahead of an
+earlier one whose test would take its values: a string literal ahead of
+`string`, a class ahead of an interface with no `instance` and a subclass
+ahead of its class (`Event | MessageEvent` is `MessageEvent(MessageEvent);
+Event(Event);`), and `any` or a type parameter last. Arms whose tests
+share no value stay as written. `null` and `undefined` are its
 empties, written on the use and never arms
 ([Optional and nullable types](#optional-and-nullable-types)). The IR has
 no union type: a generator binds the declaration, and the producer alone
@@ -2533,3 +2541,9 @@ are:
     the payloads of an enum read there. A parameter or setter that only
     writes the enum isn't reported. Nor, yet, is an enum read as the type
     argument of a class or interface (`Map<Str, E>`).
+  * A union of two union aliases that each hold an arm the other's would
+    take, such as an interface in each beside a class in the other. A
+    nested enum's arms are tested in its place (IR.md §8), so neither
+    enum can go first: the union is listed as written, and the first
+    enum's interface reads the second's class. The warning is located at
+    the enum, and names the two arms.

@@ -69,3 +69,9 @@ interface Scored {
   label: string;
 }
 declare function scored(s: Partial<Scored>): void;
+
+// An alias of a utility that filters a type holding an evaluated shape
+// names the shape as any other use of it does.
+type Filtered = NonNullable<Partial<D>[]>;
+type Kept = Exclude<Partial<D>[] | string, string>;
+declare function filtered(): Filtered;

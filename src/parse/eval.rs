@@ -1335,11 +1335,31 @@ impl<'g> Eval<'g> {
         }
         let subject = self.eval(first, scope, env, dest, hint, place)?;
         if utility == Utility::NonNullable {
-            // `T & {}`: `unknown` narrows to the empty object type.
-            return Some(match subject.split_empties() {
+            let values = match subject.split_empties() {
                 Some((values, _)) => values,
-                None if subject == TypeRef::Unknown => TypeRef::Object,
                 None => subject,
+            };
+            // The empties of an alias, or of what an `Exclude` keeps of
+            // one, are removed as its union's are, and one that holds none
+            // stays as written.
+            let mut members = Vec::new();
+            for m in self.alias_members(&values, dest, place, 0) {
+                match self.kept(&m, dest, place, 0) {
+                    Some(kept) => members.extend(union_members(&kept)),
+                    None => members.push(m),
+                }
+            }
+            let kept: Vec<_> = members
+                .iter()
+                .filter(|m| !matches!(m, TypeRef::Null | TypeRef::Undefined))
+                .cloned()
+                .collect();
+            return Some(match kept.len() {
+                0 if !members.is_empty() => TypeRef::Never,
+                n if n < members.len() => TypeRef::union(kept),
+                // `T & {}`: `unknown` narrows to the empty object type.
+                _ if values == TypeRef::Unknown => TypeRef::Object,
+                _ => values,
             });
         }
         let test = self.eval(args.get(1)?, scope, env, dest, hint, place)?;
@@ -1351,38 +1371,7 @@ impl<'g> Eval<'g> {
             .to_string()],
             generic_args: vec![subject.clone(), test.clone()],
         };
-        // A string enum tests as its literals.
-        let mut expanded_test = Vec::new();
-        for t in union_members(&test) {
-            match self.string_literals(&t, dest) {
-                Some(literals) if matches!(t, TypeRef::Reference { .. }) => {
-                    expanded_test.extend(literals.into_iter().map(TypeRef::StringLiteral));
-                }
-                _ => expanded_test.push(t),
-            }
-        }
-        let test = expanded_test;
-        let has_literals = test.iter().any(|t| matches!(t, TypeRef::StringLiteral(_)));
-        let members = self.alias_members(&subject, dest, place, 0);
-        let mut kept = Vec::new();
-        let mut tested = 0;
-        for member in members {
-            // Testing an enum's variants against literals reads the enum
-            // as its literals.
-            let expanded = match (&member, has_literals) {
-                (TypeRef::Reference { .. }, true) => self
-                    .string_literals(&member, dest)
-                    .map(|lits| lits.into_iter().map(TypeRef::StringLiteral).collect()),
-                _ => None,
-            };
-            for m in expanded.unwrap_or_else(|| vec![member.clone()]) {
-                tested += 1;
-                let matched = test.iter().any(|t| assignable(&m, t));
-                if matched == (utility == Utility::Extract) {
-                    kept.push(m);
-                }
-            }
-        }
+        let (kept, tested) = self.filter(utility, &subject, &test, dest, place, 0);
         // Filtering an alias's values keeps the utility, which the lowering
         // names, and nothing filtered keeps the subject.
         if union_members(&subject).len() < tested {
@@ -1870,9 +1859,85 @@ impl<'g> Eval<'g> {
         }
     }
 
+    /// The members of `subject` an `Exclude` or `Extract` by `test` keeps,
+    /// and how many it tested.
+    fn filter(
+        &mut self,
+        utility: Utility,
+        subject: &TypeRef,
+        test: &TypeRef,
+        dest: ScopeId,
+        place: Placement,
+        depth: u32,
+    ) -> (Vec<TypeRef>, usize) {
+        // A string enum tests as its literals.
+        let mut expanded_test = Vec::new();
+        for t in union_members(test) {
+            match self.string_literals(&t, dest) {
+                Some(literals) if matches!(t, TypeRef::Reference { .. }) => {
+                    expanded_test.extend(literals.into_iter().map(TypeRef::StringLiteral));
+                }
+                _ => expanded_test.push(t),
+            }
+        }
+        let test = expanded_test;
+        let has_literals = test.iter().any(|t| matches!(t, TypeRef::StringLiteral(_)));
+        let members = self.alias_members(subject, dest, place, depth);
+        let mut kept = Vec::new();
+        let mut tested = 0;
+        for member in members {
+            // Testing an enum's variants against literals reads the enum
+            // as its literals.
+            let expanded = match (&member, has_literals) {
+                (TypeRef::Reference { .. }, true) => self
+                    .string_literals(&member, dest)
+                    .map(|lits| lits.into_iter().map(TypeRef::StringLiteral).collect()),
+                _ => None,
+            };
+            for m in expanded.unwrap_or_else(|| vec![member.clone()]) {
+                tested += 1;
+                let matched = test.iter().any(|t| assignable(&m, t));
+                if matched == (utility == Utility::Extract) {
+                    kept.push(m);
+                }
+            }
+        }
+        (kept, tested)
+    }
+
+    /// The union an `Exclude` or `Extract` that stays as written keeps of
+    /// an alias.
+    fn kept(
+        &mut self,
+        ty: &TypeRef,
+        scope: ScopeId,
+        place: Placement,
+        depth: u32,
+    ) -> Option<TypeRef> {
+        let TypeRef::Reference {
+            segments,
+            generic_args,
+        } = ty
+        else {
+            return None;
+        };
+        let utility = match (segments.as_slice(), generic_args.len()) {
+            ([n], 2) if n == "Exclude" => Utility::Exclude,
+            ([n], 2) if n == "Extract" => Utility::Extract,
+            _ => return None,
+        };
+        if depth >= 32 {
+            return None;
+        }
+        let (subject, test) = (&generic_args[0], &generic_args[1]);
+        let (kept, _) = self.filter(utility, subject, test, scope, place, depth + 1);
+        Some(TypeRef::union(kept))
+    }
+
     /// The members of the union `ty`, through plain aliases of unions that
     /// aren't string literals alone (`Exclude<Filter, string[]>` filters
-    /// `Filter`'s members).
+    /// `Filter`'s members), aliases of those, and what a utility keeps of
+    /// one.
     fn alias_members(
         &mut self,
         ty: &TypeRef,
@@ -1892,7 +1957,10 @@ impl<'g> Eval<'g> {
                     .and_then(|id| match &*self.evaluated(id) {
                         TypeKind::TypeAlias(a)
                             if a.type_params.is_empty()
-                                && matches!(a.target, TypeRef::Union(_)) =>
+                                && matches!(
+                                    &a.target,
+                                    TypeRef::Union(_) | TypeRef::Reference { .. }
+                                ) =>
                         {
                             Some((a.target.clone(), a.body_scope))
                         }
@@ -1901,9 +1969,17 @@ impl<'g> Eval<'g> {
                     .filter(|_| self.string_literals(&member, scope).is_none()),
                 _ => None,
             };
-            match target.and_then(|(t, at)| self.eval(&t, at, &Env::default(), scope, "", place)) {
-                Some(t) => out.extend(self.alias_members(&t, scope, place, depth + 1)),
-                None => out.push(member),
+            let inner = target
+                .and_then(|(t, at)| {
+                    let t = self.eval(&t, at, &Env::default(), scope, "", place)?;
+                    Some(self.kept(&t, scope, place, depth).unwrap_or(t))
+                })
+                .map(|t| self.alias_members(&t, scope, place, depth + 1));
+            match inner {
+                // An alias of an alias reads as the union it reaches, and
+                // one that reaches none stays the alias.
+                Some(inner) if inner.len() > 1 => out.extend(inner),
+                _ => out.push(member),
             }
         }
         out

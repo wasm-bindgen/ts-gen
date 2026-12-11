@@ -150,3 +150,7 @@ interface Shape {
 declare function pad(to: 2 | 4 | string): void;
 declare function span(of: ReadableStream | "all"): void;
 declare function unspan(of: "all" | ReadableStream): void;
+
+// A numeric enum reads as a number, so beside `number` the arm declared
+// first reads both.
+declare function levelOrNumber(): number | Level;

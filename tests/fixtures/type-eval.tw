@@ -21,6 +21,7 @@ module "type-eval" {
   roundTo(unit: UnitKind) throws;
   pickUnit(unit: Unit_) throws;
   present(value: str) throws;
+  presentAlias(value: Options): Options throws;
 
   interface Options {
     @js(object = { name = name, fixed = fixed })
@@ -285,6 +286,10 @@ module "type-eval" {
 
   type Supplier = fn() -> PartialOptions;
 
+  type MaybeOptions = Options!;
+
+  type OptionalOptions = Options?;
+
   enum UnitKind {
     @js("minute") Minute;
     @js("second") Second;
@@ -325,5 +330,5 @@ module "type-eval" {
     @js("fixed") Fixed;
   }
 
-  export { roundTo, pickUnit, present, configure, keyed, mapped, patch, size, plural, round, extended, fail, Scoped, Widget, widget, unbound, Leads, listed, later, omitted, indexed, Unit_ as Unit, Options, Sized, OptionKey, NotMinute, Named, Mixed, Plural, Rounding, Box, Holder, Extended, Supplier, Indexed, PartialOptions, RequiredOptions, ReadonlyOptions, PickOptionsNameOrSize, LooseOptions, FlagsAOrB, PartialBox, PartialExtended, IndexedInline };
+  export { roundTo, pickUnit, present, presentAlias, configure, keyed, mapped, patch, size, plural, round, extended, fail, Scoped, Widget, widget, unbound, Leads, listed, later, omitted, indexed, Unit_ as Unit, MaybeOptions, OptionalOptions, Options, Sized, OptionKey, NotMinute, Named, Mixed, Plural, Rounding, Box, Holder, Extended, Supplier, Indexed, PartialOptions, RequiredOptions, ReadonlyOptions, PickOptionsNameOrSize, LooseOptions, FlagsAOrB, PartialBox, PartialExtended, IndexedInline };
 }

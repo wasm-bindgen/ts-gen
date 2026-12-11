@@ -1,7 +1,8 @@
 ir 1;
 
-// A union of two union aliases: `Day` (a class, in the second) is tested
-// before `ZonedFields` (any object, in the first).
+// An enum of two enums tests the first's arms, then the second's:
+// `ZonedFields` (any object, in the first) takes a `Day` (a class, in the
+// second).
 class Zoned {
   get zone(): str;
 }
@@ -31,7 +32,8 @@ enum ZonedLikeOrDayLike {
   DayLike(DayLike);
 }
 
-// A union naming a literal alias, and a literal the alias holds too.
+// A literal the nested enum holds too is the nested enum's, which is
+// declared first.
 enum Level {
   @js("low") Low;
   @js("high") High;

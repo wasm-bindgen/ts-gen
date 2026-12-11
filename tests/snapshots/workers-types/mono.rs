@@ -3810,12 +3810,6 @@ extern "C" {
         body: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn send_beacon_with_buffer(
-        this: &Navigator,
-        url: impl ::wasm_bindgen::JsStringLike,
-        #[wasm_bindgen(slice = "copy")] body: impl ::js_sys::BufferSourceLike,
-    ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
     pub fn send_beacon_with_blob(
         this: &Navigator,
         url: impl ::wasm_bindgen::JsStringLike,
@@ -3832,6 +3826,12 @@ extern "C" {
         this: &Navigator,
         url: impl ::wasm_bindgen::JsStringLike,
         body: &FormData,
+    ) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
+    pub fn send_beacon_with_buffer(
+        this: &Navigator,
+        url: impl ::wasm_bindgen::JsStringLike,
+        #[wasm_bindgen(slice = "copy")] body: impl ::js_sys::BufferSourceLike,
     ) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
     pub fn send_beacon_with_iterable(
@@ -10047,15 +10047,15 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_str(body: impl ::wasm_bindgen::JsStringLike) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_buffer(
-        #[wasm_bindgen(slice = "copy")] body: impl ::js_sys::BufferSourceLike,
-    ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
     pub fn new_with_blob(body: &Blob) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_url_search_params(body: &URLSearchParams) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_form_data(body: &FormData) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_buffer(
+        #[wasm_bindgen(slice = "copy")] body: impl ::js_sys::BufferSourceLike,
+    ) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_iterable(body: &JsValue) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -10069,11 +10069,6 @@ extern "C" {
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_buffer_and_init(
-        #[wasm_bindgen(slice = "copy")] body: impl ::js_sys::BufferSourceLike,
-        init: &ResponseInit,
-    ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
     pub fn new_with_blob_and_init(body: &Blob, init: &ResponseInit) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_url_search_params_and_init(
@@ -10083,6 +10078,11 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_form_data_and_init(
         body: &FormData,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_buffer_and_init(
+        #[wasm_bindgen(slice = "copy")] body: impl ::js_sys::BufferSourceLike,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -10492,16 +10492,16 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_str<Cf>(this: &RequestInit<Cf>, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "body")]
-    pub fn set_body_with_buffer<Cf>(
-        this: &RequestInit<Cf>,
-        #[wasm_bindgen(slice = "copy")] val: impl ::js_sys::BufferSourceLike,
-    );
-    #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_blob<Cf>(this: &RequestInit<Cf>, val: &Blob);
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_url_search_params<Cf>(this: &RequestInit<Cf>, val: &URLSearchParams);
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_form_data<Cf>(this: &RequestInit<Cf>, val: &FormData);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    pub fn set_body_with_buffer<Cf>(
+        this: &RequestInit<Cf>,
+        #[wasm_bindgen(slice = "copy")] val: impl ::js_sys::BufferSourceLike,
+    );
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_iterable<Cf>(this: &RequestInit<Cf>, val: &JsValue);
     #[wasm_bindgen(method, setter, js_name = "body")]
@@ -10609,10 +10609,6 @@ impl<Cf: ::wasm_bindgen::convert::IntoWasmAbi> RequestInitBuilder<Cf> {
         self.inner.set_body_with_str(val);
         self
     }
-    pub fn body_with_buffer(self, val: impl ::js_sys::BufferSourceLike) -> Self {
-        self.inner.set_body_with_buffer(val);
-        self
-    }
     pub fn body_with_blob(self, val: &Blob) -> Self {
         self.inner.set_body_with_blob(val);
         self
@@ -10623,6 +10619,10 @@ impl<Cf: ::wasm_bindgen::convert::IntoWasmAbi> RequestInitBuilder<Cf> {
     }
     pub fn body_with_form_data(self, val: &FormData) -> Self {
         self.inner.set_body_with_form_data(val);
+        self
+    }
+    pub fn body_with_buffer(self, val: impl ::js_sys::BufferSourceLike) -> Self {
+        self.inner.set_body_with_buffer(val);
         self
     }
     pub fn body_with_iterable(self, val: &JsValue) -> Self {
@@ -11722,6 +11722,7 @@ pub mod cloudflare {
         #[wasm_bindgen(private, fallback)]
         #[derive(Clone, Debug)]
         pub enum TailStreamKind {
+            Promise(Promise),
             Function(
                 Function<
                     fn(
@@ -11729,8 +11730,17 @@ pub mod cloudflare {
                     ) -> JsOption<Promise<Undefined>>,
                 >,
             ),
-            Promise(Promise),
             TailEventHandlerObject(super::super::tail_stream::TailEventHandlerObject),
+        }
+        impl ::core::convert::From<Promise> for TailStreamKind {
+            fn from(value: Promise) -> Self {
+                Self::Promise(value)
+            }
+        }
+        impl ::core::convert::From<&Promise> for TailStreamKind {
+            fn from(value: &Promise) -> Self {
+                Self::Promise(::core::clone::Clone::clone(value))
+            }
         }
         impl
             ::core::convert::From<
@@ -11768,16 +11778,6 @@ pub mod cloudflare {
                 >,
             ) -> Self {
                 Self::Function(::core::clone::Clone::clone(value))
-            }
-        }
-        impl ::core::convert::From<Promise> for TailStreamKind {
-            fn from(value: Promise) -> Self {
-                Self::Promise(value)
-            }
-        }
-        impl ::core::convert::From<&Promise> for TailStreamKind {
-            fn from(value: &Promise) -> Self {
-                Self::Promise(::core::clone::Clone::clone(value))
             }
         }
         impl ::core::convert::From<super::super::tail_stream::TailEventHandlerObject> for TailStreamKind {
@@ -41419,42 +41419,42 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub async fn run(
         this: &AiGateway,
+        data: &[AIGatewayUniversalRequest],
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "run")]
+    pub fn run_promise(this: &AiGateway, data: &[AIGatewayUniversalRequest]) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "run")]
+    pub async fn run_with_data(
+        this: &AiGateway,
         data: &AIGatewayUniversalRequest,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_promise(this: &AiGateway, data: &AIGatewayUniversalRequest) -> Promise<Response>;
-    #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_slice(
+    pub fn run_with_data_promise(
         this: &AiGateway,
-        data: &[AIGatewayUniversalRequest],
-    ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_slice_promise(
-        this: &AiGateway,
-        data: &[AIGatewayUniversalRequest],
+        data: &AIGatewayUniversalRequest,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "run")]
     pub async fn run_with_options(
         this: &AiGateway,
-        data: &AIGatewayUniversalRequest,
+        data: &[AIGatewayUniversalRequest],
         options: &AiGatewayOptions,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_with_options_promise(
         this: &AiGateway,
-        data: &AIGatewayUniversalRequest,
+        data: &[AIGatewayUniversalRequest],
         options: &AiGatewayOptions,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub async fn run_with_slice_and_options(
+    pub async fn run_with_data_and_options(
         this: &AiGateway,
-        data: &[AIGatewayUniversalRequest],
+        data: &AIGatewayUniversalRequest,
         options: &AiGatewayOptions,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_with_slice_and_options_promise(
+    pub fn run_with_data_and_options_promise(
         this: &AiGateway,
-        data: &[AIGatewayUniversalRequest],
+        data: &AIGatewayUniversalRequest,
         options: &AiGatewayOptions,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "getUrl")]
@@ -66852,11 +66852,11 @@ pub type ExportedHandlerQueueHandler<Env = JsValue, Message = JsValue, Props = J
 pub enum BodyInit {
     ReadableStream(ReadableStream<Uint8Array>),
     String(String),
-    ArrayBuffer(ArrayBuffer),
-    Uint8Array(Uint8Array),
     Blob(Blob),
     UrlSearchParams(URLSearchParams),
     FormData(FormData),
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
     JsValue(JsValue),
 }
 impl ::core::convert::From<ReadableStream<Uint8Array>> for BodyInit {
@@ -66894,26 +66894,6 @@ impl ::core::convert::From<&::js_sys::JsString> for BodyInit {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for BodyInit {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for BodyInit {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Uint8Array> for BodyInit {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
-    }
-}
-impl ::core::convert::From<&Uint8Array> for BodyInit {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
-    }
-}
 impl ::core::convert::From<Blob> for BodyInit {
     fn from(value: Blob) -> Self {
         Self::Blob(value)
@@ -66942,6 +66922,26 @@ impl ::core::convert::From<FormData> for BodyInit {
 impl ::core::convert::From<&FormData> for BodyInit {
     fn from(value: &FormData) -> Self {
         Self::FormData(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ArrayBuffer> for BodyInit {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for BodyInit {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for BodyInit {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for BodyInit {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<JsValue> for BodyInit {
@@ -68088,10 +68088,20 @@ impl ::core::convert::From<&::js_sys::JsString> for ArrayBufferOrStr {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BlobTypeKind {
+    Blob(Blob),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
     String(String),
-    Blob(Blob),
+}
+impl ::core::convert::From<Blob> for BlobTypeKind {
+    fn from(value: Blob) -> Self {
+        Self::Blob(value)
+    }
+}
+impl ::core::convert::From<&Blob> for BlobTypeKind {
+    fn from(value: &Blob) -> Self {
+        Self::Blob(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<ArrayBuffer> for BlobTypeKind {
     fn from(value: ArrayBuffer) -> Self {
@@ -68138,23 +68148,23 @@ impl ::core::convert::From<&::js_sys::JsString> for BlobTypeKind {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Blob> for BlobTypeKind {
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BitsKind {
+    Blob(Blob),
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+    String(String),
+}
+impl ::core::convert::From<Blob> for BitsKind {
     fn from(value: Blob) -> Self {
         Self::Blob(value)
     }
 }
-impl ::core::convert::From<&Blob> for BlobTypeKind {
+impl ::core::convert::From<&Blob> for BitsKind {
     fn from(value: &Blob) -> Self {
         Self::Blob(::core::clone::Clone::clone(value))
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BitsKind {
-    ArrayBuffer(ArrayBuffer),
-    Uint8Array(Uint8Array),
-    String(String),
-    Blob(Blob),
 }
 impl ::core::convert::From<ArrayBuffer> for BitsKind {
     fn from(value: ArrayBuffer) -> Self {
@@ -68199,16 +68209,6 @@ impl ::core::convert::From<::js_sys::JsString> for BitsKind {
 impl ::core::convert::From<&::js_sys::JsString> for BitsKind {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Blob> for BitsKind {
-    fn from(value: Blob) -> Self {
-        Self::Blob(value)
-    }
-}
-impl ::core::convert::From<&Blob> for BitsKind {
-    fn from(value: &Blob) -> Self {
-        Self::Blob(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private, fallback)]
@@ -72735,9 +72735,19 @@ impl ::core::convert::From<&Promise<Response>> for ExportedHandlerFetchHandlerKi
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ExportedHandlerTailStreamHandlerKind {
-    Function(Function<fn(tail_stream::TailEvent<Object>) -> JsOption<Promise<Undefined>>>),
     Promise(Promise),
+    Function(Function<fn(tail_stream::TailEvent<Object>) -> JsOption<Promise<Undefined>>>),
     TailEventHandlerObject(tail_stream::TailEventHandlerObject),
+}
+impl ::core::convert::From<Promise> for ExportedHandlerTailStreamHandlerKind {
+    fn from(value: Promise) -> Self {
+        Self::Promise(value)
+    }
+}
+impl ::core::convert::From<&Promise> for ExportedHandlerTailStreamHandlerKind {
+    fn from(value: &Promise) -> Self {
+        Self::Promise(::core::clone::Clone::clone(value))
+    }
 }
 impl
     ::core::convert::From<
@@ -72759,16 +72769,6 @@ impl
         value: &Function<fn(tail_stream::TailEvent<Object>) -> JsOption<Promise<Undefined>>>,
     ) -> Self {
         Self::Function(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Promise> for ExportedHandlerTailStreamHandlerKind {
-    fn from(value: Promise) -> Self {
-        Self::Promise(value)
-    }
-}
-impl ::core::convert::From<&Promise> for ExportedHandlerTailStreamHandlerKind {
-    fn from(value: &Promise) -> Self {
-        Self::Promise(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<tail_stream::TailEventHandlerObject>

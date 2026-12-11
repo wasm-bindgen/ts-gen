@@ -104,8 +104,8 @@ enum FatalKind {
 }
 
 enum ShapeKind {
-  Shape(Shape);
   Square(Square);
+  Shape(Shape);
 }
 
 enum OutcomeKind {

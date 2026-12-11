@@ -574,15 +574,15 @@ function $h5(arm, s0, s1, s2) {
 }
 
 function $h6(v, cx) {
-  if ($isInstance(v, $cls0)) {
-    const t1 = $instance(v, $cls0, "Request");
-    return [2, 0n, 0n, t1];
-  }
   if (typeof v === "string") {
-    const t2 = $lowerUtf8($L, $str(v), cx);
-    const t3 = BigInt(t2[0]);
-    const t4 = BigInt(t2[1]);
-    return [1, t3, t4, null];
+    const t1 = $lowerUtf8($L, $str(v), cx);
+    const t2 = BigInt(t1[0]);
+    const t3 = BigInt(t1[1]);
+    return [1, t2, t3, null];
+  }
+  if ($isInstance(v, $cls0)) {
+    const t4 = $instance(v, $cls0, "Request");
+    return [2, 0n, 0n, t4];
   }
   $fail("Body", v);
 }
