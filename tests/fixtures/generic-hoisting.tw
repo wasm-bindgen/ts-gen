@@ -23,6 +23,15 @@ module "generic-hoisting" {
   postAsync(envelope: Envelope<Any, Loose>): future<str>;
   relay<Meta>(envelope: Envelope<Any, Loose>, meta: Meta): str throws;
 
+  class Stack<Stack> {
+    new() throws;
+    push(item: Stack): Stack throws;
+  }
+
+  class Queue {
+    each<Queue>(item: Queue) throws;
+  }
+
   enum Loose {
     F64(f64);
     Str(str);
@@ -33,5 +42,5 @@ module "generic-hoisting" {
     Str(str);
   }
 
-  export { Envelope, Courier, post, postAsync, relay, Loose };
+  export { Envelope, Courier, post, postAsync, relay, Stack, Queue, Loose };
 }

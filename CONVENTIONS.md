@@ -2418,6 +2418,12 @@ one is named from the module: `class Item {}` beside
 `self::Item`, and `put` takes an `Item` and returns a `self::Item`, where
 `pick<Item>(v: .Item)` is `pick(v: &Item)`.
 
+A parameter named as the type that declares it, or whose member does,
+would leave that type no name, so it is named apart: `class Stack<Stack>
+{ push(item: Stack): Stack; }` is `pub type Stack<Stack_>` with
+`push(this: &Stack<Stack_>, item: &Stack_) -> Stack_`, and `each<Queue>(item:
+Queue)` in a `class Queue` is `each<Queue_>(this: &Queue, item: &Queue_)`.
+
 ### Uninferrable method type parameters
 
 A callable-level parameter that no argument mentions once lowered would

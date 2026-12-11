@@ -12,7 +12,9 @@ use std::collections::HashMap;
 
 use proc_macro2::TokenStream;
 use quote::{quote, ToTokens};
-use ts_gen_abi::ir::{Base, Bound, Class, Member, MemberKind, Path, Type, TypeParam, TypeRef};
+use ts_gen_abi::ir::{
+    Base, Bound, Class, Decl, Member, MemberKind, Path, Type, TypeParam, TypeRef,
+};
 use ts_gen_abi::keyed;
 use ts_gen_abi::naming::is_dictionary;
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
@@ -118,6 +120,70 @@ pub(crate) fn inside<'c>(cx: &Context<'c>, m: &'c Member) -> Context<'c> {
 /// `t` with each parameter `given` maps replaced.
 pub(crate) fn substituted(t: &Type, given: &HashMap<&str, Type>) -> Type {
     t.map_named(&|r| bare(r).and_then(|name| given.get(name).cloned()))
+}
+
+/// Names apart a type parameter that has the name of the type it is
+/// declared in, a class's own or its member's: Rust reads the name inside
+/// the type as the parameter, which leaves the type none.
+pub(crate) fn apart(items: &mut [Decl]) {
+    for d in items {
+        match d {
+            Decl::Namespace(n) => apart(&mut n.items),
+            Decl::Module(m) => apart(&mut m.items),
+            Decl::Class(c) => {
+                let named = |ps: &[TypeParam], name: &str| ps.iter().any(|p| p.name == name);
+                let mut to = format!("{}_", c.name);
+                while named(&c.tparams, &to) || c.members.iter().any(|m| named(&m.tparams, &to)) {
+                    to.push('_');
+                }
+                let from = c.name.clone();
+                let rename = |t: &mut Type| {
+                    *t = t.map_named(&|r| {
+                        let own = r.path.base == Base::Lexical && r.path.segments == [from.clone()];
+                        (own && r.args.is_empty()).then(|| Type::named([to.as_str()]))
+                    })
+                };
+                let params = |ps: &mut [TypeParam]| {
+                    for p in ps {
+                        if p.name == from {
+                            p.name = to.clone();
+                        }
+                        match &mut p.bound {
+                            Some(Bound::Subtype(t) | Bound::KeyOf(t)) => rename(t),
+                            Some(Bound::In(ts)) => ts.iter_mut().for_each(&rename),
+                            None => {}
+                        }
+                        p.default.iter_mut().for_each(&rename);
+                    }
+                };
+                let of_class = named(&c.tparams, &from);
+                if of_class {
+                    params(&mut c.tparams);
+                    let parents = c.extends.iter_mut().flat_map(|r| &mut r.args);
+                    parents.for_each(&rename);
+                    for a in &mut c.assoc {
+                        if a.param == from {
+                            a.param = to.clone();
+                        }
+                        for (element, t) in &mut a.rows {
+                            rename(element);
+                            rename(t);
+                        }
+                    }
+                }
+                for m in &mut c.members {
+                    // A member's own parameter of the name is the one it reads.
+                    if !of_class && !named(&m.tparams, &from) {
+                        continue;
+                    }
+                    params(&mut m.tparams);
+                    m.params.iter_mut().for_each(|p| rename(&mut p.ty));
+                    rename(&mut m.result);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 impl<'a> Gen<'a> {
@@ -670,6 +736,20 @@ mod tests {
     fn has(out: &str, items: &[&str]) {
         for item in items {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_parameter_named_as_its_type_is_named_apart() {
+        let ir = "ir 1;
+                  class Stack<Stack> { new(); push(x: Stack): Stack; peek(): .Stack<Stack>; }
+                  class Queue { each<Queue>(x: Queue): .Queue; }";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = bound(ir, &options);
+            assert!(!out.contains("Stack<Stack>"), "{out}");
+            assert!(out.contains("(this: &Stack<Stack_>, x: "), "{out}");
+            assert!(out.contains("(this: &Queue, x: "), "{out}");
+            assert!(out.contains("pub fn each<Queue_"), "{out}");
         }
     }
 

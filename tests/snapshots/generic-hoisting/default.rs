@@ -171,6 +171,36 @@ extern "C" {
         meta: &Meta,
     ) -> Result<String, JsValue>;
 }
+#[wasm_bindgen(module = "generic-hoisting")]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Stack<Stack_: ::wasm_bindgen::JsGeneric = JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Stack, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_typed<Stack_: ::wasm_bindgen::JsGeneric>() -> Result<Stack<Stack_>, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn push<Stack_: ::wasm_bindgen::JsGeneric>(this: &Stack<Stack_>, item: &Stack_) -> Stack_;
+    #[wasm_bindgen(method, catch, js_name = "push")]
+    pub fn try_push<Stack_: ::wasm_bindgen::JsGeneric>(
+        this: &Stack<Stack_>,
+        item: &Stack_,
+    ) -> Result<Stack_, JsValue>;
+}
+#[wasm_bindgen(module = "generic-hoisting")]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Queue;
+    #[wasm_bindgen(method)]
+    pub fn each<Queue_: ::wasm_bindgen::JsGeneric>(this: &Queue, item: &Queue_);
+    #[wasm_bindgen(method, catch, js_name = "each")]
+    pub fn try_each<Queue_: ::wasm_bindgen::JsGeneric>(
+        this: &Queue,
+        item: &Queue_,
+    ) -> Result<(), JsValue>;
+}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum Loose {
