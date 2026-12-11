@@ -425,7 +425,7 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
             &mut imports,
             &mut funcs,
         );
-        // Every arm variant a `union` parameter derives.
+        // Every arm variant a parameter's enum derives.
         for (key, tys) in ts_gen_abi::union::variants(&keys, &k) {
             let sig = l
                 .member_as(&k, &[], Some(&tys))

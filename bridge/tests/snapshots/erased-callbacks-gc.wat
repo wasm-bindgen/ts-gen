@@ -5,8 +5,9 @@
   (import "tw:glue" "g4" (func $g4 (param externref f64) (result externref)))
   (import "tw:glue" "g5" (func $g5 (param externref externref)))
   (import "tw:glue" "g6" (func $g6 (param externref i32 externref externref externref externref)))
-  (import "tw:glue" "g8" (func $g8 (param i32 externref externref externref externref) (result externref)))
-  (import "tw:glue" "r9" (func $r9 (param externref) (result externref)))
+  (import "tw:glue" "g7" (func $g7 (param externref externref)))
+  (import "tw:glue" "g12" (func $g12 (param i32 externref externref externref externref) (result externref)))
+  (import "tw:glue" "r13" (func $r13 (param externref) (result externref)))
   (import "tw:glue" "throw_value" (func $throw_value (param externref)))
   (type $ft0 (func (param anyref externref externref) (result f64)))
   (type $ft1 (func (param anyref externref f64 externref)))
@@ -498,7 +499,27 @@
     (throw_ref (local.get $l3)))
     (call $restore (local.get $l1) (local.get $l2))
   )
-  (func $f8 (export "f8") (param $p0 i32) (param $p1 anyref) (param $p2 externref) (result externref)
+  (func $f7 (export "f7") (param $p0 externref) (param $p1 anyref)
+    (local $l1 i32)
+    (local $l2 i32)
+    (local $l101 externref)
+    (local $l3 exnref)
+    (local.set $l1 (call $sp))
+    (local.set $l2 (call $tsp))
+    (block $done
+    (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      local.get $p1
+      call $h6
+      local.set $l101
+      local.get $p0
+      local.get $l101
+      call $g7
+    ) (br $done)))
+    (call $restore (local.get $l1) (local.get $l2))
+    (throw_ref (local.get $l3)))
+    (call $restore (local.get $l1) (local.get $l2))
+  )
+  (func $f12 (export "f12") (param $p0 i32) (param $p1 anyref) (param $p2 externref) (result externref)
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -527,7 +548,7 @@
       local.get $l103
       local.get $l104
       local.get $l105
-      call $g8
+      call $g12
       local.set $l106
       (local.set $l107 (local.get $l106))
     ) (br $done)))
@@ -536,9 +557,9 @@
     (call $restore (local.get $l1) (local.get $l2))
     local.get $l107
   )
-  (func $f9 (export "f9") (param $p0 externref) (result i32 externref)
+  (func $f13 (export "f13") (param $p0 externref) (result i32 externref)
     (local $l1 externref)
-    (local.set $l1 (call $r9 (local.get $p0)))
+    (local.set $l1 (call $r13 (local.get $p0)))
     (i32.load offset=8 (i32.const 0))
     local.get $l1
   )

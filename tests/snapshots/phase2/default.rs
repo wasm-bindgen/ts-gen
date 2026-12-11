@@ -32,22 +32,62 @@ pub enum Priority {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn send(body: &BodyInit);
+    pub fn send(body: &ReadableStream);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send(body: &BodyInit) -> Result<(), JsValue>;
+    pub fn try_send(body: &ReadableStream) -> Result<(), JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "send")]
+    pub fn send_with_str(body: &str);
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "send")]
+    pub fn try_send_with_str(body: &str) -> Result<(), JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "send")]
+    pub fn send_with_array_buffer(body: &ArrayBuffer);
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "send")]
+    pub fn try_send_with_array_buffer(body: &ArrayBuffer) -> Result<(), JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "send")]
+    pub fn send_with_blob(body: &Blob);
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "send")]
+    pub fn try_send_with_blob(body: &Blob) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue>;
+    pub async fn fetch(input: &str) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
-    pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
+    pub fn fetch_promise(input: &str) -> Promise<Response>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub async fn fetch_with_request(input: &Request) -> Result<Response, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "fetch")]
+    pub fn fetch_with_request_promise(input: &Request) -> Promise<Response>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

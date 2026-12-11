@@ -447,7 +447,6 @@ fn param(ty: &Type) -> Param {
         ty: ty.clone(),
         once: false,
         unshared: false,
-        union: false,
         span: Span::default(),
     }
 }

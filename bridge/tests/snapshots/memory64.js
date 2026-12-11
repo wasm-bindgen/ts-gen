@@ -742,8 +742,57 @@ function $f6(w0_0, w1_0, w1_1, w1_2, w1_3) {
   }
 }
 
-// ("tw:js/global", "Probe#fill(*mut:u8[])")
+// ("tw:js/global", "Probe#body(str)")
 function $f7(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, Number(w1_0), Number(w1_1));
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.body(t1);
+    const t2 = $h6(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const t6 = t2[3];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.i64[1] = t4;
+    ra.i64[2] = t5;
+    return t6;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#body(Request)")
+function $f8(w0_0, w1_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.body(w1_0);
+    const t1 = $h6(r, cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const t4 = t1[2];
+    const t5 = t1[3];
+    const ra = $ret();
+    ra.i32[0] = t2;
+    ra.i64[1] = t3;
+    ra.i64[2] = t4;
+    return t5;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#fill(*mut:u8[])")
+function $f9(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, Number(w1_0), Number(w1_1), false);
   w0_0.fill(t1);
 }
@@ -752,7 +801,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r1: $f1, r2: $f2, r3: $f3, r4: $f4, r5: $f5, r6: $f6, throw_value: $throwValue },
+    "tw:glue": { r0: $f0, r1: $f1, r2: $f2, r3: $f3, r4: $f4, r5: $f5, r6: $f6, r7: $f7, r8: $f8, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -767,7 +816,9 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#rows(arr<(u32,str,Request)>)": $B.f4,
       "Probe#optRows(arr<(u32,str,Request)>?)": $B.f5,
       "Probe#body(Body)": $B.f6,
-      "Probe#fill(*mut:u8[])": $f7,
+      "Probe#body(str)": $B.f7,
+      "Probe#body(Request)": $B.f8,
+      "Probe#fill(*mut:u8[])": $f9,
     },
   });
   $X = instance.exports;

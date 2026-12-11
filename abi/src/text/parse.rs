@@ -620,10 +620,12 @@ impl<'a> Parser<'a> {
         }
         let name = self.name("a parameter name")?;
         self.expect(":")?;
-        let union = is_kw(self.peek(), "union")
-            && !matches!(self.peek_at(1), Tok::P("," | ")" | "=" | "|"));
-        if union {
-            self.bump();
+        // `union` is a name: a type follows no name.
+        let flag = matches!(self.peek_at(1), Tok::Ident(_) | Tok::Str(_) | Tok::P("("));
+        if self.is_kw("union") && flag {
+            return self.err(
+                "a parameter has no `union` flag: one of a payload enum has its arm variants (§7)",
+            );
         }
         let ty = self.ty()?;
         Ok(Param {
@@ -631,7 +633,6 @@ impl<'a> Parser<'a> {
             ty,
             once,
             unshared,
-            union,
             span,
         })
     }

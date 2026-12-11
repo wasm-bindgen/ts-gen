@@ -1292,22 +1292,42 @@ extern "C" {
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(js_name = "chainAlias")]
-    pub fn chain_alias_with_a(a: &Source);
+    pub fn chain_alias_with_str(a: &str);
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainAlias")]
-    pub fn try_chain_alias_with_a(a: &Source) -> Result<(), JsValue>;
+    pub fn try_chain_alias_with_str(a: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(js_name = "chainAlias")]
-    pub fn chain_alias_with_a_and_b(a: Option<&Source>, b: f64);
+    pub fn chain_alias_with_registry(a: &Registry);
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "chainAlias")]
-    pub fn try_chain_alias_with_a_and_b(a: Option<&Source>, b: f64) -> Result<(), JsValue>;
+    pub fn try_chain_alias_with_registry(a: &Registry) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(js_name = "chainAlias")]
+    pub fn chain_alias_with_str_and_b(a: Option<&str>, b: f64);
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "chainAlias")]
+    pub fn try_chain_alias_with_str_and_b(a: Option<&str>, b: f64) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(js_name = "chainAlias")]
+    pub fn chain_alias_with_registry_and_b(a: &Registry, b: f64);
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "chainAlias")]
+    pub fn try_chain_alias_with_registry_and_b(a: &Registry, b: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {

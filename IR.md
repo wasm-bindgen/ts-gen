@@ -779,8 +779,8 @@ class Headers {
 ### Overloads
 
 * Overloads are allowed. Each is keyed by its signature.
-* A parameter of a union is one member taking the union's enum, a
-  `union` parameter where it expands (below), not an overload per arm.
+* A parameter of a union is one member taking the union's enum (below),
+  not an overload per arm.
 * Trailing optional parameters become **arity overloads**. So a parameter's
   `?` only ever means nullable (non-trailing `T | undefined`).
 * Keys can still collide after hidden constants are moved out (below). The
@@ -792,48 +792,54 @@ class Headers {
   * One shared helper in ts-gen-abi implements the convention. Generators
     without overloading apply the same helper to their own conflicts.
 
-### `union` parameters
+### A parameter of an enum
 
-`x: union U` takes the enum `U` ([§8](#unions)) expanded: a generator
-binds one overload per arm of `U`. Every arm makes the same JS call, and
-only the argument conversion differs. Without `union`, a parameter of an
-enum takes `U` whole, as one value.
+A parameter of a payload enum `U` ([§8](#unions)) takes `U`, one value.
+Every arm makes the same JS call, and only the argument conversion
+differs, so a generator may bind one overload per arm instead. The IR
+states neither: how the source spelt the union, an alias or its arms
+written out, changes nothing a parameter says.
 
 ```
 enum BodyInit { Str(str); U8Vec(u8[]); ReadableStream(ReadableStream); }
 enum Reason { Str(str); DOMException(DOMException); }
 enum TimeZoneLike { ZonedDateTime(ZonedDateTime); Str(str); }
 class Response {
-  new(body: union BodyInit?);
-  static error(reason: union Reason): Response;
+  new(body: BodyInit?);
+  static error(reason: Reason): Response;
 }
 class Instant {
   toZonedDateTime(timeZone: TimeZoneLike): ZonedDateTime;
 }
 ```
 
-* `union` is a parameter flag, not part of the type, so not part of
-  keys: the constructor above is `Response.new(BodyInit?)`.
-* It goes before the whole type, and composes with nullability:
-  `union U?`, `union U!` and `union U?!`.
-* `U` names an `enum` with a value arm (a lone payload is its type,
-  several a tuple), through its aliases.
-* The producer chooses, once for every generator (LOWERING.md: Whole or
-  expanded): one without overloads names a binding per arm of a
-  `union` parameter, and takes any other enum as the one type it has
-  for it. An enum of literals alone is always whole, so it can't be
-  `union`.
+* A parameter has no flag: `x: union U`, which an earlier IR wrote for
+  the parameters a generator may expand, is a parse error.
+* The key spells the enum: the constructor above is
+  `Response.new(BodyInit?)`.
 * It says nothing of what the bridge can tell apart (§8). The language
   names the arm it writes, so two arms of one arm test, two numbers or
   two interfaces, are written as any others are.
-* **Derived arm variants.** Each `union` parameter, independently, can
-  take one value arm's type in place of `U`, keeping its `?`s. Each such
-  key is a valid import, `Response.new(str?)`, `Response.new(u8[]?)` and
-  so on, generated only when a language imports it, as with mono
-  instantiations (§13). A literal arm derives none: it's written through
-  `U`.
-* **Derived buffer variants.** A `buffer` parameter, `union` or not, and
-  a `buffer` payload an arm variant takes, can each take `ArrayBuffer` or
+* **Derived arm variants.** Each parameter of an import whose type names
+  an `enum` with a value arm (a lone payload is its type, several a
+  tuple), through its aliases and under its `?`s, can independently take
+  one value arm's type in place of `U`, keeping its `?`s. Each such key
+  is a valid import, `Response.new(str?)`, `Response.new(u8[]?)`,
+  `Instant#toZonedDateTime(str)` and so on, generated only when a
+  language imports it, as with mono instantiations (§13). A setter's
+  value is such a parameter. A nested type, a result and an export's
+  parameter derive none. The lowered JSON says which parameters derive
+  them, as each one's `"union"`.
+  * A literal arm derives none: it's written through `U`. So an enum of
+    literals alone, and an open set of them, whose one value is its
+    `@fallback`'s, derive none.
+  * An enum two of whose arms would derive the same variant key derives
+    none: two of one type as a key spells it (an alias as its type, the
+    parameter's `?` once), or a `buffer` beside a class it's one of. A
+    nested enum is the one type it is, whole. An enum's base arms and its
+    `@fallback` count.
+* **Derived buffer variants.** A `buffer` parameter, and a `buffer`
+  payload an arm variant takes, can each take `ArrayBuffer` or
   `ArrayBufferView` in its place, keeping its `?`s: the object itself,
   which the bridge passes as it is ([§11](#11-sequences-and-memory)).
   `Kv#put(str,buffer)` is so also `Kv#put(str,ArrayBuffer)` and
@@ -841,13 +847,6 @@ class Instant {
 
 Validation:
 
-* `union` applies to top-level import parameters, setters included: not
-  nested types, results or export parameters.
-* `U` has a value arm, and no two of its arms derive the same variant
-  key: two of one type as a key spells it (an alias as its type, the
-  parameter's `?` once), or a `buffer` beside a class it's one of. A
-  nested enum is the one type it is, whole. An enum's base arms and its
-  `@fallback` count.
 * A real overload whose key equals a derived variant key must be the same
   JS call (kind, name and `@js`, parameters matched by position). It then
   stands in for the variant.
@@ -1056,10 +1055,9 @@ and `Disc` is `type Disc = { kind: "a"; id: string } | { kind: "b" }`.
 * **A required property that holds no value** (`never`) leaves the object
   unbuildable. The producer states no constructor for it, and an
   interface with none is one the language never makes.
-* **A required property typed by a union** is a parameter of its enum,
-  `union` where its setter's is: one constructor, whose derived arm
-  variants are the combinations. `new(from: union StrOrEmailAddress,
-  to: union StrOrStrArray, subject: str)` is also
+* **A required property typed by a union** is a parameter of its enum:
+  one constructor, whose derived arm variants are the combinations.
+  `new(from: StrOrEmailAddress, to: StrOrStrArray, subject: str)` is also
   `Email.new(EmailAddress,arr<str>,str)`. Where the producer expands a
   union into overloads instead, each is a constructor, keyed by its
   signature and renamed only on conflict (above).
@@ -1276,7 +1274,7 @@ enum SizeKind { F64(f64); @js("auto") Auto; ReadableStream(ReadableStream); }
 enum OtherKind { ZonedLike(ZonedLike); DayLike(DayLike); }
 align(where: WhereKind);
 get size(): SizeKind;
-until(other: union OtherKind): Duration;
+until(other: OtherKind): Duration;
 ```
 
 * **The enum is a declaration like any other.** It has an enum's
@@ -1340,7 +1338,7 @@ until(other: union OtherKind): Duration;
 * **As a type argument**, and in every erased position, an enum crosses
   as its box, its arm's host value
   ([§13](#13-boxes-reference-wire-types-and-generics)).
-* A `union` parameter expands one (§7).
+* A parameter of one has a variant per value arm (§7).
 
 The producer writes a TypeScript union's arms in the order the union
 writes its members, each once, where it's first written. A union is
@@ -3973,7 +3971,7 @@ member      = "export"? "static"? ( "get" name "(" ")" ":" type throws?
                                   | name tparams? "(" params? ")" (":" type)? throws? ) ";"
 throws      = "throws" path?
 params      = param ("," param)*
-param       = pattr* name ":" "union"? type
+param       = pattr* name ":" type
 pattr       = "@js" "(" "unshared" ")" | "@once"
 tparams     = "<" tparam ("," tparam)* ">"
 tparam      = ident (":" type | "in" "(" type ("," type)* ")" | "in" "keyof" type)? ("=" type)?

@@ -755,20 +755,41 @@ function $f6(w0_0, w1_0, w1_1, w1_2, w1_3, w1_4) {
   w0_0.give(t1);
 }
 
+// ("tw:js/global", "Server#give(fn()->Any)")
+function $f7(w0_0, w1_0) {
+  const t1 = $h8(w1_0);
+  w0_0.give(t1);
+}
+
+// ("tw:js/global", "Server#give(WebAssembly.Global)")
+function $f8(w0_0, w1_0) {
+  w0_0.give(w1_0);
+}
+
+// ("tw:js/global", "Server#give(WebAssembly.Memory)")
+function $f9(w0_0, w1_0) {
+  w0_0.give(w1_0);
+}
+
+// ("tw:js/global", "Server#give(WebAssembly.Table)")
+function $f10(w0_0, w1_0) {
+  w0_0.give(w1_0);
+}
+
 // ("tw:call", "fn(Request,Any)->f64")
-function $f7(w0_0, w1_0, w2_0) {
+function $f11(w0_0, w1_0, w2_0) {
   const r = w0_0(w1_0, w2_0);
   const t1 = $num(r, "f64");
   return t1;
 }
 
 // ("tw:box", "WebAssembly.ExportValue")
-function $f8(w0_0, w0_1, w0_2, w0_3, w0_4) {
+function $f12(w0_0, w0_1, w0_2, w0_3, w0_4) {
   return $h7(w0_0, w0_1, w0_2, w0_3, w0_4);
 }
 
 // ("tw:unbox", "WebAssembly.ExportValue")
-function $f9(v) {
+function $f13(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -799,7 +820,7 @@ export function instantiate(language, bridge, imports = {}) {
   $cls2 = $class(globalThis.WebAssembly?.Memory);
   $cls3 = $class(globalThis.WebAssembly?.Table);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, g2: $f2, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g8: $f8, r9: $f9, throw_value: $throwValue },
+    "tw:glue": { r0: $f0, g2: $f2, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g7: $f7, g12: $f12, r13: $f13, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -814,15 +835,19 @@ export function instantiate(language, bridge, imports = {}) {
       "NodeListOf#item(f64)": $B.f4,
       "Server#serve(fn(Request,Env)->f64)": $B.f5,
       "Server#give(WebAssembly.ExportValue)": $B.f6,
+      "Server#give(fn()->Any)": $B.f7,
+      "Server#give(WebAssembly.Global)": $f8,
+      "Server#give(WebAssembly.Memory)": $f9,
+      "Server#give(WebAssembly.Table)": $f10,
     },
     "tw:call": {
-      "fn(Request,Any)->f64": $f7,
+      "fn(Request,Any)->f64": $f11,
     },
     "tw:box": {
-      "WebAssembly.ExportValue": $B.f8,
+      "WebAssembly.ExportValue": $B.f12,
     },
     "tw:unbox": {
-      "WebAssembly.ExportValue": $B.f9,
+      "WebAssembly.ExportValue": $B.f13,
     },
   });
   $X = instance.exports;

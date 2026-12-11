@@ -797,19 +797,19 @@ fn an_instance_goes_on_a_declaration() {
 }
 
 #[test]
-fn a_parameter_type_named_union_isnt_the_flag() {
-    let src =
-        "ir 1;\n\nf(a: (union.A), b: (union<u8>), c: (union!), d: union, e: union union.A);\n";
+fn union_is_a_name_and_no_flag_of_a_parameter() {
+    let src = "ir 1;\n\nf(a: union.A, b: union<u8>, c: union!, d: union);\n";
     let ir = parse(src);
     let Decl::Member(m) = &ir.items[0] else {
         panic!()
     };
-    let flags: Vec<bool> = m.params.iter().map(|p| p.union).collect();
-    assert_eq!(flags, [false, false, false, false, true]);
     assert_eq!(m.params[0].ty, Type::named(["union", "A"]));
     assert_eq!(m.params[3].ty, Type::named(["union"]));
-    assert_eq!(m.params[4].ty, Type::named(["union", "A"]));
     assert_eq!(text::print(&ir), src);
+    for flagged in ["f(a: union Body);", "f(a: union (A | B)?);"] {
+        let e = text::parse(&format!("ir 1;\n{flagged}\n")).unwrap_err();
+        assert!(e.to_string().contains("no `union` flag"), "{e}");
+    }
 }
 
 #[test]
@@ -981,27 +981,23 @@ enum E {
 }
 
 class C<T: A | B = A> {
-  send(body: Body, how: "start" | "end", x: union str | Blob): f64 | "auto" throws;
+  send(body: Body, how: "start" | "end", x: str | Blob): f64 | "auto" throws;
   get size(): (f64 | "auto")?;
-  until(other: union (Zoned | Day)?);
+  until(other: (Zoned | Day)?);
 }
 "#;
     assert_eq!(text::print(&parse(src)), src);
 }
 
 #[test]
-fn a_union_parameter_isnt_the_flag() {
-    // `union` is a name where a `|` follows it.
-    let src = "ir 1;\n\nf(a: (union | A), b: union union | A, c: union (A | B)?);\n";
+fn a_parameter_of_a_union_named_union() {
+    let src = "ir 1;\n\nf(a: union | A, b: (A | B)?);\n";
     let ir = parse(src);
     let Decl::Member(m) = &ir.items[0] else {
         panic!()
     };
-    let flags: Vec<bool> = m.params.iter().map(|p| p.union).collect();
-    assert_eq!(flags, [false, true, true]);
     let named = union([Type::named(["union"]), Type::named(["A"])]);
     assert_eq!(m.params[0].ty, named);
-    assert_eq!(m.params[1].ty, named);
     assert_eq!(text::print(&ir), src);
 }
 

@@ -339,8 +339,18 @@ function $f11(w0_0, w1_0, w1_1, w1_2) {
   w0_0.seeBody(t1);
 }
 
-// ("tw:js/global", "Probe#echo(str)")
+// ("tw:js/global", "Probe#seeBody(str)")
 function $f12(w0_0, w1_0) {
+  w0_0.seeBody(w1_0);
+}
+
+// ("tw:js/global", "Probe#seeBody(f64)")
+function $f13(w0_0, w1_0) {
+  w0_0.seeBody(w1_0);
+}
+
+// ("tw:js/global", "Probe#echo(str)")
+function $f14(w0_0, w1_0) {
   const r = w0_0.echo(w1_0);
   const t1 = $str(r);
   return t1;
@@ -349,7 +359,7 @@ function $f12(w0_0, w1_0) {
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g0: $f0, g1: $f1, g2: $f2, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g7: $f7, g8: $f8, g9: $f9, g10: $f10, g11: $f11, g12: $f12 },
+    "tw:glue": { g0: $f0, g1: $f1, g2: $f2, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g7: $f7, g8: $f8, g9: $f9, g10: $f10, g11: $f11, g12: $f12, g14: $f14 },
     "wasm:js-string": {
       length: (s) => s.length,
       fromCharCodeArray: (a, start, end) => {
@@ -381,7 +391,9 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#seeOptPair((u32,str)?)": $B.f9,
       "Probe#makeBody()": $B.f10,
       "Probe#seeBody(Body)": $B.f11,
-      "Probe#echo(str)": $B.f12,
+      "Probe#seeBody(str)": $B.f12,
+      "Probe#seeBody(f64)": $f13,
+      "Probe#echo(str)": $B.f14,
     },
   });
   $X = instance.exports;

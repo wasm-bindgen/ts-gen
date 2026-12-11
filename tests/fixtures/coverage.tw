@@ -194,9 +194,9 @@ interface FetchOptions {
   get method(): str?;
   set method(value: str);
   get headers(): HeadersKind?;
-  set headers(value: union HeadersKind);
+  set headers(value: HeadersKind);
   get body(): BodyKind?;
-  set body(value: union BodyKind!);
+  set body(value: BodyKind!);
   get redirect(): str?;
   set redirect(value: str);
   get signal(): AbortSignal?;
@@ -225,9 +225,9 @@ interface NotificationOptions {
 
 interface MutableWidget {
   @js(object = { label = label, id = id, callback = callback })
-  new(label: union LabelKind, id: str, callback: fn() -> Any);
+  new(label: LabelKind, id: str, callback: fn() -> Any);
   get label(): LabelKind;
-  set label(value: union LabelKind);
+  set label(value: LabelKind);
   get id(): str;
   get callback(): fn() -> Any;
   set callback(value: fn() -> Any);

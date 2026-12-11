@@ -13,10 +13,10 @@ enum Id {
 }
 
 class Sink {
-  write(b: union Body): u32;
-  pair(a: union Id, b: union Id): u32;
-  opt(b: union Body?): u32;
-  nul(b: union Id!): u32;
-  both(b: union Id?!): u32;
-  set body(b: union Body);
+  write(b: Body): u32;
+  pair(a: Id, b: Id): u32;
+  opt(b: Body?): u32;
+  nul(b: Id!): u32;
+  both(b: Id?!): u32;
+  set body(b: Body);
 }

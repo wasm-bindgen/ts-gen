@@ -10,10 +10,10 @@ use std::collections::HashMap;
 
 use ts_gen::lower::{lower_with, Options};
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::{Keyed, Keys};
+use ts_gen_abi::key::{Keyed, Keys, Role};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
-use ts_gen_abi::text;
 use ts_gen_abi::validate::validate;
+use ts_gen_abi::{text, union};
 
 use crate::gen::dts::{self, For};
 use crate::{gaps, stage, Failure, Oracle, Source};
@@ -195,11 +195,21 @@ impl<'a> Sib<'a> {
         self.members.iter().filter(named).collect()
     }
 
+    /// Whether the parameter `p` of `k` has a variant per arm of its
+    /// enum (§7).
+    fn expands(&self, k: &Keyed<'_>, p: &Param) -> bool {
+        matches!(k.role, Role::Import(_)) && union::expands(self.keys, &p.ty, &k.cx)
+    }
+
     /// The one overload of `name`, when it passes each parameter as it
-    /// is: no constant, and no `union` to expand.
+    /// is: no constant, and no enum to expand.
     fn plain(&self, name: &str) -> Option<&Keyed<'a>> {
         match self.named(name).as_slice() {
-            [k] if args(k.member).is_none() && !k.member.params.iter().any(|p| p.union) => Some(k),
+            [k] if args(k.member).is_none()
+                && !k.member.params.iter().any(|p| self.expands(k, p)) =>
+            {
+                Some(k)
+            }
             _ => None,
         }
     }
@@ -441,7 +451,7 @@ impl<'a> Sib<'a> {
         let [value] = set.member.params.as_slice() else {
             return None;
         };
-        if value.union {
+        if self.expands(set, value) {
             return None;
         }
         let shaped = self.shape(&get.member.result, &get.cx, 0);
@@ -485,12 +495,11 @@ impl<'a> Sib<'a> {
             }
             match (m.params.as_slice(), args(m)) {
                 ([p], None) => {
-                    let union = if p.union { "union " } else { "" };
                     let ty = match self.shape(&p.ty, &k.cx, 0) {
                         Type::Nullable(t, true) if but_null => *t,
                         t => t,
                     };
-                    arms.push(format!("{union}{}", text::print_type(&ty)));
+                    arms.push(text::print_type(&ty));
                 }
                 ([], Some([Expr::Lit(Literal::Null)])) if but_null => {}
                 ([], Some(args)) => arms.push(format!("{args:?}")),

@@ -104,25 +104,72 @@ pub mod shadow {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Shadow")]
-        pub fn either(a: &super::InnerOrName, b: &super::InnerOrName) -> super::InnerOrName;
+        pub fn either(a: &super::Inner, b: &super::Inner) -> super::InnerOrName;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
         pub fn try_either(
-            a: &super::InnerOrName,
-            b: &super::InnerOrName,
+            a: &super::Inner,
+            b: &super::Inner,
         ) -> Result<super::InnerOrName, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
+        #[wasm_bindgen(js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_str_and_b(a: &str, b: &super::Inner) -> super::InnerOrName;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn try_either_with_str_and_b(
+            a: &str,
+            b: &super::Inner,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_a_and_str(a: &super::Inner, b: &str) -> super::InnerOrName;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn try_either_with_a_and_str(
+            a: &super::Inner,
+            b: &str,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_str_and_str(a: &str, b: &str) -> super::InnerOrName;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn try_either_with_str_and_str(a: &str, b: &str)
+            -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
         #[wasm_bindgen(js_namespace = "Shadow")]
-        pub fn name(n: &super::Names);
+        pub fn name(n: &str);
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "name", js_namespace = "Shadow")]
-        pub fn try_name(n: &super::Names) -> Result<(), JsValue>;
+        pub fn try_name(n: &str) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = "name", js_namespace = "Shadow")]
+        pub fn name_with_f64(n: f64);
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "name", js_namespace = "Shadow")]
+        pub fn try_name_with_f64(n: f64) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {

@@ -3,17 +3,17 @@ ir 1;
 with std;
 
 module "primitive-unions-mono" {
-  setValue(value: union Id) throws;
-  setFlag(value: union SetFlagValueKind) throws;
-  setAny(value: union SetAnyValueKind) throws;
-  setKeyed(value: union SetKeyedValueKind) throws;
+  setValue(value: Id) throws;
+  setFlag(value: SetFlagValueKind) throws;
+  setAny(value: SetAnyValueKind) throws;
+  setKeyed(value: SetKeyedValueKind) throws;
   setLevel(level: SetLevelLevelKind) throws;
-  setNullable(value: union Id!) throws;
+  setNullable(value: Id!) throws;
   setMaybe() throws;
-  setMaybe(value: union Id) throws;
+  setMaybe(value: Id) throws;
   lookup(id: Id) throws;
-  hasKey(key: union KeyKind): bool throws;
-  hasKeyExplicit(key: union KeyKind): bool throws;
+  hasKey(key: KeyKind): bool throws;
+  hasKeyExplicit(key: KeyKind): bool throws;
 
   interface Target {
     @js(object = { name = name })
@@ -22,27 +22,27 @@ module "primitive-unions-mono" {
     set name(value: str);
   }
 
-  send(to: union ToKind) throws;
+  send(to: ToKind) throws;
   setMode(mode: ModeKind) throws;
   current(): Id throws;
 
   class Store {
-    new(key: union KeyKind) throws;
-    get(key: union Id): str throws;
-    static of(value: union StoreValueKind): Store throws;
+    new(key: KeyKind) throws;
+    get(key: Id): str throws;
+    static of(value: StoreValueKind): Store throws;
   }
 
   interface Settings {
     @js(object = { level = level, id = id, from = from })
-    new(level: union SettingsLevelKind, id: union Id, from: union FromKind);
+    new(level: SettingsLevelKind, id: Id, from: FromKind);
     get level(): SettingsLevelKind;
-    set level(value: union SettingsLevelKind);
+    set level(value: SettingsLevelKind);
     get id(): Id;
-    set id(value: union Id);
+    set id(value: Id);
     get label(): LabelKind?;
-    set label(value: union LabelKind);
+    set label(value: LabelKind);
     get from(): FromKind;
-    set from(value: union FromKind);
+    set from(value: FromKind);
   }
 
   enum Id {

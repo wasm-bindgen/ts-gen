@@ -15,8 +15,8 @@ enum Listener {
 
 class EventTarget<EventMap = Any?> {
   new();
-  addEventListener(type: str, listener: union Listener);
+  addEventListener(type: str, listener: Listener);
   get onevent(): Listener?;
 }
 
-listen(type: str, listener: union Listener);
+listen(type: str, listener: Listener);

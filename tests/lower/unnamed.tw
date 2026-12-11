@@ -40,7 +40,7 @@ interface Document {
 
 interface WebSocket {
   addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K] = Event) -> Any) throws;
-  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K] = Event) -> Any, options: union OptionsKind) throws;
+  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K] = Event) -> Any, options: OptionsKind) throws;
 }
 
 interface AddEventListenerOptions {
@@ -75,7 +75,7 @@ class Search {
   all(query: str): future<SearchResponse>;
 }
 
-dispatch(event: union EventKind): DispatchKind throws;
+dispatch(event: EventKind): DispatchKind throws;
 
 class Unused {}
 

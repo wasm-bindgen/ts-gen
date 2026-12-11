@@ -56,16 +56,22 @@
   (import "tw:glue" "g41" (func $g41 (param externref i32 i32 i32 i32)))
   (import "tw:glue" "g42" (func $g42 (param externref) (result externref)))
   (import "tw:glue" "g43" (func $g43 (param externref i32 i32 i32 i32 i32 externref)))
-  (import "tw:glue" "g44" (func $g44 (param externref) (result externref)))
-  (import "tw:glue" "g45" (func $g45 (param externref i32 i32 i32 i32 i32 externref)))
-  (import "tw:glue" "g46" (func $g46 (param externref) (result externref)))
-  (import "tw:glue" "g47" (func $g47 (param externref i32 f64 i32 i32 i32 i32 i32 externref)))
-  (import "tw:glue" "g50" (func $g50 (param externref) (result i32)))
-  (import "tw:glue" "g51" (func $g51 (param externref i32 i32 i32)))
-  (import "tw:glue" "g52" (func $g52 (param externref i32 i32)))
-  (import "tw:glue" "g53" (func $g53 (param externref i32 i32)))
-  (import "tw:glue" "g54" (func $g54 (param externref i32 i32)))
-  (import "tw:glue" "g55" (func $g55 (param externref i32 i32)))
+  (import "tw:glue" "g44" (func $g44 (param externref i32 i32)))
+  (import "tw:glue" "g45" (func $g45 (param externref i32 i32)))
+  (import "tw:glue" "g47" (func $g47 (param externref) (result externref)))
+  (import "tw:glue" "g48" (func $g48 (param externref i32 i32 i32 i32 i32 externref)))
+  (import "tw:glue" "g49" (func $g49 (param externref i32 i32)))
+  (import "tw:glue" "g50" (func $g50 (param externref i32 i32)))
+  (import "tw:glue" "g52" (func $g52 (param externref) (result externref)))
+  (import "tw:glue" "g53" (func $g53 (param externref i32 f64 i32 i32 i32 i32 i32 externref)))
+  (import "tw:glue" "g55" (func $g55 (param externref i32 i32 i32)))
+  (import "tw:glue" "g56" (func $g56 (param externref i32 i32)))
+  (import "tw:glue" "g60" (func $g60 (param externref) (result i32)))
+  (import "tw:glue" "g61" (func $g61 (param externref i32 i32 i32)))
+  (import "tw:glue" "g62" (func $g62 (param externref i32 i32)))
+  (import "tw:glue" "g63" (func $g63 (param externref i32 i32)))
+  (import "tw:glue" "g64" (func $g64 (param externref i32 i32)))
+  (import "tw:glue" "g65" (func $g65 (param externref i32 i32)))
   (memory $m (export "memory") 1)
   (table $st (export "table") 0 externref)
   (global (export "hdr") i32 (i32.const 0))
@@ -2324,6 +2330,52 @@
     (throw_ref (local.get $l3)))
     (call $restore (local.get $l1) (local.get $l2))
   )
+  (func $f44 (export "f44") (param $p0 externref) (param $p1 (ref $d0))
+    (local $l1 i32)
+    (local $l2 i32)
+    (local $l101 i32)
+    (local $l102 i32)
+    (local $l3 exnref)
+    (local.set $l1 (call $sp))
+    (local.set $l2 (call $tsp))
+    (block $done
+    (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      local.get $p1
+      call $h2
+      local.set $l102
+      local.set $l101
+      local.get $p0
+      local.get $l101
+      local.get $l102
+      call $g44
+    ) (br $done)))
+    (call $restore (local.get $l1) (local.get $l2))
+    (throw_ref (local.get $l3)))
+    (call $restore (local.get $l1) (local.get $l2))
+  )
+  (func $f45 (export "f45") (param $p0 externref) (param $p1 (ref $d0))
+    (local $l1 i32)
+    (local $l2 i32)
+    (local $l101 i32)
+    (local $l102 i32)
+    (local $l3 exnref)
+    (local.set $l1 (call $sp))
+    (local.set $l2 (call $tsp))
+    (block $done
+    (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      local.get $p1
+      call $h6
+      local.set $l102
+      local.set $l101
+      local.get $p0
+      local.get $l101
+      local.get $l102
+      call $g45
+    ) (br $done)))
+    (call $restore (local.get $l1) (local.get $l2))
+    (throw_ref (local.get $l3)))
+    (call $restore (local.get $l1) (local.get $l2))
+  )
   (func $h47 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 externref) (result i32 (ref null $d0) externref)
     (local $l1 (ref null $d0))
     (local $l2 externref)
@@ -2354,7 +2406,7 @@
     local.get $l1
     local.get $l2
   )
-  (func $f44 (export "f44") (param $p0 externref) (result i32 (ref null $d0) externref)
+  (func $f47 (export "f47") (param $p0 externref) (result i32 (ref null $d0) externref)
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2375,7 +2427,7 @@
     (block $done
     (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
       local.get $p0
-      call $g44
+      call $g47
       local.set $l106
       (local.set $l101 (i32.load offset=8 (i32.const 0)))
       (local.set $l102 (i32.load offset=16 (i32.const 0)))
@@ -2441,7 +2493,7 @@
     local.get $l5
     local.get $l6
   )
-  (func $f45 (export "f45") (param $p0 externref) (param $p1 i32) (param $p2 (ref null $d0)) (param $p3 externref)
+  (func $f48 (export "f48") (param $p0 externref) (param $p1 i32) (param $p2 (ref null $d0)) (param $p3 externref)
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2472,7 +2524,53 @@
       local.get $l104
       local.get $l105
       local.get $l106
-      call $g45
+      call $g48
+    ) (br $done)))
+    (call $restore (local.get $l1) (local.get $l2))
+    (throw_ref (local.get $l3)))
+    (call $restore (local.get $l1) (local.get $l2))
+  )
+  (func $f49 (export "f49") (param $p0 externref) (param $p1 (ref null $d0))
+    (local $l1 i32)
+    (local $l2 i32)
+    (local $l101 i32)
+    (local $l102 i32)
+    (local $l3 exnref)
+    (local.set $l1 (call $sp))
+    (local.set $l2 (call $tsp))
+    (block $done
+    (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      local.get $p1
+      call $h4
+      local.set $l102
+      local.set $l101
+      local.get $p0
+      local.get $l101
+      local.get $l102
+      call $g49
+    ) (br $done)))
+    (call $restore (local.get $l1) (local.get $l2))
+    (throw_ref (local.get $l3)))
+    (call $restore (local.get $l1) (local.get $l2))
+  )
+  (func $f50 (export "f50") (param $p0 externref) (param $p1 (ref null $d0))
+    (local $l1 i32)
+    (local $l2 i32)
+    (local $l101 i32)
+    (local $l102 i32)
+    (local $l3 exnref)
+    (local.set $l1 (call $sp))
+    (local.set $l2 (call $tsp))
+    (block $done
+    (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      local.get $p1
+      call $h12
+      local.set $l102
+      local.set $l101
+      local.get $p0
+      local.get $l101
+      local.get $l102
+      call $g50
     ) (br $done)))
     (call $restore (local.get $l1) (local.get $l2))
     (throw_ref (local.get $l3)))
@@ -2518,7 +2616,7 @@
     local.get $l4
     local.get $l5
   )
-  (func $f46 (export "f46") (param $p0 externref) (result i32 f64 i32 (ref null $d0) (ref null $d5) externref)
+  (func $f52 (export "f52") (param $p0 externref) (result i32 f64 i32 (ref null $d0) (ref null $d5) externref)
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2547,7 +2645,7 @@
     (block $done
     (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
       local.get $p0
-      call $g46
+      call $g52
       local.set $l108
       (local.set $l101 (i32.load offset=8 (i32.const 0)))
       (local.set $l102 (f64.load offset=16 (i32.const 0)))
@@ -2634,7 +2732,7 @@
     local.get $l7
     local.get $l8
   )
-  (func $f47 (export "f47") (param $p0 externref) (param $p1 i32) (param $p2 f64) (param $p3 i32) (param $p4 (ref null $d0)) (param $p5 (ref null $d5)) (param $p6 externref)
+  (func $f53 (export "f53") (param $p0 externref) (param $p1 i32) (param $p2 f64) (param $p3 i32) (param $p4 (ref null $d0)) (param $p5 (ref null $d5)) (param $p6 externref)
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2674,7 +2772,57 @@
       local.get $l106
       local.get $l107
       local.get $l108
-      call $g47
+      call $g53
+    ) (br $done)))
+    (call $restore (local.get $l1) (local.get $l2))
+    (throw_ref (local.get $l3)))
+    (call $restore (local.get $l1) (local.get $l2))
+  )
+  (func $f55 (export "f55") (param $p0 externref) (param $p1 i32) (param $p2 (ref $d0))
+    (local $l1 i32)
+    (local $l2 i32)
+    (local $l101 i32)
+    (local $l102 i32)
+    (local $l103 i32)
+    (local $l3 exnref)
+    (local.set $l1 (call $sp))
+    (local.set $l2 (call $tsp))
+    (block $done
+    (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      local.get $p1
+      local.get $p2
+      call $h42
+      local.set $l103
+      local.set $l102
+      local.set $l101
+      local.get $p0
+      local.get $l101
+      local.get $l102
+      local.get $l103
+      call $g55
+    ) (br $done)))
+    (call $restore (local.get $l1) (local.get $l2))
+    (throw_ref (local.get $l3)))
+    (call $restore (local.get $l1) (local.get $l2))
+  )
+  (func $f56 (export "f56") (param $p0 externref) (param $p1 (ref $d5))
+    (local $l1 i32)
+    (local $l2 i32)
+    (local $l101 i32)
+    (local $l102 i32)
+    (local $l3 exnref)
+    (local.set $l1 (call $sp))
+    (local.set $l2 (call $tsp))
+    (block $done
+    (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      local.get $p1
+      call $h30
+      local.set $l102
+      local.set $l101
+      local.get $p0
+      local.get $l101
+      local.get $l102
+      call $g56
     ) (br $done)))
     (call $restore (local.get $l1) (local.get $l2))
     (throw_ref (local.get $l3)))
@@ -2727,7 +2875,7 @@
     (br $l)))
     local.get $l1
   )
-  (func $f50 (export "f50") (param $p0 externref) (result (ref $d12))
+  (func $f60 (export "f60") (param $p0 externref) (result (ref $d12))
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2742,7 +2890,7 @@
     (block $done
     (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
       local.get $p0
-      call $g50
+      call $g60
       local.set $l101
       (local.set $l102 (i32.load offset=8 (i32.const 0)))
       (local.set $l103 (i32.load offset=16 (i32.const 0)))
@@ -2811,7 +2959,7 @@
     local.get $l3
     local.get $l1
   )
-  (func $f51 (export "f51") (param $p0 externref) (param $p1 (ref $d12))
+  (func $f61 (export "f61") (param $p0 externref) (param $p1 (ref $d12))
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2831,7 +2979,7 @@
       local.get $l101
       local.get $l102
       local.get $l103
-      call $g51
+      call $g61
     ) (br $done)))
     (call $restore (local.get $l1) (local.get $l2))
     (throw_ref (local.get $l3)))
@@ -2844,7 +2992,7 @@
     (local.set $l2 (array.len (local.get $p0)))
     (block $b (loop $l (br_if $b (i32.ge_u (local.get $l1) (local.get $l2))) (array.set $d0 (local.get $p0) (local.get $l1) (i32.load8_u (i32.add (local.get $p1) (i32.mul (local.get $l1) (i32.const 1))))) (local.set $l1 (i32.add (local.get $l1) (i32.const 1))) (br $l)))
   )
-  (func $f52 (export "f52") (param $p0 externref) (param $p1 (ref $d0))
+  (func $f62 (export "f62") (param $p0 externref) (param $p1 (ref $d0))
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2861,7 +3009,7 @@
       local.get $p0
       local.get $l101
       local.get $l102
-      call $g52
+      call $g62
       (call $h53 (local.get $p1) (local.get $l101))
     ) (br $done)))
     (call $restore (local.get $l1) (local.get $l2))
@@ -2875,7 +3023,7 @@
     (local.set $l2 (array.len (local.get $p0)))
     (block $b (loop $l (br_if $b (i32.ge_u (local.get $l1) (local.get $l2))) (array.set $d0 (local.get $p0) (local.get $l1) (i32.load8_u (i32.add (local.get $p1) (i32.mul (local.get $l1) (i32.const 1))))) (local.set $l1 (i32.add (local.get $l1) (i32.const 1))) (br $l)))
   )
-  (func $f53 (export "f53") (param $p0 externref) (param $p1 (ref null $d0))
+  (func $f63 (export "f63") (param $p0 externref) (param $p1 (ref null $d0))
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2892,14 +3040,14 @@
       local.get $p0
       local.get $l101
       local.get $l102
-      call $g53
+      call $g63
       (call $h54 (local.get $p1) (local.get $l101))
     ) (br $done)))
     (call $restore (local.get $l1) (local.get $l2))
     (throw_ref (local.get $l3)))
     (call $restore (local.get $l1) (local.get $l2))
   )
-  (func $f54 (export "f54") (param $p0 externref) (param $p1 (ref $d0))
+  (func $f64 (export "f64") (param $p0 externref) (param $p1 (ref $d0))
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2916,13 +3064,13 @@
       local.get $p0
       local.get $l101
       local.get $l102
-      call $g54
+      call $g64
     ) (br $done)))
     (call $restore (local.get $l1) (local.get $l2))
     (throw_ref (local.get $l3)))
     (call $restore (local.get $l1) (local.get $l2))
   )
-  (func $f55 (export "f55") (param $p0 externref) (param $p1 (ref $d0))
+  (func $f65 (export "f65") (param $p0 externref) (param $p1 (ref $d0))
     (local $l1 i32)
     (local $l2 i32)
     (local $l101 i32)
@@ -2939,7 +3087,7 @@
       local.get $p0
       local.get $l101
       local.get $l102
-      call $g55
+      call $g65
     ) (br $done)))
     (call $restore (local.get $l1) (local.get $l2))
     (throw_ref (local.get $l3)))

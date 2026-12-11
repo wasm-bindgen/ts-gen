@@ -295,21 +295,8 @@ fn param(p: &Param) -> String {
     if p.once {
         s.push_str("@once ");
     }
-    let t = ty(&p.ty);
-    let t = match p.union {
-        true => format!("union {t}"),
-        false if reads_as_union(&t) => format!("({t})"),
-        false => t,
-    };
-    let _ = write!(s, "{}: {t}", name(&p.name));
+    let _ = write!(s, "{}: {}", name(&p.name), ty(&p.ty));
     s
-}
-
-/// Whether a parameter's type starts with the name `union` and goes on,
-/// which would read as the `union` flag before a type.
-fn reads_as_union(t: &str) -> bool {
-    t.strip_prefix("union")
-        .is_some_and(|rest| rest.starts_with(|c: char| !super::is_ident(&c.to_string())))
 }
 
 fn tparams(ps: &[TypeParam]) -> String {

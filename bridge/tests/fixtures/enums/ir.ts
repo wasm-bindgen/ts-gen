@@ -37,6 +37,8 @@ enum Body {
   Bytes(u8[]);
   Stream(ReadableStream);
 }
+class ArrayBuffer {}
+interface ArrayBufferView {}
 enum Data {
   Text(str);
   Buffer(buffer);

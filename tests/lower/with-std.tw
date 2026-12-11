@@ -30,13 +30,13 @@ namespace Intl {
 
 interface FormatSettings {
   @js(object = { required = required, nullable = nullable })
-  new(required: union Intl.LocalesArgument?, nullable: union Intl.LocalesArgument?);
+  new(required: Intl.LocalesArgument?, nullable: Intl.LocalesArgument?);
   get locales(): Intl.LocalesArgument?;
-  set locales(value: union Intl.LocalesArgument);
+  set locales(value: Intl.LocalesArgument);
   get required(): Intl.LocalesArgument?;
-  set required(value: union Intl.LocalesArgument);
+  set required(value: Intl.LocalesArgument);
   get nullable(): Intl.LocalesArgument?;
-  set nullable(value: union Intl.LocalesArgument!);
+  set nullable(value: Intl.LocalesArgument!);
 }
 
 display(style: StyleKind) throws;
@@ -47,7 +47,7 @@ interface Store<Env = unit> {
 
 store(s: Store<unit>): future<never>;
 describe(s: Symbol): str throws;
-keyOf(k: union KKind) throws;
+keyOf(k: KKind) throws;
 get tag(): Symbol;
 
 interface FormDataIterator<T> extends IteratorObject<T> {

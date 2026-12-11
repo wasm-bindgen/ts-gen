@@ -18,7 +18,7 @@ module "node:console" {
     /// Set color support for this `Console` instance.
     /// @default 'auto'
     get colorMode(): ColorModeKind?;
-    set colorMode(value: union ColorModeKind);
+    set colorMode(value: ColorModeKind);
     /// Set group indentation.
     /// @default 2
     get groupIndentation(): f64?;

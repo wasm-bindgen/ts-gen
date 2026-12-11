@@ -69,7 +69,7 @@ class Message {
 }
 
 content(): ContentKind throws;
-send(content: union ContentKind) throws;
+send(content: ContentKind) throws;
 
 interface Codes {
   @js(object = { request = request, upload = upload })

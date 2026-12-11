@@ -1,13 +1,10 @@
 //! @ts-gen --lib-name union-alias-reads --export union-alias-reads
-// Union aliases. A named alias whose arms a read can tell apart (classes
-// and primitives, with at most one dictionary) is one enum, which its reads
-// return and its arguments take. One with several dictionaries is an
-// argument enum only, and its reads, like those of an anonymous union of
-// aliases, resolve the aliases to their members: nested aliases are one flat
-// union with repeats dropped, and plain-object dictionaries share one arm.
-// Under per-monomorphization the alias names the trait its arguments take,
-// and its enum is `<Alias>Kind`. Exercised against a real JS module in the
-// integration tests.
+// Union aliases. A named alias is one enum, which its reads return and a
+// list of it holds. An argument of it binds each arm, as one of a union
+// written in place does. The reads of an anonymous union of aliases resolve
+// the aliases to their members: nested aliases are one flat union with
+// repeats dropped, and plain-object dictionaries share one arm. Exercised
+// against a real JS module in the integration tests.
 
 export declare class Zoned {
   constructor(zone: string);
@@ -25,7 +22,8 @@ export declare class Day {
   // A string-literal cohort beside an alias argument.
   step(direction: "next" | "previous", other: DayLike): string;
   pick(other?: MaybeDay): string;
-  // `undefined` on a parameter that cannot be omitted takes the enum.
+  // `undefined` on a parameter that cannot be omitted is its first arm's
+  // `Option`.
   between(start: DayLike | undefined, end: DayLike): string;
   later(other: DayLike): Promise<string>;
 }
@@ -77,7 +75,9 @@ export declare function relativeTo(kind: string): ZonedLike | DayLike;
 
 /** The arm the item reached JS as, and its day. */
 export declare function describe(item: DayLike): string;
+/** [`describe`] of each item of a list, which holds the enum. */
+export declare function describeAll(items: DayLike[]): string;
 export declare function describeSpan(span: Span): string;
 export declare function describeFields(fields: Fields): string;
-// An anonymous union keeps one binding per arm.
+// An anonymous union binds per arm too.
 export declare function either(item: Day | string): string;

@@ -55,6 +55,7 @@ pub(crate) struct Reading {
     member: Member,
     name: String,
     args: Vec<Arg>,
+    whole: bool,
 }
 
 impl Reading {
@@ -63,6 +64,7 @@ impl Reading {
             member: &self.member,
             name: self.name.clone(),
             args: self.args.clone(),
+            whole: self.whole,
         }
     }
 }
@@ -566,7 +568,13 @@ impl<'a> Gen<'a> {
             }
             let mut args = v.args.clone();
             args.iter_mut().for_each(|a| a.arm.ty = reads(&a.arm.ty));
-            Reading { member, name, args }
+            let whole = v.whole;
+            Reading {
+                member,
+                name,
+                args,
+                whole,
+            }
         };
         let plain = read(false, v.name.clone());
         let typed = read(true, format!("{}_typed", v.name));

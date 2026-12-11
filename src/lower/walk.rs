@@ -3,20 +3,6 @@
 
 use ts_gen_abi::ir as abi;
 
-/// Each member, in classes and at any depth of containers.
-pub(super) fn members(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::Member)) {
-    for d in items {
-        match d {
-            abi::Decl::Namespace(n) => members(&mut n.items, f),
-            abi::Decl::Module(m) => members(&mut m.items, f),
-            abi::Decl::Class(c) => c.members.iter_mut().for_each(&mut *f),
-            abi::Decl::Enum(e) => e.members.iter_mut().for_each(&mut *f),
-            abi::Decl::Member(m) => f(m),
-            abi::Decl::Alias(_) => {}
-        }
-    }
-}
-
 pub(super) fn retain_members(items: &mut Vec<abi::Decl>, f: &mut impl FnMut(&abi::Member) -> bool) {
     items.retain(|d| !matches!(d, abi::Decl::Member(m) if !f(m)));
     for d in items {

@@ -139,7 +139,12 @@ pub mod uses {
     #[wasm_bindgen(module = "uses", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch)]
-        pub fn either(e: &EKind) -> Result<(), JsValue>;
+        pub fn either(e: f64) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen(module = "uses", experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either")]
+        pub fn either_with_e(e: &super::hidden::Hidden) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]

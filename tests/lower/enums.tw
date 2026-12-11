@@ -187,18 +187,18 @@ get theme(): ThemeKind;
 
 interface Shape {
   @js(object = { hidden = hidden, size = size, fill = fill })
-  new(hidden: union HiddenKind, size: union SizeKind, fill: union FillKind);
+  new(hidden: HiddenKind, size: SizeKind, fill: FillKind);
   get hidden(): HiddenKind;
-  set hidden(value: union HiddenKind);
+  set hidden(value: HiddenKind);
   get size(): SizeKind;
-  set size(value: union SizeKind);
+  set size(value: SizeKind);
   get fill(): FillKind;
-  set fill(value: union FillKind);
+  set fill(value: FillKind);
 }
 
-pad(to: union ToKind) throws;
-span(of: union SpanOfKind) throws;
-unspan(of: union UnspanOfKind) throws;
+pad(to: ToKind) throws;
+span(of: SpanOfKind) throws;
+unspan(of: UnspanOfKind) throws;
 levelOrNumber(): LevelOrNumberKind throws;
 
 enum More {

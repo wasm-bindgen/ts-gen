@@ -55,10 +55,42 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_body(body: &BodyInit) -> Result<Response, JsValue>;
+    pub fn new_with_readable_stream(body: &ReadableStream) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_body_and_init(
-        body: Option<&BodyInit>,
+    pub fn new_with_str(body: impl ::wasm_bindgen::JsStringLike) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_array_buffer(body: &ArrayBuffer) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_blob(body: &Blob) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_url_search_params(body: &URLSearchParams) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_form_data(body: &FormData) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_readable_stream_and_init(
+        body: Option<&ReadableStream>,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_str_and_init(
+        body: impl ::wasm_bindgen::JsStringLike,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_array_buffer_and_init(
+        body: &ArrayBuffer,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_blob_and_init(body: &Blob, init: &ResponseInit) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_url_search_params_and_init(
+        body: &URLSearchParams,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_form_data_and_init(
+        body: &FormData,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[doc = " Returns a new Response with a network error."]

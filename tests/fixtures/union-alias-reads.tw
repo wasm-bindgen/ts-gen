@@ -80,9 +80,11 @@ module "union-alias-reads" {
   relativeTo(kind: str): RelativeToKind throws;
   /// The arm the item reached JS as, and its day.
   describe(item: DayLike): str throws;
+  /// [`describe`] of each item of a list, which holds the enum.
+  describeAll(items: arr<DayLike>): str throws;
   describeSpan(span: Span): str throws;
   describeFields(fields: Fields): str throws;
-  either(item: union ItemKind): str throws;
+  either(item: ItemKind): str throws;
 
   enum DayLike {
     Day(Day);
@@ -135,5 +137,5 @@ module "union-alias-reads" {
     Str(str);
   }
 
-  export { Zoned, Day, options, relativeTo, describe, describeSpan, describeFields, either, ZonedFields, DayFields, FromOptions, ZonedLike, DayLike, Zone, Fields, Offset, MaybeDay, RelativeOptions, Span };
+  export { Zoned, Day, options, relativeTo, describe, describeAll, describeSpan, describeFields, either, ZonedFields, DayFields, FromOptions, ZonedLike, DayLike, Zone, Fields, Offset, MaybeDay, RelativeOptions, Span };
 }

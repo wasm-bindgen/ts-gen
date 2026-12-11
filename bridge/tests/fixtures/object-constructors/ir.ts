@@ -36,7 +36,7 @@ interface Disc {
 }
 interface Mail {
   @js(object = { from = from, "reply-to" = to })
-  new(from: union Source, to: str!);
+  new(from: Source, to: str!);
   get from(): Source;
   get "reply-to"(): str!;
 }

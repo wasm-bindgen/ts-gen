@@ -387,12 +387,12 @@ namespace Temporal {
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument): str throws RangeOrTypeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
     toJSON(): str throws;
     valueOf(): never throws;
     @js(symbol = toStringTag)
@@ -521,12 +521,12 @@ namespace Temporal {
     ///
     /// * `RangeError` — if the locale or options are invalid
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument): str throws RangeOrTypeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the locale or options are invalid
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
     toJSON(): str throws;
     valueOf(): never throws;
     @js(symbol = toStringTag)
@@ -698,12 +698,12 @@ namespace Temporal {
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument): str throws RangeOrTypeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
     toJSON(): str throws;
     valueOf(): never throws;
     /// ## Errors
@@ -885,12 +885,12 @@ namespace Temporal {
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict, or include `timeZone`
-    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument): str throws RangeOrTypeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict, or include `timeZone`
-    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
     toJSON(): str throws;
     valueOf(): never throws;
     /// ## Errors
@@ -1051,11 +1051,11 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the locale or options are invalid
-    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeErr;
+    toLocaleString(locales: Intl.LocalesArgument): str throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the locale or options are invalid
-    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DurationFormatOptions): str throws RangeErr;
+    toLocaleString(locales: Intl.LocalesArgument?, options: Intl.DurationFormatOptions): str throws RangeErr;
     toJSON(): str throws;
     valueOf(): never throws;
     @js(symbol = toStringTag)
@@ -1144,12 +1144,12 @@ namespace Temporal {
     ///
     /// * `RangeError` — if the locale or options are invalid
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument): str throws RangeOrTypeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the locale or options are invalid
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
     toJSON(): str throws;
     valueOf(): never throws;
     /// ## Errors
@@ -1271,12 +1271,12 @@ namespace Temporal {
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument): str throws RangeOrTypeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
     toJSON(): str throws;
     valueOf(): never throws;
     /// ## Errors
@@ -1350,12 +1350,12 @@ namespace Temporal {
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument): str throws RangeOrTypeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
     /// * `TypeError` — if the options conflict
-    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toLocaleString(locales: Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
     toJSON(): str throws;
     valueOf(): never throws;
     /// ## Errors

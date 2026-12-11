@@ -4,7 +4,7 @@ with std;
 
 interface Erased {
   @js(object = { content = content, tags = tags })
-  new(content: union ContentKind, tags: arr<TagsKind>);
+  new(content: ContentKind, tags: arr<TagsKind>);
   /// Mixed primitives + objects — no LUB, becomes a dynamic union.
   get content(): ContentKind;
   /// Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes

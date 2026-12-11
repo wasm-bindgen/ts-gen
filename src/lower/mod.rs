@@ -163,71 +163,11 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
     }
 }
 
-/// Makes `union` each import's parameter typed by a union with a value
-/// arm, for a generator to expand into an overload per arm. One a union
-/// alias names, of arms [`passed_whole`], is left without the flag: it is
-/// one type in a language without overloads too, as a `with` lib's enum
-/// is. Nor is one whose arms would derive the same variant (IR.md §7).
-fn expand_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
-    use ts_gen_abi::{enums, key, union};
-    let libs: Vec<&abi::Ir> = libs.iter().collect();
-    let keys = key::Keys::with_libs(ir, &libs);
-    let symbols = &keys.symbols;
-    let mut expand: HashSet<*const abi::Param> = HashSet::new();
-    let mut whole: HashSet<*const abi::Param> = HashSet::new();
-    for k in &keys.members() {
-        if k.role == key::Role::Export {
-            continue;
-        }
-        for p in &k.member.params {
-            if p.union {
-                if union::clash(&keys, &p.ty, &k.cx).is_some() {
-                    whole.insert(p);
-                }
-                continue;
-            }
-            let (named, ..) = types::split_empties(p.ty.clone());
-            let named = matches!(named, abi::Type::Named(_));
-            let expands = union::with_flat(symbols, &p.ty, &k.cx, |flat| {
-                // An open set of literals, whose one payload is its
-                // fallback's, is passed as its literals are.
-                let payload =
-                    |a: &enums::FlatArm<'_>| !a.arm.payload.is_empty() && !a.is_fallback();
-                flat.arms.iter().any(payload) && !(named && passed_whole(symbols, flat))
-            });
-            if expands.flatten() == Some(true) && union::clash(&keys, &p.ty, &k.cx).is_none() {
-                expand.insert(p);
-            }
-        }
-    }
-    walk::members(&mut ir.items, &mut |m| {
-        for p in &mut m.params {
-            let at = p as *const abi::Param;
-            p.union = (p.union || expand.contains(&at)) && !whole.contains(&at);
-        }
-    });
-}
-
-/// Whether the union's arms are two or more, each a string, number,
-/// boolean, `buffer`, or class or interface without type parameters. A
-/// `bigint` arm is none of these: Rust binds it an overload of its own.
-fn passed_whole(symbols: &Symbols<'_>, flat: &ts_gen_abi::enums::Flat<'_>) -> bool {
-    use abi::Type as T;
-    let plain = |a: &ts_gen_abi::enums::FlatArm<'_>| match a.arm.payload.as_slice() {
-        [T::Str | T::StrBox | T::Scalar(_) | T::ScalarBox(_) | T::Buffer] => true,
-        [T::Named(r)] => {
-            let decl = symbols.resolve_decl(&r.path, &a.context());
-            r.args.is_empty()
-                && matches!(decl, Some((_, TypeDecl::Class(c))) if c.tparams.is_empty())
-        }
-        _ => false,
-    };
-    flat.arms.len() >= 2 && flat.arms.iter().all(|a| !a.is_fallback() && plain(a))
-}
-
-/// An overload that is one of a `union` parameter's arm variants, the same
-/// call with the same result, is left to derive (`new RegExp(string)`
-/// beside `new RegExp(RegExp | string)`).
+/// An import's overload that another one derives is dropped: one that is
+/// a variant (IR.md §7) of an overload with a parameter of an enum that has
+/// a variant per arm, the same call with the same result (`new
+/// RegExp(string)` beside `new RegExp(RegExp | string)`). An overload
+/// whose only variants are a `buffer`'s classes drops none.
 fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
     use ts_gen_abi::union;
     let libs: Vec<&abi::Ir> = libs.iter().collect();
@@ -244,7 +184,8 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
     let mut derived: HashSet<*const abi::Member> = HashSet::new();
     for k in &all {
         let m = k.member;
-        if !m.params.iter().any(|p| p.union) {
+        let import = matches!(k.role, ts_gen_abi::key::Role::Import(_));
+        if !import || !m.params.iter().any(|p| union::expands(&keys, &p.ty, &k.cx)) {
             continue;
         }
         for (key, _) in union::variants(&keys, k) {
@@ -1520,7 +1461,7 @@ impl<'a> Lowerer<'a> {
             items,
         };
         // An overload `settle_unions` leaves to derive names nothing the
-        // `union` it derives from doesn't.
+        // one it derives from doesn't.
         unnamed::sweep(&mut ir, &self.opts.with, &made_up);
         for name in std::mem::take(&mut self.nowhere) {
             let stays = |d: &abi::Decl| matches!(d, abi::Decl::Class(c) if c.name == name);
@@ -1530,7 +1471,6 @@ impl<'a> Lowerer<'a> {
                 ));
             }
         }
-        expand_unions(&mut ir, &self.opts.with);
         settle_unions(&mut ir, &self.opts.with);
         self.type_exports(&mut ir);
         for warning in indistinct_reads(&ir, &self.opts.with, false) {

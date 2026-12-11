@@ -486,8 +486,35 @@ function $f4(w0_0, w1_0, w1_1, w1_2) {
   return t4;
 }
 
+// ("tw:js/global", "Probe#body(str)")
+function $f5(w0_0, w1_0) {
+  const r = w0_0.body(w1_0);
+  const t1 = $h6(r, null);
+  const t2 = t1[0];
+  const t3 = t1[1];
+  const t4 = t1[2];
+  const ra = $ret();
+  ra.i32[0] = t2;
+  ra.i32[2] = t4;
+  return t3;
+}
+
+// ("tw:js/global", "Probe#body(u32)")
+function $f6(w0_0, w1_0) {
+  const t1 = (w1_0 >>> 0);
+  const r = w0_0.body(t1);
+  const t2 = $h6(r, null);
+  const t3 = t2[0];
+  const t4 = t2[1];
+  const t5 = t2[2];
+  const ra = $ret();
+  ra.i32[0] = t3;
+  ra.i32[2] = t5;
+  return t4;
+}
+
 // ("tw:js/global", "Probe#pair((u8,str))")
-function $f5(w0_0, w1_0, w1_1) {
+function $f7(w0_0, w1_0, w1_1) {
   const t1 = [(w1_0 & 255), w1_1];
   const r = w0_0.pair(t1);
   $tuple(r, 2, "(u8,str)");
@@ -501,12 +528,12 @@ function $f5(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:box", "str")
-function $f6(w0_0) {
+function $f8(w0_0) {
   return w0_0;
 }
 
 // ("tw:unbox", "str")
-function $f7(v) {
+function $f9(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -521,7 +548,7 @@ function $f7(v) {
 }
 
 // ("tw:unbox", "Str")
-function $f8(v) {
+function $f10(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -537,7 +564,7 @@ function $f8(v) {
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r2: $f2, r3: $f3, r4: $f4, r5: $f5, throw_value: $throwValue },
+    "tw:glue": { r2: $f2, r3: $f3, r4: $f4, r5: $f5, r6: $f6, r7: $f7, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -550,14 +577,16 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#strs(arr<str>)": $B.f2,
       "Probe#rows(arr<(u32,str)>)": $B.f3,
       "Probe#body(Body)": $B.f4,
-      "Probe#pair((u8,str))": $B.f5,
+      "Probe#body(str)": $B.f5,
+      "Probe#body(u32)": $B.f6,
+      "Probe#pair((u8,str))": $B.f7,
     },
     "tw:box": {
-      "str": $f6,
+      "str": $f8,
     },
     "tw:unbox": {
-      "str": $f7,
-      "Str": $f8,
+      "str": $f9,
+      "Str": $f10,
     },
   });
   $X = instance.exports;

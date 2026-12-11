@@ -558,7 +558,6 @@ impl Generics<'_, '_> {
                 ty: self.ty(&scope, 2),
                 once: false,
                 unshared: false,
-                union: false,
                 span: Span::default(),
             })
             .collect();

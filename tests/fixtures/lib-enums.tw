@@ -6,7 +6,7 @@ with std;
 
 class Walker {
   step(): IteratorResult throws;
-  feed(result: union IteratorResult) throws;
+  feed(result: IteratorResult) throws;
   get style(): Intl.DurationFormatStyle;
   set style(value: Intl.DurationFormatStyle);
   get written(): WrittenKind;

@@ -37,7 +37,7 @@ plain(b);
 assert.deepEqual(b, { kind: "b" });
 assert.equal(L.call("Disc#get:kind()", b), 2);
 
-// A `union` parameter's arm variants fill the same object, and an absent
+// A parameter's arm variants fill the same object, and an absent
 // `!` is the `null` the field holds.
 const m = L.call("Mail.new(Source,str!)", 1, ...L.str("me"), ...L.str("you"));
 assert.deepEqual(m, { from: "me", "reply-to": "you" });

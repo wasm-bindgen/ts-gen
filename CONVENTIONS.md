@@ -211,10 +211,10 @@ and `null` as the parameter's `!`
 | `f(x: T!)`                          | `f(x: &T)`, `f_with_null()`                                          |
 | `f()`, `f(x: T)`                    | `f()`, `f_with_x(x: &T)`                                             |
 | `f()`, `f(x: T!)`                   | `f()`, `f_with_x(x: &T)`, `f_with_null()`                            |
-| `f()`, `f(x: union E)`, of `enum E { Str(str); F64(f64); }` | `f()`, `f_with_str(x: &str)`, `f_with_f64(x: f64)`  |
+| `f()`, `f(x: E)`, of `enum E { Str(str); F64(f64); }` | `f()`, `f_with_str(x: &str)`, `f_with_f64(x: f64)`  |
 | `f(a: T?, b: f64)`                  | `f(a: Option<&T>, b: f64)`                                           |
 | `f()`, `f(a: T)`, `f(a: T?, b: f64)` | `f()`, `f_with_a(a: &T)`, `f_with_a_and_b(a: Option<&T>, b: f64)`   |
-| `f()`, `f(a: union L)`, `f(a: union L?, b: U)`, of `enum L { Str(str); StrArray(arr<str>); }` | `f()`, `f_with_str(a: &str)`, `f_with_slice(a: &[String])`, `f_with_str_and_b(a: Option<&str>, b: &U)`, `f_with_slice_and_b(a: &[String], b: &U)` |
+| `f()`, `f(a: L)`, `f(a: L?, b: U)`, of `enum L { Str(str); StrArray(arr<str>); }` | `f()`, `f_with_str(a: &str)`, `f_with_slice(a: &[String])`, `f_with_str_and_b(a: Option<&str>, b: &U)`, `f_with_slice_and_b(a: &[String], b: &U)` |
 | `set x(value: T)`                   | `set_x(&T)`, builder `.x(&T)`                                        |
 | `set x(value: T!)`                  | `set_x(&T)`, `set_x_with_null()`, builder `.x(&T)`, `.x_with_null()` |
 | `@js(args = (null)) f()`            | `f_with_null()`                                                      |
@@ -227,8 +227,8 @@ and `null` as the parameter's `!`
   keeping its slice mode). When `T` is a type parameter it is taken by
   value (`Option<T>`): the macro cannot borrow a generic. A `JsValue`
   inner (`Any`) collapses to `&JsValue` and has no `null` arm, as
-  `JsValue::NULL` is the empty. A `union` parameter fans out as usual and
-  the `null` arm sits beside its arms: `g(body: union Body!)`, of `enum
+  `JsValue::NULL` is the empty. A parameter of a payload enum fans out as
+  usual and the `null` arm sits beside its arms: `g(body: Body!)`, of `enum
   Body { Str(str); Blob(Blob); }`, gives
   `g(body: &str)`, `g_with_blob(body: &Blob)` and `g_with_null()`.
 * **The `null` arm** binds the import privately as `__<name>` taking
@@ -495,7 +495,7 @@ pub fn take64_with_slice(#[wasm_bindgen(slice = "copy")] values: &[i64]); // a f
 pub fn take64_with_values_slice(values: &[BigInt]);
 ```
 
-A `union` of a typed array and an `arr<f64>`, as `Uint8ClampedArray |
+An enum of a typed array and an `arr<f64>`, as `Uint8ClampedArray |
 number[]` is, has the plain `Array` of numbers for its array:
 
 ```rs
@@ -525,7 +525,7 @@ argument, `impl js_sys::BufferSourceLike`, suffixed `_with_buffer` beside
 other alternatives. Bytes (`&[u8]`, `Vec<u8>`) and every buffer class
 (`ArrayBuffer`, each typed array, `DataView`, owned or borrowed) cross
 through the one import, a class as itself (`digest(data: buffer)`,
-`put(key: str, value: union ValueKind)` of `enum ValueKind { Str(str);
+`put(key: str, value: ValueKind)` of `enum ValueKind { Str(str);
 Buffer(buffer); }`, `join(parts: arr<buffer>): Blob`):
 ```rs
 pub async fn digest(#[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike) -> Result<ArrayBuffer, JsValue>;
@@ -1071,7 +1071,7 @@ fn header(builder: ResponseInitBuilder, name: &str, value: &str) -> ResponseInit
 
 ### Required-property cartesian product across union types
 
-When a constructor takes a required property as a `union` parameter
+When a constructor takes a required property of a payload enum
 (e.g. `from: string | EmailAddress`), each combination of arms across
 required fields produces a distinct `new*` / `builder*` pair. The
 naming follows the standard
@@ -1086,6 +1086,19 @@ SendEmailBuilder::new_with_email_address(from: &EmailAddress, to: &str, subject:
 SendEmailBuilder::new_with_email_address_and_slice(from: &EmailAddress, to: &[String], subject: &str)
 // matching builder*, builder_with_*, etc.
 ```
+
+A dictionary whose factories would multiply past the 64-binding limit
+has one per constructor, with a warning: each argument is one type, an
+enum whole and no `null` in place of a value. Four required fields of
+`enum V { Text(str); Number(f64); Flag(bool); }` would be 81 factories:
+
+```rust
+Wide::new(a: &V, b: &V, c: &V, d: &V)
+// setters stay per arm: set_a(&str), set_a_with_f64(f64), set_a_with_bool(bool)
+```
+
+Each such argument is written through a private setter of the enum
+(`__set_a(val: &V)`).
 
 ### Generated doc comments
 
@@ -1172,13 +1185,13 @@ A required property typed as a *union* of literals (`direction: "next"
 [the enum its getter reads](#union-setters)
 (`TransitionOptions::new(direction: DirectionKind)`), and no factory is
 named for a literal of it. It is one parameter however the other fields
-expand: when a dictionary's factory cartesian goes over 64 combinations
-and each union-typed field is cut to its first option, the literal
-union still takes every literal.
+expand: when a dictionary's factories multiply past the limit and each
+argument is one type, the literal union still takes every literal.
 
 A union with a `string` member beside its literals (`disposition:
-"inline" | string`) is an enum the IR takes whole, which the factory
-borrows as its setter does, in both modes:
+"inline" | string`) is an open set of literals, an enum with no arm to
+bind apart, which the factory borrows as its setter does, in both
+modes:
 
 ```rust
 EmailAttachment::new(disposition: &DispositionKind, content, filename, r#type)
@@ -1188,17 +1201,18 @@ Literals of more than one kind are one enum in the IR, which the
 factory borrows whole [as its setter does](#union-setters): `digits:
 "auto" | 0 | 1 | 2` has `new(digits: &DigitsKind)` alone, and `mode:
 true | "x" | "y"` has `new(mode: &ModeKind)`. A `readonly count: 1 | 2 |
-"auto"` beside `width: number | "auto"`, whose `width` is a `union`
-parameter, has `new(count: &CountKind, width: &WidthKind)` and
-`new_with_f64(count: &CountKind, width: f64)`.
+"auto"` beside `width: number | "auto"`, whose `width` is a parameter of
+`enum WidthKind { F64(f64); @js("auto") Auto; }`, has `new(count:
+&CountKind, width: f64)` and `new_auto(count: &CountKind)`, which fills
+`width`: a factory that fills a literal where `new` is taken is named
+for the literals it fills.
 
 A literal beside an enum that already holds it is a factory that fills
 it, named for the literal where `new` is taken: `code: Code | "a"` has
-`new(code: Code)` and `new_a()`. A `union` parameter whose
-enum has string literals takes the enum first, which holds each
-literal, and then its other arms, [as its setter does](#union-setters):
-`mode: "x" | "y" | number | false` has `new(mode: &ModeKind)`,
-`new_with_f64(mode: f64)` and `new_with_bool(mode: bool)`.
+`new(code: Code)` and `new_a()`. A parameter of a payload enum with
+string literals has a factory per literal and one per other arm, [as its
+setter does](#union-setters): `mode: "x" | "y" | number | false` has
+`new_x()`, `new_y()`, `new(mode: f64)` and `new_with_bool(mode: bool)`.
 
 A dictionary whose constructors the IR leaves open
 ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)) has `new()` alone, and
@@ -1246,8 +1260,8 @@ no other optional field has no builder.
 
 A setter takes what the IR's setter does
 ([LOWERING.md](LOWERING.md#a-setters-union)), as any callable takes its
-parameters: Rust merges and widens none. A `union` value is a setter per
-arm, and a builder method per arm of an optional property, with the
+parameters: Rust merges and widens none. A value of a payload enum is a
+setter per arm, and a builder method per arm of an optional property, with the
 standard `_with_<type>` suffix: `headers?: Headers | string[][] |
 Record<string, string>` has `headers`, `headers_with_slice` and
 `headers_with_record`. Calling more than one of them on the same builder
@@ -1271,7 +1285,7 @@ set mode(value: ModeKind);
 get digits(): DigitsKind?;
 set digits(value: DigitsKind);
 get width(): WidthKind?;
-set width(value: union WidthKind);
+set width(value: WidthKind);
 get open(): OpenKind?;
 set open(value: OpenKind);
 @js(name = "kind", args = ("text"))
@@ -1288,8 +1302,8 @@ pub fn set_inline(this: &Options, val: InlineKind);
 pub fn set_level(this: &Options, val: LevelKind);
 pub fn digits(this: &Options) -> Option<DigitsKind>;
 pub fn set_digits(this: &Options, val: &DigitsKind);
-pub fn set_width(this: &Options, val: &WidthKind);
-pub fn set_width_with_f64(this: &Options, val: f64);
+pub fn set_width(this: &Options, val: f64);
+pub fn set_width_auto(&self);
 pub fn set_open(this: &Options, val: &OpenKind);
 pub fn set_kind(&self);
 ```
@@ -1300,8 +1314,8 @@ pub fn set_kind(&self);
   `set_kind()` alone, and `set_code_a()` beside `set_code(Code)`. It is
   a wrapper passing the literal to a private import of the setter. No
   setter takes the literal's primitive, which would accept any string.
-* A value the IR takes whole is its type: an enum of string literals by
-  value (`set_inline(InlineKind)`) and one with a payload borrowed
+* An enum with no arm to bind apart is its type: one of string literals
+  by value (`set_inline(InlineKind)`) and an open set of them borrowed
   (`set_open(&OpenKind)`), which is the [enum](#unions) the getter
   reads, so its value can be passed straight back.
 * An enum of literals of more than one kind is borrowed whole too,
@@ -1309,17 +1323,18 @@ pub fn set_kind(&self);
   variant](#a-literal-that-is-no-string): `set_mode(&ModeKind)` takes
   `ModeKind::X` and `ModeKind::Bool(true)`, and `set_digits(&DigitsKind)`
   `DigitsKind::Auto` and `DigitsKind::F64(2.0)`.
-* A `union` value of an enum with string literals takes the enum in
-  their place, and its other arms follow: `set_width(&WidthKind)` and
-  `set_width_with_f64(f64)`. A `string` beside the literals takes them
-  all: a `union` value of `type Fill = Base | string`, over `type Base =
-  "off" | "on"`, has `set_a(&str)` alone.
+* A value of a payload enum binds as [a method's parameter
+  does](#signature-flattening), a string literal arm being a constant:
+  `set_width(f64)` and `set_width_auto()`. A value of `type Fill = Base
+  | string`, over `type Base = "off" | "on"`, has `set_a(&str)`,
+  `set_a_off()` and `set_a_on()`.
 * Literal enums beside each other, or beside more literals, are one
   enum of them all in the IR, and one setter: `country?: Code | "T1"` has
   `set_country(CountryKind)`, and `unit?: DateUnit | TimeUnit` has
   `set_unit(UnitKind)`.
 * Builder methods for optional fields follow their setter:
-  `digits(&DigitsKind)`, and `kind()` for a constant.
+  `digits(&DigitsKind)`, `width(f64)` and `width_auto()`, and `kind()`
+  for a constant.
 
 ## Anonymous interface synthesis
 
@@ -1375,9 +1390,9 @@ the merged shape ([LOWERING.md](LOWERING.md#discriminated-unions)):
 ```
 interface EmailAttachment {
   @js(object = { disposition = "inline", contentId = contentId, … })
-  new inline(contentId: str, filename: str, type: str, content: union ContentKind);
+  new inline(contentId: str, filename: str, type: str, content: ContentKind);
   @js(object = { disposition = "attachment", … })
-  new attachment(filename: str, type: str, content: union ContentKind);
+  new attachment(filename: str, type: str, content: ContentKind);
   get disposition(): DispositionKind;
   get contentId(): str?;
   …
@@ -1533,8 +1548,8 @@ own names. A literal with members besides its construct signatures and
 A callable's overloads in the IR state every shape of arguments it
 accepts ([IR.md §7](IR.md#7-overloads-and-the-js-call-dsl),
 [LOWERING.md](LOWERING.md#overloads-and-parameters)): explicit
-overloads, an optional parameter's prefixes, `union` parameters and
-spread variadics. One shared pipeline binds them (`ir_callables::build`
+overloads, an optional parameter's prefixes, parameters of a payload
+enum and spread variadics. One shared pipeline binds them (`ir_callables::build`
 in `ts-gen-wasm-bindgen`), so the binding names and dedup behaviour stay
 consistent across the four.
 
@@ -1568,10 +1583,11 @@ the constants of a call) is settled there.
 For every JS callable, `ts-gen`:
 
 1. **Per-overload expansion**: Each overload gives one binding per
-   combination of its parameters' arms. A `union` parameter has an arm
-   per arm of its enum (`enum Body { Str(str); ArrayBuffer(ArrayBuffer);
-   }` → `[(string), (ArrayBuffer)]`), a string literal arm being a
-   constant of its binding, so `make(fill: union Fill)` with `enum Fill
+   combination of its parameters' arms. A parameter of a payload enum
+   has an arm per arm of its enum (`enum Body { Str(str);
+   ArrayBuffer(ArrayBuffer); }` → `[(string), (ArrayBuffer)]`), a string
+   literal arm being a constant of its binding, so `make(fill: Fill)`
+   with `enum Fill
    { @js("off") Off; @js("on") On; Str(str); }` is `make(&str)` beside
    the constants `make_off()` and `make_on()`; a
    `buffer` has its classes and its bytes (see [Buffers](#buffers));
@@ -1583,13 +1599,13 @@ For every JS callable, `ts-gen`:
    `undefined` (the `b: f64?` of `f(a: str, b: f64?, c: bool)`) takes
    `Option`, on its first arm alone where a shorter overload omits it
    (see [writes](#writes)). A
-   parameter of an enum the IR takes whole, one not flagged `union`,
-   does not expand: it takes the enum (see
+   parameter of an enum of literals alone, or of an open set of them,
+   has no arm to bind apart and does not expand: it takes the enum (see
    [Unions](#reads-and-writes)). The expansion is the
    same under `--experimental-generic-mono` (see
    [primitive union arguments](#primitive-union-arguments)). An
-   overload whose arms multiply past the binding limit takes each
-   parameter whole, with a warning. The count is of the bindings the
+   overload whose arms multiply past 64 bindings takes each enum
+   whole, with a warning. The count is of the bindings the
    overload makes, a `!` parameter's `null` arm among them.
 2. **Cross-overload dedup**: When two bindings take the same parameter
    list, as the IR types it or as Rust renders it, and pass the same
@@ -1647,8 +1663,8 @@ pub fn f_with_b(a: &str, b: f64);
 pub fn f_with_b_and_c(a: &str, b: Option<f64>, c: bool); // `None` passes `undefined`
 ```
 
-A `union` parameter (`send(body: union Body)`, of `enum Body { Str(str);
-ArrayBuffer(ArrayBuffer); }`):
+A parameter of a payload enum (`send(body: Body)`, of `enum Body {
+Str(str); ArrayBuffer(ArrayBuffer); }`):
 
 ```rust
 pub fn send(body: &str);
@@ -1671,8 +1687,8 @@ function show(): void;
 function show(value: string | number, opts?: ShowOpts): void;
 ```
 
-The IR states three overloads: `show()`, `show(value: union ValueKind)`
-and `show(value: union ValueKind, opts: ShowOpts)`, of `enum ValueKind {
+The IR states three overloads: `show()`, `show(value: ValueKind)`
+and `show(value: ValueKind, opts: ShowOpts)`, of `enum ValueKind {
 Str(str); F64(f64); }`. Step 1 expands the
 last two over the enum's arms to four bindings: `(string)`, `(number)`,
 `(string, opts)`, `(number, opts)`. Step 2 finds none the same as the
@@ -1783,8 +1799,8 @@ identifier (`Uint8Array` → `uint8_array`, also `&Uint8Array` in
 the rendered type), so there's no separate translation table —
 the same convention works in both directions. A qualified name
 snake-cases its full path, like its Rust path (`A.X` → `a::X` →
-`a_x`), so `A.X` and `B.X` don't collide. An arm of a `union`
-parameter is named as its use would write it: `C` beside it in
+`a_x`), so `A.X` and `B.X` don't collide. An arm of a parameter's
+enum is named as its use would write it: `C` beside it in
 `NS` is `_with_c`, and `_with_ns_c` from outside.
 
 ## Methods + the `try_<name>` companion
@@ -2841,10 +2857,12 @@ pub fn send_with_str(to: impl ::wasm_bindgen::JsStringLike);
 pub fn send_with_f64(to: f64);
 ```
 
-A parameter the IR takes whole (`lookup(id: Id)` with `type Id = string
-| number`) is one binding in both modes, borrowing the enum (`lookup(id:
-&Id)`, see [Unions](#reads-and-writes)). The `js_sys` primitive-union
-marker traits (`JsNumberOrStringLike` and the rest) are not emitted.
+A parameter of a named alias expands the same way (`lookup(id: Id)`
+with `type Id = string | number` is `lookup(id: impl JsStringLike)` and
+`lookup_with_f64(id: f64)`), and a list of it borrows the enum in both
+modes (`&[Id]`, see [Unions](#reads-and-writes)). The `js_sys`
+primitive-union marker traits (`JsNumberOrStringLike` and the rest) are
+not emitted.
 
 ## `@throws` JSDoc → typed error
 
@@ -3119,15 +3137,16 @@ impl KVNamespace {
 * A **cohort** is the set of an overload set's bindings that each
   pass a string literal of their own, as the IR states them: one
   overload per literal (`@js(args = (_, "json")) get(key)`). One
-  overload's literal union is the IR's enum, taken whole
+  overload's literal union is the IR's enum, one parameter of it
   (`CompressionStream::new(format: FormatKind)`), a
   number literal union a C-style one (`enum VKind { Zero = 0, One = 1 }`),
   and it stays whole beside another overload's lone literal:
   `exportKey(format: "jwk", …)` beside `exportKey(format: "raw" |
   "pkcs8" | "spki", …)` is `export_key_jwk(key)` and
   `export_key(format: FormatKind, key)`. A union holding a plain
-  `string` arm (`"a" | "b" | string`) is an enum the IR takes whole
-  too, which the binding borrows (`open(o: &OKind)`).
+  `string` arm (`"a" | "b" | string`), an open set of literals, is one
+  parameter of its enum too, which the binding borrows (`open(o:
+  &OKind)`).
 * A **lone literal** is the cohort of one: the IR's constant of the
   call (`@js(args = ("Set-Cookie")) getAll()`), which the binding
   passes. One an alias names is the same constant: `request(type?:
@@ -3187,8 +3206,8 @@ impl KVNamespace {
   named among themselves, as they are beside any cohort, so the bare
   name is theirs even where the literal's overload is declared first:
   `import_key(format, …)` is the overload taking the other formats' enum. A `string` in
-  the literal's own union (`"a" | string`) makes it an enum the IR takes
-  whole, and no constant. Its extern is named after it (`__get_all`,
+  the literal's own union (`"a" | string`) makes it an open set of
+  literals, taken whole, and no constant. Its extern is named after it (`__get_all`,
   `__close_now`). Constructors, statics and free functions follow, a
   `buffer` result still reads as its bytes beside its `_js_buffer`
   handle (see [Buffers](#buffers)), and an open generic class's
@@ -3382,7 +3401,7 @@ interface Options {
   get timeZone(): TimeZoneLike?;
   set timeZone(value: TimeZoneLike);
   get to(): ToKind;
-  set to(value: union ToKind);
+  set to(value: ToKind);
 }
 compare(one: TimeZoneLike, two: TimeZoneLike): f64 throws;
 zones(all: arr<TimeZoneLike>): arr<TimeZoneLike> throws;
@@ -3409,17 +3428,24 @@ pub enum ToKind {
 
 extern "C" {
     pub fn time_zone(this: &Options) -> Option<TimeZoneLike>;
-    pub fn set_time_zone(this: &Options, val: &TimeZoneLike);
+    pub fn set_time_zone(this: &Options, val: &ZonedDateTime);
+    pub fn set_time_zone_with_str(this: &Options, val: &str);
     pub fn to(this: &Options) -> ToKind;
     pub fn set_to(this: &Options, val: &str);
     pub fn set_to_with_slice(this: &Options, val: &[String]);
-    pub fn compare(one: &TimeZoneLike, two: &TimeZoneLike) -> f64;
+    pub fn compare(one: &ZonedDateTime, two: &ZonedDateTime) -> f64;
+    pub fn compare_with_str_and_zoned_date_time(one: &str, two: &ZonedDateTime) -> f64;
+    pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> f64;
+    pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
     pub fn zones(all: &[TimeZoneLike]) -> Vec<TimeZoneLike>;
 }
 ```
 
-`compare(&zoned.into(), &"UTC".into())` converts each argument, and
-`options.set_time_zone(&other.time_zone().unwrap())` passes a read back.
+`compare_with_zoned_date_time_and_str(&zoned, "UTC")` passes each
+argument as itself, `zones(&[(&zoned).into(), "UTC".into()])` converts
+each element, and a read is written back by its arm: `match
+other.time_zone() { Some(TimeZoneLike::String(s)) =>
+options.set_time_zone_with_str(&s), … }`.
 
 ### Variants
 
@@ -3541,7 +3567,7 @@ extern "C" {
 }
 ```
 
-A [`union` parameter](#reads-and-writes) of one still binds each arm
+A [parameter](#reads-and-writes) of one still binds each arm
 with its own type (`&At`, `&After`), and an enum holding such an enum as
 an arm [has its arms](#variants), not the alias.
 
@@ -3553,24 +3579,43 @@ an arm [has its arms](#variants), not the alias.
   share a parent are still told apart: `head(): R2ObjectBody | R2Object`
   reads its enum of the two, and `find(): string | ArrayBuffer | null`
   an `Option` of its enum.
-* **A `union` parameter** binds one function per arm, named as
-  [signature flattening](#signature-flattening) names them, a string
-  literal arm being a constant of its binding. Whether a parameter is
-  `union` is the IR's to say ([IR.md §7](IR.md#union-parameters),
-  [LOWERING.md](LOWERING.md#whole-or-expanded)).
-* **A parameter that takes the enum whole** borrows it, `&E`, and is
-  `Option<&E>` where `undefined` can't be omitted, in default and
-  per-monomorphization mode alike. Its `null` is a `_with_null` arm
-  ([Writes](#writes)). A setter's value, a factory's parameter and a
-  builder's method take it the same way
-  ([Union setters](#union-setters)).
+* **A parameter of a payload enum** binds one function per arm, named
+  as [signature flattening](#signature-flattening) names them: a string
+  literal arm is a constant of its binding, and an arm that is itself an
+  enum is that enum, borrowed. It binds so however the `.d.ts` spelt the
+  union, a named alias or its arms in place, since the IR states the
+  enum alone ([IR.md §7](IR.md#a-parameter-of-an-enum),
+  [LOWERING.md](LOWERING.md#a-parameters-union)). A setter's value, a
+  factory's parameter and a builder's method bind the same way
+  ([Union setters](#union-setters)), and a `null` is a `_with_null` arm
+  ([Writes](#writes)).
+* **The enum is taken whole where its arms can't be bound apart**:
+  in a list or a type argument
+  ([Lists and inner positions](#lists-and-inner-positions)), as an arm
+  of another enum, and by each parameter of an overload whose arms
+  multiply past 64 bindings, or of a dictionary whose factories do,
+  with a warning. It is borrowed, `&E`, and `Option<&E>` where
+  `undefined` can't be omitted, in default and per-monomorphization
+  mode alike. An enum of literals alone, or an open set of them, has no
+  arm to bind apart and is always one parameter
+  ([String and numeric enums](#string-and-numeric-enums)).
+* **The arms Rust binds are the generator's own**, by the Rust type of
+  each arm, and not the variants the IR derives for a bridge
+  ([IR.md §7](IR.md#a-parameter-of-an-enum)). Arms of one Rust type are
+  one binding, where the IR derives no variant of an enum two of whose
+  arms share a key (`A(str) | B(str) | C(Foo)` is `f(&str)` and
+  `f_with_foo(&Foo)`). An enum with an arm
+  [no binding states](#enums-rust-declares-no-type-for) is `&JsValue`,
+  where the IR derives a variant of each arm. An export's parameter
+  binds each arm as an import's does. The limit is 64 bindings a callable, where the IR's is 4096
+  variants a member.
 * **A payload converts into the enum.** Each tuple variant has `impl
   From<source> for E` for the Rust types that give its payload: `&str`,
   `String`, `&String`, `JsString` and `&JsString` for a string arm, the
   scalar itself for a number or a boolean, and the payload and a
   reference to it (a clone of the handle) for any other. So a caller
-  writes `f(&"x".into())` or `f(&date.into())`, and a literal by its
-  variant, `f(&E::Auto)`. Arms of one payload being one variant, no two
+  writes a list's element as `"x".into()` or `(&date).into()`, and a
+  literal by its variant, `E::Auto`. Arms of one payload being one variant, no two
   conversions are from one source. Each shape that shares the `Object`
   variant converts into it the same way.
 
@@ -4316,15 +4361,14 @@ its arms are:
   `&[f64]` under `slice = "array"`.
 * An enum with an arm no binding states is any value, `JsValue`: an arm
   of several payloads, a unit arm of no literal, or a payload with no
-  Rust type. A `union` parameter of it has no arms to bind, so its
-  overload is skipped, with a warning.
+  Rust type. A parameter of it has no arms to bind, and takes any
+  value too.
 
 | IR                                                           | Rust                                           |
 |--------------------------------------------------------------|------------------------------------------------|
 | `enum Wide: i64 { Big = 9223372036854775807; }`, `get wide(): Wide` | `fn wide() -> f64`                      |
 | `enum Any2 { Pair(str, f64); }`, `get pair(): Any2?`         | `fn pair() -> JsValue`                         |
 | `take(p: Any2, q: arr<Any2>)`                                | `fn take(p: &JsValue, q: &[JsValue])`          |
-| `set(p: union Any2)`                                         | no binding for the `union` parameter `p`; skipped |
 
 An alias of one is an alias of what it reads as (`pub type T =
 JsValue;`), and its `static` members stay its namespace's functions
@@ -4395,7 +4439,7 @@ The resolution order at each use site is:
      returns, is `js_sys::IteratorNext`. The lib declares it an enum of
      its yield and its return result, and js-sys has the one type for
      both, with `done()` and `value()`: nothing reads its arms, as a
-     `union` parameter or as the arms of another enum. The enum has no
+     parameter's or as the arms of another enum. The enum has no
      type parameters ([LOWERING.md](LOWERING.md#declared-and-named)), so
      `next(): IteratorResult<number>` is `-> IteratorNext`, any value
      yielded, `type A = IteratorResult<number>` is

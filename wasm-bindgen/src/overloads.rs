@@ -1,8 +1,8 @@
 //! The variants of a callable: one binding per way of calling it.
 //!
 //! The IR states a callable as its overloads. Each overload's JS arguments
-//! are given in arms (a `union` parameter in one per value arm of its
-//! union), the product of the arms is the overload's bindings, bindings
+//! are given in arms (a parameter of a payload enum in one per value arm
+//! of it), the product of the arms is the overload's bindings, bindings
 //! that make the same call are one, and each is named for what it adds
 //! beyond the primary: by parameter name where the primary lacks the
 //! parameter, by type word where a sibling has the same parameter with
@@ -16,13 +16,13 @@ use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 use crate::calls::Position;
 use crate::names::At;
 use crate::naming::to_snake_case;
-use crate::types::{Pos, Unbound};
+use crate::types::Unbound;
 use crate::wrappers::Fill;
 use crate::Gen;
 
 /// An overload whose arms multiply past this many bindings takes each
-/// parameter whole.
-const LIMIT: usize = 64;
+/// enum whole, and a dictionary's factory each argument as one type.
+pub(crate) const LIMIT: usize = 64;
 
 /// The name of a setter's value, in every binding of it.
 const SETTER_PARAM: &str = "val";
@@ -156,6 +156,8 @@ pub(crate) struct Variant<'m> {
     pub name: String,
     /// Its JS arguments, in the call's order.
     pub args: Vec<Arg>,
+    /// Whether each takes its parameter as one arm, an enum whole.
+    pub whole: bool,
 }
 
 impl<'a> Gen<'a> {
@@ -176,8 +178,8 @@ impl<'a> Gen<'a> {
     /// here as an arm:
     ///
     /// * a type as its Rust parameter is [`Gen::arm`];
-    /// * a `union` parameter is one arm per value arm of its union
-    ///   ([`Gen::union_arms`]);
+    /// * a parameter of an enum with a value arm is one arm per arm of
+    ///   the enum ([`Gen::union_arms`]), however the enum is named;
     /// * a constant passed in place of a Rust parameter (the `null` of a
     ///   `T!`, a literal arm of a union) is an arm whose
     ///   [`Given::Const`] holds the value. Its [`Arm::ty`] is the
@@ -200,104 +202,36 @@ impl<'a> Gen<'a> {
         if p.once {
             return Err(format!("the `@once` parameter `{}`", p.name));
         }
-        if let Some(why) = self.unread_union(p, cx) {
-            return Err(why);
-        }
-        // A `union` parameter of an enum binds each of its arms.
-        if let Some(ty) = self.enum_union(&p.ty, cx).filter(|_| p.union && !whole) {
+        if let Some(ty) = self.arm_union(&p.ty, cx).filter(|_| !whole) {
             // Its arms are absolute, and named as `cx` would write them.
             let p = Param { ty, ..p.clone() };
-            return self.bound_arms(&p, whole, cx, at);
+            return self.bound_arms(&p, cx, at);
         }
         if matches!(self.symbols.empties(&p.ty, cx).0, Type::Union(_)) {
             return Err(crate::types::UNDECLARED.into());
         }
-        self.bound_arms(p, whole, cx, at)
+        self.bound_arms(p, cx, at)
     }
 
-    fn bound_arms(
-        &self,
-        p: &Param,
-        whole: bool,
-        cx: &Context<'_>,
-        at: &At<'_>,
-    ) -> Result<Vec<Arm>, Unbound> {
-        if let Some(arms) = self.empty_arms(p, whole, cx, at) {
+    fn bound_arms(&self, p: &Param, cx: &Context<'_>, at: &At<'_>) -> Result<Vec<Arm>, Unbound> {
+        if let Some(arms) = self.empty_arms(p, cx, at) {
             return arms;
         }
-        self.value_arms(&p.ty, p.union, whole, cx, at)
-    }
-
-    /// The arms of the parameter `p` of a setter or a factory, which
-    /// writes a field: [`Gen::arms`], but the string literals of a
-    /// `union` parameter's enum are no constants. A read of the field
-    /// is the enum, so the first arm takes it, which holds each literal,
-    /// and a read can be written back. A string beside them takes them
-    /// all, and an enum of strings that is an arm.
-    pub(crate) fn field_arms(
-        &self,
-        p: &Param,
-        whole: bool,
-        cx: &Context<'_>,
-        at: &At<'_>,
-    ) -> Result<Vec<Arm>, Unbound> {
-        let arms = self.arms(p, whole, cx, at)?;
-        let stringly = arms
-            .iter()
-            .any(|a| matches!(a.ty, Type::Str | Type::StrBox));
-        let string = |t: &Type| matches!(t, Type::Lit(Literal::Str(_)));
-        let strings = |a: &Arm| (self.enum_arms(&a.ty, cx)).is_some_and(|e| e.iter().all(string));
-        let literal =
-            |a: &Arm| matches!(a.given, Given::Const(Literal::Str(_))) || stringly && strings(a);
-        if !arms.iter().any(literal) {
-            return Ok(arms);
-        }
-        let mut arms: Vec<Arm> = arms.into_iter().filter(|a| !literal(a)).collect();
-        if stringly {
-            return Ok(arms);
-        }
-        let (bare, ..) = self.symbols.empties(&p.ty, cx);
-        let enumeration = self.ty(&bare, cx, at, Pos::Arg)?;
-        arms.insert(0, self.arm(&bare, enumeration, cx));
-        Ok(arms)
+        self.value_arms(&p.ty, cx, at)
     }
 
     /// The JS arguments of `m`, in the call's order, each with its arms:
     /// its parameters, in order. `set` are the overloads it is one of,
-    /// and `fields` says its parameters each write a field, as a
-    /// setter's does.
+    /// and `whole` takes each parameter as one arm.
     fn positions(
         &self,
         m: &Member,
         set: &[&Member],
         whole: bool,
-        fields: bool,
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<Vec<Position>, Unbound> {
         let setter = matches!(m.kind, MemberKind::Set(_));
-        // A `union` parameter no binding takes is the reason only where
-        // no other argument, nor the result, nor what is thrown, is.
-        let unread = |p: &Param| self.unread_union(p, cx).is_some();
-        if let Some(union) = m.params.iter().find(|p| unread(p)) {
-            let any = |p: &Param| match unread(p) {
-                true => Param {
-                    ty: Type::Any,
-                    union: false,
-                    ..p.clone()
-                },
-                false => p.clone(),
-            };
-            let rest = Member {
-                params: m.params.iter().map(any).collect(),
-                ..m.clone()
-            };
-            self.asked(|| {
-                self.positions(&rest, set, whole, fields, cx, at)?;
-                self.fails_after_result(m, cx, at)
-            })?;
-            return self.arms(union, whole, cx, at).map(|_| Vec::new());
-        }
         if let Some(template) = m.meta.attrs.js.args() {
             let name = setter.then_some(SETTER_PARAM);
             return self.template(m, template, name, whole, cx, at);
@@ -308,38 +242,37 @@ impl<'a> Gen<'a> {
                 true => SETTER_PARAM.to_string(),
                 false => p.name.clone(),
             };
-            let arms = match fields || setter {
-                true => self.field_arms(p, whole, cx, at)?,
-                false => self.arms(p, whole, cx, at)?,
-            };
-            out.push((name, arms, false));
+            out.push((name, self.arms(p, whole, cx, at)?, false));
         }
         self.fold_views(m, set, &mut out, cx);
         Ok(out)
     }
 
     /// The bindings of one overload: the product of its arguments' arms,
-    /// an earlier argument's arms turning first.
+    /// an earlier argument's arms turning first. Past [`LIMIT`] of them,
+    /// as where `whole` asks, each parameter is one arm, which the
+    /// result says.
     fn expand(
         &self,
         m: &Member,
         set: &[&Member],
-        fields: bool,
+        mut whole: bool,
         cx: &Context<'_>,
         at: &At<'_>,
-    ) -> Result<Vec<Vec<Arg>>, Unbound> {
-        let mut positions = self.positions(m, set, false, fields, cx, at)?;
+    ) -> Result<(Vec<Vec<Arg>>, bool), Unbound> {
+        let mut positions = self.positions(m, set, whole, cx, at)?;
         let product = positions
             .iter()
             .fold(1usize, |n, (_, arms, _)| n.saturating_mul(arms.len()));
-        if product > LIMIT {
+        if product > LIMIT && !whole {
             let name = self.site.borrow().clone();
             let name = name.unwrap_or_else(|| m.kind.name().unwrap_or("new").to_string());
             self.warn(format!(
-                "`{name}`: its `union` parameters expand to {product} bindings (above the \
-                 {LIMIT}-binding limit), so each is taken whole"
+                "`{name}`: its parameters' arms expand to {product} bindings (above the \
+                 {LIMIT}-binding limit), so each enum is taken whole"
             ));
-            positions = self.positions(m, set, true, fields, cx, at)?;
+            whole = true;
+            positions = self.positions(m, set, whole, cx, at)?;
         }
         let mut sigs: Vec<Vec<Arg>> = vec![Vec::new()];
         for (k, (name, arms, rest)) in positions.into_iter().enumerate() {
@@ -369,7 +302,7 @@ impl<'a> Gen<'a> {
             sig.iter().map(null).collect()
         };
         sigs.sort_by_key(nulls);
-        Ok(sigs)
+        Ok((sigs, whole))
     }
 
     /// The bindings of the overloads `set` of one callable, named from
@@ -385,21 +318,24 @@ impl<'a> Gen<'a> {
         unbound: &dyn Fn(&Variant<'m>) -> Option<Unbound>,
         skipped: &mut dyn FnMut(&'m Member, Unbound),
     ) -> Vec<Variant<'m>> {
-        self.variants_of(set, base, false, cx, at, unbound, skipped)
+        self.variants_of(set, base, None, cx, at, unbound, skipped)
     }
 
-    /// [`Gen::variants`] of factories, whose parameters each write a
-    /// field ([`Gen::field_arms`]).
+    /// [`Gen::variants`] of a dictionary's setters and factories, whose
+    /// argument writes a field and names no dictionary. `whole` says
+    /// which take each parameter as one arm.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn field_variants<'m>(
         &self,
         set: &[&'m Member],
         base: &str,
+        whole: &dyn Fn(&Member) -> bool,
         cx: &Context<'_>,
         at: &At<'_>,
         unbound: &dyn Fn(&Variant<'m>) -> Option<Unbound>,
         skipped: &mut dyn FnMut(&'m Member, Unbound),
     ) -> Vec<Variant<'m>> {
-        self.variants_of(set, base, true, cx, at, unbound, skipped)
+        self.variants_of(set, base, Some(whole), cx, at, unbound, skipped)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -407,7 +343,7 @@ impl<'a> Gen<'a> {
         &self,
         set: &[&'m Member],
         base: &str,
-        fields: bool,
+        fields: Option<&dyn Fn(&Member) -> bool>,
         cx: &Context<'_>,
         at: &At<'_>,
         unbound: &dyn Fn(&Variant<'m>) -> Option<Unbound>,
@@ -418,15 +354,20 @@ impl<'a> Gen<'a> {
         // enum of an argument is named ahead of a result's.
         let expand = |m: &&'m Member| {
             let cx = crate::generics::inside(cx, m);
-            self.bound(|| self.expand(m, set, fields, &cx, at))
+            let whole = fields.is_some_and(|whole| whole(m));
+            self.bound(|| self.expand(m, set, whole, &cx, at))
         };
         let expanded: Vec<_> = set.iter().map(expand).collect();
         // Each binding with its overload's place among those bound.
         let mut bindings: Vec<(usize, &'m Member, Vec<Arg>)> = Vec::new();
         let mut bound = 0;
+        let mut wholes: Vec<&'m Member> = Vec::new();
         for (m, sigs) in set.iter().zip(expanded) {
             let sigs = match sigs {
-                Ok(sigs) => sigs,
+                Ok((sigs, whole)) => {
+                    wholes.extend(whole.then_some(*m));
+                    sigs
+                }
                 Err(why) => {
                     skipped(m, why);
                     continue;
@@ -446,6 +387,7 @@ impl<'a> Gen<'a> {
                     member: m,
                     name: base.to_string(),
                     args,
+                    whole: wholes.iter().any(|w| std::ptr::eq(*w, *m)),
                 };
                 match unbound(&v) {
                     Some(why) => skipped(m, why),
@@ -539,7 +481,7 @@ impl<'a> Gen<'a> {
                             // A setter's value has no name of its own to
                             // give an arm, nor has a factory's argument.
                             dictionary: setter.is_none()
-                                && !fields
+                                && fields.is_none()
                                 && !self.is_view(&a.arm.ty, &cx)
                                 && shared::is_dictionary(&self.symbols, &a.arm.ty, &cx)
                                 && self.has_fields(&a.arm.ty, &cx),
@@ -629,7 +571,13 @@ impl<'a> Gen<'a> {
             .into_iter()
             .filter_map(|(i, name)| {
                 let (_, member, args) = bindings[i].take()?;
-                Some(Variant { member, name, args })
+                let whole = wholes.iter().any(|w| std::ptr::eq(*w, member));
+                Some(Variant {
+                    member,
+                    name,
+                    args,
+                    whole,
+                })
             })
             .collect()
     }
@@ -761,7 +709,7 @@ mod tests {
     #[test]
     fn each_literal_a_binding_hides_is_a_word_of_its_name() {
         let out = rust(
-            "ir 1;\nenum X { @js(\"a\") A; @js(\"b\") B; Number(f64); }\nenum Y { @js(\"p\") P; Text(str); }\ng(x: union X, y: union Y);",
+            "ir 1;\nenum X { @js(\"a\") A; @js(\"b\") B; Number(f64); }\nenum Y { @js(\"p\") P; Text(str); }\ng(x: X, y: Y);",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn g(x: f64, y: &str);");
@@ -769,7 +717,7 @@ mod tests {
         has(&out, "pub fn g_p(x: f64)");
         has(&out, "pub fn g_b(y: &str)");
         let out = rust(
-            "ir 1;\nclass Guard_3_8B {}\nenum X { Text(str); Guard(Guard_3_8B); }\nf(x: union X);",
+            "ir 1;\nclass Guard_3_8B {}\nenum X { Text(str); Guard(Guard_3_8B); }\nf(x: X);",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn f_with_guard3_8_b(x: &Guard_3_8B);");
@@ -788,7 +736,7 @@ mod tests {
     #[test]
     fn a_number_is_a_word_of_a_name_beside_a_constant() {
         let out = rust(
-            "ir 1;\nenum E { A(i32[]); B(arr<str>); @js(\"k\") K; }\nf(a: union E?, b: union E!);",
+            "ir 1;\nenum E { A(i32[]); B(arr<str>); @js(\"k\") K; }\nf(a: E?, b: E!);",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn f_with_a_slice_and_b_slice_2(");
@@ -799,7 +747,7 @@ mod tests {
     #[test]
     fn a_parameter_and_its_type_are_two_words_of_a_name() {
         let out = rust(
-            "ir 1;\nenum E { A(i8); B(arr<str>); C(f64[]); }\nf(d: str, p: union E);\nf(d: f64, p: union E);",
+            "ir 1;\nenum E { A(i8); B(arr<str>); C(f64[]); }\nf(d: str, p: E);\nf(d: f64, p: E);",
             &GenerateOptions::new(),
         );
         has(
@@ -819,14 +767,25 @@ mod tests {
     }
 
     #[test]
-    fn a_field_takes_its_literals_as_the_enum_it_reads() {
+    fn a_setter_binds_each_arm_as_a_method_does() {
         let out = rust(
-            "ir 1;\nclass Item {}\nenum Size { Item(Item); @js(\"auto\") Auto; }\nenum Text { @js(\"x\") X; Any(str); }\ninterface I { get s(): Size; set s(value: union Size); get t(): Text; set t(value: union Text); }",
+            "ir 1;\nclass Item {}\nenum Size { Item(Item); @js(\"auto\") Auto; }\nenum Text { @js(\"x\") X; Any(str); }\nenum Fill { @js(\"a\") A; @js(\"b\") B; Number(f64); }\ninterface I { get s(): Size; set s(value: Size); get t(): Text; set t(value: Text); get c(): Fill; set c(value: Fill); m(value: Fill); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_s(this: &I, val: &Size);");
-        has(&out, "pub fn set_s_with_item(this: &I, val: &Item);");
+        has(&out, "pub fn set_s(this: &I, val: &Item);");
+        has(&out, "pub fn set_s_auto(&self) {");
         has(&out, "pub fn set_t(this: &I, val: &str);");
+        has(&out, "pub fn set_t_x(&self) {");
+        has(&out, "pub fn set_c(this: &I, val: f64);");
+        has(&out, "pub fn set_c_a(&self) {");
+        has(&out, "pub fn set_c_b(&self) {");
+        has(&out, "pub fn m(this: &I, value: f64);");
+        has(&out, "pub fn m_a(&self) {");
+        has(&out, "pub fn m_b(&self) {");
+        assert!(
+            !out.contains("val: &Size") && !out.contains("&Fill"),
+            "{out}"
+        );
     }
 
     #[test]
@@ -859,19 +818,19 @@ mod tests {
     }
 
     #[test]
-    fn a_string_beside_an_enum_of_strings_is_the_one_setter() {
+    fn an_enum_of_strings_that_is_an_arm_is_taken_as_itself() {
         let out = rust(
-            "ir 1;\nenum Base { @js(\"\") Empty; @js(\"on\") On; }\nenum Fill { Base(Base); Text(str); }\ninterface I { get a(): Fill; set a(value: union Fill); }",
+            "ir 1;\nenum Base { @js(\"\") Empty; @js(\"on\") On; }\nenum Fill { Base(Base); Text(str); }\ninterface I { get a(): Fill; set a(value: Fill); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_a(this: &I, val: &str);");
-        assert!(!out.contains("set_a_with_str"), "{out}");
+        has(&out, "pub fn set_a(this: &I, val: Base);");
+        has(&out, "pub fn set_a_with_str(this: &I, val: &str);");
     }
 
     #[test]
     fn the_string_literals_of_a_union_parameter_s_enum_are_its_constants() {
         let ir = "ir 1;\nenum Fill { @js(\"\") Empty; @js(\"on\") On; Text(str); }\nenum Level { @js(\"\") Empty; @js(\"on\") On; Number(f64); }\nenum Both { @js(\"\") Empty; @js(\"on\") On; H(H); @js(\"z\") Z; }\n\
-                  class H { static make(fill: union Fill): H; take(level: union Level); both(x: union Both); }";
+                  class H { static make(fill: Fill): H; take(level: Level); both(x: Both); }";
         let out = rust(ir, &GenerateOptions::new());
         has(&out, "pub fn make(fill: &str) -> H;");
         has(&out, "pub fn make_empty() -> H {");
@@ -891,9 +850,9 @@ mod tests {
             "ir 1;\nenum Duration { Text(str); Number(f64); }\nenum Delay { Text(str); Number(f64); @js(\"[dynamic]\") Dynamic; }\ninterface R { get delay(): Delay; set delay(value: Duration); @js(name = \"delay\", args = (\"[dynamic]\")) set delayDynamic(); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_delay(this: &R, val: &Duration);");
+        has(&out, "pub fn set_delay(this: &R, val: &str);");
+        has(&out, "pub fn set_delay_with_f64(this: &R, val: f64);");
         has(&out, "pub fn set_delay_dynamic(&self) {");
-        assert!(!out.contains("set_delay_with_str"), "{out}");
     }
 
     #[test]
@@ -974,7 +933,7 @@ mod tests {
     #[test]
     fn a_union_arm_is_named_as_its_use_would_write_it() {
         let out = rust(
-            "ir 1;\nnamespace NS { class B {} class C {} enum BC { B(B); C(C); } f(p: union BC); namespace In { g(p: union BC); } }\nh(p: union NS.BC);",
+            "ir 1;\nnamespace NS { class B {} class C {} enum BC { B(B); C(C); } f(p: BC); namespace In { g(p: BC); } }\nh(p: NS.BC);",
             &GenerateOptions::new(),
         );
         has(&out, "pub fn f_with_c(p: &C);");

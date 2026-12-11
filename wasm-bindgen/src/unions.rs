@@ -1,4 +1,4 @@
-//! The arms of an enum: those a `union` parameter binds one by one, the
+//! The arms of an enum: those a parameter of it binds one by one, the
 //! variants its Rust enum tells apart, and the type arms share.
 //!
 //! A read tells an enum's arms apart at runtime, so its Rust enum has a
@@ -94,8 +94,8 @@ fn by_name(t: &Type) -> Type {
 }
 
 impl<'a> Gen<'a> {
-    /// The arms of a `union` parameter of type `t`: one per arm of its
-    /// enum, as [`Gen::enum_union`] gives them, and the one any other
+    /// The arms of a parameter of type `t`: one per arm of its
+    /// enum, as [`Gen::arm_union`] gives them, and the one any other
     /// type is. A string literal is a constant the binding passes.
     pub(crate) fn union_arms(
         &self,
@@ -449,8 +449,8 @@ mod tests {
     }
 
     #[test]
-    fn an_argument_borrows_its_enum_which_converts_from_each_source_of_a_payload() {
-        let ir = "ir 1;\nclass Day {}\nenum DayLike { Day(Day); Text(str); @js(\"none\") None; Number(f64); }\ninterface Cal { find(day: DayLike, other: DayLike?): DayLike; set day(value: DayLike); }";
+    fn a_list_borrows_its_enum_which_converts_from_each_source_of_a_payload() {
+        let ir = "ir 1;\nclass Day {}\nenum DayLike { Day(Day); Text(str); @js(\"none\") None; Number(f64); }\ninterface Cal { find(days: arr<DayLike>): DayLike; }";
         for options in [GenerateOptions::new(), mono()] {
             let out = rust(ir, &options);
             let sources = [
@@ -470,8 +470,7 @@ mod tests {
             // A literal converts from nothing.
             let conversions = out.matches("impl ::core::convert::From<").count();
             assert_eq!(conversions, sources.len(), "{out}");
-            has(&out, "day: &DayLike, other: Option<&DayLike>)");
-            has(&out, "val: &DayLike)");
+            has(&out, "days: &[DayLike])");
             assert!(!out.contains("Into<"), "{out}");
         }
     }
@@ -490,8 +489,8 @@ mod tests {
     }
 
     #[test]
-    fn a_union_parameter_is_a_binding_per_arm() {
-        check("ir 1;\nclass Opts {}\nenum Value { Text(str); Number(f64); }\nshow();\nshow(value: union Value);\nshow(value: union Value, opts: Opts);", &GenerateOptions::new(), &[
+    fn a_parameter_of_a_payload_enum_is_a_binding_per_arm() {
+        check("ir 1;\nclass Opts {}\nenum Value { Text(str); Number(f64); }\nshow();\nshow(value: Value);\nshow(value: Value, opts: Opts);", &GenerateOptions::new(), &[
                 "pub fn show();",
                 "pub fn show_with_str(value: &str);",
                 "pub fn show_with_f64(value: f64);",
@@ -501,9 +500,9 @@ mod tests {
     }
 
     #[test]
-    fn a_union_parameter_passes_a_literal_arm_and_borrows_an_enum_that_is_an_arm() {
+    fn a_parameter_passes_a_literal_arm_and_borrows_an_enum_that_is_an_arm() {
         check(
-            "ir 1;\nclass Leaf {}\nenum Inner { @js(\"a\") A; Number(f64); }\nenum Outer { Inner(Inner); Leaf(Leaf); }\nenum Deep { @js(\"z\") Z; Outer(Outer); }\nnest(p: union Outer, q: union Deep);\nread(): Deep;",
+            "ir 1;\nclass Leaf {}\nenum Inner { @js(\"a\") A; Number(f64); }\nenum Outer { Inner(Inner); Leaf(Leaf); }\nenum Deep { @js(\"z\") Z; Outer(Outer); }\nnest(p: Outer, q: Deep);\nread(): Deep;",
             &GenerateOptions::new(),
             &[
                 "pub fn nest(p: &Inner, q: &Outer);",
@@ -519,7 +518,7 @@ mod tests {
     #[test]
     fn two_union_parameters_are_named_in_full() {
         check(
-            "ir 1;\nclass A {}\nclass B {}\nenum AB { A(A); B(B); }\ncompare(one: union AB, two: union AB);",
+            "ir 1;\nclass A {}\nclass B {}\nenum AB { A(A); B(B); }\ncompare(one: AB, two: AB);",
             &GenerateOptions::new(),
             &[
                 "pub fn compare(one: &A, two: &A);",
@@ -532,12 +531,12 @@ mod tests {
 
     #[test]
     fn a_setter_of_a_union_is_a_setter_per_arm() {
-        check("ir 1;\nenum Id { Text(str); Number(f64); }\ninterface S { set id(value: union Id); }", &GenerateOptions::new(), &["#[wasm_bindgen(method, setter)]\n    pub fn set_id(this: &S, val: &str);", "#[wasm_bindgen(method, setter, js_name = \"id\")]\n    pub fn set_id_with_f64(this: &S, val: f64);"]);
+        check("ir 1;\nenum Id { Text(str); Number(f64); }\ninterface S { set id(value: Id); }", &GenerateOptions::new(), &["#[wasm_bindgen(method, setter)]\n    pub fn set_id(this: &S, val: &str);", "#[wasm_bindgen(method, setter, js_name = \"id\")]\n    pub fn set_id_with_f64(this: &S, val: f64);"]);
     }
 
     #[test]
     fn a_union_written_where_a_type_is_has_no_binding() {
-        let ir = "ir 1;\nread(): f64 | str;\ntake(x: str | f64);\neach(x: union str | f64);\nlist(x: arr<str | f64>);";
+        let ir = "ir 1;\nread(): f64 | str;\ntake(x: str | f64);\neach(x: str | f64);\nlist(x: arr<str | f64>);";
         let out = rust(ir, &GenerateOptions::new());
         assert!(!out.contains("fn "), "{out}");
         let said = warnings(ir, &GenerateOptions::new());
@@ -690,7 +689,7 @@ mod tests {
     #[test]
     fn a_buffer_arm_is_its_two_classes_beside_a_class_named_buffer() {
         let ir = "ir 1;\nclass Buffer { get n(): f64; }\nenum V { Bytes(buffer); Text(str); Node(Buffer); }\nenum L { Each(arr<buffer>); Text(str); }\ntype Bytes = buffer;\ninterface O { get v(): V; }\n\
-                  other(): buffer;\ntake(p: union V);\nlists(): L;";
+                  other(): buffer;\ntake(p: V);\nlists(): L;";
         let items = [
             "pub enum V {\n    ArrayBuffer(ArrayBuffer),\n    Uint8Array(Uint8Array),\n    String(String),\n    Buffer(Buffer),\n}",
             "pub fn v(this: &O) -> V;",

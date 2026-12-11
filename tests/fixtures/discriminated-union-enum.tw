@@ -40,7 +40,7 @@ module "discriminated-union-enum" {
     get kind(): PayloadKind;
     set kind(value: PayloadKind);
     get data(): DataKind;
-    set data(value: union DataKind);
+    set data(value: DataKind);
   }
 
   send(attachment: Attachment, reply: Reply, payload: Payload) throws;

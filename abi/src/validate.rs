@@ -1047,19 +1047,6 @@ impl<'a> Validator<'a> {
                     format!("`@js(unshared)` applies to a view, not `{}`", p.name),
                 );
             }
-            if p.union {
-                if role == Pos::ExportParam {
-                    self.err(
-                        p.span,
-                        format!(
-                            "`union` applies to an import's parameter; `{}` comes from JS",
-                            p.name
-                        ),
-                    );
-                } else if let Some(why) = crate::union::invalid(&self.symbols, &p.ty, &mcx) {
-                    self.err(p.span, format!("`{}`: {why}", p.name));
-                }
-            }
             if p.once {
                 let (t, ..) = self.symbols.empties(&p.ty, cx);
                 let callback = matches!(self.symbols.head(&t, cx), Type::Fn(_));
@@ -2089,18 +2076,13 @@ impl<'a> Validator<'a> {
             let Role::Import(module) = &k.role else {
                 continue;
             };
-            for p in k.member.params.iter().filter(|p| p.union) {
-                if let Some(why) = crate::union::clash(keys, &p.ty, &k.cx) {
-                    self.err(p.span, format!("`{}`: {why}", p.name));
-                }
-            }
             for (key, _) in crate::union::variants(keys, k) {
                 if let Some(real) = imports.get(&(module.as_str(), key.as_str())) {
                     if !crate::union::same_call(k.member, real) {
                         self.err(
                             real.meta.span,
                             format!(
-                                "`{key}` is an arm variant of `{}`'s `union`, but a different JS call",
+                                "`{key}` is an arm variant of `{}`, but a different JS call",
                                 k.key
                             ),
                         );

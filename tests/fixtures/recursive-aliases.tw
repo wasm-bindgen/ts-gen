@@ -11,7 +11,7 @@ step(next: Next<str>, ping: Ping) throws;
 grow(next: Grow<str>) throws;
 wrapped(w: Wrapped, nested: arr<arr<str>>) throws;
 chain(s: Step) throws;
-tree(node: union Node, leaf: Tree.Leaf) throws;
+tree(node: Node, leaf: Tree.Leaf) throws;
 
 type Next<T> = fn(Next<T>);
 

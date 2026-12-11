@@ -9,7 +9,7 @@ module "symbol" {
   find(name: str): Symbol! throws;
   all(): arr<Symbol> throws;
   forEach(callback: fn(Symbol)) throws;
-  setKey(key: union KeyKind) throws;
+  setKey(key: KeyKind) throws;
   lookup(): LookupKind throws;
   get marker(): Symbol;
 

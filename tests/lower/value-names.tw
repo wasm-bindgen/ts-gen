@@ -35,7 +35,7 @@ make(n: f64): Make throws;
 get filter(): Filter2;
 @js(name = "Filter")
 set filter(value: Filter2);
-walk(filter: union Filter) throws;
+walk(filter: Filter) throws;
 
 interface Env {
   @js(object = { name = name })

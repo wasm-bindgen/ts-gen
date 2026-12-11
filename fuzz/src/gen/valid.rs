@@ -13,12 +13,12 @@
 use std::collections::BTreeMap;
 
 use ts_gen_abi::ir::*;
-use ts_gen_abi::keyed;
+use ts_gen_abi::key::Keys;
 use ts_gen_abi::resolve::{Context, Symbols};
 use ts_gen_abi::validate::WELL_KNOWN_SYMBOLS;
+use ts_gen_abi::{keyed, union};
 
 use crate::gaps;
-use crate::oracle::metamorphic::{under, written_out};
 use crate::source::Source;
 
 const NAMESPACE: &str = "ns";
@@ -61,22 +61,47 @@ pub fn ir(src: &mut Source) -> Ir {
     g.declare();
     let mut ir = g.fill();
     let drawn = ir.clone();
-    state(
-        &Symbols::new(&drawn),
-        &drawn.items,
-        &mut ir.items,
-        &Context::default(),
-    );
+    let gapped = gapped(&drawn);
+    let stating = (&Symbols::new(&drawn), &gapped[..]);
+    state(stating, &drawn.items, &mut ir.items, &Context::default());
     ir
+}
+
+/// The imports of `ir` with a variant a gap has (§7): a parameter's `?`
+/// or `!` over an arm of its enum.
+fn gapped(ir: &Ir) -> Vec<*const Member> {
+    let keys = Keys::new(ir);
+    let gap = |(_, tys): &(String, Vec<Type>)| tys.iter().any(gaps::no_variant);
+    let members = keys.members();
+    let gapped = members
+        .iter()
+        .filter(|k| union::variants(&keys, k).iter().any(gap));
+    gapped.map(|k| k.member as *const Member).collect()
 }
 
 /// States what each keyed member's lookup reads as with its key erased
 /// (§13): the one type the map's properties are, else any value. A map's
-/// properties are drawn after the members that look them up, and this
-/// takes nothing from the source.
-fn state<'a>(sym: &Symbols<'a>, from: &'a [Decl], to: &mut [Decl], cx: &Context<'a>) {
+/// properties are drawn after the members that look them up, as an
+/// enum's arms are after the members that take it, so one of `gapped`
+/// takes each enum with no empty. This takes nothing from the source.
+fn state<'a>(
+    (sym, gapped): (&Symbols<'a>, &[*const Member]),
+    from: &'a [Decl],
+    to: &mut [Decl],
+    cx: &Context<'a>,
+) {
+    let stating = (sym, gapped);
     let member = |m: &'a Member, out: &mut Member, cx: &Context<'a>| {
         let cx = cx.with_tparams(&m.tparams);
+        let enums = out
+            .params
+            .iter_mut()
+            .filter(|p| union::enum_path(&p.ty).is_some());
+        for p in enums.filter(|_| gapped.contains(&(m as *const Member))) {
+            while let Type::Nullable(inner, _) = &p.ty {
+                p.ty = (**inner).clone();
+            }
+        }
         let stated = |t: &Type| match t {
             Type::Index(m, k, None) if keyed::open(t) => {
                 let top = match keyed::values(sym, t, &cx).as_deref() {
@@ -97,14 +122,14 @@ fn state<'a>(sym: &Symbols<'a>, from: &'a [Decl], to: &mut [Decl], cx: &Context<
             (Decl::Namespace(n), Decl::Namespace(out)) => {
                 let mut inner = cx.clone();
                 inner.namespace.push(&n.name);
-                state(sym, &n.items, &mut out.items, &inner);
+                state(stating, &n.items, &mut out.items, &inner);
             }
             (Decl::Module(m), Decl::Module(out)) => {
                 let inner = Context {
                     module: Some(&m.spec),
                     ..Context::default()
                 };
-                state(sym, &m.items, &mut out.items, &inner);
+                state(stating, &m.items, &mut out.items, &inner);
             }
             (Decl::Class(c), Decl::Class(out)) => {
                 let inner = cx.with_class(c);
@@ -192,10 +217,11 @@ struct World {
     aliases: Vec<AliasSig>,
     /// The written enums whose arms are one per kind of test, with no
     /// base: each arm derives a variant key of its own under any empty,
-    /// so a `union` parameter takes one wherever it's written (§7).
+    /// so an import's parameter of one has its variants wherever it's
+    /// written (§7).
     apart: Vec<usize>,
-    /// Each written enum's payloads, its base's too, as a `union`
-    /// parameter's variant takes one (§7): a lone payload is its type,
+    /// Each written enum's payloads, its base's too, as a parameter's
+    /// arm variant takes one (§7): a lone payload is its type,
     /// several a tuple.
     taken: Vec<Vec<Type>>,
     /// The aliases written so far, by name, but for a recursive one, which
@@ -333,7 +359,6 @@ fn param(name: &str, ty: Type) -> Param {
         ty,
         once: false,
         unshared: false,
-        union: false,
         span: Span::default(),
     }
 }
@@ -879,81 +904,25 @@ impl Valid<'_, '_> {
         (self.nested(Slot::Value, scope, 3), draw)
     }
 
-    /// Whether a `union` parameter under `empties`, a `?` and a `!`, takes
-    /// enum `e` (§7): it's a payload enum, and each payload arm, its
-    /// base's and a `@fallback` too, derives a variant key of its own. A
-    /// key spells an alias as its type, so an alias that isn't written
-    /// yet rules the enum out, and the parameter's `?` once. A nested
-    /// enum is the one type it names, and no class here is one a
-    /// `buffer` is.
-    fn expands(&self, e: usize, (undefined, null): (bool, bool)) -> bool {
-        let Some(taken) = self.world.taken.get(e) else {
-            return false;
-        };
-        let unwritten = |name: &String| {
-            let alias = |a: &AliasSig| a.name == *name && a.body != Body::Rec;
-            self.world.aliases.iter().any(alias) && !self.world.written.contains_key(name)
-        };
-        let mut derived: Vec<Type> = Vec::new();
-        for payload in taken {
-            let mut waits = false;
-            payload.walk(&mut |t| {
-                if let Type::Named(r) = t {
-                    waits |= r.path.segments.last().is_some_and(unwritten);
-                }
-            });
-            if waits {
-                return false;
-            }
-            let mut t = written_out(payload, &self.world.written, &[]);
-            if undefined {
-                t = under(t, false);
-            }
-            if null {
-                t = under(t, true);
-            }
-            if gaps::no_variant(&t) {
-                return false;
-            }
-            // Each declaration has a name of its own, however a path
-            // reaches it.
-            let t = repathed(&t, &|p| Path::new(p.segments.last()));
-            if derived.contains(&t) {
-                return false;
-            }
-            derived.push(t);
+    /// A payload enum for an import's parameter to take (§7), under
+    /// either empty, by what the draw of the type it replaces left over,
+    /// so that no other draw moves: one draw in eight.
+    fn taken(&self, spare: usize) -> Option<Type> {
+        if spare % 16 < 14 {
+            return None;
         }
-        !derived.is_empty()
-    }
-
-    /// A payload enum for an import's parameter to take, and whether as
-    /// `union` (§7), by what the draw of the type it replaces left over,
-    /// so that no other draw moves. One draw in sixteen expands any
-    /// written enum a `union` takes under the empties chosen, whatever
-    /// the bridge can tell apart of it, and one takes any with a payload
-    /// whole.
-    fn taken(&self, spare: usize) -> Option<(Type, bool)> {
-        let union = match spare % 16 {
-            15 => true,
-            14 => false,
-            _ => return None,
-        };
         let spare = spare / 16;
-        let empties = (spare % 2 == 1, spare / 2 % 2 == 1);
-        let takes = |e: &usize| match union {
-            true => self.expands(*e, empties),
-            false => !self.world.taken[*e].is_empty(),
-        };
-        let taken: Vec<usize> = (0..self.world.taken.len()).filter(takes).collect();
+        let payloads = |e: &usize| !self.world.taken[*e].is_empty();
+        let taken: Vec<usize> = (0..self.world.taken.len()).filter(payloads).collect();
         let e = &self.world.enums[*taken.get(spare / 4 % taken.len().max(1))?];
         let mut ty = named(self.path(e.home, &e.name), Vec::new());
-        if empties.0 {
+        if spare % 2 == 1 {
             ty = Type::Nullable(Box::new(ty), false);
         }
-        if empties.1 {
+        if spare / 2 % 2 == 1 {
             ty = Type::Nullable(Box::new(ty), true);
         }
-        Some((ty, union))
+        Some(ty)
     }
 
     fn params(&mut self, role: Role, scope: &[String], max: usize) -> Vec<Param> {
@@ -963,26 +932,25 @@ impl Valid<'_, '_> {
                 let callback = matches!(&ty, Type::Fn(_))
                     || matches!(&ty, Type::Nullable(t, _) if matches!(**t, Type::Fn(_)));
                 let view = matches!(ty, Type::View { .. });
-                let mut union = false;
+                let mut taken = false;
                 if role == Role::Import && !self.world.apart.is_empty() && self.src.chance(32) {
                     let e = &self.world.enums[*self.src.pick(&self.world.apart)];
                     ty = named(self.path(e.home, &e.name), Vec::new());
                     if self.src.flip() {
                         ty = Type::Nullable(Box::new(ty), self.src.flip());
                     }
-                    union = true;
+                    taken = true;
                 }
-                let mut once = role == Role::Import && callback && !union && self.src.chance(64);
-                let unshared = view && !union && self.src.chance(64);
-                if let Some((taken, expanded)) = self.taken(spare).filter(|_| !union) {
-                    (ty, union, once) = (taken, expanded, false);
+                let mut once = role == Role::Import && callback && !taken && self.src.chance(64);
+                let unshared = view && !taken && self.src.chance(64);
+                if let Some(taken) = self.taken(spare).filter(|_| !taken) {
+                    (ty, once) = (taken, false);
                 }
                 Param {
                     name: format!("p{i}"),
                     ty,
                     once,
                     unshared,
-                    union,
                     span: Span::default(),
                 }
             })

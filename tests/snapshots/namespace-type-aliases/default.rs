@@ -142,12 +142,22 @@ extern "C" {
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {
-    pub fn loose(x: &XKind);
+    pub fn loose(x: &str);
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "loose")]
-    pub fn try_loose(x: &XKind) -> Result<(), JsValue>;
+    pub fn try_loose(x: &str) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "namespace-type-aliases")]
+extern "C" {
+    #[wasm_bindgen(js_name = "loose")]
+    pub fn loose_with_f64(x: f64);
+}
+#[wasm_bindgen(module = "namespace-type-aliases")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "loose")]
+    pub fn try_loose_with_f64(x: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "namespace-type-aliases")]
 extern "C" {

@@ -104,7 +104,7 @@ enum ReqOrStr {
 }
 
 class Req<H = Any, P = IncomingOrInit> {
-  new(input: union ReqOrStr);
+  new(input: ReqOrStr);
 }
 
 /// An enum of a class's result closes over the class's type parameters.

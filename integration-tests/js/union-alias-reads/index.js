@@ -85,6 +85,7 @@ export function options(kind) {
 }
 
 export const describe = (item) => `${kind(item)}:${ordinal(item)}`;
+export const describeAll = (items) => items.map(describe).join(",");
 export const describeSpan = (span) =>
   `${kind(span.start)}->${"relativeTo" in span ? kind(span.relativeTo) : "none"}`;
 export const describeFields = (fields) =>

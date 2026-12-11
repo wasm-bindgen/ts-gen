@@ -125,7 +125,7 @@ impl<'a> Plan<'a> {
         let p = l.profile;
         let mut members: HashMap<(String, String), Keyed<'a>> = HashMap::new();
         let mut ctors: HashMap<String, Keyed<'a>> = HashMap::new();
-        // Members with a `union` or `buffer` parameter, by import module,
+        // Members with a payload enum or `buffer` parameter, by import module,
         // whose variants are derived when imported (§7).
         let mut unions: HashMap<String, Vec<Keyed<'a>>> = HashMap::new();
         // A lib's members are imports too (§5), after the IR's own. Each is
@@ -134,7 +134,7 @@ impl<'a> Plan<'a> {
             match &k.role {
                 Role::Import(module) => {
                     let module = p.module(module).to_string();
-                    if union::varies(k.member) {
+                    if union::varies(&l.keys, &k) {
                         unions.entry(module.clone()).or_default().push(k.clone());
                     }
                     members.entry((module, k.key.clone())).or_insert(k);

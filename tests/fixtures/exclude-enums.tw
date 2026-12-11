@@ -18,13 +18,13 @@ namespace Inner {
     set grade(value: ZeroOrOneOrTwo);
   }
 
-  value(v: union VKind) throws;
+  value(v: VKind) throws;
 
   interface Valued {
     @js(object = { value = value })
-    new(value: union ValueKind);
+    new(value: ValueKind);
     get value(): ValueKind;
-    set value(value: union ValueKind);
+    set value(value: ValueKind);
   }
 
   enum Value {
@@ -59,7 +59,7 @@ interface Graded {
   set grade(value: ZeroOrOneOrTwo);
 }
 
-value(v: union ValueVKind) throws;
+value(v: ValueVKind) throws;
 
 namespace Fine {
   namespace Scale {
@@ -323,7 +323,7 @@ namespace Other {
   }
 }
 
-other(v: union OtherVKind) throws;
+other(v: OtherVKind) throws;
 tone(t: TKind) throws;
 toned(): TonedKind throws;
 

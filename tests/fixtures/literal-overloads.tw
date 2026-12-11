@@ -56,13 +56,13 @@ module "literal-overloads" {
     resetHard(): str throws;
     @js(name = "reset", args = (null))
     resetWithNull(): str throws;
-    write(data: union EofOrArrayBuffer): str throws;
+    write(data: EofOrArrayBuffer): str throws;
     @js(args = ("pdf", options))
     act(options: str): str throws;
     @js(args = ("png", scale))
     act(scale: f64): str throws;
     @js(args = ("raw", data))
-    put(data: union StrOrF64): str throws;
+    put(data: StrOrF64): str throws;
     put(format: f64, data: str, extractable: bool): str throws;
     /// A `buffer` result still reads as its bytes, beside its handle.
     @js(args = ("all"))

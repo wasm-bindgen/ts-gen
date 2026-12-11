@@ -400,9 +400,6 @@ pub struct Param {
     pub once: bool,
     /// Inline `@js(unshared)`: the callee rejects a view of shared memory.
     pub unshared: bool,
-    /// `x: union U`: each value arm of the union `U` makes the same JS
-    /// call, so a generator may expand it (§7).
-    pub union: bool,
     pub span: Span,
 }
 

@@ -620,8 +620,6 @@ impl<'a> Pass<'a> {
                 false => Site::new(owner.or(Some(name)), &p.name),
             };
             p.ty = self.fix(&p.ty, &inner, &site);
-            // One that is no enum now has no arms to expand.
-            p.union &= !self.rewriting || self.is_enum(&p.ty, &inner);
         }
         let result = match property {
             true => own,
@@ -872,20 +870,6 @@ impl<'a> Pass<'a> {
     fn key(&self, arms: &[abi::Type], cx: &Context<'a>) -> String {
         let union = abi::Type::Union(arms.to_vec());
         print_type(&self.symbols.absolute(&union, cx, &HashMap::new()))
-    }
-
-    /// Whether `t`, already without a union, names an enum under its
-    /// empties: one declared here, or one the IR declares.
-    fn is_enum(&self, t: &abi::Type, cx: &Context<'a>) -> bool {
-        let abi::Type::Named(r) = bare(t) else {
-            return false;
-        };
-        let here = |name: &String| self.named.values().any(|n| n == name);
-        r.path.segments.last().is_some_and(here)
-            || matches!(
-                self.symbols.resolve_decl(&r.path, cx),
-                Some((_, TypeDecl::Enum(_) | TypeDecl::Alias(_)))
-            )
     }
 
     /// `t` with each type parameter open in `cx` as `Any`: an enum names

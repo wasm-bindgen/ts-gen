@@ -83,11 +83,11 @@ interface Address {
 
 interface Email {
   @js(object = { from = from, to = to, subject = subject })
-  new(from: union FromKind, to: union EmailToKind, subject: str);
+  new(from: FromKind, to: EmailToKind, subject: str);
   get from(): FromKind;
-  set from(value: union FromKind);
+  set from(value: FromKind);
   get to(): EmailToKind;
-  set to(value: union EmailToKind);
+  set to(value: EmailToKind);
   get subject(): str;
   set subject(value: str);
 }
@@ -251,15 +251,15 @@ interface Disc {
 @js(instance = [disposition = "inline"] | [disposition = "attachment"])
 interface Attachment {
   @js(object = { disposition = "inline", contentId = contentId, content = content })
-  new inline(contentId: str, content: union ContentKind);
+  new inline(contentId: str, content: ContentKind);
   @js(object = { disposition = "attachment", content = content })
-  new attachment(content: union ContentKind);
+  new attachment(content: ContentKind);
   get disposition(): AttachmentDispositionKind;
   set disposition(value: AttachmentDispositionKind);
   get contentId(): str?;
   set contentId(value: str);
   get content(): ContentKind;
-  set content(value: union ContentKind);
+  set content(value: ContentKind);
 }
 
 @js(instance = [done = false] | [done = true])
@@ -297,7 +297,7 @@ interface Part {
   get type(): PartTypeKind;
   set type(value: PartTypeKind);
   get data(): DataKind;
-  set data(value: union DataKind);
+  set data(value: DataKind);
 }
 
 @js(instance = [kind = "a"] | [kind = "b"])

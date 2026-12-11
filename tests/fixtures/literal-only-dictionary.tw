@@ -52,21 +52,21 @@ interface Part {
 @js(instance = [disposition = "inline"] | [disposition = "attachment"])
 interface CappedAttachment {
   @js(object = { disposition = disposition, a = a, b = b, c = c, d = d, e = e, f = f })
-  new(disposition: DispositionKind, a: union StrOrF64, b: union StrOrF64, c: union StrOrF64, d: union StrOrF64, e: union StrOrF64, f: union StrOrF64);
+  new(disposition: DispositionKind, a: StrOrF64, b: StrOrF64, c: StrOrF64, d: StrOrF64, e: StrOrF64, f: StrOrF64);
   get disposition(): DispositionKind;
   set disposition(value: DispositionKind);
   get a(): StrOrF64;
-  set a(value: union StrOrF64);
+  set a(value: StrOrF64);
   get b(): StrOrF64;
-  set b(value: union StrOrF64);
+  set b(value: StrOrF64);
   get c(): StrOrF64;
-  set c(value: union StrOrF64);
+  set c(value: StrOrF64);
   get d(): StrOrF64;
-  set d(value: union StrOrF64);
+  set d(value: StrOrF64);
   get e(): StrOrF64;
-  set e(value: union StrOrF64);
+  set e(value: StrOrF64);
   get f(): StrOrF64;
-  set f(value: union StrOrF64);
+  set f(value: StrOrF64);
 }
 
 enum DispositionKind {

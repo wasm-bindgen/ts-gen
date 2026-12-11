@@ -1742,7 +1742,7 @@ impl<'a> Layouts<'a> {
     }
 
     /// [`Layouts::member`], with the parameters typed `params` instead: a
-    /// `union` parameter's arm variant ([`crate::union::variants`]).
+    /// parameter's arm variant ([`crate::union::variants`]).
     pub fn member_as(
         &self,
         k: &Keyed<'_>,

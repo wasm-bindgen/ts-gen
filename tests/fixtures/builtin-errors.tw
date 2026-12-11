@@ -27,24 +27,24 @@ module "builtin-errors" {
 
   class Formatter {
     new() throws;
-    new(locales: union Intl.LocalesArgument) throws;
-    new(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions) throws;
+    new(locales: Intl.LocalesArgument) throws;
+    new(locales: Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions) throws;
     get received(): str;
     format(): str throws;
-    format(locales: union Intl.LocalesArgument): str throws;
-    format(locales: union Intl.LocalesArgument?, options: Intl.NumberFormatOptions): str throws;
+    format(locales: Intl.LocalesArgument): str throws;
+    format(locales: Intl.LocalesArgument?, options: Intl.NumberFormatOptions): str throws;
     locale(tag: str): Intl.Locale throws;
   }
 
   describe(): str throws;
-  describe(locales: union Intl.LocalesArgument): str throws;
-  describe(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws;
+  describe(locales: Intl.LocalesArgument): str throws;
+  describe(locales: Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws;
 
   interface FormatSettings {
     @js(object)
     new();
     get locales(): Intl.LocalesArgument?;
-    set locales(value: union Intl.LocalesArgument);
+    set locales(value: Intl.LocalesArgument);
     get dateTime(): Intl.DateTimeFormatOptions?;
     set dateTime(value: Intl.DateTimeFormatOptions);
   }

@@ -349,7 +349,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
     let skipped: BTreeSet<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
     let mut expected: BTreeMap<(String, String), FuncType> = BTreeMap::new();
     let mut generic: Vec<(&Keyed, String, String)> = Vec::new();
-    // What bindings may import: the arm variants of `union` parameters,
+    // What bindings may import: the arm variants of enum parameters,
     // and a generic member under its erased key.
     let mut optional: BTreeMap<(String, String), FuncType> = BTreeMap::new();
     let mut modules = BTreeSet::new();

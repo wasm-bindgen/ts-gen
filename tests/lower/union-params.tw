@@ -21,7 +21,7 @@ interface Part {
 send(body: Body) throws;
 sendMaybe() throws;
 sendMaybe(body: Body) throws;
-sendAny(body: union BodyKind) throws;
+sendAny(body: BodyKind) throws;
 sendPiece(piece: Piece) throws;
 sendPayload(body: Body) throws;
 sendLoose(body: Body) throws;
@@ -34,8 +34,8 @@ interface Handler {
   take(piece: Piece) throws;
 }
 
-scalar(v: union VKind!) throws;
-sendRest(body: union Body) throws;
+scalar(v: VKind!) throws;
+sendRest(body: Body) throws;
 
 interface Settings {
   @js(object = { id = id })
@@ -58,15 +58,15 @@ interface Universal {
 }
 
 configure(s: Universal) throws;
-compare(operand: union OperandKind) throws;
+compare(operand: OperandKind) throws;
 
 interface Filter {
   @js(object)
   new();
   get eq(): StrOrF64OrBool?;
-  set eq(value: union StrOrF64OrBool!);
+  set eq(value: StrOrF64OrBool!);
   get ne(): StrOrF64OrBool?;
-  set ne(value: union StrOrF64OrBool);
+  set ne(value: StrOrF64OrBool);
 }
 
 namespace Flag {
@@ -81,10 +81,10 @@ interface Flagged {
   @js(object)
   new();
   get flag(): FlagKind?;
-  set flag(value: union FlagKind);
+  set flag(value: FlagKind);
 }
 
-flagged(flag: union FlagKind) throws;
+flagged(flag: FlagKind) throws;
 
 class Box<T> {
   get value(): T;
@@ -92,8 +92,8 @@ class Box<T> {
 }
 
 digest(data: buffer): ArrayBuffer throws;
-store(key: str, value: union StoreValueKind) throws;
-storeBlob(value: union StoreBlobValueKind) throws;
+store(key: str, value: StoreValueKind) throws;
+storeBlob(value: StoreBlobValueKind) throws;
 load(): buffer! throws;
 loadText(): LoadTextKind throws;
 join(parts: arr<buffer>): future<buffer>;
@@ -123,7 +123,7 @@ interface Frame {
   get payload(): buffer;
   set payload(value: buffer);
   get tag(): TagKind?;
-  set tag(value: union TagKind);
+  set tag(value: TagKind);
 }
 
 enum Body {

@@ -1404,10 +1404,10 @@ fn a_union_type_is_no_type() {
             "a union is a declared enum: declare an `enum` of its arms and name it",
         )
     };
-    ok("f(a: union Body, b: Body?, c: arr<Body>): Body;");
+    ok("f(a: Body, b: Body?, c: arr<Body>): Body;");
     bad("f(a: str | Blob);");
     bad("f(): \"auto\" | f64;");
-    bad("f(a: union str | Blob);");
+    bad("f(a: str | Blob);");
     bad("type U = str | Blob;");
     bad("f(a: arr<str | Blob>);");
     bad("f(a: Map<Str, Str | Blob>);");

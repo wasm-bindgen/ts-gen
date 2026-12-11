@@ -140,7 +140,12 @@ extern "C" {
 #[wasm_bindgen(module = "namespace-type-aliases", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn loose(x: &XKind) -> Result<(), JsValue>;
+    pub fn loose(x: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "namespace-type-aliases", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "loose")]
+    pub fn loose_with_f64(x: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "namespace-type-aliases", experimental_generic_mono)]
 extern "C" {

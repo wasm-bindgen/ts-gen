@@ -9,8 +9,8 @@ interface KV {
   getText(key: str): future<str!>;
   @js(name = "get", args = (key, "json"))
   getJson(key: str): future<Any>;
-  put(key: str, value: union ValueKind): future<unit>;
-  put(key: str, value: union ValueKind, options: PutOptions): future<unit>;
+  put(key: str, value: ValueKind): future<unit>;
+  put(key: str, value: ValueKind, options: PutOptions): future<unit>;
 }
 
 interface PutOptions {
@@ -21,7 +21,7 @@ interface PutOptions {
 }
 
 class Node {
-  append(child: union ChildKind) throws;
+  append(child: ChildKind) throws;
   remove() throws;
   get signal(): AbortSignal!;
   set signal(value: AbortSignal!);

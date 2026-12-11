@@ -68,9 +68,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Request;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(input: &RequestInfo) -> Result<Request, JsValue>;
+    pub fn new(input: &Request) -> Result<Request, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_init(input: &RequestInfo, init: &RequestInit) -> Result<Request, JsValue>;
+    pub fn new_with_str(input: &str) -> Result<Request, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_init(input: &Request, init: &RequestInit) -> Result<Request, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_str_and_init(input: &str, init: &RequestInit) -> Result<Request, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn method(this: &Request) -> String;
     #[wasm_bindgen(method, getter)]
@@ -136,7 +140,17 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &RequestInit) -> Option<BodyInit>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_body(this: &RequestInit, val: &BodyInit);
+    pub fn set_body(this: &RequestInit, val: &ReadableStream);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    pub fn set_body_with_str(this: &RequestInit, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    pub fn set_body_with_array_buffer(this: &RequestInit, val: &ArrayBuffer);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    pub fn set_body_with_blob(this: &RequestInit, val: &Blob);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    pub fn set_body_with_url_search_params(this: &RequestInit, val: &URLSearchParams);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    pub fn set_body_with_form_data(this: &RequestInit, val: &FormData);
     #[wasm_bindgen(method, setter, js_name = "body")]
     fn __set_body_with_null(this: &RequestInit, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -188,8 +202,28 @@ impl RequestInitBuilder {
         self.inner.set_headers_with_record(val);
         self
     }
-    pub fn body(self, val: &BodyInit) -> Self {
+    pub fn body(self, val: &ReadableStream) -> Self {
         self.inner.set_body(val);
+        self
+    }
+    pub fn body_with_str(self, val: &str) -> Self {
+        self.inner.set_body_with_str(val);
+        self
+    }
+    pub fn body_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_body_with_array_buffer(val);
+        self
+    }
+    pub fn body_with_blob(self, val: &Blob) -> Self {
+        self.inner.set_body_with_blob(val);
+        self
+    }
+    pub fn body_with_url_search_params(self, val: &URLSearchParams) -> Self {
+        self.inner.set_body_with_url_search_params(val);
+        self
+    }
+    pub fn body_with_form_data(self, val: &FormData) -> Self {
+        self.inner.set_body_with_form_data(val);
         self
     }
     pub fn body_with_null(self) -> Self {
@@ -221,10 +255,39 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_body(body: &BodyInit) -> Result<Response, JsValue>;
+    pub fn new_with_readable_stream(body: &ReadableStream) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_body_and_init(
-        body: Option<&BodyInit>,
+    pub fn new_with_str(body: &str) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_array_buffer(body: &ArrayBuffer) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_blob(body: &Blob) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_url_search_params(body: &URLSearchParams) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_form_data(body: &FormData) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_readable_stream_and_init(
+        body: Option<&ReadableStream>,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_str_and_init(body: &str, init: &ResponseInit) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_array_buffer_and_init(
+        body: &ArrayBuffer,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_blob_and_init(body: &Blob, init: &ResponseInit) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_url_search_params_and_init(
+        body: &URLSearchParams,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_form_data_and_init(
+        body: &FormData,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response)]
@@ -472,25 +535,45 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue>;
+    pub async fn fetch(input: &Request) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
-    pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
+    pub fn fetch_promise(input: &Request) -> Promise<Response>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_init(
-        input: &RequestInfo,
+    pub async fn fetch_with_str(input: &str) -> Result<Response, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "fetch")]
+    pub fn fetch_with_str_promise(input: &str) -> Promise<Response>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub async fn fetch_with_init(input: &Request, init: &RequestInit) -> Result<Response, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "fetch")]
+    pub fn fetch_with_init_promise(input: &Request, init: &RequestInit) -> Promise<Response>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub async fn fetch_with_str_and_init(
+        input: &str,
         init: &RequestInit,
     ) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
-    pub fn fetch_with_init_promise(input: &RequestInfo, init: &RequestInit) -> Promise<Response>;
+    pub fn fetch_with_str_and_init_promise(input: &str, init: &RequestInit) -> Promise<Response>;
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
