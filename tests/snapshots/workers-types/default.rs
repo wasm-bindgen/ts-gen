@@ -67060,12 +67060,12 @@ impl ::core::convert::From<&Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_AsyncResp
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus {
-    V0 = 0u32,
-    V1 = 1u32,
-    V2 = 2u32,
-    V3 = 3u32,
-    V4 = 4u32,
-    V5 = 5u32,
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
+    Three = 3u32,
+    Four = 4u32,
+    Five = 5u32,
 }
 #[allow(dead_code)]
 pub type PagesFunction<Env = JsValue, Data = Object> =
@@ -70244,11 +70244,11 @@ pub enum AiCfDeepgramAura2EsInputSpeakerKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum MaxAttemptsKind {
-    V1 = 1u32,
-    V2 = 2u32,
-    V3 = 3u32,
-    V4 = 4u32,
-    V5 = 5u32,
+    One = 1u32,
+    Two = 2u32,
+    Three = 3u32,
+    Four = 4u32,
+    Five = 5u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70314,8 +70314,8 @@ impl ::core::convert::From<&BigInt> for F64OrStrOrBoolOrBigInt {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
 pub enum FeedbackKind {
-    Neg1 = -1i32,
-    V1 = 1i32,
+    NegOne = -1i32,
+    One = 1i32,
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
@@ -70715,11 +70715,11 @@ impl ::core::convert::From<&BasicImageTransformationsGravityCoordinates>
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum BasicImageTransformationsRotateKind {
-    V0 = 0u32,
-    V90 = 90u32,
-    V180 = 180u32,
-    V270 = 270u32,
-    V360 = 360u32,
+    Zero = 0u32,
+    N90 = 90u32,
+    N180 = 180u32,
+    N270 = 270u32,
+    N360 = 360u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71081,8 +71081,8 @@ pub enum CertVerifiedKind {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CertRevokedKind {
-    V1 = "1",
-    V0 = "0",
+    One = "1",
+    Zero = "0",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -71252,10 +71252,10 @@ impl ::core::convert::From<&ImageTransformGravity> for ImageTransformGravityKind
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ImageTransformRotateKind {
-    V0 = 0u32,
-    V90 = 90u32,
-    V180 = 180u32,
-    V270 = 270u32,
+    Zero = 0u32,
+    N90 = 90u32,
+    N180 = 180u32,
+    N270 = 270u32,
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]

@@ -17,20 +17,20 @@
 ir 1;
 
 namespace Inner {
-  grade(g: V0OrV1OrV2): V0OrV1OrV2 throws;
+  grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo throws;
 
   class Dial {
-    new(g: V0OrV1OrV2) throws;
-    turn(g: V0OrV1OrV2) throws;
-    static get start(): V0OrV1OrV2;
-    static set start(value: V0OrV1OrV2);
+    new(g: ZeroOrOneOrTwo) throws;
+    turn(g: ZeroOrOneOrTwo) throws;
+    static get start(): ZeroOrOneOrTwo;
+    static set start(value: ZeroOrOneOrTwo);
   }
 
   interface Graded {
     @js(object = { grade = grade })
-    new(grade: V0OrV1OrV2);
-    get grade(): V0OrV1OrV2;
-    set grade(value: V0OrV1OrV2);
+    new(grade: ZeroOrOneOrTwo);
+    get grade(): ZeroOrOneOrTwo;
+    set grade(value: ZeroOrOneOrTwo);
   }
 
   value(v: union VKind) throws;
@@ -48,10 +48,10 @@ namespace Inner {
     StrArray(arr<str>);
   }
 
-  enum V0OrV1OrV2: i32 {
-    V0 = 0;
-    V1 = 1;
-    V2 = 2;
+  enum ZeroOrOneOrTwo: i32 {
+    Zero = 0;
+    One = 1;
+    Two = 2;
   }
 
   enum VKind {
@@ -65,13 +65,13 @@ namespace Inner {
   }
 }
 
-grade(g: V0OrV1OrV2): V0OrV1OrV2 throws;
+grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo throws;
 
 interface Graded {
   @js(object = { grade = grade })
-  new(grade: V0OrV1OrV2);
-  get grade(): V0OrV1OrV2;
-  set grade(value: V0OrV1OrV2);
+  new(grade: ZeroOrOneOrTwo);
+  get grade(): ZeroOrOneOrTwo;
+  set grade(value: ZeroOrOneOrTwo);
 }
 
 value(v: union ValueVKind) throws;
@@ -84,39 +84,39 @@ namespace Fine {
     }
   }
 
-  grade(g: V0OrV5OrV10): V0OrV5OrV10 throws;
+  grade(g: ZeroOrFiveOrN10): ZeroOrFiveOrN10 throws;
 
   interface Graded {
     @js(object = { grade = grade })
-    new(grade: V0OrV5OrV10);
-    get grade(): V0OrV5OrV10;
-    set grade(value: V0OrV5OrV10);
+    new(grade: ZeroOrFiveOrN10);
+    get grade(): ZeroOrFiveOrN10;
+    set grade(value: ZeroOrFiveOrN10);
   }
 
-  enum V0OrV5OrV10: i32 {
-    V0 = 0;
-    V5 = 5;
-    V10 = 10;
+  enum ZeroOrFiveOrN10: i32 {
+    Zero = 0;
+    Five = 5;
+    N10 = 10;
   }
 }
 
-level(l: V0OrV1): V0OrV1 throws;
+level(l: ZeroOrOne): ZeroOrOne throws;
 
 interface Levelled {
   @js(object = { level = level })
-  new(level: V0OrV1);
-  get level(): V0OrV1;
-  set level(value: V0OrV1);
+  new(level: ZeroOrOne);
+  get level(): ZeroOrOne;
+  set level(value: ZeroOrOne);
 }
 
 namespace Steep {
-  level(l: V0OrV7): V0OrV7 throws;
+  level(l: ZeroOrSeven): ZeroOrSeven throws;
 
   interface Levelled {
     @js(object = { level = level })
-    new(level: V0OrV7);
-    get level(): V0OrV7;
-    set level(value: V0OrV7);
+    new(level: ZeroOrSeven);
+    get level(): ZeroOrSeven;
+    set level(value: ZeroOrSeven);
   }
 
   enum Level {
@@ -124,9 +124,9 @@ namespace Steep {
     @js("top") Top;
   }
 
-  enum V0OrV7: i32 {
-    V0 = 0;
-    V7 = 7;
+  enum ZeroOrSeven: i32 {
+    Zero = 0;
+    Seven = 7;
   }
 }
 
@@ -149,13 +149,13 @@ namespace Coarse {
   wide(): WideKind throws;
 
   enum GradeKind: i32 {
-    V0 = 0;
-    V50 = 50;
+    Zero = 0;
+    N50 = 50;
   }
 
   enum WideKind: i32 {
-    V0 = 0;
-    V100 = 100;
+    Zero = 0;
+    N100 = 100;
   }
 }
 
@@ -178,45 +178,45 @@ namespace Mixed {
   }
 
   enum GradeGradeKind: i32 {
-    V0 = 0;
-    V9 = 9;
+    Zero = 0;
+    Nine = 9;
   }
 
   enum RootKind: i32 {
-    V0 = 0;
-    V1 = 1;
-    V2 = 2;
+    Zero = 0;
+    One = 1;
+    Two = 2;
   }
 
   enum GradedGradeKind: i32 {
-    V0 = 0;
-    V1 = 1;
-    V2 = 2;
+    Zero = 0;
+    One = 1;
+    Two = 2;
   }
 }
 
 namespace Near {
-  range(r: V0OrV1): V0OrV1 throws;
+  range(r: ZeroOrOne): ZeroOrOne throws;
 
   enum Range {
     F64(f64);
     @js("any") Any;
   }
 
-  enum V0OrV1: i32 {
-    V0 = 0;
-    V1 = 1;
+  enum ZeroOrOne: i32 {
+    Zero = 0;
+    One = 1;
   }
 }
 
 namespace Far {
-  range(r: V0OrV9): V0OrV9 throws;
+  range(r: ZeroOrNine): ZeroOrNine throws;
 
   interface Ranged {
     @js(object = { range = range })
-    new(range: V0OrV9);
-    get range(): V0OrV9;
-    set range(value: V0OrV9);
+    new(range: ZeroOrNine);
+    get range(): ZeroOrNine;
+    set range(value: ZeroOrNine);
   }
 
   enum Range {
@@ -224,9 +224,9 @@ namespace Far {
     @js("any") Any;
   }
 
-  enum V0OrV9: i32 {
-    V0 = 0;
-    V9 = 9;
+  enum ZeroOrNine: i32 {
+    Zero = 0;
+    Nine = 9;
   }
 }
 
@@ -249,8 +249,8 @@ namespace Fi {
     }
 
     enum GradeKind: i32 {
-      V0 = 0;
-      V3 = 3;
+      Zero = 0;
+      Three = 3;
     }
   }
 }
@@ -273,8 +273,8 @@ namespace Deep {
   grade(): GradeKind throws;
 
   enum GradeKind: i32 {
-    V0 = 0;
-    V4 = 4;
+    Zero = 0;
+    Four = 4;
   }
 }
 
@@ -294,8 +294,8 @@ namespace Engine {
   }
 
   enum GearKind: i32 {
-    V0 = 0;
-    V1 = 1;
+    Zero = 0;
+    One = 1;
   }
 }
 
@@ -315,8 +315,8 @@ namespace Runner {
   }
 
   enum PaceKind: i32 {
-    V0 = 0;
-    V2 = 2;
+    Zero = 0;
+    Two = 2;
   }
 }
 
@@ -361,10 +361,10 @@ enum Tone {
   @js("off") Off;
 }
 
-enum V0OrV1OrV2: i32 {
-  V0 = 0;
-  V1 = 1;
-  V2 = 2;
+enum ZeroOrOneOrTwo: i32 {
+  Zero = 0;
+  One = 1;
+  Two = 2;
 }
 
 enum ValueVKind {
@@ -372,9 +372,9 @@ enum ValueVKind {
   F64(f64);
 }
 
-enum V0OrV1: i32 {
-  V0 = 0;
-  V1 = 1;
+enum ZeroOrOne: i32 {
+  Zero = 0;
+  One = 1;
 }
 
 enum OtherVKind {

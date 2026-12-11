@@ -299,6 +299,16 @@ The enum is named for its uses:
    arms and counts the rest (`AOrBOr3More`), and two that still spell the
    same are numbered.
 
+An arm is named for what it holds ([IR.md §8](IR.md#8-enums)), and a
+name is an identifier. One that is a lone digit is its word, a number's
+as a string's (`0` and `"0"` are `Zero`, to `Nine`); any other that
+starts with a digit takes `N` (`404` is `N404`, `"2d"` is `N2d`); and a
+negative number is `Neg` before its magnitude (`NegOne`, `Neg16`). So
+`0 | 1 | 2` is `enum ZeroOrOneOrTwo: i32 { Zero = 0; One = 1; Two = 2; }`
+and `200 | 404 | -1` has `N200`, `N404` and `NegOne`. A name the
+producer makes of a property's or a literal's words is spelt the same
+way: the parameter of a required property `0` is `zero`.
+
 ```ts
 interface Mail {
   from: string | EmailAddress;
@@ -2004,7 +2014,7 @@ enum Kind {
   @js("text") Text;
   @js("bytes") Bytes;
 }
-enum KeepAlive: i32 { V0 = 0; V1 = 1; }
+enum KeepAlive: i32 { Zero = 0; One = 1; }
 ```
 
 ### Member aliases and constant initialisers

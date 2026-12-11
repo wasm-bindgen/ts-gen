@@ -200,8 +200,8 @@ pub enum DispositionKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum CodeKind {
-    V200 = 200u32,
-    V404 = 404u32,
+    N200 = 200u32,
+    N404 = 404u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

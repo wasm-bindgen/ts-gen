@@ -229,9 +229,9 @@ impl ::core::convert::From<bool> for MixedModeKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelKind {
-    V0 = 0u32,
-    V1 = 1u32,
-    V2 = 2u32,
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

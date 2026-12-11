@@ -32,6 +32,6 @@ interface Either {
 }
 
 enum Code: i32 {
-  V200 = 200;
-  V404 = 404;
+  N200 = 200;
+  N404 = 404;
 }

@@ -79,23 +79,23 @@ object ZonesStatic {
 
 external interface Scale : JsAny
 
-var Scale.grade: V0OrV1OrV2
+var Scale.grade: ZeroOrOneOrTwo
     get() {
         val r0 = fixtures.enums.flat.Scale_get_grade(this)
-        return V0OrV1OrV2(r0)
+        return ZeroOrOneOrTwo(r0)
     }
     set(value) {
-        fixtures.enums.flat.Scale_set_grade_V0OrV1OrV2(this, value.value)
+        fixtures.enums.flat.Scale_set_grade_ZeroOrOneOrTwo(this, value.value)
     }
 
-var Scale.maybe: V0OrV1OrV2?
+var Scale.maybe: ZeroOrOneOrTwo?
     get() {
         val r0 = fixtures.enums.flat.Scale_get_maybe(this)
         val s1 = fixtures.enums.flat.ret_i32()
-        return (if (r0 == 0) null else V0OrV1OrV2(s1))
+        return (if (r0 == 0) null else ZeroOrOneOrTwo(s1))
     }
     set(value) {
-        fixtures.enums.flat.Scale_set_maybe_V0OrV1OrV2(this, (if (value == null) 0 else 1), (value?.let { it.value } ?: 0))
+        fixtures.enums.flat.Scale_set_maybe_ZeroOrOneOrTwo(this, (if (value == null) 0 else 1), (value?.let { it.value } ?: 0))
     }
 
 external interface Timer : JsAny
@@ -126,13 +126,13 @@ fun Mix.setToneTrue() {
 
 external interface Marks : JsAny
 
-var Marks.grade: V0OrV5OrV10
+var Marks.grade: ZeroOrFiveOrN10
     get() {
         val r0 = fixtures.enums.flat.Marks_get_grade(this)
-        return V0OrV5OrV10(r0)
+        return ZeroOrFiveOrN10(r0)
     }
     set(value) {
-        fixtures.enums.flat.Marks_set_grade_V0OrV5OrV10(this, value.value)
+        fixtures.enums.flat.Marks_set_grade_ZeroOrFiveOrN10(this, value.value)
     }
 
 var Marks.span: WeekOrStr
@@ -314,14 +314,14 @@ var zone: ZoneKind
         fixtures.enums.flat.set_zone_ZoneKind(value.index)
     }
 
-fun Scale(grade: V0OrV1OrV2): Scale {
-    val r0 = fixtures.enums.flat.Scale_new_V0OrV1OrV2(grade.value)
+fun Scale(grade: ZeroOrOneOrTwo): Scale {
+    val r0 = fixtures.enums.flat.Scale_new_ZeroOrOneOrTwo(grade.value)
     return r0!!.unsafeCast<Scale>()
 }
 
-fun grade(g: V0OrV1OrV2): V0OrV1OrV2 {
-    val r0 = try { fixtures.enums.flat.grade_V0OrV1OrV2(g.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return V0OrV1OrV2(r0)
+fun grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo {
+    val r0 = try { fixtures.enums.flat.grade_ZeroOrOneOrTwo(g.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return ZeroOrOneOrTwo(r0)
 }
 
 fun spanned(s: MinuteOrStr): MinuteOrStr {
@@ -376,20 +376,20 @@ fun tinted(): TintedKind {
     return decodeTintedKind(r0, s1, s2)!!
 }
 
-fun Marks(grade: V0OrV5OrV10, span: WeekOrStr): Marks {
+fun Marks(grade: ZeroOrFiveOrN10, span: WeekOrStr): Marks {
     val w0 = encodeWeekOrStr(span)
-    val r1 = fixtures.enums.flat.Marks_new_V0OrV5OrV10_WeekOrStr(grade.value, w0.arm, w0.s0)
+    val r1 = fixtures.enums.flat.Marks_new_ZeroOrFiveOrN10_WeekOrStr(grade.value, w0.arm, w0.s0)
     return r1!!.unsafeCast<Marks>()
 }
 
-fun Marks(grade: V0OrV5OrV10, span: JsString): Marks = Marks(grade, WeekOrStr.Other(span))
+fun Marks(grade: ZeroOrFiveOrN10, span: JsString): Marks = Marks(grade, WeekOrStr.Other(span))
 
-fun marks(g: V0OrV5OrV10, s: WeekOrStr) {
+fun marks(g: ZeroOrFiveOrN10, s: WeekOrStr) {
     val w0 = encodeWeekOrStr(s)
-    try { fixtures.enums.flat.marks_V0OrV5OrV10_WeekOrStr(g.value, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.enums.flat.marks_ZeroOrFiveOrN10_WeekOrStr(g.value, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun marks(g: V0OrV5OrV10, s: JsString) = marks(g, WeekOrStr.Other(s))
+fun marks(g: ZeroOrFiveOrN10, s: JsString) = marks(g, WeekOrStr.Other(s))
 
 fun parse(s: String): Color {
     val r0 = try { fixtures.enums.flat.Color_parse_str(s.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -792,15 +792,15 @@ fun JsAny.toZoneKind(): ZoneKind {
     return ZoneKind.fromIndex(r0)
 }
 
-/** `V0OrV1OrV2` as its box: its arm's JS value. */
-fun V0OrV1OrV2.toJs(): JsAny {
-    return fixtures.enums.flat.box_V0OrV1OrV2(this.value)!!
+/** `ZeroOrOneOrTwo` as its box: its arm's JS value. */
+fun ZeroOrOneOrTwo.toJs(): JsAny {
+    return fixtures.enums.flat.box_ZeroOrOneOrTwo(this.value)!!
 }
 
-/** The `V0OrV1OrV2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toV0OrV1OrV2(): V0OrV1OrV2 {
-    val r0 = fixtures.enums.flat.unbox_V0OrV1OrV2(this)
-    return V0OrV1OrV2(r0)
+/** The `ZeroOrOneOrTwo` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toZeroOrOneOrTwo(): ZeroOrOneOrTwo {
+    val r0 = fixtures.enums.flat.unbox_ZeroOrOneOrTwo(this)
+    return ZeroOrOneOrTwo(r0)
 }
 
 /** `SpanKind` as its box: its arm's JS value. */
@@ -905,15 +905,15 @@ fun JsAny.toTintedKind(): TintedKind {
     return decodeTintedKind(r1, s2, s3)!!
 }
 
-/** `V0OrV5OrV10` as its box: its arm's JS value. */
-fun V0OrV5OrV10.toJs(): JsAny {
-    return fixtures.enums.flat.box_V0OrV5OrV10(this.value)!!
+/** `ZeroOrFiveOrN10` as its box: its arm's JS value. */
+fun ZeroOrFiveOrN10.toJs(): JsAny {
+    return fixtures.enums.flat.box_ZeroOrFiveOrN10(this.value)!!
 }
 
-/** The `V0OrV5OrV10` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toV0OrV5OrV10(): V0OrV5OrV10 {
-    val r0 = fixtures.enums.flat.unbox_V0OrV5OrV10(this)
-    return V0OrV5OrV10(r0)
+/** The `ZeroOrFiveOrN10` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toZeroOrFiveOrN10(): ZeroOrFiveOrN10 {
+    val r0 = fixtures.enums.flat.unbox_ZeroOrFiveOrN10(this)
+    return ZeroOrFiveOrN10(r0)
 }
 
 /** `WeekOrStr` as its box: its arm's JS value. */
@@ -1288,9 +1288,9 @@ enum class More(val index: Int) {
 
 value class Code(val value: Int) {
     companion object {
-        val V200 = Code(200)
-        val V404 = Code(404)
-        val Neg1 = Code(-1)
+        val N200 = Code(200)
+        val N404 = Code(404)
+        val NegOne = Code(-1)
     }
 }
 
@@ -1449,9 +1449,9 @@ enum class WhereKind(val index: Int) {
 
 value class CKind(val value: Int) {
     companion object {
-        val V1 = CKind(1)
-        val V2 = CKind(2)
-        val V3 = CKind(3)
+        val One = CKind(1)
+        val Two = CKind(2)
+        val Three = CKind(3)
     }
 }
 
@@ -1486,11 +1486,11 @@ enum class ZoneKind(val index: Int) {
     }
 }
 
-value class V0OrV1OrV2(val value: Int) {
+value class ZeroOrOneOrTwo(val value: Int) {
     companion object {
-        val V0 = V0OrV1OrV2(0)
-        val V1 = V0OrV1OrV2(1)
-        val V2 = V0OrV1OrV2(2)
+        val Zero = ZeroOrOneOrTwo(0)
+        val One = ZeroOrOneOrTwo(1)
+        val Two = ZeroOrOneOrTwo(2)
     }
 }
 
@@ -1568,8 +1568,8 @@ fun decodeSoftOrLoudOrBool(arm: Int, s0: Int): SoftOrLoudOrBool? = when (arm) {
 
 value class RKind(val value: Int) {
     companion object {
-        val V1 = RKind(1)
-        val V2 = RKind(2)
+        val One = RKind(1)
+        val Two = RKind(2)
     }
 }
 
@@ -1642,11 +1642,11 @@ fun decodeTintedKind(arm: Int, s0: Int, s1: JsAny?): TintedKind? = when (arm) {
     else -> throw IllegalStateException("TintedKind: arm $arm")
 }
 
-value class V0OrV5OrV10(val value: Int) {
+value class ZeroOrFiveOrN10(val value: Int) {
     companion object {
-        val V0 = V0OrV5OrV10(0)
-        val V5 = V0OrV5OrV10(5)
-        val V10 = V0OrV5OrV10(10)
+        val Zero = ZeroOrFiveOrN10(0)
+        val Five = ZeroOrFiveOrN10(5)
+        val N10 = ZeroOrFiveOrN10(10)
     }
 }
 
@@ -1737,9 +1737,9 @@ enum class CoverOrContain(val index: Int) {
 
 value class QualityKind(val value: Int) {
     companion object {
-        val V1 = QualityKind(1)
-        val V2 = QualityKind(2)
-        val V3 = QualityKind(3)
+        val One = QualityKind(1)
+        val Two = QualityKind(2)
+        val Three = QualityKind(3)
     }
 }
 

@@ -3385,7 +3385,7 @@ type Tag = { "tag-name": "a"; "the id": string } | { "tag-name": "b" };"#;
     );
     assert_eq!(
         constructors(&text, "Pair"),
-        [r#"@js(object = { "0" = v0, "1" = v1 }) new(v0: str, v1: f64);"#]
+        [r#"@js(object = { "0" = zero, "1" = one }) new(zero: str, one: f64);"#]
     );
     // A literal's word would read as the literal.
     assert_eq!(
@@ -3672,7 +3672,10 @@ interface Scale { by: -1 | 2; unit: string }"#);
         constructors(&text, "Scale"),
         ["@js(object = { by = by, unit = unit }) new(by: ByKind, unit: str);"]
     );
-    assert_lines(&text, &["enum ByKind: i32 {", "  Neg1 = -1;", "  V2 = 2;"]);
+    assert_lines(
+        &text,
+        &["enum ByKind: i32 {", "  NegOne = -1;", "  Two = 2;"],
+    );
     // An alias of them is the same shape as the literals written in place.
     let text = ir(r#"
 type Level = "low" | "high";

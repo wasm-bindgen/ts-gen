@@ -18,16 +18,16 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_ipv6(this: &Hosts, val: OnOrOff);
     #[wasm_bindgen(method, getter)]
-    pub fn v1(this: &Hosts) -> V0OrV1;
+    pub fn v1(this: &Hosts) -> ZeroOrOne;
     #[wasm_bindgen(method, setter)]
-    pub fn set_v1(this: &Hosts, val: V0OrV1);
+    pub fn set_v1(this: &Hosts, val: ZeroOrOne);
     #[wasm_bindgen(method, getter)]
-    pub fn v2(this: &Hosts) -> V0OrV1;
+    pub fn v2(this: &Hosts) -> ZeroOrOne;
     #[wasm_bindgen(method, setter)]
-    pub fn set_v2(this: &Hosts, val: V0OrV1);
+    pub fn set_v2(this: &Hosts, val: ZeroOrOne);
 }
 impl Hosts {
-    pub fn new(ipv4: OnOrOff, ipv6: OnOrOff, v1: V0OrV1, v2: V0OrV1) -> Hosts {
+    pub fn new(ipv4: OnOrOff, ipv6: OnOrOff, v1: ZeroOrOne, v2: ZeroOrOne) -> Hosts {
         let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_ipv4(ipv4);
         inner.set_ipv6(ipv6);
@@ -213,26 +213,26 @@ pub mod fourth {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum T {
-        V0 = 0u32,
-        V1 = 1u32,
-        V2 = 2u32,
-        V4 = 4u32,
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
+        Four = 4u32,
     }
     #[wasm_bindgen(private, js_namespace = "Fourth")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum T4Kind {
-        V0 = 0u32,
-        V1 = 1u32,
-        V2 = 2u32,
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
     }
     #[wasm_bindgen(private, js_namespace = "Fourth")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum TKind {
-        V0 = 0u32,
-        V1 = 1u32,
-        V2 = 2u32,
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
     }
 }
 #[wasm_bindgen]
@@ -271,10 +271,10 @@ impl ::core::convert::From<f64> for Grade2 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum T {
-    V0 = 0u32,
-    V1 = 1u32,
-    V2 = 2u32,
-    V3 = 3u32,
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
+    Three = 3u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -285,9 +285,9 @@ pub enum OnOrOff {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum V0OrV1 {
-    V0 = 0u32,
-    V1 = 1u32,
+pub enum ZeroOrOne {
+    Zero = 0u32,
+    One = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -323,23 +323,23 @@ pub enum LevelKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum GradeKind {
-    V0 = 0u32,
-    V1 = 1u32,
+    Zero = 0u32,
+    One = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Grade2Kind {
-    V0 = 0u32,
-    V1 = 1u32,
+    Zero = 0u32,
+    One = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum T3Kind {
-    V0 = 0u32,
-    V1 = 1u32,
-    V2 = 2u32,
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

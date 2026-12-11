@@ -1140,9 +1140,9 @@ The producer writes these from a dictionary's `.d.ts`:
   ```
 
   The name is numbered where a property of the dictionary has it
-  (`cfAB2` beside a property `cfAB`), starts with `v` where its words
-  start with a digit (`"0"` is `v0`), and is `empty` where it has no
-  word. A property named `null`, `true`, `false` or `undefined` is the
+  (`cfAB2` beside a property `cfAB`), is a lone digit's word (`"0"` is
+  `zero`), starts with `n` where its words otherwise start with a digit
+  (`"2d"` is `n2d`), and is `empty` where it has no word. A property named `null`, `true`, `false` or `undefined` is the
   parameter `null_`: the word alone would read as the literal. A
   required property keyed by a symbol has no name for a field, and
   leaves the dictionary open (below).
@@ -1287,7 +1287,7 @@ until(other: union OtherKind): Duration;
   type argument. `@js(instance = A | B)` ([§15](#15-exceptions)) is no
   type.
 * **Integer literals alone are their number.** `200 | 404 | -1` is the
-  carrier enum `enum Code: i32 { V200 = 200; V404 = 404; Neg1 = -1; }`:
+  carrier enum `enum Code: i32 { N200 = 200; N404 = 404; NegOne = -1; }`:
   the value itself crosses, on the narrowest of `i32`, `u32` and `i64`
   that holds every literal, and the set is open, as a carrier enum's is.
   A number or boolean literal beside another arm is its primitive
@@ -1311,8 +1311,11 @@ until(other: union OtherKind): Duration;
   `A`, `B` and `C`, an `i32` from 1 to 3. Beside any other type the set
   is a nested enum arm (`Base(Base)`).
 * **An arm is named for what it holds**, by the shared ts-gen-abi helper
-  (§7): a literal by its words (`UntilFound`, `V404`) or, with none, its
-  symbols (`"<="` is `LtEq`), a path by its last name (`Blob`, an
+  (§7): a literal by its words (`UntilFound`) or, with none, its
+  symbols (`"<="` is `LtEq`), a name that is a lone digit by its word
+  (`0` and `"0"` are `Zero`) and any other that starts with a digit
+  after `N` (`N404`, `N2d`), a negative number by `Neg` and its
+  magnitude (`NegOne`, `Neg16`), a path by its last name (`Blob`, an
   enum's `ZonedLike`), any other type by its type's word (`Str`, `F64`,
   `U8Vec`), the string that ends string literals `Other`, and two that
   would share one told apart (`F64Array`, `F64Array2`).

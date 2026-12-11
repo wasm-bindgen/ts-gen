@@ -745,7 +745,7 @@ mod tests {
                 "pub fn take_with_f64(this: &C, p: f64, c: &CompareFnKind);",
                 "pub fn again(s: NumberFormatOptionsStyle);",
                 "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",
-                "#[repr(u32)]\npub enum FractionalDigitsKind {\n    V0 = 0u32,",
+                "#[repr(u32)]\npub enum FractionalDigitsKind {\n    Zero = 0u32,",
                 "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum ToPrimitiveKind {\n    String(String),\n    F64(f64),\n}",
                 "pub enum CompareFnKind {\n    F64(f64),\n    BigInt(BigInt),\n}",
                 "impl ::core::convert::From<f64> for ToPrimitiveKind {",

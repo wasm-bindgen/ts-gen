@@ -44,14 +44,14 @@ module "grades" {
     outer(): OuterKind throws;
 
     enum GradeKind: i32 {
-      V0 = 0;
-      V7 = 7;
+      Zero = 0;
+      Seven = 7;
     }
 
     enum OuterKind: i32 {
-      V0 = 0;
-      V5 = 5;
-      V10 = 10;
+      Zero = 0;
+      Five = 5;
+      N10 = 10;
     }
   }
 
@@ -72,14 +72,14 @@ module "grades" {
   rate(): RateKind throws;
 
   enum GradeKind: i32 {
-    V0 = 0;
-    V5 = 5;
-    V10 = 10;
+    Zero = 0;
+    Five = 5;
+    N10 = 10;
   }
 
   enum RateKind: i32 {
-    V0 = 0;
-    V3 = 3;
+    Zero = 0;
+    Three = 3;
   }
 
   export { grade, Inner, rate, ExcludeRateMax, Scale, Slow };
@@ -123,41 +123,41 @@ module "other" {
   rate(): RateKind throws;
 
   enum GradeKind: i32 {
-    V0 = 0;
-    V9 = 9;
+    Zero = 0;
+    Nine = 9;
   }
 
   enum GlobalKind: i32 {
-    V0 = 0;
-    V1 = 1;
-    V2 = 2;
+    Zero = 0;
+    One = 1;
+    Two = 2;
   }
 
   enum LevelKind: i32 {
-    V0 = 0;
-    V3 = 3;
+    Zero = 0;
+    Three = 3;
   }
 
   enum RootLevelKind: i32 {
-    V0 = 0;
-    V1 = 1;
+    Zero = 0;
+    One = 1;
   }
 
   enum RateKind: i32 {
-    V0 = 0;
-    V4 = 4;
+    Zero = 0;
+    Four = 4;
   }
 
   export { grade, global, level, rootLevel, rate, ExcludeRateMax, Scale, Tier, Fast };
 }
 
 enum GradeKind: i32 {
-  V0 = 0;
-  V1 = 1;
-  V2 = 2;
+  Zero = 0;
+  One = 1;
+  Two = 2;
 }
 
 enum LevelKind: i32 {
-  V0 = 0;
-  V1 = 1;
+  Zero = 0;
+  One = 1;
 }

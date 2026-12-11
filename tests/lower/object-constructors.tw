@@ -484,8 +484,8 @@ enum RoleKind {
 }
 
 enum ByKind: i32 {
-  Neg1 = -1;
-  V2 = 2;
+  NegOne = -1;
+  Two = 2;
 }
 
 enum DigitKind {
@@ -559,8 +559,8 @@ enum AttachmentDispositionKind {
 }
 
 enum CodeKind: i32 {
-  V200 = 200;
-  V404 = 404;
+  N200 = 200;
+  N404 = 404;
 }
 
 enum PartTypeKind {

@@ -26,8 +26,8 @@ fn mixed_literal_factory_compile() {
     mixed.set_mode_false();
     let _: MixedModeKind = mixed.mode();
 
-    let level = Level::new(LevelKind::V0);
-    level.set_level(LevelKind::V2);
+    let level = Level::new(LevelKind::Zero);
+    level.set_level(LevelKind::Two);
 
     let _: Open = Open::new(&OpenModeKind::X);
     let _: Open = Open::new(&"z".into());

@@ -140,24 +140,24 @@ extern "C" {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum KeepAlive {
-    V0 = 0u32,
-    V1 = 1u32,
-    V2 = 2u32,
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
 pub enum DirectionKind {
-    Neg1 = -1i32,
-    V0 = 0i32,
-    V1 = 1i32,
+    NegOne = -1i32,
+    Zero = 0i32,
+    One = 1i32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
 pub enum ValueKind {
-    Neg1 = -1i32,
-    V1 = 1i32,
+    NegOne = -1i32,
+    One = 1i32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

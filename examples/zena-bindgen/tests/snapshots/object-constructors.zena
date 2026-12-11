@@ -31,8 +31,8 @@ export enum RoleKind {
 }
 
 export enum ByKind {
-  Neg1 = -1,
-  V2 = 2,
+  NegOne = -1,
+  Two = 2,
 }
 
 export enum DigitKind {
@@ -106,8 +106,8 @@ export enum AttachmentDispositionKind {
 }
 
 export enum CodeKind {
-  V200 = 200,
-  V404 = 404,
+  N200 = 200,
+  N404 = 404,
 }
 
 export enum PartTypeKind {

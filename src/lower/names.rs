@@ -48,7 +48,8 @@ pub(crate) fn stub_tparams(arity: usize) -> Vec<abi::TypeParam> {
         .collect()
 }
 
-/// `content-type` → `ContentType`, `2d` → `V2d`, `` → `Empty`.
+/// `content-type` → `ContentType`, `2d` → `N2d`, `7` → `Seven`, `` →
+/// `Empty`.
 pub(crate) fn pascal(s: &str) -> String {
     let mut out = String::new();
     let mut upper = true;
@@ -64,13 +65,7 @@ pub(crate) fn pascal(s: &str) -> String {
             upper = true;
         }
     }
-    if out.is_empty() {
-        return "Empty".into();
-    }
-    if out.starts_with(|c: char| c.is_ascii_digit()) {
-        out.insert(0, 'V');
-    }
-    out
+    ts_gen_abi::naming::identifier(out)
 }
 
 /// `GetText` → `getText`.

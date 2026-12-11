@@ -14814,12 +14814,12 @@ enum Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output {
 
 /// An upstream endpoint's response to a TCP `keepalive` message from Cloudflare.
 enum IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus: i32 {
-  V0 = 0;
-  V1 = 1;
-  V2 = 2;
-  V3 = 3;
-  V4 = 4;
-  V5 = 5;
+  Zero = 0;
+  One = 1;
+  Two = 2;
+  Three = 3;
+  Four = 4;
+  Five = 5;
 }
 
 enum ImagesErr extends err {
@@ -16078,11 +16078,11 @@ enum AiCfDeepgramAura2EsInputSpeakerKind {
 }
 
 enum MaxAttemptsKind: i32 {
-  V1 = 1;
-  V2 = 2;
-  V3 = 3;
-  V4 = 4;
-  V5 = 5;
+  One = 1;
+  Two = 2;
+  Three = 3;
+  Four = 4;
+  Five = 5;
 }
 
 enum BackoffKind {
@@ -16099,8 +16099,8 @@ enum F64OrStrOrBoolOrBigInt {
 }
 
 enum FeedbackKind: i32 {
-  Neg1 = -1;
-  V1 = 1;
+  NegOne = -1;
+  One = 1;
 }
 
 enum RecordOrStr {
@@ -16188,11 +16188,11 @@ enum BasicImageTransformationsGravityKind {
 }
 
 enum BasicImageTransformationsRotateKind: i32 {
-  V0 = 0;
-  V90 = 90;
-  V180 = 180;
-  V270 = 270;
-  V360 = 360;
+  Zero = 0;
+  N90 = 90;
+  N180 = 180;
+  N270 = 270;
+  N360 = 360;
 }
 
 enum RemainderOrBoxCenter {
@@ -16526,8 +16526,8 @@ enum CertVerifiedKind {
 }
 
 enum CertRevokedKind {
-  @js("1") V1;
-  @js("0") V0;
+  @js("1") One;
+  @js("0") Zero;
 }
 
 enum EmailAttachmentContentKind {
@@ -16577,10 +16577,10 @@ enum ImageTransformGravityKind {
 }
 
 enum ImageTransformRotateKind: i32 {
-  V0 = 0;
-  V90 = 90;
-  V180 = 180;
-  V270 = 270;
+  Zero = 0;
+  N90 = 90;
+  N180 = 180;
+  N270 = 270;
 }
 
 enum ImageTransformTrimKind {

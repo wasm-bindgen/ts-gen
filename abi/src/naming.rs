@@ -220,27 +220,51 @@ pub fn type_word(t: &Type) -> String {
     }
 }
 
+/// The word of a lone digit: `0` is `Zero`.
+fn digit_word(s: &str) -> Option<&'static str> {
+    const WORDS: [&str; 10] = [
+        "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+    ];
+    match s.as_bytes() {
+        [d @ b'0'..=b'9'] => Some(WORDS[usize::from(d - b'0')]),
+        _ => None,
+    }
+}
+
+/// `words` as the name of a declaration or an arm, which is an
+/// identifier: a lone digit is its word (`0` is `Zero`), any other that
+/// starts with a digit takes `N` (`2d` is `N2d`, `404` is `N404`), and
+/// none at all is `Empty`.
+pub fn identifier(words: String) -> String {
+    match (digit_word(&words), words.chars().next()) {
+        (Some(word), _) => word.into(),
+        (None, None) => "Empty".into(),
+        (None, Some(c)) if c.is_ascii_digit() => format!("N{words}"),
+        (None, Some(_)) => words,
+    }
+}
+
 /// The name of the arm a union has for a type (§8), as the producer names
-/// a declared enum's: a literal by its words (`UntilFound`, `V404`) or,
-/// with none, its symbols (`LtEq`), a path by its last name (`Blob`, an
-/// alias's `ZonedLike`), a union by its arms' ([`union_name`]), and any
-/// other type by its word (`Str`, `F64Array`). [`crate::union::decl`]
-/// tells apart two that share one.
+/// a declared enum's: a literal by its words (`UntilFound`), a number by
+/// [`identifier`] (`N404`, `Zero`) with `Neg` before a negative one's
+/// magnitude (`NegOne`, `Neg16`), a literal with no word by its symbols
+/// (`LtEq`), a path by its last name (`Blob`, an alias's `ZonedLike`), a
+/// union by its arms' ([`union_name`]), and any other type by its word
+/// (`Str`, `F64Array`). [`crate::union::decl`] tells apart two that share
+/// one.
 pub fn arm_name(t: &Type) -> String {
-    // A name is an identifier: `2d` is `V2d`.
-    let ident = |s: String| match s.chars().next() {
-        None => "Empty".into(),
-        Some(c) if c.is_ascii_digit() => format!("V{s}"),
-        Some(_) => s,
-    };
     match t {
         Type::Vec(e) | Type::VecBox(e) => format!("{}Vec", arm_name(e)),
         Type::Array(e) | Type::ArrBox(e) => format!("{}Array", arm_name(e)),
         Type::Nullable(t, _) => arm_name(t),
-        Type::Named(r) => ident(pascal(
+        Type::Named(r) => identifier(pascal(
             r.path.segments.last().map_or("Named", |s| s.as_str()),
         )),
-        Type::Lit(_) => ident(type_word(t)),
+        Type::Lit(Literal::Int(n)) if *n < 0 => {
+            let magnitude = n.unsigned_abs().to_string();
+            format!("Neg{}", digit_word(&magnitude).unwrap_or(&magnitude))
+        }
+        Type::Lit(_) => identifier(type_word(t)),
         Type::Union(arms) => union_name(arms.iter().map(arm_name)),
         t => type_word(t),
     }

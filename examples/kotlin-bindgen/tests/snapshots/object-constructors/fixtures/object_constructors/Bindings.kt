@@ -1562,8 +1562,8 @@ enum class RoleKind(val index: Int) {
 
 value class ByKind(val value: Int) {
     companion object {
-        val Neg1 = ByKind(-1)
-        val V2 = ByKind(2)
+        val NegOne = ByKind(-1)
+        val Two = ByKind(2)
     }
 }
 
@@ -1746,8 +1746,8 @@ enum class AttachmentDispositionKind(val index: Int) {
 
 value class CodeKind(val value: Int) {
     companion object {
-        val V200 = CodeKind(200)
-        val V404 = CodeKind(404)
+        val N200 = CodeKind(200)
+        val N404 = CodeKind(404)
     }
 }
 

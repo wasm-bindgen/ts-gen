@@ -3120,7 +3120,7 @@ impl KVNamespace {
   overload per literal (`@js(args = (_, "json")) get(key)`). One
   overload's literal union is the IR's enum, taken whole
   (`CompressionStream::new(format: FormatKind)`), a
-  number literal union a C-style one (`enum VKind { V0 = 0, V1 = 1 }`),
+  number literal union a C-style one (`enum VKind { Zero = 0, One = 1 }`),
   and it stays whole beside another overload's lone literal:
   `exportKey(format: "jwk", …)` beside `exportKey(format: "raw" |
   "pkcs8" | "spki", …)` is `export_key_jwk(key)` and
@@ -4177,11 +4177,11 @@ for the values:
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum KeepAlive {
-    V0 = 0u32,
-    V1 = 1u32,
+    Zero = 0u32,
+    One = 1u32,
 }
 #[repr(i32)]
-pub enum Step { Neg1 = -1i32, V0 = 0i32, V1 = 1i32 }
+pub enum Step { NegOne = -1i32, Zero = 0i32, One = 1i32 }
 ```
 
 ### Member aliases and constant initialisers

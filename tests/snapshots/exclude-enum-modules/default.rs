@@ -111,16 +111,16 @@ pub mod inner {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeKind {
-        V0 = 0u32,
-        V7 = 7u32,
+        Zero = 0u32,
+        Seven = 7u32,
     }
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum OuterKind {
-        V0 = 0u32,
-        V5 = 5u32,
-        V10 = 10u32,
+        Zero = 0u32,
+        Five = 5u32,
+        N10 = 10u32,
     }
 }
 #[wasm_bindgen(module = "grades")]
@@ -168,16 +168,16 @@ extern "C" {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum GradeKind {
-    V0 = 0u32,
-    V5 = 5u32,
-    V10 = 10u32,
+    Zero = 0u32,
+    Five = 5u32,
+    N10 = 10u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum RateKind {
-    V0 = 0u32,
-    V3 = 3u32,
+    Zero = 0u32,
+    Three = 3u32,
 }
 pub mod other {
     #[allow(unused_imports)]
@@ -294,51 +294,51 @@ pub mod other {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeKind {
-        V0 = 0u32,
-        V9 = 9u32,
+        Zero = 0u32,
+        Nine = 9u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GlobalKind {
-        V0 = 0u32,
-        V1 = 1u32,
-        V2 = 2u32,
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum LevelKind {
-        V0 = 0u32,
-        V3 = 3u32,
+        Zero = 0u32,
+        Three = 3u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RootLevelKind {
-        V0 = 0u32,
-        V1 = 1u32,
+        Zero = 0u32,
+        One = 1u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RateKind {
-        V0 = 0u32,
-        V4 = 4u32,
+        Zero = 0u32,
+        Four = 4u32,
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum GradeKind {
-    V0 = 0u32,
-    V1 = 1u32,
-    V2 = 2u32,
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelKind {
-    V0 = 0u32,
-    V1 = 1u32,
+    Zero = 0u32,
+    One = 1u32,
 }

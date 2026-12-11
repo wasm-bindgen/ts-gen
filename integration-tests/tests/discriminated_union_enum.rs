@@ -17,7 +17,7 @@ fn discriminated_union_enum_compile() {
 
     let ok: Reply = Reply::builder_200("body").build();
     let _: Reply = Reply::builder_404("missing").build();
-    ok.set_code(CodeKind::V404);
+    ok.set_code(CodeKind::N404);
 
     let _: Payload = Payload::new_text("hi");
     let _: Payload = Payload::new_binary(&ArrayBuffer::new(1));

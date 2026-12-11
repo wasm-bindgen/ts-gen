@@ -9,19 +9,19 @@ use ts_gen_integration_tests::literal_discriminants::{
 // coverage that literal discriminants lower to Rust wasm-bindgen accepts.
 #[allow(dead_code)]
 fn literal_discriminants_compile(feedback: &Feedback) {
-    let _: Options = Options::new(KeepAlive::V0);
-    let _: Options = Options::builder(KeepAlive::V2).label("label").build();
+    let _: Options = Options::new(KeepAlive::Zero);
+    let _: Options = Options::builder(KeepAlive::Two).label("label").build();
     let _: Scaled = Scaled::new(-1.0);
     let _: Scaled = Scaled::new(0.5);
 
     match level() {
-        KeepAlive::V0 | KeepAlive::V1 | KeepAlive::V2 => {}
+        KeepAlive::Zero | KeepAlive::One | KeepAlive::Two => {}
     }
     match direction() {
-        DirectionKind::Neg1 | DirectionKind::V0 | DirectionKind::V1 => {}
+        DirectionKind::NegOne | DirectionKind::Zero | DirectionKind::One => {}
     }
     match feedback.value() {
-        Some(ValueKind::Neg1 | ValueKind::V1) | None => {}
+        Some(ValueKind::NegOne | ValueKind::One) | None => {}
     }
 
     let _: f64 = ratio();

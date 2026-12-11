@@ -62,9 +62,9 @@ export enum More {
 }
 
 export enum Code {
-  V200 = 200,
-  V404 = 404,
-  Neg1 = -1,
+  N200 = 200,
+  N404 = 404,
+  NegOne = -1,
 }
 
 export sealed class Mode {
@@ -111,9 +111,9 @@ export enum WhereKind {
 }
 
 export enum CKind {
-  V1 = 1,
-  V2 = 2,
-  V3 = 3,
+  One = 1,
+  Two = 2,
+  Three = 3,
 }
 
 export enum CodeKind {
@@ -135,10 +135,10 @@ export enum ZoneKind {
   Z = 3,
 }
 
-export enum V0OrV1OrV2 {
-  V0 = 0,
-  V1 = 1,
-  V2 = 2,
+export enum ZeroOrOneOrTwo {
+  Zero = 0,
+  One = 1,
+  Two = 2,
 }
 
 export sealed class SpanKind {
@@ -163,8 +163,8 @@ export sealed class SoftOrLoudOrBool {
 }
 
 export enum RKind {
-  V1 = 1,
-  V2 = 2,
+  One = 1,
+  Two = 2,
 }
 
 export sealed class RankedKind {
@@ -185,10 +185,10 @@ export sealed class TintedKind {
   case TintedKindOther(value: externref)
 }
 
-export enum V0OrV5OrV10 {
-  V0 = 0,
-  V5 = 5,
-  V10 = 10,
+export enum ZeroOrFiveOrN10 {
+  Zero = 0,
+  Five = 5,
+  N10 = 10,
 }
 
 export sealed class WeekOrStr {
@@ -220,9 +220,9 @@ export enum CoverOrContain {
 }
 
 export enum QualityKind {
-  V1 = 1,
-  V2 = 2,
-  V3 = 3,
+  One = 1,
+  Two = 2,
+  Three = 3,
 }
 
 export sealed class CanvasHintKind {
@@ -360,7 +360,7 @@ export extension class Zones on externref {
 }
 
 export extension class Scale on externref {
-  grade: V0OrV1OrV2 {
+  grade: ZeroOrOneOrTwo {
     get {
       return __Scale_grade((this as externref));
     }
@@ -368,16 +368,16 @@ export extension class Scale on externref {
       __Scale_grade2((this as externref), value);
     }
   }
-  maybe: Option<V0OrV1OrV2> {
+  maybe: Option<ZeroOrOneOrTwo> {
     get {
       let (r0, r1) = __Scale_maybe((this as externref));
-      return (if (r0 != 0) some<V0OrV1OrV2>(r1) else none);
+      return (if (r0 != 0) some<ZeroOrOneOrTwo>(r1) else none);
     }
     set(value) {
-      __Scale_maybe2((this as externref), (if (value is Some<V0OrV1OrV2>) 1 else 0), (if (value is Some<V0OrV1OrV2>) value.value else (0 as V0OrV1OrV2)));
+      __Scale_maybe2((this as externref), (if (value is Some<ZeroOrOneOrTwo>) 1 else 0), (if (value is Some<ZeroOrOneOrTwo>) value.value else (0 as ZeroOrOneOrTwo)));
     }
   }
-  new(grade: V0OrV1OrV2) : super(__Scale_new(grade));
+  new(grade: ZeroOrOneOrTwo) : super(__Scale_new(grade));
 }
 
 export extension class Timer on externref {
@@ -405,7 +405,7 @@ export extension class Mix on externref {
 }
 
 export extension class Marks on externref {
-  grade: V0OrV5OrV10 {
+  grade: ZeroOrFiveOrN10 {
     get {
       return __Marks_grade((this as externref));
     }
@@ -423,7 +423,7 @@ export extension class Marks on externref {
       __Marks_span2((this as externref), t5, t6);
     }
   }
-  new(grade: V0OrV5OrV10, span: WeekOrStr) : super(__Marks_new2(grade, span));
+  new(grade: ZeroOrFiveOrN10, span: WeekOrStr) : super(__Marks_new2(grade, span));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -607,20 +607,20 @@ declare function __Zones_zone(): ZoneKind;
 @external("tw:js/global", "Zones.set:zone(ZoneKind)", "tw")
 declare function __Zones_zone2(p0: ZoneKind): void;
 
-@external("tw:js/global", "Scale.new(V0OrV1OrV2)", "tw")
-declare function __Scale_new(p0: V0OrV1OrV2): externref;
+@external("tw:js/global", "Scale.new(ZeroOrOneOrTwo)", "tw")
+declare function __Scale_new(p0: ZeroOrOneOrTwo): externref;
 
 @external("tw:js/global", "Scale#get:grade()", "tw")
-declare function __Scale_grade(p0: externref): V0OrV1OrV2;
+declare function __Scale_grade(p0: externref): ZeroOrOneOrTwo;
 
-@external("tw:js/global", "Scale#set:grade(V0OrV1OrV2)", "tw")
-declare function __Scale_grade2(p0: externref, p1: V0OrV1OrV2): void;
+@external("tw:js/global", "Scale#set:grade(ZeroOrOneOrTwo)", "tw")
+declare function __Scale_grade2(p0: externref, p1: ZeroOrOneOrTwo): void;
 
 @external("tw:js/global", "Scale#get:maybe()", "tw")
-declare function __Scale_maybe(p0: externref): inline (i32, V0OrV1OrV2);
+declare function __Scale_maybe(p0: externref): inline (i32, ZeroOrOneOrTwo);
 
-@external("tw:js/global", "Scale#set:maybe(V0OrV1OrV2!)", "tw")
-declare function __Scale_maybe2(p0: externref, p1: i32, p2: V0OrV1OrV2): void;
+@external("tw:js/global", "Scale#set:maybe(ZeroOrOneOrTwo!)", "tw")
+declare function __Scale_maybe2(p0: externref, p1: i32, p2: ZeroOrOneOrTwo): void;
 
 @external("tw:js/global", "Timer#set:span(SpanKind)", "tw")
 declare function __Timer_span(p0: externref, p1: i32, p2: externref | null): void;
@@ -640,14 +640,14 @@ declare function __Mix_tone2(p0: externref, p1: SoftOrLoud): void;
 @external("tw:js/global", "Mix#set:toneTrue()", "tw")
 declare function __Mix_toneTrue(p0: externref): void;
 
-@external("tw:js/global", "Marks.new(V0OrV5OrV10,WeekOrStr)", "tw")
-declare function __Marks_new(p0: V0OrV5OrV10, p1: i32, p2: externref | null): externref;
+@external("tw:js/global", "Marks.new(ZeroOrFiveOrN10,WeekOrStr)", "tw")
+declare function __Marks_new(p0: ZeroOrFiveOrN10, p1: i32, p2: externref | null): externref;
 
 @external("tw:js/global", "Marks#get:grade()", "tw")
-declare function __Marks_grade(p0: externref): V0OrV5OrV10;
+declare function __Marks_grade(p0: externref): ZeroOrFiveOrN10;
 
-@external("tw:js/global", "Marks#set:grade(V0OrV5OrV10)", "tw")
-declare function __Marks_grade2(p0: externref, p1: V0OrV5OrV10): void;
+@external("tw:js/global", "Marks#set:grade(ZeroOrFiveOrN10)", "tw")
+declare function __Marks_grade2(p0: externref, p1: ZeroOrFiveOrN10): void;
 
 @external("tw:js/global", "Marks#get:span()", "tw")
 declare function __Marks_span(p0: externref): inline (i32, externref | null);
@@ -784,8 +784,8 @@ declare function __zone(): ZoneKind;
 @external("tw:js/global", "set:zone(ZoneKind)", "tw")
 declare function __zone2(p0: ZoneKind): void;
 
-@external("tw:js/global", "grade(V0OrV1OrV2)", "tw, throws:err")
-declare function __grade(p0: V0OrV1OrV2): V0OrV1OrV2;
+@external("tw:js/global", "grade(ZeroOrOneOrTwo)", "tw, throws:err")
+declare function __grade(p0: ZeroOrOneOrTwo): ZeroOrOneOrTwo;
 
 @external("tw:js/global", "spanned(MinuteOrStr)", "tw, throws:err")
 declare function __spanned(p0: i32, p1: externref | null): inline (i32, externref | null);
@@ -808,8 +808,8 @@ declare function __tint2(): void;
 @external("tw:js/global", "tinted()", "tw, throws:err")
 declare function __tinted(): inline (i32, i32, externref | null);
 
-@external("tw:js/global", "marks(V0OrV5OrV10,WeekOrStr)", "tw, throws:err")
-declare function __marks(p0: V0OrV5OrV10, p1: i32, p2: externref | null): void;
+@external("tw:js/global", "marks(ZeroOrFiveOrN10,WeekOrStr)", "tw, throws:err")
+declare function __marks(p0: ZeroOrFiveOrN10, p1: i32, p2: externref | null): void;
 
 @external("tw:js/global", "Color.parse(str)", "tw, throws:err")
 declare function __parse(p0: String): Color;
@@ -865,7 +865,7 @@ export function __WeekOrStr_encode(v: WeekOrStr | null): inline (i32, externref 
   return (0, null);
 }
 
-export function __Marks_new2(grade: V0OrV5OrV10, span: WeekOrStr): externref {
+export function __Marks_new2(grade: ZeroOrFiveOrN10, span: WeekOrStr): externref {
   let (t3, t4) = __WeekOrStr_encode(span);
   return __Marks_new(grade, t3, t4);
 }
@@ -1099,7 +1099,7 @@ export function zoneWithValue(value: ZoneKind): void {
   __zone2(value);
 }
 
-export function grade(g: V0OrV1OrV2): V0OrV1OrV2 {
+export function grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo {
   return __grade(g);
 }
 
@@ -1136,7 +1136,7 @@ export function tinted(): TintedKind {
   return (__TintedKind_decode(r0, r1, r2) as TintedKind);
 }
 
-export function marks(g: V0OrV5OrV10, s: WeekOrStr): void {
+export function marks(g: ZeroOrFiveOrN10, s: WeekOrStr): void {
   let (t31, t32) = __WeekOrStr_encode(s);
   __marks(g, t31, t32);
 }
