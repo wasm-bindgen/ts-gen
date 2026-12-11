@@ -1956,16 +1956,21 @@ impl<'g> Eval<'g> {
                     .resolve_path(scope, &segments.join("."))
                     .and_then(|id| match &*self.evaluated(id) {
                         TypeKind::TypeAlias(a)
-                            if a.type_params.len() == generic_args.len()
+                            if a.type_params.len() >= generic_args.len()
                                 && matches!(
                                     &a.target,
                                     TypeRef::Union(_) | TypeRef::Reference { .. }
                                 ) =>
                         {
-                            let args = a.type_params.iter().zip(generic_args);
-                            let env = args.fold(Env::default(), |env, (p, arg)| {
-                                env.bind(p.name.clone(), arg.clone(), scope, Env::default())
-                            });
+                            let mut env = Env::default();
+                            for (i, p) in a.type_params.iter().enumerate() {
+                                // A default reads the parameters before it.
+                                let (arg, at, of) = match generic_args.get(i) {
+                                    Some(arg) => (arg, scope, Env::default()),
+                                    None => (p.default.as_ref()?, a.body_scope, env.clone()),
+                                };
+                                env = env.bind(p.name.clone(), arg.clone(), at, of);
+                            }
                             Some((a.target.clone(), a.body_scope, env))
                         }
                         _ => None,

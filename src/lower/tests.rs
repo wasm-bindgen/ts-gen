@@ -4853,6 +4853,7 @@ fn a_utility_reads_the_members_of_a_generic_alias() {
            c(x: Exclude<T1<A>, undefined>): void;
            d(): NonNullable<Both<A, number>>;
            e(): T1<A>;
+           f(): NonNullable<Both<number>>;
          }");
     for line in [
         "a(x: A) throws;",
@@ -4860,6 +4861,7 @@ fn a_utility_reads_the_members_of_a_generic_alias() {
         "c(x: A) throws;",
         "d(): IDResult throws;",
         "e(): A? throws;",
+        "f(): IFResult throws;",
     ] {
         assert!(out.contains(line), "{line}\n{out}");
     }
