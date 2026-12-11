@@ -128,6 +128,7 @@ impl Lowerer<'_> {
 
     fn decl_meta(&self, id: TypeId, doc: Option<String>, js: &str) -> abi::Meta {
         let name = &self.info[&id].name;
+        let js = self.exported_names.get(&id).map_or(js, String::as_str);
         abi::Meta {
             doc,
             attrs: abi::Attrs {
@@ -151,6 +152,16 @@ impl Lowerer<'_> {
         let mut cx = Tcx::owned(c.body_scope, &place, &c.js_name, &ir);
         cx.subst = self.defaults(&c.type_params, &cx);
         cx.this = self.this_type(id, &tparams, &place);
+        // A body that is a construct signature's scope is the instance its
+        // result describes, where its type parameters read as they do in
+        // the constructor.
+        let signature = c.members.iter().find_map(|m| match m {
+            Member::Constructor(k) if k.scope == c.body_scope => Some(&k.type_params),
+            _ => None,
+        });
+        if let Some(own) = signature.filter(|own| !own.is_empty()) {
+            cx.subst = std::rc::Rc::new(self.ctor_tparams(own, &cx, false));
+        }
         let extends = c
             .extends
             .iter()
@@ -678,6 +689,64 @@ impl Lowerer<'_> {
     /// Type parameters, less those the parse erased to a primitive. A
     /// subtype constraint on a class or interface is the bound.
     ///
+    /// Notes the literal-only type parameters of the declaration `id`
+    /// and of those inside it, by their bounds, ahead of any use.
+    pub(crate) fn literal_params(&mut self, id: TypeId, place: &Place) {
+        let (params, scope) = match &self.gctx.get_type(id).kind {
+            TypeKind::Namespace(ns) => {
+                let inner = place.child(&self.namespace_name(place, id, ns));
+                for &child in &ns.declarations {
+                    if self.in_lib(child, &inner) {
+                        self.literal_params(child, &inner);
+                    }
+                }
+                return;
+            }
+            TypeKind::Class(c) => (c.type_params.clone(), c.body_scope),
+            TypeKind::Interface(i) => (i.type_params.clone(), i.body_scope),
+            TypeKind::DiscriminatedUnion(d) => (d.type_params.clone(), d.body_scope),
+            _ => return,
+        };
+        let Some(info) = self.info.get(&id).cloned() else {
+            return;
+        };
+        let cx = Tcx::new(scope, &info.place, "");
+        let kept: Vec<&TypeParam> = params.iter().filter(|p| !self.dropped(p, scope)).collect();
+        // The declaration says what its bounds warn of.
+        let said = self.diagnostics.len();
+        for (k, p) in kept.into_iter().enumerate() {
+            let Some(c) = p
+                .constraint
+                .as_ref()
+                .filter(|c| self.spells_literals(c, &cx))
+            else {
+                continue;
+            };
+            let t = self.type_arg(c, true, &cx.anchored(&p.name));
+            if self.literal_set(&t, &info.place).is_some() {
+                let key = (info.place.clone(), info.name.clone(), k);
+                self.lit_args.entry(key).or_insert_with(|| vec![t]);
+            }
+        }
+        self.diagnostics.truncate(said);
+    }
+
+    /// Whether `t` is written as string literals alone: one, a union of
+    /// them, or a set of them by name. Reading one lowers nothing else.
+    fn spells_literals(&self, t: &TypeRef, cx: &Tcx) -> bool {
+        match t {
+            TypeRef::StringLiteral(_) => true,
+            TypeRef::Union(u) => u.members().iter().all(|m| self.spells_literals(m, cx)),
+            TypeRef::Reference {
+                segments,
+                generic_args,
+            } if generic_args.is_empty() => self
+                .resolve_id(segments, cx)
+                .is_some_and(|id| matches!(self.gctx.get_type(id).kind, TypeKind::StringEnum(_))),
+            _ => false,
+        }
+    }
+
     /// A parameter bounded by string literals stays generic, bounded `in`
     /// the sets of them it's instantiated at, its bound's first (#199).
     /// Config bounds (`Owner.Param`) replace the bound.
@@ -698,8 +767,8 @@ impl Lowerer<'_> {
                 match self.type_arg(c, true, &cx) {
                     t if self.literal_set(&t, place).is_some() => {
                         if let Some(ir) = decl {
-                            self.lit_args
-                                .insert((place.clone(), ir.to_string(), k), vec![t.clone()]);
+                            let key = (place.clone(), ir.to_string(), k);
+                            self.lit_args.entry(key).or_insert_with(|| vec![t.clone()]);
                         }
                         Some(abi::Bound::In(vec![t]))
                     }
@@ -1551,6 +1620,44 @@ impl Lowerer<'_> {
         plain.then_some((params, ret, keys))
     }
 
+    /// The IR has no constructor type parameters: they read as their
+    /// default, else a class or interface they're bounded by, else `Any`.
+    /// `cx`'s substitutions with those, which `note` warns of.
+    fn ctor_tparams(
+        &mut self,
+        tparams: &[TypeParam],
+        cx: &Tcx,
+        note: bool,
+    ) -> HashMap<String, abi::Type> {
+        let any = abi::Type::Any;
+        let mut subst = (*cx.subst).clone();
+        for p in tparams {
+            subst.insert(p.name.clone(), any.clone());
+        }
+        for p in tparams {
+            let pcx = Tcx {
+                subst: std::rc::Rc::new(subst.clone()),
+                ..cx.clone()
+            };
+            let bound = p.constraint.as_ref().map(|c| self.ty(c, &pcx));
+            let t = match (&p.default, bound) {
+                (Some(d), _) => self.inner(d, &pcx),
+                (None, Some(b @ abi::Type::Named(_))) if !self.is_enum(&b, &cx.place) => b,
+                _ => any.clone(),
+            };
+            if note {
+                self.warn(format!(
+                    "{}: the constructor's own type parameter `{}` reads as `{}`",
+                    cx.location(),
+                    p.name,
+                    print_type(&t)
+                ));
+            }
+            subst.insert(p.name.clone(), t);
+        }
+        subst
+    }
+
     /// [`Self::callable`], with `keys` among its type parameters.
     #[allow(clippy::too_many_arguments)]
     fn callable_as(
@@ -1566,34 +1673,9 @@ impl Lowerer<'_> {
         keys: Vec<abi::TypeParam>,
     ) -> Vec<Overload> {
         let place = cx.place.clone();
-        // The IR has no constructor type parameters: they read as their
-        // default, else a class or interface they're bounded by, else `Any`.
         let ctor_cx;
         let (own_tparams, cx) = if matches!(form, Form::Ctor) && !tparams.is_empty() {
-            let any = abi::Type::Any;
-            let mut subst = (*cx.subst).clone();
-            for p in tparams {
-                subst.insert(p.name.clone(), any.clone());
-            }
-            for p in tparams {
-                let pcx = Tcx {
-                    subst: std::rc::Rc::new(subst.clone()),
-                    ..cx.clone()
-                };
-                let bound = p.constraint.as_ref().map(|c| self.ty(c, &pcx));
-                let t = match (&p.default, bound) {
-                    (Some(d), _) => self.inner(d, &pcx),
-                    (None, Some(b @ abi::Type::Named(_))) if !self.is_enum(&b, &cx.place) => b,
-                    _ => any.clone(),
-                };
-                self.warn(format!(
-                    "{}: the constructor's own type parameter `{}` reads as `{}`",
-                    cx.location(),
-                    p.name,
-                    print_type(&t)
-                ));
-                subst.insert(p.name.clone(), t);
-            }
+            let subst = self.ctor_tparams(tparams, cx, true);
             ctor_cx = Tcx {
                 subst: std::rc::Rc::new(subst),
                 ..cx.clone()

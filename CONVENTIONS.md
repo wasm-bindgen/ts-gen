@@ -3057,11 +3057,15 @@ is emitted under a private name and a non-extern `pub fn` of the public
 name converts over it. The rule is narrow on purpose: a wrapper is
 never emitted for ergonomics, only where no extern signature can carry
 the type, and the extern form stays reachable (within the module) under
-a `__`-prefixed name (`__<name>`). Three constructs qualify today:
+a `__`-prefixed name (`__<name>`). Four constructs qualify today:
 
 * **`null` arms.** The extern ABI has no type that only admits `null`,
   so `f(x: T | null)`'s `f_with_null()` binds `__f_with_null(x:
   &JsValue)` and passes `&JsValue::NULL` (see [Writes](#writes)).
+* **`undefined` arguments.** A template's `undefined` is a value no
+  caller gives, so `@js(args = (a, undefined, c)) f(a: A, c: A)` binds
+  `__f(a: &A, arg1: &JsValue, c: &A)`, and `f(a, c)` passes
+  `&JsValue::UNDEFINED` between them.
 * **Overloads keyed by a string literal**, below.
 * **Literal fields of a dictionary argument**, after it.
 
@@ -3978,6 +3982,11 @@ With `export default make`, the members take `js_namespace = "default"`
 and the module keeps the local name, as `default` is no name of its own. A
 namespace exported under its own name as well keeps it.
 
+A namespace nested in another binds the same way through the name that
+one exports it under: with `namespace ns { namespace Inner { function
+run(): void } export { Inner as Outer } }`, `run` is `ns::outer::run()`
+with `js_namespace = ["ns", "Outer"]`.
+
 ## Type aliases and `export { X as Y }`
 
 The IR declares an alias as `type Name<T, U = D> = type;`
@@ -4106,7 +4115,10 @@ and a `module` block lists what it exports, and under which names
   so there the IR declares a type's other public name as the alias itself
   (IR.md §3): `export { Writable as WritableStream }` is `type
   WritableStream = Writable;`, which Rust emits as `pub type
-  WritableStream = Writable;`.
+  WritableStream = Writable;`. A namespace's value is bound by the name
+  it is exported under: with `export { foo as bar, Local as Public }`,
+  `ns::bar()` calls `ns.bar`, and `ns::Local` has `js_name = "Public"`
+  beside `pub type Public = Local;`.
 * An entry `X as default` (`export default class C`, `export default
   function f`, `export default x`) binds the declaration as
   the module's `default` export. A default export has no name of its own,

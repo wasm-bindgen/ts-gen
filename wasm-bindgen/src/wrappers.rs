@@ -80,6 +80,17 @@ impl Slot {
         }
     }
 
+    /// `undefined`, passed where the import's parameter `name` is.
+    pub(crate) fn undefined(name: &str) -> Slot {
+        Slot {
+            constant: Some(Constant {
+                value: quote! { &::wasm_bindgen::JsValue::UNDEFINED },
+                literal: false,
+            }),
+            ..Slot::param(name, quote! { &::wasm_bindgen::JsValue }, None)
+        }
+    }
+
     /// The constant `value`, passed where the import's parameter `name`
     /// is: `null` as the `JsValue` it is, a literal as its primitive.
     pub(crate) fn constant(name: &str, value: &Literal) -> Slot {

@@ -111,7 +111,10 @@ undefined` with nothing else is `Any?`.
   from its type; one that cannot be omitted, or that another argument
   follows, keeps `T?`. A trailing parameter that admits only `undefined`
   (`a: undefined`, `a: void`) is left no arm, so it is only ever omitted:
-  `f(a: undefined)` is `f()` alone.
+  `f(a: undefined)` is `f()` alone. One that another argument follows is
+  no parameter either, and the call passes `undefined` in its place:
+  `f(a: A, b: undefined, c: A)` is `@js(args = (a, undefined, c)) f(a: A,
+  c: A)`.
 * A required `x: null | undefined` has `null` as the one value to write,
   which the constructor fills (`x = null`) and its setter passes
   (`@js(args = (null)) set x();`).
@@ -1028,6 +1031,14 @@ passes it as: with `interface Renamed<T>`, `new <U>(data: U):
 Renamed<U>` is `new(data: T) throws;`. The interface's type parameters
 and body scope carry over to the merged class.
 
+A constructor variable with no instance interface is a class without
+parameters, so there is none to bind. The signature's parameter reads as
+its default, else the class or interface it is bounded by, else `Any`,
+in the constructor and wherever the result names it: `declare const
+Sealed: { new <T>(value: T): Slot<T> }` is `class Sealed extends
+Slot<Any> { new(value: Any) throws; }`, and an inline instance's `{
+value: T }` is `get value(): Any;`.
+
 ## Module-scoped constructor variables
 
 ```ts
@@ -1348,7 +1359,11 @@ An interface's parameter bounded by a union of literals is kept, as a
 [key](IR.md#keys) over them: `interface B<K extends "a" | "b"> { k: K }`
 is `interface B<K in (AOrB, A)>`, where the bound is `enum AOrB {
 @js("a") A; @js("b") B; }` and `B<"a">` is `B<A>` over
-`enum A { @js("a") A; }`.
+`enum A { @js("a") A; }`. A `B<"a">` written before `interface B` reads
+the same: what a reference lowers to doesn't follow the order
+declarations are written in. Only the order of the list does, which has
+the sets after the bound in the order their first uses are written:
+`B<K in (AOrB, B, A)>` where a `B<"b">` comes before any `B<"a">`.
 
 The arguments are dropped once every input is parsed, before
 [type-level evaluation](#type-level-evaluation), wherever the
@@ -1717,6 +1732,44 @@ name and lists as `_Foo as Foo`.
 declaration of the block named `Public` is a different binding and is
 not that export. `export { X as Y } from "...";` (with source) is
 registered as an import from the named module.
+
+A `module` block's export list carries its renames. A namespace has no
+list, and JS has what it exports by the exported name alone, so a
+function or variable is declared by each name the namespace exports it
+under: its own first, where it has an `export` of its own or the list
+names it so, then each the list renames it to. One its block doesn't
+export is the block's own, and is not declared. A class or a nested
+namespace keeps its name for the paths that reach it and states its JS
+name, the first of those names, which a function merged with the
+namespace is declared by too. One the block doesn't export is still
+declared, under its own name, and an enum merged with a namespace keeps
+its own name where the list renames it:
+
+```ts
+declare namespace ns {
+  function foo(): void;
+  export function own(): void;
+  function unlisted(): void;
+  class Local {}
+  namespace Inner { function run(): void; }
+  export { foo as bar, own as too, Local as Public, Inner as Outer };
+}
+```
+
+```
+namespace ns {
+  bar() throws;
+  own() throws;
+  too() throws;
+  @js(name = "Public")
+  class Local {}
+  @js(name = "Outer")
+  namespace Inner {
+    run() throws;
+  }
+  type Public = Local;
+}
+```
 
 `export default class C`, `export default function f` and `export
 default x` (naming a declaration in the module) list the declaration as

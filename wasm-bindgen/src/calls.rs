@@ -354,7 +354,13 @@ impl<'a> Gen<'a> {
                     vec![constant(Type::Lit(l.clone()), l.clone())],
                     false,
                 ),
-                Expr::Undefined => return Err("an `undefined` argument".into()),
+                Expr::Undefined => {
+                    let undefined = Arm {
+                        given: Given::Undefined,
+                        ..constant(Type::Unit, Literal::Null)
+                    };
+                    (unnamed, vec![undefined], false)
+                }
                 Expr::Spread(name) => {
                     let p = param(name).ok_or_else(computed)?;
                     // wasm-bindgen spreads any sequence under mono, and a
@@ -617,22 +623,47 @@ mod tests {
     }
 
     #[test]
-    fn an_undefined_argument_and_forms_without_a_binding_are_skipped() {
-        let ir = "ir 1;\nclass A {}\nclass C {\n  @js(args = (a, undefined, b)) f(a: str, b: A);\n  @js(index) at(i: f64): A;\n  @js(symbol = toStringTag) get tag(): str;\n  @js(this = a) g(a: A);\n  @js(let x = 1) h();\n}";
+    fn an_undefined_argument_is_passed_by_the_wrapper() {
+        let ir = "ir 1;\nclass A {}\nclass C {\n  @js(args = (a, undefined, b)) f(a: str, b: A);\n  @js(args = (a, undefined, 1)) g(a: str);\n}\n@js(args = (a, undefined, c)) free(a: A, c: A);";
+        let ir = ts_gen_abi::text::parse(ir).unwrap();
+        let (out, diagnostics) =
+            crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
+        assert!(
+            diagnostics.warnings.is_empty(),
+            "{:?}",
+            diagnostics.warnings
+        );
+        has(
+            &out,
+            "fn __f(this: &C, a: &str, arg1: &::wasm_bindgen::JsValue, b: &A);",
+        );
+        has(
+            &out,
+            "pub fn f(&self, a: &str, b: &A) {\n        self.__f(a, &::wasm_bindgen::JsValue::UNDEFINED, b)\n    }",
+        );
+        has(
+            &out,
+            "pub fn g(&self, a: &str) {\n        self.__g(a, &::wasm_bindgen::JsValue::UNDEFINED, 1.0)\n    }",
+        );
+        has(
+            &out,
+            "pub fn free(a: &A, c: &A) {\n    __free(a, &::wasm_bindgen::JsValue::UNDEFINED, c)\n}",
+        );
+    }
+
+    #[test]
+    fn forms_without_a_binding_are_skipped() {
+        let ir = "ir 1;\nclass A {}\nclass C {\n  @js(index) at(i: f64): A;\n  @js(symbol = toStringTag) get tag(): str;\n  @js(this = a) g(a: A);\n  @js(let x = 1) h();\n}";
         let ir = ts_gen_abi::text::parse(ir).unwrap();
         let (out, diagnostics) =
             crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
         let said = diagnostics.warnings.join("\n");
         assert!(
-            said.contains("`C.f`: no binding for an `undefined` argument; skipped"),
-            "{said}"
-        );
-        assert!(
             said.contains("`C.g`: no binding for `@js(this)`; skipped"),
             "{said}"
         );
         assert!(!said.contains("C.at") && !said.contains("C.tag"), "{said}");
-        assert!(!out.contains("fn f(") && !out.contains("fn at(") && !out.contains("fn g("));
+        assert!(!out.contains("fn at(") && !out.contains("fn g("));
         assert!(!out.contains("fn tag("), "{out}");
         assert!(out.contains("pub fn h(this: &C);"), "{out}");
     }

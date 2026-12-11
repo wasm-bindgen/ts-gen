@@ -372,7 +372,9 @@ in the namespace for one a namespace exports. `export { Writable as
 WritableStream }` beside `interface Writable` is `type WritableStream =
 Writable;`, and `export { Box as Kiste }` is `type Kiste<T> = Box<T>;`.
 It is left out as a written alias is. A name exported as itself and a
-value declare none.
+value declare none: a namespace's function or variable is declared by
+the name it is exported under, and its class states that as its JS name
+(`@js(name = "Public") class Local`).
 
 TypeScript doesn't bring an export's name into scope, and the alias
 does. So where a namespace's `export { IRange as Range }` is `type Range

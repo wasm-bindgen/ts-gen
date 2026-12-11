@@ -49,6 +49,8 @@ pub(crate) enum Given {
     /// variant is then a wrapper around a private import, which takes the
     /// constant as a parameter of its own.
     Const(Literal),
+    /// Nothing: the call passes `undefined`, which names no variant.
+    Undefined,
     /// A dictionary of this type, which the wrapper passes a copy of
     /// with the fill's fields set, or makes.
     Filled(TokenStream, Fill),
@@ -61,7 +63,7 @@ impl Given {
         match self {
             Given::Filled(_, Fill { made: true, .. }) => None,
             Given::Param(ty) | Given::Filled(ty, _) => Some(ty.clone()),
-            Given::Const(_) => None,
+            Given::Const(_) | Given::Undefined => None,
         }
     }
 }
@@ -81,7 +83,7 @@ impl Arg {
     pub(crate) fn constant(&self) -> Option<&Literal> {
         match &self.arm.given {
             Given::Const(value) => Some(value),
-            Given::Param(_) | Given::Filled(..) => None,
+            Given::Param(_) | Given::Undefined | Given::Filled(..) => None,
         }
     }
 
@@ -100,6 +102,7 @@ impl Arg {
         let rendered = |a: &Arg| match &a.arm.given {
             Given::Param(ty) => ty.to_string(),
             Given::Const(value) => format!("{value:?}"),
+            Given::Undefined => "undefined".to_string(),
             Given::Filled(ty, fill) => format!("{ty} {:?}", fill.fields),
         };
         // A view and a copy of the same slice are two calls.

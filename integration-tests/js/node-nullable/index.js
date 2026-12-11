@@ -5,6 +5,9 @@ export function describe(name = "anon") {
 export function repeat(count = 1) {
   return "x".repeat(count);
 }
+export function between(first, middle = "mid", last) {
+  return `${first}-${middle}-${last}`;
+}
 export function greet(name = "world") {
   return name === null ? "hello nobody" : `hello ${name}`;
 }

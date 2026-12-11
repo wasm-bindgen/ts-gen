@@ -558,7 +558,7 @@ mod reach {
 mod front {
     use ts_gen_fuzz::gen::dts::{self, For};
     use ts_gen_fuzz::oracle::front::{compared, looked_for};
-    use ts_gen_fuzz::{gaps, seed_bytes, Source};
+    use ts_gen_fuzz::{seed_bytes, Source};
 
     /// What marks each shape `gen::dts` writes, in a text.
     const SHAPES: &[&str] = &[
@@ -626,9 +626,8 @@ mod front {
         (0..2000).map(text).collect()
     }
 
-    /// The generator writes every shape it's about, for each stage, but
-    /// for `gaps::not_for_rust`, so a step around a gap doesn't leave a
-    /// whole shape unchecked.
+    /// The generator writes every shape it's about, for each stage, so a
+    /// step around a gap doesn't leave a whole shape unchecked.
     #[test]
     fn dts_covers_its_shapes() {
         let unwritten = |target| {
@@ -638,7 +637,7 @@ mod front {
             unwritten
         };
         assert_eq!(unwritten(For::Ir { strict: false }), [""; 0]);
-        assert_eq!(unwritten(For::Rust), gaps::not_for_rust());
+        assert_eq!(unwritten(For::Rust), [""; 0]);
     }
 
     /// Most sibling members are written, for each stage: a gap leaves

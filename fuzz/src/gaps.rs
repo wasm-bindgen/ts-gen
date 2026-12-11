@@ -90,7 +90,7 @@ gaps! {
     NullishReach: [293, 315], "`@tw-nullish` out of reach",
         ["lower-siblings"];
     RustSkips: [295, 296, 297, 298, 299, 300, 320], "A binding the Rust generator skips",
-        ["rust-total"];
+        ["rust-total", "rust-siblings"];
     RustLiteralAlias: [321], "Literals an alias has too, written out",
         ["rust-siblings"];
     RustUnchecked: [318], "What `rust-total` doesn't look for",
@@ -556,11 +556,10 @@ pub(crate) fn no_literals(g: &Dts) -> bool {
     rust(g) && away && open(Gap::RustSkips)
 }
 
-/// #295 to #300, #320: for Rust, whether `leaf` isn't written: an empty
-/// or a literal alone, `any` or `unknown` in a tuple, and `object` in an
-/// overload.
+/// #295 to #300, #320: for Rust, whether `leaf` isn't written: a literal
+/// alone, `any` or `unknown` in a tuple, and `object` in an overload.
 pub(crate) fn leaf_unread(g: &Dts, leaf: Leaf) -> bool {
-    let unread = matches!(leaf, Leaf::Null | Leaf::Undefined | Leaf::Literal)
+    let unread = leaf == Leaf::Literal
         || leaf == Leaf::Top && g.tuple
         || leaf == Leaf::Object && g.overloaded;
     rust(g) && unread && open(Gap::RustSkips)
@@ -621,17 +620,6 @@ pub(crate) fn own_class(g: &Dts, name: &str) -> bool {
 /// `unknown`, the type its getter gives.
 pub(crate) fn setter_takes_no_empty(g: &Dts, get: &Ty) -> bool {
     rust(g) && g.arms(get).top() && open(Gap::RustSkips)
-}
-
-/// The shapes of `tests/smoke.rs` that no text for Rust has. #295 to
-/// #300, #320: an empty alone.
-pub fn not_for_rust() -> Vec<&'static str> {
-    const NOT_FOR_RUST: &[(Gap, &str)] = &[
-        (Gap::RustSkips, ": null;"),
-        (Gap::RustSkips, ": undefined;"),
-    ];
-    let listed = NOT_FOR_RUST.iter().filter(|(gap, _)| open(*gap));
-    listed.map(|(_, shape)| *shape).collect()
 }
 
 /// #318: `rust-total` looks for no import of a member of the IR's

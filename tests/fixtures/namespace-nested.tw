@@ -1,4 +1,4 @@
-// ts-gen-wasm-bindgen --lib-name namespace-nested --export namespace-nested --export .Outer .Other .Shop .restock
+// ts-gen-wasm-bindgen --lib-name namespace-nested --export namespace-nested --export .Outer .Other .Renamed .Shop .restock
 ir 1;
 
 namespace Outer {
@@ -28,6 +28,37 @@ namespace Other {
       @js("y") Y;
     }
   }
+}
+
+namespace Renamed {
+  shown(): str throws;
+  also(): str throws;
+  get total(): f64;
+
+  @js(name = "Shown")
+  class Hidden {
+    new() throws;
+    static make(): Hidden throws;
+  }
+
+  kept(): str throws;
+  held(): str throws;
+  get size(): f64;
+  get extent(): f64;
+
+  @js(name = "Outer")
+  namespace Inner {
+    run(): str throws;
+  }
+
+  create(): str throws;
+
+  @js(name = "create")
+  namespace make {
+    get limit(): f64;
+  }
+
+  type Shown = Hidden;
 }
 
 namespace Shop {

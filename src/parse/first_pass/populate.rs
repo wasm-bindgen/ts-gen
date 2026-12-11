@@ -633,7 +633,8 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
 
     /// Nothing else describes the instance of `class`, so the construct
     /// signature's return type does: an inline literal supplies the
-    /// members, a named type the parent.
+    /// members, a named type the parent. Both are written in the
+    /// signature's scope, which is then the class's body.
     fn add_construct_instance(
         &mut self,
         class: &mut ir::TypeDeclaration,
@@ -648,6 +649,14 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
             ast::TSSignature::TSConstructSignatureDeclaration(c) => c.return_type.as_ref(),
             _ => None,
         });
+        let scope = c
+            .members
+            .iter()
+            .find_map(|m| match m {
+                ir::Member::Constructor(k) => Some(k.scope),
+                _ => None,
+            })
+            .unwrap_or(dcx.scope);
         match instance.map(|rt| &rt.type_annotation) {
             Some(ast::TSType::TSTypeLiteral(instance_lit)) => {
                 for sig in &instance_lit.members {
@@ -655,18 +664,20 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                         .extend(crate::parse::members::convert_ts_signature(
                             sig,
                             Some(name),
-                            dcx.scope,
+                            scope,
                             &mut self.parse_ctx(),
                         ));
                 }
+                c.body_scope = scope;
             }
             Some(other @ ast::TSType::TSTypeReference(_)) => {
-                let parent = convert_ts_type_scoped(other, dcx.scope, &mut self.parse_ctx());
+                let parent = convert_ts_type_scoped(other, scope, &mut self.parse_ctx());
                 if parent.as_ident() != Some(name) {
                     c.extends = Some(ir::Heritage {
                         type_ref: parent,
-                        scope: dcx.scope,
+                        scope,
                     });
+                    c.body_scope = scope;
                 }
             }
             _ => {}

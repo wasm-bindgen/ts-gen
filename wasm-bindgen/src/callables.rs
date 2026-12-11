@@ -165,6 +165,7 @@ impl<'a> Gen<'a> {
                     ..Slot::constant(&a.name, value)
                 },
                 Given::Const(value) => Slot::constant(&a.name, value),
+                Given::Undefined => Slot::undefined(&a.name),
                 Given::Filled(ty, fill) => Slot::filled(&a.name, ty.clone(), fill.clone()),
             };
             params.push(Slot { name: id, ..slot });

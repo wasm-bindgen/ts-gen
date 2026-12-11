@@ -3095,6 +3095,30 @@ declare namespace T {
 }
 
 #[test]
+fn a_literal_argument_is_its_enum_wherever_its_declaration_is_written() {
+    let decl = r#"interface Opts<U extends "a" | "b"> { kind: U }"#;
+    let uses = r#"declare function useB(o: Opts<"b">): void;
+interface Holds { held: Opts<"a"> }"#;
+    let (before, after) = (
+        ir(&format!("{uses}\n{decl}")),
+        ir(&format!("{decl}\n{uses}")),
+    );
+    for text in [&before, &after] {
+        assert_lines(
+            text,
+            &[
+                "useB(o: Opts<B>) throws;",
+                "  get held(): Opts<A>;",
+                "interface Opts<U in (AOrB, B, A)> {",
+            ],
+        );
+    }
+    let mut lines: Vec<Vec<&str>> = [&before, &after].map(|t| t.lines().collect()).into();
+    lines.iter_mut().for_each(|l| l.sort());
+    assert_eq!(lines[0], lines[1]);
+}
+
+#[test]
 fn an_in_bound_lists_a_union_once_however_it_is_written() {
     let text = ir(r#"
 type TimeUnit = "hour" | "minute";
@@ -4236,7 +4260,8 @@ declare namespace ns {
 
 /// The alias is all a rename adds: a name exported as itself, a value,
 /// and a name a `module` block exports, which its list carries (IR.md
-/// §5), state none.
+/// §5), state none. A namespace's value is declared by the name it is
+/// exported under.
 #[test]
 fn only_a_type_renamed_without_an_export_list_is_an_alias() {
     let text = ir(r#"
@@ -4251,9 +4276,10 @@ declare namespace ns {
 export { Same, Same as Same, foo as renamed, k as kk, ns as other };
 "#);
     assert!(!text.contains("type "), "{text}");
-    for name in ["renamed", "kk", "other", "baz", "outer"] {
+    for name in ["renamed", "kk", "other", "bar", "outer"] {
         assert!(!text.contains(name), "{text}");
     }
+    assert_lines(&text, &["  baz() throws;"]);
 
     let text = ir(r#"
 declare module "m" {
@@ -4496,5 +4522,158 @@ interface Kept {
     assert_eq!(
         enum_arms(&text, "F64OrAuto"),
         ["F64(f64);", r#"@js("auto") Auto;"#]
+    );
+}
+
+#[test]
+fn a_construct_signatures_instance_reads_its_type_parameter_as_the_constructor_does() {
+    let out = ir("interface Stub<T> { value: T; }
+         interface Shape { a: string; }
+         declare const rpcStub: { new <T>(value: T): Stub<T> };
+         declare const bounded: { new <U extends Shape>(value: U): Stub<U> };
+         declare const boxed: { new <T>(value: T): { value: T; get(): T } };");
+    assert!(
+        out.contains("class rpcStub extends Stub<Any> {\n  new(value: Any) throws;\n}"),
+        "{out}"
+    );
+    assert!(
+        out.contains("class bounded extends Stub<Shape> {\n  new(value: Shape) throws;\n}"),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "class boxed {\n  new(value: Any) throws;\n  get value(): Any;\n  set value(value: Any);\n  get(): Any throws;\n}"
+        ),
+        "{out}"
+    );
+    assert!(
+        !out.contains("class T ") && !out.contains("class U "),
+        "{out}"
+    );
+}
+
+/// JS has a value by the names its namespace exports it under.
+#[test]
+fn a_namespaces_value_is_bound_by_the_names_it_is_exported_under() {
+    let text = ir(r#"
+declare namespace ns {
+  function foo(): void;
+  function foo(a: string): void;
+  const count: number;
+  let both: number;
+  class Local { constructor(); static make(): Local; }
+  function own(): void;
+  export { foo as bar, foo as baz, count as total, both, both as either, Local as Public, own };
+  export function use(l: Local): Local;
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  bar() throws;",
+            "  bar(a: str) throws;",
+            "  baz() throws;",
+            "  baz(a: str) throws;",
+            "  get total(): f64;",
+            "  get both(): f64;",
+            "  set both(value: f64);",
+            "  get either(): f64;",
+            "  set either(value: f64);",
+            "  @js(name = \"Public\")",
+            "  class Local {",
+            "  own() throws;",
+            "  use(l: Local): Local throws;",
+            "  type Public = Local;",
+        ],
+    );
+    assert!(!text.contains("foo") && !text.contains("count"), "{text}");
+}
+
+/// A literal argument is its enum in either order of the declarations,
+/// and the sets a parameter is `in` are listed as their uses are written.
+#[test]
+fn a_keys_sets_are_listed_in_the_order_they_are_used() {
+    let later = r#"interface Later<W extends "p" | "q" = "q"> { w: W }"#;
+    let first = r#"interface First<V extends Later<"p">> { v: V }"#;
+    let text = ir(&format!("{first}\n{later}"));
+    assert_lines(
+        &text,
+        &[
+            "interface First<V: Later<P>> {",
+            "interface Later<W in (POrQ, P, Q) = Q> {",
+        ],
+    );
+    let text = ir(&format!("{later}\n{first}"));
+    assert_lines(
+        &text,
+        &[
+            "interface First<V: Later<P>> {",
+            "interface Later<W in (POrQ, Q, P) = Q> {",
+        ],
+    );
+}
+
+/// A declaration with an `export` of its own has that name as well.
+#[test]
+fn a_namespaces_exported_value_keeps_its_name_beside_another() {
+    let text = ir(r#"
+declare namespace ns {
+  export { k as kk, foo as bar, Own as Other };
+  export function foo(): void;
+  export const k: number;
+  export class Own { constructor(); }
+}
+"#);
+    let members = "  foo() throws;\n  bar() throws;\n  get k(): f64;\n  get kk(): f64;\n";
+    assert!(text.contains(members), "{text}");
+    assert_lines(&text, &["  class Own {", "  type Other = Own;"]);
+    assert!(!text.contains("@js(name"), "{text}");
+}
+
+/// JS has a nested namespace by the name its namespace exports it under,
+/// as it has the function merged with it.
+#[test]
+fn a_nested_namespace_is_bound_by_the_name_it_is_exported_under() {
+    let text = ir(r#"
+declare namespace ns {
+  namespace Inner { function f(): void; interface Opts { a: string } }
+  function make(): void;
+  namespace make { const v: number; }
+  export { Inner as Outer, make as create };
+}
+declare function use(o: ns.Outer.Opts): void;
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  @js(name = \"Outer\")",
+            "  namespace Inner {",
+            "  create() throws;",
+            "  @js(name = \"create\")",
+            "  namespace make {",
+            "use(o: ns.Inner.Opts) throws;",
+        ],
+    );
+}
+
+/// A block with an export list keeps a function or variable it doesn't
+/// export to itself: JS has no such member.
+#[test]
+fn a_namespaces_unexported_value_is_not_bound() {
+    let text = ir(r#"
+declare namespace ns {
+  function hidden(): void;
+  const secret: number;
+  function shown(): void;
+  export { shown };
+}
+declare namespace ns {
+  function open(): void;
+}
+"#);
+    assert_lines(&text, &["  shown() throws;", "  open() throws;"]);
+    assert!(
+        !text.contains("hidden") && !text.contains("secret"),
+        "{text}"
     );
 }

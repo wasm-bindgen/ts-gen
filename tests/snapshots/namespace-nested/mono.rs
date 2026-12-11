@@ -57,6 +57,114 @@ pub mod other {
         }
     }
 }
+pub mod renamed {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn shown() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "shown", js_namespace = "Renamed")]
+        pub fn shown_js_string() -> Result<JsString, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn also() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "also", js_namespace = "Renamed")]
+        pub fn also_js_string() -> Result<JsString, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[allow(non_upper_case_globals)]
+        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
+        pub static total: f64;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , js_name = "Shown" , js_namespace = "Renamed")]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Hidden;
+        #[wasm_bindgen(constructor, js_class = "Shown", js_namespace = "Renamed", catch)]
+        pub fn new() -> Result<Hidden, JsValue>;
+        # [wasm_bindgen (static_method_of = Hidden , js_class = "Shown" , js_namespace = "Renamed" , catch)]
+        pub fn make() -> Result<Hidden, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn kept() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "kept", js_namespace = "Renamed")]
+        pub fn kept_js_string() -> Result<JsString, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn held() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "held", js_namespace = "Renamed")]
+        pub fn held_js_string() -> Result<JsString, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[allow(non_upper_case_globals)]
+        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
+        pub static size: f64;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[allow(non_upper_case_globals)]
+        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
+        pub static extent: f64;
+    }
+    pub mod outer {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (catch , js_namespace = ["Renamed" , "Outer"])]
+            pub fn run() -> Result<String, JsValue>;
+        }
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (catch , js_name = "run" , js_namespace = ["Renamed" , "Outer"])]
+            pub fn run_js_string() -> Result<JsString, JsValue>;
+        }
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Renamed")]
+        pub fn create() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "create", js_namespace = "Renamed")]
+        pub fn create_js_string() -> Result<JsString, JsValue>;
+    }
+    pub mod create {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            #[allow(non_upper_case_globals)]
+            # [wasm_bindgen (thread_local_v2 , js_namespace = ["Renamed" , "create"])]
+            pub static limit: f64;
+        }
+    }
+    #[allow(dead_code)]
+    pub type Shown = Hidden;
+}
 pub mod shop {
     #[allow(unused_imports)]
     use super::*;

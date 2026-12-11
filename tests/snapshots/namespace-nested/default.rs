@@ -64,6 +64,116 @@ pub mod other {
         }
     }
 }
+pub mod renamed {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = "Renamed")]
+        pub fn shown() -> String;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "shown", js_namespace = "Renamed")]
+        pub fn try_shown() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = "Renamed")]
+        pub fn also() -> String;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "also", js_namespace = "Renamed")]
+        pub fn try_also() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[allow(non_upper_case_globals)]
+        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
+        pub static total: f64;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , js_name = "Shown" , js_namespace = "Renamed")]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Hidden;
+        #[wasm_bindgen(constructor, js_class = "Shown", js_namespace = "Renamed", catch)]
+        pub fn new() -> Result<Hidden, JsValue>;
+        # [wasm_bindgen (static_method_of = Hidden , js_class = "Shown" , js_namespace = "Renamed")]
+        pub fn make() -> Hidden;
+        # [wasm_bindgen (static_method_of = Hidden , js_class = "Shown" , js_namespace = "Renamed" , catch , js_name = "make")]
+        pub fn try_make() -> Result<Hidden, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = "Renamed")]
+        pub fn kept() -> String;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "kept", js_namespace = "Renamed")]
+        pub fn try_kept() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = "Renamed")]
+        pub fn held() -> String;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "held", js_namespace = "Renamed")]
+        pub fn try_held() -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[allow(non_upper_case_globals)]
+        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
+        pub static size: f64;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[allow(non_upper_case_globals)]
+        #[wasm_bindgen(thread_local_v2, js_namespace = "Renamed")]
+        pub static extent: f64;
+    }
+    pub mod outer {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = ["Renamed" , "Outer"])]
+            pub fn run() -> String;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (catch , js_name = "run" , js_namespace = ["Renamed" , "Outer"])]
+            pub fn try_run() -> Result<String, JsValue>;
+        }
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_namespace = "Renamed")]
+        pub fn create() -> String;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "create", js_namespace = "Renamed")]
+        pub fn try_create() -> Result<String, JsValue>;
+    }
+    pub mod create {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen]
+        extern "C" {
+            #[allow(non_upper_case_globals)]
+            # [wasm_bindgen (thread_local_v2 , js_namespace = ["Renamed" , "create"])]
+            pub static limit: f64;
+        }
+    }
+    #[allow(dead_code)]
+    pub type Shown = Hidden;
+}
 pub mod shop {
     #[allow(unused_imports)]
     use super::*;

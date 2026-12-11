@@ -3,7 +3,7 @@
 use wasm_bindgen::JsValue;
 use wasm_bindgen_test::*;
 
-use ts_gen_integration_tests::namespace_nested::{other, outer};
+use ts_gen_integration_tests::namespace_nested::{other, outer, renamed};
 
 // `Outer.Inner.Kind` and `Other.Inner.Kind` only differ by their outer
 // segment, so they only coexist when the linked module keeps the full path.
@@ -38,4 +38,41 @@ fn nested_imports_bind_to_the_full_path() {
     assert_eq!(ran.as_bool(), Some(true));
     assert_eq!(outer::inner::limit.with(|v| *v), 7.0);
     let _: outer::inner::Thing = outer::inner::Thing::make();
+}
+
+// JS has a namespace's value by the names it is exported under, and not by
+// the one its block declares it with.
+#[wasm_bindgen_test]
+fn renamed_exports_bind_to_their_exported_names() {
+    js_sys::eval(
+        "globalThis.Renamed = {
+            shown() { return 'shown'; },
+            also() { return 'also'; },
+            total: 3,
+            kept() { return 'kept'; },
+            held() { return 'held'; },
+            size: 5,
+            extent: 6,
+            Outer: { run() { return 'run'; } },
+            create: Object.assign(() => 'made', { limit: 9 }),
+            Shown: class { static make() { return new this(); } },
+        };",
+    )
+    .unwrap();
+
+    assert_eq!(renamed::shown(), "shown");
+    assert_eq!(renamed::also(), "also");
+    assert_eq!(renamed::total.with(|v| *v), 3.0);
+    // An `export` of its own keeps the declaration's name beside the list's.
+    assert_eq!(renamed::kept(), "kept");
+    assert_eq!(renamed::held(), "held");
+    assert_eq!(renamed::size.with(|v| *v), 5.0);
+    assert_eq!(renamed::extent.with(|v| *v), 6.0);
+    // A nested namespace's members bind through its exported name.
+    assert_eq!(renamed::outer::run(), "run");
+    assert_eq!(renamed::create(), "made");
+    assert_eq!(renamed::create::limit.with(|v| *v), 9.0);
+    let made: renamed::Hidden = renamed::Hidden::make();
+    let _: renamed::Shown = made;
+    renamed::Hidden::new().unwrap();
 }
