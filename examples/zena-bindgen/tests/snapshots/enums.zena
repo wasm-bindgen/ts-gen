@@ -52,9 +52,9 @@ export enum More {
 }
 
 export enum Code {
-  N200 = 200,
-  N404 = 404,
-  NegOne = -1,
+  N200 = 1,
+  N404 = 2,
+  NegOne = 3,
 }
 
 export sealed class Mode {
@@ -95,6 +95,11 @@ export enum RetryC {
   Three = 3,
 }
 
+export enum RatioResult {
+  N0Dot5 = 1,
+  One = 2,
+}
+
 export enum RegionCode {
   A = 1,
   B = 2,
@@ -115,9 +120,9 @@ export enum ZoneKind {
 }
 
 export enum ZeroOrOneOrTwo {
-  Zero = 0,
-  One = 1,
-  Two = 2,
+  Zero = 1,
+  One = 2,
+  Two = 3,
 }
 
 export sealed class TimerSpan {
@@ -162,9 +167,9 @@ export sealed class TintedResult {
 }
 
 export enum ZeroOrFiveOrN10 {
-  Zero = 0,
-  Five = 5,
-  N10 = 10,
+  Zero = 1,
+  Five = 2,
+  N10 = 3,
 }
 
 export sealed class WeekOrStr {
@@ -341,11 +346,11 @@ export extension class Scale on externref {
   }
   maybe: Option<ZeroOrOneOrTwo> {
     get {
-      let (r0, r1) = __Scale_maybe((this as externref));
-      return (if (r0 != 0) some<ZeroOrOneOrTwo>(r1) else none);
+      let r0 = __Scale_maybe((this as externref));
+      return (if (r0 == 0) none else some<ZeroOrOneOrTwo>(r0 as ZeroOrOneOrTwo));
     }
     set(value) {
-      __Scale_maybe2((this as externref), (if (value is Some<ZeroOrOneOrTwo>) 1 else 0), (if (value is Some<ZeroOrOneOrTwo>) value.value else (0 as ZeroOrOneOrTwo)));
+      __Scale_maybe2((this as externref), (if (value is Some<ZeroOrOneOrTwo>) (value.value as i32) else 0));
     }
   }
   new(grade: ZeroOrOneOrTwo) : super(__Scale_new(grade));
@@ -612,10 +617,10 @@ declare function __Scale_grade(p0: externref): ZeroOrOneOrTwo;
 declare function __Scale_grade2(p0: externref, p1: ZeroOrOneOrTwo): void;
 
 @external("tw:js/global", "Scale#get:maybe()", "tw")
-declare function __Scale_maybe(p0: externref): inline (i32, ZeroOrOneOrTwo);
+declare function __Scale_maybe(p0: externref): i32;
 
 @external("tw:js/global", "Scale#set:maybe(ZeroOrOneOrTwo!)", "tw")
-declare function __Scale_maybe2(p0: externref, p1: i32, p2: ZeroOrOneOrTwo): void;
+declare function __Scale_maybe2(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "Timer#set:span(TimerSpan)", "tw")
 declare function __Timer_span(p0: externref, p1: i32, p2: externref | null): void;
@@ -852,7 +857,7 @@ declare function __code(): Code;
 declare function __retry(p0: RetryC): void;
 
 @external("tw:js/global", "ratio()", "tw, throws:err")
-declare function __ratio(): f64;
+declare function __ratio(): RatioResult;
 
 @external("tw:js/global", "region(Base)", "tw, throws:err")
 declare function __region(p0: Base): void;
@@ -1257,7 +1262,7 @@ export function retry(c: RetryC): void {
   __retry(c);
 }
 
-export function ratio(): f64 {
+export function ratio(): RatioResult {
   return __ratio();
 }
 

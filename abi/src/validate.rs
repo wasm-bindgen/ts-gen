@@ -1544,6 +1544,9 @@ impl<'a> Validator<'a> {
                 s == Scalar::Bool
             }
             (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Int(_))) => s != Scalar::Bool,
+            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Float(_))) => {
+                matches!(s, Scalar::F32 | Scalar::F64)
+            }
             (Type::Named(r), Type::Vec(e)) if r.args.is_empty() => {
                 let class = r.path.segments.last().map(String::as_str);
                 matches!(**e, Type::Scalar(s) if s.typed_array() == class)

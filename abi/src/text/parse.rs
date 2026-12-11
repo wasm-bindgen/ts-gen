@@ -819,6 +819,7 @@ impl<'a> Parser<'a> {
         let lit = match self.peek() {
             Tok::Str(s) if !is_p(self.peek_at(1), ".") => Some(Literal::Str(s.clone())),
             Tok::Int(n) => Some(Literal::Int(*n)),
+            Tok::Float(n) => Some(Literal::Float(*n)),
             Tok::Ident(s) if s == "true" || s == "false" => Some(Literal::Bool(s == "true")),
             _ => None,
         };
@@ -1018,6 +1019,7 @@ impl<'a> Parser<'a> {
         let lit = match self.peek() {
             Tok::Str(s) => Literal::Str(s.clone()),
             Tok::Int(n) => Literal::Int(*n),
+            Tok::Float(n) => Literal::Float(*n),
             Tok::Ident(s) if s == "true" => Literal::Bool(true),
             Tok::Ident(s) if s == "false" => Literal::Bool(false),
             Tok::Ident(s) if s == "null" => Literal::Null,

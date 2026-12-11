@@ -104,6 +104,10 @@ impl Slot {
                 let n = proc_macro2::Literal::f64_unsuffixed(*n as f64);
                 (quote! { f64 }, quote! { #n })
             }
+            Literal::Float(n) => {
+                let n = proc_macro2::Literal::f64_unsuffixed(n.0);
+                (quote! { f64 }, quote! { #n })
+            }
             Literal::Bool(b) => (quote! { bool }, quote! { #b }),
         };
         Slot {
@@ -281,6 +285,10 @@ pub(crate) fn binding(f: Function<'_>, generic: bool) -> Binding {
                 Literal::Str(s) => quote! { from_str(#s) },
                 Literal::Int(n) => {
                     let n = proc_macro2::Literal::f64_unsuffixed(*n as f64);
+                    quote! { from_f64(#n) }
+                }
+                Literal::Float(n) => {
+                    let n = proc_macro2::Literal::f64_unsuffixed(n.0);
                     quote! { from_f64(#n) }
                 }
                 Literal::Bool(b) => quote! { from_bool(#b) },

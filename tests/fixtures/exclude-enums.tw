@@ -33,10 +33,10 @@ namespace Inner {
     StrArray(arr<str>);
   }
 
-  enum ZeroOrOneOrTwo: i32 {
-    Zero = 0;
-    One = 1;
-    Two = 2;
+  enum ZeroOrOneOrTwo {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
   }
 
   enum ValueV {
@@ -80,10 +80,10 @@ namespace Fine {
     set grade(value: ZeroOrFiveOrN10);
   }
 
-  enum ZeroOrFiveOrN10: i32 {
-    Zero = 0;
-    Five = 5;
-    N10 = 10;
+  enum ZeroOrFiveOrN10 {
+    @js(0) Zero;
+    @js(5) Five;
+    @js(10) N10;
   }
 }
 
@@ -112,9 +112,9 @@ namespace Steep {
     @js("top") Top;
   }
 
-  enum ZeroOrSeven: i32 {
-    Zero = 0;
-    Seven = 7;
+  enum ZeroOrSeven {
+    @js(0) Zero;
+    @js(7) Seven;
   }
 }
 
@@ -138,14 +138,14 @@ namespace Coarse {
   grade(): GradeResult throws;
   wide(): WideResult throws;
 
-  enum GradeResult: i32 {
-    Zero = 0;
-    N50 = 50;
+  enum GradeResult {
+    @js(0) Zero;
+    @js(50) N50;
   }
 
-  enum WideResult: i32 {
-    Zero = 0;
-    N100 = 100;
+  enum WideResult {
+    @js(0) Zero;
+    @js(100) N100;
   }
 }
 
@@ -168,21 +168,21 @@ namespace Mixed {
     set grade(value: GradedGrade);
   }
 
-  enum GradeResult: i32 {
-    Zero = 0;
-    Nine = 9;
+  enum GradeResult {
+    @js(0) Zero;
+    @js(9) Nine;
   }
 
-  enum RootResult: i32 {
-    Zero = 0;
-    One = 1;
-    Two = 2;
+  enum RootResult {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
   }
 
-  enum GradedGrade: i32 {
-    Zero = 0;
-    One = 1;
-    Two = 2;
+  enum GradedGrade {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
   }
 }
 
@@ -195,9 +195,9 @@ namespace Near {
     @js("any") Any;
   }
 
-  enum ZeroOrOne: i32 {
-    Zero = 0;
-    One = 1;
+  enum ZeroOrOne {
+    @js(0) Zero;
+    @js(1) One;
   }
 }
 
@@ -217,9 +217,9 @@ namespace Far {
     @js("any") Any;
   }
 
-  enum ZeroOrNine: i32 {
-    Zero = 0;
-    Nine = 9;
+  enum ZeroOrNine {
+    @js(0) Zero;
+    @js(9) Nine;
   }
 }
 
@@ -242,9 +242,9 @@ namespace Fi {
       set grade(value: GradeKind);
     }
 
-    enum GradeKind: i32 {
-      Zero = 0;
-      Three = 3;
+    enum GradeKind {
+      @js(0) Zero;
+      @js(3) Three;
     }
   }
 }
@@ -267,9 +267,9 @@ namespace Deep {
 
   grade(): GradeResult throws;
 
-  enum GradeResult: i32 {
-    Zero = 0;
-    Four = 4;
+  enum GradeResult {
+    @js(0) Zero;
+    @js(4) Four;
   }
 }
 
@@ -288,9 +288,9 @@ namespace Engine {
     set gear(value: GearedGear);
   }
 
-  enum GearedGear: i32 {
-    Zero = 0;
-    One = 1;
+  enum GearedGear {
+    @js(0) Zero;
+    @js(1) One;
   }
 }
 
@@ -309,9 +309,9 @@ namespace Runner {
     set pace(value: PacedPace);
   }
 
-  enum PacedPace: i32 {
-    Zero = 0;
-    Two = 2;
+  enum PacedPace {
+    @js(0) Zero;
+    @js(2) Two;
   }
 }
 
@@ -359,10 +359,10 @@ enum Tone {
   @js("off") Off;
 }
 
-enum ZeroOrOneOrTwo: i32 {
-  Zero = 0;
-  One = 1;
-  Two = 2;
+enum ZeroOrOneOrTwo {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
 }
 
 enum ValueV {
@@ -370,9 +370,9 @@ enum ValueV {
   F64(f64);
 }
 
-enum ZeroOrOne: i32 {
-  Zero = 0;
-  One = 1;
+enum ZeroOrOne {
+  @js(0) Zero;
+  @js(1) One;
 }
 
 enum OtherV {

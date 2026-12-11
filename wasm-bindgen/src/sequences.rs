@@ -382,7 +382,9 @@ impl<'a> Gen<'a> {
                 let elem = self.symbols.head(elem, cx);
                 let numeric = match &elem {
                     Type::Scalar(s) | Type::ScalarBox(s) => *s != Scalar::Bool,
-                    Type::Lit(ts_gen_abi::ir::Literal::Int(_)) => true,
+                    Type::Lit(
+                        ts_gen_abi::ir::Literal::Int(_) | ts_gen_abi::ir::Literal::Float(_),
+                    ) => true,
                     Type::Named(r) => match self.symbols.resolve(&r.path, cx) {
                         // A key is its string.
                         Some(Target::TypeParam) => {

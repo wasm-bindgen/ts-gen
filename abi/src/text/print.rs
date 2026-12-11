@@ -531,6 +531,7 @@ pub(crate) fn literal(l: &Literal) -> String {
     match l {
         Literal::Str(s) => quote(s),
         Literal::Int(n) => n.to_string(),
+        Literal::Float(n) => n.to_string(),
         Literal::Bool(b) => b.to_string(),
         Literal::Null => "null".into(),
     }

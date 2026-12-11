@@ -393,10 +393,11 @@ impl Syntax<'_, '_> {
     }
 
     fn literal(&mut self) -> Literal {
-        match self.src.below(4) {
+        match self.src.below(5) {
             0 => Literal::Null,
             1 => Literal::Bool(self.src.flip()),
             2 => Literal::Int(self.src.i64()),
+            3 => Literal::Float(Float(self.src.byte() as f64 - 128.5)),
             _ => Literal::Str(string(self.src)),
         }
     }
@@ -476,9 +477,10 @@ impl Syntax<'_, '_> {
     fn js_entry(&mut self) -> JsEntry {
         match self.src.below(12) {
             0 => JsEntry::Name(string(self.src)),
-            1 => JsEntry::Literal(match self.src.below(4) {
+            1 => JsEntry::Literal(match self.src.below(5) {
                 0 => Literal::Bool(self.src.flip()),
                 1 => Literal::Int(self.src.byte() as i64 - 128),
+                2 => Literal::Float(Float(self.src.byte() as f64 / 256.0 + 0.001)),
                 _ => Literal::Str(string(self.src)),
             }),
             2 => JsEntry::Object(Expr::object(Vec::new())),

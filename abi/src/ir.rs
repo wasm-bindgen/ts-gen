@@ -783,9 +783,51 @@ pub struct InstancePred {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Literal {
     Str(String),
+    /// A number that is a safe integer.
     Int(i64),
+    /// Any other finite number: `0.5`, `1e21`.
+    Float(Float),
     Bool(bool),
     Null,
+}
+
+/// A number literal that is no safe integer, finite, and compared by its
+/// bits. The text format spells it with a `.` or an exponent.
+#[derive(Clone, Copy, Debug)]
+pub struct Float(pub f64);
+
+impl Float {
+    /// The literal of `n`, a finite number that is no safe integer.
+    pub fn new(n: f64) -> Option<Float> {
+        (n.is_finite() && !is_safe_integer(n)).then_some(Float(n))
+    }
+}
+
+/// Whether `n` is an integer of at most 53 bits, which a number literal
+/// spells as an [`Literal::Int`].
+pub fn is_safe_integer(n: f64) -> bool {
+    n.fract() == 0.0 && n.abs() < 9_007_199_254_740_992.0
+}
+
+impl PartialEq for Float {
+    fn eq(&self, other: &Float) -> bool {
+        self.0.to_bits() == other.0.to_bits()
+    }
+}
+
+impl Eq for Float {}
+
+impl std::hash::Hash for Float {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        self.0.to_bits().hash(h)
+    }
+}
+
+impl fmt::Display for Float {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // `{:?}` keeps a `.` or an exponent: `0.5`, `1e21`.
+        write!(f, "{:?}", self.0)
+    }
 }
 
 /// An `@js` expression (§7): an element of `args = (...)` or

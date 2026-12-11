@@ -360,6 +360,7 @@ fn normal(arms: Vec<Type>) -> Vec<Type> {
     for a in arms {
         let a = match a {
             Type::Lit(Literal::Int(_)) if !ints => Type::Scalar(Scalar::F64),
+            Type::Lit(Literal::Float(_)) => Type::Scalar(Scalar::F64),
             Type::Lit(Literal::Bool(_)) => Type::Scalar(Scalar::Bool),
             Type::StrBox => Type::Str,
             a => a,

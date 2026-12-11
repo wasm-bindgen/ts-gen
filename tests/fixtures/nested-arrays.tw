@@ -35,9 +35,9 @@ module "nested-arrays" {
     @js("b") B;
   }
 
-  enum OneOrTwo: i32 {
-    One = 1;
-    Two = 2;
+  enum OneOrTwo {
+    @js(1) One;
+    @js(2) Two;
   }
 
   export { Grid, deep, putDeep, readonlyRows, genericRows, aliasRows, maybeRows, forEachRow, nullableStrings, nullableRows, flags, ids, modes, counts, bigints, grids, Row, Id };

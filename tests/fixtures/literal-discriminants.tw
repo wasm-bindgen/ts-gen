@@ -1,6 +1,4 @@
 // ts-gen-wasm-bindgen --lib-name literal-discriminants --export literal-discriminants
-// `Scaled.Scale`: the literal type `-1 | 0.5` widens to `f64`
-// `Ratio`: the literal type `0.5 | 1` widens to `f64`
 // `Flag`: the literal type `false` widens to `bool`
 ir 1;
 with std;
@@ -17,9 +15,9 @@ module "literal-discriminants" {
 
   interface Scaled {
     @js(object = { scale = scale })
-    new(scale: f64);
-    get scale(): f64;
-    set scale(value: f64);
+    new(scale: ScaledScale);
+    get scale(): ScaledScale;
+    set scale(value: ScaledScale);
   }
 
   level(): KeepAlive throws;
@@ -31,33 +29,48 @@ module "literal-discriminants" {
     get value(): FeedbackValue!;
   }
 
-  ratio(): f64 throws;
-  count(): f64 throws;
+  ratio(): RatioResult throws;
+  count(): CountResult throws;
   wide(): WideResult throws;
   size(): SizeResult throws;
   repeat(): RepeatResult throws;
   flag(): FlagResult throws;
 
-  enum KeepAlive: i32 {
-    Zero = 0;
-    One = 1;
-    Two = 2;
+  enum KeepAlive {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
   }
 
-  enum DirectionResult: i32 {
-    NegOne = -1;
-    Zero = 0;
-    One = 1;
+  enum ScaledScale {
+    @js(-1) NegOne;
+    @js(0.5) N0Dot5;
   }
 
-  enum FeedbackValue: i32 {
-    NegOne = -1;
-    One = 1;
+  enum DirectionResult {
+    @js(-1) NegOne;
+    @js(0) Zero;
+    @js(1) One;
   }
 
-  enum WideResult: i64 {
-    Zero = 0;
-    N4294967296 = 4294967296;
+  enum FeedbackValue {
+    @js(-1) NegOne;
+    @js(1) One;
+  }
+
+  enum RatioResult {
+    @js(0.5) N0Dot5;
+    @js(1) One;
+  }
+
+  enum CountResult {
+    @js(0) Zero;
+    @fallback Other(F64);
+  }
+
+  enum WideResult {
+    @js(0) Zero;
+    @js(4294967296) N4294967296;
   }
 
   enum SizeResult {

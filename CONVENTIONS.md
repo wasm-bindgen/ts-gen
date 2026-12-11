@@ -3383,7 +3383,8 @@ type.
 ([Optional and nullable types](#optional-and-nullable-types)).
 
 An enum whose arms are all string literals, or all integers that fit 32
-bits, is a [string or numeric enum](#string-and-numeric-enums). Any
+bits, a carrier enum's values or integer literals alone, is a [string or
+numeric enum](#string-and-numeric-enums). Any
 other holds a payload, or [a literal that is no
 string](#a-literal-that-is-no-string), and is a wasm-bindgen
 [dynamic union](https://rustwasm.github.io/wasm-bindgen/reference/types/enums.html#dynamic-unions),
@@ -4230,10 +4231,14 @@ pub enum Color {
 ```
 
 Numeric enums lower similarly with explicit discriminant values and a
-`#[repr(u32)]` / `#[repr(i32)]` chosen from the value range. A type
-alias over integer literals alone (`type KeepAlive = 0 | 1;`, `type Step
-= -1 | 0 | 1;`) is such an enum too, its variants the arms the IR names
-for the values:
+`#[repr(u32)]` / `#[repr(i32)]` chosen from the value range: a carrier
+enum, by its values, and an enum of integer literals alone, by its
+literals (`enum KeepAlive { @js(0) Zero; @js(1) One; }`, which `type
+KeepAlive = 0 | 1;` lowers to, and `enum Step { @js(-1) NegOne; @js(0)
+Zero; @js(1) One; }`), its variants the IR's arms. wasm-bindgen reads
+one as closed, a number with no variant a thrown error, as the IR reads
+an index enum with no `@fallback`
+([IR.md §8](IR.md#extensibility)):
 ```rust
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -4341,15 +4346,20 @@ pub mod timing {
 
 A wasm-bindgen enum has a variant of a string literal alone, so a unit
 arm whose literal is a boolean or a number is a variant of its
-primitive, and its enum a [dynamic union](#unions) and no string enum.
-The number arms of one enum are its one `F64(f64)`, where the first is
-declared:
+primitive, and its enum a [dynamic union](#unions) and no string enum,
+but for integers alone that fit 32 bits, which are a [numeric
+enum](#string-and-numeric-enums). The number arms of one enum are its
+one `F64(f64)`, where the first is declared, and so is the `@fallback
+Other(F64)` that ends them, so an open set of numbers, or numbers that
+are no integers alone, is [one variant](#one-variant), `f64`:
 
 | IR                                                                      | Rust                                           |
 |-------------------------------------------------------------------------|------------------------------------------------|
 | `enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }`             | `enum ModeKind { Bool(bool), X = "x", Y = "y" }` |
 | `enum DigitsKind { @js("auto") Auto; @js(0) Zero; @js(1) One; }`        | `enum DigitsKind { Auto = "auto", F64(f64) }`  |
 | `enum Flag { @js(true) True; @js(false) False; }`, `flag(x: Flag): Flag` | `fn flag(x: bool) -> bool`                     |
+| `enum Status { @js(200) N200; @js(404) N404; @fallback Other(F64); }`   | `pub type Status = f64;`                       |
+| `enum Ratio { @js(0.5) N0Dot5; @js(1) One; }`                           | `pub type Ratio = f64;`                        |
 
 It is read and written whole, borrowed, with a `From` of each
 primitive (`true.into()`, `2.0.into()`). A read is exact: JS gives no
@@ -4364,8 +4374,9 @@ in `wasm-bindgen/src/enums.rs` pins this.
 Two kinds of enum are no Rust type, and each use of one reads as what
 its arms are:
 
-* Numbers that don't fit 32 bits are a number: `f64`, and in a list
-  `&[f64]` under `slice = "array"`.
+* Numbers that don't fit 32 bits, a carrier enum's or integer literals
+  alone, are a number: `f64`, and in a list `&[f64]` under `slice =
+  "array"`.
 * An enum with an arm no binding states is any value, `JsValue`: an arm
   of several payloads, a unit arm of no literal, or a payload with no
   Rust type. A parameter of it has no arms to bind, and takes any
@@ -4374,6 +4385,7 @@ its arms are:
 | IR                                                           | Rust                                           |
 |--------------------------------------------------------------|------------------------------------------------|
 | `enum Wide: i64 { Big = 9223372036854775807; }`, `get wide(): Wide` | `fn wide() -> f64`                      |
+| `enum Far { @js(0) Zero; @js(4294967296) N4294967296; }`, `far(): Far` | `fn far() -> f64`                     |
 | `enum Any2 { Pair(str, f64); }`, `get pair(): Any2?`         | `fn pair() -> JsValue`                         |
 | `take(p: Any2, q: arr<Any2>)`                                | `fn take(p: &JsValue, q: &[JsValue])`          |
 

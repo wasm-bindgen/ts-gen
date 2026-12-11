@@ -174,6 +174,7 @@ pub enum KeepAlive {
     One = 1u32,
     Two = 2u32,
 }
+pub type ScaledScale = f64;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
@@ -189,6 +190,8 @@ pub enum FeedbackValue {
     NegOne = -1i32,
     One = 1i32,
 }
+pub type RatioResult = f64;
+pub type CountResult = f64;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SizeResult {

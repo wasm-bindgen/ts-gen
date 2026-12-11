@@ -19,6 +19,11 @@ enum Digits {
   @js(0) Zero;
   @js(-1) NegOne;
 }
+enum Ratio {
+  @js(0.5) Half;
+  @js(200) Ok;
+  @fallback Other(F64);
+}
 enum Wrapped {
   Digits(Digits);
   Text(str);
@@ -132,6 +137,7 @@ class Probe {
   mode(v: Mode): Mode;
   digits(v: Digits): Digits;
   optDigits(v: Digits?): Digits?;
+  ratio(v: Ratio): Ratio;
   wrapped(v: Wrapped): Wrapped;
   flags(v: Flags): Flags;
   optFlags(v: Flags?): Flags?;

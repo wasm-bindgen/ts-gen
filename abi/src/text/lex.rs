@@ -1,11 +1,12 @@
 use super::Error;
-use crate::ir::Span;
+use crate::ir::{Float, Span};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Tok {
     Ident(String),
     Str(String),
     Int(i64),
+    Float(Float),
     Doc(String),
     P(&'static str),
     Eof,
@@ -113,14 +114,43 @@ pub(super) fn lex(src: &str) -> Result<Vec<Token>, Error> {
         } else if c.is_ascii_digit() || (c == '-' && at(i + 1).is_some_and(|c| c.is_ascii_digit()))
         {
             i += 1;
-            while at(i).is_some_and(|c| c.is_ascii_digit()) {
+            let digits = |i: &mut usize| {
+                while at(*i).is_some_and(|c| c.is_ascii_digit()) {
+                    *i += 1;
+                }
+            };
+            digits(&mut i);
+            let mut float = false;
+            if at(i) == Some('.') && at(i + 1).is_some_and(|c| c.is_ascii_digit()) {
                 i += 1;
+                digits(&mut i);
+                float = true;
+            }
+            if matches!(at(i), Some('e' | 'E')) {
+                let sign = usize::from(matches!(at(i + 1), Some('+' | '-')));
+                if at(i + 1 + sign).is_some_and(|c| c.is_ascii_digit()) {
+                    i += 1 + sign;
+                    digits(&mut i);
+                    float = true;
+                }
             }
             col += (i - start) as u32;
             let text: String = chars[start..i].iter().collect();
-            match text.parse() {
-                Ok(n) => Tok::Int(n),
-                Err(_) => return Err(err(tl, tc, "integer literal out of range")),
+            match float {
+                true => match text.parse().ok().and_then(Float::new) {
+                    Some(n) => Tok::Float(n),
+                    None => {
+                        return Err(err(
+                            tl,
+                            tc,
+                            &format!("`{text}` is no finite number that isn't an integer: an integer is written without `.` or an exponent"),
+                        ))
+                    }
+                },
+                false => match text.parse() {
+                    Ok(n) => Tok::Int(n),
+                    Err(_) => return Err(err(tl, tc, "integer literal out of range")),
+                },
             }
         } else {
             let p = PUNCT

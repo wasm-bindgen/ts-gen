@@ -108,9 +108,9 @@ module "slice-args" {
 
   type BufferSource = buffer;
 
-  enum LiteralsValues: i32 {
-    One = 1;
-    Two = 2;
+  enum LiteralsValues {
+    @js(1) One;
+    @js(2) Two;
   }
 
   enum ValuesKind {

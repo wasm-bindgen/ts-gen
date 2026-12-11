@@ -229,6 +229,7 @@ fn literal_word(l: &Literal) -> String {
     match l {
         Literal::Str(s) => naming::literal_snake(s),
         Literal::Int(n) => naming::number_literal_snake(*n as f64),
+        Literal::Float(n) => naming::number_literal_snake(n.0),
         Literal::Bool(b) => b.to_string(),
         Literal::Null => "null".to_string(),
     }
@@ -657,7 +658,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         }
         let word = match l {
             Literal::Str(_) => "str",
-            Literal::Int(_) => "f64",
+            Literal::Int(_) | Literal::Float(_) => "f64",
             Literal::Bool(_) => "bool",
             Literal::Null => "null",
         };
@@ -909,6 +910,7 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                     let display = match l {
                         Literal::Str(s) => format!("\"{s}\""),
                         Literal::Int(n) => n.to_string(),
+                        Literal::Float(n) => n.to_string(),
                         Literal::Bool(b) => b.to_string(),
                         Literal::Null => "null".to_string(),
                     };

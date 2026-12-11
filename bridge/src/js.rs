@@ -224,6 +224,7 @@ pub(crate) fn lit(l: &Literal) -> String {
     match l {
         Literal::Str(s) => js_str(s),
         Literal::Int(i) => i.to_string(),
+        Literal::Float(n) => n.to_string(),
         Literal::Bool(b) => b.to_string(),
         Literal::Null => "null".into(),
     }

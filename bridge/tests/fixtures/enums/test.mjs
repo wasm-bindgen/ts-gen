@@ -8,7 +8,7 @@ class Probe {
     this.next = undefined;
   }
 }
-for (const m of ["method", "optMethod", "mode", "digits", "optDigits", "wrapped", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "tri", "either", "sized", "count", "index", "bigOrNum", "bigOrAny", "flagsOrName", "numOrFlags", "arg", "unit", "time", "gapped"]) {
+for (const m of ["method", "optMethod", "mode", "digits", "optDigits", "ratio", "wrapped", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "tri", "either", "sized", "count", "index", "bigOrNum", "bigOrAny", "flagsOrName", "numOrFlags", "arg", "unit", "time", "gapped"]) {
   Probe.prototype[m] = function (v) {
     this.seen.push(v);
     return this.next;
@@ -62,6 +62,15 @@ assert.equal(call("Probe#optDigits(Digits?)", 0, 0), 3);
 assert.equal(seen(), undefined);
 assert.equal(call("Probe#optDigits(Digits?)", undefined, 3), 0);
 assert.equal(seen(), 0);
+// Number literals beside an `F64` fallback: a literal reads by `===`,
+// any other number is the fallback's box, unchecked, and each is written
+// as itself.
+assert.deepEqual(call("Probe#ratio(Ratio)", 0.5, 1, null), [1, null]);
+assert.equal(seen(), 0.5);
+assert.deepEqual(call("Probe#ratio(Ratio)", 200, 2, null), [2, null]);
+assert.equal(seen(), 200);
+assert.deepEqual(call("Probe#ratio(Ratio)", 7.25, -1, 3), [-1, 7.25]);
+assert.equal(seen(), 3);
 // As an arm, its literals are tested ahead of the arms after it.
 assert.deepEqual(call("Probe#wrapped(Wrapped)", true, 1, 3, 0), [1, 2, 0]);
 assert.equal(seen(), 0);

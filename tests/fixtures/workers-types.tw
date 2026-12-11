@@ -14810,13 +14810,13 @@ enum Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output {
 }
 
 /// An upstream endpoint's response to a TCP `keepalive` message from Cloudflare.
-enum IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus: i32 {
-  Zero = 0;
-  One = 1;
-  Two = 2;
-  Three = 3;
-  Four = 4;
-  Five = 5;
+enum IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
+  @js(3) Three;
+  @js(4) Four;
+  @js(5) Five;
 }
 
 enum ImagesErr extends err {
@@ -16074,12 +16074,12 @@ enum AiCfDeepgramAura2EsInputSpeaker {
   @js("javier") Javier;
 }
 
-enum GatewayRetriesMaxAttempts: i32 {
-  One = 1;
-  Two = 2;
-  Three = 3;
-  Four = 4;
-  Five = 5;
+enum GatewayRetriesMaxAttempts {
+  @js(1) One;
+  @js(2) Two;
+  @js(3) Three;
+  @js(4) Four;
+  @js(5) Five;
 }
 
 enum GatewayRetriesBackoff {
@@ -16095,9 +16095,9 @@ enum MetadataKind {
   BigInt(bigint);
 }
 
-enum AiGatewayPatchLogFeedback: i32 {
-  NegOne = -1;
-  One = 1;
+enum AiGatewayPatchLogFeedback {
+  @js(-1) NegOne;
+  @js(1) One;
 }
 
 enum F64OrStrOrBoolOrBigInt {
@@ -16191,12 +16191,12 @@ enum BasicImageTransformationsGravity {
   BasicImageTransformationsGravityCoordinates(BasicImageTransformationsGravityCoordinates);
 }
 
-enum BasicImageTransformationsRotate: i32 {
-  Zero = 0;
-  N90 = 90;
-  N180 = 180;
-  N270 = 270;
-  N360 = 360;
+enum BasicImageTransformationsRotate {
+  @js(0) Zero;
+  @js(90) N90;
+  @js(180) N180;
+  @js(270) N270;
+  @js(360) N360;
 }
 
 enum ModeKind {
@@ -16575,11 +16575,11 @@ enum ImageTransformGravityKind {
   ImageTransformGravity(ImageTransformGravity);
 }
 
-enum ImageTransformRotate: i32 {
-  Zero = 0;
-  N90 = 90;
-  N180 = 180;
-  N270 = 270;
+enum ImageTransformRotate {
+  @js(0) Zero;
+  @js(90) N90;
+  @js(180) N180;
+  @js(270) N270;
 }
 
 enum ImageTransformTrimKind {

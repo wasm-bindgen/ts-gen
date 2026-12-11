@@ -131,10 +131,10 @@ enum ReadResult {
   Bar(Bar);
 }
 
-enum GradeKind: i32 {
-  Zero = 0;
-  One = 1;
-  Two = 2;
+enum GradeKind {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
 }
 
 enum ValueV {
@@ -147,8 +147,8 @@ enum EitherKind {
   Bar(Bar);
 }
 
-enum LevelsLevel: i32 {
-  Zero = 0;
-  One = 1;
-  Two = 2;
+enum LevelsLevel {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
 }

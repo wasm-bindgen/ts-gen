@@ -1420,30 +1420,98 @@ declare function last(): Tagged["n"] | 1;
 }
 
 #[test]
-fn a_literal_beside_its_primitive_isnt_an_arm() {
+fn a_boolean_literal_beside_its_primitive_isnt_an_arm() {
     let text = union_ir(
         r#"
-type Count = number | Blob;
+type Flag = boolean | Blob;
 interface El {
-  count: Count;
-  n: 1 | Blob | number;
+  flag: Flag;
   b: true | Blob | false | boolean;
 }
 "#,
     );
     // The arm is the primitive's, where the primitive is written, so the
-    // union isn't `Count`, which lists `number` first.
-    assert_lines(
-        &text,
-        &[
-            "  get count(): Count;",
-            "  get n(): ElN;",
-            "  get b(): ElB;",
-        ],
-    );
-    assert_eq!(enum_arms(&text, "Count"), ["F64(f64);", "Blob(Blob);"]);
-    assert_eq!(enum_arms(&text, "ElN"), ["Blob(Blob);", "F64(f64);"]);
+    // union isn't `Flag`, which lists `boolean` first.
+    assert_lines(&text, &["  get flag(): Flag;", "  get b(): ElB;"]);
+    assert_eq!(enum_arms(&text, "Flag"), ["Bool(bool);", "Blob(Blob);"]);
     assert_eq!(enum_arms(&text, "ElB"), ["Blob(Blob);", "Bool(bool);"]);
+}
+
+/// Number literals beside `number` are an open set, as string literals
+/// beside `string` are: each an arm, and `number` the `@fallback` that
+/// takes every other number, as a box. A literal that is no integer is
+/// an arm too.
+#[test]
+fn number_literals_beside_number_are_an_open_set() {
+    let text = union_ir(
+        r#"
+type Status = 200 | 404 | number;
+type Step = 0.5 | 1 | number;
+interface El {
+  status: Status;
+  n: 1 | Blob | number;
+  code(): 200 | number;
+}
+declare function send(code: 200 | 404 | number): void;
+interface Pair {
+  first: 200 | number;
+  second: 200 | number;
+}
+"#,
+    );
+    assert_eq!(
+        enum_arms(&text, "Status"),
+        ["@js(200) N200;", "@js(404) N404;", "@fallback Other(F64);"]
+    );
+    assert_eq!(
+        enum_arms(&text, "Step"),
+        ["@js(0.5) N0Dot5;", "@js(1) One;", "@fallback Other(F64);"]
+    );
+    assert_eq!(
+        enum_arms(&text, "ElN"),
+        ["@js(1) One;", "Blob(Blob);", "@fallback Other(F64);"]
+    );
+    assert_lines(&text, &["  code(): ElCodeResult throws;"]);
+    assert_eq!(
+        enum_arms(&text, "ElCodeResult"),
+        ["@js(200) N200;", "@fallback Other(F64);"]
+    );
+    // Shared by two owners, it's named for its arms, the fallback by its
+    // type only beside one other arm.
+    assert_eq!(
+        accessors(&text, "first"),
+        "get first(): N200OrF64; set first(value: N200OrF64);"
+    );
+    // A parameter of them is one value of the set, as an alias's.
+    assert_lines(&text, &["send(code: Status) throws;"]);
+    assert!(!text.contains("widens"), "{text}");
+}
+
+/// Only one arm can take what no other's test takes, so beside both
+/// `string` and `number`, each with literals of its own, each is a tested
+/// arm after the literals. Beside one primitive with literals of its own,
+/// that one is the `@fallback`, and the other is a tested arm.
+#[test]
+fn literals_beside_string_and_number_are_tested_arms() {
+    let text = union_ir(
+        r#"
+type Both = number | string | "a" | 1;
+type Strs = "a" | string | number;
+type Nums = 1 | number | string;
+"#,
+    );
+    assert_eq!(
+        enum_arms(&text, "Both"),
+        ["@js(1) One;", "F64(f64);", "@js(\"a\") A;", "Str(str);"]
+    );
+    assert_eq!(
+        enum_arms(&text, "Strs"),
+        ["@js(\"a\") A;", "F64(f64);", "@fallback Other(Str);"]
+    );
+    assert_eq!(
+        enum_arms(&text, "Nums"),
+        ["@js(1) One;", "Str(str);", "@fallback Other(F64);"]
+    );
 }
 
 #[test]
@@ -3709,9 +3777,9 @@ interface Scale { by: -1 | 2; unit: string }"#);
         constructors(&text, "Scale"),
         ["@js(object = { by = by, unit = unit }) new(by: ScaleBy, unit: str);"]
     );
-    assert_lines(
-        &text,
-        &["enum ScaleBy: i32 {", "  NegOne = -1;", "  Two = 2;"],
+    assert_eq!(
+        enum_arms(&text, "ScaleBy"),
+        ["@js(-1) NegOne;", "@js(2) Two;"]
     );
     // An alias of them is the same shape as the literals written in place.
     let text = ir(r#"
@@ -4465,35 +4533,27 @@ declare function step(by: Step, at?: 1 | "end" | null): Step;
     assert!(!text.contains("union"), "{text}");
 }
 
-/// What isn't literals of more than one kind reads as it did: one
-/// literal, integers alone, a literal beside a type, both booleans, and a
-/// number that is no integer.
+/// What isn't literals alone reads as it did: one literal, a literal
+/// beside a type, and both booleans.
 #[test]
 fn literals_that_are_no_enum_of_them() {
     let src = r#"
 declare class Foo {}
 interface Kept {
   kind: "text";
-  level: 0 | 1 | 2;
   size: number | "auto";
   on: Foo | true;
   both: boolean | "x";
   each: true | false | "x";
-  part: 0.5 | "auto";
 }
 "#;
     let text = ir(src);
     for (name, lines) in [
         ("kind", "get kind(): str;"),
-        (
-            "level",
-            "get level(): KeptLevel; set level(value: KeptLevel);",
-        ),
-        ("size", "get size(): F64OrAuto; set size(value: F64OrAuto);"),
+        ("size", "get size(): KeptSize; set size(value: KeptSize);"),
         ("on", "get on(): KeptOn; set on(value: KeptOn);"),
         ("both", "get both(): BoolOrX; set both(value: BoolOrX);"),
         ("each", "get each(): BoolOrX; set each(value: BoolOrX);"),
-        ("part", "get part(): F64OrAuto; set part(value: f64);"),
     ] {
         assert_eq!(accessors(&text, name), lines, "{text}");
     }
@@ -4502,17 +4562,6 @@ interface Kept {
         &[
             r#"  @js(name = "kind", args = ("text"))"#,
             "  set kindText();",
-            r#"  @js(name = "part", args = ("auto"))"#,
-            "  set partAuto();",
-        ],
-    );
-    assert_lines(
-        &text,
-        &[
-            "enum KeptLevel: i32 {",
-            "  Zero = 0;",
-            "  One = 1;",
-            "  Two = 2;",
         ],
     );
     assert_eq!(enum_arms(&text, "KeptOn"), ["Foo(Foo);", "Bool(bool);"]);
@@ -4521,9 +4570,54 @@ interface Kept {
         ["Bool(bool);", r#"@js("x") X;"#]
     );
     assert_eq!(
-        enum_arms(&text, "F64OrAuto"),
+        enum_arms(&text, "KeptSize"),
         ["F64(f64);", r#"@js("auto") Auto;"#]
     );
+}
+
+/// Number literals alone are one enum of them, as literals of more than
+/// one kind are, so that one more literal of any kind is one more arm:
+/// each is an arm with its literal, an integer of any size or a number
+/// that is no integer, on an `i32` index.
+#[test]
+fn number_literals_alone_are_one_enum() {
+    let text = ir(r#"
+interface Kept {
+  level: 0 | 1 | 2;
+  wide: 1 | 5000000000;
+  part: 0.5 | 0.25;
+  auto: 0.5 | "auto";
+}
+"#);
+    for (name, lines) in [
+        (
+            "level",
+            "get level(): KeptLevel; set level(value: KeptLevel);",
+        ),
+        ("wide", "get wide(): KeptWide; set wide(value: KeptWide);"),
+        ("part", "get part(): KeptPart; set part(value: KeptPart);"),
+        ("auto", "get auto(): KeptAuto; set auto(value: KeptAuto);"),
+    ] {
+        assert_eq!(accessors(&text, name), lines, "{text}");
+    }
+    assert_eq!(
+        enum_arms(&text, "KeptLevel"),
+        ["@js(0) Zero;", "@js(1) One;", "@js(2) Two;"]
+    );
+    assert_eq!(
+        enum_arms(&text, "KeptWide"),
+        ["@js(1) One;", "@js(5000000000) N5000000000;"]
+    );
+    assert_eq!(
+        enum_arms(&text, "KeptPart"),
+        ["@js(0.5) N0Dot5;", "@js(0.25) N0Dot25;"]
+    );
+    assert_eq!(
+        enum_arms(&text, "KeptAuto"),
+        ["@js(0.5) N0Dot5;", r#"@js("auto") Auto;"#]
+    );
+    assert!(!text.contains(": i32") && !text.contains(": i64"), "{text}");
+    assert!(!text.contains("widens"), "{text}");
 }
 
 #[test]

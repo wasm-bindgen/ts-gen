@@ -278,12 +278,13 @@ pub fn union_name<S: AsRef<str>>(names: impl IntoIterator<Item = S>) -> String {
 }
 
 /// The name of a union's type, of its arms' names: `StrOrBlob`. The arm
-/// for every other string doesn't name (`FastOrSlow`), unless one arm
-/// alone would, a type's name being none of its arms': `MinuteOrStr`.
+/// for every other string or number, named for its type and marked
+/// `true`, doesn't name (`FastOrSlow`), unless one arm alone would, a
+/// type's name being none of its arms': `MinuteOrStr`, `N200OrF64`.
 pub fn enum_name<'a>(arms: impl IntoIterator<Item = (&'a str, bool)>) -> String {
     let (other, named): (Vec<_>, Vec<_>) = arms.into_iter().partition(|(_, fallback)| *fallback);
-    match (&named[..], other.is_empty()) {
-        ([(one, _)], false) => union_name([one, "Str"]),
+    match (&named[..], &other[..]) {
+        ([(one, _)], [(other, _), ..]) => union_name([one, other]),
         _ => union_name(named.iter().map(|(name, _)| name)),
     }
 }
@@ -343,6 +344,12 @@ fn literal_word(l: &Literal) -> String {
         Literal::Str(s) => pascal(s),
         Literal::Int(n) if *n < 0 => format!("Neg{}", n.unsigned_abs()),
         Literal::Int(n) => n.to_string(),
+        // `-0.5` is `Neg0Dot5`, `1e-7` is `1ENeg7`.
+        Literal::Float(n) => n
+            .to_string()
+            .replace('e', "E")
+            .replace('-', "Neg")
+            .replace('.', "Dot"),
         Literal::Bool(true) => "True".into(),
         Literal::Bool(false) => "False".into(),
         Literal::Null => "Null".into(),

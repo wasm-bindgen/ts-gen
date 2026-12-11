@@ -426,6 +426,14 @@ fn errors_are_positioned() {
             "2:18: integer literal out of range",
         ),
         (
+            "ir 1;\nenum E { @js(1.0) One; }",
+            "2:14: `1.0` is no finite number that isn't an integer: an integer is written without `.` or an exponent",
+        ),
+        (
+            "ir 1;\nenum E { @js(1e400) Big; }",
+            "2:14: `1e400` is no finite number that isn't an integer: an integer is written without `.` or an exponent",
+        ),
+        (
             "ir 1;\nmodule \"m\" { export {}; }",
             "2:14: an empty export list",
         ),
@@ -733,7 +741,7 @@ fn an_instance_takes_any_path() {
 
 #[test]
 fn an_arm_has_a_literal_of_any_kind() {
-    let src = "ir 1;\n\nenum E {\n  @js(\"auto\") Auto;\n  @js(true) True;\n  @js(false) False;\n  @js(0) Zero;\n  @js(-1) NegOne;\n}\n";
+    let src = "ir 1;\n\nenum E {\n  @js(\"auto\") Auto;\n  @js(true) True;\n  @js(false) False;\n  @js(0) Zero;\n  @js(-1) NegOne;\n  @js(0.5) N0Dot5;\n  @js(-2.5e-7) Neg2Dot5ENeg7;\n  @js(1e21) N1E21;\n}\n";
     let ir = parse(src);
     let Decl::Enum(e) = &ir.items[0] else {
         panic!()
@@ -748,7 +756,10 @@ fn an_arm_has_a_literal_of_any_kind() {
             Literal::Bool(true),
             Literal::Bool(false),
             Literal::Int(0),
-            Literal::Int(-1)
+            Literal::Int(-1),
+            Literal::Float(Float(0.5)),
+            Literal::Float(Float(-2.5e-7)),
+            Literal::Float(Float(1e21)),
         ]
     );
     assert_eq!(text::print(&ir), src);

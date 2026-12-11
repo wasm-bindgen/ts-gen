@@ -16,8 +16,8 @@ interface Layout {
   /// Two uses of one order share it, spelled by its variants.
   get again(): ItemOrAuto;
   get count(): Count;
-  /// A literal beside its primitive adds nothing, so this is `Item`, then
-  /// `number`, and not `Count`.
+  /// A number literal beside `number` is an arm of an open set, so this is
+  /// `1`, `Item` and every other number, and not `Count`.
   get counted(): LayoutCounted;
   /// A literal that widens is its primitive's variant, where it's written.
   get width(): LayoutWidth;
@@ -39,8 +39,9 @@ enum ItemOrAuto {
 }
 
 enum LayoutCounted {
+  @js(1) One;
   Item(Item);
-  F64(f64);
+  @fallback Other(F64);
 }
 
 enum LayoutWidth {

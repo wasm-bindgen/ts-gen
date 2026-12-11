@@ -254,10 +254,10 @@ external interface Scale : JsAny
 var Scale.by: ScaleBy
     get() {
         val r0 = fixtures.object_constructors.flat.Scale_get_by(this)
-        return ScaleBy(r0)
+        return ScaleBy.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Scale_set_by_ScaleBy(this, value.value)
+        fixtures.object_constructors.flat.Scale_set_by_ScaleBy(this, value.index)
     }
 
 var Scale.unit: Size
@@ -575,10 +575,10 @@ external interface Status : JsAny
 var Status.code: StatusCode
     get() {
         val r0 = fixtures.object_constructors.flat.Status_get_code(this)
-        return StatusCode(r0)
+        return StatusCode.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Status_set_code_StatusCode(this, value.value)
+        fixtures.object_constructors.flat.Status_set_code_StatusCode(this, value.index)
     }
 
 val Status.body: String?
@@ -1037,7 +1037,7 @@ fun AgentMemoryMessage(role: AgentMemoryMessageRole, content: String): AgentMemo
 }
 
 fun Scale(by: ScaleBy, unit: Size): Scale {
-    val r0 = fixtures.object_constructors.flat.Scale_new_ScaleBy_Size(by.value, unit.index)
+    val r0 = fixtures.object_constructors.flat.Scale_new_ScaleBy_Size(by.index, unit.index)
     return r0!!.unsafeCast<Scale>()
 }
 
@@ -1247,13 +1247,13 @@ fun JsAny.toAgentMemoryMessageRole(): AgentMemoryMessageRole {
 
 /** `ScaleBy` as its box: its arm's JS value. */
 fun ScaleBy.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_ScaleBy(this.value)!!
+    return fixtures.object_constructors.flat.box_ScaleBy(this.index)!!
 }
 
 /** The `ScaleBy` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toScaleBy(): ScaleBy {
     val r0 = fixtures.object_constructors.flat.unbox_ScaleBy(this)
-    return ScaleBy(r0)
+    return ScaleBy.fromIndex(r0)
 }
 
 /** `DigitDigit` as its box: its arm's JS value. */
@@ -1388,13 +1388,13 @@ fun JsAny.toAttachmentDisposition(): AttachmentDisposition {
 
 /** `StatusCode` as its box: its arm's JS value. */
 fun StatusCode.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_StatusCode(this.value)!!
+    return fixtures.object_constructors.flat.box_StatusCode(this.index)!!
 }
 
 /** The `StatusCode` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toStatusCode(): StatusCode {
     val r0 = fixtures.object_constructors.flat.unbox_StatusCode(this)
-    return StatusCode(r0)
+    return StatusCode.fromIndex(r0)
 }
 
 /** `PartType` as its box: its arm's JS value. */
@@ -1536,10 +1536,12 @@ enum class AgentMemoryMessageRole(val index: Int) {
     }
 }
 
-value class ScaleBy(val value: Int) {
+enum class ScaleBy(val index: Int) {
+    NegOne(1),
+    Two(2);
+
     companion object {
-        val NegOne = ScaleBy(-1)
-        val Two = ScaleBy(2)
+        fun fromIndex(index: Int): ScaleBy = entries.first { it.index == index }
     }
 }
 
@@ -1698,10 +1700,12 @@ enum class AttachmentDisposition(val index: Int) {
     }
 }
 
-value class StatusCode(val value: Int) {
+enum class StatusCode(val index: Int) {
+    N200(1),
+    N404(2);
+
     companion object {
-        val N200 = StatusCode(200)
-        val N404 = StatusCode(404)
+        fun fromIndex(index: Int): StatusCode = entries.first { it.index == index }
     }
 }
 

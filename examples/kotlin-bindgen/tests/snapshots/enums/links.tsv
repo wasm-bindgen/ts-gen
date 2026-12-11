@@ -35,7 +35,6 @@ js_code	fixtures.enums.flat.Scale_new_ZeroOrOneOrTwo	tw:js/global	Scale.new(Zero
 js_code	fixtures.enums.flat.Scale_get_grade	tw:js/global	Scale#get:grade()
 js_code	fixtures.enums.flat.Scale_set_grade_ZeroOrOneOrTwo	tw:js/global	Scale#set:grade(ZeroOrOneOrTwo)
 js_code	fixtures.enums.flat.Scale_get_maybe	tw:js/global	Scale#get:maybe()
-js_code	fixtures.enums.flat.ret_i32	tw:ret	i32
 js_code	fixtures.enums.flat.Scale_set_maybe_ZeroOrOneOrTwo	tw:js/global	Scale#set:maybe(ZeroOrOneOrTwo!)
 js_code	fixtures.enums.flat.Timer_set_span_TimerSpan	tw:js/global	Timer#set:span(TimerSpan)
 js_code	fixtures.enums.flat.grade_ZeroOrOneOrTwo	tw:js/global	grade(ZeroOrOneOrTwo)
@@ -48,6 +47,7 @@ js_code	fixtures.enums.flat.ranked	tw:js/global	ranked()
 js_code	fixtures.enums.flat.tint_TintT	tw:js/global	tint(TintT)
 js_code	fixtures.enums.flat.tint	tw:js/global	tint()
 js_code	fixtures.enums.flat.tinted	tw:js/global	tinted()
+js_code	fixtures.enums.flat.ret_i32	tw:ret	i32
 js_code	fixtures.enums.flat.Marks_new_ZeroOrFiveOrN10_WeekOrStr	tw:js/global	Marks.new(ZeroOrFiveOrN10,WeekOrStr)
 js_code	fixtures.enums.flat.Marks_get_grade	tw:js/global	Marks#get:grade()
 js_code	fixtures.enums.flat.Marks_set_grade_ZeroOrFiveOrN10	tw:js/global	Marks#set:grade(ZeroOrFiveOrN10)
@@ -128,6 +128,8 @@ js_code	fixtures.enums.flat.unbox_AlignWhere	tw:unbox	AlignWhere
 js_code	fixtures.enums.flat.box_AlignWhere	tw:box	AlignWhere
 js_code	fixtures.enums.flat.unbox_RetryC	tw:unbox	RetryC
 js_code	fixtures.enums.flat.box_RetryC	tw:box	RetryC
+js_code	fixtures.enums.flat.unbox_RatioResult	tw:unbox	RatioResult
+js_code	fixtures.enums.flat.box_RatioResult	tw:box	RatioResult
 js_code	fixtures.enums.flat.unbox_RegionCode	tw:unbox	RegionCode
 js_code	fixtures.enums.flat.box_RegionCode	tw:box	RegionCode
 js_code	fixtures.enums.flat.unbox_RegionPair	tw:unbox	RegionPair

@@ -478,9 +478,9 @@ enum AgentMemoryMessageRole {
   @js("assistant") Assistant;
 }
 
-enum ScaleBy: i32 {
-  NegOne = -1;
-  Two = 2;
+enum ScaleBy {
+  @js(-1) NegOne;
+  @js(2) Two;
 }
 
 enum DigitDigit {
@@ -548,9 +548,9 @@ enum AttachmentDisposition {
   @js("attachment") Attachment;
 }
 
-enum StatusCode: i32 {
-  N200 = 200;
-  N404 = 404;
+enum StatusCode {
+  @js(200) N200;
+  @js(404) N404;
 }
 
 enum PartType {
