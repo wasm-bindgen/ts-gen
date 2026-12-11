@@ -937,7 +937,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             .l
             .keys
             .symbols
-            .resolve(&Path::new([c.name.as_str()]), &k.cx)
+            .resolve(&Path::new([c.name.as_str()]), &k.owner_cx())
         {
             Some(Target::Decl(loc, _)) => Some(loc.clone()),
             _ => None,
@@ -1116,9 +1116,13 @@ impl<'a, 'b> Glue<'a, 'b> {
         let single = arms.len() == 1;
         // An export returning a future folds its argument failures into
         // the promise's rejection (§16).
-        let fold = arms
-            .iter()
-            .any(|k| matches!(k.member.result, Type::Future(..)));
+        let symbols = &self.l.keys.symbols;
+        let fold = arms.iter().any(|k| {
+            // Through its aliases and under its empties.
+            let (result, ..) = symbols.empties(&k.member.result, &k.cx);
+            let (result, ..) = symbols.empties(&symbols.head(&result, &k.cx), &k.cx);
+            matches!(result, Type::Future(..))
+        });
         if fold {
             b.open("try {");
         }

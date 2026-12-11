@@ -771,13 +771,11 @@ impl Shapes<'_, '_> {
             _ => self.value(depth),
         };
         let throws = self.src.chance(48).then(Path::err);
-        // An alias's type may be a function type.
-        let alias = matches!(&result, Type::Named(r) if r.path.segments[0] != FOO);
         Type::Fn(Box::new(FnType {
             params,
             rest: false,
             result,
-            throws: gaps::throws_after(throws, alias),
+            throws,
         }))
     }
 

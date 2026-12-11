@@ -530,7 +530,6 @@ impl Valid<'_, '_> {
                     (Some(Bound::Subtype(t)), _) => Some(t.clone()),
                     (_, _) => Some(Type::Unit),
                 };
-                let default = gaps::default_past(default, &self.shadow);
                 TypeParam {
                     name,
                     bound,
@@ -643,16 +642,6 @@ impl Valid<'_, '_> {
         self.at.alias_args = outer;
         let a = &self.world.aliases[a];
         named(self.path(a.home, &a.name), args)
-    }
-
-    /// Whether `t` names an alias of a function type.
-    fn fn_alias(&self, t: &Type) -> bool {
-        let Type::Named(r) = t else { return false };
-        self.world.aliases.iter().any(|a| {
-            matches!(a.body, Body::Fn | Body::Rec)
-                && a.empty == (false, false)
-                && r.path.segments.last() == Some(&a.name)
-        })
     }
 
     /// A reference to a declaration or a type parameter in scope.
@@ -818,7 +807,6 @@ impl Valid<'_, '_> {
         }
         let result = self.result(scope, depth);
         let throws = self.throws();
-        let throws = gaps::throws_after(throws, self.fn_alias(&result));
         FnType {
             params,
             rest,
@@ -1148,8 +1136,7 @@ impl Valid<'_, '_> {
         }
         let (tparams, mut scope) = match (&kind, self.src.chance(32)) {
             (MemberKind::Method(_), true) => {
-                let taken = gaps::not_the_owner(self.shadowing(), self.owner.as_ref());
-                let taken = taken.filter(|n| !scope.contains(n));
+                let taken = self.shadowing().filter(|n| !scope.contains(n));
                 let m = TypeParam {
                     name: taken.unwrap_or("M".into()),
                     bound: None,
@@ -1791,7 +1778,6 @@ impl Valid<'_, '_> {
             _ => (Vec::new(), edge),
         };
         let throws = self.throws();
-        let throws = gaps::throws_after(throws, self.fn_alias(&result));
         Type::Fn(Box::new(FnType {
             params,
             rest: false,

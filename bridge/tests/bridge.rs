@@ -1494,7 +1494,7 @@ fn a_libs_member_keeps_the_libs_declarations() {
 #[test]
 fn mono_keys_name_a_property() {
     let ir = text::parse(
-        "ir 1;\ninterface Sizes { get width(): u32; }\nclass Shape { static read<K in keyof Sizes>(key: K): Sizes[K] = u32; }",
+        "ir 1;\ninterface Sizes { get width(): u32; get \"a(b\"(): u32; get \"a>b,c\"(): u32; }\nclass Shape { static read<K in keyof Sizes>(key: K): Sizes[K] = u32; }",
     )
     .unwrap();
     let lang = |key: &str| {
@@ -1510,6 +1510,9 @@ fn mono_keys_name_a_property() {
         Err(e) => e.to_string(),
     };
     assert_eq!(err(r#"Shape.read<"width">(K)"#), "");
+    // A quoted name holds any character.
+    assert_eq!(err(r#"Shape.read<"a(b">(K)"#), "");
+    assert_eq!(err(r#"Shape.read<"a>b,c">(K)"#), "");
     assert!(err(r#"Shape.read<"height">(K)"#).contains(r#"`"height"` isn't a key of `Sizes`"#));
     assert!(err("Shape.read<u32>(K)").contains("`u32` isn't a key of `Sizes`"));
 }

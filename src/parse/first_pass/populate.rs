@@ -21,7 +21,7 @@ use super::converters::{
     convert_class_decl, convert_function_decl, convert_interface_decl, convert_string_enum,
     convert_ts_enum, export_default_kind_name,
 };
-use super::namespace_block_statements;
+use super::{dotted_namespace, namespace_block_statements};
 
 /// Shared context for Phase 2 declaration population.
 ///
@@ -934,12 +934,18 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
             for stmt in stmts {
                 self.populate_statement(stmt, parent_ctx, declarations, block);
             }
+            if let Some(inner) = dotted_namespace(ns) {
+                self.populate_namespace(inner, parent_ctx, declarations, block);
+            }
             return;
         }
         if let Some(specifier) = self.registry.assigned_namespaces.get(&ns_scope) {
             let module_ctx = ir::ModuleContext::Module(specifier.as_str().into());
             for stmt in stmts {
                 self.populate_statement(stmt, &module_ctx, declarations, block);
+            }
+            if let Some(inner) = dotted_namespace(ns) {
+                self.populate_namespace(inner, &module_ctx, declarations, block);
             }
             return;
         }
@@ -949,6 +955,9 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
         let mut ns_decls = Vec::new();
         for stmt in stmts {
             self.populate_statement(stmt, parent_ctx, &mut ns_decls, block);
+        }
+        if let Some(inner) = dotted_namespace(ns) {
+            self.populate_namespace(inner, parent_ctx, &mut ns_decls, block);
         }
         self.namespace_members
             .entry(ns_scope)

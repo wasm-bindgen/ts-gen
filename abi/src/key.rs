@@ -84,6 +84,19 @@ pub struct Keyed<'a> {
     pub cx: Context<'a>,
 }
 
+impl<'a> Keyed<'a> {
+    /// Where the owner's name resolves: the member's context without the
+    /// type parameters in scope, one of which may have the class's name.
+    pub fn owner_cx(&self) -> Context<'a> {
+        Context {
+            tparams: Vec::new(),
+            assoc: Vec::new(),
+            bounds: Vec::new(),
+            ..self.cx.clone()
+        }
+    }
+}
+
 /// The import module field of a declaration (§5).
 pub fn import_module(module: Option<&str>) -> &str {
     module.unwrap_or(protocol::GLOBAL)
@@ -289,7 +302,13 @@ impl<'a> Keys<'a> {
                         Type::Union(arms) => arms.last(),
                         t => Some(t),
                     };
-                    let absorbs = matches!(last, Some(Type::Fn(g)) if g.throws.is_none());
+                    // An alias is spelled as the function it names, and
+                    // a back edge into one as its name.
+                    let absorbs = last.is_some_and(|t| {
+                        self.ty(t, cx).starts_with("fn(")
+                            && matches!(self.symbols.head(t, cx),
+                                Type::Fn(g) if g.throws.is_none())
+                    });
                     if absorbs && f.throws.is_some() {
                         let _ = write!(s, "->({})", self.ty(&f.result, cx));
                     } else {

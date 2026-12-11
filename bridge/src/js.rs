@@ -2945,10 +2945,10 @@ impl<'a, 'b> Glue<'a, 'b> {
             match k.owner {
                 Some(c) => {
                     let p = Path::new([c.name.as_str()]);
-                    let symbols = &g.l.keys.symbols;
-                    match symbols.resolve(&p, &k.cx) {
+                    let (symbols, cx) = (&g.l.keys.symbols, k.owner_cx());
+                    match symbols.resolve(&p, &cx) {
                         Some(Target::Decl(loc, _)) => {
-                            Ok(Some((loc.clone(), symbols.lib_of(&p, &k.cx))))
+                            Ok(Some((loc.clone(), symbols.lib_of(&p, &cx))))
                         }
                         _ => Err(Error::Import(format!(
                             "can't resolve the owner of {}",

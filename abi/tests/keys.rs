@@ -267,6 +267,36 @@ fn aliased_fn_keeps_its_parens() {
     assert_eq!(got, ["(fn()->u8)?", "(fn()->u8)!", "(fn()->u8)?!"]);
 }
 
+/// A result that is an alias of a function type keeps the parentheses
+/// that the type written out has before `throws`, so the spelling reads
+/// back as the type.
+#[test]
+fn an_aliased_fn_result_keeps_its_parens_before_throws() {
+    let ir = text::parse(
+        "ir 1;\ntype A1 = fn();\ntype Rec = fn() -> Rec throws;\n\
+         a(x: fn() -> A1 throws, y: fn() -> (fn()) throws, z: fn() -> A1, w: Rec);",
+    )
+    .unwrap();
+    let Decl::Member(m) = &ir.items[2] else {
+        panic!()
+    };
+    let keys = Keys::new(&ir);
+    let got: Vec<String> = m
+        .params
+        .iter()
+        .map(|p| keys.ty(&p.ty, &Context::default()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            "fn()->(fn())|throws:err",
+            "fn()->(fn())|throws:err",
+            "fn()->fn()",
+            "fn()->Rec|throws:err"
+        ]
+    );
+}
+
 #[test]
 fn canonical_spelling() {
     let cases = [
@@ -497,6 +527,15 @@ fn protocol_names() {
     assert_eq!(
         protocol::split_future_subject("fn(u32,str)->Map<Str,f64>"),
         ("fn(u32,str)->Map<Str,f64>", ERR)
+    );
+    // A quoted module spec or name holds any character.
+    assert_eq!(
+        protocol::split_future_subject(r#""a,b".Bar"#),
+        (r#""a,b".Bar"#, ERR)
+    );
+    assert_eq!(
+        protocol::split_future_subject(r#""a(b".Bar,"c>d,\"e".Failure"#),
+        (r#""a(b".Bar"#, r#""c>d,\"e".Failure"#)
     );
     assert_eq!(
         protocol::future_error("FetchError"),

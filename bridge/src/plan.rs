@@ -619,13 +619,14 @@ fn spill_type(vt: &str) -> ValType {
 /// Splits a mono key into the generic key and its type argument list:
 /// `Map#get<Str,f64>(K)` is `Map#get(K)` and `Str,f64`.
 pub(crate) fn mono(key: &str) -> Option<(String, String)> {
-    let open = key.find(['<', '('])?;
+    // A quoted name holds any character.
+    let (open, _) = protocol::unquoted(key).find(|(_, c)| matches!(c, b'<' | b'('))?;
     if key.as_bytes()[open] != b'<' {
         return None;
     }
     let bytes = key.as_bytes();
     let mut depth = 0i32;
-    for (i, &c) in bytes.iter().enumerate().skip(open) {
+    for (i, c) in protocol::unquoted(key).skip_while(|(i, _)| *i < open) {
         match c {
             b'<' | b'(' => depth += 1,
             b'>' if i > 0 && bytes[i - 1] == b'-' => {}

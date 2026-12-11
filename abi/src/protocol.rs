@@ -280,13 +280,33 @@ pub fn future_get(t: &str, e: &str) -> Import {
     Import::new(FUTURE, format!("get<{subject}>"))
 }
 
+/// The bytes of a canonical name outside its quoted strings, each with
+/// its offset: a quoted module spec or name holds any character (§2, §3).
+pub fn unquoted(s: &str) -> impl Iterator<Item = (usize, u8)> + '_ {
+    let (mut quoted, mut escaped) = (false, false);
+    s.bytes().enumerate().filter(move |&(_, c)| {
+        if quoted {
+            match c {
+                _ if escaped => escaped = false,
+                b'\\' => escaped = true,
+                b'"' => quoted = false,
+                _ => {}
+            }
+            return false;
+        }
+        quoted = c == b'"';
+        !quoted
+    })
+}
+
 /// The `T` and `E` of a `get` name's subject: `E` follows the last comma
-/// outside every bracket, and is `err` when there's none.
+/// outside every bracket and quoted string, and is `err` when there's
+/// none.
 pub fn split_future_subject(s: &str) -> (&str, &str) {
     let bytes = s.as_bytes();
     let mut depth = 0i32;
     let mut at = None;
-    for (i, &c) in bytes.iter().enumerate() {
+    for (i, c) in unquoted(s) {
         match c {
             b'<' | b'(' => depth += 1,
             b'>' if i > 0 && bytes[i - 1] == b'-' => {}

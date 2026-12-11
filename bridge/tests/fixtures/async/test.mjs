@@ -68,6 +68,9 @@ const impl = {
     runs.push([x, r]);
     return f;
   },
+  "app.aliased(u32)": () => assert.fail("called"),
+  "app.maybe(u32)": () => assert.fail("called"),
+  "app.nulled(u32)": () => assert.fail("called"),
   "app.wait(future<str>)": (f) => {
     runs.push(f);
     return L.call("future:state", f);
@@ -378,6 +381,10 @@ await assert.rejects(r2, (e) => e instanceof TypeError && e.message === "bad");
 const r3 = app.run("x");
 await assert.rejects(r3, TypeError);
 await assert.rejects(app.run(), TypeError);
+// So do those of a future behind an alias or under an empty.
+for (const f of [app.aliased, app.maybe, app.nulled]) {
+  await assert.rejects(f("x"), TypeError);
+}
 // JS promises crossing into an export.
 let res2;
 assert.equal(app.wait(new Promise((r) => (res2 = r))), 0);

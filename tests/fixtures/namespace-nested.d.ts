@@ -25,3 +25,12 @@ declare global {
     }
   }
 }
+
+// A dotted namespace is its namespaces, nested.
+declare namespace Shop.Stock {
+  interface Item {
+    id: string;
+  }
+  function find(id: string): Item;
+}
+declare function restock(item: Shop.Stock.Item): void;

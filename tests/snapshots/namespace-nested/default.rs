@@ -64,3 +64,47 @@ pub mod other {
         }
     }
 }
+pub mod shop {
+    #[allow(unused_imports)]
+    use super::*;
+    pub mod stock {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+            #[derive(Debug, Clone, PartialEq, Eq)]
+            pub type Item;
+            #[wasm_bindgen(method, getter)]
+            pub fn id(this: &Item) -> String;
+            #[wasm_bindgen(method, setter)]
+            pub fn set_id(this: &Item, val: &str);
+        }
+        impl Item {
+            pub fn new(id: &str) -> Item {
+                let inner: Item = JsCast::unchecked_into(js_sys::Object::new());
+                inner.set_id(id);
+                inner
+            }
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (js_namespace = ["Shop" , "Stock"])]
+            pub fn find(id: &str) -> Item;
+        }
+        #[wasm_bindgen]
+        extern "C" {
+            # [wasm_bindgen (catch , js_name = "find" , js_namespace = ["Shop" , "Stock"])]
+            pub fn try_find(id: &str) -> Result<Item, JsValue>;
+        }
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    pub fn restock(item: &shop::stock::Item);
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "restock")]
+    pub fn try_restock(item: &shop::stock::Item) -> Result<(), JsValue>;
+}

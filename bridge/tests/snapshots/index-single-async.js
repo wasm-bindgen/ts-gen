@@ -1390,6 +1390,87 @@ const $N0 = {
       return Promise.reject(e);
     }
   },
+  aliased(...a) {
+    try {
+      if (a.length >= 1) {
+        $checkLive();
+        const dp = $B.depth();
+        try {
+          const t1 = a[0];
+          const t2 = $int(t1, 0, 4294967295, "u32");
+          let r;
+          try {
+            r = $E[2](t2);
+          } catch (e) {
+            $unwound = [e, $unwound];
+            $dead();
+            throw e;
+          }
+          return $promise(r);
+        } catch (e) {
+          $B.unwound(dp);
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`aliased` doesn't match its arguments");
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  },
+  maybe(...a) {
+    try {
+      if (a.length >= 1) {
+        $checkLive();
+        const dp = $B.depth();
+        try {
+          const t1 = a[0];
+          const t2 = $int(t1, 0, 4294967295, "u32");
+          let r;
+          try {
+            r = $E[3](t2);
+          } catch (e) {
+            $unwound = [e, $unwound];
+            $dead();
+            throw e;
+          }
+          return ($promise(r) ?? undefined);
+        } catch (e) {
+          $B.unwound(dp);
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`maybe` doesn't match its arguments");
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  },
+  nulled(...a) {
+    try {
+      if (a.length >= 1) {
+        $checkLive();
+        const dp = $B.depth();
+        try {
+          const t1 = a[0];
+          const t2 = $int(t1, 0, 4294967295, "u32");
+          let r;
+          try {
+            r = $E[4](t2);
+          } catch (e) {
+            $unwound = [e, $unwound];
+            $dead();
+            throw e;
+          }
+          return ($promise(r) ?? null);
+        } catch (e) {
+          $B.unwound(dp);
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`nulled` doesn't match its arguments");
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  },
   wait(...a) {
     if (a.length >= 1) {
       $checkLive();
@@ -1399,7 +1480,7 @@ const $N0 = {
         const t2 = $future(t1);
         let r;
         try {
-          r = $E[2](t2);
+          r = $E[5](t2);
         } catch (e) {
           $unwound = [e, $unwound];
           $dead();
@@ -1488,8 +1569,14 @@ export function instantiate(language, bridge, imports = {}) {
   $E[0] = $B.x0;
   $B.entries.set(1, $X["app.run(u32)"]);
   $E[1] = $B.x1;
-  $B.entries.set(2, $X["app.wait(future<str>)"]);
+  $B.entries.set(2, $X["app.aliased(u32)"]);
   $E[2] = $B.x2;
+  $B.entries.set(3, $X["app.maybe(u32)"]);
+  $E[3] = $B.x3;
+  $B.entries.set(4, $X["app.nulled(u32)"]);
+  $E[4] = $B.x4;
+  $B.entries.set(5, $X["app.wait(future<str>)"]);
+  $E[5] = $B.x5;
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }

@@ -13,7 +13,7 @@ use crate::parse::scope::ScopeId;
 use crate::util::diagnostics::DiagnosticCollector;
 
 use super::converters::export_default_kind_name;
-use super::{is_string_literal_union, namespace_block_statements};
+use super::{dotted_namespace, is_string_literal_union, namespace_block_statements};
 
 /// Shared context for Phase 1 name collection.
 struct CollectCtx<'a> {
@@ -905,9 +905,18 @@ impl<'a> CollectCtx<'a> {
             .namespace_blocks
             .insert(ns.span.start, block_scope);
         let stmts = namespace_block_statements(ns);
-        let exported = super::block_module_exports(stmts).into_iter().collect();
+        let inner = dotted_namespace(ns);
+        let exported = super::block_module_exports(stmts)
+            .into_iter()
+            .chain(inner.map(|inner| inner.id.name.to_string()))
+            .collect();
         self.gctx.block_exports.insert(block_scope, exported);
         self.collect_block(stmts, parent_ctx, block_scope, false);
+        if let Some(inner) = inner {
+            self.collect_namespace_names(inner, parent_ctx, block_scope, true);
+            let name = inner.id.name.as_str();
+            self.gctx.exports.insert(block_scope, name, name);
+        }
         self.move_block_exports(block_scope);
     }
 

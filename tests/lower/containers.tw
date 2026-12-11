@@ -35,4 +35,23 @@ class Any_ {
 
 any(): Any_ throws;
 
+namespace Shop {
+  namespace Stock {
+    interface Item {
+      @js(object = { id = id })
+      new(id: str);
+      get id(): str;
+      set id(value: str);
+    }
+
+    find(id: str): Item throws;
+
+    namespace Bins {
+      count(): f64 throws;
+    }
+  }
+}
+
+restock(item: Shop.Stock.Item) throws;
+
 class Uint8Array {}

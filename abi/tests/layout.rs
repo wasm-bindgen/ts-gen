@@ -146,6 +146,42 @@ enum Child extends Base {
     assert_eq!(names, ["Num", "Inst", "Text", "Obj", "Other"]);
 }
 
+/// A member's owner is the class it's declared in, whatever its type
+/// parameters are named.
+#[test]
+fn a_type_parameter_named_like_its_class_keeps_the_owner() {
+    let ir = parse(
+        r#"
+class Queue {
+  each<Queue>(x: u8);
+  static of<Queue>(x: u8);
+}
+class Stack<Stack> {
+  new();
+  push(x: Stack);
+}
+class Plain {
+  each<T>(x: u8);
+}
+class Held<T> {
+  push(x: T);
+}
+"#,
+    );
+    let p = profile("all-linear");
+    assert_eq!(
+        sig(&ir, &p, "Queue#each(u8)"),
+        sig(&ir, &p, "Plain#each(u8)")
+    );
+    assert_eq!(
+        sig(&ir, &p, "Stack#push(Stack)"),
+        sig(&ir, &p, "Held#push(T)")
+    );
+    for key in ["Queue.of(u8)", "Stack.new()"] {
+        sig(&ir, &p, key);
+    }
+}
+
 #[test]
 fn first_fit_never_needs_more_slots_than_positional() {
     let ir = parse(

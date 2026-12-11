@@ -609,11 +609,11 @@ impl<'a> Validator<'a> {
                 .collect();
             let mut forward = None;
             d.walk(&mut |t| {
-                if let Type::Named(r) = t {
-                    if let [n] = r.path.segments.as_slice() {
-                        if later.contains(&n.as_str()) {
-                            forward.get_or_insert(n.clone());
-                        }
+                // Only a one-segment lexical path names a type parameter.
+                let Type::Named(r) = t else { return };
+                if let (Base::Lexical, [n]) = (&r.path.base, r.path.segments.as_slice()) {
+                    if later.contains(&n.as_str()) {
+                        forward.get_or_insert(n.clone());
                     }
                 }
             });

@@ -1,4 +1,4 @@
-// ts-gen-wasm-bindgen --lib-name namespace-nested --export namespace-nested --export .Outer .Other
+// ts-gen-wasm-bindgen --lib-name namespace-nested --export namespace-nested --export .Outer .Other .Shop .restock
 ir 1;
 
 namespace Outer {
@@ -29,3 +29,18 @@ namespace Other {
     }
   }
 }
+
+namespace Shop {
+  namespace Stock {
+    interface Item {
+      @js(object = { id = id })
+      new(id: str);
+      get id(): str;
+      set id(value: str);
+    }
+
+    find(id: str): Item throws;
+  }
+}
+
+restock(item: Shop.Stock.Item) throws;

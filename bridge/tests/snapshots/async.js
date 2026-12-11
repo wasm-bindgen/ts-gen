@@ -1365,6 +1365,81 @@ const $N0 = {
       return Promise.reject(e);
     }
   },
+  aliased(...a) {
+    try {
+      if (a.length >= 1) {
+        $checkLive();
+        try {
+          const t1 = a[0];
+          const t2 = $int(t1, 0, 4294967295, "u32");
+          let r;
+          try {
+            r = $E[2](t2);
+          } catch (e) {
+            $unwound = [e, $unwound];
+            $dead();
+            throw e;
+          }
+          return $promise(r);
+        } catch (e) {
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`aliased` doesn't match its arguments");
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  },
+  maybe(...a) {
+    try {
+      if (a.length >= 1) {
+        $checkLive();
+        try {
+          const t1 = a[0];
+          const t2 = $int(t1, 0, 4294967295, "u32");
+          let r;
+          try {
+            r = $E[3](t2);
+          } catch (e) {
+            $unwound = [e, $unwound];
+            $dead();
+            throw e;
+          }
+          return ($promise(r) ?? undefined);
+        } catch (e) {
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`maybe` doesn't match its arguments");
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  },
+  nulled(...a) {
+    try {
+      if (a.length >= 1) {
+        $checkLive();
+        try {
+          const t1 = a[0];
+          const t2 = $int(t1, 0, 4294967295, "u32");
+          let r;
+          try {
+            r = $E[4](t2);
+          } catch (e) {
+            $unwound = [e, $unwound];
+            $dead();
+            throw e;
+          }
+          return ($promise(r) ?? null);
+        } catch (e) {
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`nulled` doesn't match its arguments");
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  },
   wait(...a) {
     if (a.length >= 1) {
       $checkLive();
@@ -1373,7 +1448,7 @@ const $N0 = {
         const t2 = $future(t1);
         let r;
         try {
-          r = $E[2](t2);
+          r = $E[5](t2);
         } catch (e) {
           $unwound = [e, $unwound];
           $dead();
@@ -1449,7 +1524,10 @@ export function instantiate(language, bridge, imports = {}) {
   $X = instance.exports;
   $E[0] = $X["tw:call:fn(u32)->future<u32>"];
   $E[1] = $X["app.run(u32)"];
-  $E[2] = $X["app.wait(future<str>)"];
+  $E[2] = $X["app.aliased(u32)"];
+  $E[3] = $X["app.maybe(u32)"];
+  $E[4] = $X["app.nulled(u32)"];
+  $E[5] = $X["app.wait(future<str>)"];
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }

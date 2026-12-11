@@ -57,3 +57,40 @@ pub mod other {
         }
     }
 }
+pub mod shop {
+    #[allow(unused_imports)]
+    use super::*;
+    pub mod stock {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+            #[derive(Debug, Clone, PartialEq, Eq)]
+            pub type Item;
+            #[wasm_bindgen(method, getter)]
+            pub fn id(this: &Item) -> String;
+            #[wasm_bindgen(method, getter, js_name = "id")]
+            pub fn id_js_string(this: &Item) -> JsString;
+            #[wasm_bindgen(method, setter)]
+            pub fn set_id(this: &Item, val: impl ::wasm_bindgen::JsStringLike);
+        }
+        impl Item {
+            pub fn new(id: impl ::wasm_bindgen::JsStringLike) -> Item {
+                let inner: Item = JsCast::unchecked_into(js_sys::Object::new());
+                inner.set_id(id);
+                inner
+            }
+        }
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (catch , js_namespace = ["Shop" , "Stock"])]
+            pub fn find(id: impl ::wasm_bindgen::JsStringLike) -> Result<Item, JsValue>;
+        }
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn restock(item: &shop::stock::Item) -> Result<(), JsValue>;
+}

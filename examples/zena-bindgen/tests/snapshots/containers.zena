@@ -346,6 +346,19 @@ export extension class Any_ on externref {
   }
 }
 
+@spelling("Shop.Stock.Item")
+export extension class Shop_Stock_Item on externref {
+  id: String {
+    get {
+      return __Item_id((this as externref));
+    }
+    set(value) {
+      __Item_id2((this as externref), value);
+    }
+  }
+  new(id: String) : super(__Item_new(id));
+}
+
 export extension class Uint8Array on externref {
 }
 
@@ -373,6 +386,15 @@ declare function __String_length(p0: externref): f64;
 @external("tw:js/global", "Any_#get:kind()", "tw")
 declare function __Any__kind(p0: externref): String;
 
+@external("tw:js/global", "Shop.Stock.Item.new(str)", "tw")
+declare function __Item_new(p0: String): externref;
+
+@external("tw:js/global", "Shop.Stock.Item#get:id()", "tw")
+declare function __Item_id(p0: externref): String;
+
+@external("tw:js/global", "Shop.Stock.Item#set:id(str)", "tw")
+declare function __Item_id2(p0: externref, p1: String): void;
+
 @external("tw:js/global", "Outer.Inner.make()", "tw, throws:err")
 declare function __Outer_Inner_make(): Outer_Inner_Leaf;
 
@@ -387,6 +409,15 @@ declare function __later(): externref;
 
 @external("tw:js/global", "any()", "tw, throws:err")
 declare function __any(): Any_;
+
+@external("tw:js/global", "Shop.Stock.find(str)", "tw, throws:err")
+declare function __Shop_Stock_find(p0: String): Shop_Stock_Item;
+
+@external("tw:js/global", "Shop.Stock.Bins.count()", "tw, throws:err")
+declare function __Shop_Stock_Bins_count(): f64;
+
+@external("tw:js/global", "restock(Shop.Stock.Item)", "tw, throws:err")
+declare function __restock(p0: Shop_Stock_Item): void;
 
 export function Outer_Inner_make(): Outer_Inner_Leaf {
   return __Outer_Inner_make();
@@ -407,4 +438,16 @@ export function later(): Future<String> {
 
 export function any(): Any_ {
   return __any();
+}
+
+export function Shop_Stock_find(id: String): Shop_Stock_Item {
+  return __Shop_Stock_find(id);
+}
+
+export function Shop_Stock_Bins_count(): f64 {
+  return __Shop_Stock_Bins_count();
+}
+
+export function restock(item: Shop_Stock_Item): void {
+  __restock(item);
 }

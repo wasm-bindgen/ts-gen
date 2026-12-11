@@ -14,14 +14,14 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use ts_gen_abi::ir::{Literal, Path, Type};
+use ts_gen_abi::ir::Type;
 use ts_gen_abi::json::Json;
 use ts_gen_abi::key::Keys;
 use ts_gen_abi::resolve::{Context, Target};
 
 use crate::gen::dts::{Arms, Dts, For, Leaf, Param, Ty, NULL};
 use crate::gen::valid::Within;
-use crate::oracle::names::{field, holds, import_name, string};
+use crate::oracle::names::{field, holds, string};
 
 /// What the README and the tracker say of a gap, and the oracles that
 /// find its defect once it's closed.
@@ -65,12 +65,6 @@ gaps! {
         ["layout-total", "validate-accepts"];
     UnitVariant: [356], "A `unit` arm's variant under an empty",
         ["layout-total", "bridge-total"];
-    ThrowsAfterAlias: [278], "`throws` after an alias of a function type",
-        ["names-link", "spelling-reads-back", "bridge-total"];
-    FutureGetQuoted: [284], "A future's `get` over a quoted name",
-        ["names-link"];
-    MonoKeyQuoted: [284], "A mono key over a quoted name",
-        ["bridge-total"];
     LiteralTest: [287], "A literal type tested from JS",
         ["bridge-total", "names-link"];
     RecursiveAliasBridge: [288, 307], "A recursive alias where the bridge tests or translates",
@@ -79,10 +73,6 @@ gaps! {
         ["bridge-total", "names-link"];
     GcInLinearPayload: [309], "A GC value in a linear array's payload",
         ["bridge-total", "names-link"];
-    RootedDefault: [304], "A default from the root, under a type parameter of its name",
-        ["validate-accepts"];
-    MemberParamLikeClass: [305], "A member's type parameter named like its class",
-        ["layout-total"];
     EnumThroughFn: [306], "An enum that reaches itself through a function type",
         ["layout-total", "alias-transparent"];
     RecursiveName: [282], "A recursive alias's name, read back",
@@ -115,7 +105,7 @@ pub(crate) fn open(gap: Gap) -> bool {
     CLOSED.load(Ordering::Relaxed) & (1 << gap as u32) == 0
 }
 
-/// Closes the gaps of each issue of `issues` (`304,#305`), or `all`, for
+/// Closes the gaps of each issue of `issues` (`306,#308`), or `all`, for
 /// the rest of the run: their steps aren't taken. Gives their titles.
 pub fn close(issues: &str) -> Result<Vec<&'static str>, String> {
     let mut closed = 0;
@@ -231,11 +221,6 @@ pub(crate) fn unlinked(j: &Json) -> Vec<&'static str> {
     fn recursive(j: &Json) -> bool {
         string(j, "kind") == Some("rec")
     }
-    /// A module's specifier with what `get`'s name is split at.
-    fn split(name: &str) -> bool {
-        let mut quoted = name.split('"').skip(1).step_by(2);
-        quoted.any(|spec| spec.contains([',', '<', '>', '(', ')']))
-    }
     let inner = |key, test| field(j, key).is_some_and(|v| holds(v, test));
     let read_back = open(Gap::RecursiveName);
     let mut out: Vec<&'static str> = Vec::new();
@@ -253,41 +238,7 @@ pub(crate) fn unlinked(j: &Json) -> Vec<&'static str> {
         }
         _ => {}
     }
-    // #284: `get<T,E>` is split at a comma or a bracket inside a quoted
-    // module specifier.
-    let get = field(j, "get").and_then(import_name);
-    if open(Gap::FutureGetQuoted) && get.is_some_and(|(_, name)| split(name)) {
-        out.push("get");
-    }
     out
-}
-
-/// #278: no `throws` after a result that is an alias of a function type,
-/// which is spelled as that function's own.
-pub(crate) fn throws_after(throws: Option<Path>, result_is_fn_alias: bool) -> Option<Path> {
-    throws.filter(|_| !(result_is_fn_alias && open(Gap::ThrowsAfterAlias)))
-}
-
-/// #284: whether the bridge splits a mono key inside its type arguments
-/// `targs`: at a bracket of a key's quoted name that doesn't pair, which
-/// it counts too. `lang` takes no mono variant at such a key.
-pub(crate) fn mono_key_splits(targs: &[Type]) -> bool {
-    let unpaired = |t: &Type| {
-        let Type::Lit(Literal::Str(name)) = t else {
-            return false;
-        };
-        let mut depth = 0i32;
-        for c in name.chars() {
-            match c {
-                '<' | '(' => depth += 1,
-                '>' | ')' if depth == 0 => return true,
-                '>' | ')' => depth -= 1,
-                _ => {}
-            }
-        }
-        depth != 0
-    };
-    open(Gap::MonoKeyQuoted) && targs.iter().any(unpaired)
 }
 
 /// What the bridge refuses of a valid IR, by the shape of its message with
@@ -338,30 +289,6 @@ fn shaped(shape: &str, message: &str) -> bool {
 pub(crate) fn refused(message: &str) -> bool {
     let listed = |(gap, shape): &(Gap, &str)| open(*gap) && shaped(shape, message);
     REFUSALS.iter().any(listed)
-}
-
-/// #304: no default that names, from the root, a declaration a type
-/// parameter of the list `named` is named like. The validator reads it as
-/// the parameter.
-pub(crate) fn default_past(default: Option<Type>, named: &[String]) -> Option<Type> {
-    let shadowed = |t: &Type| {
-        let mut found = false;
-        t.walk(&mut |t| {
-            let name = match t {
-                Type::Named(r) => r.path.segments.last(),
-                _ => None,
-            };
-            found |= name.is_some_and(|n| named.contains(n));
-        });
-        found
-    };
-    default.filter(|d| !(open(Gap::RootedDefault) && shadowed(d)))
-}
-
-/// #305: a member's type parameter doesn't take the name of the member's
-/// class, `owner`. The layout looks the owner up by that name.
-pub(crate) fn not_the_owner(taken: Option<String>, owner: Option<&String>) -> Option<String> {
-    taken.filter(|n| !(owner == Some(n) && open(Gap::MemberParamLikeClass)))
 }
 
 /// #306: a recursive alias takes none of `holders`, the enums whose arm

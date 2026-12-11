@@ -194,6 +194,10 @@ fn type_parameter_defaults() {
         "names `U`, which isn't declared before it",
     );
     bad("class B<T = T> {}", "names `T`");
+    // Only a one-segment lexical path names a type parameter (§4).
+    ok("interface Body {}\nclass Queue<Body = .Body> {}\nclass Stack<T = .Body, Body = u8> {}");
+    ok("module \"m\" { interface Body {} export { Body }; }\nclass Heap<Body = \"m\".Body> {}");
+    ok("interface Body {}\nclass C { each<Body = .Body>(x: Body); }\ntype Of<Body = .Body> = arr<Body>;");
     bad("class B<T = Missing> {}", "`Missing` isn't declared");
 }
 

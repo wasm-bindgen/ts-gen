@@ -15,6 +15,12 @@ js_code	fixtures.containers.flat.get_str	tw:future	get<str>
 js_code	fixtures.containers.flat.error_err	tw:future	error<err>
 js_code	fixtures.containers.flat.Any_get_kind	tw:js/global	Any_#get:kind()
 js_code	fixtures.containers.flat.any	tw:js/global	any()
+js_code	fixtures.containers.flat.Shop_Stock_Item_new_str	tw:js/global	Shop.Stock.Item.new(str)
+js_code	fixtures.containers.flat.Shop_Stock_Item_get_id	tw:js/global	Shop.Stock.Item#get:id()
+js_code	fixtures.containers.flat.Shop_Stock_Item_set_id_str	tw:js/global	Shop.Stock.Item#set:id(str)
+js_code	fixtures.containers.flat.Shop_Stock_find_str	tw:js/global	Shop.Stock.find(str)
+js_code	fixtures.containers.flat.Shop_Stock_Bins_count	tw:js/global	Shop.Stock.Bins.count()
+js_code	fixtures.containers.flat.restock_Shop_Stock_Item	tw:js/global	restock(Shop.Stock.Item)
 js_code	tsgen.runtime.futureState	tw:future	state
 js_code	tsgen.runtime.futureCancel	tw:future	cancel
 js_code	tsgen.runtime.futureAddListener	tw:future	add_listener
