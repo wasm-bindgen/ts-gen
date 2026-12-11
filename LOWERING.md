@@ -1360,7 +1360,10 @@ An interface's parameter bounded by a union of literals is kept, as a
 is `interface B<K in (AOrB, A)>`, where the bound is `enum AOrB {
 @js("a") A; @js("b") B; }` and `B<"a">` is `B<A>` over
 `enum A { @js("a") A; }`. A `B<"a">` written before `interface B` reads
-the same: no rule here follows the order declarations are written in.
+the same: what a reference lowers to doesn't follow the order
+declarations are written in. Only the order of the list does, which has
+the sets after the bound in the order their first uses are written:
+`B<K in (AOrB, B, A)>` where a `B<"b">` comes before any `B<"a">`.
 
 The arguments are dropped once every input is parsed, before
 [type-level evaluation](#type-level-evaluation), wherever the

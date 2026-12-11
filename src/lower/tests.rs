@@ -4589,6 +4589,30 @@ declare namespace ns {
     assert!(!text.contains("foo") && !text.contains("count"), "{text}");
 }
 
+/// A literal argument is its enum in either order of the declarations,
+/// and the sets a parameter is `in` are listed as their uses are written.
+#[test]
+fn a_keys_sets_are_listed_in_the_order_they_are_used() {
+    let later = r#"interface Later<W extends "p" | "q" = "q"> { w: W }"#;
+    let first = r#"interface First<V extends Later<"p">> { v: V }"#;
+    let text = ir(&format!("{first}\n{later}"));
+    assert_lines(
+        &text,
+        &[
+            "interface First<V: Later<P>> {",
+            "interface Later<W in (POrQ, P, Q) = Q> {",
+        ],
+    );
+    let text = ir(&format!("{later}\n{first}"));
+    assert_lines(
+        &text,
+        &[
+            "interface First<V: Later<P>> {",
+            "interface Later<W in (POrQ, Q, P) = Q> {",
+        ],
+    );
+}
+
 /// A declaration with an `export` of its own has that name as well.
 #[test]
 fn a_namespaces_exported_value_keeps_its_name_beside_another() {
