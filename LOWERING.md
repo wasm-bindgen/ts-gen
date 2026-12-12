@@ -592,6 +592,12 @@ The setters beside it are the ones a parameter has: a typed array's
 copy (`set t(value: u8[])`), a `buffer`'s handles and a `{@slice}` view.
 A constructor that fills the property takes what each setter does.
 
+A setter TypeScript declares of another type than its getter, which
+takes a value of another kind to write (`set classList(value: string)`
+beside `get classList(): DOMTokenList`), is no setter of the property:
+it is named for its type, `@js(name = "classList") set
+classListWithStr(value: str);`, and the property has no setter.
+
 ## Intersections take their most specific member
 
 Parsing normalises every intersection: nested `&` is inlined, repeats

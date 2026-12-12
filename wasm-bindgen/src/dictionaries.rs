@@ -1693,8 +1693,7 @@ mod tests {
         );
         assert!(!out.contains("pub fn new_with"), "{out}");
         let said = crate::warnings(&ir, &GenerateOptions::new());
-        let limit =
-            "dictionary `Wide`: its factory's arguments expand to 81 factories (above the \
+        let limit = "dictionary `Wide`: its factory's arguments expand to 81 factories (above the \
                      64-binding limit), so each is taken as one type, an enum whole";
         assert_eq!(said, limit);
     }
