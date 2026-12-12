@@ -179,6 +179,7 @@ impl Lowerer<'_> {
         for m in self.symbol_members(id, &c.js_name) {
             self.member(&m, &cx, &mut out);
         }
+        self.name_writes_apart(&c.members, &cx, &mut out);
         symbol_keys(&mut out);
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let out = out.into_iter().map(|o| o.member).collect();
@@ -191,6 +192,64 @@ impl Lowerer<'_> {
             tparams,
             extends,
             members: out,
+        }
+    }
+
+    /// A setter TypeScript declares of a type that doesn't hold its
+    /// getter's (`get style(): CSSStyleDeclaration; set style(cssText:
+    /// string)`) writes no value the property reads, so it's no setter of
+    /// the property (IR.md §6): it is named apart, for what it takes
+    /// beside the getter's type (`set styleWithStr`).
+    fn name_writes_apart(&mut self, members: &[Member], cx: &Tcx, out: &mut [Overload]) {
+        for m in members {
+            let (js, ty, scope, is_static) = match m {
+                Member::Setter(s) => (&s.js_name, &s.type_ref, s.scope, false),
+                Member::StaticSetter(s) => (&s.js_name, &s.type_ref, s.scope, true),
+                _ => continue,
+            };
+            let g = members.iter().find_map(|m| match (m, is_static) {
+                (Member::Getter(g), false) if g.js_name == *js => Some((&g.type_ref, g.scope)),
+                (Member::StaticGetter(g), true) if g.js_name == *js => Some((&g.type_ref, g.scope)),
+                _ => None,
+            });
+            let Some((gty, gscope)) = g.filter(|(t, _)| *t != ty) else {
+                continue;
+            };
+            let read = self.leaves_of(gty, &cx.at(gscope));
+            let written = self.leaves_of(ty, &cx.at(scope));
+            if holds_leaves(&written, &read) {
+                continue;
+            }
+            let name = names::escape_member(js);
+            let of = |o: &Overload, kind: fn(&String) -> abi::MemberKind| {
+                o.member.is_static == is_static && o.member.kind == kind(&name)
+            };
+            let get = |n: &String| abi::MemberKind::Get(n.clone());
+            let set = |n: &String| abi::MemberKind::Set(n.clone());
+            let Some(read) = out
+                .iter()
+                .find(|o| of(o, get))
+                .map(|o| o.member.result.clone())
+            else {
+                continue;
+            };
+            let at: Vec<usize> = (0..out.len()).filter(|&i| of(&out[i], set)).collect();
+            let value = |ty| naming::Slot::Param {
+                name: "value",
+                ty,
+                rest: false,
+                dictionary: false,
+            };
+            let mut sigs = vec![vec![value(&read)]];
+            sigs.extend(at.iter().map(|&i| match out[i].member.params.as_slice() {
+                [p] => vec![value(&p.ty)],
+                _ => Vec::new(),
+            }));
+            let names = naming::variant_names(js, &sigs);
+            let renamed: Vec<String> = names[1..].to_vec();
+            for (&i, to) in at.iter().zip(renamed) {
+                rename_member(&mut out[i].member, &to);
+            }
         }
     }
 
@@ -221,6 +280,7 @@ impl Lowerer<'_> {
         for m in &c.members {
             self.member(m, &cx, &mut out);
         }
+        self.name_writes_apart(&c.members, &cx, &mut out);
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let members: Vec<abi::Member> = out.into_iter().map(|o| o.member).collect();
         // An instance of a class with an imported base is constructed
@@ -296,6 +356,7 @@ impl Lowerer<'_> {
         for m in self.symbol_members(id, &i.js_name) {
             self.member(&m, &cx, &mut out);
         }
+        self.name_writes_apart(&i.members, &cx, &mut out);
         if self.is_dictionary(id, 0) {
             let built = self.properties(id, &cx, 0).map(|fields| vec![fields]);
             out.splice(0..0, self.object_ctors(built, None, &cx));
@@ -1127,12 +1188,6 @@ impl Lowerer<'_> {
             );
             self.unlowered(&cx, Some(js), message);
         }
-        // A setter of a constant is named for it, conflict or not: a bare
-        // `set p()` would read as the property's own setter.
-        if out.iter().any(|o| o.member.params.is_empty()) {
-            let all: Vec<usize> = (0..out.len()).collect();
-            rename_group(&mut out, &all);
-        }
         out
     }
 
@@ -1324,15 +1379,18 @@ impl Lowerer<'_> {
         Some(out)
     }
 
-    /// The union a parameter of values (not only literals) is written as,
-    /// when one type can hold every member. A union `alias` is one type,
-    /// an export's when told apart, since it comes from JS, and an
-    /// import's unless its parameter is written out
-    /// ([`pairs_beside_array`]). An import's union no alias names is when
-    /// told apart and its typed arrays don't pair with copies, but not in
-    /// a lib, whose inputs name its types.
-    fn union_enum(&mut self, l: &Leaves, alias: Option<&TypeRef>, cx: &Tcx) -> Option<abi::Type> {
-        // A union over a key is an overload per arm (IR.md §13).
+    /// The enum a written union of values (not only literals) is: the one
+    /// a read of it is, a union `alias`'s where one names it. A union over
+    /// a key is an overload per arm (IR.md §13), and so is a `{@slice
+    /// view}` parameter's `buffer`, beside its view. An export's value
+    /// comes from JS, so its union is an enum only when told apart.
+    fn union_enum(
+        &mut self,
+        ty: &TypeRef,
+        l: &Leaves,
+        alias: Option<&TypeRef>,
+        cx: &Tcx,
+    ) -> Option<abi::Type> {
         let keyed = |t: &abi::Type| {
             let mut keyed = false;
             t.walk(&mut |t| {
@@ -1359,24 +1417,14 @@ impl Lowerer<'_> {
         if cx.view && l.values.contains(&abi::Type::Buffer) {
             return None;
         }
-        let fits = match alias {
-            Some(_) if cx.export => self.discriminable(l, cx),
-            Some(_) => !(cx.written_out() && pairs_beside_array(&l.values)),
-            None => {
-                !cx.export
-                    && self.opts.lib.is_none()
-                    && pair_typed_arrays(l.values.clone()) == l.values
-                    && self.discriminable(l, cx)
-            }
-        };
-        if !fits {
+        if cx.export && !self.discriminable(l, cx) {
             return None;
         }
         let t = match alias.and_then(|m| self.alias_ref(m, cx)) {
             Some((t, _)) => t,
-            None => self.join(l.value(), cx, Read::Inner).0,
+            None => split_empties(self.join_type(ty, cx, Read::Inner).0).0,
         };
-        self.is_enum(&t, &cx.place).then_some(t)
+        (self.is_enum(&t, &cx.place) || self.is_lib_enum(&t, &cx.place)).then_some(t)
     }
 
     /// The arms of a written value: each value type, `null` as a constant,
@@ -1396,19 +1444,40 @@ impl Lowerer<'_> {
         }
         // The alias a read names it by.
         let alias = self.alias_named(ty, cx).map(|(m, ..)| m);
+        if let Some(value) = l.lone() {
+            let value = self.alias_of_value(alias.as_ref(), value, cx);
+            return whole(value, l.null, l.undefined, self.opts.strict_nullable);
+        }
         // Literals of more than one kind are written as the one enum they
         // read as.
         if let Some(value) = self.literal_arms(&l, cx) {
             let value = self.alias_of_value(alias.as_ref(), value, cx);
             return whole(value, l.null, l.undefined, self.opts.strict_nullable);
         }
-        // One a write reads through is still declared, for a read to name
-        // and for an input against a lib of it.
-        if alias.is_some() && cx.written_out() && pairs_beside_array(&l.values) {
-            self.join_type(ty, cx, Read::Inner);
-        }
-        if let Some(t) = self.union_enum(&l, alias.as_ref(), cx) {
-            return whole(t, l.null, l.undefined, self.opts.strict_nullable);
+        if let Some(t) = self.union_enum(ty, &l, alias.as_ref(), cx) {
+            // An enum that is an arm derives no variant of its own arms
+            // (IR.md §7), so it is an overload before the enum, which
+            // derives them: `fetch(input: RequestInfo)` before
+            // `fetch(input: InputKind)`. One of literals alone derives
+            // nothing.
+            let place = &cx.place;
+            let nested = (l.values.iter())
+                .filter(|v| matches!(v, abi::Type::Named(_)) && **v != t)
+                .filter(|v| self.is_enum(v, place) || self.is_lib_enum(v, place))
+                .filter(|v| !self.is_unit_enum(v, place));
+            let nested: Vec<Arm> = nested.cloned().map(Arm::Value).collect();
+            let mut out = whole(t, l.null, l.undefined, self.opts.strict_nullable);
+            // A typed array's copy, which no arm of the enum is, is an
+            // overload beside it (IR.md §11), as it is beside a bare one.
+            // An alias's typed arrays have theirs where they pair, the
+            // alias written out in every build.
+            if alias.is_none() || pairs_beside_array(&l.values) {
+                let paired = pair_typed_arrays(l.values.clone());
+                let copies = paired.into_iter().filter(|v| !l.values.contains(v));
+                out.splice(1..1, copies.map(Arm::Value));
+            }
+            out.splice(0..0, nested);
+            return out;
         }
         // An alias beside `null` names a union with a value arm only: its
         // literals stay the use's.
@@ -2893,6 +2962,50 @@ fn is_index_record(t: &TypeRef) -> bool {
     segments.len() == 1 && segments[0] == "Record" && every
 }
 
+/// Whether a value of the leaves `written` takes every value of `read`,
+/// its `null` included, which a setter's `undefined` takes too (IR.md §9).
+fn holds_leaves(written: &Leaves, read: &Leaves) -> bool {
+    use abi::{Scalar, Type as T};
+    if read.null && !written.null && !written.undefined {
+        return false;
+    }
+    if written.top {
+        return true;
+    }
+    let has = |t: T| written.values.contains(&t);
+    let (str, num, bool) = (
+        written.open || has(T::Str),
+        has(T::Scalar(Scalar::F64)),
+        has(T::Scalar(Scalar::Bool)),
+    );
+    !read.top
+        && read.values.iter().all(|v| written.values.contains(v))
+        && (!read.open || str)
+        && read.strs.iter().all(|s| str || written.strs.contains(s))
+        && read.nums.iter().all(|n| num || written.nums.contains(n))
+        && read.bools.iter().all(|b| bool || written.bools.contains(b))
+}
+
+/// A field's arm as an object constructor fills it: the enum of one
+/// literal (IR.md §8) is that literal, and its `null` another.
+fn filled(a: Arm) -> Vec<Arm> {
+    let Arm::Value(t) = &a else {
+        return vec![a];
+    };
+    let (v, _, null) = split_empties(t.clone());
+    match v {
+        abi::Type::Union(arms) => match arms.as_slice() {
+            [abi::Type::Lit(l)] => {
+                let mut out = vec![Arm::Const(l.clone())];
+                out.extend(null.then_some(Arm::Const(abi::Literal::Null)));
+                out
+            }
+            _ => vec![a],
+        },
+        _ => vec![a],
+    }
+}
+
 /// Whether a property read as `p`, a union of `arms`, holds a `v` of the
 /// arms `vs` (IR.md §7): `p` itself, `p` less its empties, or arms of its
 /// union.
@@ -3069,6 +3182,9 @@ impl<'a> Lowerer<'a> {
             }
             let hint = f.set.and_then(|s| s.slice_mode);
             let mut arms = self.written(js, ty, hint, &cx);
+            // A field of one literal is no choice: the object is made with
+            // it.
+            arms = arms.into_iter().flat_map(filled).collect();
             let undefined = arms.contains(&Arm::Undefined);
             arms.retain(|a| *a != Arm::Undefined);
             if arms.is_empty() {

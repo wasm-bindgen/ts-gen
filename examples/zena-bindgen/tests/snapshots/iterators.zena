@@ -63,12 +63,11 @@ export extension class Iterator<T> on externref {
   /** The next value, or `(false, _)` once the iterator is done: `next()` through the iterator protocol. */
   step(): inline (true, T) | inline (false, _) {
     let rest: FixedArray<externref | null> = [];
-    let (_, value) = __Iterator_next<T>((this as externref), rest);
-    let result = new IteratorYieldResult<T>.__wrap(value as externref);
-    let done = result.done;
-    if (done is Some<boolean> && done.value) {
+    let (arm, value) = __Iterator_next<T>((this as externref), rest);
+    if (arm == 2) {
       return (false, _);
     }
+    let result = new IteratorYieldResult<T>.__wrap(value as externref);
     return (true, result.value);
   }
 }

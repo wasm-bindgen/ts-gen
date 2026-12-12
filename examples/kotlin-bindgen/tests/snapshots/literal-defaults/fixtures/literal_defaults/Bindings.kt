@@ -187,6 +187,17 @@ fun spanDay(s: Span<*>) {
     try { fixtures.literal_defaults.flat.spanDay_Units_Span_Day(s) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
+/** `Low` as its box: its arm's JS value. */
+fun Low.toJs(): JsAny {
+    return fixtures.literal_defaults.flat.box_Low(this.index)!!
+}
+
+/** The `Low` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLow(): Low {
+    val r0 = fixtures.literal_defaults.flat.unbox_Low(this)
+    return Low.fromIndex(r0)
+}
+
 /** `Units_Day` as its box: its arm's JS value. */
 fun Units_Day.toJs(): JsAny {
     return fixtures.literal_defaults.flat.box_Units_Day(this.index)!!
@@ -218,17 +229,6 @@ fun B.toJs(): JsAny {
 fun JsAny.toB(): B {
     val r0 = fixtures.literal_defaults.flat.unbox_B(this)
     return B.fromIndex(r0)
-}
-
-/** `Low` as its box: its arm's JS value. */
-fun Low.toJs(): JsAny {
-    return fixtures.literal_defaults.flat.box_Low(this.index)!!
-}
-
-/** The `Low` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLow(): Low {
-    val r0 = fixtures.literal_defaults.flat.unbox_Low(this)
-    return Low.fromIndex(r0)
 }
 
 /** `Y` as its box: its arm's JS value. */
@@ -330,6 +330,14 @@ fun JsAny.toYOrZ(): YOrZ {
     return YOrZ.fromIndex(r0)
 }
 
+enum class Low(val index: Int) {
+    Low(1);
+
+    companion object {
+        fun fromIndex(index: Int): Low = entries.first { it.index == index }
+    }
+}
+
 enum class Units_Day(val index: Int) {
     Day(1);
 
@@ -351,14 +359,6 @@ enum class B(val index: Int) {
 
     companion object {
         fun fromIndex(index: Int): B = entries.first { it.index == index }
-    }
-}
-
-enum class Low(val index: Int) {
-    Low(1);
-
-    companion object {
-        fun fromIndex(index: Int): Low = entries.first { it.index == index }
     }
 }
 

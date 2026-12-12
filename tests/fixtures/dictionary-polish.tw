@@ -2,7 +2,6 @@
 // parse (x1) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
 // parse (x1) warning: `Rounding<"hour"> | keyof T` could not be evaluated, approximating as `Rounding<"hour"> | keyof`
 // parse (x1) warning: `Defaulted<"a"> | keyof T` could not be evaluated, approximating as `Defaulted<"a"> | keyof`
-// `Outcome.Done`: the literal type `true` widens to `bool`
 // `Approximate.Options`: `keyof` has no IR type and reads as `Any`
 // `type PartialShapeLike`: `mapped type` has no IR type, so the alias is not lowered
 // `type PartialOmitLike`: `mapped type` has no IR type, so the alias is not lowered
@@ -67,9 +66,8 @@ namespace Polish {
   interface Outcome<T> {
     @js(object = { done = true, value = value })
     new(value: T?);
-    get done(): bool;
-    @js(name = "done", args = (true))
-    set doneTrue();
+    get done(): OutcomeDone;
+    set done(value: OutcomeDone);
     get value(): T?;
     set value(value: T);
   }
@@ -250,10 +248,8 @@ namespace Polish {
   }
 
   interface Approximate {
-    fuzzy<T>(options: Rounding<Hour>) throws;
-    fuzzy<T>(options: Any) throws;
-    defaulted<T>(options: Defaulted<A, Approximate>) throws;
-    defaulted<T>(options: Any) throws;
+    fuzzy<T>(options: RoundingOrAny) throws;
+    defaulted<T>(options: DefaultedOrAny) throws;
     @js(new = Polish.Maker)
     new(options: Rounding<Hour>) throws;
   }
@@ -306,6 +302,10 @@ namespace Polish {
     @js("minute") Minute;
     @js("hours") Hours;
     @js("minutes") Minutes;
+  }
+
+  enum OutcomeDone {
+    @js(true) True;
   }
 
   enum TransitionDirection {
@@ -409,6 +409,16 @@ namespace Polish {
     @js("minute") Minute;
     @js("hours") Hours;
     @js("minutes") Minutes;
+  }
+
+  enum RoundingOrAny {
+    Rounding(Rounding<Hour>);
+    Any(Any);
+  }
+
+  enum DefaultedOrAny {
+    Defaulted(Defaulted<A, Approximate>);
+    Any(Any);
   }
 
   enum PlanBuilder {

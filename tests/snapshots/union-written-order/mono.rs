@@ -675,22 +675,32 @@ extern "C" {
     fn __set_size_auto(this: &Layout, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter)]
     fn set_size(this: &Layout, val: &Item);
+    #[wasm_bindgen(method, setter, js_name = "size")]
+    fn set_size_with_size(this: &Layout, val: &Size);
     #[wasm_bindgen(method, setter)]
     fn set_swapped(this: &Layout, val: &Item);
+    #[wasm_bindgen(method, setter, js_name = "swapped")]
+    fn set_swapped_with_item_or_auto(this: &Layout, val: &ItemOrAuto);
     #[wasm_bindgen(method, setter, js_name = "swapped")]
     fn __set_swapped_auto(this: &Layout, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter)]
     fn set_again(this: &Layout, val: &Item);
+    #[wasm_bindgen(method, setter, js_name = "again")]
+    fn set_again_with_item_or_auto(this: &Layout, val: &ItemOrAuto);
     #[wasm_bindgen(method, setter, js_name = "again")]
     fn __set_again_auto(this: &Layout, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter)]
     fn set_count(this: &Layout, val: f64);
     #[wasm_bindgen(method, setter, js_name = "count")]
     fn set_count_with_item(this: &Layout, val: &Item);
+    #[wasm_bindgen(method, setter, js_name = "count")]
+    fn set_count_with_count(this: &Layout, val: &Count);
     #[wasm_bindgen(method, setter)]
     fn set_counted(this: &Layout, val: f64);
     #[wasm_bindgen(method, setter, js_name = "counted")]
     fn set_counted_with_item(this: &Layout, val: &Item);
+    #[wasm_bindgen(method, setter, js_name = "counted")]
+    fn set_counted_with_layout_counted(this: &Layout, val: &LayoutCounted);
     #[wasm_bindgen(method, setter)]
     fn set_width(this: &Layout, val: &LayoutWidth);
 }

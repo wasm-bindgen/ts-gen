@@ -3,8 +3,8 @@
 // has a private `__<name>` extern of its own, taking `&str` at the
 // literal's place, and an inline `pub fn` that passes its value, named
 // `<base>_<literal>` with the `_with_` suffix its remaining parameters earn
-// after it. A lone literal (`getAll(name: "Set-Cookie")`) is a constant of
-// the call, which keeps the callable's name where every binding passes it.
+// after it. A lone literal (`getAll(name: "Set-Cookie")`) is the enum of
+// it, whose constant names its binding as any literal arm does.
 
 export interface KVNamespace {
   get(key: string): Promise<string | null>;
@@ -22,12 +22,10 @@ export interface Headers {
   getAll(name: "Set-Cookie"): string[];
 }
 
-// A lone literal is a constant of the call, not a parameter: beside other
-// parameters, in a constructor, a static and a free function. Where the
-// callable has a binding that doesn't pass it (the call omitting it, a
-// `null` or a value in its place, another overload), it is named by the
-// literal as a cohort's arm is, and by its parameters only among the
-// bindings passing it.
+// A lone literal is the enum of it, whose one arm is a constant: beside
+// other parameters, in a constructor, a static and a free function, its
+// binding is named by the literal as a cohort's arm is, and by its
+// parameters only among the bindings passing it.
 export interface Lone {
   open(mode: "r", path: string): string;
   seek(whence: "start", offset?: number): string;

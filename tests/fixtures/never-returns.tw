@@ -17,15 +17,11 @@ module "never-returns" {
   check(value: str): str throws;
   check(value: f64): never throws;
   /// Every literal arm throws.
-  @js(name = "raise", args = ("type", message))
-  raiseType(message: str): never throws;
-  @js(name = "raise", args = ("range", message))
-  raiseRange(message: str): never throws;
+  raise(kind: KindType, message: str): never throws;
+  raise(kind: KindRange, message: str): never throws;
   /// The `"text"` arm returns; the `"fail"` arm throws.
-  @js(name = "read", args = ("text"))
-  readText(): str throws;
-  @js(name = "read", args = ("fail"))
-  readFail(): never throws;
+  read(kind: KindText): str throws;
+  read(kind: KindFail): never throws;
   /// A variable typed as a function binds as one.
   abort(code: f64): never throws;
 
@@ -37,10 +33,8 @@ module "never-returns" {
     failLater(): future<never>;
     static unreachable(reason: str): never throws;
     /// Every literal arm throws.
-    @js(name = "reject", args = ("soft"))
-    rejectSoft(): never throws;
-    @js(name = "reject", args = ("hard"))
-    rejectHard(): never throws;
+    reject(kind: KindSoft): never throws;
+    reject(kind: KindHard): never throws;
   }
 
   class Halt {
@@ -52,6 +46,30 @@ module "never-returns" {
   enum RangeErr {
     @js(instance = RangeError) RangeError(Str);
     @fallback Error(Str);
+  }
+
+  enum KindType {
+    @js("type") Type;
+  }
+
+  enum KindRange {
+    @js("range") Range;
+  }
+
+  enum KindText {
+    @js("text") Text;
+  }
+
+  enum KindFail {
+    @js("fail") Fail;
+  }
+
+  enum KindSoft {
+    @js("soft") Soft;
+  }
+
+  enum KindHard {
+    @js("hard") Hard;
   }
 
   export { fail, failRange, failAnyway, rejectLater, check, raise, read, abort, Guard, Halt };

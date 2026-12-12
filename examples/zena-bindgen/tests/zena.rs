@@ -406,7 +406,8 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
         .map(|(m, n)| (m, n.replace("{{", "{").replace("}}", "}")))
         // Nor are a generic member's instantiations, checked below.
         .filter(|(_, n)| !generic.iter().any(|(_, p, s)| instantiates(n, p, s)))
-        .filter(|k| !optional.contains_key(k))
+        // A member whose key another's variant derives is still expected.
+        .filter(|k| !optional.contains_key(k) || expected.contains_key(k))
         .collect();
     let want: BTreeSet<(String, String)> = expected.keys().cloned().collect();
     assert_eq!(
@@ -495,14 +496,14 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             continue;
         }
         let key = (module.clone(), field.clone());
-        if let Some(want) = optional.get(&key) {
-            assert_eq!(&ty, want, "{name}: `{field}` has the wrong type");
-            continue;
-        }
         if let Some(want) = expected.get(&key) {
             assert_eq!(&ty, want, "{name}: `{field}` has the wrong type");
             seen.insert(key);
             cov.imports += 1;
+            continue;
+        }
+        if let Some(want) = optional.get(&key) {
+            assert_eq!(&ty, want, "{name}: `{field}` has the wrong type");
             continue;
         }
         let found = generic.iter().find_map(|(k, prefix, suffix)| {

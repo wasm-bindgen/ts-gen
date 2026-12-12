@@ -1,6 +1,4 @@
-// `Reader.Mode`: the literal type `"byob"` widens to `str`
 // `Sealed.seal: never` holds no value, so it is not lowered
-// `Params.Stream`: the literal type `true` widens to `bool`
 // `Lettered`: its parent `Record<"a" | "b", string>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 // `Styled`: its required `style` is written as `str`, which isn't its `Address` or an arm of it, so `new()` builds the empty object and requires nothing
 // `Tagged`: more than one property tells its branches apart, so `new()` builds the empty object and requires nothing
@@ -62,9 +60,8 @@ interface Twig extends Mid<Str> {
 interface Reader {
   @js(object = { mode = "byob", size = size })
   new(size: f64);
-  get mode(): str;
-  @js(name = "mode", args = ("byob"))
-  set modeByob();
+  get mode(): ReaderMode;
+  set mode(value: ReaderMode);
   get size(): f64;
   set size(value: f64);
 }
@@ -94,15 +91,9 @@ interface Email {
 
 interface Cost {
   @js(object = { cost = cost, at = at })
-  new(cost: CostCostPer, at: f64);
-  @js(object = { cost = cost, at = at })
-  new(cost: CostCostTotal, at: f64);
-  @js(object = { cost = cost, at = at })
-  new(cost: str, at: f64);
+  new(cost: CostCost, at: f64);
   get cost(): CostCost;
-  set cost(value: CostCostPer);
-  set cost(value: CostCostTotal);
-  set cost(value: str);
+  set cost(value: CostCost);
   get at(): f64;
   set at(value: f64);
 }
@@ -168,17 +159,9 @@ interface Disposition {
 
 interface Either {
   @js(object = { to = to })
-  new(to: Address);
-  @js(object = { to = to })
-  new(to: Email);
-  @js(object = { to = "all" })
-  new();
+  new(to: EitherTo);
   get to(): EitherTo;
-  set to(value: Address);
-  @js(name = "to")
-  set toWithEmail(value: Email);
-  @js(name = "to", args = ("all"))
-  set toAll();
+  set to(value: EitherTo);
 }
 
 @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
@@ -191,12 +174,9 @@ interface Mixed {
 
 interface Sized {
   @js(object = { size = size })
-  new(size: Size);
-  @js(object = { size = size })
-  new(size: f64);
+  new(size: SizedSize);
   get size(): SizedSize;
-  set size(value: Size);
-  set size(value: f64);
+  set size(value: SizedSize);
 }
 
 interface Bytes {
@@ -351,9 +331,8 @@ interface Req {
 interface Params extends Req {
   @js(object = { messages = messages, stream = true })
   new(messages: arr<str>);
-  get stream(): bool;
-  @js(name = "stream", args = (true))
-  set streamTrue();
+  get stream(): ParamsStream;
+  set stream(value: ParamsStream);
 }
 
 interface Multi extends Open {
@@ -414,7 +393,8 @@ interface Styled {
   @js(object)
   new();
   get style(): Address;
-  set style(value: str);
+  @js(name = "style")
+  set styleWithStr(value: str);
 }
 
 @js(instance = [kind = "a", type = "x"] | [kind = "b", type = "y"])
@@ -455,6 +435,10 @@ class Date {}
 class Uint8Array {}
 
 class ArrayBuffer {}
+
+enum ReaderMode {
+  @js("byob") Byob;
+}
 
 enum EmailFrom {
   Str(str);
@@ -567,6 +551,10 @@ enum PartData {
 enum ShapeLevel {
   @js("low") Low;
   @js("high") High;
+}
+
+enum ParamsStream {
+  @js(true) True;
 }
 
 enum TagTagName {

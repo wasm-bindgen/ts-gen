@@ -1,8 +1,7 @@
-// A literal type is a key, never a value's type (IR.md §13), so an alias
-// of one string literal declares nothing: each use is the literal in its
-// place, as it is written out.
+// An alias of one literal is the enum of it (IR.md §13), in every
+// position a value crosses.
 
-// A parameter is a constant of the call, and an optional one an overload.
+// A parameter takes the enum, and an optional one is an overload.
 type WakeLockType = "screen";
 interface WakeLockSentinel {
   readonly type: WakeLockType;
@@ -12,8 +11,8 @@ interface WakeLock {
   held(type: WakeLockType): boolean;
 }
 
-// A property reads as its primitive, and is written by a constant setter.
-// A required one is a constant of the constructor's fill.
+// A property reads and writes the enum, and a required one is a parameter
+// of the constructor.
 type PublicKeyCredentialType = "public-key";
 interface PublicKeyCredentialDescriptor {
   id: ArrayBuffer;
@@ -21,19 +20,19 @@ interface PublicKeyCredentialDescriptor {
   hint?: PublicKeyCredentialType;
 }
 
-// Beside another type it is a union's arm.
+// Beside another type it is a union's arm, an enum nested or its literal.
 type AutoKeyword = "auto";
 interface Cue {
   line: number | AutoKeyword;
   snap: AutoKeyword | PublicKeyCredentialType;
 }
 
-// Nested in another type it is its primitive.
+// Nested in another type it is the enum too.
 declare function kinds(): WakeLockType[];
 declare function later(): Promise<WakeLockType>;
 declare function each(callback: (type: WakeLockType) => AutoKeyword): void;
 
-// An alias of the alias is the literal too.
+// An alias of the alias is the enum.
 type Lock = WakeLockType;
 declare function lock(type: Lock): Lock;
 

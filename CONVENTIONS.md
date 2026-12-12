@@ -478,22 +478,27 @@ a `cfg_attr` on a parameter.
 
 A typed array beside an array of its numbers is how wasm-bindgen
 declares a numeric slice argument, and how libraries accept either form.
-The IR states an overload for each
-([LOWERING.md](LOWERING.md#typed-array-unions)), and Rust binds them in
-that order: the typed array's handle first, then its copy as a slice of
-the typed array's element, tagged `#[wasm_bindgen(slice = "copy")]` so
-JS receives a fresh typed array it owns rather than a view of linear
-memory (which would dangle if the callee retained it or memory grew
-during the call). An `arr<bigint>` is one more, a slice of `BigInt`,
-which its parameter names apart:
+The IR states the enum of the two and, beside it, the typed array's copy
+([LOWERING.md](LOWERING.md#typed-array-unions)). Rust binds the typed
+array's handle first, then the copy as a slice of the typed array's
+element, tagged `#[wasm_bindgen(slice = "copy")]` so JS receives a fresh
+typed array it owns rather than a view of linear memory (which would
+dangle if the callee retained it or memory grew during the call). The
+enum's list of numbers is the copy's to pass, so it binds nothing of its
+own, an `arr<bigint>` beside a 64-bit array included:
 
 ```rs
 pub fn take(values: &Uint8Array);
 pub fn take_with_slice(#[wasm_bindgen(slice = "copy")] values: &[u8]); // a fresh `Uint8Array`
 pub fn take64(values: &BigInt64Array);
 pub fn take64_with_slice(#[wasm_bindgen(slice = "copy")] values: &[i64]); // a fresh `BigInt64Array`
-pub fn take64_with_values_slice(values: &[BigInt]);
 ```
+
+The enum itself is one more binding where the program holds one
+([Reads and writes](#reads-and-writes)), as a property's is:
+`weights: Float32List` has `set_weights(&Float32Array)`,
+`set_weights_with_slice(&[f32])` and
+`set_weights_with_float32_list(&Float32List)`.
 
 An enum of a typed array and an `arr<f64>`, as `Uint8ClampedArray |
 number[]` is, has the plain `Array` of numbers for its array:
@@ -1088,21 +1093,25 @@ SendEmailBuilder::new(from: &str, to: &str, subject: &str)
 SendEmailBuilder::new_with_slice(from: &str, to: &[String], subject: &str)
 SendEmailBuilder::new_with_email_address(from: &EmailAddress, to: &str, subject: &str)
 SendEmailBuilder::new_with_email_address_and_slice(from: &EmailAddress, to: &[String], subject: &str)
+// … and each with the held enum of a field whole:
+SendEmailBuilder::new_with_send_email_builder_from(from: &SendEmailBuilderFrom, to: &str, subject: &str)
 // matching builder*, builder_with_*, etc.
 ```
 
 A dictionary whose factories would multiply past the 64-binding limit
 has one per constructor, with a warning: each argument is one type, an
 enum whole and no `null` in place of a value. Four required fields of
-`enum V { Text(str); Number(f64); Flag(bool); }` would be 81 factories:
+`enum V { Text(str); Number(f64); Flag(bool); }` would be 81 factories
+of their arms alone:
 
 ```rust
 Wide::new(a: &V, b: &V, c: &V, d: &V)
-// setters stay per arm: set_a(&str), set_a_with_f64(f64), set_a_with_bool(bool)
+// setters stay per arm, beside the enum's: set_a(&str), set_a_with_f64(f64),
+// set_a_with_bool(bool), set_a_with_v(&V)
 ```
 
-Each such argument is written through a private setter of the enum
-(`__set_a(val: &V)`).
+Each such argument is written through the setter of the enum
+(`set_a_with_v(val: &V)`).
 
 ### Generated doc comments
 
@@ -1146,7 +1155,7 @@ impl User {
     pub fn new(name: &str) -> User { Self::builder(name).build() }
     pub fn builder(name: &str) -> UserBuilder {
         let inner: User = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind();
+        inner.set_kind_user();
         inner.set_name(name);
         UserBuilder { inner }
     }
@@ -1161,7 +1170,7 @@ The branches of a [discriminated union](#discriminated-unions) each
 fill one literal, which names each branch's factory (`new_inline`,
 `new_attachment`).
 A constant is written through the property's
-[setter of that constant](#union-setters), `inner.set_kind()`, or else
+[setter of that constant](#union-setters), `inner.set_kind_user()`, or else
 its public setter where that takes the constant's primitive:
 `inner.set_done(false)`, and a number as a float literal matching the
 `f64` setter, `inner.set_code(200.0)`. Where the property has no such
@@ -1212,12 +1221,13 @@ alone, and one of `mode: true | "x" | "y"` has `new(mode:
 fills `width`: a factory that fills a literal where `new` is taken is
 named for the literals it fills.
 
-A literal beside an enum that already holds it is a factory that fills
-it, named for the literal where `new` is taken: `code: Code | "a"` has
-`new(code: Code)` and `new_a()`. A parameter of a payload enum with
+A literal beside an enum that already holds it is that enum: `code: Code
+| "a"` has `new(code: Code)` alone. A parameter of a payload enum with
 string literals has a factory per literal and one per other arm, [as its
-setter does](#union-setters): `mode: "x" | "y" | number | false` has
-`new_x()`, `new_y()`, `new(mode: f64)` and `new_with_bool(mode: bool)`.
+setter does](#union-setters), and one of the enum the getter reads: `mode:
+"x" | "y" | number | false` in `Options` has `new_x()`, `new_y()`,
+`new(mode: f64)`, `new_with_bool(mode: bool)` and
+`new_with_options_mode(mode: &OptionsMode)`.
 
 A dictionary whose constructors the IR leaves open
 ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)) has `new()` alone, and
@@ -1263,14 +1273,16 @@ no other optional field has no builder.
 
 ### Union setters
 
-A setter takes what the IR's setter does
-([LOWERING.md](LOWERING.md#a-setters-union)), as any callable takes its
-parameters: Rust merges and widens none. A value of a payload enum is a
-setter per arm, and a builder method per arm of an optional property, with the
-standard `_with_<type>` suffix: `headers?: Headers | string[][] |
-Record<string, string>` has `headers`, `headers_with_slice` and
-`headers_with_record`. Calling more than one of them on the same builder
-overwrites earlier values.
+A setter is a callable like any other, and takes what the IR's setter
+does ([LOWERING.md](LOWERING.md#a-setters-union)), the enum its getter
+reads: Rust merges and widens none. A value of a payload enum is a
+setter per arm, and a builder method per arm of an optional property,
+with the standard `_with_<type>` suffix, and one more of the enum
+whole, as [any held enum](#reads-and-writes) is: `headers?: Headers |
+string[][] | Record<string, string>` has `headers`,
+`headers_with_slice`, `headers_with_record` and
+`headers_with_headers_init`. Calling more than one of them on the same
+builder overwrites earlier values.
 
 ```ts
 interface Options {
@@ -1293,11 +1305,13 @@ get width(): OptionsWidth?;
 set width(value: OptionsWidth);
 get open(): OptionsOpen?;
 set open(value: OptionsOpen);
-@js(name = "kind", args = ("text"))
-set kindText();
+get kind(): OptionsKind?;
+set kind(value: OptionsKind);
 
 enum OptionsMode { @js(true) True; @js("x") X; @js("y") Y; }
 enum OptionsDigits { @js("auto") Auto; @js(0) Zero; @js(1) One; @js(2) Two; @js(3) Three; }
+enum OptionsWidth { F64(f64); @js("auto") Auto; }
+enum OptionsKind { @js("text") Text; }
 ```
 
 ```rust
@@ -1308,38 +1322,41 @@ pub fn set_level(this: &Options, val: OptionsLevel);
 pub fn digits(this: &Options) -> Option<OptionsDigits>;
 pub fn set_digits(this: &Options, val: &OptionsDigits);
 pub fn set_width(this: &Options, val: f64);
+pub fn set_width_with_options_width(this: &Options, val: &OptionsWidth);
 pub fn set_width_auto(&self);
 pub fn set_open(this: &Options, val: &OptionsOpen);
-pub fn set_kind(&self);
+pub fn set_kind(this: &Options, val: OptionsKind);
+pub fn set_kind_text(&self);
 ```
 
-* A literal the IR's setter writes as a constant is a setter of no
-  argument, [as a literal parameter is](#inline-wrappers), named for
-  the literal where another setter of the field is beside it:
-  `set_kind()` alone, and `set_code_a()` beside `set_code(Code)`. It is
-  a wrapper passing the literal to a private import of the setter. No
-  setter takes the literal's primitive, which would accept any string.
+* A literal arm is a setter of no argument,
+  [as a literal parameter is](#inline-wrappers), named for the literal:
+  `set_width_auto()`, and `set_kind_text()` for an enum of one literal.
+  It is a wrapper passing the literal to a private import of the
+  setter. No setter takes the literal's primitive, which would accept
+  any string.
 * An enum with no arm to bind apart is its type: one of string literals
-  by value (`set_inline(OptionsInline)`) and an open set of them borrowed
-  (`set_open(&OptionsOpen)`), which is the [enum](#unions) the getter
-  reads, so its value can be passed straight back.
+  by value (`set_inline(OptionsInline)`, `set_kind(OptionsKind)`) and
+  an open set of them borrowed (`set_open(&OptionsOpen)`), which is the
+  [enum](#unions) the getter reads, so its value can be passed straight
+  back.
 * An enum of literals of more than one kind is borrowed whole too,
   [a literal that is no string its primitive's
   variant](#a-literal-that-is-no-string): `set_mode(&OptionsMode)` takes
   `OptionsMode::X` and `OptionsMode::Bool(true)`, and `set_digits(&OptionsDigits)`
   `OptionsDigits::Auto` and `OptionsDigits::F64(2.0)`.
 * A value of a payload enum binds as [a method's parameter
-  does](#signature-flattening), a string literal arm being a constant:
-  `set_width(f64)` and `set_width_auto()`. A value of `type Fill = Base
-  | string`, over `type Base = "off" | "on"`, has `set_a(&str)`,
-  `set_a_off()` and `set_a_on()`.
+  does](#signature-flattening), a string literal arm being a constant,
+  and the enum the getter reads whole: `set_width(f64)`,
+  `set_width_auto()` and `set_width_with_options_width(&OptionsWidth)`.
 * Literal enums beside each other, or beside more literals, are one
   enum of them all in the IR, and one setter: `country?: Code | "T1"` has
   `set_country(OptionsCountry)`, and `unit?: DateUnit | TimeUnit` has
   `set_unit(OptionsUnit)`.
 * Builder methods for optional fields follow their setter:
-  `digits(&OptionsDigits)`, `width(f64)` and `width_auto()`, and `kind()`
-  for a constant.
+  `digits(&OptionsDigits)`, `width(f64)`, `width_auto()` and
+  `width_with_options_width(&OptionsWidth)`, and `kind_text()` beside
+  `kind(OptionsKind)`.
 
 ## Anonymous interface synthesis
 
@@ -1781,10 +1798,10 @@ up with what callers see in the function signature:
 | TypeScript      | Rust (arg)       | Suffix          |
 | --------------- | ---------------- | --------------- |
 | `string`        | `&str`           | `_with_str`     |
-| `"x"`           | (a constant of the call — see [literal-keyed overloads](#inline-wrappers)) | `_x` |
-| `number` / `1`  | `f64`            | `_with_f64`     |
+| `"x"`, or `3` or `true` alone | (a constant of the call — see [literal-keyed overloads](#inline-wrappers)) | `_x`, `_3`, `_true` |
+| `number` / `1` beside a type | `f64` | `_with_f64`  |
 | a sized scalar (`i32`, `u8`, …) | `i32` | `_with_i32` |
-| `boolean` / `true` | `bool`        | `_with_bool`    |
+| `boolean` / `true` beside a type | `bool` | `_with_bool` |
 | `bigint`        | `BigInt`         | `_with_big_int` |
 | `symbol`        | `&Symbol`        | `_with_symbol`  |
 | `Array<T>` / `T[]` | `&[T]`        | `_with_slice`   |
@@ -1794,6 +1811,7 @@ up with what callers see in the function signature:
 | `ArrayBuffer \| ArrayBufferView` (per-monomorphization) | `impl BufferSourceLike` | `_with_buffer` |
 | `Foo` (named)   | `&Foo`           | `_with_foo`     |
 | `A.X` (qualified) | `&a::X`        | `_with_a_x`     |
+| the union whole (a [held enum](#reads-and-writes)) | `&TimeZoneLike` | `_with_time_zone_like` |
 | `null`          | (dropped — see [Optional and nullable types](#optional-and-nullable-types)) | – |
 | `undefined`     | (dropped, same)  | – |
 | `unit` (a parameter of its own) | `Undefined` | `_with_undefined` |
@@ -3156,11 +3174,13 @@ impl KVNamespace {
   plain `string` arm (`open(o: "a" | "b" | string)`), an open set of
   literals, is one parameter of its enum too, which the binding borrows
   (`open(o: &OpenO)`).
-* A **lone literal** is the cohort of one: the IR's constant of the
-  call (`@js(args = ("Set-Cookie")) getAll()`), which the binding
-  passes. One an alias names is the same constant: `request(type?:
-  WakeLockType)` with `type WakeLockType = "screen"` binds `request()`
-  and `request_screen()`.
+* A **lone literal** is the cohort of one: the IR's enum of the one
+  literal (`getAll(name: SetCookie)`, [LOWERING.md](LOWERING.md#literal-parameters)),
+  whose arm is a constant the binding passes, named for it. One an alias
+  names is the same: `request(type?: WakeLockType)` with `type
+  WakeLockType = "screen"` binds `request()` and `request_screen()`.
+  Where the program [holds the enum](#reads-and-writes), it is taken
+  whole too, as any other enum is.
 
   ```ts
   interface Headers { getAll(name: "Set-Cookie"): string[] }
@@ -3177,18 +3197,18 @@ impl KVNamespace {
   ```rust
   extern "C" {
       #[wasm_bindgen(method, js_name = "getAll")]
-      fn __get_all(this: &Headers, arg0: &str) -> Vec<String>;
+      fn __get_all_set_cookie(this: &Headers, name: &str) -> Vec<String>;
       pub fn close(this: &File);
       // …
   }
   impl Headers {
-      pub fn get_all(&self) -> Vec<String> {
-          self.__get_all("Set-Cookie")
+      pub fn get_all_set_cookie(&self) -> Vec<String> {
+          self.__get_all_set_cookie("Set-Cookie")
       }
   }
   impl File {
-      pub fn seek(&self) { /* "start" */ }
-      pub fn seek_with_offset(&self, offset: f64) { /* "start" */ }
+      pub fn seek_start(&self) { /* "start" */ }
+      pub fn seek_start_with_offset(&self, offset: f64) { /* "start" */ }
       pub fn close_now(&self) { /* "now" */ }
   }
   impl BrowserRun {
@@ -3197,12 +3217,12 @@ impl KVNamespace {
   }
   ```
 
-  A literal every binding of the callable passes is the callable's
-  constant, and names nothing: `get_all()`, and `seek()` beside
-  `seek_with_offset(offset)`, which their remaining parameters name as
-  they do any bindings. Where the callable has a binding that doesn't
-  pass it, the literal tells its own apart and names them, as a cohort's
-  arm is named: beside the call that omits it (`close()` and
+  The literal names each binding that passes it, as a cohort's arm is
+  named, also where every binding of the callable passes it
+  (`get_all_set_cookie()`, and `seek_start()` beside
+  `seek_start_with_offset(offset)`), so another literal only adds a
+  binding. It tells its own apart from the callable's other bindings:
+  beside the call that omits it (`close()` and
   `close_now()`), a `null` or a value in its place (`reset_hard()` and
   `reset_with_null()`, `write_eof()` and `write(data)`), another
   literal's overload (`quick_action_pdf(options)`), or another overload's
@@ -3216,11 +3236,11 @@ impl KVNamespace {
   name is theirs even where the literal's overload is declared first:
   `import_key(format, …)` is the overload taking the other formats' enum. A `string` in
   the literal's own union (`"a" | string`) makes it an open set of
-  literals, taken whole, and no constant. Its extern is named after it (`__get_all`,
+  literals, taken whole, and no constant. Its extern is named after it (`__get_all_set_cookie`,
   `__close_now`). Constructors, statics and free functions follow, a
   `buffer` result still reads as its bytes beside its `_js_buffer`
   handle (see [Buffers](#buffers)), and an open generic class's
-  constructor keeps its `_typed` twin (`LoneClass::<T>::new_typed()`).
+  constructor keeps its `_typed` twin (`LoneClass::<T>::new_only_typed()`).
 * Literal unions repeated across overloads (`tag(m: "a" | "b")` beside
   `tag(m: "b" | "c")`) are an enum each, as the IR has one each: `tag(m:
   AOrB)` and `tag_with_b_or_c(m: BOrC)`. A merged
@@ -3440,22 +3460,25 @@ extern "C" {
     pub fn time_zone(this: &Options) -> Option<TimeZoneLike>;
     pub fn set_time_zone(this: &Options, val: &ZonedDateTime);
     pub fn set_time_zone_with_str(this: &Options, val: &str);
+    pub fn set_time_zone_with_time_zone_like(this: &Options, val: &TimeZoneLike);
     pub fn to(this: &Options) -> OptionsTo;
     pub fn set_to(this: &Options, val: &str);
     pub fn set_to_with_slice(this: &Options, val: &[String]);
+    pub fn set_to_with_options_to(this: &Options, val: &OptionsTo);
     pub fn compare(one: &ZonedDateTime, two: &ZonedDateTime) -> f64;
     pub fn compare_with_str_and_zoned_date_time(one: &str, two: &ZonedDateTime) -> f64;
+    pub fn compare_with_time_zone_like_and_zoned_date_time(one: &TimeZoneLike, two: &ZonedDateTime) -> f64;
     pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> f64;
     pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
+    // … and the rest of the nine, each `&TimeZoneLike` beside the arms
     pub fn zones(all: &[TimeZoneLike]) -> Vec<TimeZoneLike>;
 }
 ```
 
 `compare_with_zoned_date_time_and_str(&zoned, "UTC")` passes each
 argument as itself, `zones(&[(&zoned).into(), "UTC".into()])` converts
-each element, and a read is written back by its arm: `match
-other.time_zone() { Some(TimeZoneLike::String(s)) =>
-options.set_time_zone_with_str(&s), … }`.
+each element, and a read is written back as it is:
+`options.set_time_zone_with_time_zone_like(&zone)`.
 
 ### Variants
 
@@ -3596,19 +3619,30 @@ an arm [has its arms](#variants), not the alias.
   union, a named alias or its arms in place, since the IR states the
   enum alone ([IR.md §7](IR.md#a-parameter-of-an-enum),
   [LOWERING.md](LOWERING.md#a-parameters-union)). A setter's value, a
-  factory's parameter and a builder's method bind the same way
-  ([Union setters](#union-setters)), and a `null` is a `_with_null` arm
+  factory's parameter and a builder's method are parameters too, and
+  bind the same way, and a `null` is a `_with_null` arm
   ([Writes](#writes)).
-* **The enum is taken whole where its arms can't be bound apart**:
-  in a list or a type argument
-  ([Lists and inner positions](#lists-and-inner-positions)), as an arm
-  of another enum, and by each parameter of an overload whose arms
-  multiply past 64 bindings, or of a dictionary whose factories do,
-  with a warning. It is borrowed, `&E`, and `Option<&E>` where
-  `undefined` can't be omitted, in default and per-monomorphization
-  mode alike. An enum of literals alone, or an open set of them, has no
-  arm to bind apart and is always one parameter
-  ([String and numeric enums](#string-and-numeric-enums)).
+* **The enum is also taken whole where the program can hold one**, as
+  one more binding named for it (`_with_time_zone_like`), so a value read
+  is written back as it is. The program holds an enum that something
+  reads (a result, a getter, an awaited value, a callback's argument, an
+  export's parameter), one in a list or a type argument, an arm of an
+  enum it holds, one a `with` lib declares, and one with a literal arm
+  that binds no function of its own. An import's parameter that binds
+  each arm holds only its arms. It is borrowed, `&E`, and `Option<&E>`
+  where `undefined` can't be omitted, in default and
+  per-monomorphization mode alike. An overload whose enums whole would
+  take it past 64 bindings, where its arms alone don't, takes none
+  whole, with a warning.
+* **The enum alone is taken where its arms can't be bound apart**: in a
+  list or a type argument
+  ([Lists and inner positions](#lists-and-inner-positions)), and by each
+  parameter of an overload whose arms multiply past 64 bindings, or of
+  a dictionary whose factories do, with a warning. An enum of literals
+  alone, or an open set of them, has no arm to bind apart and is always
+  one parameter ([String and numeric enums](#string-and-numeric-enums)),
+  but for one of a single literal, which is a constant of its binding
+  ([Inline wrappers](#inline-wrappers)).
 * **The arms Rust binds are the generator's own**, by the Rust type of
   each arm, and not the variants the IR derives for a bridge
   ([IR.md §7](IR.md#a-parameter-of-an-enum)). Arms of one Rust type are
@@ -4212,16 +4246,16 @@ under its alias's name or the one the producer gives it (`type Kind =
 }`; [IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#enums),
 [Unions](#unions)). An enum of string literals alone is a
 wasm-bindgen string enum, whose variant discriminants are the JS
-string values and whose variants are the IR's arms. An alias of one
-string literal (`type WakeLockType = "screen"`) is the exception: it
-declares no enum, and each use reads as the literal written in its place
-([IR lowering warnings](LOWERING.md#ir-lowering-warnings)). A TypeScript `enum` of
-one member is still its enum.
+string values and whose variants are the IR's arms. One literal is an
+enum of one arm (`type WakeLockType = "screen"` is `enum WakeLockType {
+Screen = "screen" }`), which a parameter passes as a constant of its
+binding ([Inline wrappers](#inline-wrappers)), and a TypeScript `enum`
+of one member is its enum too.
 
-Only as the argument of a type parameter that takes literals alone is
-such an alias an enum of one arm in the IR (`Rounding<Hour>`). Rust
-declares that enum per monomorphization, where the argument is read;
-erased, the parameter reads at its bound and the enum is not emitted.
+As the argument of a type parameter that takes literals alone
+(`Rounding<Hour>`), Rust declares the enum per monomorphization, where
+the argument is read; erased, the parameter reads at its bound and the
+enum is not emitted.
 
 ```rust
 #[wasm_bindgen(private)]

@@ -243,21 +243,19 @@ fn a_slice_hint_states_how_a_list_crosses() {
         members.map(str::to_string).collect::<Vec<_>>()
     };
     let cases: [(&str, &str, &[&str]); 8] = [
-        // The array a typed array's copy stands for, as the `Array` it is.
+        // The array a typed array's copy stands for, as the `Array` it is,
+        // beside the enum.
         (
             "{@slice array}",
             "Uint8Array | number[]",
-            &["f(v: Uint8Array) throws;", "f(v: arr<u8>) throws;"],
+            &["f(v: FV) throws;", "f(v: arr<u8>) throws;"],
         ),
-        // An `Array` of `i64` values, beside the one of `BigInt` handles.
+        // An `Array` of `i64` values, beside the enum and its `BigInt`
+        // handles.
         (
             "{@slice array}",
             "BigInt64Array | bigint[]",
-            &[
-                "f(v: BigInt64Array) throws;",
-                "f(v: arr<i64>) throws;",
-                "f(v: arr<bigint>) throws;",
-            ],
+            &["f(v: FV) throws;", "f(v: arr<i64>) throws;"],
         ),
         // A list of numbers as a typed array: a copy, or a view.
         ("{@slice copy}", "number[]", &["f(v: f64[]) throws;"]),
@@ -310,9 +308,9 @@ fn a_slice_hint_on_a_property_states_how_its_setter_takes_a_list() {
             "{@slice array}",
             "Uint8Array | number[]",
             &[
-                "new(v: Uint8Array);",
+                "new(v: OV);",
                 "new(v: arr<u8>);",
-                "set v(value: Uint8Array);",
+                "set v(value: OV);",
                 "set v(value: arr<u8>);",
             ],
         ),
@@ -1136,17 +1134,23 @@ declare function big(x: Big): void;
 }
 
 #[test]
-fn a_union_alias_beside_other_arms_is_taken_as_alone() {
+fn a_union_alias_beside_other_arms_is_an_arm_of_its_enum() {
     let text = union_ir(
         r#"
 declare function expanded(x: Generic | Blob): void;
 declare function whole(x: Whole | Other): void;
 "#,
     );
-    assert!(text.contains("\nexpanded(x: Generic) throws;"), "{text}");
-    assert!(text.contains("\nexpanded(x: Blob) throws;"), "{text}");
-    assert!(text.contains("\nwhole(x: Whole) throws;"), "{text}");
-    assert!(text.contains("\nwhole(x: Other) throws;"), "{text}");
+    assert!(text.contains("\nexpanded(x: ExpandedX) throws;"), "{text}");
+    assert!(text.contains("\nwhole(x: WholeX) throws;"), "{text}");
+    assert_eq!(
+        enum_arms(&text, "ExpandedX"),
+        ["Generic(Generic);", "Blob(Blob);"]
+    );
+    assert_eq!(
+        enum_arms(&text, "WholeX"),
+        ["Whole(Whole);", "Other(Other);"]
+    );
 }
 
 #[test]
@@ -1208,15 +1212,14 @@ interface Bag {{ field: {floats}; maybe?: {floats} | null; set only(v: {floats})
 }
 
 #[test]
-fn a_typed_array_alias_is_written_as_its_union_written_out() {
+fn a_typed_array_union_is_its_enum_beside_its_copy() {
     let alias = typed_array_ir("Float32List", "BigInt64List", "ClampedList");
     let inline = typed_array_ir(
         "Float32Array | number[]",
         "BigInt64Array | bigint[]",
         "Uint8ClampedArray | number[]",
     );
-    // A write is the same pairs either way, and a read names the alias
-    // only where the source does.
+    // A write is the same either way, as a read is.
     for text in [&alias, &inline] {
         assert_lines(text, WRITTEN_OUT);
     }
@@ -1242,39 +1245,39 @@ fn a_typed_array_alias_is_written_as_its_union_written_out() {
     );
 }
 
-/// The lines [`typed_array_ir`] writes however its unions are spelled.
+/// The lines [`typed_array_ir`] writes however its unions are spelled: the
+/// enum a read of the union is, and beside it each typed array's copy.
 const WRITTEN_OUT: &[&str] = &[
-    "plain(v: Float32Array) throws;",
+    "plain(v: Float32List) throws;",
     "plain(v: f32[]) throws;",
-    "nullable(v: Float32Array!) throws;",
+    "nullable(v: Float32List!) throws;",
     "nullable(v: f32[]) throws;",
     "optional() throws;",
-    "optional(v: Float32Array) throws;",
+    "optional(v: Float32List) throws;",
     "optional(v: f32[]) throws;",
-    "beside(v: Float32Array) throws;",
+    "beside(v: BesideV) throws;",
     "beside(v: f32[]) throws;",
-    "beside(v: str) throws;",
-    "excluded(v: Float32Array) throws;",
+    "excluded(v: Float32List) throws;",
     "excluded(v: f32[]) throws;",
+    "both(a: Float32List, b: Float32List) throws;",
     "both(a: f32[], b: f32[]) throws;",
-    "big(v: BigInt64Array) throws;",
+    "big(v: BigInt64List) throws;",
     "big(v: i64[]) throws;",
     // An alias of classes alone is still passed whole.
     "views(v: Views) throws;",
     // Rust has no `f16` slice to bind a copy by.
     "half(v: Float16List) throws;",
-    "  set field(value: Float32Array);",
+    "  set field(value: Float32List);",
     "  set field(value: f32[]);",
-    "  set maybe(value: Float32Array!);",
+    "  set maybe(value: Float32List!);",
     "  set maybe(value: f32[]);",
-    "  set only(value: Float32Array);",
+    "  set only(value: Float32List);",
     "  set only(value: f32[]);",
 ];
 
-/// An alias only written out is still declared, and a read of the same
-/// union written in place is its enum.
+/// A read of the union written in place is the alias's enum too.
 #[test]
-fn a_typed_array_alias_only_written_out_is_declared() {
+fn a_typed_array_alias_is_the_enum_of_its_union_in_place() {
     let text = ir("type Float32List = Float32Array | number[];
 declare function plain(v: Float32List): void;
 declare function read(): Float32Array | number[];
@@ -1282,7 +1285,7 @@ declare function read(): Float32Array | number[];
     assert_lines(
         &text,
         &[
-            "plain(v: Float32Array) throws;",
+            "plain(v: Float32List) throws;",
             "plain(v: f32[]) throws;",
             "read(): Float32List throws;",
             "enum Float32List {",
@@ -1304,7 +1307,7 @@ declare namespace N {
     assert_lines(
         &text,
         &[
-            "  plain(v: Float32Array) throws;",
+            "  plain(v: PlainV) throws;",
             "  plain(v: f32[]) throws;",
             "  read(): ReadResult throws;",
             "enum Float32List {",
@@ -1548,14 +1551,15 @@ interface El {
     assert_lines(
         &text,
         &[
-            "  get level(): BlobOrLevelOrOff;",
+            "  get level(): ElLevel;",
+            "  set level(value: ElLevel);",
             "  get nested(): ElNested;",
         ],
     );
     // A literal alias beside another type is an arm where it's written,
     // and a literal it already holds isn't an arm again.
     assert_eq!(
-        enum_arms(&text, "BlobOrLevelOrOff"),
+        enum_arms(&text, "ElLevel"),
         ["Blob(Blob);", "Level(Level);", r#"@js("off") Off;"#]
     );
     assert_eq!(
@@ -2037,10 +2041,8 @@ interface Bag { whole: Whole; generic: Generic; }
                 "whole(x: Whole) throws;",
                 "nullable(x: Whole!) throws;",
                 "generic(x: Generic) throws;",
-                "beside(x: Whole) throws;",
-                "beside(x: Sink) throws;",
-                "expanded(x: Generic) throws;",
-                "expanded(x: Blob) throws;",
+                "beside(x: BesideX) throws;",
+                "expanded(x: ExpandedX) throws;",
                 "  set whole(value: Whole);",
                 "  set generic(value: Generic);",
             ],
@@ -2048,8 +2050,8 @@ interface Bag { whole: Whole; generic: Generic; }
     }
 }
 
-/// A `with` lib's typed-array alias is written out as one build writes
-/// it, whether the lib reads the alias or only writes it.
+/// A `with` lib's typed-array alias is written as one build writes it,
+/// whether the lib reads the alias or only writes it.
 #[test]
 fn a_with_libs_typed_array_alias_is_written_as_one_build_writes_it() {
     let uses = "declare function plain(v: Float32List): void;
@@ -2105,17 +2107,18 @@ declare class Sink {{ {sink} }}
             &split,
             &[
                 "with l;",
-                "plain(v: Float32Array) throws;",
+                "plain(v: Float32List) throws;",
                 "plain(v: f32[]) throws;",
-                "nullable(v: Float32Array!) throws;",
+                "nullable(v: Float32List!) throws;",
                 "beside(v: f32[]) throws;",
+                "outer(v: Outer) throws;",
                 "outer(v: f32[]) throws;",
-                "outer(v: str) throws;",
                 "whole(v: Views) throws;",
+                "mode(v: Mode) throws;",
                 "mode(v: f32[]) throws;",
-                "@js(args = (\"auto\"))",
                 "read(): Float32List throws;",
                 "  get field(): Float32List;",
+                "  set field(value: Float32List);",
                 "  set field(value: f32[]);",
                 "  set maybe(value: f32[]);",
                 "  set only(value: f32[]);",
@@ -3246,7 +3249,7 @@ declare function step(options: Stepped<"hour">): void;"#);
 }
 
 #[test]
-fn a_constant_of_symbols_alone_names_its_overload_by_them() {
+fn a_literal_of_symbols_alone_names_its_enum_by_its_use_and_them() {
     let text = ir(r#"
 declare function accept(type: ""): void;
 declare function accept(type: "*"): void;
@@ -3255,12 +3258,15 @@ interface Sym { op?: "+" }"#);
     assert_lines(
         &text,
         &[
-            "acceptEmpty() throws;",
-            "acceptStar() throws;",
-            "acceptLtEq() throws;",
-            "  set opPlus();",
+            "accept(type: TypeEmpty) throws;",
+            "accept(type: TypeStar) throws;",
+            "accept(type: TypeLtEq) throws;",
+            "  set op(value: SymOp);",
         ],
     );
+    assert_eq!(enum_arms(&text, "TypeEmpty"), [r#"@js("") Empty;"#]);
+    assert_eq!(enum_arms(&text, "TypeLtEq"), [r#"@js("<=") LtEq;"#]);
+    assert_eq!(enum_arms(&text, "SymOp"), [r#"@js("+") Plus;"#]);
 }
 
 #[test]
@@ -3397,9 +3403,7 @@ interface Cost { cost: { per?: number } | { total?: number } | string; at: numbe
         &text,
         &[
             "  set from(value: EmailFrom);",
-            "  set cost(value: CostCostPer);",
-            "  set cost(value: CostCostTotal);",
-            "  set cost(value: str);",
+            "  set cost(value: CostCost);",
         ],
     );
     assert_eq!(
@@ -3415,21 +3419,24 @@ interface Cost { cost: { per?: number } | { total?: number } | string; at: numbe
         enum_arms(&text, "EmailTo"),
         ["Str(str);", "StrArray(arr<str>);"]
     );
-    // A union its setter expands is a constructor per overload.
+    // Arms the bridge can't tell apart are the enum too, as a write names
+    // the arm.
     assert_eq!(
         constructors(&text, "Cost"),
+        ["@js(object = { cost = cost, at = at }) new(cost: CostCost, at: f64);"]
+    );
+    assert_eq!(
+        enum_arms(&text, "CostCost"),
         [
-            "@js(object = { cost = cost, at = at }) new(cost: CostCostPer, at: f64);",
-            "@js(object = { cost = cost, at = at }) new(cost: CostCostTotal, at: f64);",
-            "@js(object = { cost = cost, at = at }) new(cost: str, at: f64);",
+            "CostCostPer(CostCostPer);",
+            "CostCostTotal(CostCostTotal);",
+            "Str(str);"
         ]
     );
-    // Every combination of overloads is one, as an argument list's is.
-    let cost = "{ per?: number } | { total?: number } | string";
-    let text = ir(&format!(
-        "interface Four {{ a: {cost}; b: {cost}; c: {cost}; d: {cost} }}"
-    ));
-    assert_eq!(constructors(&text, "Four").len(), 81);
+    // A typed array's copy beside the enum is a constructor of its own, as
+    // an argument list's is.
+    let text = ir("interface Two { a: Uint8Array | number[]; b: Uint8Array | number[] }");
+    assert_eq!(constructors(&text, "Two").len(), 4);
 }
 
 #[test]
@@ -3615,10 +3622,7 @@ interface Deep extends Multi { name: string; [index: number]: string }"#;
           new(limit: f64, ids: arr<str>, name: str);"]
     );
     let (module, gctx) = crate::parse_source(src, None).unwrap();
-    assert_eq!(
-        lower(&module, &gctx).diagnostics,
-        ["`Params.Stream`: the literal type `true` widens to `bool`"]
-    );
+    assert!(lower(&module, &gctx).diagnostics.is_empty());
     // A parent with a method isn't one, and nothing under it is built.
     let src = "interface P { a: string; f(): void; [key: string]: unknown } interface D extends P { c: string }";
     assert!(constructors(&ir(src), "D").is_empty());
@@ -3668,8 +3672,9 @@ type Result = { readonly ok: true; readonly value: string } | { readonly ok: fal
 }
 
 #[test]
-fn a_required_property_is_built_from_each_arm_its_setter_writes() {
-    // A typed array is written as itself and as its copy.
+fn a_required_property_is_built_from_what_its_setter_takes() {
+    // A typed array is written as itself and as its copy, also beside the
+    // enum it is an arm of.
     let text = ir("
 type Float32List = Float32Array | number[];
 type Floats = Float32Array | Float64Array;
@@ -3687,24 +3692,25 @@ interface Vector { values: Floats | number[] }");
     assert_eq!(
         constructors(&text, "Message"),
         [
-            "@js(object = { payload = payload }) new(payload: str);",
-            "@js(object = { payload = payload }) new(payload: Uint8Array);",
+            "@js(object = { payload = payload }) new(payload: MessagePayload);",
             "@js(object = { payload = payload }) new(payload: u8[]);",
         ]
     );
     assert_eq!(
         constructors(&text, "Uniforms"),
         [
-            "@js(object = { weights = weights }) new(weights: Float32Array);",
+            "@js(object = { weights = weights }) new(weights: Float32List);",
             "@js(object = { weights = weights }) new(weights: f32[]);",
         ]
     );
-    // An arm that is a union alias is written as the alias.
+    // An arm that is a union alias is an arm of the enum, so no typed
+    // array pairs, and a constructor of its own before it, which derives
+    // its arms.
     assert_eq!(
         constructors(&text, "Vector"),
         [
             "@js(object = { values = values }) new(values: Floats);",
-            "@js(object = { values = values }) new(values: arr<f64>);",
+            "@js(object = { values = values }) new(values: VectorValues);",
         ]
     );
     let text = ir(r#"
@@ -3716,10 +3722,7 @@ interface Open { provider: Code | string }
 interface Retries { delay: Duration | (() => void) }"#);
     assert_eq!(
         constructors(&text, "Repeated"),
-        [
-            "@js(object = { code = code }) new(code: Code);",
-            r#"@js(object = { code = "a" }) new();"#,
-        ]
+        ["@js(object = { code = code }) new(code: Code);"]
     );
     // Literals of more than one kind are one enum, a set of strings its
     // literals.
@@ -3733,16 +3736,15 @@ interface Retries { delay: Duration | (() => void) }"#);
     );
     assert_eq!(
         constructors(&text, "Open"),
-        [
-            "@js(object = { provider = provider }) new(provider: Code);",
-            "@js(object = { provider = provider }) new(provider: str);",
-        ]
+        ["@js(object = { provider = provider }) new(provider: OpenProvider);"]
     );
+    // A union alias beside a callback derives its arms in a constructor of
+    // its own.
     assert_eq!(
         constructors(&text, "Retries"),
         [
             "@js(object = { delay = delay }) new(delay: Duration);",
-            "@js(object = { delay = delay }) new(delay: fn());",
+            "@js(object = { delay = delay }) new(delay: RetriesDelay);",
         ]
     );
 }
@@ -3830,7 +3832,7 @@ interface InPlace { level: "low" | "high"; name: string }"#);
 }
 
 #[test]
-fn a_literal_beside_other_values_is_built_as_its_setter_writes_it() {
+fn a_literal_beside_other_values_is_built_as_an_arm_of_its_enum() {
     let text = ir(r#"
 interface A { a: string }
 interface B { b: string }
@@ -3844,15 +3846,11 @@ interface Either { v: A | B | "x" }"#);
         enum_arms(&text, "OpenDisposition"),
         [r#"@js("inline") Inline;"#, "@fallback Other(Str);"]
     );
-    // A literal its setter passes for an overload is that constructor's
-    // constant.
+    // A literal beside values is an arm of the enum, which the bridge
+    // tells apart from the objects.
     assert_eq!(
         constructors(&text, "Either"),
-        [
-            "@js(object = { v = v }) new(v: A);",
-            "@js(object = { v = v }) new(v: B);",
-            r#"@js(object = { v = "x" }) new();"#,
-        ]
+        ["@js(object = { v = v }) new(v: EitherV);"]
     );
     // Literals of more than one kind are the one enum its getter reads.
     let text = ir(
@@ -3876,18 +3874,14 @@ interface Either { v: A | B | "x" }"#);
             "@js(false) False;"
         ]
     );
-    // Two constants beside other arms share a key.
-    let unsettled = [(
+    // Constants of two kinds beside other arms are arms of the enum too.
+    let text = ir(
         r#"interface A { a: string } interface B { b: string } interface D { v: A | B | "x" | 1 }"#,
-        "two of its constructors would share a key",
-    )];
-    for (src, why) in unsettled {
-        assert_eq!(constructors(&ir(src), "D"), ["@js(object) new();"], "{src}");
-        let (module, gctx) = crate::parse_source(src, None).unwrap();
-        let why = format!("`D`: {why}, so `new()` builds the empty object and requires nothing");
-        let diagnostics = lower(&module, &gctx).diagnostics;
-        assert!(diagnostics.contains(&why), "{diagnostics:?}");
-    }
+    );
+    assert_eq!(
+        constructors(&text, "D"),
+        ["@js(object = { v = v }) new(v: DV);"]
+    );
 }
 
 #[test]
@@ -4155,8 +4149,7 @@ declare module "y" {
 
 /// A union alias is the enum of its name, so it's listed as any
 /// declaration: one with type parameters too, as the enum a use in the
-/// module declares, where a lone literal's alias declares nothing to list
-/// (IR.md §13).
+/// module declares, and a lone literal's alias as the enum of it.
 #[test]
 fn a_union_alias_is_listed_as_its_enum() {
     let text = ir(r#"
@@ -4174,11 +4167,11 @@ declare module "m" {
         &text,
         &[
             "  enum Mode {",
-            "  @js(args = (e, m, \"only\", x))",
-            "  f(e: Either, m: Mode, x: Local) throws;",
+            "  enum Lone {",
+            "  f(e: Either, m: Mode, l: Lone, x: Local) throws;",
             "  enum Local {",
             "  enum Either {",
-            "  export { f, A, Either, Mode };",
+            "  export { f, A, Either, Mode, Lone };",
         ],
     );
 }
@@ -4536,7 +4529,7 @@ declare function step(by: Step, at?: 1 | "end" | null): Step;
 /// What isn't literals alone reads as it did: one literal, a literal
 /// beside a type, and both booleans.
 #[test]
-fn literals_that_are_no_enum_of_them() {
+fn a_propertys_literals_are_the_enum_of_them() {
     let src = r#"
 declare class Foo {}
 interface Kept {
@@ -4549,7 +4542,7 @@ interface Kept {
 "#;
     let text = ir(src);
     for (name, lines) in [
-        ("kind", "get kind(): str;"),
+        ("kind", "get kind(): KeptKind; set kind(value: KeptKind);"),
         ("size", "get size(): KeptSize; set size(value: KeptSize);"),
         ("on", "get on(): KeptOn; set on(value: KeptOn);"),
         ("both", "get both(): BoolOrX; set both(value: BoolOrX);"),
@@ -4557,13 +4550,8 @@ interface Kept {
     ] {
         assert_eq!(accessors(&text, name), lines, "{text}");
     }
-    assert_lines(
-        &text,
-        &[
-            r#"  @js(name = "kind", args = ("text"))"#,
-            "  set kindText();",
-        ],
-    );
+    assert_eq!(enum_arms(&text, "KeptKind"), [r#"@js("text") Text;"#]);
+    assert!(!text.contains("args = ("), "{text}");
     assert_eq!(enum_arms(&text, "KeptOn"), ["Foo(Foo);", "Bool(bool);"]);
     assert_eq!(
         enum_arms(&text, "BoolOrX"),
@@ -4618,6 +4606,122 @@ interface Kept {
     );
     assert!(!text.contains(": i32") && !text.contains(": i64"), "{text}");
     assert!(!text.contains("widens"), "{text}");
+}
+
+#[test]
+fn a_lone_literal_is_the_enum_of_it_in_every_position() {
+    let text = ir(r#"
+declare function c1(t: "screen"): void;
+declare function c2(n: 3, b: true): void;
+declare function kind(): "only";
+type Lone = "only";
+declare function named(l: Lone): Lone;
+interface Opts { mode: "byob" }"#);
+    assert_lines(
+        &text,
+        &[
+            "c1(t: C1T) throws;",
+            "c2(n: C2N, b: C2B) throws;",
+            "kind(): KindResult throws;",
+            "named(l: Lone): Lone throws;",
+            "  get mode(): OptsMode;",
+            "  set mode(value: OptsMode);",
+        ],
+    );
+    assert_eq!(enum_arms(&text, "C1T"), [r#"@js("screen") Screen;"#]);
+    assert_eq!(enum_arms(&text, "C2N"), ["@js(3) Three;"]);
+    assert_eq!(enum_arms(&text, "C2B"), ["@js(true) True;"]);
+    assert_eq!(enum_arms(&text, "Lone"), [r#"@js("only") Only;"#]);
+    // An object constructor fills it, as the one value it takes.
+    assert_eq!(
+        constructors(&text, "Opts"),
+        [r#"@js(object = { mode = "byob" }) new();"#]
+    );
+    assert!(!text.contains("args = ("), "{text}");
+}
+
+#[test]
+fn a_lone_literal_inside_a_type_argument_is_the_enum_of_it() {
+    // Only the argument itself is a value of its parameter's bound.
+    let text = ir(r#"
+type G<X> = X;
+declare class Holder<T> { value: T; }
+declare function lead(x: Promise<"a">): void;
+declare function named(x: G<Promise<"a">>): void;
+declare function list(x: G<"a"[]>): void;
+declare function held(x: Holder<"a">): void;"#);
+    assert_lines(
+        &text,
+        &[
+            "lead(x: future<XKind>) throws;",
+            "named(x: future<XKind>) throws;",
+            "list(x: arr<XKind>) throws;",
+            "held(x: Holder<Str>) throws;",
+        ],
+    );
+}
+
+#[test]
+fn an_overload_whose_variants_are_anothers_is_dropped() {
+    let text = ir("
+declare class D {
+  constructor(value: number | string | D);
+  constructor(value: number | string);
+  f(x: number | string): void;
+  f(x: number | boolean): void;
+}");
+    assert_lines(&text, &["  new(value: DValue) throws;"]);
+    assert_eq!(text.matches("new(").count(), 1, "{text}");
+    // Neither holds the other's arms, so both stay.
+    assert_lines(
+        &text,
+        &["  f(x: F64OrStr) throws;", "  f(x: F64OrBool) throws;"],
+    );
+}
+
+#[test]
+fn a_setter_of_another_type_than_its_getter_is_named_apart() {
+    let text = ir("
+declare class CSSStyleDeclaration {}
+declare class Styled {
+  get style(): CSSStyleDeclaration;
+  set style(value: string);
+  get wide(): string;
+  set wide(value: string | number);
+  get maybe(): CSSStyleDeclaration | null;
+  set maybe(value: CSSStyleDeclaration);
+}");
+    assert_lines(
+        &text,
+        &[
+            "  get style(): CSSStyleDeclaration;",
+            r#"  @js(name = "style")"#,
+            "  set styleWithStr(value: str);",
+            "  get maybe(): CSSStyleDeclaration!;",
+            r#"  @js(name = "maybe")"#,
+            "  set maybeWithCSSStyleDeclaration(value: CSSStyleDeclaration);",
+        ],
+    );
+    // A setter that takes what its getter reads keeps the name.
+    assert_eq!(
+        accessors(&text, "wide"),
+        "get wide(): str; set wide(value: StyledWide);"
+    );
+}
+
+#[test]
+fn a_provided_classs_setter_of_another_type_than_its_getter_is_named_apart() {
+    let text = ir_providing(
+        "declare class Style {}",
+        "export declare class A { get style(): Style; set style(v: string); }",
+    );
+    assert_lines(
+        &text,
+        &[
+            r#"  @js(name = "style")"#,
+            "  set styleWithStr(value: str);",
+        ],
+    );
 }
 
 #[test]

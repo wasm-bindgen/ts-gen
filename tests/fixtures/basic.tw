@@ -28,8 +28,7 @@ class Response extends Body {
   static redirect(url: str): Response throws;
   static redirect(url: str, status: f64): Response throws;
   static json(any: Any): Response throws;
-  static json(any: Any, maybeInit: ResponseInit): Response throws;
-  static json(any: Any, maybeInit: Response): Response throws;
+  static json(any: Any, maybeInit: ResponseMaybeInit): Response throws;
   /// Creates a clone of this response.
   clone(): Response throws;
   /// The HTTP status code.
@@ -174,6 +173,11 @@ class RequestInit {}
 class Navigator {}
 
 class ServiceWorkerGlobalScope {}
+
+enum ResponseMaybeInit {
+  Response(Response);
+  ResponseInit(ResponseInit);
+}
 
 enum DurableObjectMessage {
   Str(str);

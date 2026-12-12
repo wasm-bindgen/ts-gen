@@ -576,14 +576,18 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                 let variants =
                     self.variants(set, &field.setter, self.owner, &|_| false, &mut |_| ());
                 // The nearest parent's names, where it binds as many.
-                let named = self.names.iter().rev().find(|(of, _)| of == js);
-                let named = named.filter(|(_, names)| names.len() == variants.len());
+                let nearest = self.names.iter().rev().find(|(of, _)| of == js);
+                let named = nearest.filter(|(_, names)| names.len() == variants.len());
                 let named = |i: usize| named.map(|(_, names)| names[i].clone());
                 let bound = variants.into_iter().enumerate().map(|(i, variant)| Setter {
                     name: named(i).unwrap_or_else(|| public(&variant.name)),
                     variant,
                 });
-                field.setters.extend(bound);
+                // A parent's arguments can make a literal of its type
+                // parameter, whose constant its generic setter doesn't bind.
+                let binds =
+                    |s: &Setter<'_>| nearest.is_none_or(|(_, names)| names.contains(&s.name));
+                field.setters.extend(bound.filter(binds));
             }
             fields.push(field);
         }
@@ -790,7 +794,9 @@ impl<'d, 'a> Dictionary<'d, 'a> {
     fn capped(&self, mut params: Vec<Param>) -> (Vec<Param>, bool) {
         let arms = |p: &Param, whole| self.gen.arms(p, whole, &self.cx, self.at);
         let each: Result<Vec<_>, _> = params.iter().map(|p| arms(p, false)).collect();
-        let count = each.map(|a| a.iter().fold(1usize, |n, a| n.saturating_mul(a.len())));
+        // The enums whole beside their arms go first, as an overload's do.
+        let count = |arms: &Vec<Arm>| arms.iter().filter(|a| !a.held).count();
+        let count = each.map(|a| a.iter().fold(1usize, |n, a| n.saturating_mul(count(a))));
         let Some(count) = count.ok().filter(|count| *count > LIMIT) else {
             return (params, false);
         };
@@ -1477,8 +1483,9 @@ mod tests {
             &out,
             &[
                 "inner.set_kind(\"user\"); inner.set_level(-3.0); inner.set_on(true);
-                 inner.__set_tag_str(\"t\"); inner.__set_gone_null(&::wasm_bindgen::JsValue::NULL);",
-                "#[wasm_bindgen(method, setter, js_name = \"tag\")] fn __set_tag_str(this: &User, val: &str);",
+                 inner.set_tag_t(); inner.__set_gone_null(&::wasm_bindgen::JsValue::NULL);",
+                "#[wasm_bindgen(method, setter, js_name = \"tag\")] fn __set_tag_t(this: &User, val: &str);",
+                "pub fn set_tag(this: &User, val: Tag);",
                 "#[wasm_bindgen(method, setter, js_name = \"gone\")]
                  fn __set_gone_null(this: &User, val: &::wasm_bindgen::JsValue);",
                 "#[doc = \" Construct with `kind: \\\"user\\\"`, `level: -3`, `on: true`, `tag: \\\"t\\\"` and `gone: null`.\"]
@@ -1678,10 +1685,10 @@ mod tests {
             &out,
             &[
                 "pub fn new(a: &V, b: &V, c: &V, d: &V) -> Wide {",
-                "fn __set_a(this: &Wide, val: &V);",
-                "inner.__set_a(a);",
+                "inner.set_a_with_v(a);",
                 "pub fn set_a(this: &Wide, val: &str);",
                 "pub fn set_a_with_f64(this: &Wide, val: f64);",
+                "pub fn set_a_with_v(this: &Wide, val: &V);",
             ],
         );
         assert!(!out.contains("pub fn new_with"), "{out}");

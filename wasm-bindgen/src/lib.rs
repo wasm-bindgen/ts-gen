@@ -246,6 +246,11 @@ pub(crate) struct Gen<'a> {
     pub(crate) literals: std::collections::HashSet<ts_gen_abi::resolve::Location>,
     /// The enums read as their arms.
     pub(crate) reading: RefCell<enums::Readings>,
+    /// The enums the program can hold a value of.
+    pub(crate) held: std::collections::HashSet<ts_gen_abi::resolve::Location>,
+    /// Whether the IR is a lib, whose every enum a program over it can
+    /// hold.
+    pub(crate) lib: bool,
     pub(crate) families: families::Families<'a>,
     pub(crate) keyed: keyed::Keyed<'a>,
     /// The external types named bare, each with the path its `use` names.
@@ -346,6 +351,8 @@ pub fn generate_from_ir(
         names: scopes::Names::default(),
         literals: Default::default(),
         reading: RefCell::default(),
+        held: Default::default(),
+        lib: ir.lib.is_some(),
         families: families::Families::new(&ir, &libs, options.experimental_generic_mono),
         keyed: keyed::Keyed::new(&ir),
         uses: RefCell::default(),
@@ -363,6 +370,7 @@ pub fn generate_from_ir(
         &mut literals,
     );
     gen.literals = literals;
+    gen.held = gen.held_enums(&ir, &libs);
     partial.into_iter().for_each(|warning| gen.warn(warning));
     let named = |root: &Root| match root {
         Root::Module(spec) => Some(spec.clone()),

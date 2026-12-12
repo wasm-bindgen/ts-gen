@@ -1,5 +1,4 @@
 // parse (x1) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
-// `Streaming.Stream`: the literal type `true` widens to `bool`
 // `Board.None`: `Outline & Label` reads as `Outline` alone
 // `Board.Label`: `Label & Circle` reads as `Label` alone
 // `Headers2#get:"x-custom-cost"()`: the result reads `Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
@@ -53,24 +52,17 @@ interface Search {
 interface Streaming {
   @js(object = { stream = true })
   new();
-  get stream(): bool;
-  @js(name = "stream", args = (true))
-  set streamTrue();
+  get stream(): StreamingStream;
+  set stream(value: StreamingStream);
   get ranking(): SearchRanking?;
   set ranking(value: SearchRanking);
 }
 
 interface Headers2 {
   @js(object = { "x-custom-cost" = xCustomCost })
-  new(xCustomCost: Headers2XCustomCostPerToken);
-  @js(object = { "x-custom-cost" = xCustomCost })
-  new(xCustomCost: Headers2XCustomCostTotal);
-  @js(object = { "x-custom-cost" = xCustomCost })
-  new(xCustomCost: str);
+  new(xCustomCost: XCustomCostKind);
   get "x-custom-cost"(): XCustomCostKind;
-  set "x-custom-cost"(value: Headers2XCustomCostPerToken);
-  set "x-custom-cost"(value: Headers2XCustomCostTotal);
-  set "x-custom-cost"(value: str);
+  set "x-custom-cost"(value: XCustomCostKind);
 }
 
 search(s: Search, t: Streaming, h: PartialHeaders2) throws;
@@ -207,9 +199,7 @@ interface PartialHeaders2 {
   @js(object)
   new();
   get "x-custom-cost"(): XCustomCostKind?;
-  set "x-custom-cost"(value: Headers2XCustomCostPerToken);
-  set "x-custom-cost"(value: Headers2XCustomCostTotal);
-  set "x-custom-cost"(value: str);
+  set "x-custom-cost"(value: XCustomCostKind);
 }
 
 enum Filter {
@@ -239,6 +229,10 @@ interface Record<V> {
 }
 
 interface Object {}
+
+enum StreamingStream {
+  @js(true) True;
+}
 
 enum XCustomCostKind {
   Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);

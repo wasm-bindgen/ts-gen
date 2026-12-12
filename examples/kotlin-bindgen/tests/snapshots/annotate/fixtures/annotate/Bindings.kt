@@ -119,10 +119,14 @@ fun Console.log(vararg data: JsAny?) {
 
 external interface Bucket : JsAny
 
-fun Bucket.put(key: String, bodyBytes: Uint8Array): tsgen.runtime.Future<Unit> {
-    val r0 = fixtures.annotate.flat.Bucket_put_str_Uint8Array(this, key.toJsString(), bodyBytes)
-    return tsgen.runtime.Future<Unit>(r0!!, { f -> val r1 = try { fixtures.annotate.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r1 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
+fun Bucket.put(key: String, bodyBytes: BucketBodyBytes): tsgen.runtime.Future<Unit> {
+    val w0 = encodeBucketBodyBytes(bodyBytes)
+    val r1 = fixtures.annotate.flat.Bucket_put_str_BucketBodyBytes(this, key.toJsString(), w0.arm, w0.s0)
+    return tsgen.runtime.Future<Unit>(r1!!, { f -> val r2 = try { fixtures.annotate.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r2 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
 }
+
+fun Bucket.put(key: String, bodyBytes: Uint8Array): tsgen.runtime.Future<Unit> = put(key, BucketBodyBytes.Uint8Array(bodyBytes))
+fun Bucket.put(key: String, bodyBytes: List<Double>): tsgen.runtime.Future<Unit> = put(key, BucketBodyBytes.F64Array(bodyBytes))
 
 fun Bucket.put(key: String, bodyBytes: ByteArray): tsgen.runtime.Future<Unit> {
     val r0 = fixtures.annotate.flat.Bucket_put_str_u8(this, key.toJsString(), tsgen.runtime.typedArray("Uint8Array", bodyBytes))
@@ -288,6 +292,19 @@ fun JsAny.toCfProperties(): CfProperties {
     return decodeCfProperties(r1, s2)!!
 }
 
+/** `BucketBodyBytes` as its box: its arm's JS value. */
+fun BucketBodyBytes.toJs(): JsAny {
+    val w0 = encodeBucketBodyBytes(this)
+    return fixtures.annotate.flat.box_BucketBodyBytes(w0.arm, w0.s0)!!
+}
+
+/** The `BucketBodyBytes` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toBucketBodyBytes(): BucketBodyBytes {
+    val r1 = fixtures.annotate.flat.unbox_BucketBodyBytes(this)
+    val s2 = fixtures.annotate.flat.ret_externref()
+    return decodeBucketBodyBytes(r1, s2)!!
+}
+
 /** `RequestInfo` as its box: its arm's JS value. */
 fun RequestInfo.toJs(): JsAny {
     val w0 = encodeRequestInfo(this)
@@ -339,6 +356,26 @@ fun decodeCfProperties(arm: Int, s0: JsAny?): CfProperties? = when (arm) {
     1 -> CfProperties.Incoming(s0!!.unsafeCast<Incoming>())
     2 -> CfProperties.Outgoing(s0!!.unsafeCast<Outgoing>())
     else -> throw IllegalStateException("CfProperties: arm $arm")
+}
+
+sealed interface BucketBodyBytes {
+    data class Uint8Array(val value: fixtures.annotate.Uint8Array) : BucketBodyBytes
+    data class F64Array(val value: List<Double>) : BucketBodyBytes
+}
+
+class BucketBodyBytesWire(val arm: Int, val s0: JsAny?)
+
+fun encodeBucketBodyBytes(v: BucketBodyBytes?): BucketBodyBytesWire = when (v) {
+    null -> BucketBodyBytesWire(0, null)
+    is BucketBodyBytes.Uint8Array -> BucketBodyBytesWire(1, v.value)
+    is BucketBodyBytes.F64Array -> BucketBodyBytesWire(2, v.value.map { it.toJsNumber() }.toJsArray())
+}
+
+fun decodeBucketBodyBytes(arm: Int, s0: JsAny?): BucketBodyBytes? = when (arm) {
+    0 -> null
+    1 -> BucketBodyBytes.Uint8Array(s0!!.unsafeCast<Uint8Array>())
+    2 -> BucketBodyBytes.F64Array(s0!!.unsafeCast<JsArray<JsNumber>>().let { a -> a.toList().map { it.toDouble() } })
+    else -> throw IllegalStateException("BucketBodyBytes: arm $arm")
 }
 
 sealed interface RequestInfo {

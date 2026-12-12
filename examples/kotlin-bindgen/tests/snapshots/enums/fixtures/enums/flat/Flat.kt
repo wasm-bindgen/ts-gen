@@ -95,10 +95,6 @@ external fun Region_get_same(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_set_same_Base(p0: JsAny?, p1: Int)
 
-/** tw:js/global Region#set:sameA() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Region_set_sameA(p0: JsAny?)
-
 /** tw:js/global Region#get:twin() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_get_twin(p0: JsAny?): Int
@@ -107,17 +103,9 @@ external fun Region_get_twin(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Region_set_twin_Tail(p0: JsAny?, p1: Int)
 
-/** tw:js/global Region#set:twinY() */
+/** tw:js/global region(RegionCode) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Region_set_twinY(p0: JsAny?)
-
-/** tw:js/global region(Base) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun region_Base(p0: Int)
-
-/** tw:js/global region() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun region()
+external fun region_RegionCode(p0: Int)
 
 /** tw:js/global set:zone(ZoneKind) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

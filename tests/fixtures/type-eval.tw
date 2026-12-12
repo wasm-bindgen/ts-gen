@@ -44,6 +44,10 @@ module "type-eval" {
     set size(value: f64);
   }
 
+  enum Minute {
+    @js("minute") Minute;
+  }
+
   enum OptionKey {
     @js("name") Name;
     @js("size") Size;
@@ -138,6 +142,10 @@ module "type-eval" {
       @js("slow") Slow;
     }
 
+    enum NotFast {
+      @js("slow") Slow;
+    }
+
     interface Settings {
       @js(object = { depth = depth })
       new(depth: f64);
@@ -147,8 +155,7 @@ module "type-eval" {
       set depth(value: f64);
     }
 
-    @js(args = (settings, "slow"))
-    apply(settings: PartialSettings) throws;
+    apply(settings: PartialSettings, mode: NotFast) throws;
 
     interface PartialSettings {
       @js(object)
@@ -333,5 +340,5 @@ module "type-eval" {
     @js("fixed") Fixed;
   }
 
-  export { roundTo, pickUnit, present, presentAlias, presentOf, configure, keyed, mapped, patch, size, plural, round, extended, fail, Scoped, Widget, widget, unbound, Leads, listed, later, omitted, indexed, Unit_ as Unit, MaybeOptions, OptionalOptions, Maybe, Options, Sized, OptionKey, NotMinute, Named, Mixed, Plural, Rounding, Box, Holder, Extended, Supplier, Indexed, PartialOptions, RequiredOptions, ReadonlyOptions, PickOptionsNameOrSize, LooseOptions, FlagsAOrB, PartialBox, PartialExtended, IndexedInline };
+  export { roundTo, pickUnit, present, presentAlias, presentOf, configure, keyed, mapped, patch, size, plural, round, extended, fail, Scoped, Widget, widget, unbound, Leads, listed, later, omitted, indexed, Unit_ as Unit, MaybeOptions, OptionalOptions, Maybe, Options, Sized, Minute, OptionKey, NotMinute, Named, Mixed, Plural, Rounding, Box, Holder, Extended, Supplier, Indexed, PartialOptions, RequiredOptions, ReadonlyOptions, PickOptionsNameOrSize, LooseOptions, FlagsAOrB, PartialBox, PartialExtended, IndexedInline };
 }

@@ -295,8 +295,16 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
-export enum Only {
-  One = 1,
+export enum WakeLockType {
+  Screen = 1,
+}
+
+export enum PublicKeyCredentialType {
+  PublicKey = 1,
+}
+
+export enum AutoKeyword {
+  Auto = 1,
 }
 
 export enum Hour {
@@ -307,9 +315,17 @@ export enum Minute {
   Minute = 1,
 }
 
+export enum Only {
+  One = 1,
+}
+
+export enum Minute2 {
+  Minute = 1,
+}
+
 export sealed class CueLine {
   case CueLineF64(value: f64)
-  case CueLineAuto
+  case CueLineAutoKeyword(value: AutoKeyword)
 }
 
 export enum CueSnap {
@@ -323,12 +339,12 @@ export enum HourOrMinute {
 }
 
 export extension class WakeLockSentinel on externref {
-  type_: String {
+  type_: WakeLockType {
     get {
       return __WakeLockSentinel_type((this as externref));
     }
   }
-  new() : super(__WakeLockSentinel_new());
+  new(type_: WakeLockType) : super(__WakeLockSentinel_new(type_));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -349,23 +365,24 @@ export extension class WakeLock on externref {
     let r0 = __WakeLock_request((this as externref));
     return __tw_await<WakeLockSentinel>(r0 as externref);
   }
-  requestScreen(): Future<WakeLockSentinel> {
-    let r0 = __WakeLock_requestScreen((this as externref));
+  request(type_: WakeLockType): Future<WakeLockSentinel> {
+    let r0 = __WakeLock_request2((this as externref), type_);
     return __tw_await<WakeLockSentinel>(r0 as externref);
   }
-  held(): boolean {
-    return __WakeLock_held((this as externref));
+  held(type_: WakeLockType): boolean {
+    return __WakeLock_held((this as externref), type_);
   }
 }
 
 export extension class PublicKeyCredentialDescriptor on externref {
-  hint: String | null {
+  hint: Option<PublicKeyCredentialType> {
     get {
-      return __PublicKeyCredentialDescriptor_hint((this as externref));
+      let r0 = __PublicKeyCredentialDescriptor_hint((this as externref));
+      return (if (r0 == 0) none else some<PublicKeyCredentialType>(r0 as PublicKeyCredentialType));
     }
   }
-  setHintPublicKey(): void {
-    __PublicKeyCredentialDescriptor_hintPublicKey((this as externref));
+  setHint(value: PublicKeyCredentialType): void {
+    __PublicKeyCredentialDescriptor_hint2((this as externref), value);
   }
   id: ArrayBuffer {
     get {
@@ -375,30 +392,33 @@ export extension class PublicKeyCredentialDescriptor on externref {
       __PublicKeyCredentialDescriptor_id2((this as externref), value);
     }
   }
-  type_: String {
+  type_: PublicKeyCredentialType {
     get {
       return __PublicKeyCredentialDescriptor_type((this as externref));
     }
+    set(value) {
+      __PublicKeyCredentialDescriptor_type2((this as externref), value);
+    }
   }
-  setTypePublicKey(): void {
-    __PublicKeyCredentialDescriptor_typePublicKey((this as externref));
-  }
-  new(id: ArrayBuffer) : super(__PublicKeyCredentialDescriptor_new(id));
+  new(id: ArrayBuffer, type_: PublicKeyCredentialType) : super(__PublicKeyCredentialDescriptor_new(id, type_));
 }
 
 export extension class Cue on externref {
   line: CueLine {
     get {
-      let (r0, r1) = __Cue_line((this as externref));
-      return (__CueLine_decode(r0, r1) as CueLine);
+      let (r0, r1, r2) = __Cue_line((this as externref));
+      return (__CueLine_decode(r0, r1, r2) as CueLine);
     }
     set(value) {
-      let (t3, t4) = __CueLine_encode(value);
-      __Cue_line2((this as externref), t3, t4);
+      let (t4, t5, t6) = __CueLine_encode(value);
+      __Cue_line2((this as externref), t4, t5, t6);
     }
   }
   setLine(value: f64): void {
     __Cue_line3((this as externref), value);
+  }
+  setLine(value: AutoKeyword): void {
+    __Cue_line4((this as externref), value);
   }
   snap: CueSnap {
     get {
@@ -410,6 +430,7 @@ export extension class Cue on externref {
   }
   new(line: CueLine, snap: CueSnap) : super(__Cue_new2(line, snap));
   new newWithF64(line: f64, snap: CueSnap) : super(__Cue_new3(line, snap));
+  new newWithAutoKeyword(line: AutoKeyword, snap: CueSnap) : super(__Cue_new4(line, snap));
 }
 
 export extension class Rounding<U> on externref {
@@ -444,15 +465,15 @@ export extension class RoundingHour extends Rounding<Hour> {
   new() : super.__wrap(__Rounding_new2());
 }
 
-@spelling("Rounding<Minute>")
-export extension class RoundingMinute extends Rounding<Minute> {
-  smallest: Option<Minute> {
+@spelling("Rounding<Minute2>")
+export extension class RoundingMinute2 extends Rounding<Minute2> {
+  smallest: Option<Minute2> {
     get {
       let r0 = __Rounding_smallest5((this as externref));
-      return (if (r0 == 0) none else some<Minute>(r0 as Minute));
+      return (if (r0 == 0) none else some<Minute2>(r0 as Minute2));
     }
   }
-  setSmallest(value: Minute): void {
+  setSmallest(value: Minute2): void {
     __Rounding_smallest6((this as externref), value);
   }
   new() : super.__wrap(__Rounding_new3());
@@ -461,23 +482,23 @@ export extension class RoundingMinute extends Rounding<Minute> {
 export extension class ArrayBuffer on externref {
 }
 
-@external("tw:js/global", "WakeLockSentinel.new()", "tw")
-declare function __WakeLockSentinel_new(): externref;
+@external("tw:js/global", "WakeLockSentinel.new(WakeLockType)", "tw")
+declare function __WakeLockSentinel_new(p0: WakeLockType): externref;
 
 @external("tw:js/global", "WakeLockSentinel#get:type()", "tw")
-declare function __WakeLockSentinel_type(p0: externref): String;
+declare function __WakeLockSentinel_type(p0: externref): WakeLockType;
 
 @external("tw:js/global", "WakeLock#request()", "tw")
 declare function __WakeLock_request(p0: externref): externref;
 
-@external("tw:js/global", "WakeLock#requestScreen()", "tw")
-declare function __WakeLock_requestScreen(p0: externref): externref;
+@external("tw:js/global", "WakeLock#request(WakeLockType)", "tw")
+declare function __WakeLock_request2(p0: externref, p1: WakeLockType): externref;
 
-@external("tw:js/global", "WakeLock#held()", "tw, throws:err")
-declare function __WakeLock_held(p0: externref): boolean;
+@external("tw:js/global", "WakeLock#held(WakeLockType)", "tw, throws:err")
+declare function __WakeLock_held(p0: externref, p1: WakeLockType): boolean;
 
-@external("tw:js/global", "PublicKeyCredentialDescriptor.new(ArrayBuffer)", "tw")
-declare function __PublicKeyCredentialDescriptor_new(p0: ArrayBuffer): externref;
+@external("tw:js/global", "PublicKeyCredentialDescriptor.new(ArrayBuffer,PublicKeyCredentialType)", "tw")
+declare function __PublicKeyCredentialDescriptor_new(p0: ArrayBuffer, p1: PublicKeyCredentialType): externref;
 
 @external("tw:js/global", "PublicKeyCredentialDescriptor#get:id()", "tw")
 declare function __PublicKeyCredentialDescriptor_id(p0: externref): ArrayBuffer;
@@ -486,31 +507,37 @@ declare function __PublicKeyCredentialDescriptor_id(p0: externref): ArrayBuffer;
 declare function __PublicKeyCredentialDescriptor_id2(p0: externref, p1: ArrayBuffer): void;
 
 @external("tw:js/global", "PublicKeyCredentialDescriptor#get:type()", "tw")
-declare function __PublicKeyCredentialDescriptor_type(p0: externref): String;
+declare function __PublicKeyCredentialDescriptor_type(p0: externref): PublicKeyCredentialType;
 
-@external("tw:js/global", "PublicKeyCredentialDescriptor#set:typePublicKey()", "tw")
-declare function __PublicKeyCredentialDescriptor_typePublicKey(p0: externref): void;
+@external("tw:js/global", "PublicKeyCredentialDescriptor#set:type(PublicKeyCredentialType)", "tw")
+declare function __PublicKeyCredentialDescriptor_type2(p0: externref, p1: PublicKeyCredentialType): void;
 
 @external("tw:js/global", "PublicKeyCredentialDescriptor#get:hint()", "tw")
-declare function __PublicKeyCredentialDescriptor_hint(p0: externref): String | null;
+declare function __PublicKeyCredentialDescriptor_hint(p0: externref): i32;
 
-@external("tw:js/global", "PublicKeyCredentialDescriptor#set:hintPublicKey()", "tw")
-declare function __PublicKeyCredentialDescriptor_hintPublicKey(p0: externref): void;
+@external("tw:js/global", "PublicKeyCredentialDescriptor#set:hint(PublicKeyCredentialType)", "tw")
+declare function __PublicKeyCredentialDescriptor_hint2(p0: externref, p1: PublicKeyCredentialType): void;
 
 @external("tw:js/global", "Cue.new(CueLine,CueSnap)", "tw")
-declare function __Cue_new(p0: i32, p1: f64, p2: CueSnap): externref;
+declare function __Cue_new(p0: i32, p1: f64, p2: i32, p3: CueSnap): externref;
 
 @external("tw:js/global", "Cue.new(f64,CueSnap)", "tw")
 declare function __Cue_new3(p0: f64, p1: CueSnap): externref;
 
+@external("tw:js/global", "Cue.new(AutoKeyword,CueSnap)", "tw")
+declare function __Cue_new4(p0: AutoKeyword, p1: CueSnap): externref;
+
 @external("tw:js/global", "Cue#get:line()", "tw")
-declare function __Cue_line(p0: externref): inline (i32, f64);
+declare function __Cue_line(p0: externref): inline (i32, f64, i32);
 
 @external("tw:js/global", "Cue#set:line(CueLine)", "tw")
-declare function __Cue_line2(p0: externref, p1: i32, p2: f64): void;
+declare function __Cue_line2(p0: externref, p1: i32, p2: f64, p3: i32): void;
 
 @external("tw:js/global", "Cue#set:line(f64)", "tw")
 declare function __Cue_line3(p0: externref, p1: f64): void;
+
+@external("tw:js/global", "Cue#set:line(AutoKeyword)", "tw")
+declare function __Cue_line4(p0: externref, p1: AutoKeyword): void;
 
 @external("tw:js/global", "Cue#get:snap()", "tw")
 declare function __Cue_snap(p0: externref): CueSnap;
@@ -536,32 +563,32 @@ declare function __Rounding_smallest3(p0: externref): i32;
 @external("tw:js/global", "Rounding#set:smallest<Hour>(U)", "tw")
 declare function __Rounding_smallest4(p0: externref, p1: Hour): void;
 
-@external("tw:js/global", "Rounding.new<Minute>()", "tw")
+@external("tw:js/global", "Rounding.new<Minute2>()", "tw")
 declare function __Rounding_new3(): externref;
 
-@external("tw:js/global", "Rounding#get:smallest<Minute>()", "tw")
+@external("tw:js/global", "Rounding#get:smallest<Minute2>()", "tw")
 declare function __Rounding_smallest5(p0: externref): i32;
 
-@external("tw:js/global", "Rounding#set:smallest<Minute>(U)", "tw")
-declare function __Rounding_smallest6(p0: externref, p1: Minute): void;
+@external("tw:js/global", "Rounding#set:smallest<Minute2>(U)", "tw")
+declare function __Rounding_smallest6(p0: externref, p1: Minute2): void;
 
 @external("tw:js/global", "kinds()", "tw, throws:err")
-declare function __kinds(): array<var externref | null>;
+declare function __kinds(): FixedArray<WakeLockType>;
 
 @external("tw:js/global", "later()", "tw")
 declare function __later(): externref;
 
-@external("tw:js/global", "each(fn(str)->str)", "tw, throws:err")
+@external("tw:js/global", "each(fn(WakeLockType)->AutoKeyword)", "tw, throws:err")
 declare function __each(p0: anyref): void;
 
-@external("tw:js/global", "lock()", "tw, throws:err")
-declare function __lock(): String;
+@external("tw:js/global", "lock(WakeLockType)", "tw, throws:err")
+declare function __lock(p0: WakeLockType): WakeLockType;
 
 @external("tw:js/global", "toHour(Rounding<Hour>)", "tw, throws:err")
 declare function __toHour(p0: RoundingHour): void;
 
-@external("tw:js/global", "toMinute(Rounding<Minute>)", "tw, throws:err")
-declare function __toMinute(p0: RoundingMinute): void;
+@external("tw:js/global", "toMinute(Rounding<Minute2>)", "tw, throws:err")
+declare function __toMinute(p0: RoundingMinute2): void;
 
 @external("tw:js/global", "toHourly(Rounding<Hour>)", "tw, throws:err")
 declare function __toHourly(p0: RoundingHour): void;
@@ -569,65 +596,55 @@ declare function __toHourly(p0: RoundingHour): void;
 @external("tw:js/global", "only(Only)", "tw, throws:err")
 declare function __only(p0: Only): Only;
 
-export function __CueLine_encode(v: CueLine | null): inline (i32, f64) {
-  if (v == null) { return (0, 0.0); }
-  if (v is CueLineF64) { return (1, (v as CueLineF64).value); }
-  if (v is CueLineAuto) { return (2, 0.0); }
-  return (0, 0.0);
+export function __CueLine_encode(v: CueLine | null): inline (i32, f64, i32) {
+  if (v == null) { return (0, 0.0, 0); }
+  if (v is CueLineF64) { return (1, (v as CueLineF64).value, 0); }
+  if (v is CueLineAutoKeyword) { return (2, 0.0, ((v as CueLineAutoKeyword).value as i32)); }
+  return (0, 0.0, 0);
 }
 
 export function __Cue_new2(line: CueLine, snap: CueSnap): externref {
-  let (t1, t2) = __CueLine_encode(line);
-  return __Cue_new(t1, t2, snap);
+  let (t1, t2, t3) = __CueLine_encode(line);
+  return __Cue_new(t1, t2, t3, snap);
 }
 
-export function __CueLine_decode(arm: i32, s0: f64): CueLine | null {
+export function __CueLine_decode(arm: i32, s0: f64, s1: i32): CueLine | null {
   if (arm == 1) { return new CueLineF64(s0); }
-  if (arm == 2) { return new CueLineAuto(); }
+  if (arm == 2) { return new CueLineAutoKeyword((s1 as AutoKeyword)); }
   return null;
 }
 
-export function __str_array_in(a: array<var externref | null>): FixedArray<String> {
-  let out = new FixedArray<String>(a.length, '');
-  for (var i = 0; i < a.length; i += 1) {
-    let e = a[i];
-    out[i] = String.fromHandle(e as externref);
-  }
-  return out;
-}
-
-@export("tw:call:fn(str)->str", "tw")
-export function __tw_trampoline(env: anyref, p0_0: String): String {
-  let f = env as (a0: String) => String;
-  let a0: String = p0_0;
-  let result: String = f(a0);
+@export("tw:call:fn(WakeLockType)->AutoKeyword", "tw")
+export function __tw_trampoline(env: anyref, p0_0: WakeLockType): AutoKeyword {
+  let f = env as (a0: WakeLockType) => AutoKeyword;
+  let a0: WakeLockType = p0_0;
+  let result: AutoKeyword = f(a0);
   __tw_entered();
   return result;
 }
 
-export function kinds(): FixedArray<String> {
-  let r0 = __kinds();
-  return __str_array_in(r0);
+export function kinds(): FixedArray<WakeLockType> {
+  return __kinds();
 }
 
-export function later(): Future<String> {
+export function later(): Future<WakeLockType> {
   let r0 = __later();
-  return __tw_await<String>(r0 as externref);
+  return __tw_await<WakeLockType>(r0 as externref);
 }
 
-export function each(callback: (a0: String) => String): void {
+export function each(callback: (a0: WakeLockType) => AutoKeyword): void {
   __each((callback as anyref));
 }
 
-export function lock(): String {
-  return __lock();
+export function lock(type_: WakeLockType): WakeLockType {
+  return __lock(type_);
 }
 
 export function toHour(options: RoundingHour): void {
   __toHour(options);
 }
 
-export function toMinute(options: RoundingMinute): void {
+export function toMinute(options: RoundingMinute2): void {
   __toMinute(options);
 }
 

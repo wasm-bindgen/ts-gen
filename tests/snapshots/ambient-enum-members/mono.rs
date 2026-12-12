@@ -28,10 +28,13 @@ pub enum AfterString {
 #[wasm_bindgen(module = "ambient-enum-members", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "useAll")]
-    pub fn use_all(
+    fn __use_all_a(
         computed: f64,
         mixed: Mixed,
         numbered: Numbered,
-        after_string: AfterString,
+        after_string: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
+}
+pub fn use_all_a(computed: f64, mixed: Mixed, numbered: Numbered) -> Result<(), JsValue> {
+    __use_all_a(computed, mixed, numbered, "a")
 }

@@ -39,6 +39,15 @@ impl Erased {
         inner.set_tags(tags);
         inner
     }
+    #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
+    #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
+    #[doc = " the union's enum as its element under per-monomorphization."]
+    pub fn new_with_erased_content(content: &ErasedContent, tags: &[ErasedTags]) -> Erased {
+        let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content_with_erased_content(content);
+        inner.set_tags(tags);
+        inner
+    }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -49,6 +58,8 @@ extern "C" {
         this: &Erased,
         #[wasm_bindgen(slice = "copy")] val: impl ::js_sys::BufferSourceLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    fn set_content_with_erased_content(this: &Erased, val: &ErasedContent);
     #[wasm_bindgen(method, setter)]
     fn set_tags(this: &Erased, val: &[ErasedTags]);
 }

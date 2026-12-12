@@ -8,6 +8,10 @@ export enum Size {
   Em = 2,
 }
 
+export enum ReaderMode {
+  Byob = 1,
+}
+
 export sealed class EmailFrom {
   case EmailFromStr(value: String)
   case EmailFromAddress(value: Address)
@@ -119,6 +123,10 @@ export sealed class PartData {
 export enum ShapeLevel {
   Low = 1,
   High = 2,
+}
+
+export enum ParamsStream {
+  True = 1,
 }
 
 export enum TagTagName {
@@ -240,13 +248,13 @@ export extension class Twig extends Mid<String> {
 }
 
 export extension class Reader on externref {
-  mode: String {
+  mode: ReaderMode {
     get {
       return __Reader_mode((this as externref));
     }
-  }
-  setModeByob(): void {
-    __Reader_modeByob((this as externref));
+    set(value) {
+      __Reader_mode2((this as externref), value);
+    }
   }
   size: f64 {
     get {
@@ -348,19 +356,24 @@ export extension class Cost on externref {
       let (r0, r1) = __Cost_cost((this as externref));
       return (__CostCost_decode(r0, r1) as CostCost);
     }
+    set(value) {
+      let (t23, t24) = __CostCost_encode(value);
+      __Cost_cost2((this as externref), t23, t24);
+    }
   }
   setCost(value: CostCostPer): void {
-    __Cost_cost2((this as externref), value);
-  }
-  setCost(value: CostCostTotal): void {
     __Cost_cost3((this as externref), value);
   }
-  setCost(value: String): void {
+  setCost(value: CostCostTotal): void {
     __Cost_cost4((this as externref), value);
   }
-  new(cost: CostCostPer, at: f64) : super(__Cost_new(cost, at));
-  new newWithCostCostTotal(cost: CostCostTotal, at: f64) : super(__Cost_new2(cost, at));
-  new newWithStr(cost: String, at: f64) : super(__Cost_new3(cost, at));
+  setCost(value: String): void {
+    __Cost_cost5((this as externref), value);
+  }
+  new(cost: CostCost, at: f64) : super(__Cost_new2(cost, at));
+  new newWithCostCostPer(cost: CostCostPer, at: f64) : super(__Cost_new3(cost, at));
+  new newWithCostCostTotal(cost: CostCostTotal, at: f64) : super(__Cost_new4(cost, at));
+  new newWithStr(cost: String, at: f64) : super(__Cost_new5(cost, at));
 }
 
 export extension class AgentMemoryMessage on externref {
@@ -462,8 +475,8 @@ export extension class Disposition on externref {
       return (__DispositionDisposition_decode(r0, r1) as DispositionDisposition);
     }
     set(value) {
-      let (t23, t24) = __DispositionDisposition_encode(value);
-      __Disposition_disposition2((this as externref), t23, t24);
+      let (t27, t28) = __DispositionDisposition_encode(value);
+      __Disposition_disposition2((this as externref), t27, t28);
     }
   }
   new(disposition: DispositionDisposition) : super(__Disposition_new2(disposition));
@@ -475,19 +488,20 @@ export extension class Either on externref {
       let (r0, r1) = __Either_to((this as externref));
       return (__EitherTo_decode(r0, r1) as EitherTo);
     }
+    set(value) {
+      let (t31, t32) = __EitherTo_encode(value);
+      __Either_to2((this as externref), t31, t32);
+    }
   }
   setTo(value: Address): void {
-    __Either_to2((this as externref), value);
+    __Either_to3((this as externref), value);
   }
-  setToAll(): void {
-    __Either_toAll((this as externref));
+  setTo(value: Email): void {
+    __Either_to4((this as externref), value);
   }
-  setToWithEmail(value: Email): void {
-    __Either_toWithEmail((this as externref), value);
-  }
-  new(to: Address) : super(__Either_new(to));
-  new newWithEmail(to: Email) : super(__Either_new2(to));
-  new new2() : super(__Either_new3());
+  new(to: EitherTo) : super(__Either_new2(to));
+  new newWithAddress(to: Address) : super(__Either_new3(to));
+  new newWithEmail(to: Email) : super(__Either_new4(to));
 }
 
 export extension class Mixed on externref {
@@ -508,15 +522,20 @@ export extension class Sized on externref {
       let (r0, r1, r2) = __Sized_size((this as externref));
       return (__SizedSize_decode(r0, r1, r2) as SizedSize);
     }
+    set(value) {
+      let (t36, t37, t38) = __SizedSize_encode(value);
+      __Sized_size2((this as externref), t36, t37, t38);
+    }
   }
   setSize(value: Size): void {
-    __Sized_size2((this as externref), value);
-  }
-  setSize(value: f64): void {
     __Sized_size3((this as externref), value);
   }
-  new(size: Size) : super(__Sized_new(size));
-  new newWithF64(size: f64) : super(__Sized_new2(size));
+  setSize(value: f64): void {
+    __Sized_size4((this as externref), value);
+  }
+  new(size: SizedSize) : super(__Sized_new2(size));
+  new newWithSize(size: Size) : super(__Sized_new3(size));
+  new newWithF64(size: f64) : super(__Sized_new4(size));
 }
 
 export extension class Bytes on externref {
@@ -624,8 +643,8 @@ export extension class Attachment on externref {
       return (__AttachmentContent_decode(r0, r1) as AttachmentContent);
     }
     set(value) {
-      let (t29, t30) = __AttachmentContent_encode(value);
-      __Attachment_content2((this as externref), t29, t30);
+      let (t43, t44) = __AttachmentContent_encode(value);
+      __Attachment_content2((this as externref), t43, t44);
     }
   }
   setContent(value: String): void {
@@ -715,8 +734,8 @@ export extension class Part on externref {
       return (__PartData_decode(r0, r1) as PartData);
     }
     set(value) {
-      let (t31, t32) = __PartData_encode(value);
-      __Part_data2((this as externref), t31, t32);
+      let (t45, t46) = __PartData_encode(value);
+      __Part_data2((this as externref), t45, t46);
     }
   }
   setData(value: String): void {
@@ -825,13 +844,13 @@ export extension class Req on externref {
 }
 
 export extension class Params extends Req {
-  stream: boolean {
+  stream: ParamsStream {
     get {
       return __Params_stream((this as externref));
     }
-  }
-  setStreamTrue(): void {
-    __Params_streamTrue((this as externref));
+    set(value) {
+      __Params_stream2((this as externref), value);
+    }
   }
   new(messages: FixedArray<String>) : super.__wrap(__Params_new(__str_array_out(messages)));
 }
@@ -957,8 +976,8 @@ export extension class Styled on externref {
       return __Styled_style((this as externref));
     }
   }
-  setStyle(value: String): void {
-    __Styled_style2((this as externref), value);
+  setStyleWithStr(value: String): void {
+    __Styled_styleWithStr((this as externref), value);
   }
   new() : super(__Styled_new());
 }
@@ -1110,10 +1129,10 @@ declare function __Twig_tip2(p0: externref, p1: boolean): void;
 declare function __Reader_new(p0: f64): externref;
 
 @external("tw:js/global", "Reader#get:mode()", "tw")
-declare function __Reader_mode(p0: externref): String;
+declare function __Reader_mode(p0: externref): ReaderMode;
 
-@external("tw:js/global", "Reader#set:modeByob()", "tw")
-declare function __Reader_modeByob(p0: externref): void;
+@external("tw:js/global", "Reader#set:mode(ReaderMode)", "tw")
+declare function __Reader_mode2(p0: externref, p1: ReaderMode): void;
 
 @external("tw:js/global", "Reader#get:size()", "tw")
 declare function __Reader_size(p0: externref): f64;
@@ -1193,26 +1212,32 @@ declare function __Email_subject(p0: externref): String;
 @external("tw:js/global", "Email#set:subject(str)", "tw")
 declare function __Email_subject2(p0: externref, p1: String): void;
 
+@external("tw:js/global", "Cost.new(CostCost,f64)", "tw")
+declare function __Cost_new(p0: i32, p1: externref | null, p2: f64): externref;
+
 @external("tw:js/global", "Cost.new(CostCostPer,f64)", "tw")
-declare function __Cost_new(p0: CostCostPer, p1: f64): externref;
+declare function __Cost_new3(p0: CostCostPer, p1: f64): externref;
 
 @external("tw:js/global", "Cost.new(CostCostTotal,f64)", "tw")
-declare function __Cost_new2(p0: CostCostTotal, p1: f64): externref;
+declare function __Cost_new4(p0: CostCostTotal, p1: f64): externref;
 
 @external("tw:js/global", "Cost.new(str,f64)", "tw")
-declare function __Cost_new3(p0: String, p1: f64): externref;
+declare function __Cost_new5(p0: String, p1: f64): externref;
 
 @external("tw:js/global", "Cost#get:cost()", "tw")
 declare function __Cost_cost(p0: externref): inline (i32, externref | null);
 
+@external("tw:js/global", "Cost#set:cost(CostCost)", "tw")
+declare function __Cost_cost2(p0: externref, p1: i32, p2: externref | null): void;
+
 @external("tw:js/global", "Cost#set:cost(CostCostPer)", "tw")
-declare function __Cost_cost2(p0: externref, p1: CostCostPer): void;
+declare function __Cost_cost3(p0: externref, p1: CostCostPer): void;
 
 @external("tw:js/global", "Cost#set:cost(CostCostTotal)", "tw")
-declare function __Cost_cost3(p0: externref, p1: CostCostTotal): void;
+declare function __Cost_cost4(p0: externref, p1: CostCostTotal): void;
 
 @external("tw:js/global", "Cost#set:cost(str)", "tw")
-declare function __Cost_cost4(p0: externref, p1: String): void;
+declare function __Cost_cost5(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Cost#get:at()", "tw")
 declare function __Cost_at(p0: externref): f64;
@@ -1298,26 +1323,26 @@ declare function __Disposition_disposition(p0: externref): inline (i32, externre
 @external("tw:js/global", "Disposition#set:disposition(DispositionDisposition)", "tw")
 declare function __Disposition_disposition2(p0: externref, p1: i32, p2: externref | null): void;
 
+@external("tw:js/global", "Either.new(EitherTo)", "tw")
+declare function __Either_new(p0: i32, p1: externref | null): externref;
+
 @external("tw:js/global", "Either.new(Address)", "tw")
-declare function __Either_new(p0: Address): externref;
+declare function __Either_new3(p0: Address): externref;
 
 @external("tw:js/global", "Either.new(Email)", "tw")
-declare function __Either_new2(p0: Email): externref;
-
-@external("tw:js/global", "Either.new()", "tw")
-declare function __Either_new3(): externref;
+declare function __Either_new4(p0: Email): externref;
 
 @external("tw:js/global", "Either#get:to()", "tw")
 declare function __Either_to(p0: externref): inline (i32, externref | null);
 
+@external("tw:js/global", "Either#set:to(EitherTo)", "tw")
+declare function __Either_to2(p0: externref, p1: i32, p2: externref | null): void;
+
 @external("tw:js/global", "Either#set:to(Address)", "tw")
-declare function __Either_to2(p0: externref, p1: Address): void;
+declare function __Either_to3(p0: externref, p1: Address): void;
 
-@external("tw:js/global", "Either#set:toWithEmail(Email)", "tw")
-declare function __Either_toWithEmail(p0: externref, p1: Email): void;
-
-@external("tw:js/global", "Either#set:toAll()", "tw")
-declare function __Either_toAll(p0: externref): void;
+@external("tw:js/global", "Either#set:to(Email)", "tw")
+declare function __Either_to4(p0: externref, p1: Email): void;
 
 @external("tw:js/global", "Mixed.new(MixedMode)", "tw")
 declare function __Mixed_new(p0: MixedMode): externref;
@@ -1328,20 +1353,26 @@ declare function __Mixed_mode(p0: externref): MixedMode;
 @external("tw:js/global", "Mixed#set:mode(MixedMode)", "tw")
 declare function __Mixed_mode2(p0: externref, p1: MixedMode): void;
 
+@external("tw:js/global", "Sized.new(SizedSize)", "tw")
+declare function __Sized_new(p0: i32, p1: i32, p2: f64): externref;
+
 @external("tw:js/global", "Sized.new(Size)", "tw")
-declare function __Sized_new(p0: Size): externref;
+declare function __Sized_new3(p0: Size): externref;
 
 @external("tw:js/global", "Sized.new(f64)", "tw")
-declare function __Sized_new2(p0: f64): externref;
+declare function __Sized_new4(p0: f64): externref;
 
 @external("tw:js/global", "Sized#get:size()", "tw")
 declare function __Sized_size(p0: externref): inline (i32, i32, f64);
 
+@external("tw:js/global", "Sized#set:size(SizedSize)", "tw")
+declare function __Sized_size2(p0: externref, p1: i32, p2: i32, p3: f64): void;
+
 @external("tw:js/global", "Sized#set:size(Size)", "tw")
-declare function __Sized_size2(p0: externref, p1: Size): void;
+declare function __Sized_size3(p0: externref, p1: Size): void;
 
 @external("tw:js/global", "Sized#set:size(f64)", "tw")
-declare function __Sized_size3(p0: externref, p1: f64): void;
+declare function __Sized_size4(p0: externref, p1: f64): void;
 
 @external("tw:js/global", "Bytes.new(Uint8Array)", "tw")
 declare function __Bytes_new(p0: Uint8Array): externref;
@@ -1599,10 +1630,10 @@ declare function __Req_setAt(p0: externref, p1: String, p2: externref | null): v
 declare function __Params_new(p0: array<var externref | null>): externref;
 
 @external("tw:js/global", "Params#get:stream()", "tw")
-declare function __Params_stream(p0: externref): boolean;
+declare function __Params_stream(p0: externref): ParamsStream;
 
-@external("tw:js/global", "Params#set:streamTrue()", "tw")
-declare function __Params_streamTrue(p0: externref): void;
+@external("tw:js/global", "Params#set:stream(ParamsStream)", "tw")
+declare function __Params_stream2(p0: externref, p1: ParamsStream): void;
 
 @external("tw:js/global", "Multi.new(str,arr<str>)", "tw")
 declare function __Multi_new(p0: String, p1: array<var externref | null>): externref;
@@ -1697,8 +1728,8 @@ declare function __Styled_new(): externref;
 @external("tw:js/global", "Styled#get:style()", "tw")
 declare function __Styled_style(p0: externref): Address;
 
-@external("tw:js/global", "Styled#set:style(str)", "tw")
-declare function __Styled_style2(p0: externref, p1: String): void;
+@external("tw:js/global", "Styled#set:styleWithStr(str)", "tw")
+declare function __Styled_styleWithStr(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Tagged.new()", "tw")
 declare function __Tagged_new(): externref;
@@ -1809,6 +1840,19 @@ export function __EmailTo_decode(arm: i32, s0: externref | null, s1: array<var e
   return null;
 }
 
+export function __CostCost_encode(v: CostCost | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is CostCostCostCostPer) { return (1, ((v as CostCostCostCostPer).value as externref)); }
+  if (v is CostCostCostCostTotal) { return (2, ((v as CostCostCostCostTotal).value as externref)); }
+  if (v is CostCostStr) { return (3, (v as CostCostStr).value.handle); }
+  return (0, null);
+}
+
+export function __Cost_new2(cost: CostCost, at: f64): externref {
+  let (t21, t22) = __CostCost_encode(cost);
+  return __Cost_new(t21, t22, at);
+}
+
 export function __CostCost_decode(arm: i32, s0: externref | null): CostCost | null {
   if (arm == 1) { return new CostCostCostCostPer((s0 as CostCostPer)); }
   if (arm == 2) { return new CostCostCostCostTotal((s0 as CostCostTotal)); }
@@ -1824,8 +1868,8 @@ export function __DispositionDisposition_encode(v: DispositionDisposition | null
 }
 
 export function __Disposition_new2(disposition: DispositionDisposition): externref {
-  let (t21, t22) = __DispositionDisposition_encode(disposition);
-  return __Disposition_new(t21, t22);
+  let (t25, t26) = __DispositionDisposition_encode(disposition);
+  return __Disposition_new(t25, t26);
 }
 
 export function __DispositionDisposition_decode(arm: i32, s0: externref | null): DispositionDisposition | null {
@@ -1833,11 +1877,36 @@ export function __DispositionDisposition_decode(arm: i32, s0: externref | null):
   return new DispositionDispositionOther((s0 as externref));
 }
 
+export function __EitherTo_encode(v: EitherTo | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is EitherToAddress) { return (1, ((v as EitherToAddress).value as externref)); }
+  if (v is EitherToEmail) { return (2, ((v as EitherToEmail).value as externref)); }
+  if (v is EitherToAll) { return (3, null); }
+  return (0, null);
+}
+
+export function __Either_new2(to: EitherTo): externref {
+  let (t29, t30) = __EitherTo_encode(to);
+  return __Either_new(t29, t30);
+}
+
 export function __EitherTo_decode(arm: i32, s0: externref | null): EitherTo | null {
   if (arm == 1) { return new EitherToAddress((s0 as Address)); }
   if (arm == 2) { return new EitherToEmail((s0 as Email)); }
   if (arm == 3) { return new EitherToAll(); }
   return null;
+}
+
+export function __SizedSize_encode(v: SizedSize | null): inline (i32, i32, f64) {
+  if (v == null) { return (0, 0, 0.0); }
+  if (v is SizedSizeSize) { return (1, ((v as SizedSizeSize).value as i32), 0.0); }
+  if (v is SizedSizeF64) { return (2, 0, (v as SizedSizeF64).value); }
+  return (0, 0, 0.0);
+}
+
+export function __Sized_new2(size: SizedSize): externref {
+  let (t33, t34, t35) = __SizedSize_encode(size);
+  return __Sized_new(t33, t34, t35);
 }
 
 export function __SizedSize_decode(arm: i32, s0: i32, s1: f64): SizedSize | null {
@@ -1854,13 +1923,13 @@ export function __AttachmentContent_encode(v: AttachmentContent | null): inline 
 }
 
 export function __Attachment_new(contentId: String, content: AttachmentContent): externref {
-  let (t25, t26) = __AttachmentContent_encode(content);
-  return __Attachment_inline(contentId, t25, t26);
+  let (t39, t40) = __AttachmentContent_encode(content);
+  return __Attachment_inline(contentId, t39, t40);
 }
 
 export function __Attachment_new2(content: AttachmentContent): externref {
-  let (t27, t28) = __AttachmentContent_encode(content);
-  return __Attachment_attachment(t27, t28);
+  let (t41, t42) = __AttachmentContent_encode(content);
+  return __Attachment_attachment(t41, t42);
 }
 
 export function __AttachmentContent_decode(arm: i32, s0: externref | null): AttachmentContent | null {

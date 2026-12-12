@@ -102,18 +102,18 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
     pub fn try_json(any: &JsValue) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response , js_name = "json")]
-    pub fn json_with_maybe_init(any: &JsValue, maybe_init: &ResponseInit) -> Response;
-    # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
-    pub fn try_json_with_maybe_init(
-        any: &JsValue,
-        maybe_init: &ResponseInit,
-    ) -> Result<Response, JsValue>;
-    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
     pub fn json_with_response(any: &JsValue, maybe_init: &Response) -> Response;
     # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
     pub fn try_json_with_response(
         any: &JsValue,
         maybe_init: &Response,
+    ) -> Result<Response, JsValue>;
+    # [wasm_bindgen (static_method_of = Response , js_name = "json")]
+    pub fn json_with_maybe_init(any: &JsValue, maybe_init: &ResponseInit) -> Response;
+    # [wasm_bindgen (static_method_of = Response , catch , js_name = "json")]
+    pub fn try_json_with_maybe_init(
+        any: &JsValue,
+        maybe_init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[doc = " Creates a clone of this response."]
     #[wasm_bindgen(method)]
@@ -194,6 +194,8 @@ extern "C" {
     pub fn set_headers_with_slice(this: &ResponseInit, val: &[Array<JsString>]);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_record(this: &ResponseInit, val: &Object<JsString>);
+    #[wasm_bindgen(method, setter, js_name = "headers")]
+    pub fn set_headers_with_headers_init(this: &ResponseInit, val: &HeadersInit);
 }
 impl ResponseInit {
     pub fn new() -> ResponseInit {
@@ -232,6 +234,10 @@ impl ResponseInitBuilder {
     }
     pub fn headers_with_record(self, val: &Object<JsString>) -> Self {
         self.inner.set_headers_with_record(val);
+        self
+    }
+    pub fn headers_with_headers_init(self, val: &HeadersInit) -> Self {
+        self.inner.set_headers_with_headers_init(val);
         self
     }
     pub fn build(self) -> ResponseInit {
@@ -659,6 +665,32 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ServiceWorkerGlobalScope;
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ResponseMaybeInit {
+    Response(Response),
+    ResponseInit(ResponseInit),
+}
+impl ::core::convert::From<Response> for ResponseMaybeInit {
+    fn from(value: Response) -> Self {
+        Self::Response(value)
+    }
+}
+impl ::core::convert::From<&Response> for ResponseMaybeInit {
+    fn from(value: &Response) -> Self {
+        Self::Response(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseInit> for ResponseMaybeInit {
+    fn from(value: ResponseInit) -> Self {
+        Self::ResponseInit(value)
+    }
+}
+impl ::core::convert::From<&ResponseInit> for ResponseMaybeInit {
+    fn from(value: &ResponseInit) -> Self {
+        Self::ResponseInit(::core::clone::Clone::clone(value))
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

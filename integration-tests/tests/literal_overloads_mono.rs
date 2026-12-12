@@ -7,9 +7,9 @@ use wasm_bindgen::JsValue;
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::literal_overloads_mono::{
-    lone, lone_free, lone_free_js_string, pick_free, pick_free_with_null, store, AOrB, BOrC, Boxed,
-    Clash, ClashKind, GetOptions, Headers, KVNamespace, KVNamespaceKind, KVStore, LoneClass,
-    Opener, Picker, Repeats, StoreReader, SubtleCrypto, SubtleCryptoFormat,
+    lone, lone_free_only, lone_free_only_js_string, pick_free, pick_free_with_null, store, AOrB,
+    BOrC, Boxed, Clash, ClashKind, GetOptions, Headers, KVNamespace, KVNamespaceKind, KVStore,
+    LoneClass, Opener, Picker, Repeats, StoreReader, SubtleCrypto, SubtleCryptoFormat,
 };
 
 // Compile-only coverage that under
@@ -34,7 +34,7 @@ async fn mono_arms_compile(
     let _: Map<JsString, JsValue> = kv.get_json_with_slice(&["a"]).await?;
     let _: bool = kv.mode(KVNamespaceKind::Fast);
     let _: bool = kv.mode(KVNamespaceKind::Safe);
-    let _: Vec<String> = headers.get_all();
+    let _: Vec<String> = headers.get_all_set_cookie();
     let _: Object = crypto.export_key_jwk("k").await?;
     let _: ArrayBuffer = crypto.export_key(SubtleCryptoFormat::Spki, "k").await?;
     let _: String = SubtleCrypto::describe_jwk();
@@ -156,20 +156,20 @@ async fn literal_fields_are_filled_by_the_binding() {
     assert_eq!(store.lock(), "mode=exclusive");
 }
 
-// A lone literal is the call's constant under mono too, where its other
+// A lone literal is the enum of it under mono too, where its other
 // string parameters take any `JsStringLike` and its `_js_string` sibling
 // passes it as well.
 #[wasm_bindgen_test]
 async fn a_lone_literal_is_passed_by_its_binding() {
     let lone = lone();
-    assert_eq!(lone.open("p"), "r,p");
-    assert_eq!(lone.open_js_string(JsString::from("p")), "r,p");
-    assert_eq!(lone.seek(), "start");
-    assert_eq!(lone.seek_with_offset(2.0), "start,2");
-    assert_eq!(lone.both(), "x,y");
-    assert_eq!(lone.load().await.unwrap().unwrap(), "blob");
-    assert_eq!(lone.load_js_string().await.unwrap().unwrap(), "blob");
-    assert_eq!(lone.spread(&["a", "b"]), "all,a,b");
+    assert_eq!(lone.open_r("p"), "r,p");
+    assert_eq!(lone.open_r_js_string(JsString::from("p")), "r,p");
+    assert_eq!(lone.seek_start(), "start");
+    assert_eq!(lone.seek_start_with_offset(2.0), "start,2");
+    assert_eq!(lone.both_x_y(), "x,y");
+    assert_eq!(lone.load_blob().await.unwrap().unwrap(), "blob");
+    assert_eq!(lone.load_blob_js_string().await.unwrap().unwrap(), "blob");
+    assert_eq!(lone.spread_all(&["a", "b"]), "all,a,b");
     assert_eq!(lone.close(), "");
     assert_eq!(lone.close_now(), "now");
     assert_eq!(lone.get_a(), 1.0);
@@ -185,11 +185,14 @@ async fn a_lone_literal_is_passed_by_its_binding() {
     assert_eq!(lone.put(1.0, "d", true), "1,d,true");
     assert_eq!(lone.write_eof(), "eof");
     assert_eq!(lone.write(&ArrayBuffer::new(3)), "bytes:3");
-    assert_eq!(lone.read(), b"all");
-    let _handle = lone.read_js_buffer();
-    assert_eq!(LoneClass::new().unwrap().kind(), "only");
-    assert_eq!(LoneClass::<Object>::new_typed().unwrap().kind(), "only");
-    assert_eq!(LoneClass::make().kind(), "made:only");
-    assert_eq!(lone_free(3.0), "only,3");
-    assert_eq!(lone_free_js_string(3.0), "only,3");
+    assert_eq!(lone.read_all(), b"all");
+    let _handle = lone.read_all_js_buffer();
+    assert_eq!(LoneClass::new_only().unwrap().kind(), "only");
+    assert_eq!(
+        LoneClass::<Object>::new_only_typed().unwrap().kind(),
+        "only"
+    );
+    assert_eq!(LoneClass::make_only().kind(), "made:only");
+    assert_eq!(lone_free_only(3.0), "only,3");
+    assert_eq!(lone_free_only_js_string(3.0), "only,3");
 }

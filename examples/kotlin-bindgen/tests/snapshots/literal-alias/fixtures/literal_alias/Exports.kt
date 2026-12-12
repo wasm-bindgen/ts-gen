@@ -6,16 +6,16 @@ package fixtures.literal_alias
 import kotlin.wasm.WasmExport
 
 @JsExport
-@JsName("tw:call:fn(str)->str")
-fun trampoline_fn_str_str(p0: JsAny?, p1: JsAny?): JsAny? {
-    val f = p0!!.unsafeCast<JsReference<(String) -> String>>().get()
-    val r = f(p1!!.unsafeCast<JsString>().toString())
-    return r.toJsString()
+@JsName("tw:call:fn(WakeLockType)->AutoKeyword")
+fun trampoline_fn_WakeLockType_AutoKeyword(p0: JsAny?, p1: Int): Int {
+    val f = p0!!.unsafeCast<JsReference<(WakeLockType) -> AutoKeyword>>().get()
+    val r = f(WakeLockType.fromIndex(p1))
+    return r.index
 }
 
-/** A `fn(str)->str` as its box: a JS function calling it. */
-fun ((String) -> String).toJs(): JsAny = fixtures.literal_alias.flat.box_fn_str_str(this.toJsReference())!!
+/** A `fn(WakeLockType)->AutoKeyword` as its box: a JS function calling it. */
+fun ((WakeLockType) -> AutoKeyword).toJs(): JsAny = fixtures.literal_alias.flat.box_fn_WakeLockType_AutoKeyword(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */
-fun JsAny.toFnStringToString(): (String) -> String = fixtures.literal_alias.flat.unbox_fn_str_str(this)!!.unsafeCast<JsReference<(String) -> String>>().get()
+fun JsAny.toFnWakeLockTypeToAutoKeyword(): (WakeLockType) -> AutoKeyword = fixtures.literal_alias.flat.unbox_fn_WakeLockType_AutoKeyword(this)!!.unsafeCast<JsReference<(WakeLockType) -> AutoKeyword>>().get()
 
