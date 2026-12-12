@@ -661,8 +661,8 @@ pub(crate) fn bounds(
     what: &dyn Fn() -> String,
 ) -> Result<()> {
     let tparams = k
-        .owner
-        .iter()
+        .class()
+        .into_iter()
         .flat_map(|c| &c.tparams)
         .chain(&k.member.tparams);
     let global = Context::default();

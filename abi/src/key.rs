@@ -78,13 +78,39 @@ pub struct Keyed<'a> {
     pub trust: Trust,
     pub key: String,
     pub member: &'a Member,
-    /// The enclosing class or interface; `None` for a top-level function.
-    pub owner: Option<&'a Class>,
+    /// What the member is declared in; `None` for a top-level function.
+    pub owner: Option<Owner<'a>>,
     /// Where the member's types resolve, with its type parameters in scope.
     pub cx: Context<'a>,
 }
 
+/// The declaration a member belongs to.
+#[derive(Clone, Copy, Debug)]
+pub enum Owner<'a> {
+    /// A class or an interface.
+    Class(&'a Class),
+    /// An enum, of a static member.
+    Enum(&'a Enum),
+}
+
+impl<'a> Owner<'a> {
+    pub fn name(self) -> &'a str {
+        match self {
+            Owner::Class(c) => &c.name,
+            Owner::Enum(e) => &e.name,
+        }
+    }
+}
+
 impl<'a> Keyed<'a> {
+    /// The enclosing class or interface.
+    pub fn class(&self) -> Option<&'a Class> {
+        match self.owner {
+            Some(Owner::Class(c)) => Some(c),
+            _ => None,
+        }
+    }
+
     /// Where the owner's name resolves: the member's context without the
     /// type parameters in scope, one of which may have the class's name.
     pub fn owner_cx(&self) -> Context<'a> {
@@ -510,7 +536,7 @@ impl<'a> Keys<'a> {
                             role,
                             key: self.member(&owner, true, m, &[], &mcx),
                             member: m,
-                            owner: Some(c),
+                            owner: Some(Owner::Class(c)),
                             cx: mcx,
                         });
                     }
@@ -561,7 +587,7 @@ impl<'a> Keys<'a> {
                             role,
                             key: self.member(&owner, true, m, &[], &mcx),
                             member: m,
-                            owner: None,
+                            owner: Some(Owner::Enum(e)),
                             cx: mcx,
                         });
                     }

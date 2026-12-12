@@ -459,7 +459,7 @@
         }
       ],
       "assoc": [],
-      "extends": ["Map<Str,V>"],
+      "extends": ["Map"],
       "extendsArgs": [
         [
           {

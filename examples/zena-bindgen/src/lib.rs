@@ -1326,7 +1326,7 @@ impl<'a> Gen<'a> {
     /// GC the pairing is keyed by the handle, so the wrapper lives as long
     /// as the app keeps the instance.
     fn construct(&mut self, k: &Keyed<'_>) -> R<()> {
-        let class = k.owner.unwrap();
+        let class = k.class().unwrap();
         let path = Path::new([class.name.as_str()]);
         let Some((loc, _)) = self.layouts.keys.symbols.resolve_decl(&path, &k.cx) else {
             return skip("an unresolved class");
@@ -1388,7 +1388,7 @@ impl<'a> Gen<'a> {
         let mut args = Vec::new();
         let mut decodes = Vec::new();
         let mut used: HashSet<String> = HashSet::new();
-        let class = k.owner.map(|c| ident(&c.name));
+        let class = k.class().map(|c| ident(&c.name));
         if let Some(c) = &class {
             self.app_uses.insert(c.clone());
         }
@@ -1739,7 +1739,7 @@ impl<'a> Gen<'a> {
             };
             if c.export {
                 for k in members {
-                    if k.role == Role::Export && k.owner.is_some_and(|o| std::ptr::eq(o, c)) {
+                    if k.role == Role::Export && k.class().is_some_and(|o| std::ptr::eq(o, c)) {
                         if let Err(Skip(why)) = self.export(k) {
                             let _ = writeln!(self.funcs, "// skipped export {}: {why}", k.key);
                             self.skipped.push(Skipped {
@@ -1926,7 +1926,7 @@ impl<'a> Gen<'a> {
         }
         let own: Vec<&Keyed> = members
             .iter()
-            .filter(|k| k.owner.is_some_and(|o| std::ptr::eq(o, c)))
+            .filter(|k| k.class().is_some_and(|o| std::ptr::eq(o, c)))
             .collect();
         // By staticness and name: a static and an instance accessor can
         // share a name.
@@ -2444,7 +2444,7 @@ impl<'a> Gen<'a> {
         let symbols = &self.layouts.keys.symbols;
         let mut groups: Vec<(Vec<&str>, &str, Vec<&Keyed>)> = Vec::new();
         for k in members {
-            if k.owner.is_some() || k.role == Role::Export {
+            if k.class().is_some() || k.role == Role::Export {
                 continue;
             }
             let ns: Vec<&str> = k.cx.namespace.iter().map(|s| s.as_ref()).collect();
@@ -2483,7 +2483,7 @@ impl<'a> Gen<'a> {
 
     fn functions(&mut self, members: &[Keyed<'a>]) -> anyhow::Result<()> {
         let fn_names = self.fn_names(members);
-        let top: Vec<&Keyed<'a>> = members.iter().filter(|k| k.owner.is_none()).collect();
+        let top: Vec<&Keyed<'a>> = members.iter().filter(|k| k.class().is_none()).collect();
         // A function's arm variants overload its name, and those Zena types
         // alike take numbered ones, which no function's name is.
         let mut names: HashMap<&str, String> = HashMap::new();
@@ -2560,7 +2560,7 @@ impl<'a> Gen<'a> {
     /// The `@external` declaration of a member, and its name.
     fn external(&mut self, k: &Keyed<'_>, call: &Call, generic: bool, arg: Option<&str>) -> String {
         let m = k.member;
-        let owner: Vec<String> = match k.owner {
+        let owner: Vec<String> = match k.class() {
             Some(c) => vec![c.name.clone()],
             None => k.cx.namespace.iter().map(|s| s.to_string()).collect(),
         };
@@ -2849,7 +2849,7 @@ impl<'a> Gen<'a> {
             result: "void".into(),
             decode: String::new(),
         };
-        let instance = k.owner.is_some() && !m.is_static && !matches!(m.kind, MemberKind::New(_));
+        let instance = k.class().is_some() && !m.is_static && !matches!(m.kind, MemberKind::New(_));
         if instance {
             call.raw_params.push("externref".into());
             call.args.push("(this as externref)".into());
@@ -5390,7 +5390,7 @@ fn raw_targs_member(m: &Member) -> String {
 /// class's, then the member's.
 fn raw_tparams(k: &Keyed<'_>) -> String {
     let all: Vec<TypeParam> = k
-        .owner
+        .class()
         .iter()
         .flat_map(|c| c.tparams.iter())
         .chain(&k.member.tparams)
@@ -5409,7 +5409,7 @@ fn brace_escape(s: &str) -> String {
 /// parameter, which the Zena compiler fills in per instantiation.
 fn templated_key(k: &Keyed<'_>, keys: &HashMap<String, Vec<(String, bool)>>) -> String {
     let mut all: Vec<String> = k
-        .owner
+        .class()
         .iter()
         .flat_map(|c| c.tparams.iter())
         .map(|p| format!("{{{}}}", p.name))

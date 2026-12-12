@@ -863,7 +863,7 @@ fn a_libs_paths_name_the_libs_declarations() {
             k.key
         );
     }
-    assert!(std::ptr::eq(lib[1].owner.unwrap(), of_std));
+    assert!(std::ptr::eq(lib[1].class().unwrap(), of_std));
     // A rooted path of the lib's is the lib's too.
     let rooted = keys
         .symbols

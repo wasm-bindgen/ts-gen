@@ -825,7 +825,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             };
             let members: Vec<Keyed<'a>> = keys
                 .iter()
-                .filter(|k| k.owner.is_some() && self.owner_loc(k).as_ref() == Some(&loc))
+                .filter(|k| k.class().is_some() && self.owner_loc(k).as_ref() == Some(&loc))
                 .cloned()
                 .collect();
             let src = self.class_src(ci, &members)?;
@@ -838,7 +838,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
         // Free functions, grouped by namespace and JS name.
         let mut groups: Vec<(Vec<String>, String, MemberKind, Vec<Keyed<'a>>)> = Vec::new();
-        for k in keys.iter().filter(|k| k.owner.is_none()) {
+        for k in keys.iter().filter(|k| k.class().is_none()) {
             let ns: Vec<String> = k.cx.namespace.iter().map(|s| s.to_string()).collect();
             let js = js_name(k.member);
             let cat = category(&k.member.kind);
@@ -904,7 +904,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             // The erased key, reported as missing by the export check.
             return Ok(vec![k.clone()]);
         }
-        if k.owner.is_some_and(|c| !c.tparams.is_empty()) {
+        if k.class().is_some_and(|c| !c.tparams.is_empty()) {
             return unsupported(format!(
                 "`{}`: mono variants of a generic class's members (an instance's type arguments aren't known to JS)",
                 k.key
@@ -932,7 +932,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     }
 
     fn owner_loc(&self, k: &Keyed<'_>) -> Option<Location> {
-        let c = k.owner?;
+        let c = k.class()?;
         match self
             .l
             .keys

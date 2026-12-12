@@ -1147,3 +1147,92 @@ fn no_protocol_name_is_left_at_its_default() {
         }
     }
 }
+
+/// An enum's static member is the enum's, as a class's is the class's: by
+/// its owner, and among the same-named members of that owner alone.
+#[test]
+fn an_enums_static_member_names_its_owner() {
+    let ir = text::parse(
+        "ir 1;\n\nenum Color {\n  @js(\"r\") Red;\n  static parse(s: str): Color throws;\n  static get fallback(): Color;\n}\n\nenum Shade {\n  @js(\"d\") Dark;\n  static parse(n: f64): Shade throws;\n}\n\nclass Paint {\n  static parse(s: str): Paint throws;\n}\n\nnamespace ns {\n  enum Hue {\n    @js(\"w\") Warm;\n    static parse(s: str): Hue throws;\n  }\n  class Tint {\n    static parse(s: str): Tint throws;\n  }\n}\n\nmodule \"m\" {\n  enum Tone {\n    @js(\"l\") Low;\n    static parse(s: str): Tone throws;\n  }\n  class Cast {\n    static parse(s: str): Cast throws;\n  }\n  export { Tone, Cast };\n}\n",
+    )
+    .unwrap();
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let str = |s: &str| Json::Str(s.into());
+    for (key, owner) in [
+        ("Color.parse(str)", "Color"),
+        ("Color.get:fallback()", "Color"),
+        ("Shade.parse(f64)", "Shade"),
+        ("Paint.parse(str)", "Paint"),
+        ("ns.Hue.parse(str)", "ns.Hue"),
+        ("ns.Tint.parse(str)", "ns.Tint"),
+        ("Tone.parse(str)", "\"m\".Tone"),
+        ("Cast.parse(str)", "\"m\".Cast"),
+    ] {
+        let m = member(&out, key);
+        assert_eq!(*at(m, "owner"), str(owner), "{key}");
+        assert_eq!(*at(m, "static"), Json::Bool(true), "{key}");
+        assert_eq!(*at(m, "variant"), str(at_name(m)), "{key}");
+    }
+    for (of_enum, of_class) in [
+        ("ns.Hue.parse(str)", "ns.Tint.parse(str)"),
+        ("Tone.parse(str)", "Cast.parse(str)"),
+    ] {
+        for field in ["scope", "namespace"] {
+            assert_eq!(
+                at(member(&out, of_enum), field),
+                at(member(&out, of_class), field),
+                "{of_enum} {field}"
+            );
+        }
+    }
+}
+
+fn at_name(m: &Json) -> &str {
+    match at(m, "name") {
+        Json::Str(s) => s,
+        _ => panic!("no name"),
+    }
+}
+
+/// A base is its declaration's path, an alias followed to what it names,
+/// and its type arguments are apart, under `"extendsArgs"`.
+#[test]
+fn a_base_is_a_path_and_its_arguments_are_apart() {
+    let ir = text::parse(
+        "ir 1;\n\nnamespace ns {\n  interface Base<K> {\n    get k(): K;\n  }\n  interface Kid extends Base<f64> {}\n}\n\ninterface Plain {}\n\ninterface Top<T> extends ns.Base<T>, Plain {}\n\ntype Listed<T> = ns.Base<Plain>;\n\ninterface Via extends Listed<str> {}\n\ninterface Far extends \"m<n\".MBase<f64> {}\n\nmodule \"m<n\" {\n  class MBase<K> {\n    get k(): K;\n  }\n  class MKid extends MBase<str> {}\n  export { MBase, MKid };\n}\n",
+    )
+    .unwrap();
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let strs = |ss: &[&str]| Json::Arr(ss.iter().map(|s| Json::Str((*s).into())).collect());
+    assert_eq!(*at(decl(&out, "ns.Kid"), "extends"), strs(&["ns.Base"]));
+    assert_eq!(
+        *at(decl(&out, "Top"), "extends"),
+        strs(&["ns.Base", "Plain"])
+    );
+    assert_eq!(*at(decl(&out, "Via"), "extends"), strs(&["ns.Base"]));
+    assert_eq!(
+        *at(decl(&out, "\"m<n\".MKid"), "extends"),
+        strs(&["\"m<n\".MBase"])
+    );
+    assert_eq!(*at(decl(&out, "Far"), "extends"), strs(&["\"m<n\".MBase"]));
+    for d in ["ns.Kid", "Top", "Via", "Far", "\"m<n\".MKid"] {
+        let Json::Arr(bases) = at(decl(&out, d), "extends") else {
+            panic!("no bases")
+        };
+        for b in bases {
+            let Json::Str(b) = b else { panic!("no path") };
+            decl(&out, b);
+        }
+    }
+    let arg = |d: &str, base: usize| match at(decl(&out, d), &format!("extendsArgs[{base}]")) {
+        Json::Arr(args) => args.first().map(|a| at(a, "of").clone()),
+        _ => panic!("no arguments"),
+    };
+    let of = |s: &str| Some(Json::Str(s.into()));
+    assert_eq!(arg("ns.Kid", 0), of("box"));
+    assert_eq!(arg("Top", 0), of("param"));
+    assert_eq!(arg("Top", 1), None);
+    assert_eq!(arg("Via", 0), of("interface"));
+}

@@ -19,8 +19,9 @@
 //!
 //! A member whose layout can't be computed under the profile carries
 //! `"error"` in place of `"sig"`, and its approximations under `"warnings"`.
-//! A member's `"scope"` is its module block and `"namespace"` its enclosing
-//! namespaces. `"variant"` is the member's name within its group of
+//! A member's `"owner"` is the path of the class, interface or enum it is
+//! declared in, null for a function's; its `"scope"` is its module block
+//! and `"namespace"` its enclosing namespaces. `"variant"` is the member's name within its group of
 //! same-named siblings (§7 conflict renaming, with type arguments spelled),
 //! for a generator whose own overloading conflates signatures the IR keeps
 //! apart. A parameter `@js(args)` spreads (`...rest`) has `"spread"`, for a
@@ -65,9 +66,10 @@
 //! itself as `null`. An IR and a lib can each declare a type at one path
 //! (§5), so a path alone doesn't name one of the two.
 //!
-//! A host class reference with type arguments carries them under `"args"`,
-//! and a class its bases' under `"extendsArgs"` (one list per base), for a
-//! generator that keeps them in its surface. Each is what the argument
+//! A class's `"extends"` are its bases' paths, an alias followed to the
+//! class it names. A host class reference with type arguments carries them
+//! under `"args"`, and a class its bases' under `"extendsArgs"` (one list
+//! per base), for a generator that keeps them in its surface. Each is what the argument
 //! names, without a layout: `"of"` is `param` (a type parameter, by
 //! `"name"`), `class` or `interface` (by `"path"` and `"lib"`, with its
 //! own `"args"`),
@@ -112,7 +114,7 @@ use std::collections::HashSet;
 use std::fmt::Write;
 
 use crate::ir::*;
-use crate::key::{self, Keyed, Role};
+use crate::key::{self, Keyed, Owner, Role};
 use crate::layout::*;
 use crate::naming::{self, Slot};
 use crate::profile::{Carrier, Encoding, Profile, StrCarrier, Throws};
@@ -592,14 +594,28 @@ fn walk_decls<'a>(
             Decl::Class(c) => {
                 let ccx = cx.with_class(c);
                 let tparams = c.tparams.iter().map(|p| tparam(l, p, &ccx)).collect();
-                let extends = c
+                // A base an alias names is the class the alias does.
+                let bases: Vec<TypeRef> = c
                     .extends
                     .iter()
-                    .map(|r| Json::str(l.keys.ty(&Type::Named(r.clone()), &ccx)))
+                    .map(
+                        |r| match l.keys.symbols.head(&Type::Named(r.clone()), &ccx) {
+                            Type::Named(base) => base,
+                            _ => r.clone(),
+                        },
+                    )
                     .collect();
-                let extends_args = match c.extends.iter().any(|r| !r.args.is_empty()) {
+                let extends = bases
+                    .iter()
+                    .map(|r| {
+                        let path = r.path.clone();
+                        let args = Vec::new();
+                        Json::str(l.keys.ty(&Type::Named(TypeRef { path, args }), &ccx))
+                    })
+                    .collect();
+                let extends_args = match bases.iter().any(|r| !r.args.is_empty()) {
                     true => Json::Arr(
-                        c.extends
+                        bases
                             .iter()
                             .map(|r| match r.args.is_empty() {
                                 true => Json::Arr(Vec::new()),
@@ -816,7 +832,7 @@ fn group_key<'a>(k: &Keyed<'a>) -> GroupKey<'a> {
         MemberKind::New(n) => ("new", n.as_deref().or(Some("new"))),
     };
     (
-        k.owner.map(|c| c.name.as_str()),
+        k.owner.map(Owner::name),
         k.cx.module,
         k.cx.namespace.to_vec(),
         m.is_static,
@@ -845,11 +861,11 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
         Role::Import(module) => ("import", Json::str(l.profile.module(module))),
         Role::Export => ("export", Json::Null),
     };
-    let owner = k.owner.and_then(|c| {
+    let owner = k.owner.and_then(|o| {
         match l
             .keys
             .symbols
-            .resolve(&Path::new([c.name.as_str()]), &k.owner_cx())
+            .resolve(&Path::new([o.name()]), &k.owner_cx())
         {
             Some(Target::Decl(loc, _)) => Some(key::location(loc)),
             _ => None,

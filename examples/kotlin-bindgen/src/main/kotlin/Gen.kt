@@ -1691,8 +1691,7 @@ class Gen(
         val out = StringBuilder()
         for (d in classes.values) {
             if (d.kind == "class" && d.export || d.path in libNames) continue
-            val parents = d.extends.mapIndexedNotNull { i, e ->
-                val base = e.substringBefore('<')
+            val parents = d.extends.mapIndexedNotNull { i, base ->
                 val pd = classes[base]?.takeIf { !(it.kind == "class" && it.export) } ?: return@mapIndexedNotNull null
                 hostType(pd.path, d.extendsArgs.getOrNull(i).orEmpty())
             }.ifEmpty { listOf("JsAny") }

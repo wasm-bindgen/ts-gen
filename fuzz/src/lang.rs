@@ -172,7 +172,7 @@ pub fn keyed_variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)
             _ => None,
         })
         .collect();
-    let generic = k.owner.is_some_and(|c| !c.tparams.is_empty());
+    let generic = k.class().is_some_and(|c| !c.tparams.is_empty());
     let Some(maps) = maps.filter(|maps| !maps.is_empty() && !generic) else {
         return Vec::new();
     };

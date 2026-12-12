@@ -336,7 +336,7 @@ impl<'a> Gen<'a> {
         if !m.tparams.is_empty() {
             return Err("it has type parameters".into());
         }
-        let owner = match k.owner {
+        let owner = match k.class() {
             Some(c) if k.cx.module.is_none() && k.cx.namespace.is_empty() => self
                 .classes
                 .get(c.name.as_str())
@@ -485,7 +485,7 @@ impl<'a> Gen<'a> {
         let MemberKind::Method(name) = &m.kind else {
             return Err("only functions are exported".into());
         };
-        if k.owner.is_some() {
+        if k.class().is_some() {
             return Err("exported classes aren't bound".into());
         }
         if !m.tparams.is_empty() {

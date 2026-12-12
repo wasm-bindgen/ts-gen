@@ -2809,7 +2809,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             .l
             .keys
             .symbols
-            .resolve(&Path::new([k.owner.unwrap().name.as_str()]), &k.cx)
+            .resolve(&Path::new([k.class().unwrap().name.as_str()]), &k.cx)
         else {
             return Err(Error::Import(format!(
                 "can't resolve the owner of {}",
@@ -2943,7 +2943,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             return Ok(format!("new {value}({})", argv.join(", ")));
         }
         let owner_loc = |g: &Self| -> Result<Option<(Location, Option<usize>)>> {
-            match k.owner {
+            match k.class() {
                 Some(c) => {
                     let p = Path::new([c.name.as_str()]);
                     let (symbols, cx) = (&g.l.keys.symbols, k.owner_cx());
