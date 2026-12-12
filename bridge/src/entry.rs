@@ -13,7 +13,7 @@ use std::fmt::Write;
 use std::rc::Rc;
 
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::{location, Keyed, Role, Trust};
+use ts_gen_abi::key::{location, Keyed, Owner, Role, Trust};
 use ts_gen_abi::layout::{native_size, EnumLayout, Host, Kind, Pos, Repr, Signature};
 use ts_gen_abi::profile::{Carrier, Encoding, Results, StrCarrier};
 use ts_gen_abi::protocol;
@@ -836,10 +836,14 @@ impl<'a, 'b> Glue<'a, 'b> {
                 .entries
                 .push((name[0].clone(), Entry::Value(var)));
         }
-        // Free functions, grouped by namespace and JS name.
+        // Free functions and enums' statics, grouped by namespace and JS name.
         let mut groups: Vec<(Vec<String>, String, MemberKind, Vec<Keyed<'a>>)> = Vec::new();
         for k in keys.iter().filter(|k| k.class().is_none()) {
-            let ns: Vec<String> = k.cx.namespace.iter().map(|s| s.to_string()).collect();
+            // An enum's static member is under the enum's name.
+            let of_enum = k.owner.map(Owner::name);
+            let ns: Vec<String> = (k.cx.namespace.iter().copied().chain(of_enum))
+                .map(|s| s.to_string())
+                .collect();
             let js = js_name(k.member);
             let cat = category(&k.member.kind);
             match groups

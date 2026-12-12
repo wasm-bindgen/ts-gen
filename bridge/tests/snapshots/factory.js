@@ -447,6 +447,31 @@ export function createBridge() {
     return e;
   }
   const $N0 = {
+    pick(...a) {
+      if (a.length >= 1) {
+        $checkLive();
+        try {
+          const t1 = a[0];
+          const t2 = $int(t1, 0, 4294967295, "u32");
+          let r;
+          try {
+            r = $E[2](t2);
+          } catch (e) {
+            $unwound = [e, $unwound];
+            $dead();
+            throw e;
+          }
+          return (r >>> 0);
+        } catch (e) {
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`pick` doesn't match its arguments");
+    },
+  };
+
+  const $N1 = {
+    Tone: $N0,
     add(...a) {
       if (a.length >= 2) {
         $checkLive();
@@ -517,6 +542,7 @@ export function createBridge() {
     $X = instance.exports;
     $E[0] = $X["util.add(u32,u32)"];
     $E[1] = $X["util.len(str)"];
+    $E[2] = $X["util.Tone.pick(u32)"];
     $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
     return instance;
   }
@@ -527,5 +553,5 @@ export function createBridge() {
   function tableLive() {
     return $B ? ($B.tlive ? $B.tlive() : 0) : null;
   }
-  return { instantiate, scratchUse, tableLive, util: $N0 };
+  return { instantiate, scratchUse, tableLive, util: $N1 };
 }

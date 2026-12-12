@@ -2943,9 +2943,9 @@ impl<'a, 'b> Glue<'a, 'b> {
             return Ok(format!("new {value}({})", argv.join(", ")));
         }
         let owner_loc = |g: &Self| -> Result<Option<(Location, Option<usize>)>> {
-            match k.class() {
-                Some(c) => {
-                    let p = Path::new([c.name.as_str()]);
+            match k.owner {
+                Some(o) => {
+                    let p = Path::new([o.name()]);
                     let (symbols, cx) = (&g.l.keys.symbols, k.owner_cx());
                     match symbols.resolve(&p, &cx) {
                         Some(Target::Decl(loc, _)) => {
@@ -2960,7 +2960,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 None => Ok(None),
             }
         };
-        // The receiver: the instance, the class, or the enclosing scope.
+        // The receiver: the instance, the class or enum, or the enclosing scope.
         let base = match (recv, owner_loc(self)?) {
             (Some(r), _) => r.to_string(),
             (None, Some((loc, lib))) => self.decl_value_in(&loc, lib)?,
