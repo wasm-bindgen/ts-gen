@@ -2230,7 +2230,11 @@ impl Lowerer<'_> {
                 }
                 if let (true, Some(t)) = (spread, &rest_ty) {
                     let name = &pnames[fixed.len()];
-                    v.params.push(param(name, t.clone()));
+                    // The declaration's own: no template says it.
+                    v.params.push(abi::Param {
+                        rest: true,
+                        ..param(name, t.clone())
+                    });
                     v.args.push(abi::Expr::Spread(name.clone()));
                     v.slots.push(Slot::Param {
                         name: name.clone(),
@@ -2238,7 +2242,6 @@ impl Lowerer<'_> {
                         rest: true,
                         tag: None,
                     });
-                    v.shaped = true;
                 }
                 out.push(v);
             }
@@ -2609,8 +2612,20 @@ fn param(name: &str, ty: abi::Type) -> abi::Param {
         ty,
         once: false,
         unshared: false,
+        rest: false,
         span: abi::Span::default(),
     }
+}
+
+/// The JS arguments of `params` without a template: each in order, a rest
+/// parameter spread.
+fn default_args(params: &[abi::Param]) -> Vec<abi::Expr> {
+    (params.iter())
+        .map(|p| match p.rest {
+            true => abi::Expr::Spread(p.name.clone()),
+            false => abi::Expr::name(&p.name),
+        })
+        .collect()
 }
 
 impl Lowerer<'_> {
@@ -2755,7 +2770,7 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
         let object = names::unique(param, taken);
         let ctl = names::unique("ctl", |n| taken(n) || n == object);
         if !v.shaped {
-            v.args = v.params.iter().map(|p| abi::Expr::name(&p.name)).collect();
+            v.args = default_args(&v.params);
             v.shaped = true;
         }
         v.args.resize(cancel.index, abi::Expr::Undefined);
@@ -2787,7 +2802,7 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
     }
     let ctl = names::unique("ctl", |n| v.params.iter().any(|p| p.name == n));
     if !v.shaped {
-        v.args = v.params.iter().map(|p| abi::Expr::name(&p.name)).collect();
+        v.args = default_args(&v.params);
         v.shaped = true;
     }
     let mut any = cancel.signal.segments.clone();
@@ -3229,7 +3244,10 @@ fn local_key(m: &abi::Member) -> String {
         abi::MemberKind::Set(n) => ("set:", n.as_str()),
         abi::MemberKind::New(n) => ("new:", n.as_deref().unwrap_or("")),
     };
-    let params: Vec<String> = m.params.iter().map(|p| print_type(&p.ty)).collect();
+    let rest = |p: &abi::Param| if p.rest { "..." } else { "" };
+    let params: Vec<String> = (m.params.iter())
+        .map(|p| format!("{}{}", rest(p), print_type(&p.ty)))
+        .collect();
     format!(
         "{}{tag}{name}({})",
         if m.is_static { "." } else { "#" },

@@ -584,13 +584,13 @@ mod tests {
 
     #[test]
     fn a_spread_is_variadic() {
-        let out = class("@js(args = (a, ...rest)) f(a: str, rest: arr<str>);");
+        let out = class("f(a: str, ...rest: arr<str>);");
         has(
             &out,
             "#[wasm_bindgen(method, variadic)] pub fn f(this: &C<K>, a: &str, rest: &[JsValue]);",
         );
         // Beside the list it spreads it has no name of its own.
-        let out = class("g(v: arr<str>); @js(name = \"g\", args = (...v)) gSpread(v: arr<str>);");
+        let out = class("g(v: arr<str>); g(...v: arr<str>);");
         has(&out, "pub fn g(this: &C<K>, v: &[String]);");
         has(&out, "pub fn g_2(this: &C<K>, v: &[JsValue]);");
     }

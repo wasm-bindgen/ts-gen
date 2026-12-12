@@ -176,8 +176,8 @@ pub fn keyed_variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)
     let Some(maps) = maps.filter(|maps| !maps.is_empty() && !generic) else {
         return Vec::new();
     };
-    let params: Vec<String> = m.params.iter().map(|p| keys.ty(&p.ty, &k.cx)).collect();
-    let Some(head) = k.key.strip_suffix(&format!("({})", params.join(","))) else {
+    let params = keys.params(m, m.params.iter().map(|p| &p.ty), &k.cx);
+    let Some(head) = k.key.strip_suffix(&params) else {
         return Vec::new();
     };
     let mut out = Vec::new();
@@ -196,7 +196,7 @@ pub fn keyed_variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)
             .iter()
             .map(|t| keys.ty(t, &Context::default()))
             .collect();
-        let key = format!("{head}<{}>({})", spelled.join(","), params.join(","));
+        let key = format!("{head}<{}>{params}", spelled.join(","));
         out.push((key, targs));
     }
     out

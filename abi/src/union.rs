@@ -368,8 +368,7 @@ pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
         return Vec::new();
     }
     let import = matches!(k.role, Role::Import(_));
-    let own: Vec<String> = m.params.iter().map(|p| keys.ty(&p.ty, &k.cx)).collect();
-    let tail = format!("({})", own.join(","));
+    let tail = keys.params(m, m.params.iter().map(|p| &p.ty), &k.cx);
     let Some(prefix) = k.key.strip_suffix(&tail) else {
         return Vec::new();
     };
@@ -397,8 +396,7 @@ pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
             tys.push(c[at % c.len()].clone());
             at /= c.len();
         }
-        let spelled: Vec<String> = tys.iter().map(|t| keys.ty(t, &k.cx)).collect();
-        out.push((format!("{prefix}({})", spelled.join(",")), tys));
+        out.push((format!("{prefix}{}", keys.params(m, &tys, &k.cx)), tys));
     }
     out
 }

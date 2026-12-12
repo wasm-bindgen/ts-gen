@@ -735,19 +735,19 @@ declare function __pick(p0: PickMode): String;
 @external("tw:js/global", "pick(PickMode,f64)", "tw, throws:err")
 declare function __pick2(p0: PickMode, p1: f64): String;
 
-@external("tw:js/global", "rest(str,arr<f64>)", "tw, throws:err")
+@external("tw:js/global", "rest(str,...arr<f64>)", "tw, throws:err")
 declare function __rest(p0: String, p1: FixedArray<f64>): void;
 
 @external("tw:js/global", "optionalRest()", "tw, throws:err")
 declare function __optionalRest(): void;
 
-@external("tw:js/global", "optionalRest(str?,arr<Any>)", "tw, throws:err")
+@external("tw:js/global", "optionalRest(str?,...arr<Any>)", "tw, throws:err")
 declare function __optionalRest2(p0: String | null, p1: FixedArray<externref | null>): void;
 
 @external("tw:js/global", "tupleRest(fn(...arr<Any>))", "tw, throws:err")
 declare function __tupleRest(p0: anyref): f64;
 
-@external("tw:js/global", "tupleRest(fn(...arr<Any>),f64?,arr<Any>)", "tw, throws:err")
+@external("tw:js/global", "tupleRest(fn(...arr<Any>),f64?,...arr<Any>)", "tw, throws:err")
 declare function __tupleRest2(p0: anyref, p1: i32, p2: f64, p3: FixedArray<externref | null>): f64;
 
 @external("tw:js/global", "middle(str,f64?,str)", "tw, throws:err")

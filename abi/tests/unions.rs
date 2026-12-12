@@ -82,6 +82,7 @@ class R {
   open(x: Open);
   maybe(x: Like?);
   both(x: Like?!);
+  each(x: Like, ...more: arr<str>);
 }
 ",
     );
@@ -107,6 +108,11 @@ class R {
     // The parameter's empties are each variant's.
     assert_eq!(all("R#maybe(Like?)"), ["R#maybe(Stream?)", "R#maybe(str?)"]);
     assert_eq!(all("R#both(Like?!)"), ["R#both(Stream?!)", "R#both(str?!)"]);
+    // A rest parameter is each variant's, as it is the member's.
+    assert_eq!(
+        all("R#each(Like,...arr<str>)"),
+        ["R#each(Stream,...arr<str>)", "R#each(str,...arr<str>)"]
+    );
     assert_eq!(
         errors(&text::print(&ir)["ir 1;\n".len()..]),
         Vec::<String>::new()

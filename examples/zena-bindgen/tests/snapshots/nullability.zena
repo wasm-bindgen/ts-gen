@@ -669,7 +669,7 @@ declare function __absentLead(p0: String): void;
 @external("tw:js/global", "absentRest()", "tw, throws:err")
 declare function __absentRest(): void;
 
-@external("tw:js/global", "absentRest(arr<str>)", "tw, throws:err")
+@external("tw:js/global", "absentRest(...arr<str>)", "tw, throws:err")
 declare function __absentRest2(p0: array<var externref | null>): void;
 
 export function __str_null_array_out(a: FixedArray<String | null>): array<var externref | null> {

@@ -359,6 +359,7 @@ fn param(name: &str, ty: Type) -> Param {
         ty,
         once: false,
         unshared: false,
+        rest: false,
         span: Span::default(),
     }
 }
@@ -951,6 +952,7 @@ impl Valid<'_, '_> {
                     ty,
                     once,
                     unshared,
+                    rest: false,
                     span: Span::default(),
                 }
             })
@@ -958,11 +960,11 @@ impl Valid<'_, '_> {
     }
 
     /// `@js(args = (...))` over `params`: each once, in any order, among
-    /// constants, with a trailing sequence spread.
+    /// constants, with the rest parameter spread last.
     fn args(&mut self, params: &[Param]) -> Vec<Expr> {
         let mut elems: Vec<Expr> = params.iter().map(|p| Expr::name(&p.name)).collect();
         let spread = match params.last() {
-            Some(p) if matches!(p.ty, Type::Array(_) | Type::Vec(_)) && self.src.flip() => {
+            Some(p) if p.rest => {
                 elems.pop();
                 Some(Expr::Spread(p.name.clone()))
             }
@@ -1146,6 +1148,11 @@ impl Valid<'_, '_> {
                 path: vec!["o".into(), getter],
                 call: None,
             });
+        }
+        // The last parameter of a call, a sequence, is a rest parameter.
+        if let (true, None, Some(last)) = (callable, &through, params.last_mut()) {
+            let sequence = matches!(last.ty, Type::Array(_) | Type::Vec(_));
+            last.rest = sequence && self.src.flip();
         }
         let mut entries = Vec::new();
         let renamed = self.src.chance(24);

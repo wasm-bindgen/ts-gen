@@ -999,8 +999,8 @@ class Gen(
         val recv = ofEnum?.let { "${enumKt(it)}.Companion." } ?: ""
         val names = paramNames(m)
         val ps = m.params.indices.map { i -> sig.params.first { it.role == "param" && it.index == i }.repr!! }
-        // A spread parameter, last, is a vararg of its elements.
-        val rest = ps.lastOrNull()?.takeIf { m.params.last().spread && it.kind == "array" && !it.nullable }
+        // A rest parameter is a vararg of its elements.
+        val rest = ps.lastOrNull()?.takeIf { m.params.last().rest && it.kind == "array" && !it.nullable }
         val restElem = rest?.let { projected { elem(it.elem)?.kt ?: jsElem(it.elem) } }?.takeIf { it !in unsignedKt }
         fun decl(i: Int, type: String) = if (restElem != null && i == names.lastIndex) "vararg ${names[i]}: $restElem" else "${names[i]}: $type"
         val psDecl = names.indices.joinToString { i -> decl(i, projected { kt(ps[i]) }) }

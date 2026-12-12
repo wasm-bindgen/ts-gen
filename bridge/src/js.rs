@@ -2716,18 +2716,11 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.open("try {");
         }
         self.lets(b, js, &mut args, &cx)?;
-        let mut call = match (js.object(), js.args()) {
+        let mut call = match js.object() {
             // An object constructor makes no JS call: it's what its fill is.
-            (Some(e), _) => self.expr(b, e, &args, &cx)?,
-            (None, template) => {
-                let argv = match template {
-                    Some(t) => self.template(b, t, &args, &cx)?,
-                    None => m
-                        .params
-                        .iter()
-                        .map(|p| args[p.name.as_str()].clone())
-                        .collect(),
-                };
+            Some(e) => self.expr(b, e, &args, &cx)?,
+            None => {
+                let argv = self.template(b, &m.args(), &args, &cx)?;
                 self.call(b, k, recv.as_deref(), &argv)?
             }
         };
@@ -2797,14 +2790,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             let v = self.lift(&p.repr, w)?;
             args.insert(&m.params[i].name, b.bind(v));
         }
-        let argv = match m.meta.attrs.js.args() {
-            Some(t) => self.template(b, t, &args, &k.cx)?,
-            None => m
-                .params
-                .iter()
-                .map(|p| args[p.name.as_str()].clone())
-                .collect(),
-        };
+        let argv = self.template(b, &m.args(), &args, &k.cx)?;
         let Some(Target::Decl(loc, _)) = self
             .l
             .keys

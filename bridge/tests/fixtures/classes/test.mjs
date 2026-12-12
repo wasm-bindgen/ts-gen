@@ -100,7 +100,7 @@ assert.equal(str(L.call("Bag#swap(i32,i32)", bag, 1, 2)), '[2,"u",1]3');
 // Spread.
 L.balanced(() => {
   const p = L.bytes(new Float64Array([1.5, 2]), 8);
-  assert.equal(str(L.call("Bag#gather(str,arr<f64>)", bag, ...L.str("f"), p, 2)), '["f",1.5,2]');
+  assert.equal(str(L.call("Bag#gather(str,...arr<f64>)", bag, ...L.str("f"), p, 2)), '["f",1.5,2]');
 });
 // A nullable object argument with fills, created when absent.
 assert.equal(str(L.call("Bag#withOpts(u8,Options?)", bag, 3, null)), '3:{"mode":"fill"}');

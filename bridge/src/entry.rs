@@ -1132,18 +1132,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
         let mut seen: Vec<(String, &str)> = Vec::new();
         let mut total = false;
-        let templates: Vec<Vec<Expr>> = arms
-            .iter()
-            .map(|k| match k.member.meta.attrs.js.args() {
-                Some(t) => t.to_vec(),
-                None => k
-                    .member
-                    .params
-                    .iter()
-                    .map(|p| Expr::name(&p.name))
-                    .collect(),
-            })
-            .collect();
+        let templates: Vec<Vec<Expr>> = arms.iter().map(|k| k.member.args().into_owned()).collect();
         // The fewest arguments each arm takes, and the most (none for a
         // spread).
         let counts: Vec<(usize, Option<usize>)> = templates

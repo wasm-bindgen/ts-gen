@@ -1676,7 +1676,7 @@ pub fn send(body: &str);
 pub fn send_with_array_buffer(body: &ArrayBuffer);
 ```
 
-Variadic (`@js(args = (...args)) log(args: arr<Any>)`) — when it's the
+Variadic (`log(...args: arr<Any>)`) — when it's the
 only differentiator from a sibling overload, the parameter name becomes
 the suffix:
 

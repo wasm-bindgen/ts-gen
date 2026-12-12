@@ -166,8 +166,8 @@ class Import(val module: String, val name: String) {
     }
 }
 
-/** A param, with the alias its type names, if any; [spread] when its elements are the call's arguments. */
-class ParamL(val name: String, val once: Boolean, val spread: Boolean)
+/** A param; [rest] when it is a rest parameter, whose elements are the call's arguments. */
+class ParamL(val name: String, val once: Boolean, val rest: Boolean)
 
 /** A function type a recursive alias reaches again: its layouts each way. */
 class RecL(val ty: String, val name: String, val toJs: Repr, val toLang: Repr) {
@@ -216,7 +216,7 @@ class MemberL(
             m.strOrNull("name"),
             m.bool("static"),
             m.list("tparams").map { TParam.from(it.obj("tparam")) },
-            m.list("params").map { it.obj("param").let { p -> ParamL(p.str("name"), p.bool("once"), p.bool("spread")) } },
+            m.list("params").map { it.obj("param").let { p -> ParamL(p.str("name"), p.bool("once"), p.bool("rest")) } },
             m.strOrNull("doc"),
             (m["sig"] as Map<*, *>?)?.let { Sig.from(it.obj("sig")) },
             m.strOrNull("error"),

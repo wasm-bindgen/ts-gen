@@ -260,24 +260,28 @@ fn a_parameter_has_no_flag_of_its_enum_or_of_the_bridge() {
     assert_eq!(seen, 4);
 }
 
-/// A parameter `@js(args)` spreads is marked, for a generator with
-/// variadic parameters.
+/// A rest parameter is the declaration's, with or without a template
+/// that spreads it, and in its member's key.
 #[test]
-fn spread_params() {
+fn a_rest_parameter_is_marked() {
     let ir = text::parse(
-        "ir 1;\n\ninterface Console {\n  @js(args = (label, ...data))\n  log(label: str, data: arr<Any?>);\n}\n",
+        "ir 1;\n\ninterface Console {\n  log(label: str, ...data: arr<Any?>);\n  @js(name = \"log\", args = (\"warn\", ...items))\n  warn(...items: arr<Any?>);\n  all(list: arr<Any?>);\n}\n",
     )
     .unwrap();
     let out = json::lower(&ir, &Profile::all_host()).pretty();
     check(&out);
-    let spread = |param: &str| {
+    assert!(!out.contains("\"spread\""));
+    let rest = |param: &str| {
         let at = out.find(&format!("\"name\": \"{param}\"")).unwrap();
         let rest = &out[at..];
-        let v = &rest[rest.find("\"spread\": ").unwrap() + 10..];
+        let v = &rest[rest.find("\"rest\": ").unwrap() + 8..];
         v[..v.find(['\n', ',']).unwrap()].to_string()
     };
-    assert_eq!(spread("label"), "false");
-    assert_eq!(spread("data"), "true");
+    assert_eq!(rest("label"), "false");
+    assert_eq!(rest("data"), "true");
+    assert_eq!(rest("items"), "true");
+    assert_eq!(rest("list"), "false");
+    assert!(out.contains("\"key\": \"Console#log(str,...arr<Any?>)\""));
 }
 
 #[test]

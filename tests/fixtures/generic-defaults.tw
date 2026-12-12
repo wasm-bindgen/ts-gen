@@ -41,8 +41,7 @@ module "generic-defaults" {
 
   interface Store {
     put<T>(key: str, value: T): future<unit>;
-    @js(args = (...items))
-    append<T>(items: arr<T>): Row<T> throws;
+    append<T>(...items: arr<T>): Row<T> throws;
     get<T = Any>(key: str): future<T?>;
     first<T = Any>(): future<T!>;
     json<T>(): future<T>;
@@ -54,14 +53,11 @@ module "generic-defaults" {
     list<T = Any>(): future<Map<Str, T>>;
     scan<T>(): Cursor<T> throws;
     pick<T: Cursor<Str>>(): T throws;
-    @js(args = (callback, ...args))
-    schedule(callback: fn(...arr<Any>), args: arr<Any>): f64 throws;
+    schedule(callback: fn(...arr<Any>), ...args: arr<Any>): f64 throws;
   }
 
-  @js(args = (...items))
-  of<T>(items: arr<T>): Row<T> throws;
-  @js(args = (name, fn, ...args))
-  enterSpan<T>(name: str, fn: fn(...arr<Any>) -> T, args: arr<Any>): T throws;
+  of<T>(...items: arr<T>): Row<T> throws;
+  enterSpan<T>(name: str, fn: fn(...arr<Any>) -> T, ...args: arr<Any>): T throws;
   lookup(key: str) throws;
   lookup<T = F64>(): Map<Str, T> throws;
 

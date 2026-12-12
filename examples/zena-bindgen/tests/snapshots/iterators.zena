@@ -124,7 +124,7 @@ declare function __IteratorReturnResult_done<TReturn>(p0: externref): boolean;
 @external("tw:js/global", "IteratorReturnResult#get:value<{TReturn}>()", "tw")
 declare function __IteratorReturnResult_value<TReturn>(p0: externref): TReturn;
 
-@external("tw:js/global", "Iterator#next<{T}>(arr<Any?>)", "tw, throws:err")
+@external("tw:js/global", "Iterator#next<{T}>(...arr<Any?>)", "tw, throws:err")
 declare function __Iterator_next<T>(p0: externref, p1: FixedArray<externref | null>): inline (i32, externref | null);
 
 @external("tw:js/global", "IterableIterator#iterator<{T}>()", "tw, throws:err")

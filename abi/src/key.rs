@@ -447,9 +447,23 @@ impl<'a> Keys<'a> {
         if !targs.is_empty() {
             let _ = write!(s, "<{}>", self.list(targs, cx));
         }
-        let params: Vec<String> = m.params.iter().map(|p| self.ty(&p.ty, cx)).collect();
-        let _ = write!(s, "({})", params.join(","));
+        s.push_str(&self.params(m, m.params.iter().map(|p| &p.ty), cx));
         s
+    }
+
+    /// The parameter list of `m`'s key with `tys` as its parameters' types:
+    /// a rest parameter is spelled as a function type's is (`...arr<T>`).
+    pub fn params<'t>(
+        &self,
+        m: &Member,
+        tys: impl IntoIterator<Item = &'t Type>,
+        cx: &Context<'_>,
+    ) -> String {
+        let rest = |p: &Param| if p.rest { "..." } else { "" };
+        let params: Vec<String> = (m.params.iter().zip(tys))
+            .map(|(p, t)| format!("{}{}", rest(p), self.ty(t, cx)))
+            .collect();
+        format!("({})", params.join(","))
     }
 
     /// Every declared member with its key and role, in declaration order.

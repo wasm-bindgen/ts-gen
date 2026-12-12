@@ -64,8 +64,7 @@ module "node:console" {
     ///
     /// * `condition` - The condition to test
     /// * `data` - Optional message or data
-    @js(args = (condition, ...data))
-    assert(condition: bool?, data: arr<Any>) throws;
+    assert(condition: bool?, ...data: arr<Any>) throws;
     /// Clears the console when possible.
     clear() throws;
     /// Maintains an internal counter and outputs to `stdout` the number of
@@ -89,37 +88,31 @@ module "node:console" {
     /// Prints to `stderr` with newline. Multiple arguments can be passed.
     ///
     /// * `data` - Values to output
-    @js(args = (...data))
-    debug(data: arr<Any>) throws;
+    debug(...data: arr<Any>) throws;
     /// Prints to `stderr` with newline. Multiple arguments can be passed.
     ///
     /// * `data` - Values to output
-    @js(args = (...data))
-    error(data: arr<Any>) throws;
+    error(...data: arr<Any>) throws;
     /// Increases indentation of subsequent lines by spaces for `groupIndentation` length.
     ///
     /// * `data` - Optional label for the group
-    @js(args = (...data))
-    group(data: arr<Any>) throws;
+    group(...data: arr<Any>) throws;
     /// An alias for `group()`.
     ///
     /// * `data` - Optional label for the group
-    @js(args = (...data))
-    groupCollapsed(data: arr<Any>) throws;
+    groupCollapsed(...data: arr<Any>) throws;
     /// Decreases indentation of subsequent lines.
     groupEnd() throws;
     /// Prints to `stdout` with newline. Multiple arguments can be passed.
     ///
     /// * `data` - Values to output
-    @js(args = (...data))
-    info(data: arr<Any>) throws;
+    info(...data: arr<Any>) throws;
     /// Prints to `stdout` with newline. Multiple arguments can be passed.
     /// First argument is used as the primary message and additional arguments
     /// are used as substitution values similar to `printf(3)`.
     ///
     /// * `data` - Values to output
-    @js(args = (...data))
-    log(data: arr<Any>) throws;
+    log(...data: arr<Any>) throws;
     /// Try to construct a table with the columns of the properties of
     /// `tabularData` (or use `properties`) and rows of `tabularData`.
     ///
@@ -165,19 +158,16 @@ module "node:console" {
     ///
     /// * `label` - The timer label
     /// * `data` - Additional values to output
-    @js(args = (label, ...data))
-    timeLog(label: str?, data: arr<Any>) throws;
+    timeLog(label: str?, ...data: arr<Any>) throws;
     /// Prints to `stderr` the string `'Trace: '`, followed by `util.format()`
     /// output of the message and current stack trace.
     ///
     /// * `data` - Values to output alongside the trace
-    @js(args = (...data))
-    trace(data: arr<Any>) throws;
+    trace(...data: arr<Any>) throws;
     /// Prints to `stderr` with newline. Multiple arguments can be passed.
     ///
     /// * `data` - Values to output
-    @js(args = (...data))
-    warn(data: arr<Any>) throws;
+    warn(...data: arr<Any>) throws;
     /// Starts a JavaScript CPU profile with an optional label.
     ///
     /// * `label` - The profile label

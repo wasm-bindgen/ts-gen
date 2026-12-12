@@ -400,7 +400,26 @@ pub struct Param {
     pub once: bool,
     /// Inline `@js(unshared)`: the callee rejects a view of shared memory.
     pub unshared: bool,
+    /// `...name: T`, the last parameter alone: JS takes the sequence's
+    /// elements as the remaining arguments.
+    pub rest: bool,
     pub span: Span,
+}
+
+impl Member {
+    /// The JS arguments of the call: `@js(args = (...))`, or each parameter
+    /// in order, a rest parameter spread.
+    pub fn args(&self) -> std::borrow::Cow<'_, [Expr]> {
+        match self.meta.attrs.js.args() {
+            Some(t) => t.into(),
+            None => (self.params.iter())
+                .map(|p| match p.rest {
+                    true => Expr::Spread(p.name.clone()),
+                    false => Expr::name(&p.name),
+                })
+                .collect(),
+        }
+    }
 }
 
 /// A dotted path. Segments are unquoted; a segment that isn't an

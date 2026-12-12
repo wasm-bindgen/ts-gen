@@ -31,8 +31,8 @@
 //! declared in, null for a function's; its `"scope"` is its module block
 //! and `"namespace"` its enclosing namespaces.
 //!
-//! A parameter `@js(args)` spreads (`...rest`) has `"spread"`, for a
-//! generator with variadic parameters.
+//! A rest parameter (`...rest: T`, §7) has `"rest"`: the call takes the
+//! sequence's elements as its remaining arguments.
 //!
 //! A function type reaching itself through a recursive alias (§3) has
 //! `"kind": "rec"` where it recurs: its layouts, each way, are under
@@ -778,13 +778,6 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
         .filter(|p| !matches!(p.bound, Some(Bound::KeyOf(_))))
         .map(|p| tparam(l, p, &k.cx))
         .collect();
-    // `...p` in `@js(args)`: the array's elements are the call's arguments.
-    let spread = |p: String| {
-        m.meta.attrs.js.args().is_some_and(|args| {
-            args.iter()
-                .any(|t| matches!(t, Expr::Spread(n) if name(n) == p))
-        })
-    };
     let params = m
         .params
         .iter()
@@ -792,7 +785,7 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
             Json::obj()
                 .set("name", Json::str(name(&p.name)))
                 .set("once", Json::Bool(p.once || m.meta.attrs.once))
-                .set("spread", Json::Bool(spread(name(&p.name))))
+                .set("rest", Json::Bool(p.rest))
                 .done()
         })
         .collect();

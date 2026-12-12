@@ -118,7 +118,7 @@ external fun get_u32(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Storage_delete_arr_str(p0: JsAny?, p1: JsAny?): JsAny?
 
-/** tw:js/global Console#log(arr<Any>) */
+/** tw:js/global Console#log(...arr<Any>) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Console_log_arr_Any(p0: JsAny?, p1: JsAny?)
 

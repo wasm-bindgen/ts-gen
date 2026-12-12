@@ -1196,7 +1196,7 @@ function f(a: string, b?: number, c?: boolean): void;
 // Union-typed parameters — one parameter of the union's enum.
 function send(body: string | ArrayBuffer): void;
 
-// Variadic — `...args` is spread.
+// Variadic — `...args` is a rest parameter.
 function log(...args: any[]): void;
 ```
 
@@ -1207,10 +1207,28 @@ f(a: str) throws;
 f(a: str, b: f64) throws;
 f(a: str, b: f64?, c: bool) throws;
 send(body: SendBody) throws;
-@js(args = (...args))
-log(args: arr<Any>) throws;
+log(...args: arr<Any>) throws;
 
 enum SendBody { Str(str); ArrayBuffer(ArrayBuffer); }
+```
+
+A rest parameter (`...args: T[]`) is the declaration's own
+([IR.md §6](IR.md#member-forms)): `...args: arr<T>`, the last parameter, in
+the member's key. It follows every fixed parameter, so of an overload's
+prefixes it is on the full one alone. `@js(args)` spreads it only where the
+call has more to say than its parameters in order, a constant among them:
+
+```ts
+function log(...data: any[]): void;
+function log(data: any[]): void;
+function tagged(kind: "all", ...items: string[]): string;
+```
+
+```
+log(...data: arr<Any>) throws;
+log(data: arr<Any>) throws;
+@js(args = ("all", ...items))
+tagged(...items: arr<str>): str throws;
 ```
 
 A function's declarations are its overloads wherever they merge:

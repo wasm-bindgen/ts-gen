@@ -714,6 +714,14 @@ interface Event {
   to their back-edges ([§3](#type-aliases)). An enum is spelled by its
   path: `send(Body)`.
 * Results and `throws` are not part of the key.
+* A **rest parameter** is `...name: T`, the last parameter of a method, a
+  function or a constructor, and a sequence (`arr<T>`, `Arr<T>` or `T[]`):
+  JS takes its elements as the call's remaining arguments, and an export
+  binds the remaining arguments into it (none binds an empty one). The wire
+  is the sequence's. It's part of the key, spelled as a function type's
+  rest parameter is ([§18](#18-callbacks)), so `log(...data: arr<Any>)` is
+  `log(...arr<Any>)` and another member than `log(data: arr<Any>)`,
+  `log(arr<Any>)`.
 * `get`, `set` and `new` are mini-annotations: they tell generators what the
   member is, and generators may use or ignore them.
   * Kotlin folds a matching get/set pair into `var`, and takes the first
@@ -863,13 +871,16 @@ shape** only. Value shapes are types, never attributes.
 | `a` | the parameter `a` |
 | `"text"`, `1`, `true`, `null` | a constant |
 | `undefined` | padding |
-| `...rest` | spread a sequence parameter |
+| `...rest` | spread the rest parameter |
 | `<expr>` | any other expression (below) |
 | order | the order of the JS arguments (reordering is allowed) |
 
-The default is the parameters in order. Each element is an expression
-(below), the one a fill's field and a `let` take, or `...rest`, which is
-the last element and spreads a sequence (`arr<T>`, `T[]`). A bare name is
+The default is the parameters in order, the rest parameter
+([§6](#member-forms)) spread. Each element is an expression (below), the
+one a fill's field and a `let` take, or `...rest`, which is the last
+element and spreads the rest parameter: a template says where the rest
+parameter goes, not that there is one, so it spreads that parameter and no
+other, and names it no other way. A bare name is
 a parameter, a `let` or a declaration. Each parameter appears **at most
 once**, which makes every template invertible, and each is read: one that
 neither the template nor a `let` or `cancel` reads is a validation

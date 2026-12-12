@@ -231,15 +231,21 @@ impl Syntax<'_, '_> {
     }
 
     fn params(&mut self, max: usize) -> Vec<Param> {
-        (0..self.src.count(max))
+        let mut params: Vec<Param> = (0..self.src.count(max))
             .map(|_| Param {
                 name: name(self.src),
                 ty: self.ty(DEPTH),
                 once: self.src.chance(24),
                 unshared: self.src.chance(24),
+                rest: false,
                 span: Span::default(),
             })
-            .collect()
+            .collect();
+        // The last parameter alone is a rest parameter.
+        if let Some(last) = params.last_mut() {
+            last.rest = self.src.chance(24);
+        }
+        params
     }
 
     fn tparams(&mut self) -> Vec<TypeParam> {

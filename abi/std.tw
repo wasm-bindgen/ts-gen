@@ -953,8 +953,7 @@ class Int8Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<f64>): Int8Array throws;
+  static of(...items: arr<f64>): Int8Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -1418,8 +1417,7 @@ class Uint8Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<f64>): Uint8Array throws;
+  static of(...items: arr<f64>): Uint8Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -1883,8 +1881,7 @@ class Uint8ClampedArray {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<f64>): Uint8ClampedArray throws;
+  static of(...items: arr<f64>): Uint8ClampedArray throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -2348,8 +2345,7 @@ class Int16Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<f64>): Int16Array throws;
+  static of(...items: arr<f64>): Int16Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -2813,8 +2809,7 @@ class Uint16Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<f64>): Uint16Array throws;
+  static of(...items: arr<f64>): Uint16Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -3278,8 +3273,7 @@ class Int32Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<f64>): Int32Array throws;
+  static of(...items: arr<f64>): Int32Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -3743,8 +3737,7 @@ class Uint32Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<f64>): Uint32Array throws;
+  static of(...items: arr<f64>): Uint32Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -4208,8 +4201,7 @@ class Float32Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<f64>): Float32Array throws;
+  static of(...items: arr<f64>): Float32Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -4673,8 +4665,7 @@ class Float64Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<f64>): Float64Array throws;
+  static of(...items: arr<f64>): Float64Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -5543,8 +5534,7 @@ interface IteratorReturnResult<TReturn> {
 }
 
 interface Iterator<T> {
-  @js(args = (...rest))
-  next(rest: arr<RestKind>): IteratorResult throws;
+  next(...rest: arr<RestKind>): IteratorResult throws;
   return(): IteratorResult throws;
   return(value: Any): IteratorResult throws;
   throw(): IteratorResult throws;
@@ -5584,8 +5574,7 @@ interface SetIterator<T> extends IteratorObject<T> {
 }
 
 interface AsyncIterator<T> {
-  @js(args = (...rest))
-  next(rest: arr<RestKind>): future<IteratorResult>;
+  next(...rest: arr<RestKind>): future<IteratorResult>;
   return(): future<IteratorResult>;
   return(value: Any): future<IteratorResult>;
   return(value: future<Any>): future<IteratorResult>;
@@ -5625,8 +5614,7 @@ class BigInt64Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<i64>): BigInt64Array throws;
+  static of(...items: arr<i64>): BigInt64Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -6083,8 +6071,7 @@ class BigUint64Array {
   /// Returns a new array from a set of elements.
   ///
   /// * `items` - A set of elements to include in the new array object.
-  @js(args = (...items))
-  static of(items: arr<u64>): BigUint64Array throws;
+  static of(...items: arr<u64>): BigUint64Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.

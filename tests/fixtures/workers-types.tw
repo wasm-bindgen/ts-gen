@@ -374,8 +374,7 @@ class WorkerGlobalScope extends EventTarget<WorkerGlobalScopeEventMap> {
 
 interface Console {
   assert() throws;
-  @js(args = (condition, ...data))
-  assert(condition: bool?, data: arr<Any>) throws;
+  assert(condition: bool?, ...data: arr<Any>) throws;
   /// The **`console.clear()`** static method clears the console if possible.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/clear_static)
@@ -399,8 +398,7 @@ interface Console {
   /// The **`console.debug()`** static method outputs a message to the console at the 'debug' log level.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/debug_static)
-  @js(args = (...data))
-  debug(data: arr<Any>) throws;
+  debug(...data: arr<Any>) throws;
   /// The **`console.dir()`** static method displays a list of the properties of the specified JavaScript object.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dir_static)
@@ -416,23 +414,19 @@ interface Console {
   /// The **`console.dirxml()`** static method displays an interactive tree of the descendant elements of the specified XML/HTML element.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/dirxml_static)
-  @js(args = (...data))
-  dirxml(data: arr<Any>) throws;
+  dirxml(...data: arr<Any>) throws;
   /// The **`console.error()`** static method outputs a message to the console at the 'error' log level.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/error_static)
-  @js(args = (...data))
-  error(data: arr<Any>) throws;
+  error(...data: arr<Any>) throws;
   /// The **`console.group()`** static method creates a new inline group in the Web console log, causing any subsequent console messages to be indented by an additional level, until console/groupEnd_static is called.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/group_static)
-  @js(args = (...data))
-  group(data: arr<Any>) throws;
+  group(...data: arr<Any>) throws;
   /// The **`console.groupCollapsed()`** static method creates a new inline group in the console.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/groupCollapsed_static)
-  @js(args = (...data))
-  groupCollapsed(data: arr<Any>) throws;
+  groupCollapsed(...data: arr<Any>) throws;
   /// The **`console.groupEnd()`** static method exits the current inline group in the console.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/groupEnd_static)
@@ -440,13 +434,11 @@ interface Console {
   /// The **`console.info()`** static method outputs a message to the console at the 'info' log level.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/info_static)
-  @js(args = (...data))
-  info(data: arr<Any>) throws;
+  info(...data: arr<Any>) throws;
   /// The **`console.log()`** static method outputs a message to the console.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/log_static)
-  @js(args = (...data))
-  log(data: arr<Any>) throws;
+  log(...data: arr<Any>) throws;
   /// The **`console.table()`** static method displays tabular data as a table.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/table_static)
@@ -482,20 +474,17 @@ interface Console {
   /// The **`console.timeLog()`** static method logs the current value of a timer that was previously started by calling console/time_static.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/timeLog_static)
-  @js(args = (label, ...data))
-  timeLog(label: str?, data: arr<Any>) throws;
+  timeLog(label: str?, ...data: arr<Any>) throws;
   timeStamp() throws;
   timeStamp(label: str) throws;
   /// The **`console.trace()`** static method outputs a stack trace to the console.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/trace_static)
-  @js(args = (...data))
-  trace(data: arr<Any>) throws;
+  trace(...data: arr<Any>) throws;
   /// The **`console.warn()`** static method outputs a warning message to the console at the 'warning' log level.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/console/warn_static)
-  @js(args = (...data))
-  warn(data: arr<Any>) throws;
+  warn(...data: arr<Any>) throws;
 }
 
 get console(): Console;
@@ -657,13 +646,11 @@ interface ServiceWorkerGlobalScope extends WorkerGlobalScope {
   atob(data: str): str throws;
   setTimeout(callback: fn(...arr<Any>)): f64 throws;
   setTimeout(callback: fn(...arr<Any>), msDelay: f64): f64 throws;
-  @js(args = (callback, msDelay, ...args))
-  setTimeout(callback: fn(...arr<Any>), msDelay: f64?, args: arr<Any>): f64 throws;
+  setTimeout(callback: fn(...arr<Any>), msDelay: f64?, ...args: arr<Any>): f64 throws;
   clearTimeout(timeoutId: f64!) throws;
   setInterval(callback: fn(...arr<Any>)): f64 throws;
   setInterval(callback: fn(...arr<Any>), msDelay: f64): f64 throws;
-  @js(args = (callback, msDelay, ...args))
-  setInterval(callback: fn(...arr<Any>), msDelay: f64?, args: arr<Any>): f64 throws;
+  setInterval(callback: fn(...arr<Any>), msDelay: f64?, ...args: arr<Any>): f64 throws;
   clearInterval(timeoutId: f64!) throws;
   queueMicrotask(task: fn() -> Any) throws;
   structuredClone<T>(value: T): T throws;
@@ -836,13 +823,11 @@ btoa(data: str): str throws;
 atob(data: str): str throws;
 setTimeout(callback: fn(...arr<Any>)): f64 throws;
 setTimeout(callback: fn(...arr<Any>), msDelay: f64): f64 throws;
-@js(args = (callback, msDelay, ...args))
-setTimeout(callback: fn(...arr<Any>), msDelay: f64?, args: arr<Any>): f64 throws;
+setTimeout(callback: fn(...arr<Any>), msDelay: f64?, ...args: arr<Any>): f64 throws;
 clearTimeout(timeoutId: f64!) throws;
 setInterval(callback: fn(...arr<Any>)): f64 throws;
 setInterval(callback: fn(...arr<Any>), msDelay: f64): f64 throws;
-@js(args = (callback, msDelay, ...args))
-setInterval(callback: fn(...arr<Any>), msDelay: f64?, args: arr<Any>): f64 throws;
+setInterval(callback: fn(...arr<Any>), msDelay: f64?, ...args: arr<Any>): f64 throws;
 clearInterval(timeoutId: f64!) throws;
 queueMicrotask(task: fn() -> Any) throws;
 structuredClone<T>(value: T): T throws;
@@ -4498,8 +4483,7 @@ class WebSocketPair {
 }
 
 interface SqlStorage {
-  @js(args = (query, ...bindings))
-  exec<T: Record<SqlStorageValue!>>(query: str, bindings: arr<Any>): SqlStorageCursor<T> throws;
+  exec<T: Record<SqlStorageValue!>>(query: str, ...bindings: arr<Any>): SqlStorageCursor<T> throws;
   get databaseSize(): f64;
   get Cursor(): Any;
   set Cursor(value: Any);
@@ -10313,8 +10297,7 @@ class D1DatabaseSession {
 }
 
 class D1PreparedStatement {
-  @js(args = (...values))
-  bind(values: arr<Any>): D1PreparedStatement throws;
+  bind(...values: arr<Any>): D1PreparedStatement throws;
   first<T = Any>(colName: str): future<T!>;
   first<T = Record<Any>>(): future<T!>;
   run<T = Record<Any>>(): future<D1Result<T>>;
@@ -15029,8 +15012,7 @@ module "cloudflare:email" {
 
 module "cloudflare:node" {
   interface NodeStyleServer {
-    @js(args = (...args))
-    listen(args: arr<Any>): NodeStyleServer throws;
+    listen(...args: arr<Any>): NodeStyleServer throws;
     address(): NodeStyleServerAddressReturn throws;
   }
 

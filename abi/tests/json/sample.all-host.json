@@ -638,12 +638,12 @@
         {
           "name": "type",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "listener",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -778,7 +778,7 @@
         {
           "name": "body",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -874,7 +874,7 @@
         {
           "name": "data",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -1131,7 +1131,7 @@
         {
           "name": "value",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -1651,7 +1651,7 @@
         {
           "name": "name",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -1718,12 +1718,12 @@
         {
           "name": "name",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "value",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -1862,7 +1862,7 @@
         {
           "name": "f",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2039,7 +2039,7 @@
         {
           "name": "key",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2104,12 +2104,12 @@
         {
           "name": "key",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "value",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2440,7 +2440,7 @@
         {
           "name": "items",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2517,7 +2517,7 @@
         {
           "name": "items",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2588,7 +2588,7 @@
         {
           "name": "index",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2653,7 +2653,7 @@
         {
           "name": "index",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2718,7 +2718,7 @@
         {
           "name": "range",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2787,7 +2787,7 @@
         {
           "name": "range",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3082,7 +3082,7 @@
         {
           "name": "value",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3137,7 +3137,7 @@
         {
           "name": "key",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3332,17 +3332,17 @@
         {
           "name": "key",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "value",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "ttl",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3558,12 +3558,12 @@
         {
           "name": "prefix",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "limit",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3799,7 +3799,7 @@
         {
           "name": "into",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3845,7 +3845,7 @@
         {
           "name": "s",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3899,7 +3899,7 @@
         {
           "name": "data",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4030,12 +4030,12 @@
         {
           "name": "f",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "ms",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4146,7 +4146,7 @@
         {
           "name": "s",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4259,12 +4259,12 @@
         {
           "name": "m",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "f",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4458,7 +4458,7 @@
         {
           "name": "xs",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4518,12 +4518,12 @@
         {
           "name": "n",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "m",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4639,7 +4639,7 @@
         {
           "name": "start",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4706,7 +4706,7 @@
         {
           "name": "by",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4880,12 +4880,12 @@
         {
           "name": "request",
           "once": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "body",
           "once": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,

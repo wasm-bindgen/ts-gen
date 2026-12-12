@@ -541,7 +541,15 @@ impl<'a> Parser<'a> {
             (MemberKind::Method(name), self.tparams()?)
         };
         self.expect("(")?;
-        let params = self.list(")", false, Self::param)?;
+        let mut rest = false;
+        let params = self.list(")", false, |p| {
+            if rest {
+                return p.err("a rest parameter `...name: T` must be the last parameter");
+            }
+            let param = p.param()?;
+            rest = param.rest;
+            Ok(param)
+        })?;
         self.expect(")")?;
         let result = match kind {
             MemberKind::Get(_) => {
@@ -618,6 +626,7 @@ impl<'a> Parser<'a> {
                 }
             }
         }
+        let rest = self.eat("...");
         let name = self.name("a parameter name")?;
         self.expect(":")?;
         // `union` is a name: a type follows no name.
@@ -633,6 +642,7 @@ impl<'a> Parser<'a> {
             ty,
             once,
             unshared,
+            rest,
             span,
         })
     }
