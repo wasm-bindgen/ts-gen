@@ -204,42 +204,20 @@ fn a_libs_declarations_lower_as_the_libs() {
     assert_eq!(at(g, "sig.params[0].repr.args[0].lib"), &std);
 }
 
+/// The JSON states nothing of a `@js` attribute, which is the bridge's:
+/// no JS name, no literal of an arm, and no name of an overload or of an
+/// alias that the declarations don't give.
 #[test]
-fn variants() {
+fn the_json_has_nothing_of_js_attributes() {
     let ir = text::parse(
-        "ir 1;\n\ninterface Iterable<T> {}\n\nclass Bytes {\n  static from(elements: Iterable<F64>): Bytes;\n  static from<T>(elements: Iterable<T>): Bytes;\n  at(index: u32): f64?;\n  at(index: i32): f64?;\n  get size(): u32;\n}\n",
-    )
-    .unwrap();
-    let out = json::lower(&ir, &Profile::all_host()).pretty();
-    check(&out);
-    let variant = |key: &str| {
-        let at = out.find(&format!("\"key\": \"{key}\"")).unwrap();
-        let rest = &out[at..];
-        let v = &rest[rest.find("\"variant\": ").unwrap() + 11..];
-        v[..v.find(['\n', ',']).unwrap()].to_string()
-    };
-    assert_eq!(variant("Bytes.from(Iterable<F64>)"), "\"from\"");
-    assert_eq!(variant("Bytes.from(Iterable<T>)"), "\"fromWithIterableT\"");
-    assert_eq!(variant("Bytes#at(u32)"), "\"at\"");
-    assert_eq!(variant("Bytes#at(i32)"), "\"atWithI32\"");
-    assert_eq!(variant("Bytes#get:size()"), "\"size\"");
-}
-
-/// An arm's literal is its JS value, of the kind it is.
-#[test]
-fn an_arms_literal_is_its_json_value() {
-    let ir = text::parse(
-        "ir 1;\n\nenum Mode {\n  @js(true) True;\n  @js(\"x\") X;\n  @js(0) Zero;\n  @js(-1) NegOne;\n}\n\nget mode(): Mode;\n",
+        "ir 1;\n\ntype Name = str;\n\n@js(name = \"default\")\nexport namespace default_ {\n  fetch(): u32;\n}\n\nenum Mode {\n  @js(true) True;\n  @js(\"x\") X;\n  @js(0) Zero;\n}\n\nclass Bytes {\n  at(index: u32): f64?;\n  at(index: i32): f64?;\n  @js(name = \"size\")\n  get length(): u32;\n  name(n: Name): Mode;\n}\n",
     )
     .unwrap();
     validate::validate(&ir).unwrap();
     let out = json::lower(&ir, &Profile::all_host()).pretty();
     check(&out);
-    for literal in ["true", "\"x\"", "0", "-1"] {
-        assert!(
-            out.contains(&format!("\"literal\": {literal}")),
-            "{literal}: {out}"
-        );
+    for field in ["jsName", "literal", "variant", "alias"] {
+        assert!(!out.contains(&format!("\"{field}\":")), "{field}: {out}");
     }
     assert!(out.contains("\"kind\": \"index\""), "{out}");
 }
@@ -418,34 +396,6 @@ fn a_future_that_never_rejects_is_a_plain_future() {
             );
         }
     }
-}
-
-/// A namespace keeps its JS name, as members do.
-#[test]
-fn namespace_js_name() {
-    let ir = text::parse(
-        "ir 1;\n\n@js(name = \"default\")\nexport namespace default_ {\n  fetch(): u32;\n}\n\nnamespace plain {\n  f(): u32;\n}\n",
-    )
-    .unwrap();
-    let out = json::lower(&ir, &Profile::all_linear());
-    check(&out.pretty());
-    let field = |d: &Json, k: &str| match d {
-        Json::Obj(fs) => fs.iter().find(|(f, _)| f == k).map(|(_, v)| v.clone()),
-        _ => None,
-    };
-    let Some(Json::Arr(decls)) = field(&out, "decls") else {
-        panic!("no decls");
-    };
-    let js_name = |name: &str| {
-        let d = decls
-            .iter()
-            .find(|d| field(d, "name") == Some(Json::Str(name.into())))
-            .unwrap_or_else(|| panic!("no `{name}`"));
-        assert_eq!(field(d, "kind"), Some(Json::Str("namespace".into())));
-        field(d, "jsName")
-    };
-    assert_eq!(js_name("default_"), Some(Json::Str("default".into())));
-    assert_eq!(js_name("plain"), Some(Json::Null));
 }
 
 /// An export entry names the type and the namespace it exports by their
@@ -1140,7 +1090,7 @@ fn no_protocol_name_is_left_at_its_default() {
 }
 
 /// An enum's static member is the enum's, as a class's is the class's: by
-/// its owner, and among the same-named members of that owner alone.
+/// its owner.
 #[test]
 fn an_enums_static_member_names_its_owner() {
     let ir = text::parse(
@@ -1163,7 +1113,6 @@ fn an_enums_static_member_names_its_owner() {
         let m = member(&out, key);
         assert_eq!(*at(m, "owner"), str(owner), "{key}");
         assert_eq!(*at(m, "static"), Json::Bool(true), "{key}");
-        assert_eq!(*at(m, "variant"), str(at_name(m)), "{key}");
     }
     for (of_enum, of_class) in [
         ("ns.Hue.parse(str)", "ns.Tint.parse(str)"),
@@ -1176,13 +1125,6 @@ fn an_enums_static_member_names_its_owner() {
                 "{of_enum} {field}"
             );
         }
-    }
-}
-
-fn at_name(m: &Json) -> &str {
-    match at(m, "name") {
-        Json::Str(s) => s,
-        _ => panic!("no name"),
     }
 }
 

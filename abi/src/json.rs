@@ -2,7 +2,9 @@
 //! and its layout under one profile.
 //!
 //! Language generators that aren't written in Rust read this, so the IR
-//! text, keys and layouts have one implementation. The format is versioned
+//! text, keys and layouts have one implementation. It states the
+//! declarations and the ABI they derive, and nothing of a `@js` attribute,
+//! which is the bridge's: a generator binds a member by its key alone. The format is versioned
 //! by [`VERSION`]. It is unreleased, and changes under version 1 until its
 //! first release; from then, fields are only ever added within a version.
 //!
@@ -27,10 +29,9 @@
 //! `"error"` in place of `"sig"`, and its approximations under `"warnings"`.
 //! A member's `"owner"` is the path of the class, interface or enum it is
 //! declared in, null for a function's; its `"scope"` is its module block
-//! and `"namespace"` its enclosing namespaces. `"variant"` is the member's name within its group of
-//! same-named siblings (§7 conflict renaming, with type arguments spelled),
-//! for a generator whose own overloading conflates signatures the IR keeps
-//! apart. A parameter `@js(args)` spreads (`...rest`) has `"spread"`, for a
+//! and `"namespace"` its enclosing namespaces.
+//!
+//! A parameter `@js(args)` spreads (`...rest`) has `"spread"`, for a
 //! generator with variadic parameters.
 //!
 //! A function type reaching itself through a recursive alias (§3) has
@@ -116,12 +117,12 @@ use std::collections::HashSet;
 use std::fmt::Write;
 
 use crate::ir::*;
-use crate::key::{self, Keyed, Owner, Role};
+use crate::key::{self, Keyed, Role};
 use crate::layout::*;
-use crate::naming::{self, Slot};
+use crate::naming;
 use crate::profile::{Carrier, Encoding, Profile, StrCarrier, Throws};
 use crate::protocol;
-use crate::resolve::{Context, Location, Symbols, Target, TypeDecl};
+use crate::resolve::{Context, Location, Target};
 use crate::text::name;
 
 pub const FORMAT: &str = "ts-gen-abi/lowered";
@@ -413,13 +414,6 @@ fn doc(m: &Meta) -> Json {
     Json::opt_str(m.doc.clone())
 }
 
-fn js_name(m: &Meta) -> Json {
-    Json::opt_str(m.attrs.js.iter().find_map(|e| match e {
-        JsEntry::Name(n) => Some(n.clone()),
-        _ => None,
-    }))
-}
-
 /// The lowered form of `ir` under `profile`.
 pub fn lower(ir: &Ir, profile: &Profile) -> Json {
     lower_with(ir, &[], profile)
@@ -451,12 +445,7 @@ pub fn lower_with(ir: &Ir, libs: &[&Ir], profile: &Profile) -> Json {
         })
         .collect();
     let keyed = l.keys.members();
-    let variants = variants(&keyed, &l.keys.symbols);
-    let members = keyed
-        .iter()
-        .zip(variants)
-        .map(|(k, v)| member(&l, k, v))
-        .collect();
+    let members = keyed.iter().map(|k| member(&l, k)).collect();
     let mut recs = Vec::new();
     let mut seen = HashSet::new();
     while let Some((ty, t)) = RECS.with(|r| r.borrow_mut().pop()) {
@@ -540,7 +529,6 @@ fn walk_decls<'a>(
                         .set("path", Json::str(key::location(&loc(&n.name))))
                         .set("module", Json::opt_str(cx.module))
                         .set("name", Json::str(&n.name))
-                        .set("jsName", js_name(&n.meta))
                         .set("export", Json::Bool(exported || n.export))
                         .set("doc", doc(&n.meta))
                         .done(),
@@ -640,7 +628,6 @@ fn walk_decls<'a>(
                         .set("path", Json::str(key::location(&loc(&c.name))))
                         .set("module", Json::opt_str(cx.module))
                         .set("name", Json::str(&c.name))
-                        .set("jsName", js_name(&c.meta))
                         .set("export", Json::Bool(exported || c.export))
                         .set("tparams", Json::Arr(tparams))
                         .set("assoc", Json::Arr(assoc))
@@ -672,7 +659,6 @@ fn walk_decls<'a>(
                         .set("path", Json::str(key::location(&loc(&e.name))))
                         .set("module", Json::opt_str(cx.module))
                         .set("name", Json::str(&e.name))
-                        .set("jsName", js_name(&e.meta))
                         .set("doc", doc(&e.meta))
                         .set(layout.0, layout.1)
                         .some("boxed", boxed)
@@ -749,73 +735,6 @@ fn tparam(l: &Layouts<'_>, p: &TypeParam, cx: &Context<'_>) -> Json {
         .done()
 }
 
-/// Each member's [`naming::variant_names`] name among the members sharing
-/// its owner, namespace, staticness, kind and name.
-fn variants(keyed: &[Keyed<'_>], symbols: &Symbols<'_>) -> Vec<Option<String>> {
-    let mut groups: Vec<(GroupKey<'_>, Vec<usize>)> = Vec::new();
-    for (i, k) in keyed.iter().enumerate() {
-        let g = group_key(k);
-        match groups.iter_mut().find(|(o, _)| *o == g) {
-            Some((_, ix)) => ix.push(i),
-            None => groups.push((g, vec![i])),
-        }
-    }
-    let mut out = vec![None; keyed.len()];
-    for ((.., base), ix) in &groups {
-        let Some(base) = base else { continue };
-        let slots: Vec<Vec<Slot<'_>>> = ix
-            .iter()
-            .map(|&i| {
-                keyed[i]
-                    .member
-                    .params
-                    .iter()
-                    .map(|p| Slot::Param {
-                        name: &p.name,
-                        ty: &p.ty,
-                        rest: false,
-                        // A setter's `value` names nothing.
-                        dictionary: !matches!(keyed[i].member.kind, MemberKind::Set(_))
-                            && naming::is_dictionary(symbols, &p.ty, &keyed[i].cx),
-                    })
-                    .collect()
-            })
-            .collect();
-        let names = naming::variant_names_with(base, &slots, &spelled_word);
-        for (&i, n) in ix.iter().zip(names) {
-            out[i] = Some(n);
-        }
-    }
-    out
-}
-
-type GroupKey<'a> = (
-    Option<&'a str>,
-    Option<&'a str>,
-    Vec<&'a str>,
-    bool,
-    &'static str,
-    Option<&'a str>,
-);
-
-fn group_key<'a>(k: &Keyed<'a>) -> GroupKey<'a> {
-    let m = k.member;
-    let (kind, n) = match &m.kind {
-        MemberKind::Method(n) => ("method", Some(n.as_str())),
-        MemberKind::Get(n) => ("get", Some(n.as_str())),
-        MemberKind::Set(n) => ("set", Some(n.as_str())),
-        MemberKind::New(n) => ("new", n.as_deref().or(Some("new"))),
-    };
-    (
-        k.owner.map(Owner::name),
-        k.cx.module,
-        k.cx.namespace.to_vec(),
-        m.is_static,
-        kind,
-        n,
-    )
-}
-
 /// [`naming::type_word`] with type arguments spelled, so `Iterable<F64>`
 /// and `Iterable<T>` name apart.
 fn spelled_word(t: &Type) -> String {
@@ -829,7 +748,7 @@ fn spelled_word(t: &Type) -> String {
     }
 }
 
-fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
+fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
     l.take_warnings();
     let m = k.member;
     let (role, module) = match &k.role {
@@ -870,20 +789,8 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
         .params
         .iter()
         .map(|p| {
-            let t = match &p.ty {
-                Type::Nullable(t, _) => t,
-                _ => &p.ty,
-            };
-            let alias = match t {
-                Type::Named(r) => match l.keys.symbols.resolve(&r.path, &k.cx) {
-                    Some(Target::Decl(loc, TypeDecl::Alias(_))) => Some(key::location(loc)),
-                    _ => None,
-                },
-                _ => None,
-            };
             Json::obj()
                 .set("name", Json::str(name(&p.name)))
-                .set("alias", Json::opt_str(alias))
                 .set("once", Json::Bool(p.once || m.meta.attrs.once))
                 .set("spread", Json::Bool(spread(name(&p.name))))
                 .done()
@@ -915,9 +822,7 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
         )
         .set("kind", Json::str(kind))
         .set("name", Json::opt_str(mname))
-        .set("variant", Json::opt_str(variant))
         .set("static", Json::Bool(m.is_static))
-        .set("jsName", js_name(&m.meta))
         .set("tparams", Json::Arr(tparams))
         .set("params", Json::Arr(params))
         .set("doc", doc(&m.meta))
@@ -1321,18 +1226,10 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
         .arms
         .iter()
         .map(|a| {
-            let literal = match a.js.literal() {
-                Some(Literal::Str(s)) => Json::str(s),
-                Some(Literal::Int(n)) => Json::Int(*n),
-                Some(Literal::Float(n)) => Json::Float(*n),
-                Some(Literal::Bool(b)) => Json::Bool(*b),
-                Some(Literal::Null) | None => Json::Null,
-            };
             Json::obj()
                 .set("name", Json::str(&a.name))
                 .set("index", Json::Int(a.index))
                 .set("fallback", Json::Bool(a.fallback))
-                .set("literal", literal)
                 .set(
                     "payload",
                     Json::Arr(a.payload.iter().map(|p| repr(l, p)).collect()),
