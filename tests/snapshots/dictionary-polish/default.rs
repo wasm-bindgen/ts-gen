@@ -323,11 +323,11 @@ pub mod polish {
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<U: ::wasm_bindgen::JsGeneric>(
             this: &Rounding<U>,
-        ) -> Option<PluralizeUnit>;
+        ) -> Option<DayOrHourOrMinuteOrDaysOrHoursOrMinutes>;
         #[wasm_bindgen(method, setter, js_name = "smallestUnit")]
         pub fn set_smallest_unit<U: ::wasm_bindgen::JsGeneric>(
             this: &Rounding<U>,
-            val: PluralizeUnit,
+            val: DayOrHourOrMinuteOrDaysOrHoursOrMinutes,
         );
         #[wasm_bindgen(method, getter, js_name = "largestUnit")]
         pub fn largest_unit<U: ::wasm_bindgen::JsGeneric>(
@@ -370,7 +370,7 @@ pub mod polish {
         inner: Rounding<U>,
     }
     impl<U: ::wasm_bindgen::JsGeneric> RoundingBuilder<U> {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(self, val: DayOrHourOrMinuteOrDaysOrHoursOrMinutes) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -428,7 +428,7 @@ pub mod polish {
         inner: Stepped<S>,
     }
     impl<S: ::wasm_bindgen::JsGeneric> SteppedBuilder<S> {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(self, val: DayOrHourOrMinuteOrDaysOrHoursOrMinutes) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -478,7 +478,7 @@ pub mod polish {
         inner: MinuteStepping,
     }
     impl MinuteSteppingBuilder {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(self, val: DayOrHourOrMinuteOrDaysOrHoursOrMinutes) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -545,7 +545,7 @@ pub mod polish {
         inner: Bounded<U>,
     }
     impl<U: ::wasm_bindgen::JsGeneric> BoundedBuilder<U> {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(self, val: DayOrHourOrMinuteOrDaysOrHoursOrMinutes) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -578,11 +578,11 @@ pub mod polish {
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<U: ::wasm_bindgen::JsGeneric>(
             this: &PickedRounding<U>,
-        ) -> Option<PluralizeUnit>;
+        ) -> Option<DayOrHourOrMinuteOrDaysOrHoursOrMinutes>;
         #[wasm_bindgen(method, setter, js_name = "smallestUnit")]
         pub fn set_smallest_unit<U: ::wasm_bindgen::JsGeneric>(
             this: &PickedRounding<U>,
-            val: PluralizeUnit,
+            val: DayOrHourOrMinuteOrDaysOrHoursOrMinutes,
         );
         #[wasm_bindgen(method, getter)]
         pub fn increment<U: ::wasm_bindgen::JsGeneric>(this: &PickedRounding<U>) -> Option<f64>;
@@ -616,7 +616,7 @@ pub mod polish {
         inner: PickedRounding<U>,
     }
     impl<U: ::wasm_bindgen::JsGeneric> PickedRoundingBuilder<U> {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(self, val: DayOrHourOrMinuteOrDaysOrHoursOrMinutes) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -658,7 +658,7 @@ pub mod polish {
         inner: TimePicking,
     }
     impl TimePickingBuilder {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(self, val: DayOrHourOrMinuteOrDaysOrHoursOrMinutes) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -924,11 +924,11 @@ pub mod polish {
             #[wasm_bindgen(method, getter, js_name = "largestUnit")]
             pub fn largest_unit<U: ::wasm_bindgen::JsGeneric>(
                 this: &Spanned<U>,
-            ) -> Option<LargestUnitKind>;
+            ) -> Option<SpannedLargestUnit>;
             #[wasm_bindgen(method, setter, js_name = "largestUnit")]
             pub fn set_largest_unit<U: ::wasm_bindgen::JsGeneric>(
                 this: &Spanned<U>,
-                val: LargestUnitKind,
+                val: SpannedLargestUnit,
             );
         }
         impl<U: ::wasm_bindgen::JsGeneric> Spanned<U> {
@@ -958,7 +958,7 @@ pub mod polish {
             inner: Spanned<U>,
         }
         impl<U: ::wasm_bindgen::JsGeneric> SpannedBuilder<U> {
-            pub fn largest_unit(self, val: LargestUnitKind) -> Self {
+            pub fn largest_unit(self, val: SpannedLargestUnit) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -981,7 +981,7 @@ pub mod polish {
         }
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        pub enum LargestUnitKind {
+        pub enum AutoOrHourOrHours {
             Auto = "auto",
             Hour = "hour",
             Hours = "hours",
@@ -992,6 +992,13 @@ pub mod polish {
             Auto = "auto",
             Hours = "hours",
             Day = "day",
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum SpannedLargestUnit {
+            Auto = "auto",
+            Hour = "hour",
+            Hours = "hours",
         }
     }
     pub mod steps {
@@ -1104,7 +1111,7 @@ pub mod polish {
             inner: AnySpan,
         }
         impl AnySpanBuilder {
-            pub fn largest_unit(self, val: super::spans::LargestUnitKind) -> Self {
+            pub fn largest_unit(self, val: super::spans::SpannedLargestUnit) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1461,6 +1468,16 @@ pub mod polish {
     pub enum TransitionDirection {
         Next = "next",
         Previous = "previous",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DayOrHourOrMinuteOrDaysOrHoursOrMinutes {
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]

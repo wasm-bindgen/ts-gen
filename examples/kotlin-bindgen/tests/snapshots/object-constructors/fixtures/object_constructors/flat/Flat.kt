@@ -471,9 +471,9 @@ external fun Disc_new_a_str(p0: JsAny?): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Disc_new_b(): JsAny?
 
-/** tw:js/global Disc#set:kind(AOrB) */
+/** tw:js/global Disc#set:kind(DiscKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Disc_set_kind_AOrB(p0: JsAny?, p1: Int)
+external fun Disc_set_kind_DiscKind(p0: JsAny?, p1: Int)
 
 /** tw:js/global Disc#get:kind() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -607,9 +607,9 @@ external fun Shape_new_a_ShapeLevel(p0: Int): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Shape_new_b(): JsAny?
 
-/** tw:js/global Shape#set:kind(AOrB) */
+/** tw:js/global Shape#set:kind(ShapeKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Shape_set_kind_AOrB(p0: JsAny?, p1: Int)
+external fun Shape_set_kind_ShapeKind(p0: JsAny?, p1: Int)
 
 /** tw:js/global Shape#get:kind() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -835,9 +835,9 @@ external fun Styled_set_style_str(p0: JsAny?, p1: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Tagged_new(): JsAny?
 
-/** tw:js/global Tagged#set:kind(AOrB) */
+/** tw:js/global Tagged#set:kind(TaggedKind) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Tagged_set_kind_AOrB(p0: JsAny?, p1: Int)
+external fun Tagged_set_kind_TaggedKind(p0: JsAny?, p1: Int)
 
 /** tw:js/global Tagged#get:kind() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -995,13 +995,13 @@ external fun unbox_SizedSize(p0: JsAny?): Int
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_SizedSize(p0: Int, p1: Int, p2: Double): JsAny?
 
-/** tw:unbox AOrB */
+/** tw:unbox DiscKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_AOrB(p0: JsAny?): Int
+external fun unbox_DiscKind(p0: JsAny?): Int
 
-/** tw:box AOrB */
+/** tw:box DiscKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_AOrB(p0: Int): JsAny?
+external fun box_DiscKind(p0: Int): JsAny?
 
 /** tw:unbox AttachmentContent */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -1051,6 +1051,14 @@ external fun unbox_ShapeLevel(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_ShapeLevel(p0: Int): JsAny?
 
+/** tw:unbox ShapeKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_ShapeKind(p0: JsAny?): Int
+
+/** tw:box ShapeKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_ShapeKind(p0: Int): JsAny?
+
 /** tw:unbox TagTagName */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_TagTagName(p0: JsAny?): Int
@@ -1058,6 +1066,14 @@ external fun unbox_TagTagName(p0: JsAny?): Int
 /** tw:box TagTagName */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_TagTagName(p0: Int): JsAny?
+
+/** tw:unbox TaggedKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_TaggedKind(p0: JsAny?): Int
+
+/** tw:box TaggedKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_TaggedKind(p0: Int): JsAny?
 
 /** tw:unbox TaggedType */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

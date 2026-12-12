@@ -15,12 +15,22 @@ fn keys(object: &Object) -> String {
     Object::keys(object).join(",").into()
 }
 
-fn show(value: RelativeToKind) -> String {
+fn show(value: RelativeOptionsRelativeTo) -> String {
     match value {
-        RelativeToKind::Zoned(zoned) => format!("zoned:{}", zoned.zone()),
-        RelativeToKind::String(s) => format!("string:{s}"),
-        RelativeToKind::Day(day) => format!("day:{}", day.day()),
-        RelativeToKind::Object(object) => format!("object:{}", keys(&object)),
+        RelativeOptionsRelativeTo::Zoned(zoned) => format!("zoned:{}", zoned.zone()),
+        RelativeOptionsRelativeTo::String(s) => format!("string:{s}"),
+        RelativeOptionsRelativeTo::Day(day) => format!("day:{}", day.day()),
+        RelativeOptionsRelativeTo::Object(object) => format!("object:{}", keys(&object)),
+    }
+}
+
+// The function's result is an enum of its own, of the same arms.
+fn of_result(value: RelativeToResult) -> RelativeOptionsRelativeTo {
+    match value {
+        RelativeToResult::Zoned(zoned) => zoned.into(),
+        RelativeToResult::String(s) => s.into(),
+        RelativeToResult::Day(day) => day.into(),
+        RelativeToResult::Object(object) => object.into(),
     }
 }
 
@@ -37,9 +47,9 @@ fn nested_aliases_read_as_one_union() {
 }
 
 #[wasm_bindgen_test]
-fn function_return_shares_the_enum() {
-    assert_eq!(show(relative_to("day")), "day:3");
-    assert_eq!(show(relative_to("dayFields")), "object:day");
+fn function_return_has_the_same_arms() {
+    assert_eq!(show(of_result(relative_to("day"))), "day:3");
+    assert_eq!(show(of_result(relative_to("dayFields"))), "object:day");
 }
 
 #[wasm_bindgen_test]

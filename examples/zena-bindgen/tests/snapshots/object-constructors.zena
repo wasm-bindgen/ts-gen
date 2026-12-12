@@ -85,7 +85,7 @@ export sealed class SizedSize {
   case SizedSizeF64(value: f64)
 }
 
-export enum AOrB {
+export enum DiscKind {
   A = 1,
   B = 2,
 }
@@ -121,7 +121,17 @@ export enum ShapeLevel {
   High = 2,
 }
 
+export enum ShapeKind {
+  A = 1,
+  B = 2,
+}
+
 export enum TagTagName {
+  A = 1,
+  B = 2,
+}
+
+export enum TaggedKind {
   A = 1,
   B = 2,
 }
@@ -605,7 +615,7 @@ export extension class Disc on externref {
   setId(value: String): void {
     __Disc_id2((this as externref), value);
   }
-  kind: AOrB {
+  kind: DiscKind {
     get {
       return __Disc_kind((this as externref));
     }
@@ -738,7 +748,7 @@ export extension class Part on externref {
 }
 
 export extension class Shape on externref {
-  kind: AOrB {
+  kind: ShapeKind {
     get {
       return __Shape_kind((this as externref));
     }
@@ -964,7 +974,7 @@ export extension class Styled on externref {
 }
 
 export extension class Tagged on externref {
-  kind: AOrB {
+  kind: TaggedKind {
     get {
       return __Tagged_kind((this as externref));
     }
@@ -1407,10 +1417,10 @@ declare function __Disc_a(p0: String): externref;
 declare function __Disc_b(): externref;
 
 @external("tw:js/global", "Disc#get:kind()", "tw")
-declare function __Disc_kind(p0: externref): AOrB;
+declare function __Disc_kind(p0: externref): DiscKind;
 
-@external("tw:js/global", "Disc#set:kind(AOrB)", "tw")
-declare function __Disc_kind2(p0: externref, p1: AOrB): void;
+@external("tw:js/global", "Disc#set:kind(DiscKind)", "tw")
+declare function __Disc_kind2(p0: externref, p1: DiscKind): void;
 
 @external("tw:js/global", "Disc#get:id()", "tw")
 declare function __Disc_id(p0: externref): String | null;
@@ -1533,10 +1543,10 @@ declare function __Shape_a(p0: ShapeLevel): externref;
 declare function __Shape_b(): externref;
 
 @external("tw:js/global", "Shape#get:kind()", "tw")
-declare function __Shape_kind(p0: externref): AOrB;
+declare function __Shape_kind(p0: externref): ShapeKind;
 
-@external("tw:js/global", "Shape#set:kind(AOrB)", "tw")
-declare function __Shape_kind2(p0: externref, p1: AOrB): void;
+@external("tw:js/global", "Shape#set:kind(ShapeKind)", "tw")
+declare function __Shape_kind2(p0: externref, p1: ShapeKind): void;
 
 @external("tw:js/global", "Shape#get:level()", "tw")
 declare function __Shape_level(p0: externref): i32;
@@ -1704,10 +1714,10 @@ declare function __Styled_style2(p0: externref, p1: String): void;
 declare function __Tagged_new(): externref;
 
 @external("tw:js/global", "Tagged#get:kind()", "tw")
-declare function __Tagged_kind(p0: externref): AOrB;
+declare function __Tagged_kind(p0: externref): TaggedKind;
 
-@external("tw:js/global", "Tagged#set:kind(AOrB)", "tw")
-declare function __Tagged_kind2(p0: externref, p1: AOrB): void;
+@external("tw:js/global", "Tagged#set:kind(TaggedKind)", "tw")
+declare function __Tagged_kind2(p0: externref, p1: TaggedKind): void;
 
 @external("tw:js/global", "Tagged#get:type()", "tw")
 declare function __Tagged_type(p0: externref): TaggedType;

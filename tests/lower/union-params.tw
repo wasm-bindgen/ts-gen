@@ -63,10 +63,10 @@ compare(operand: CompareOperand) throws;
 interface Filter {
   @js(object)
   new();
-  get eq(): StrOrF64OrBool?;
-  set eq(value: StrOrF64OrBool!);
-  get ne(): StrOrF64OrBool?;
-  set ne(value: StrOrF64OrBool);
+  get eq(): FilterEq?;
+  set eq(value: FilterEq!);
+  get ne(): FilterNe?;
+  set ne(value: FilterNe);
 }
 
 namespace Flag {
@@ -197,7 +197,13 @@ enum CompareOperand {
   Bool(bool);
 }
 
-enum StrOrF64OrBool {
+enum FilterEq {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum FilterNe {
   Str(str);
   F64(f64);
   Bool(bool);

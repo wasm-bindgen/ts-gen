@@ -114,8 +114,10 @@ js_code	fixtures.objects.flat.unbox_Shape	tw:unbox	Shape
 js_code	fixtures.objects.flat.box_Shape	tw:box	Shape
 js_code	fixtures.objects.flat.unbox_Border	tw:unbox	Border
 js_code	fixtures.objects.flat.box_Border	tw:box	Border
-js_code	fixtures.objects.flat.unbox_XCustomCostKind	tw:unbox	XCustomCostKind
-js_code	fixtures.objects.flat.box_XCustomCostKind	tw:box	XCustomCostKind
+js_code	fixtures.objects.flat.unbox_Headers2XCustomCost	tw:unbox	Headers2XCustomCost
+js_code	fixtures.objects.flat.box_Headers2XCustomCost	tw:box	Headers2XCustomCost
+js_code	fixtures.objects.flat.unbox_PartialHeaders2XCustomCost	tw:unbox	PartialHeaders2XCustomCost
+js_code	fixtures.objects.flat.box_PartialHeaders2XCustomCost	tw:box	PartialHeaders2XCustomCost
 js_code	tsgen.runtime.futureState	tw:future	state
 js_code	tsgen.runtime.futureCancel	tw:future	cancel
 js_code	tsgen.runtime.futureAddListener	tw:future	add_listener

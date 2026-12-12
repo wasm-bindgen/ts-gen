@@ -319,44 +319,55 @@ Any other literal isn't an arm:
 
 ### Declared and named
 
-A union an alias names is the enum of that name, and so is the same union
-written in place, where the container has one alias of its arms. Any other is declared
-after the declarations of the container it is written in (the top level, a
-namespace, a `module` block), as one enum for every use of the same arms
-that is linked to it: one of the same class, interface or function, or one
-of the same name, a property's, a parameter's, or a callable's for its
-result. Linking carries from use to use, so no order of declarations
-changes it.
+A union an alias names is the enum of that name. Any other is the enum of
+where it is written, declared after the declarations of the container it
+is written in (the top level, a namespace, a `module` block), and named
+for its owner, a class, an interface or a function, and its use there:
 
-The enum is named for its uses, and after its owner where it has one,
-so that no other owner's declarations name it:
-
-1. `<Owner><Use>`, where every use has that one name and one owner, a
-   class, an interface or a function. It is the path to the value:
-   `MailContent`, `ConnectAddress` for the parameter of a function
-   `connect`, and `ShapeKind` for a property named `kind`. What a method
-   gives is `<Owner><Method>Result`, a method's name being what it does:
+1. `<Owner><Use>`, the path to the value: `MailContent` for a property,
+   `ElementContent` for a parameter of a method of `Element`,
+   `ConnectAddress` for the parameter of a function `connect`, and
+   `ShapeKind` for a property named `kind`. What a method gives is
+   `<Owner><Method>Result`, a method's name being what it does:
    `R2BucketGetResult` for the result of `R2Bucket.get`, and
    `<Function>Result` for a function's own.
-2. That name with `Kind`, beside a declaration of it: with an `interface
+2. `<Owner><Method><Use>`, for a method's parameter that can't have the
+   first: `SubtleCryptoSignAlgorithm`.
+3. Either with `Kind`, beside a declaration of it: with an `interface
    RequestInit`, `init: string | RequestInit` in `Request` is
    `RequestInitKind`.
-3. `<Use>Kind`, where every use has that one name and the uses have
-   several owners: `keys: string | string[]` in `Kv.delete` and in
-   `Cache.remove` is the one `KeysKind`.
 4. Otherwise for its arms, `StrOrStrArray`, and every enum of those arms
-   named so is the one enum. A name over 64 characters keeps its leading
-   arms and counts the rest (`AOrBOr3More`), and two that still spell the
-   same are numbered. This is the name of two enums that claim one of the
-   names above: two unions under one name in one owner, or two that
-   several owners share.
+   named so in the container is the one enum. A name over 64 characters
+   keeps its leading arms and counts the rest (`AOrBOr3More`), and two
+   that still spell the same are numbered.
 
-So a declaration renames another owner's enum in two ways alone. One
-uses the same arms under the same name, which makes the two uses one
-enum: adding `Cache.remove(keys: string | string[])` renames `KvKeys` to
-`KeysKind`, and adding `Other { keys: string | number }` renames nothing.
-The other declares a type of exactly the enum's name: adding an
-`interface KvKeys` renames the enum `KvKeysKind`.
+A use takes the first of its names it can have. Uses that ask for one
+name with the same arms are one enum, so the parameters `content` of
+`Element.before` and `Element.after` are the one `ElementContent` while
+they agree. Where uses with different arms ask for one name, none of them
+has it and each takes its next: the `algorithm` of `SubtleCrypto.sign`
+and of `SubtleCrypto.digest` are `SubtleCryptoSignAlgorithm` and
+`SubtleCryptoDigestAlgorithm`. A use inside a declaration that owns
+nothing, an alias's body or a class's type parameters, asks for
+`<Declaration>Kind`.
+
+Nothing is shared between owners. The same arms under the same name in
+two interfaces are two enums, and a union written in place is no alias's
+enum for having its arms: what the source writes once, through an alias,
+is what changes together.
+
+So an enum is renamed only by its own owner, and by what spells exactly
+its name. Adding `Cache.remove(keys: string | string[])` leaves `KvKeys`
+as it is, and so does a `type Keys = string | string[]`. Adding
+`Kv.list(keys: string | number)` makes `KvKeys` the `KvDeleteKeys` and
+`KvListKeys` of its two methods, and adding an `interface KvKeys` renames
+the enum `KvDeleteKeys`.
+
+Another owner's use spells a name too, since a name is the words of its
+path joined: `Foo.barBaz` and `FooBar.baz` both ask for `FooBarBaz`. They
+are one enum while their arms agree, and a use of other arms under that
+name in either owner, `FooBar.qux(baz: boolean | number)`, leaves it to
+none of them: both are then `FooBarBazKind`.
 
 A use names the one union its type is, or is of: `keys: (string |
 number)[]` in `Kv` is `arr<KvKeys>`. A union inside another's arm is the
@@ -380,43 +391,47 @@ way: the parameter of a required property `0` is `zero`.
 
 ```ts
 interface Mail {
-  from: string | EmailAddress;
-  replyTo?: string | EmailAddress;
   to: string | string[];
   cc?: string | string[];
   disposition: "inline" | "attachment";
-  content: string | ArrayBuffer;
 }
-interface Embed { text: string | string[]; queries?: string | string[] }
 interface Pool { pooling: "mean" | "cls" }
 interface Rank { queries: string | string[]; pooling: "mean" | "cls" }
-interface Kv { delete(keys: string | string[]): void }
-interface Page { content: string | Blob }
+interface Element {
+  before(content: string | Blob): void;
+  after(content: string | Blob): void;
+}
+interface SubtleCrypto {
+  sign(algorithm: string | SignAlgorithm): void;
+  digest(algorithm: string | DigestAlgorithm): void;
+}
 ```
 
 ```
 interface Mail {
-  get from(): StrOrEmailAddress;
-  get replyTo(): StrOrEmailAddress?;
-  get to(): StrOrStrArray;
-  get cc(): StrOrStrArray?;
+  get to(): MailTo;
+  get cc(): MailCc?;
   get disposition(): MailDisposition;
-  get content(): MailContent;
 }
-interface Embed { get text(): StrOrStrArray; get queries(): StrOrStrArray?; }
-interface Pool { get pooling(): PoolingKind; }
-interface Rank { get queries(): StrOrStrArray; get pooling(): PoolingKind; }
-interface Kv { delete(keys: KvKeys) throws; }
-interface Page { get content(): PageContent; }
-enum StrOrStrArray { Str(str); StrArray(arr<str>); }
-enum KvKeys { Str(str); StrArray(arr<str>); }
+interface Pool { get pooling(): PoolPooling; }
+interface Rank { get queries(): RankQueries; get pooling(): RankPooling; }
+interface Element {
+  before(content: ElementContent) throws;
+  after(content: ElementContent) throws;
+}
+interface SubtleCrypto {
+  sign(algorithm: SubtleCryptoSignAlgorithm) throws;
+  digest(algorithm: SubtleCryptoDigestAlgorithm) throws;
+}
+enum MailTo { Str(str); StrArray(arr<str>); }
+enum MailCc { Str(str); StrArray(arr<str>); }
+enum ElementContent { Str(str); Blob(Blob); }
 ```
 
-`to` and `cc` share an owner and `queries` a name, so each is one enum of
-two names, named for its arms, and both are then the one `StrOrStrArray`.
-`keys` is linked to neither and is `Kv`'s own, `KvKeys`, as
-`disposition` and each `content` are their owners'. `pooling` is one enum
-of two owners, `PoolingKind`.
+`to` and `cc` are two uses of `Mail` and two enums, as `pooling` is one
+of `Pool` and one of `Rank`. The two `content` of `Element` ask for one
+name with the same arms and are one enum; the two `algorithm` of
+`SubtleCrypto` differ, and each is its method's.
 
 An enum has no type parameters. A union alias that has them declares
 nothing: each use is the enum of its arguments, named as the alias where

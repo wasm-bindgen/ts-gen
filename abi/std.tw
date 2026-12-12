@@ -5128,8 +5128,8 @@ namespace Intl {
   interface NumberFormatOptions {
     @js(object)
     new();
-    get localeMatcher(): DurationFormatLocaleMatcher?;
-    set localeMatcher(value: DurationFormatLocaleMatcher);
+    get localeMatcher(): NumberFormatOptionsLocaleMatcher?;
+    set localeMatcher(value: NumberFormatOptionsLocaleMatcher);
     get style(): NumberFormatOptionsStyle?;
     set style(value: NumberFormatOptionsStyle);
     get currency(): str?;
@@ -5169,22 +5169,22 @@ namespace Intl {
     new();
     get localeMatcher(): DateTimeFormatOptionsLocaleMatcher?;
     set localeMatcher(value: DateTimeFormatOptionsLocaleMatcher);
-    get weekday(): LongOrShortOrNarrow?;
-    set weekday(value: LongOrShortOrNarrow);
-    get era(): LongOrShortOrNarrow?;
-    set era(value: LongOrShortOrNarrow);
-    get year(): NumericOrN2Digit?;
-    set year(value: NumericOrN2Digit);
+    get weekday(): DateTimeFormatOptionsWeekday?;
+    set weekday(value: DateTimeFormatOptionsWeekday);
+    get era(): DateTimeFormatOptionsEra?;
+    set era(value: DateTimeFormatOptionsEra);
+    get year(): DateTimeFormatOptionsYear?;
+    set year(value: DateTimeFormatOptionsYear);
     get month(): DateTimeFormatOptionsMonth?;
     set month(value: DateTimeFormatOptionsMonth);
-    get day(): NumericOrN2Digit?;
-    set day(value: NumericOrN2Digit);
-    get hour(): NumericOrN2Digit?;
-    set hour(value: NumericOrN2Digit);
-    get minute(): NumericOrN2Digit?;
-    set minute(value: NumericOrN2Digit);
-    get second(): NumericOrN2Digit?;
-    set second(value: NumericOrN2Digit);
+    get day(): DateTimeFormatOptionsDay?;
+    set day(value: DateTimeFormatOptionsDay);
+    get hour(): DateTimeFormatOptionsHour?;
+    set hour(value: DateTimeFormatOptionsHour);
+    get minute(): DateTimeFormatOptionsMinute?;
+    set minute(value: DateTimeFormatOptionsMinute);
+    get second(): DateTimeFormatOptionsSecond?;
+    set second(value: DateTimeFormatOptionsSecond);
     get timeZoneName(): DateTimeFormatOptionsTimeZoneName?;
     set timeZoneName(value: DateTimeFormatOptionsTimeZoneName);
     get formatMatcher(): DateTimeFormatOptionsFormatMatcher?;
@@ -5199,10 +5199,10 @@ namespace Intl {
     set dayPeriod(value: DateTimeFormatOptionsDayPeriod);
     get numberingSystem(): str?;
     set numberingSystem(value: str);
-    get dateStyle(): FullOrLongOrMediumOrShort?;
-    set dateStyle(value: FullOrLongOrMediumOrShort);
-    get timeStyle(): FullOrLongOrMediumOrShort?;
-    set timeStyle(value: FullOrLongOrMediumOrShort);
+    get dateStyle(): DateTimeFormatOptionsDateStyle?;
+    set dateStyle(value: DateTimeFormatOptionsDateStyle);
+    get timeStyle(): DateTimeFormatOptionsTimeStyle?;
+    set timeStyle(value: DateTimeFormatOptionsTimeStyle);
     get hourCycle(): DateTimeFormatOptionsHourCycle?;
     set hourCycle(value: DateTimeFormatOptionsHourCycle);
   }
@@ -5252,44 +5252,44 @@ namespace Intl {
     set numberingSystem(value: str);
     get style(): DurationFormatStyle?;
     set style(value: DurationFormatStyle);
-    get years(): LongOrShortOrNarrow?;
-    set years(value: LongOrShortOrNarrow);
+    get years(): DurationFormatOptionsYears?;
+    set years(value: DurationFormatOptionsYears);
     get yearsDisplay(): DurationFormatDisplayOption?;
     set yearsDisplay(value: DurationFormatDisplayOption);
-    get months(): LongOrShortOrNarrow?;
-    set months(value: LongOrShortOrNarrow);
+    get months(): DurationFormatOptionsMonths?;
+    set months(value: DurationFormatOptionsMonths);
     get monthsDisplay(): DurationFormatDisplayOption?;
     set monthsDisplay(value: DurationFormatDisplayOption);
-    get weeks(): LongOrShortOrNarrow?;
-    set weeks(value: LongOrShortOrNarrow);
+    get weeks(): DurationFormatOptionsWeeks?;
+    set weeks(value: DurationFormatOptionsWeeks);
     get weeksDisplay(): DurationFormatDisplayOption?;
     set weeksDisplay(value: DurationFormatDisplayOption);
-    get days(): LongOrShortOrNarrow?;
-    set days(value: LongOrShortOrNarrow);
+    get days(): DurationFormatOptionsDays?;
+    set days(value: DurationFormatOptionsDays);
     get daysDisplay(): DurationFormatDisplayOption?;
     set daysDisplay(value: DurationFormatDisplayOption);
-    get hours(): LongOrShortOrNarrowOrNumericOrN2Digit?;
-    set hours(value: LongOrShortOrNarrowOrNumericOrN2Digit);
+    get hours(): DurationFormatOptionsHours?;
+    set hours(value: DurationFormatOptionsHours);
     get hoursDisplay(): DurationFormatDisplayOption?;
     set hoursDisplay(value: DurationFormatDisplayOption);
-    get minutes(): LongOrShortOrNarrowOrNumericOrN2Digit?;
-    set minutes(value: LongOrShortOrNarrowOrNumericOrN2Digit);
+    get minutes(): DurationFormatOptionsMinutes?;
+    set minutes(value: DurationFormatOptionsMinutes);
     get minutesDisplay(): DurationFormatDisplayOption?;
     set minutesDisplay(value: DurationFormatDisplayOption);
-    get seconds(): LongOrShortOrNarrowOrNumericOrN2Digit?;
-    set seconds(value: LongOrShortOrNarrowOrNumericOrN2Digit);
+    get seconds(): DurationFormatOptionsSeconds?;
+    set seconds(value: DurationFormatOptionsSeconds);
     get secondsDisplay(): DurationFormatDisplayOption?;
     set secondsDisplay(value: DurationFormatDisplayOption);
-    get milliseconds(): LongOrShortOrNarrowOrNumeric?;
-    set milliseconds(value: LongOrShortOrNarrowOrNumeric);
+    get milliseconds(): DurationFormatOptionsMilliseconds?;
+    set milliseconds(value: DurationFormatOptionsMilliseconds);
     get millisecondsDisplay(): DurationFormatDisplayOption?;
     set millisecondsDisplay(value: DurationFormatDisplayOption);
-    get microseconds(): LongOrShortOrNarrowOrNumeric?;
-    set microseconds(value: LongOrShortOrNarrowOrNumeric);
+    get microseconds(): DurationFormatOptionsMicroseconds?;
+    set microseconds(value: DurationFormatOptionsMicroseconds);
     get microsecondsDisplay(): DurationFormatDisplayOption?;
     set microsecondsDisplay(value: DurationFormatDisplayOption);
-    get nanoseconds(): LongOrShortOrNarrowOrNumeric?;
-    set nanoseconds(value: LongOrShortOrNarrowOrNumeric);
+    get nanoseconds(): DurationFormatOptionsNanoseconds?;
+    set nanoseconds(value: DurationFormatOptionsNanoseconds);
     get nanosecondsDisplay(): DurationFormatDisplayOption?;
     set nanosecondsDisplay(value: DurationFormatDisplayOption);
     get fractionalDigits(): DurationFormatOptionsFractionalDigits?;
@@ -5343,6 +5343,11 @@ namespace Intl {
     @js("auto") Auto;
   }
 
+  enum NumberFormatOptionsLocaleMatcher {
+    @js("lookup") Lookup;
+    @js("best fit") BestFit;
+  }
+
   enum NumberFormatOptionsCompactDisplay {
     @js("short") Short;
     @js("long") Long;
@@ -5371,13 +5376,19 @@ namespace Intl {
     @js("lookup") Lookup;
   }
 
-  enum LongOrShortOrNarrow {
+  enum DateTimeFormatOptionsWeekday {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
   }
 
-  enum NumericOrN2Digit {
+  enum DateTimeFormatOptionsEra {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+  }
+
+  enum DateTimeFormatOptionsYear {
     @js("numeric") Numeric;
     @js("2-digit") N2Digit;
   }
@@ -5388,6 +5399,26 @@ namespace Intl {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
+  }
+
+  enum DateTimeFormatOptionsDay {
+    @js("numeric") Numeric;
+    @js("2-digit") N2Digit;
+  }
+
+  enum DateTimeFormatOptionsHour {
+    @js("numeric") Numeric;
+    @js("2-digit") N2Digit;
+  }
+
+  enum DateTimeFormatOptionsMinute {
+    @js("numeric") Numeric;
+    @js("2-digit") N2Digit;
+  }
+
+  enum DateTimeFormatOptionsSecond {
+    @js("numeric") Numeric;
+    @js("2-digit") N2Digit;
   }
 
   enum DateTimeFormatOptionsTimeZoneName {
@@ -5410,7 +5441,14 @@ namespace Intl {
     @js("long") Long;
   }
 
-  enum FullOrLongOrMediumOrShort {
+  enum DateTimeFormatOptionsDateStyle {
+    @js("full") Full;
+    @js("long") Long;
+    @js("medium") Medium;
+    @js("short") Short;
+  }
+
+  enum DateTimeFormatOptionsTimeStyle {
     @js("full") Full;
     @js("long") Long;
     @js("medium") Medium;
@@ -5424,7 +5462,31 @@ namespace Intl {
     @js("h24") H24;
   }
 
-  enum LongOrShortOrNarrowOrNumericOrN2Digit {
+  enum DurationFormatOptionsYears {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+  }
+
+  enum DurationFormatOptionsMonths {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+  }
+
+  enum DurationFormatOptionsWeeks {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+  }
+
+  enum DurationFormatOptionsDays {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+  }
+
+  enum DurationFormatOptionsHours {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
@@ -5432,7 +5494,37 @@ namespace Intl {
     @js("2-digit") N2Digit;
   }
 
-  enum LongOrShortOrNarrowOrNumeric {
+  enum DurationFormatOptionsMinutes {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+    @js("numeric") Numeric;
+    @js("2-digit") N2Digit;
+  }
+
+  enum DurationFormatOptionsSeconds {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+    @js("numeric") Numeric;
+    @js("2-digit") N2Digit;
+  }
+
+  enum DurationFormatOptionsMilliseconds {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+    @js("numeric") Numeric;
+  }
+
+  enum DurationFormatOptionsMicroseconds {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+    @js("numeric") Numeric;
+  }
+
+  enum DurationFormatOptionsNanoseconds {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
@@ -5544,7 +5636,7 @@ interface IteratorReturnResult<TReturn> {
 
 interface Iterator<T> {
   @js(args = (...rest))
-  next(rest: arr<RestKind>): IteratorResult throws;
+  next(rest: arr<IteratorRest>): IteratorResult throws;
   return(): IteratorResult throws;
   return(value: Any): IteratorResult throws;
   throw(): IteratorResult throws;
@@ -5585,7 +5677,7 @@ interface SetIterator<T> extends IteratorObject<T> {
 
 interface AsyncIterator<T> {
   @js(args = (...rest))
-  next(rest: arr<RestKind>): future<IteratorResult>;
+  next(rest: arr<AsyncIteratorRest>): future<IteratorResult>;
   return(): future<IteratorResult>;
   return(value: Any): future<IteratorResult>;
   return(value: future<Any>): future<IteratorResult>;
@@ -5951,7 +6043,7 @@ class BigInt64Array {
   /// Sorts the array.
   ///
   /// * `compareFn` - The function used to determine the order of the elements. If omitted, the elements are sorted in ascending order.
-  sort(compareFn: fn(i64, i64) -> CompareFnKind): BigInt64Array throws;
+  sort(compareFn: fn(i64, i64) -> BigInt64ArrayCompareFn): BigInt64Array throws;
   /// Gets a new BigInt64Array view of the ArrayBuffer store for this array, referencing the elements
   /// at begin, inclusive, up to end, exclusive.
   ///
@@ -6409,7 +6501,7 @@ class BigUint64Array {
   /// Sorts the array.
   ///
   /// * `compareFn` - The function used to determine the order of the elements. If omitted, the elements are sorted in ascending order.
-  sort(compareFn: fn(u64, u64) -> CompareFnKind): BigUint64Array throws;
+  sort(compareFn: fn(u64, u64) -> BigUint64ArrayCompareFn): BigUint64Array throws;
   /// Gets a new BigUint64Array view of the ArrayBuffer store for this array, referencing the elements
   /// at begin, inclusive, up to end, exclusive.
   ///
@@ -6556,7 +6648,7 @@ enum DateToPrimitiveResult {
   F64(f64);
 }
 
-enum RestKind {
+enum IteratorRest {
   Tuple((Any,));
   Any(Any);
 }
@@ -6566,7 +6658,17 @@ enum IteratorResult {
   IteratorYieldResult(.IteratorYieldResult<Any>);
 }
 
-enum CompareFnKind {
+enum AsyncIteratorRest {
+  Tuple((Any,));
+  Any(Any);
+}
+
+enum BigInt64ArrayCompareFn {
+  F64(f64);
+  BigInt(bigint);
+}
+
+enum BigUint64ArrayCompareFn {
   F64(f64);
   BigInt(bigint);
 }

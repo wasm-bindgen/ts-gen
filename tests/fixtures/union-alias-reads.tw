@@ -1,6 +1,7 @@
 // ts-gen-wasm-bindgen --lib-name union-alias-reads --export union-alias-reads
 // `RelativeOptions#get:fields()`: the result reads `Fields`, whose arms `ZonedFields` and `DayFields` can't be told apart (an object): each reads as `ZonedFields`
-// `"union-alias-reads".RelativeToKind`: arm `ZonedLike` is tested before `DayLike` and takes values that are its, and no order reads both
+// `"union-alias-reads".RelativeOptionsRelativeTo`: arm `ZonedLike` is tested before `DayLike` and takes values that are its, and no order reads both
+// `"union-alias-reads".RelativeToResult`: arm `ZonedLike` is tested before `DayLike` and takes values that are its, and no order reads both
 ir 1;
 
 module "union-alias-reads" {
@@ -51,7 +52,7 @@ module "union-alias-reads" {
     @js(object = { zone = zone, fields = fields })
     new(zone: Zone, fields: Fields);
     /// Two aliases sharing `Zoned` and `string`, with a dictionary each.
-    get relativeTo(): RelativeToKind?;
+    get relativeTo(): RelativeOptionsRelativeTo?;
     set relativeTo(value: ZonedLike);
     set relativeTo(value: DayLike);
     /// A union alias read whole.
@@ -77,7 +78,7 @@ module "union-alias-reads" {
   /// Options whose `relativeTo` holds the kind of value named.
   options(kind: str): RelativeOptions throws;
   /// The kind of value named, as a function return.
-  relativeTo(kind: str): RelativeToKind throws;
+  relativeTo(kind: str): RelativeToResult throws;
   /// The arm the item reached JS as, and its day.
   describe(item: DayLike): str throws;
   /// [`describe`] of each item of a list, which holds the enum.
@@ -127,7 +128,12 @@ module "union-alias-reads" {
     @js("reject") Reject;
   }
 
-  enum RelativeToKind {
+  enum RelativeOptionsRelativeTo {
+    ZonedLike(ZonedLike);
+    DayLike(DayLike);
+  }
+
+  enum RelativeToResult {
     ZonedLike(ZonedLike);
     DayLike(DayLike);
   }

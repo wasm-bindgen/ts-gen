@@ -14,7 +14,7 @@ suspend fun subrequests(env: Env): Response {
         setMethod("POST")
         setHeaders(Headers().apply { set("content-type", "text/plain") })
         body = BodyInit.Str("ping")
-        setCache(NoStoreOrNoCache.NoStore)
+        setCache(RequestInitCache.NoStore)
     }
     val posted = fetch("http://backend/post", init).await()
 

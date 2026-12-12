@@ -328,12 +328,12 @@ extern "C" {
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
-    pub fn marks() -> Vec<Part>;
+    pub fn marks() -> Vec<MarksResult>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "marks")]
-    pub fn try_marks() -> Result<Vec<Part>, JsValue>;
+    pub fn try_marks() -> Result<Vec<MarksResult>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
@@ -348,12 +348,12 @@ extern "C" {
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(js_name = "describeMarks")]
-    pub fn describe_marks(values: &[Part]) -> String;
+    pub fn describe_marks(values: &[DescribeMarksValues]) -> String;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeMarks")]
-    pub fn try_describe_marks(values: &[Part]) -> Result<String, JsValue>;
+    pub fn try_describe_marks(values: &[DescribeMarksValues]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
@@ -371,9 +371,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MarkOptions;
     #[wasm_bindgen(method, getter)]
-    pub fn marks(this: &MarkOptions) -> Option<Vec<Part>>;
+    pub fn marks(this: &MarkOptions) -> Option<Vec<MarkOptionsMarks>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_marks(this: &MarkOptions, val: &[Part]);
+    pub fn set_marks(this: &MarkOptions, val: &[MarkOptionsMarks]);
 }
 impl MarkOptions {
     pub fn new() -> MarkOptions {
@@ -394,7 +394,7 @@ pub struct MarkOptionsBuilder {
     inner: MarkOptions,
 }
 impl MarkOptionsBuilder {
-    pub fn marks(self, val: &[Part]) -> Self {
+    pub fn marks(self, val: &[MarkOptionsMarks]) -> Self {
         self.inner.set_marks(val);
         self
     }
@@ -429,7 +429,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "to")]
     pub fn set_to_with_str(this: &MarkRoute, val: &str);
     #[wasm_bindgen(method, setter, js_name = "to")]
-    pub fn set_to_with_slice(this: &MarkRoute, val: &[Part]);
+    pub fn set_to_with_slice(this: &MarkRoute, val: &[MarkOrStr]);
 }
 impl MarkRoute {
     pub fn new() -> MarkRoute {
@@ -458,7 +458,7 @@ impl MarkRouteBuilder {
         self.inner.set_to_with_str(val);
         self
     }
-    pub fn to_with_slice(self, val: &[Part]) -> Self {
+    pub fn to_with_slice(self, val: &[MarkOrStr]) -> Self {
         self.inner.set_to_with_slice(val);
         self
     }
@@ -702,10 +702,256 @@ impl ::core::convert::From<&Vec<bool>> for GetValueResult {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
+pub enum MarksResult {
+    Mark(Mark),
+    String(String),
+}
+impl ::core::convert::From<Mark> for MarksResult {
+    fn from(value: Mark) -> Self {
+        Self::Mark(value)
+    }
+}
+impl ::core::convert::From<&Mark> for MarksResult {
+    fn from(value: &Mark) -> Self {
+        Self::Mark(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for MarksResult {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for MarksResult {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for MarksResult {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for MarksResult {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for MarksResult {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum MaybeMarksResult {
+    Mark(Mark),
+    String(String),
+}
+impl ::core::convert::From<Mark> for MaybeMarksResult {
+    fn from(value: Mark) -> Self {
+        Self::Mark(value)
+    }
+}
+impl ::core::convert::From<&Mark> for MaybeMarksResult {
+    fn from(value: &Mark) -> Self {
+        Self::Mark(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for MaybeMarksResult {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for MaybeMarksResult {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for MaybeMarksResult {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for MaybeMarksResult {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for MaybeMarksResult {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DescribeMarksValues {
+    Mark(Mark),
+    String(String),
+}
+impl ::core::convert::From<Mark> for DescribeMarksValues {
+    fn from(value: Mark) -> Self {
+        Self::Mark(value)
+    }
+}
+impl ::core::convert::From<&Mark> for DescribeMarksValues {
+    fn from(value: &Mark) -> Self {
+        Self::Mark(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for DescribeMarksValues {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for DescribeMarksValues {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for DescribeMarksValues {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for DescribeMarksValues {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for DescribeMarksValues {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DescribeMaybeMarksValues {
+    Mark(Mark),
+    String(String),
+}
+impl ::core::convert::From<Mark> for DescribeMaybeMarksValues {
+    fn from(value: Mark) -> Self {
+        Self::Mark(value)
+    }
+}
+impl ::core::convert::From<&Mark> for DescribeMaybeMarksValues {
+    fn from(value: &Mark) -> Self {
+        Self::Mark(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for DescribeMaybeMarksValues {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for DescribeMaybeMarksValues {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for DescribeMaybeMarksValues {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for DescribeMaybeMarksValues {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for DescribeMaybeMarksValues {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum MarkOptionsMarks {
+    Mark(Mark),
+    String(String),
+}
+impl ::core::convert::From<Mark> for MarkOptionsMarks {
+    fn from(value: Mark) -> Self {
+        Self::Mark(value)
+    }
+}
+impl ::core::convert::From<&Mark> for MarkOptionsMarks {
+    fn from(value: &Mark) -> Self {
+        Self::Mark(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for MarkOptionsMarks {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for MarkOptionsMarks {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for MarkOptionsMarks {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for MarkOptionsMarks {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for MarkOptionsMarks {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum MarkOrStr {
+    Mark(Mark),
+    String(String),
+}
+impl ::core::convert::From<Mark> for MarkOrStr {
+    fn from(value: Mark) -> Self {
+        Self::Mark(value)
+    }
+}
+impl ::core::convert::From<&Mark> for MarkOrStr {
+    fn from(value: &Mark) -> Self {
+        Self::Mark(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for MarkOrStr {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for MarkOrStr {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for MarkOrStr {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for MarkOrStr {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for MarkOrStr {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
 pub enum MarkRouteTo {
     Mark(Mark),
     String(String),
-    VecOfPart(Vec<Part>),
+    VecOfMarkOrStr(Vec<MarkOrStr>),
 }
 impl ::core::convert::From<Mark> for MarkRouteTo {
     fn from(value: Mark) -> Self {
@@ -742,26 +988,39 @@ impl ::core::convert::From<&::js_sys::JsString> for MarkRouteTo {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<Part>> for MarkRouteTo {
-    fn from(value: Vec<Part>) -> Self {
-        Self::VecOfPart(value)
+impl ::core::convert::From<Vec<MarkOrStr>> for MarkRouteTo {
+    fn from(value: Vec<MarkOrStr>) -> Self {
+        Self::VecOfMarkOrStr(value)
     }
 }
-impl ::core::convert::From<&Vec<Part>> for MarkRouteTo {
-    fn from(value: &Vec<Part>) -> Self {
-        Self::VecOfPart(::core::clone::Clone::clone(value))
+impl ::core::convert::From<&Vec<MarkOrStr>> for MarkRouteTo {
+    fn from(value: &Vec<MarkOrStr>) -> Self {
+        Self::VecOfMarkOrStr(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum OneOrTwo {
+pub enum LevelsValues {
     One = 1u32,
     Two = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum XOrY {
+#[repr(u32)]
+pub enum LevelsResult {
+    One = 1u32,
+    Two = 2u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaybeKindsValues {
+    X = "x",
+    Y = "y",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaybeKindsResult {
     X = "x",
     Y = "y",
 }
@@ -770,4 +1029,11 @@ pub enum XOrY {
 pub enum ModeOptionsKinds {
     X = "x",
     Y = "y",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum ModeOptionsLevels {
+    One = 1u32,
+    Two = 2u32,
 }

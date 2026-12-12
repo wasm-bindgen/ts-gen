@@ -256,6 +256,31 @@ fun JsAny.toLonely(): Lonely {
     return decodeLonely(r1, s2)!!
 }
 
+/** `FieldsResult` as its box: its arm's JS value. */
+fun FieldsResult.toJs(): JsAny {
+    val w0 = encodeFieldsResult(this)
+    return fixtures.aliases.flat.box_FieldsResult(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `FieldsResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFieldsResult(): FieldsResult {
+    val r1 = fixtures.aliases.flat.unbox_FieldsResult(this)
+    val s2 = fixtures.aliases.flat.ret_externref()
+    val s3 = fixtures.aliases.flat.ret_i32()
+    return decodeFieldsResult(r1, s2, s3)!!
+}
+
+/** `FlagModeKind` as its box: its arm's JS value. */
+fun FlagModeKind.toJs(): JsAny {
+    return fixtures.aliases.flat.box_FlagModeKind(this.index)!!
+}
+
+/** The `FlagModeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFlagModeKind(): FlagModeKind {
+    val r0 = fixtures.aliases.flat.unbox_FlagModeKind(this)
+    return FlagModeKind.fromIndex(r0)
+}
+
 /** `FieldsKind` as its box: its arm's JS value. */
 fun FieldsKind.toJs(): JsAny {
     val w0 = encodeFieldsKind(this)
@@ -268,17 +293,6 @@ fun JsAny.toFieldsKind(): FieldsKind {
     val s2 = fixtures.aliases.flat.ret_externref()
     val s3 = fixtures.aliases.flat.ret_i32()
     return decodeFieldsKind(r1, s2, s3)!!
-}
-
-/** `FlagModeKind` as its box: its arm's JS value. */
-fun FlagModeKind.toJs(): JsAny {
-    return fixtures.aliases.flat.box_FlagModeKind(this.index)!!
-}
-
-/** The `FlagModeKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toFlagModeKind(): FlagModeKind {
-    val r0 = fixtures.aliases.flat.unbox_FlagModeKind(this)
-    return FlagModeKind.fromIndex(r0)
 }
 
 /** `ModesKind` as its box: its arm's JS value. */
@@ -355,6 +369,35 @@ fun decodeLonely(arm: Int, s0: JsAny?): Lonely? = when (arm) {
     else -> throw IllegalStateException("Lonely: arm $arm")
 }
 
+sealed interface FieldsResult {
+    data class Str(val value: String) : FieldsResult
+    data class Bool(val value: Boolean) : FieldsResult
+}
+
+class FieldsResultWire(val arm: Int, val s0: JsAny?, val s1: Int)
+
+fun encodeFieldsResult(v: FieldsResult?): FieldsResultWire = when (v) {
+    null -> FieldsResultWire(0, null, 0)
+    is FieldsResult.Str -> FieldsResultWire(1, v.value.toJsString(), 0)
+    is FieldsResult.Bool -> FieldsResultWire(2, null, (if (v.value) 1 else 0))
+}
+
+fun decodeFieldsResult(arm: Int, s0: JsAny?, s1: Int): FieldsResult? = when (arm) {
+    0 -> null
+    1 -> FieldsResult.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> FieldsResult.Bool((s1 != 0))
+    else -> throw IllegalStateException("FieldsResult: arm $arm")
+}
+
+enum class FlagModeKind(val index: Int) {
+    On(1),
+    Off(2);
+
+    companion object {
+        fun fromIndex(index: Int): FlagModeKind = entries.first { it.index == index }
+    }
+}
+
 sealed interface FieldsKind {
     data class Str(val value: String) : FieldsKind
     data class Bool(val value: Boolean) : FieldsKind
@@ -373,15 +416,6 @@ fun decodeFieldsKind(arm: Int, s0: JsAny?, s1: Int): FieldsKind? = when (arm) {
     1 -> FieldsKind.Str(s0!!.unsafeCast<JsString>().toString())
     2 -> FieldsKind.Bool((s1 != 0))
     else -> throw IllegalStateException("FieldsKind: arm $arm")
-}
-
-enum class FlagModeKind(val index: Int) {
-    On(1),
-    Off(2);
-
-    companion object {
-        fun fromIndex(index: Int): FlagModeKind = entries.first { it.index == index }
-    }
 }
 
 enum class ModesKind(val index: Int) {

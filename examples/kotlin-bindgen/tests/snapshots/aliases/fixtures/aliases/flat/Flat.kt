@@ -172,17 +172,17 @@ external fun unbox_Lonely(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Lonely(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox FieldsKind */
+/** tw:unbox FieldsResult */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_FieldsKind(p0: JsAny?): Int
+external fun unbox_FieldsResult(p0: JsAny?): Int
 
 /** tw:ret i32 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_i32(): Int
 
-/** tw:box FieldsKind */
+/** tw:box FieldsResult */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_FieldsKind(p0: Int, p1: JsAny?, p2: Int): JsAny?
+external fun box_FieldsResult(p0: Int, p1: JsAny?, p2: Int): JsAny?
 
 /** tw:unbox FlagModeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -191,6 +191,14 @@ external fun unbox_FlagModeKind(p0: JsAny?): Int
 /** tw:box FlagModeKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_FlagModeKind(p0: Int): JsAny?
+
+/** tw:unbox FieldsKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_FieldsKind(p0: JsAny?): Int
+
+/** tw:box FieldsKind */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_FieldsKind(p0: Int, p1: JsAny?, p2: Int): JsAny?
 
 /** tw:unbox ModesKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

@@ -21,8 +21,8 @@ module "nested-arrays" {
   nullableRows(rows: arr<arr<str>!>): arr<arr<str>!> throws;
   flags(values: arr<bool>): arr<bool> throws;
   ids(values: arr<str>): arr<str> throws;
-  modes(values: arr<AOrB>): arr<AOrB> throws;
-  counts(values: arr<OneOrTwo>): arr<OneOrTwo> throws;
+  modes(values: arr<ModesValues>): arr<ModesResult> throws;
+  counts(values: arr<CountsValues>): arr<CountsResult> throws;
   bigints(values: arr<bigint>): arr<bigint> throws;
   grids(values: arr<Grid>): arr<Grid> throws;
 
@@ -30,12 +30,22 @@ module "nested-arrays" {
 
   type Id = str;
 
-  enum AOrB {
+  enum ModesValues {
     @js("a") A;
     @js("b") B;
   }
 
-  enum OneOrTwo {
+  enum ModesResult {
+    @js("a") A;
+    @js("b") B;
+  }
+
+  enum CountsValues {
+    @js(1) One;
+    @js(2) Two;
+  }
+
+  enum CountsResult {
     @js(1) One;
     @js(2) Two;
   }

@@ -101,7 +101,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn effort(this: &Reasoning) -> Option<ReasoningEffort>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_effort(this: &Reasoning, val: ReasoningEffort);
+    pub fn set_effort(this: &Reasoning, val: ReasoningEffortKind);
     #[wasm_bindgen(method, setter, js_name = "effort")]
     fn __set_effort_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -138,7 +138,7 @@ pub struct ReasoningBuilder {
     inner: Reasoning,
 }
 impl ReasoningBuilder {
-    pub fn effort(self, val: ReasoningEffort) -> Self {
+    pub fn effort(self, val: ReasoningEffortKind) -> Self {
         self.inner.set_effort(val);
         self
     }
@@ -210,6 +210,14 @@ impl ::core::convert::From<bool> for ToggleMode {
     fn from(value: bool) -> Self {
         Self::Bool(value)
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReasoningEffortKind {
+    Minimal = "minimal",
+    Low = "low",
+    Medium = "medium",
+    High = "high",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

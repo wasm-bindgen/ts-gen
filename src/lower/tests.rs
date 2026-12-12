@@ -760,12 +760,12 @@ export declare class Counter {
     assert_lines(
         &text,
         &[
-            "export two(): future<TwoKind>;",
+            "export two(): future<TwoResult>;",
             "export nullable(): future<Response!>;",
             "export optional(): future<Response?>;",
             "export aliased(): future<Response>;",
             "export voidish(): future<unit>;",
-            "  two(): future<TwoKind>;",
+            "  two(): future<CounterTwoResult>;",
             "  nullable(): future<Response!>;",
             "  static optional(): future<Response?>;",
             "  aliased(): future<Response>;",
@@ -835,7 +835,7 @@ export declare class C {
         &[
             "export named(): NS.Aw throws;",
             "export inner(): NS.Aw throws;",
-            "export mixed(): MixedKind throws;",
+            "export mixed(): MixedResult throws;",
             "export each(): future<NS.Thing>;",
             "export imported(): \"mod\".ItemAw throws;",
             "export defaulted(): Default throws;",
@@ -849,7 +849,7 @@ export declare class C {
             "export outside(): future<(arr<Other>, fn(Other) -> Other)>;",
             "  named(): NS.Aw throws;",
             "  inner(): NS.Aw throws;",
-            "  static mixed(): MixedKind throws;",
+            "  static mixed(): CMixedResult throws;",
             "  static imported(): \"mod\".ItemAw throws;",
             "  each(): future<Thing>;",
             "  Thing(.NS.Thing);",
@@ -1001,15 +1001,19 @@ declare function spelled(x: Blob | string): void;
     assert_lines(
         &text,
         &[
-            "inline(x: XKind) throws;",
-            "nullable(x: XKind) throws;",
+            "inline(x: InlineX) throws;",
+            "nullable(x: NullableX) throws;",
             "named(x: Pair) throws;",
-            // Written out, an alias's union is the alias's enum.
-            "spelled(x: Pair) throws;",
+            // Written out, an alias's union is its use's own enum.
+            "spelled(x: SpelledX) throws;",
         ],
     );
-    assert_eq!(enum_arms(&text, "XKind"), ["Blob(Blob);", "F64(f64);"]);
-    assert_eq!(enum_arms(&text, "Pair"), ["Blob(Blob);", "Str(str);"]);
+    for name in ["InlineX", "NullableX"] {
+        assert_eq!(enum_arms(&text, name), ["Blob(Blob);", "F64(f64);"]);
+    }
+    for name in ["Pair", "SpelledX"] {
+        assert_eq!(enum_arms(&text, name), ["Blob(Blob);", "Str(str);"]);
+    }
 }
 
 #[test]
@@ -1161,8 +1165,14 @@ interface Table { [key: string]: string | number; }
     );
     assert!(text.contains("\nlists(x: Lists) throws;"), "{text}");
     assert!(text.contains("\nstreams(x: Streams) throws;"), "{text}");
-    assert!(text.contains("setAt(key: str, value: StrOrF64);"), "{text}");
-    assert_eq!(enum_arms(&text, "StrOrF64"), ["Str(str);", "F64(f64);"]);
+    assert!(text.contains("at(key: str): TableAtResult?;"), "{text}");
+    assert!(
+        text.contains("setAt(key: str, value: TableValue);"),
+        "{text}"
+    );
+    for name in ["TableAtResult", "TableValue"] {
+        assert_eq!(enum_arms(&text, name), ["Str(str);", "F64(f64);"]);
+    }
 }
 
 #[test]
@@ -1234,10 +1244,10 @@ fn a_typed_array_alias_is_written_as_its_union_written_out() {
         &inline,
         &[
             "read(): Float32List throws;",
-            "clamped(v: ClampedList) throws;",
-            "nested(v: arr<Float32List>, f: fn(Float32List)) throws;",
-            "  get field(): Float32List;",
-            "  get maybe(): Float32List?;",
+            "clamped(v: ClampedV) throws;",
+            "nested(v: arr<NestedV>, f: fn(NestedF)) throws;",
+            "  get field(): BagField;",
+            "  get maybe(): BagMaybe?;",
         ],
     );
 }
@@ -1272,7 +1282,7 @@ const WRITTEN_OUT: &[&str] = &[
 ];
 
 /// An alias only written out is still declared, and a read of the same
-/// union written in place is its enum.
+/// union written in place is an enum of its own.
 #[test]
 fn a_typed_array_alias_only_written_out_is_declared() {
     let text = ir("type Float32List = Float32Array | number[];
@@ -1284,8 +1294,9 @@ declare function read(): Float32Array | number[];
         &[
             "plain(v: Float32Array) throws;",
             "plain(v: f32[]) throws;",
-            "read(): Float32List throws;",
+            "read(): ReadResult throws;",
             "enum Float32List {",
+            "enum ReadResult {",
         ],
     );
 }
@@ -1476,14 +1487,12 @@ interface Pair {
         enum_arms(&text, "ElCodeResult"),
         ["@js(200) N200;", "@fallback Other(F64);"]
     );
-    // Shared by two owners, it's named for its arms, the fallback by its
-    // type only beside one other arm.
     assert_eq!(
         accessors(&text, "first"),
-        "get first(): N200OrF64; set first(value: N200OrF64);"
+        "get first(): PairFirst; set first(value: PairFirst);"
     );
     // A parameter of them is one value of the set, as an alias's.
-    assert_lines(&text, &["send(code: Status) throws;"]);
+    assert_lines(&text, &["send(code: SendCode) throws;"]);
     assert!(!text.contains("widens"), "{text}");
 }
 
@@ -1626,45 +1635,53 @@ declare function whole(): ArrayBuffer | Bytes | ArrayBufferView;
     assert_eq!(enum_arms(&text, "ElData"), ["Buffer(buffer);", "Str(str);"]);
 }
 
-/// Uses of one union in one owner are one enum, named for its arms where
-/// their names differ.
+/// Uses of one union in one owner are an enum each, named for the use.
 #[test]
-fn uses_of_one_union_in_one_owner_are_one_enum() {
+fn uses_of_one_union_in_one_owner_are_an_enum_each() {
     let text = ir(
         "interface Mail { to: string | string[]; cc: string | string[]; bcc: string | string[] }",
     );
     assert_lines(
         &text,
         &[
-            "  get to(): StrOrStrArray;",
-            "  get cc(): StrOrStrArray;",
-            "  get bcc(): StrOrStrArray;",
+            "  get to(): MailTo;",
+            "  get cc(): MailCc;",
+            "  get bcc(): MailBcc;",
         ],
     );
-    assert_eq!(enums(&text), ["StrOrStrArray"], "{text}");
+    assert_eq!(enums(&text), ["MailTo", "MailCc", "MailBcc"], "{text}");
 }
 
-/// Uses of one union under one name are one enum, whatever their owners.
+/// Uses of one union under one name are an enum per owner.
 #[test]
-fn uses_of_one_union_under_one_name_are_one_enum() {
+fn uses_of_one_union_under_one_name_are_an_enum_per_owner() {
     let text = ir(r#"
 interface Embed { pooling: "mean" | "cls" }
 interface Rerank { pooling: "mean" | "cls" }"#);
-    let both = "get pooling(): PoolingKind; set pooling(value: PoolingKind);";
-    assert_eq!(accessors(&text, "pooling"), format!("{both} {both}"));
-    assert_eq!(enums(&text), ["PoolingKind"], "{text}");
+    let embed = "get pooling(): EmbedPooling; set pooling(value: EmbedPooling);";
+    let rerank = "get pooling(): RerankPooling; set pooling(value: RerankPooling);";
+    assert_eq!(accessors(&text, "pooling"), format!("{embed} {rerank}"));
+    assert_eq!(enums(&text), ["EmbedPooling", "RerankPooling"], "{text}");
 }
 
-/// A link carries: `text` is one enum with `B`'s `queries`, which shares
-/// neither its owner nor its name, however the two are ordered.
+/// Nothing links the uses of one union: `text` is no enum with its
+/// owner's `queries`, nor that with `B`'s of its name, however the two
+/// are ordered.
 #[test]
-fn a_link_carries_through_an_owner_and_a_name() {
+fn no_owner_and_no_name_links_the_uses_of_one_union() {
     let a = "interface A { text: string | string[]; queries: string | string[] }";
     let b = "interface B { queries: string | string[] }";
     for src in [format!("{a}\n{b}"), format!("{b}\n{a}")] {
         let text = ir(&src);
-        assert_lines(&text, &["  get text(): StrOrStrArray;"]);
-        assert_eq!(enums(&text), ["StrOrStrArray"], "{text}");
+        assert_lines(
+            &text,
+            &[
+                "  get text(): AText;",
+                "  get queries(): AQueries;",
+                "  get queries(): BQueries;",
+            ],
+        );
+        assert_eq!(enums(&text).len(), 3, "{text}");
     }
 }
 
@@ -1679,20 +1696,25 @@ interface Kv { keys: string | string[] }");
     assert_eq!(enum_arms(&text, "MailTo"), enum_arms(&text, "KvKeys"));
 }
 
-/// An enum is named for its uses where they agree on a name, and for its
-/// arms where a second use is named otherwise.
+/// Uses of one union are one enum where they ask for one name, and a use
+/// that asks for another is another enum.
 #[test]
-fn an_enum_is_named_for_its_uses_only_where_they_agree() {
+fn uses_are_one_enum_only_where_they_ask_for_one_name() {
     let text = ir("interface Mail { to: string | string[] }");
     assert_eq!(enums(&text), ["MailTo"], "{text}");
+    let text = ir("interface Kv {
+  get(keys: string | string[]): void;
+  delete(keys: string | string[]): void;
+}");
+    assert_eq!(enums(&text), ["KvKeys"], "{text}");
     let text = ir("interface Mail { to: string | string[]; cc: string | string[] }");
-    assert_eq!(enums(&text), ["StrOrStrArray"], "{text}");
+    assert_eq!(enums(&text), ["MailTo", "MailCc"], "{text}");
 }
 
-/// An enum of one owner is named after it, whatever another owner's is
-/// named, and one that several owners share is named for its use alone.
+/// An enum is named after its owner, whatever another owner's is named
+/// and whatever its arms.
 #[test]
-fn an_enum_is_named_after_its_one_owner() {
+fn an_enum_is_named_after_its_owner() {
     let text = ir(r#"
 interface Reader { mode: "text" | "bytes" }
 interface Writer { mode: "append" | "truncate" }"#);
@@ -1701,24 +1723,36 @@ interface Writer { mode: "append" | "truncate" }"#);
 interface EmailAttachmentInline { content: string | number }
 interface EmailAttachmentFile { content: string | number }
 interface Message { content: string | string[] }");
-    assert_eq!(enums(&text), ["ContentKind", "MessageContent"], "{text}");
+    assert_eq!(
+        enums(&text),
+        [
+            "EmailAttachmentInlineContent",
+            "EmailAttachmentFileContent",
+            "MessageContent"
+        ],
+        "{text}"
+    );
 }
 
-/// A function owns its result as it does its parameters, so one union
-/// in both is one enum.
+/// A function owns its result as it does its parameters, and one union
+/// in both is an enum of each.
 #[test]
-fn a_function_s_result_and_parameter_of_one_union_are_one_enum() {
+fn a_function_s_result_and_parameter_of_one_union_are_an_enum_each() {
     let text = ir("
 declare function levels(values: (string | number)[]): (string | number)[];
 declare function fetchOne(): string | number[];");
     assert_lines(
         &text,
         &[
-            "levels(values: arr<StrOrF64>): arr<StrOrF64> throws;",
+            "levels(values: arr<LevelsValues>): arr<LevelsResult> throws;",
             "fetchOne(): FetchOneResult throws;",
         ],
     );
-    assert_eq!(enums(&text), ["StrOrF64", "FetchOneResult"], "{text}");
+    assert_eq!(
+        enums(&text),
+        ["LevelsValues", "LevelsResult", "FetchOneResult"],
+        "{text}"
+    );
 }
 
 /// A named set of string literals beside another type is an arm naming
@@ -1772,10 +1806,10 @@ declare function mixed<T, U>(z: T | U | string): void;");
     );
 }
 
-/// A union written with the arms of the one alias of them is that
-/// alias's enum; with two such aliases it is named as any other.
+/// A union written with the arms of an alias is no use of the alias: it
+/// is named as any other, however many aliases have its arms.
 #[test]
-fn a_union_of_an_alias_s_arms_is_the_alias_s_enum() {
+fn a_union_of_an_alias_s_arms_is_its_use_s_own_enum() {
     let text = ir("
 type Body = string | Blob;
 declare class Blob {}
@@ -1783,37 +1817,42 @@ interface Mail { content: string | Blob }
 declare function send(payload: string | Blob): void;");
     assert_lines(
         &text,
-        &["  get content(): Body;", "send(payload: Body) throws;"],
+        &[
+            "  get content(): MailContent;",
+            "send(payload: SendPayload) throws;",
+        ],
     );
-    assert_eq!(enums(&text), ["Body"], "{text}");
+    assert_eq!(
+        enums(&text),
+        ["Body", "MailContent", "SendPayload"],
+        "{text}"
+    );
     let text = ir("
 type Body = string | Blob;
 type Part = string | Blob;
 declare class Blob {}
 interface Mail { content: string | Blob }");
     assert_eq!(enums(&text), ["Body", "Part", "MailContent"], "{text}");
-    // An alias with type parameters names the enum of its defaults.
+    // Nor is it the enum an alias with type parameters names for its
+    // defaults.
     let text = ir("
 declare class Cell<T = unknown> { value: T }
 type Either<T = unknown> = Cell<T> | string;
 declare function one(e: Either): void;
 declare function two(x: Cell | string): void;");
-    assert_lines(&text, &["two(x: Either) throws;"]);
-    assert_eq!(enums(&text), ["Either"], "{text}");
+    assert_lines(&text, &["one(e: Either) throws;", "two(x: TwoX) throws;"]);
+    assert_eq!(enums(&text), ["Either", "TwoX"], "{text}");
 }
 
-/// Enums named for their arms are the one enum of those arms, though
-/// nothing links their uses.
+/// Enums named for their arms are the one enum of those arms, whatever
+/// their owners.
 #[test]
 fn enums_named_for_their_arms_are_one_enum_of_those_arms() {
     let text = ir("
-interface Mail { to: string | string[]; cc: string | string[] }
-interface Kv { keys: string | string[]; prefixes: string | string[] }");
-    assert_lines(
-        &text,
-        &["  get cc(): StrOrStrArray;", "  get keys(): StrOrStrArray;"],
-    );
-    assert_eq!(enums(&text), ["StrOrStrArray"], "{text}");
+interface Mail { to: string | (string | number)[] }
+interface Kv { keys: boolean | (string | number)[] }");
+    assert_lines(&text, &["  get to(): MailTo;", "  get keys(): KvKeys;"]);
+    assert_eq!(enums(&text), ["StrOrF64", "MailTo", "KvKeys"], "{text}");
 }
 
 /// A union alias with type parameters names the enum of its default
@@ -2667,17 +2706,16 @@ interface Taken { a: A; b: string }
 declare class TakenKind {}
 declare function run<K extends keyof Models>(k: K, inputs: Models[K]["inputs"]): Models[K]["outputs"];
 declare function take<K extends keyof Taken>(k: K): Taken[K];
-interface Same { a: B; b: string }
+interface PSame { a: B; b: string }
 interface P { same: B | string }
-interface Q { same: B | string }
-declare function look<K extends keyof Same>(k: K): Same[K];"#);
+declare function look<K extends keyof PSame>(k: K): PSame[K];"#);
     assert_lines(
         &text,
         &[
             r#"run<K in keyof Models>(k: K, inputs: Models[K]["inputs"] = AOrB): Models[K]["outputs"] = ModelsOutputsKind throws;"#,
             "take<K in keyof Taken>(k: K): Taken[K] = TakenKind2 throws;",
-            "  get same(): SameKind;",
-            "look<K in keyof Same>(k: K): Same[K] = SameKind throws;",
+            "  get same(): PSameKind;",
+            "look<K in keyof PSame>(k: K): PSame[K] = PSameKind throws;",
         ],
     );
     assert_eq!(
@@ -3212,7 +3250,7 @@ declare function step(options: Stepped<"hour">): void;"#);
         &text,
         &[
             "interface Rounding<U in (HourOrMinuteOrDay, TimeUnit, MinuteOrHour, Hour)> {",
-            "  type PluralU = match U { HourOrMinuteOrDay => Plural, TimeUnit => HourOrMinuteOrHoursOrMinutes, MinuteOrHour => HourOrMinuteOrHoursOrMinutes, Hour => HourOrHours };",
+            "  type PluralU = match U { HourOrMinuteOrDay => DayOrHourOrMinuteOrDaysOrHoursOrMinutes, TimeUnit => HourOrMinuteOrHoursOrMinutes, MinuteOrHour => HourOrMinuteOrHoursOrMinutes, Hour => HourOrHours };",
             "interface Stepped<S in (TimeUnit, Hour)> extends Rounding<S> {",
             "again(options: Rounding<TimeUnit>) throws;",
             "minute(options: Rounding<MinuteOrHour>) throws;",
@@ -3792,7 +3830,7 @@ interface InPlace { level: "low" | "high"; name: string }"#);
     );
     assert_eq!(
         constructors(&text, "InPlace"),
-        ["@js(object = { level = level, name = name }) new(level: Level, name: str);"]
+        ["@js(object = { level = level, name = name }) new(level: InPlaceLevel, name: str);"]
     );
     // Each of two is a parameter.
     let text = ir(r#"interface Corner { side: "left" | "right"; edge: "top" | "bottom" }"#);
@@ -4552,8 +4590,8 @@ interface Kept {
         ("kind", "get kind(): str;"),
         ("size", "get size(): KeptSize; set size(value: KeptSize);"),
         ("on", "get on(): KeptOn; set on(value: KeptOn);"),
-        ("both", "get both(): BoolOrX; set both(value: BoolOrX);"),
-        ("each", "get each(): BoolOrX; set each(value: BoolOrX);"),
+        ("both", "get both(): KeptBoth; set both(value: KeptBoth);"),
+        ("each", "get each(): KeptEach; set each(value: KeptEach);"),
     ] {
         assert_eq!(accessors(&text, name), lines, "{text}");
     }
@@ -4565,10 +4603,9 @@ interface Kept {
         ],
     );
     assert_eq!(enum_arms(&text, "KeptOn"), ["Foo(Foo);", "Bool(bool);"]);
-    assert_eq!(
-        enum_arms(&text, "BoolOrX"),
-        ["Bool(bool);", r#"@js("x") X;"#]
-    );
+    for name in ["KeptBoth", "KeptEach"] {
+        assert_eq!(enum_arms(&text, name), ["Bool(bool);", r#"@js("x") X;"#]);
+    }
     assert_eq!(
         enum_arms(&text, "KeptSize"),
         ["F64(f64);", r#"@js("auto") Auto;"#]
@@ -4802,9 +4839,9 @@ fn an_enum_of_one_owner_is_named_for_it() {
 }
 
 #[test]
-fn an_enum_several_owners_share_is_named_for_its_use_alone() {
-    // The same union under the same name links the two owners' uses, and
-    // no one owner's name is the enum's.
+fn a_union_of_several_owners_is_an_enum_of_each() {
+    // The same union under the same name links no two owners' uses: each
+    // is its own owner's enum.
     let text = ir(r#"
 interface Kv { delete(keys: string | string[]): void; }
 interface Other { remove(keys: string | string[]): void; }
@@ -4812,11 +4849,11 @@ interface Other { remove(keys: string | string[]): void; }
     assert_lines(
         &text,
         &[
-            "  delete(keys: KeysKind) throws;",
-            "  remove(keys: KeysKind) throws;",
+            "  delete(keys: KvKeys) throws;",
+            "  remove(keys: OtherKeys) throws;",
         ],
     );
-    assert_eq!(enums(&text), ["KeysKind"], "{text}");
+    assert_eq!(enums(&text), ["KvKeys", "OtherKeys"], "{text}");
 }
 
 #[test]
@@ -4863,7 +4900,7 @@ fn an_owners_enum_beside_a_declaration_of_its_name_is_a_kind() {
 }
 
 #[test]
-fn two_unions_of_one_owner_under_one_name_are_named_for_their_arms() {
+fn two_unions_of_one_owner_under_one_name_are_named_for_their_methods() {
     let text = ir(r#"
 declare class Blob {}
 interface Store {
@@ -4874,8 +4911,8 @@ interface Store {
     assert_lines(
         &text,
         &[
-            "  put(value: StrOrBlob) throws;",
-            "  add(value: F64OrBlob) throws;",
+            "  put(value: StorePutValue) throws;",
+            "  add(value: StoreAddValue) throws;",
         ],
     );
 }
@@ -4903,7 +4940,7 @@ interface Leaf {
             "  StrOrF64Array(arr<StrOrF64>);",
             "  get keys(): arr<FlatKeys>;",
             "  list(): future<FlatListResult>;",
-            "  FlatKeysArray(arr<FlatKeys>);",
+            "  BoolOrF64Array(arr<BoolOrF64>);",
             "  get tree(): Tree;",
             "enum Tree {",
         ],

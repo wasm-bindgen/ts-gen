@@ -22,10 +22,10 @@ extern "C" {
     pub fn size(this: &Layout) -> Size;
     #[doc = " Another order than the alias's is an enum of its own."]
     #[wasm_bindgen(method, getter)]
-    pub fn swapped(this: &Layout) -> ItemOrAuto;
+    pub fn swapped(this: &Layout) -> LayoutSwapped;
     #[doc = " Two uses of one order share it, spelled by its variants."]
     #[wasm_bindgen(method, getter)]
-    pub fn again(this: &Layout) -> ItemOrAuto;
+    pub fn again(this: &Layout) -> LayoutAgain;
     #[wasm_bindgen(method, getter)]
     pub fn count(this: &Layout) -> Count;
     #[doc = " A number literal beside `number` is an arm of an open set, so this is"]
@@ -744,16 +744,32 @@ impl ::core::convert::From<&Item> for Count {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ItemOrAuto {
+pub enum LayoutSwapped {
     Item(Item),
     Auto = "auto",
 }
-impl ::core::convert::From<Item> for ItemOrAuto {
+impl ::core::convert::From<Item> for LayoutSwapped {
     fn from(value: Item) -> Self {
         Self::Item(value)
     }
 }
-impl ::core::convert::From<&Item> for ItemOrAuto {
+impl ::core::convert::From<&Item> for LayoutSwapped {
+    fn from(value: &Item) -> Self {
+        Self::Item(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum LayoutAgain {
+    Item(Item),
+    Auto = "auto",
+}
+impl ::core::convert::From<Item> for LayoutAgain {
+    fn from(value: Item) -> Self {
+        Self::Item(value)
+    }
+}
+impl ::core::convert::From<&Item> for LayoutAgain {
     fn from(value: &Item) -> Self {
         Self::Item(::core::clone::Clone::clone(value))
     }

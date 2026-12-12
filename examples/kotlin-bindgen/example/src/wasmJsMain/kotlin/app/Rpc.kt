@@ -7,12 +7,12 @@ import std.buffer
 import workers.*
 
 class Greeter(private val ctx: ExecutionContext<JsAny?>, private val env: Env) {
-    fun greet(name: String): String = greet(name, PlainOrLoud.Plain)
+    fun greet(name: String): String = greet(name, GreeterStyle.Plain)
 
     /** `style` is `"plain" | "loud"`, a literal enum. */
-    fun greet(name: String, style: PlainOrLoud): String = when (style) {
-        PlainOrLoud.Plain -> "${env.GREETING}, $name"
-        PlainOrLoud.Loud -> "${env.GREETING}, $name".uppercase() + "!"
+    fun greet(name: String, style: GreeterStyle): String = when (style) {
+        GreeterStyle.Plain -> "${env.GREETING}, $name"
+        GreeterStyle.Loud -> "${env.GREETING}, $name".uppercase() + "!"
     }
 
     /** The bytes arrive as a view of a buffer; the sum is a `u32`. */
@@ -45,7 +45,7 @@ suspend fun rpc(env: Env): Response {
     }
     val reply = """
         greet("Kotlin"): ${greeter.greet("Kotlin").await()}
-        greet("Kotlin", "loud"): ${greeter.greet("Kotlin", PlainOrLoud.Loud).await()}
+        greet("Kotlin", "loud"): ${greeter.greet("Kotlin", GreeterStubStyle.Loud).await()}
         checksum(bytes 1 2 3 250): $checksum
         factorial(20): ${greeter.factorial(20u).await()}
         divide(17, 5): $quotient remainder $remainder

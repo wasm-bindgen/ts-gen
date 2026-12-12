@@ -912,20 +912,20 @@ mod tests {
     /// bare from any module.
     #[test]
     fn a_lib_enum_no_crate_declares_is_declared_once_at_the_top_level() {
-        let ir = "class C { style(s: Intl.NumberFormatOptionsStyle): Intl.NumberFormatOptionsStyle?; digits(d: Intl.DurationFormatOptionsFractionalDigits); prim(): DateToPrimitiveResult; take(p: DateToPrimitiveResult, c: arr<CompareFnKind>); }\nnamespace N { again(s: Intl.NumberFormatOptionsStyle); }";
+        let ir = "class C { style(s: Intl.NumberFormatOptionsStyle): Intl.NumberFormatOptionsStyle?; digits(d: Intl.DurationFormatOptionsFractionalDigits); prim(): DateToPrimitiveResult; take(p: DateToPrimitiveResult, c: arr<BigInt64ArrayCompareFn>); }\nnamespace N { again(s: Intl.NumberFormatOptionsStyle); }";
         let out = check(
             ir,
             &[
                 "pub fn style(this: &C, s: NumberFormatOptionsStyle) -> Option<NumberFormatOptionsStyle>;",
                 "pub fn digits(this: &C, d: DurationFormatOptionsFractionalDigits);",
                 "pub fn prim(this: &C) -> DateToPrimitiveResult;",
-                "pub fn take(this: &C, p: &str, c: &[CompareFnKind]);",
-                "pub fn take_with_f64(this: &C, p: f64, c: &[CompareFnKind]);",
+                "pub fn take(this: &C, p: &str, c: &[BigInt64ArrayCompareFn]);",
+                "pub fn take_with_f64(this: &C, p: f64, c: &[BigInt64ArrayCompareFn]);",
                 "pub fn again(s: NumberFormatOptionsStyle);",
                 "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",
                 "#[repr(u32)]\npub enum DurationFormatOptionsFractionalDigits {\n    Zero = 0u32,",
                 "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum DateToPrimitiveResult {\n    String(String),\n    F64(f64),\n}",
-                "pub enum CompareFnKind {\n    F64(f64),\n    BigInt(BigInt),\n}",
+                "pub enum BigInt64ArrayCompareFn {\n    F64(f64),\n    BigInt(BigInt),\n}",
                 "impl ::core::convert::From<f64> for DateToPrimitiveResult {",
             ],
         );
@@ -946,7 +946,7 @@ mod tests {
     #[test]
     fn a_lib_enum_is_named_apart_from_the_outputs_types() {
         check(
-            "enum Mine { Style(Intl.NumberFormatOptionsStyle); Compare(CompareFnKind); }\nf(a: Mine);\nnamespace N { class DurationFormatStyle {} g(p: Intl.DurationFormatStyle, q: DurationFormatStyle); }",
+            "enum Mine { Style(Intl.NumberFormatOptionsStyle); Compare(BigInt64ArrayCompareFn); }\nf(a: Mine);\nnamespace N { class DurationFormatStyle {} g(p: Intl.DurationFormatStyle, q: DurationFormatStyle); }",
             &[
                 "pub enum Mine {\n    NumberFormatOptionsStyle(NumberFormatOptionsStyle),\n    F64(f64),\n    BigInt(BigInt),\n}",
                 "pub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",",

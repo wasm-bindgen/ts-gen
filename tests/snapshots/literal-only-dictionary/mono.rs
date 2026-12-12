@@ -91,9 +91,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "kind")]
     fn __set_kind(this: &Attachment, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Attachment) -> DispositionKind;
+    pub fn disposition(this: &Attachment) -> AttachmentDisposition;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Attachment, val: DispositionKind);
+    pub fn set_disposition(this: &Attachment, val: AttachmentDisposition);
     #[wasm_bindgen(method, getter)]
     pub fn filename(this: &Attachment) -> String;
     #[wasm_bindgen(method, getter, js_name = "filename")]
@@ -109,7 +109,7 @@ impl Attachment {
 impl Attachment {
     #[doc = " Construct with `kind: \"attachment\"`."]
     pub fn new(
-        disposition: DispositionKind,
+        disposition: AttachmentDisposition,
         filename: impl ::wasm_bindgen::JsStringLike,
     ) -> Attachment {
         let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
@@ -125,9 +125,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Part;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Part) -> DispositionKind;
+    pub fn disposition(this: &Part) -> PartDisposition;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Part, val: DispositionKind);
+    pub fn set_disposition(this: &Part, val: PartDisposition);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &Part) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "contentId")]
@@ -200,41 +200,41 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CappedAttachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &CappedAttachment) -> DispositionKind;
+    pub fn disposition(this: &CappedAttachment) -> CappedAttachmentDisposition;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &CappedAttachment, val: DispositionKind);
+    pub fn set_disposition(this: &CappedAttachment, val: CappedAttachmentDisposition);
     #[wasm_bindgen(method, getter)]
-    pub fn a(this: &CappedAttachment) -> StrOrF64;
+    pub fn a(this: &CappedAttachment) -> CappedAttachmentA;
     #[wasm_bindgen(method, setter)]
     pub fn set_a(this: &CappedAttachment, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "a")]
     pub fn set_a_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn b(this: &CappedAttachment) -> StrOrF64;
+    pub fn b(this: &CappedAttachment) -> CappedAttachmentB;
     #[wasm_bindgen(method, setter)]
     pub fn set_b(this: &CappedAttachment, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "b")]
     pub fn set_b_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn c(this: &CappedAttachment) -> StrOrF64;
+    pub fn c(this: &CappedAttachment) -> CappedAttachmentC;
     #[wasm_bindgen(method, setter)]
     pub fn set_c(this: &CappedAttachment, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "c")]
     pub fn set_c_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn d(this: &CappedAttachment) -> StrOrF64;
+    pub fn d(this: &CappedAttachment) -> CappedAttachmentD;
     #[wasm_bindgen(method, setter)]
     pub fn set_d(this: &CappedAttachment, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "d")]
     pub fn set_d_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn e(this: &CappedAttachment) -> StrOrF64;
+    pub fn e(this: &CappedAttachment) -> CappedAttachmentE;
     #[wasm_bindgen(method, setter)]
     pub fn set_e(this: &CappedAttachment, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "e")]
     pub fn set_e_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn f(this: &CappedAttachment) -> StrOrF64;
+    pub fn f(this: &CappedAttachment) -> CappedAttachmentF;
     #[wasm_bindgen(method, setter)]
     pub fn set_f(this: &CappedAttachment, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "f")]
@@ -242,7 +242,7 @@ extern "C" {
 }
 impl CappedAttachment {
     pub fn new(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -261,7 +261,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_str_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -280,7 +280,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_str_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -299,7 +299,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_str_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -318,7 +318,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -337,7 +337,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -356,7 +356,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -375,7 +375,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -394,7 +394,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -413,7 +413,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -432,7 +432,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -451,7 +451,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -470,7 +470,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -489,7 +489,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -508,7 +508,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -527,7 +527,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -546,7 +546,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -565,7 +565,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -584,7 +584,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -603,7 +603,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -622,7 +622,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -641,7 +641,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -660,7 +660,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -679,7 +679,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -698,7 +698,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: f64,
@@ -717,7 +717,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: f64,
@@ -736,7 +736,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: f64,
@@ -755,7 +755,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: f64,
@@ -774,7 +774,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: f64,
@@ -793,7 +793,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: f64,
@@ -812,7 +812,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: f64,
@@ -831,7 +831,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: impl ::wasm_bindgen::JsStringLike,
         b: f64,
         c: f64,
@@ -850,7 +850,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -869,7 +869,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -888,7 +888,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -907,7 +907,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -926,7 +926,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -945,7 +945,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -964,7 +964,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -983,7 +983,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -1002,7 +1002,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -1021,7 +1021,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -1040,7 +1040,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -1059,7 +1059,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -1078,7 +1078,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -1097,7 +1097,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -1116,7 +1116,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -1135,7 +1135,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: impl ::wasm_bindgen::JsStringLike,
         c: f64,
@@ -1154,7 +1154,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -1173,7 +1173,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -1192,7 +1192,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -1211,7 +1211,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -1230,7 +1230,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -1249,7 +1249,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -1268,7 +1268,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -1287,7 +1287,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: impl ::wasm_bindgen::JsStringLike,
@@ -1306,7 +1306,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: f64,
@@ -1325,7 +1325,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: f64,
@@ -1344,7 +1344,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: f64,
@@ -1363,7 +1363,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: f64,
@@ -1382,7 +1382,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_str_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: f64,
@@ -1401,7 +1401,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_str_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: f64,
@@ -1420,7 +1420,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_f64_and_str(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: f64,
@@ -1439,7 +1439,7 @@ impl CappedAttachment {
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_f64_and_f64(
-        disposition: DispositionKind,
+        disposition: CappedAttachmentDisposition,
         a: f64,
         b: f64,
         c: f64,
@@ -1460,42 +1460,234 @@ impl CappedAttachment {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DispositionKind {
+pub enum AttachmentDisposition {
+    Inline = "inline",
+    Attachment = "attachment",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PartDisposition {
+    Inline = "inline",
+    Attachment = "attachment",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CappedAttachmentDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum StrOrF64 {
+pub enum CappedAttachmentA {
     String(String),
     F64(f64),
 }
-impl ::core::convert::From<&str> for StrOrF64 {
+impl ::core::convert::From<&str> for CappedAttachmentA {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for StrOrF64 {
+impl ::core::convert::From<::std::string::String> for CappedAttachmentA {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for StrOrF64 {
+impl ::core::convert::From<&::std::string::String> for CappedAttachmentA {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for StrOrF64 {
+impl ::core::convert::From<::js_sys::JsString> for CappedAttachmentA {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for StrOrF64 {
+impl ::core::convert::From<&::js_sys::JsString> for CappedAttachmentA {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<f64> for StrOrF64 {
+impl ::core::convert::From<f64> for CappedAttachmentA {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum CappedAttachmentB {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for CappedAttachmentB {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for CappedAttachmentB {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for CappedAttachmentB {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for CappedAttachmentB {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for CappedAttachmentB {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for CappedAttachmentB {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum CappedAttachmentC {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for CappedAttachmentC {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for CappedAttachmentC {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for CappedAttachmentC {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for CappedAttachmentC {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for CappedAttachmentC {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for CappedAttachmentC {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum CappedAttachmentD {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for CappedAttachmentD {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for CappedAttachmentD {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for CappedAttachmentD {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for CappedAttachmentD {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for CappedAttachmentD {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for CappedAttachmentD {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum CappedAttachmentE {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for CappedAttachmentE {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for CappedAttachmentE {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for CappedAttachmentE {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for CappedAttachmentE {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for CappedAttachmentE {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for CappedAttachmentE {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum CappedAttachmentF {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for CappedAttachmentF {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for CappedAttachmentF {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for CappedAttachmentF {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for CappedAttachmentF {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for CappedAttachmentF {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for CappedAttachmentF {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }

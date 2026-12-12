@@ -116,7 +116,7 @@ js_code	fixtures.object_constructors.flat.Entry_get_note	tw:js/global	Entry#get:
 js_code	fixtures.object_constructors.flat.Disc_new_a_str	tw:js/global	Disc.new:a(str)
 js_code	fixtures.object_constructors.flat.Disc_new_b	tw:js/global	Disc.new:b()
 js_code	fixtures.object_constructors.flat.Disc_get_kind	tw:js/global	Disc#get:kind()
-js_code	fixtures.object_constructors.flat.Disc_set_kind_AOrB	tw:js/global	Disc#set:kind(AOrB)
+js_code	fixtures.object_constructors.flat.Disc_set_kind_DiscKind	tw:js/global	Disc#set:kind(DiscKind)
 js_code	fixtures.object_constructors.flat.Disc_get_id	tw:js/global	Disc#get:id()
 js_code	fixtures.object_constructors.flat.Disc_set_id_str	tw:js/global	Disc#set:id(str)
 js_code	fixtures.object_constructors.flat.Attachment_new_inline_str_AttachmentContent	tw:js/global	Attachment.new:inline(str,AttachmentContent)
@@ -150,7 +150,7 @@ js_code	fixtures.object_constructors.flat.Part_set_data_PartData	tw:js/global	Pa
 js_code	fixtures.object_constructors.flat.Shape_new_a_ShapeLevel	tw:js/global	Shape.new:a(ShapeLevel)
 js_code	fixtures.object_constructors.flat.Shape_new_b	tw:js/global	Shape.new:b()
 js_code	fixtures.object_constructors.flat.Shape_get_kind	tw:js/global	Shape#get:kind()
-js_code	fixtures.object_constructors.flat.Shape_set_kind_AOrB	tw:js/global	Shape#set:kind(AOrB)
+js_code	fixtures.object_constructors.flat.Shape_set_kind_ShapeKind	tw:js/global	Shape#set:kind(ShapeKind)
 js_code	fixtures.object_constructors.flat.Shape_get_level	tw:js/global	Shape#get:level()
 js_code	fixtures.object_constructors.flat.Shape_set_level_ShapeLevel	tw:js/global	Shape#set:level(ShapeLevel)
 js_code	fixtures.object_constructors.flat.Open_new_str	tw:js/global	Open.new(str)
@@ -207,7 +207,7 @@ js_code	fixtures.object_constructors.flat.Styled_get_style	tw:js/global	Styled#g
 js_code	fixtures.object_constructors.flat.Styled_set_style_str	tw:js/global	Styled#set:style(str)
 js_code	fixtures.object_constructors.flat.Tagged_new	tw:js/global	Tagged.new()
 js_code	fixtures.object_constructors.flat.Tagged_get_kind	tw:js/global	Tagged#get:kind()
-js_code	fixtures.object_constructors.flat.Tagged_set_kind_AOrB	tw:js/global	Tagged#set:kind(AOrB)
+js_code	fixtures.object_constructors.flat.Tagged_set_kind_TaggedKind	tw:js/global	Tagged#set:kind(TaggedKind)
 js_code	fixtures.object_constructors.flat.Tagged_get_type	tw:js/global	Tagged#get:type()
 js_code	fixtures.object_constructors.flat.Tagged_set_type_TaggedType	tw:js/global	Tagged#set:type(TaggedType)
 js_code	fixtures.object_constructors.flat.CostCostPer_new	tw:js/global	CostCostPer.new()
@@ -246,8 +246,8 @@ js_code	fixtures.object_constructors.flat.unbox_MixedMode	tw:unbox	MixedMode
 js_code	fixtures.object_constructors.flat.box_MixedMode	tw:box	MixedMode
 js_code	fixtures.object_constructors.flat.unbox_SizedSize	tw:unbox	SizedSize
 js_code	fixtures.object_constructors.flat.box_SizedSize	tw:box	SizedSize
-js_code	fixtures.object_constructors.flat.unbox_AOrB	tw:unbox	AOrB
-js_code	fixtures.object_constructors.flat.box_AOrB	tw:box	AOrB
+js_code	fixtures.object_constructors.flat.unbox_DiscKind	tw:unbox	DiscKind
+js_code	fixtures.object_constructors.flat.box_DiscKind	tw:box	DiscKind
 js_code	fixtures.object_constructors.flat.unbox_AttachmentContent	tw:unbox	AttachmentContent
 js_code	fixtures.object_constructors.flat.box_AttachmentContent	tw:box	AttachmentContent
 js_code	fixtures.object_constructors.flat.unbox_AttachmentDisposition	tw:unbox	AttachmentDisposition
@@ -260,8 +260,12 @@ js_code	fixtures.object_constructors.flat.unbox_PartData	tw:unbox	PartData
 js_code	fixtures.object_constructors.flat.box_PartData	tw:box	PartData
 js_code	fixtures.object_constructors.flat.unbox_ShapeLevel	tw:unbox	ShapeLevel
 js_code	fixtures.object_constructors.flat.box_ShapeLevel	tw:box	ShapeLevel
+js_code	fixtures.object_constructors.flat.unbox_ShapeKind	tw:unbox	ShapeKind
+js_code	fixtures.object_constructors.flat.box_ShapeKind	tw:box	ShapeKind
 js_code	fixtures.object_constructors.flat.unbox_TagTagName	tw:unbox	TagTagName
 js_code	fixtures.object_constructors.flat.box_TagTagName	tw:box	TagTagName
+js_code	fixtures.object_constructors.flat.unbox_TaggedKind	tw:unbox	TaggedKind
+js_code	fixtures.object_constructors.flat.box_TaggedKind	tw:box	TaggedKind
 js_code	fixtures.object_constructors.flat.unbox_TaggedType	tw:unbox	TaggedType
 js_code	fixtures.object_constructors.flat.box_TaggedType	tw:box	TaggedType
 js_code	tsgen.runtime.futureState	tw:future	state

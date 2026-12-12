@@ -67,16 +67,16 @@ module "mono-lists" {
     get text(): str;
   }
 
-  marks(): arr<Part> throws;
-  maybeMarks(): arr<Part!> throws;
-  describeMarks(values: arr<Part>): str throws;
-  describeMaybeMarks(values: arr<Part!>): str throws;
+  marks(): arr<MarksResult> throws;
+  maybeMarks(): arr<MaybeMarksResult!> throws;
+  describeMarks(values: arr<DescribeMarksValues>): str throws;
+  describeMaybeMarks(values: arr<DescribeMaybeMarksValues!>): str throws;
 
   interface MarkOptions {
     @js(object)
     new();
-    get marks(): arr<Part>?;
-    set marks(value: arr<Part>);
+    get marks(): arr<MarkOptionsMarks>?;
+    set marks(value: arr<MarkOptionsMarks>);
   }
 
   describeMarkOptions(options: MarkOptions): str throws;
@@ -99,8 +99,8 @@ module "mono-lists" {
   }
 
   modes(values: arr<Mode>): arr<Mode> throws;
-  levels(values: arr<OneOrTwo>): arr<OneOrTwo> throws;
-  maybeKinds(values: arr<XOrY!>): arr<XOrY!> throws;
+  levels(values: arr<LevelsValues>): arr<LevelsResult> throws;
+  maybeKinds(values: arr<MaybeKindsValues!>): arr<MaybeKindsResult!> throws;
 
   interface ModeOptions {
     @js(object)
@@ -109,8 +109,8 @@ module "mono-lists" {
     set modes(value: arr<Mode>);
     get kinds(): arr<ModeOptionsKinds>?;
     set kinds(value: arr<ModeOptionsKinds>);
-    get levels(): arr<OneOrTwo>?;
-    set levels(value: arr<OneOrTwo>);
+    get levels(): arr<ModeOptionsLevels>?;
+    set levels(value: arr<ModeOptionsLevels>);
   }
 
   describeModeOptions(options: ModeOptions): str throws;
@@ -129,18 +129,58 @@ module "mono-lists" {
     BoolArray(arr<bool>);
   }
 
+  enum MarksResult {
+    Mark(Mark);
+    Str(str);
+  }
+
+  enum MaybeMarksResult {
+    Mark(Mark);
+    Str(str);
+  }
+
+  enum DescribeMarksValues {
+    Mark(Mark);
+    Str(str);
+  }
+
+  enum DescribeMaybeMarksValues {
+    Mark(Mark);
+    Str(str);
+  }
+
+  enum MarkOptionsMarks {
+    Mark(Mark);
+    Str(str);
+  }
+
+  enum MarkOrStr {
+    Mark(Mark);
+    Str(str);
+  }
+
   enum MarkRouteTo {
     Mark(Mark);
     Str(str);
-    PartArray(arr<Part>);
+    MarkOrStrArray(arr<MarkOrStr>);
   }
 
-  enum OneOrTwo {
+  enum LevelsValues {
     @js(1) One;
     @js(2) Two;
   }
 
-  enum XOrY {
+  enum LevelsResult {
+    @js(1) One;
+    @js(2) Two;
+  }
+
+  enum MaybeKindsValues {
+    @js("x") X;
+    @js("y") Y;
+  }
+
+  enum MaybeKindsResult {
     @js("x") X;
     @js("y") Y;
   }
@@ -148,6 +188,11 @@ module "mono-lists" {
   enum ModeOptionsKinds {
     @js("x") X;
     @js("y") Y;
+  }
+
+  enum ModeOptionsLevels {
+    @js(1) One;
+    @js(2) Two;
   }
 
   export { tags, tagged, tagsLike, flags, join, sum, bagOf, Bag, rows, unique, lookup, joinTags, awaitTag, firstTag, nextTag, getTags, getMaybeTags, getFlags, fetchTags, fetchMaybeTags, Labels, describeOptions, getValue, Total, Mark, marks, maybeMarks, describeMarks, describeMaybeMarks, describeMarkOptions, route, describeRoute, parts, describeParts, modes, levels, maybeKinds, describeModeOptions, Tag, Tags, LabelOptions, MarkOptions, MarkRoute, Part, Mode, ModeOptions };

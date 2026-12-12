@@ -10,7 +10,7 @@ pub mod inner {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Inner")]
-        pub fn grade(g: ZeroOrOneOrTwo) -> Result<ZeroOrOneOrTwo, JsValue>;
+        pub fn grade(g: GradeG) -> Result<GradeResult, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -18,13 +18,13 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Dial;
         #[wasm_bindgen(constructor, js_namespace = "Inner", catch)]
-        pub fn new(g: ZeroOrOneOrTwo) -> Result<Dial, JsValue>;
+        pub fn new(g: DialG) -> Result<Dial, JsValue>;
         #[wasm_bindgen(method, catch)]
-        pub fn turn(this: &Dial, g: ZeroOrOneOrTwo) -> Result<(), JsValue>;
+        pub fn turn(this: &Dial, g: DialG) -> Result<(), JsValue>;
         # [wasm_bindgen (static_method_of = Dial , js_namespace = "Inner" , getter)]
-        pub fn start() -> ZeroOrOneOrTwo;
+        pub fn start() -> DialStart;
         # [wasm_bindgen (static_method_of = Dial , js_namespace = "Inner" , setter)]
-        pub fn set_start(val: ZeroOrOneOrTwo);
+        pub fn set_start(val: DialStart);
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -32,12 +32,12 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Graded;
         #[wasm_bindgen(method, getter)]
-        pub fn grade(this: &Graded) -> ZeroOrOneOrTwo;
+        pub fn grade(this: &Graded) -> GradedGrade;
         #[wasm_bindgen(method, setter)]
-        pub fn set_grade(this: &Graded, val: ZeroOrOneOrTwo);
+        pub fn set_grade(this: &Graded, val: GradedGrade);
     }
     impl Graded {
-        pub fn new(grade: ZeroOrOneOrTwo) -> Graded {
+        pub fn new(grade: GradedGrade) -> Graded {
             let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_grade(grade);
             inner
@@ -127,7 +127,39 @@ pub mod inner {
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum ZeroOrOneOrTwo {
+    pub enum GradeG {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Inner")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum GradeResult {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Inner")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum DialG {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Inner")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum DialStart {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Inner")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum GradedGrade {
         Zero = 0u32,
         One = 1u32,
         Two = 2u32,
@@ -208,7 +240,7 @@ pub mod inner {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn grade(g: ZeroOrOneOrTwo) -> Result<ZeroOrOneOrTwo, JsValue>;
+    pub fn grade(g: GradeG) -> Result<GradeResult, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -216,12 +248,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Graded;
     #[wasm_bindgen(method, getter)]
-    pub fn grade(this: &Graded) -> ZeroOrOneOrTwo;
+    pub fn grade(this: &Graded) -> GradedGrade;
     #[wasm_bindgen(method, setter)]
-    pub fn set_grade(this: &Graded, val: ZeroOrOneOrTwo);
+    pub fn set_grade(this: &Graded, val: GradedGrade);
 }
 impl Graded {
-    pub fn new(grade: ZeroOrOneOrTwo) -> Graded {
+    pub fn new(grade: GradedGrade) -> Graded {
         let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner
@@ -258,7 +290,7 @@ pub mod fine {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Fine")]
-        pub fn grade(g: ZeroOrFiveOrN10) -> Result<ZeroOrFiveOrN10, JsValue>;
+        pub fn grade(g: GradeG) -> Result<GradeResult, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -266,12 +298,12 @@ pub mod fine {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Graded;
         #[wasm_bindgen(method, getter)]
-        pub fn grade(this: &Graded) -> ZeroOrFiveOrN10;
+        pub fn grade(this: &Graded) -> GradedGrade;
         #[wasm_bindgen(method, setter)]
-        pub fn set_grade(this: &Graded, val: ZeroOrFiveOrN10);
+        pub fn set_grade(this: &Graded, val: GradedGrade);
     }
     impl Graded {
-        pub fn new(grade: ZeroOrFiveOrN10) -> Graded {
+        pub fn new(grade: GradedGrade) -> Graded {
             let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_grade(grade);
             inner
@@ -280,7 +312,23 @@ pub mod fine {
     #[wasm_bindgen(private, js_namespace = "Fine")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum ZeroOrFiveOrN10 {
+    pub enum GradeG {
+        Zero = 0u32,
+        Five = 5u32,
+        N10 = 10u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Fine")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum GradeResult {
+        Zero = 0u32,
+        Five = 5u32,
+        N10 = 10u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Fine")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum GradedGrade {
         Zero = 0u32,
         Five = 5u32,
         N10 = 10u32,
@@ -289,7 +337,7 @@ pub mod fine {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn level(l: ZeroOrOne) -> Result<ZeroOrOne, JsValue>;
+    pub fn level(l: LevelL) -> Result<LevelResult, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -297,12 +345,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Levelled;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Levelled) -> ZeroOrOne;
+    pub fn level(this: &Levelled) -> LevelledLevel;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Levelled, val: ZeroOrOne);
+    pub fn set_level(this: &Levelled, val: LevelledLevel);
 }
 impl Levelled {
-    pub fn new(level: ZeroOrOne) -> Levelled {
+    pub fn new(level: LevelledLevel) -> Levelled {
         let inner: Levelled = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner
@@ -314,7 +362,7 @@ pub mod steep {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Steep")]
-        pub fn level(l: ZeroOrSeven) -> Result<ZeroOrSeven, JsValue>;
+        pub fn level(l: LevelL) -> Result<LevelResult, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -322,12 +370,12 @@ pub mod steep {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Levelled;
         #[wasm_bindgen(method, getter)]
-        pub fn level(this: &Levelled) -> ZeroOrSeven;
+        pub fn level(this: &Levelled) -> LevelledLevel;
         #[wasm_bindgen(method, setter)]
-        pub fn set_level(this: &Levelled, val: ZeroOrSeven);
+        pub fn set_level(this: &Levelled, val: LevelledLevel);
     }
     impl Levelled {
-        pub fn new(level: ZeroOrSeven) -> Levelled {
+        pub fn new(level: LevelledLevel) -> Levelled {
             let inner: Levelled = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_level(level);
             inner
@@ -347,7 +395,21 @@ pub mod steep {
     #[wasm_bindgen(private, js_namespace = "Steep")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum ZeroOrSeven {
+    pub enum LevelL {
+        Zero = 0u32,
+        Seven = 7u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Steep")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum LevelResult {
+        Zero = 0u32,
+        Seven = 7u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Steep")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum LevelledLevel {
         Zero = 0u32,
         Seven = 7u32,
     }
@@ -485,7 +547,7 @@ pub mod near {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Near")]
-        pub fn range(r: ZeroOrOne) -> Result<ZeroOrOne, JsValue>;
+        pub fn range(r: RangeR) -> Result<RangeResult, JsValue>;
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
@@ -501,7 +563,14 @@ pub mod near {
     #[wasm_bindgen(private, js_namespace = "Near")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum ZeroOrOne {
+    pub enum RangeR {
+        Zero = 0u32,
+        One = 1u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Near")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum RangeResult {
         Zero = 0u32,
         One = 1u32,
     }
@@ -512,7 +581,7 @@ pub mod far {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Far")]
-        pub fn range(r: ZeroOrNine) -> Result<ZeroOrNine, JsValue>;
+        pub fn range(r: RangeR) -> Result<RangeResult, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -520,12 +589,12 @@ pub mod far {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Ranged;
         #[wasm_bindgen(method, getter)]
-        pub fn range(this: &Ranged) -> ZeroOrNine;
+        pub fn range(this: &Ranged) -> RangedRange;
         #[wasm_bindgen(method, setter)]
-        pub fn set_range(this: &Ranged, val: ZeroOrNine);
+        pub fn set_range(this: &Ranged, val: RangedRange);
     }
     impl Ranged {
-        pub fn new(range: ZeroOrNine) -> Ranged {
+        pub fn new(range: RangedRange) -> Ranged {
             let inner: Ranged = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_range(range);
             inner
@@ -545,7 +614,21 @@ pub mod far {
     #[wasm_bindgen(private, js_namespace = "Far")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum ZeroOrNine {
+    pub enum RangeR {
+        Zero = 0u32,
+        Nine = 9u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Far")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum RangeResult {
+        Zero = 0u32,
+        Nine = 9u32,
+    }
+    #[wasm_bindgen(private, js_namespace = "Far")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum RangedRange {
         Zero = 0u32,
         Nine = 9u32,
     }
@@ -574,7 +657,7 @@ pub mod fi {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
             # [wasm_bindgen (catch , js_namespace = ["Fi" , "ne"])]
-            pub fn grade() -> Result<GradeKind, JsValue>;
+            pub fn grade() -> Result<GradeResult, JsValue>;
         }
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
@@ -582,12 +665,12 @@ pub mod fi {
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub type Graded;
             #[wasm_bindgen(method, getter)]
-            pub fn grade(this: &Graded) -> GradeKind;
+            pub fn grade(this: &Graded) -> GradedGrade;
             #[wasm_bindgen(method, setter)]
-            pub fn set_grade(this: &Graded, val: GradeKind);
+            pub fn set_grade(this: &Graded, val: GradedGrade);
         }
         impl Graded {
-            pub fn new(grade: GradeKind) -> Graded {
+            pub fn new(grade: GradedGrade) -> Graded {
                 let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_grade(grade);
                 inner
@@ -596,7 +679,14 @@ pub mod fi {
         # [wasm_bindgen (private , js_namespace = ["Fi" , "ne"])]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         #[repr(u32)]
-        pub enum GradeKind {
+        pub enum GradeResult {
+            Zero = 0u32,
+            Three = 3u32,
+        }
+        # [wasm_bindgen (private , js_namespace = ["Fi" , "ne"])]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum GradedGrade {
             Zero = 0u32,
             Three = 3u32,
         }
@@ -865,7 +955,23 @@ impl ::core::convert::From<bool> for Tone {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum ZeroOrOneOrTwo {
+pub enum GradeG {
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum GradeResult {
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum GradedGrade {
     Zero = 0u32,
     One = 1u32,
     Two = 2u32,
@@ -909,7 +1015,21 @@ impl ::core::convert::From<f64> for ValueV {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum ZeroOrOne {
+pub enum LevelL {
+    Zero = 0u32,
+    One = 1u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum LevelResult {
+    Zero = 0u32,
+    One = 1u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum LevelledLevel {
     Zero = 0u32,
     One = 1u32,
 }

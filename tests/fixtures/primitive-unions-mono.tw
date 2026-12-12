@@ -3,17 +3,17 @@ ir 1;
 with std;
 
 module "primitive-unions-mono" {
-  setValue(value: Id) throws;
+  setValue(value: SetValueValue) throws;
   setFlag(value: SetFlagValue) throws;
   setAny(value: SetAnyValue) throws;
   setKeyed(value: SetKeyedValue) throws;
   setLevel(level: SetLevelLevel) throws;
-  setNullable(value: Id!) throws;
+  setNullable(value: SetNullableValue!) throws;
   setMaybe() throws;
-  setMaybe(value: Id) throws;
+  setMaybe(value: SetMaybeValue) throws;
   lookup(id: Id) throws;
-  hasKey(key: KeyKind): bool throws;
-  hasKeyExplicit(key: KeyKind): bool throws;
+  hasKey(key: HasKeyKey): bool throws;
+  hasKeyExplicit(key: HasKeyExplicitKey): bool throws;
 
   interface Target {
     @js(object = { name = name })
@@ -24,21 +24,21 @@ module "primitive-unions-mono" {
 
   send(to: SendTo) throws;
   setMode(mode: SetModeMode) throws;
-  current(): Id throws;
+  current(): CurrentResult throws;
 
   class Store {
-    new(key: KeyKind) throws;
-    get(key: Id): str throws;
+    new(key: StoreKeyKind) throws;
+    get(key: StoreGetKey): str throws;
     static of(value: StoreValue): Store throws;
   }
 
   interface Settings {
     @js(object = { level = level, id = id, from = from })
-    new(level: SettingsLevel, id: Id, from: SettingsFrom);
+    new(level: SettingsLevel, id: SettingsId, from: SettingsFrom);
     get level(): SettingsLevel;
     set level(value: SettingsLevel);
-    get id(): Id;
-    set id(value: Id);
+    get id(): SettingsId;
+    set id(value: SettingsId);
     get label(): SettingsLabel?;
     set label(value: SettingsLabel);
     get from(): SettingsFrom;
@@ -46,6 +46,11 @@ module "primitive-unions-mono" {
   }
 
   enum Id {
+    Str(str);
+    F64(f64);
+  }
+
+  enum SetValueValue {
     Str(str);
     F64(f64);
   }
@@ -74,7 +79,23 @@ module "primitive-unions-mono" {
     @js("auto") Auto;
   }
 
-  enum KeyKind {
+  enum SetNullableValue {
+    Str(str);
+    F64(f64);
+  }
+
+  enum SetMaybeValue {
+    Str(str);
+    F64(f64);
+  }
+
+  enum HasKeyKey {
+    Str(str);
+    F64(f64);
+    Symbol(Symbol);
+  }
+
+  enum HasKeyExplicitKey {
     Str(str);
     F64(f64);
     Symbol(Symbol);
@@ -92,6 +113,22 @@ module "primitive-unions-mono" {
     @fallback Other(Str);
   }
 
+  enum CurrentResult {
+    Str(str);
+    F64(f64);
+  }
+
+  enum StoreKeyKind {
+    Str(str);
+    F64(f64);
+    Symbol(Symbol);
+  }
+
+  enum StoreGetKey {
+    Str(str);
+    F64(f64);
+  }
+
   enum StoreValue {
     Bool(bool);
     F64(f64);
@@ -100,6 +137,11 @@ module "primitive-unions-mono" {
   enum SettingsLevel {
     @js("low") Low;
     @js("high") High;
+    F64(f64);
+  }
+
+  enum SettingsId {
+    Str(str);
     F64(f64);
   }
 

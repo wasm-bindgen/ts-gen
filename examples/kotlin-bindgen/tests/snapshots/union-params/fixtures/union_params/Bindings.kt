@@ -106,36 +106,36 @@ fun Universal.setCache(value: Boolean) {
 
 external interface Filter : JsAny
 
-var Filter.eq: StrOrF64OrBool?
+var Filter.eq: FilterEq?
     get() {
         val r0 = fixtures.union_params.flat.Filter_get_eq(this)
         val s1 = fixtures.union_params.flat.ret_externref()
         val s2 = fixtures.union_params.flat.ret_f64()
         val s3 = fixtures.union_params.flat.ret_i32()
-        return decodeStrOrF64OrBool(r0, s1, s2, s3)
+        return decodeFilterEq(r0, s1, s2, s3)
     }
     set(value) {
-        val w4 = encodeStrOrF64OrBool(value)
-        fixtures.union_params.flat.Filter_set_eq_StrOrF64OrBool(this, w4.arm, w4.s0, w4.s1, w4.s2)
+        val w4 = encodeFilterEq(value)
+        fixtures.union_params.flat.Filter_set_eq_FilterEq(this, w4.arm, w4.s0, w4.s1, w4.s2)
     }
 
-val Filter.ne: StrOrF64OrBool?
+val Filter.ne: FilterNe?
     get() {
         val r0 = fixtures.union_params.flat.Filter_get_ne(this)
         val s1 = fixtures.union_params.flat.ret_externref()
         val s2 = fixtures.union_params.flat.ret_f64()
         val s3 = fixtures.union_params.flat.ret_i32()
-        return decodeStrOrF64OrBool(r0, s1, s2, s3)
+        return decodeFilterNe(r0, s1, s2, s3)
     }
 
-fun Filter.setNe(value: StrOrF64OrBool) {
-    val w0 = encodeStrOrF64OrBool(value)
-    fixtures.union_params.flat.Filter_set_ne_StrOrF64OrBool(this, w0.arm, w0.s0, w0.s1, w0.s2)
+fun Filter.setNe(value: FilterNe) {
+    val w0 = encodeFilterNe(value)
+    fixtures.union_params.flat.Filter_set_ne_FilterNe(this, w0.arm, w0.s0, w0.s1, w0.s2)
 }
 
-fun Filter.setNe(value: String) = setNe(StrOrF64OrBool.Str(value))
-fun Filter.setNe(value: Double) = setNe(StrOrF64OrBool.F64(value))
-fun Filter.setNe(value: Boolean) = setNe(StrOrF64OrBool.Bool(value))
+fun Filter.setNe(value: String) = setNe(FilterNe.Str(value))
+fun Filter.setNe(value: Double) = setNe(FilterNe.F64(value))
+fun Filter.setNe(value: Boolean) = setNe(FilterNe.Bool(value))
 
 external interface Flagged : JsAny
 
@@ -607,19 +607,34 @@ fun JsAny.toCompareOperand(): CompareOperand {
     return decodeCompareOperand(r1, s2, s3, s4)!!
 }
 
-/** `StrOrF64OrBool` as its box: its arm's JS value. */
-fun StrOrF64OrBool.toJs(): JsAny {
-    val w0 = encodeStrOrF64OrBool(this)
-    return fixtures.union_params.flat.box_StrOrF64OrBool(w0.arm, w0.s0, w0.s1, w0.s2)!!
+/** `FilterEq` as its box: its arm's JS value. */
+fun FilterEq.toJs(): JsAny {
+    val w0 = encodeFilterEq(this)
+    return fixtures.union_params.flat.box_FilterEq(w0.arm, w0.s0, w0.s1, w0.s2)!!
 }
 
-/** The `StrOrF64OrBool` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStrOrF64OrBool(): StrOrF64OrBool {
-    val r1 = fixtures.union_params.flat.unbox_StrOrF64OrBool(this)
+/** The `FilterEq` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFilterEq(): FilterEq {
+    val r1 = fixtures.union_params.flat.unbox_FilterEq(this)
     val s2 = fixtures.union_params.flat.ret_externref()
     val s3 = fixtures.union_params.flat.ret_f64()
     val s4 = fixtures.union_params.flat.ret_i32()
-    return decodeStrOrF64OrBool(r1, s2, s3, s4)!!
+    return decodeFilterEq(r1, s2, s3, s4)!!
+}
+
+/** `FilterNe` as its box: its arm's JS value. */
+fun FilterNe.toJs(): JsAny {
+    val w0 = encodeFilterNe(this)
+    return fixtures.union_params.flat.box_FilterNe(w0.arm, w0.s0, w0.s1, w0.s2)!!
+}
+
+/** The `FilterNe` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFilterNe(): FilterNe {
+    val r1 = fixtures.union_params.flat.unbox_FilterNe(this)
+    val s2 = fixtures.union_params.flat.ret_externref()
+    val s3 = fixtures.union_params.flat.ret_f64()
+    val s4 = fixtures.union_params.flat.ret_i32()
+    return decodeFilterNe(r1, s2, s3, s4)!!
 }
 
 /** `FlaggedFlag` as its box: its arm's JS value. */
@@ -939,27 +954,50 @@ fun decodeCompareOperand(arm: Int, s0: JsAny?, s1: Double, s2: Int): CompareOper
     else -> throw IllegalStateException("CompareOperand: arm $arm")
 }
 
-sealed interface StrOrF64OrBool {
-    data class Str(val value: String) : StrOrF64OrBool
-    data class F64(val value: Double) : StrOrF64OrBool
-    data class Bool(val value: Boolean) : StrOrF64OrBool
+sealed interface FilterEq {
+    data class Str(val value: String) : FilterEq
+    data class F64(val value: Double) : FilterEq
+    data class Bool(val value: Boolean) : FilterEq
 }
 
-class StrOrF64OrBoolWire(val arm: Int, val s0: JsAny?, val s1: Double, val s2: Int)
+class FilterEqWire(val arm: Int, val s0: JsAny?, val s1: Double, val s2: Int)
 
-fun encodeStrOrF64OrBool(v: StrOrF64OrBool?): StrOrF64OrBoolWire = when (v) {
-    null -> StrOrF64OrBoolWire(0, null, 0.0, 0)
-    is StrOrF64OrBool.Str -> StrOrF64OrBoolWire(1, v.value.toJsString(), 0.0, 0)
-    is StrOrF64OrBool.F64 -> StrOrF64OrBoolWire(2, null, v.value, 0)
-    is StrOrF64OrBool.Bool -> StrOrF64OrBoolWire(3, null, 0.0, (if (v.value) 1 else 0))
+fun encodeFilterEq(v: FilterEq?): FilterEqWire = when (v) {
+    null -> FilterEqWire(0, null, 0.0, 0)
+    is FilterEq.Str -> FilterEqWire(1, v.value.toJsString(), 0.0, 0)
+    is FilterEq.F64 -> FilterEqWire(2, null, v.value, 0)
+    is FilterEq.Bool -> FilterEqWire(3, null, 0.0, (if (v.value) 1 else 0))
 }
 
-fun decodeStrOrF64OrBool(arm: Int, s0: JsAny?, s1: Double, s2: Int): StrOrF64OrBool? = when (arm) {
+fun decodeFilterEq(arm: Int, s0: JsAny?, s1: Double, s2: Int): FilterEq? = when (arm) {
     0 -> null
-    1 -> StrOrF64OrBool.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> StrOrF64OrBool.F64(s1)
-    3 -> StrOrF64OrBool.Bool((s2 != 0))
-    else -> throw IllegalStateException("StrOrF64OrBool: arm $arm")
+    1 -> FilterEq.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> FilterEq.F64(s1)
+    3 -> FilterEq.Bool((s2 != 0))
+    else -> throw IllegalStateException("FilterEq: arm $arm")
+}
+
+sealed interface FilterNe {
+    data class Str(val value: String) : FilterNe
+    data class F64(val value: Double) : FilterNe
+    data class Bool(val value: Boolean) : FilterNe
+}
+
+class FilterNeWire(val arm: Int, val s0: JsAny?, val s1: Double, val s2: Int)
+
+fun encodeFilterNe(v: FilterNe?): FilterNeWire = when (v) {
+    null -> FilterNeWire(0, null, 0.0, 0)
+    is FilterNe.Str -> FilterNeWire(1, v.value.toJsString(), 0.0, 0)
+    is FilterNe.F64 -> FilterNeWire(2, null, v.value, 0)
+    is FilterNe.Bool -> FilterNeWire(3, null, 0.0, (if (v.value) 1 else 0))
+}
+
+fun decodeFilterNe(arm: Int, s0: JsAny?, s1: Double, s2: Int): FilterNe? = when (arm) {
+    0 -> null
+    1 -> FilterNe.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> FilterNe.F64(s1)
+    3 -> FilterNe.Bool((s2 != 0))
+    else -> throw IllegalStateException("FilterNe: arm $arm")
 }
 
 sealed interface FlaggedFlag {

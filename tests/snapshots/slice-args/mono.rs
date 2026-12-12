@@ -895,26 +895,52 @@ pub enum LiteralsValues {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ValuesKind {
+pub enum ClampedValues {
     Uint8ClampedArray(Uint8ClampedArray),
     VecOfF64(Vec<f64>),
 }
-impl ::core::convert::From<Uint8ClampedArray> for ValuesKind {
+impl ::core::convert::From<Uint8ClampedArray> for ClampedValues {
     fn from(value: Uint8ClampedArray) -> Self {
         Self::Uint8ClampedArray(value)
     }
 }
-impl ::core::convert::From<&Uint8ClampedArray> for ValuesKind {
+impl ::core::convert::From<&Uint8ClampedArray> for ClampedValues {
     fn from(value: &Uint8ClampedArray) -> Self {
         Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Vec<f64>> for ValuesKind {
+impl ::core::convert::From<Vec<f64>> for ClampedValues {
     fn from(value: Vec<f64>) -> Self {
         Self::VecOfF64(value)
     }
 }
-impl ::core::convert::From<&Vec<f64>> for ValuesKind {
+impl ::core::convert::From<&Vec<f64>> for ClampedValues {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum MaybeClampedValues {
+    Uint8ClampedArray(Uint8ClampedArray),
+    VecOfF64(Vec<f64>),
+}
+impl ::core::convert::From<Uint8ClampedArray> for MaybeClampedValues {
+    fn from(value: Uint8ClampedArray) -> Self {
+        Self::Uint8ClampedArray(value)
+    }
+}
+impl ::core::convert::From<&Uint8ClampedArray> for MaybeClampedValues {
+    fn from(value: &Uint8ClampedArray) -> Self {
+        Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for MaybeClampedValues {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for MaybeClampedValues {
     fn from(value: &Vec<f64>) -> Self {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }

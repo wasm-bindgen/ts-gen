@@ -83,7 +83,7 @@ namespace Polish {
   }
 
   interface Rounding<U in (.HourOrMinuteOrDay, Minute, TimeUnit, Hour, .DayOrHour)> {
-    type PluralizeU = match U { .HourOrMinuteOrDay => PluralizeUnit, Minute => MinuteOrMinutes, TimeUnit => HourOrMinuteOrHoursOrMinutes, Hour => HourOrHours, .DayOrHour => DayOrHourOrDaysOrHours };
+    type PluralizeU = match U { .HourOrMinuteOrDay => DayOrHourOrMinuteOrDaysOrHoursOrMinutes, Minute => MinuteOrMinutes, TimeUnit => HourOrMinuteOrHoursOrMinutes, Hour => HourOrHours, .DayOrHour => DayOrHourOrDaysOrHours };
     type LargestUnit = match U { .HourOrMinuteOrDay => AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes, Minute => AutoOrMinuteOrMinutes, TimeUnit => AutoOrHourOrMinuteOrHoursOrMinutes, Hour => AutoOrHourOrHours, .DayOrHour => AutoOrDayOrHourOrDaysOrHours };
     @js(object)
     new();
@@ -116,7 +116,7 @@ namespace Polish {
   }
 
   interface PickedRounding<U in (.HourOrMinuteOrDay, TimeUnit)> {
-    type PluralizeU = match U { .HourOrMinuteOrDay => PluralizeUnit, TimeUnit => HourOrMinuteOrHoursOrMinutes };
+    type PluralizeU = match U { .HourOrMinuteOrDay => DayOrHourOrMinuteOrDaysOrHoursOrMinutes, TimeUnit => HourOrMinuteOrHoursOrMinutes };
     @js(object)
     new();
     get smallestUnit(): PluralizeU?;
@@ -150,7 +150,7 @@ namespace Polish {
     }
 
     interface Span<U in (.HourOrHoursOrDay, Unit_, Steps.Unit_)> {
-      type LargestUnit = match U { .HourOrHoursOrDay => AutoOrHourOrHoursOrDay, Unit_ => LargestUnitKind, Steps.Unit_ => AutoOrHoursOrDay };
+      type LargestUnit = match U { .HourOrHoursOrDay => AutoOrHourOrHoursOrDay, Unit_ => AutoOrHourOrHours, Steps.Unit_ => AutoOrHoursOrDay };
       @js(object)
       new();
       get largestUnit(): LargestUnit?;
@@ -168,7 +168,7 @@ namespace Polish {
     }
 
     interface Spanned<U in (Unit_) = Unit_> {
-      type LargestUnit = match U { Unit_ => LargestUnitKind };
+      type LargestUnit = match U { Unit_ => SpannedLargestUnit };
       @js(object)
       new();
       get largestUnit(): LargestUnit?;
@@ -182,7 +182,7 @@ namespace Polish {
       @js("day") Day;
     }
 
-    enum LargestUnitKind {
+    enum AutoOrHourOrHours {
       @js("auto") Auto;
       @js("hour") Hour;
       @js("hours") Hours;
@@ -192,6 +192,12 @@ namespace Polish {
       @js("auto") Auto;
       @js("hours") Hours;
       @js("day") Day;
+    }
+
+    enum SpannedLargestUnit {
+      @js("auto") Auto;
+      @js("hour") Hour;
+      @js("hours") Hours;
     }
   }
 
@@ -311,6 +317,15 @@ namespace Polish {
   enum TransitionDirection {
     @js("next") Next;
     @js("previous") Previous;
+  }
+
+  enum DayOrHourOrMinuteOrDaysOrHoursOrMinutes {
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("days") Days;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
   }
 
   enum MinuteOrMinutes {

@@ -86,25 +86,25 @@ get zone(): ZoneKind;
 set zone(value: ZoneKind);
 
 class Zones {
-  static get zone(): ZoneKind;
-  static set zone(value: ZoneKind);
+  static get zone(): ZonesZone;
+  static set zone(value: ZonesZone);
 }
 
 interface Scale {
   @js(object = { grade = grade })
-  new(grade: ZeroOrOneOrTwo);
-  get grade(): ZeroOrOneOrTwo;
-  set grade(value: ZeroOrOneOrTwo);
-  get maybe(): ZeroOrOneOrTwo?;
-  set maybe(value: ZeroOrOneOrTwo!);
+  new(grade: ScaleGrade);
+  get grade(): ScaleGrade;
+  set grade(value: ScaleGrade);
+  get maybe(): ScaleMaybe?;
+  set maybe(value: ScaleMaybe!);
 }
 
 class Timer {
   set span(value: TimerSpan);
 }
 
-grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo throws;
-spanned(s: MinuteOrStr): MinuteOrStr throws;
+grade(g: GradeG): GradeResult throws;
+spanned(s: SpannedS): SpannedResult throws;
 
 interface Mix {
   @js(object = { tone = tone })
@@ -137,14 +137,14 @@ namespace Fine {
 
 interface Marks {
   @js(object = { grade = grade, span = span })
-  new(grade: ZeroOrFiveOrN10, span: WeekOrStr);
-  get grade(): ZeroOrFiveOrN10;
-  set grade(value: ZeroOrFiveOrN10);
-  get span(): WeekOrStr;
-  set span(value: WeekOrStr);
+  new(grade: MarksGrade, span: MarksSpan);
+  get grade(): MarksGrade;
+  set grade(value: MarksGrade);
+  get span(): MarksSpan;
+  set span(value: MarksSpan);
 }
 
-marks(g: ZeroOrFiveOrN10, s: WeekOrStr) throws;
+marks(g: MarksG, s: MarksS) throws;
 
 enum Color: i32 {
   Red = 1;
@@ -154,34 +154,34 @@ enum Color: i32 {
 }
 
 mode(m: Mode): Mode throws;
-speed(m: Mode) throws;
-speed(m: Mode, hint: SpeedHint) throws;
+speed(m: SpeedM) throws;
+speed(m: SpeedM, hint: SpeedHint) throws;
 tier(): TierResult! throws;
 
 class CompressionStream {
-  new(format: FormatKind) throws;
+  new(format: CompressionStreamFormat) throws;
 }
 
 class DecompressionStream {
-  new(format: FormatKind) throws;
-  get format(): FormatKind;
+  new(format: DecompressionStreamFormat) throws;
+  get format(): DecompressionStreamFormat;
 }
 
 interface Canvas {
-  get fit(): CoverOrContain;
-  set fit(value: CoverOrContain);
-  get crop(): CoverOrContain;
-  set crop(value: CoverOrContain);
+  get fit(): CanvasFit;
+  set fit(value: CanvasFit);
+  get crop(): CanvasCrop;
+  set crop(value: CanvasCrop);
   get quality(): CanvasQuality;
   set quality(value: CanvasQuality);
   get hint(): CanvasHint;
   set hint(value: CanvasHint);
-  draw(fit: CoverOrContain, mode: ModeKind): CanvasDrawResult throws;
-  clear(mode: CanvasMode) throws;
-  clear(mode: CanvasMode, quality: CanvasQuality) throws;
+  draw(fit: CanvasFit, mode: CanvasDrawMode): CanvasDrawResult throws;
+  clear(mode: CanvasClearMode) throws;
+  clear(mode: CanvasClearMode, quality: CanvasQuality) throws;
 }
 
-paint(mode: ModeKind): PaintResult throws;
+paint(mode: PaintMode): PaintResult throws;
 get theme(): ThemeKind;
 
 interface Shape {
@@ -294,7 +294,19 @@ enum ZoneKind {
   @js("z") Z;
 }
 
-enum ZeroOrOneOrTwo {
+enum ZonesZone {
+  @js("a") A;
+  @js("b") B;
+  @js("z") Z;
+}
+
+enum ScaleGrade {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
+}
+
+enum ScaleMaybe {
   @js(0) Zero;
   @js(1) One;
   @js(2) Two;
@@ -305,7 +317,24 @@ enum TimerSpan {
   @fallback Other(Str);
 }
 
-enum MinuteOrStr {
+enum GradeG {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
+}
+
+enum GradeResult {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
+}
+
+enum SpannedS {
+  @js("minute") Minute;
+  @fallback Other(Str);
+}
+
+enum SpannedResult {
   @js("minute") Minute;
   @fallback Other(Str);
 }
@@ -341,14 +370,31 @@ enum TintedResult {
   @fallback Other(Str);
 }
 
-enum ZeroOrFiveOrN10 {
+enum MarksGrade {
   @js(0) Zero;
   @js(5) Five;
   @js(10) N10;
 }
 
-enum WeekOrStr {
+enum MarksSpan {
   @js("week") Week;
+  @fallback Other(Str);
+}
+
+enum MarksG {
+  @js(0) Zero;
+  @js(5) Five;
+  @js(10) N10;
+}
+
+enum MarksS {
+  @js("week") Week;
+  @fallback Other(Str);
+}
+
+enum SpeedM {
+  @js("fast") Fast;
+  @js("slow") Slow;
   @fallback Other(Str);
 }
 
@@ -364,13 +410,24 @@ enum TierResult {
   @fallback Other(Str);
 }
 
-enum FormatKind {
+enum CompressionStreamFormat {
   @js("gzip") Gzip;
   @js("deflate") Deflate;
   @js("deflate-raw") DeflateRaw;
 }
 
-enum CoverOrContain {
+enum DecompressionStreamFormat {
+  @js("gzip") Gzip;
+  @js("deflate") Deflate;
+  @js("deflate-raw") DeflateRaw;
+}
+
+enum CanvasFit {
+  @js("cover") Cover;
+  @js("contain") Contain;
+}
+
+enum CanvasCrop {
   @js("cover") Cover;
   @js("contain") Contain;
 }
@@ -386,7 +443,7 @@ enum CanvasHint {
   @fallback Other(Str);
 }
 
-enum ModeKind {
+enum CanvasDrawMode {
   @js("fill") Fill;
   @js("stroke") Stroke;
 }
@@ -396,9 +453,14 @@ enum CanvasDrawResult {
   @js("queued") Queued;
 }
 
-enum CanvasMode {
+enum CanvasClearMode {
   @js("all") All;
   @js("dirty") Dirty;
+}
+
+enum PaintMode {
+  @js("fill") Fill;
+  @js("stroke") Stroke;
 }
 
 enum PaintResult {

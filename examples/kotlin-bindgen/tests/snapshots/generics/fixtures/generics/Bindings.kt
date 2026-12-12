@@ -23,8 +23,8 @@ fun Shape.area(): Double {
 }
 
 /**
- * `PluralUnits` reads as `Plural`: `Units` is erased to `YearOrMonthOrDayOrHourOrMinuteOrSecond`, its first row.
- * `PluralizeUnits` reads as `Pluralize`: `Units` is erased to `YearOrMonthOrDayOrHourOrMinuteOrSecond`, its first row.
+ * `PluralUnits` reads as `YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds`: `Units` is erased to `YearOrMonthOrDayOrHourOrMinuteOrSecond`, its first row.
+ * `PluralizeUnits` reads as `YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More`: `Units` is erased to `YearOrMonthOrDayOrHourOrMinuteOrSecond`, its first row.
  * `LargestUnit` reads as `AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More`: `Units` is erased to `YearOrMonthOrDayOrHourOrMinuteOrSecond`, its first row.
  */
 external interface RoundingOptions<Units : JsAny?> : JsAny
@@ -49,20 +49,20 @@ fun <Units : JsAny?> RoundingOptions<Units>.setSmallestUnit(value: Units) {
     fixtures.generics.flat.RoundingOptions_set_smallestUnit_Units(this, value)
 }
 
-val <Units : JsAny?> RoundingOptions<Units>.plural: Plural?
+val <Units : JsAny?> RoundingOptions<Units>.plural: YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds?
     get() {
         val r0 = fixtures.generics.flat.RoundingOptions_get_plural(this)
-        return (if (r0 == 0) null else Plural.fromIndex(r0))
+        return (if (r0 == 0) null else YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds.fromIndex(r0))
     }
 
-fun <Units : JsAny?> RoundingOptions<Units>.setPlural(value: Plural) {
+fun <Units : JsAny?> RoundingOptions<Units>.setPlural(value: YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds) {
     fixtures.generics.flat.RoundingOptions_set_plural_PluralUnits(this, value.index)
 }
 
-var <Units : JsAny?> RoundingOptions<Units>.unit: Pluralize?
+var <Units : JsAny?> RoundingOptions<Units>.unit: YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More?
     get() {
         val r0 = fixtures.generics.flat.RoundingOptions_get_unit(this)
-        return (if (r0 == 0) null else Pluralize.fromIndex(r0))
+        return (if (r0 == 0) null else YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More.fromIndex(r0))
     }
     set(value) {
         fixtures.generics.flat.RoundingOptions_set_unit_PluralizeUnits(this, (value?.index ?: 0))
@@ -719,6 +719,17 @@ fun JsAny.toHours(): Hours {
     return Hours.fromIndex(r0)
 }
 
+/** `YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds` as its box: its arm's JS value. */
+fun YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds.toJs(): JsAny {
+    return fixtures.generics.flat.box_YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds(this.index)!!
+}
+
+/** The `YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds(): YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds {
+    val r0 = fixtures.generics.flat.unbox_YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds(this)
+    return YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds.fromIndex(r0)
+}
+
 /** `MinutesOrSeconds` as its box: its arm's JS value. */
 fun MinutesOrSeconds.toJs(): JsAny {
     return fixtures.generics.flat.box_MinutesOrSeconds(this.index)!!
@@ -794,6 +805,17 @@ fun HoursOrMinutes.toJs(): JsAny {
 fun JsAny.toHoursOrMinutes(): HoursOrMinutes {
     val r0 = fixtures.generics.flat.unbox_HoursOrMinutes(this)
     return HoursOrMinutes.fromIndex(r0)
+}
+
+/** `YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More` as its box: its arm's JS value. */
+fun YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More.toJs(): JsAny {
+    return fixtures.generics.flat.box_YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More(this.index)!!
+}
+
+/** The `YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More(): YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More {
+    val r0 = fixtures.generics.flat.unbox_YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More(this)
+    return YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More.fromIndex(r0)
 }
 
 /** `MinuteOrSecondOrMinutesOrSeconds` as its box: its arm's JS value. */
@@ -1250,6 +1272,19 @@ enum class Hours(val index: Int) {
     }
 }
 
+enum class YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds(val index: Int) {
+    Years(1),
+    Months(2),
+    Days(3),
+    Hours(4),
+    Minutes(5),
+    Seconds(6);
+
+    companion object {
+        fun fromIndex(index: Int): YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds = entries.first { it.index == index }
+    }
+}
+
 enum class MinutesOrSeconds(val index: Int) {
     Minutes(1),
     Seconds(2);
@@ -1314,6 +1349,25 @@ enum class HoursOrMinutes(val index: Int) {
 
     companion object {
         fun fromIndex(index: Int): HoursOrMinutes = entries.first { it.index == index }
+    }
+}
+
+enum class YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More(val index: Int) {
+    Year(1),
+    Month(2),
+    Day(3),
+    Hour(4),
+    Minute(5),
+    Second(6),
+    Years(7),
+    Months(8),
+    Days(9),
+    Hours(10),
+    Minutes(11),
+    Seconds(12);
+
+    companion object {
+        fun fromIndex(index: Int): YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More = entries.first { it.index == index }
     }
 }
 

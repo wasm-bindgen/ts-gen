@@ -137,7 +137,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn pair(this: &Probe) -> Result<ArrayTuple<(JsString, Number)>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumber")]
-    pub fn mode_or_number(this: &Probe) -> Result<ModeOrF64, JsValue>;
+    pub fn mode_or_number(this: &Probe) -> Result<ProbeModeOrNumberResult, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrString")]
     pub fn mode_or_string(this: &Probe) -> Result<ProbeModeOrStringResult, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrRegion")]
@@ -159,9 +159,13 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "nextDetails")]
     pub fn next_details_promise(this: &Probe) -> Promise<Details<Mode>>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
-    pub fn mode_or_number_arg(this: &Probe, x: Mode) -> Result<ModeOrF64, JsValue>;
+    pub fn mode_or_number_arg(this: &Probe, x: Mode)
+        -> Result<ProbeModeOrNumberArgResult, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
-    pub fn mode_or_number_arg_with_f64(this: &Probe, x: f64) -> Result<ModeOrF64, JsValue>;
+    pub fn mode_or_number_arg_with_f64(
+        this: &Probe,
+        x: f64,
+    ) -> Result<ProbeModeOrNumberArgResult, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberOrString")]
     pub fn mode_or_number_or_string(this: &Probe, x: Mode) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberOrString")]
@@ -176,21 +180,21 @@ extern "C" {
 pub type ModeAlias = Mode;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ModeOrF64 {
+pub enum ProbeModeOrNumberResult {
     Mode(Mode),
     F64(f64),
 }
-impl ::core::convert::From<Mode> for ModeOrF64 {
+impl ::core::convert::From<Mode> for ProbeModeOrNumberResult {
     fn from(value: Mode) -> Self {
         Self::Mode(value)
     }
 }
-impl ::core::convert::From<&Mode> for ModeOrF64 {
+impl ::core::convert::From<&Mode> for ProbeModeOrNumberResult {
     fn from(value: &Mode) -> Self {
         Self::Mode(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<f64> for ModeOrF64 {
+impl ::core::convert::From<f64> for ProbeModeOrNumberResult {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }
@@ -283,5 +287,26 @@ impl ::core::convert::From<::js_sys::JsString> for ProbeLevelOrStringResult {
 impl ::core::convert::From<&::js_sys::JsString> for ProbeLevelOrStringResult {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ProbeModeOrNumberArgResult {
+    Mode(Mode),
+    F64(f64),
+}
+impl ::core::convert::From<Mode> for ProbeModeOrNumberArgResult {
+    fn from(value: Mode) -> Self {
+        Self::Mode(value)
+    }
+}
+impl ::core::convert::From<&Mode> for ProbeModeOrNumberArgResult {
+    fn from(value: &Mode) -> Self {
+        Self::Mode(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<f64> for ProbeModeOrNumberArgResult {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
     }
 }

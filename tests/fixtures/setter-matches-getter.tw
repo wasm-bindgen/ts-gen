@@ -30,7 +30,7 @@ interface Reasoning {
   @js(object)
   new();
   get effort(): ReasoningEffort?;
-  set effort(value: ReasoningEffort!);
+  set effort(value: ReasoningEffortKind!);
   get verbosity(): ReasoningVerbosity?;
   set verbosity(value: ReasoningVerbosity!);
 }
@@ -72,6 +72,13 @@ enum ToggleMode {
   @js(true) True;
   @js("x") X;
   @js("y") Y;
+}
+
+enum ReasoningEffortKind {
+  @js("minimal") Minimal;
+  @js("low") Low;
+  @js("medium") Medium;
+  @js("high") High;
 }
 
 enum ReasoningVerbosity {

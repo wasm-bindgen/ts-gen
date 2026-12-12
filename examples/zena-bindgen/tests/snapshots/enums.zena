@@ -119,7 +119,19 @@ export enum ZoneKind {
   Z = 3,
 }
 
-export enum ZeroOrOneOrTwo {
+export enum ZonesZone {
+  A = 1,
+  B = 2,
+  Z = 3,
+}
+
+export enum ScaleGrade {
+  Zero = 1,
+  One = 2,
+  Two = 3,
+}
+
+export enum ScaleMaybe {
   Zero = 1,
   One = 2,
   Two = 3,
@@ -130,9 +142,26 @@ export sealed class TimerSpan {
   case TimerSpanOther(value: externref)
 }
 
-export sealed class MinuteOrStr {
-  case MinuteOrStrMinute
-  case MinuteOrStrOther(value: externref)
+export enum GradeG {
+  Zero = 1,
+  One = 2,
+  Two = 3,
+}
+
+export enum GradeResult {
+  Zero = 1,
+  One = 2,
+  Two = 3,
+}
+
+export sealed class SpannedS {
+  case SpannedSMinute
+  case SpannedSOther(value: externref)
+}
+
+export sealed class SpannedResult {
+  case SpannedResultMinute
+  case SpannedResultOther(value: externref)
 }
 
 export enum MixTone {
@@ -166,15 +195,32 @@ export sealed class TintedResult {
   case TintedResultOther(value: externref)
 }
 
-export enum ZeroOrFiveOrN10 {
+export enum MarksGrade {
   Zero = 1,
   Five = 2,
   N10 = 3,
 }
 
-export sealed class WeekOrStr {
-  case WeekOrStrWeek
-  case WeekOrStrOther(value: externref)
+export sealed class MarksSpan {
+  case MarksSpanWeek
+  case MarksSpanOther(value: externref)
+}
+
+export enum MarksG {
+  Zero = 1,
+  Five = 2,
+  N10 = 3,
+}
+
+export sealed class MarksS {
+  case MarksSWeek
+  case MarksSOther(value: externref)
+}
+
+export sealed class SpeedM {
+  case SpeedMFast
+  case SpeedMSlow
+  case SpeedMOther(value: externref)
 }
 
 export sealed class SpeedHint {
@@ -189,13 +235,24 @@ export sealed class TierResult {
   case TierResultOther(value: externref)
 }
 
-export enum FormatKind {
+export enum CompressionStreamFormat {
   Gzip = 1,
   Deflate = 2,
   DeflateRaw = 3,
 }
 
-export enum CoverOrContain {
+export enum DecompressionStreamFormat {
+  Gzip = 1,
+  Deflate = 2,
+  DeflateRaw = 3,
+}
+
+export enum CanvasFit {
+  Cover = 1,
+  Contain = 2,
+}
+
+export enum CanvasCrop {
   Cover = 1,
   Contain = 2,
 }
@@ -211,7 +268,7 @@ export sealed class CanvasHint {
   case CanvasHintOther(value: externref)
 }
 
-export enum ModeKind {
+export enum CanvasDrawMode {
   Fill = 1,
   Stroke = 2,
 }
@@ -221,9 +278,14 @@ export enum CanvasDrawResult {
   Queued = 2,
 }
 
-export enum CanvasMode {
+export enum CanvasClearMode {
   All = 1,
   Dirty = 2,
+}
+
+export enum PaintMode {
+  Fill = 1,
+  Stroke = 2,
 }
 
 export enum PaintResult {
@@ -325,7 +387,7 @@ export extension class Region on externref {
 }
 
 export extension class Zones on externref {
-  static zone: ZoneKind {
+  static zone: ZonesZone {
     get {
       return __Zones_zone();
     }
@@ -336,7 +398,7 @@ export extension class Zones on externref {
 }
 
 export extension class Scale on externref {
-  grade: ZeroOrOneOrTwo {
+  grade: ScaleGrade {
     get {
       return __Scale_grade((this as externref));
     }
@@ -344,16 +406,16 @@ export extension class Scale on externref {
       __Scale_grade2((this as externref), value);
     }
   }
-  maybe: Option<ZeroOrOneOrTwo> {
+  maybe: Option<ScaleMaybe> {
     get {
       let r0 = __Scale_maybe((this as externref));
-      return (if (r0 == 0) none else some<ZeroOrOneOrTwo>(r0 as ZeroOrOneOrTwo));
+      return (if (r0 == 0) none else some<ScaleMaybe>(r0 as ScaleMaybe));
     }
     set(value) {
-      __Scale_maybe2((this as externref), (if (value is Some<ZeroOrOneOrTwo>) (value.value as i32) else 0));
+      __Scale_maybe2((this as externref), (if (value is Some<ScaleMaybe>) (value.value as i32) else 0));
     }
   }
-  new(grade: ZeroOrOneOrTwo) : super(__Scale_new(grade));
+  new(grade: ScaleGrade) : super(__Scale_new(grade));
 }
 
 export extension class Timer on externref {
@@ -376,7 +438,7 @@ export extension class Mix on externref {
 }
 
 export extension class Marks on externref {
-  grade: ZeroOrFiveOrN10 {
+  grade: MarksGrade {
     get {
       return __Marks_grade((this as externref));
     }
@@ -384,17 +446,17 @@ export extension class Marks on externref {
       __Marks_grade2((this as externref), value);
     }
   }
-  span: WeekOrStr {
+  span: MarksSpan {
     get {
       let (r0, r1) = __Marks_span((this as externref));
-      return (__WeekOrStr_decode(r0, r1) as WeekOrStr);
+      return (__MarksSpan_decode(r0, r1) as MarksSpan);
     }
     set(value) {
-      let (t5, t6) = __WeekOrStr_encode(value);
+      let (t5, t6) = __MarksSpan_encode(value);
       __Marks_span2((this as externref), t5, t6);
     }
   }
-  new(grade: ZeroOrFiveOrN10, span: WeekOrStr) : super(__Marks_new2(grade, span));
+  new(grade: MarksGrade, span: MarksSpan) : super(__Marks_new2(grade, span));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -411,20 +473,20 @@ export class ErrException extends Error {
 }
 
 export extension class CompressionStream on externref {
-  new(format: FormatKind) : super(__CompressionStream_new(format));
+  new(format: CompressionStreamFormat) : super(__CompressionStream_new(format));
 }
 
 export extension class DecompressionStream on externref {
-  format: FormatKind {
+  format: DecompressionStreamFormat {
     get {
       return __DecompressionStream_format((this as externref));
     }
   }
-  new(format: FormatKind) : super(__DecompressionStream_new(format));
+  new(format: DecompressionStreamFormat) : super(__DecompressionStream_new(format));
 }
 
 export extension class Canvas on externref {
-  crop: CoverOrContain {
+  crop: CanvasCrop {
     get {
       return __Canvas_crop((this as externref));
     }
@@ -432,7 +494,7 @@ export extension class Canvas on externref {
       __Canvas_crop2((this as externref), value);
     }
   }
-  fit: CoverOrContain {
+  fit: CanvasFit {
     get {
       return __Canvas_fit((this as externref));
     }
@@ -458,13 +520,13 @@ export extension class Canvas on externref {
       __Canvas_quality2((this as externref), value);
     }
   }
-  draw(fit: CoverOrContain, mode: ModeKind): CanvasDrawResult {
+  draw(fit: CanvasFit, mode: CanvasDrawMode): CanvasDrawResult {
     return __Canvas_draw((this as externref), fit, mode);
   }
-  clear(mode: CanvasMode): void {
+  clear(mode: CanvasClearMode): void {
     __Canvas_clear((this as externref), mode);
   }
-  clear(mode: CanvasMode, quality: CanvasQuality): void {
+  clear(mode: CanvasClearMode, quality: CanvasQuality): void {
     __Canvas_clear2((this as externref), mode, quality);
   }
 }
@@ -602,24 +664,24 @@ declare function __Region_twin2(p0: externref, p1: Tail): void;
 declare function __Region_twinY(p0: externref): void;
 
 @external("tw:js/global", "Zones.get:zone()", "tw")
-declare function __Zones_zone(): ZoneKind;
+declare function __Zones_zone(): ZonesZone;
 
-@external("tw:js/global", "Zones.set:zone(ZoneKind)", "tw")
-declare function __Zones_zone2(p0: ZoneKind): void;
+@external("tw:js/global", "Zones.set:zone(ZonesZone)", "tw")
+declare function __Zones_zone2(p0: ZonesZone): void;
 
-@external("tw:js/global", "Scale.new(ZeroOrOneOrTwo)", "tw")
-declare function __Scale_new(p0: ZeroOrOneOrTwo): externref;
+@external("tw:js/global", "Scale.new(ScaleGrade)", "tw")
+declare function __Scale_new(p0: ScaleGrade): externref;
 
 @external("tw:js/global", "Scale#get:grade()", "tw")
-declare function __Scale_grade(p0: externref): ZeroOrOneOrTwo;
+declare function __Scale_grade(p0: externref): ScaleGrade;
 
-@external("tw:js/global", "Scale#set:grade(ZeroOrOneOrTwo)", "tw")
-declare function __Scale_grade2(p0: externref, p1: ZeroOrOneOrTwo): void;
+@external("tw:js/global", "Scale#set:grade(ScaleGrade)", "tw")
+declare function __Scale_grade2(p0: externref, p1: ScaleGrade): void;
 
 @external("tw:js/global", "Scale#get:maybe()", "tw")
 declare function __Scale_maybe(p0: externref): i32;
 
-@external("tw:js/global", "Scale#set:maybe(ZeroOrOneOrTwo!)", "tw")
+@external("tw:js/global", "Scale#set:maybe(ScaleMaybe!)", "tw")
 declare function __Scale_maybe2(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "Timer#set:span(TimerSpan)", "tw")
@@ -634,41 +696,41 @@ declare function __Mix_tone(p0: externref): MixTone;
 @external("tw:js/global", "Mix#set:tone(MixTone)", "tw")
 declare function __Mix_tone2(p0: externref, p1: MixTone): void;
 
-@external("tw:js/global", "Marks.new(ZeroOrFiveOrN10,WeekOrStr)", "tw")
-declare function __Marks_new(p0: ZeroOrFiveOrN10, p1: i32, p2: externref | null): externref;
+@external("tw:js/global", "Marks.new(MarksGrade,MarksSpan)", "tw")
+declare function __Marks_new(p0: MarksGrade, p1: i32, p2: externref | null): externref;
 
 @external("tw:js/global", "Marks#get:grade()", "tw")
-declare function __Marks_grade(p0: externref): ZeroOrFiveOrN10;
+declare function __Marks_grade(p0: externref): MarksGrade;
 
-@external("tw:js/global", "Marks#set:grade(ZeroOrFiveOrN10)", "tw")
-declare function __Marks_grade2(p0: externref, p1: ZeroOrFiveOrN10): void;
+@external("tw:js/global", "Marks#set:grade(MarksGrade)", "tw")
+declare function __Marks_grade2(p0: externref, p1: MarksGrade): void;
 
 @external("tw:js/global", "Marks#get:span()", "tw")
 declare function __Marks_span(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Marks#set:span(WeekOrStr)", "tw")
+@external("tw:js/global", "Marks#set:span(MarksSpan)", "tw")
 declare function __Marks_span2(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "CompressionStream.new(FormatKind)", "tw, throws:err")
-declare function __CompressionStream_new(p0: FormatKind): externref;
+@external("tw:js/global", "CompressionStream.new(CompressionStreamFormat)", "tw, throws:err")
+declare function __CompressionStream_new(p0: CompressionStreamFormat): externref;
 
-@external("tw:js/global", "DecompressionStream.new(FormatKind)", "tw, throws:err")
-declare function __DecompressionStream_new(p0: FormatKind): externref;
+@external("tw:js/global", "DecompressionStream.new(DecompressionStreamFormat)", "tw, throws:err")
+declare function __DecompressionStream_new(p0: DecompressionStreamFormat): externref;
 
 @external("tw:js/global", "DecompressionStream#get:format()", "tw")
-declare function __DecompressionStream_format(p0: externref): FormatKind;
+declare function __DecompressionStream_format(p0: externref): DecompressionStreamFormat;
 
 @external("tw:js/global", "Canvas#get:fit()", "tw")
-declare function __Canvas_fit(p0: externref): CoverOrContain;
+declare function __Canvas_fit(p0: externref): CanvasFit;
 
-@external("tw:js/global", "Canvas#set:fit(CoverOrContain)", "tw")
-declare function __Canvas_fit2(p0: externref, p1: CoverOrContain): void;
+@external("tw:js/global", "Canvas#set:fit(CanvasFit)", "tw")
+declare function __Canvas_fit2(p0: externref, p1: CanvasFit): void;
 
 @external("tw:js/global", "Canvas#get:crop()", "tw")
-declare function __Canvas_crop(p0: externref): CoverOrContain;
+declare function __Canvas_crop(p0: externref): CanvasCrop;
 
-@external("tw:js/global", "Canvas#set:crop(CoverOrContain)", "tw")
-declare function __Canvas_crop2(p0: externref, p1: CoverOrContain): void;
+@external("tw:js/global", "Canvas#set:crop(CanvasCrop)", "tw")
+declare function __Canvas_crop2(p0: externref, p1: CanvasCrop): void;
 
 @external("tw:js/global", "Canvas#get:quality()", "tw")
 declare function __Canvas_quality(p0: externref): CanvasQuality;
@@ -682,14 +744,14 @@ declare function __Canvas_hint(p0: externref): inline (i32, externref | null);
 @external("tw:js/global", "Canvas#set:hint(CanvasHint)", "tw")
 declare function __Canvas_hint2(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "Canvas#draw(CoverOrContain,ModeKind)", "tw, throws:err")
-declare function __Canvas_draw(p0: externref, p1: CoverOrContain, p2: ModeKind): CanvasDrawResult;
+@external("tw:js/global", "Canvas#draw(CanvasFit,CanvasDrawMode)", "tw, throws:err")
+declare function __Canvas_draw(p0: externref, p1: CanvasFit, p2: CanvasDrawMode): CanvasDrawResult;
 
-@external("tw:js/global", "Canvas#clear(CanvasMode)", "tw, throws:err")
-declare function __Canvas_clear(p0: externref, p1: CanvasMode): void;
+@external("tw:js/global", "Canvas#clear(CanvasClearMode)", "tw, throws:err")
+declare function __Canvas_clear(p0: externref, p1: CanvasClearMode): void;
 
-@external("tw:js/global", "Canvas#clear(CanvasMode,CanvasQuality)", "tw, throws:err")
-declare function __Canvas_clear2(p0: externref, p1: CanvasMode, p2: CanvasQuality): void;
+@external("tw:js/global", "Canvas#clear(CanvasClearMode,CanvasQuality)", "tw, throws:err")
+declare function __Canvas_clear2(p0: externref, p1: CanvasClearMode, p2: CanvasQuality): void;
 
 @external("tw:js/global", "Shape.new(ShapeHidden,ShapeSize,ShapeFill)", "tw")
 declare function __Shape_new(p0: i32, p1: i32, p2: i32, p3: f64, p4: externref | null, p5: i32, p6: array<var u8> | null, p7: externref | null): externref;
@@ -871,10 +933,10 @@ declare function __zone(): ZoneKind;
 @external("tw:js/global", "set:zone(ZoneKind)", "tw")
 declare function __zone2(p0: ZoneKind): void;
 
-@external("tw:js/global", "grade(ZeroOrOneOrTwo)", "tw, throws:err")
-declare function __grade(p0: ZeroOrOneOrTwo): ZeroOrOneOrTwo;
+@external("tw:js/global", "grade(GradeG)", "tw, throws:err")
+declare function __grade(p0: GradeG): GradeResult;
 
-@external("tw:js/global", "spanned(MinuteOrStr)", "tw, throws:err")
+@external("tw:js/global", "spanned(SpannedS)", "tw, throws:err")
 declare function __spanned(p0: i32, p1: externref | null): inline (i32, externref | null);
 
 @external("tw:js/global", "rank(RankR)", "tw, throws:err")
@@ -892,8 +954,8 @@ declare function __tint2(): void;
 @external("tw:js/global", "tinted()", "tw, throws:err")
 declare function __tinted(): inline (i32, i32, externref | null);
 
-@external("tw:js/global", "marks(ZeroOrFiveOrN10,WeekOrStr)", "tw, throws:err")
-declare function __marks(p0: ZeroOrFiveOrN10, p1: i32, p2: externref | null): void;
+@external("tw:js/global", "marks(MarksG,MarksS)", "tw, throws:err")
+declare function __marks(p0: MarksG, p1: i32, p2: externref | null): void;
 
 @external("tw:js/global", "Color.parse(str)", "tw, throws:err")
 declare function __parse(p0: String): Color;
@@ -904,17 +966,17 @@ declare function __all(): array<var i32>;
 @external("tw:js/global", "mode(Mode)", "tw, throws:err")
 declare function __mode(p0: i32, p1: externref | null): inline (i32, externref | null);
 
-@external("tw:js/global", "speed(Mode)", "tw, throws:err")
+@external("tw:js/global", "speed(SpeedM)", "tw, throws:err")
 declare function __speed(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "speed(Mode,SpeedHint)", "tw, throws:err")
+@external("tw:js/global", "speed(SpeedM,SpeedHint)", "tw, throws:err")
 declare function __speed2(p0: i32, p1: externref | null, p2: i32, p3: externref | null): void;
 
 @external("tw:js/global", "tier()", "tw, throws:err")
 declare function __tier(): inline (i32, f64, externref | null);
 
-@external("tw:js/global", "paint(ModeKind)", "tw, throws:err")
-declare function __paint(p0: ModeKind): PaintResult;
+@external("tw:js/global", "paint(PaintMode)", "tw, throws:err")
+declare function __paint(p0: PaintMode): PaintResult;
 
 @external("tw:js/global", "get:theme()", "tw")
 declare function __theme(): ThemeKind;
@@ -944,21 +1006,21 @@ export function __TimerSpan_encode(v: TimerSpan | null): inline (i32, externref 
   return (0, null);
 }
 
-export function __WeekOrStr_encode(v: WeekOrStr | null): inline (i32, externref | null) {
+export function __MarksSpan_encode(v: MarksSpan | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is WeekOrStrWeek) { return (1, null); }
-  if (v is WeekOrStrOther) { return (-1, ((v as WeekOrStrOther).value as externref)); }
+  if (v is MarksSpanWeek) { return (1, null); }
+  if (v is MarksSpanOther) { return (-1, ((v as MarksSpanOther).value as externref)); }
   return (0, null);
 }
 
-export function __Marks_new2(grade: ZeroOrFiveOrN10, span: WeekOrStr): externref {
-  let (t3, t4) = __WeekOrStr_encode(span);
+export function __Marks_new2(grade: MarksGrade, span: MarksSpan): externref {
+  let (t3, t4) = __MarksSpan_encode(span);
   return __Marks_new(grade, t3, t4);
 }
 
-export function __WeekOrStr_decode(arm: i32, s0: externref | null): WeekOrStr | null {
-  if (arm == 1) { return new WeekOrStrWeek(); }
-  return new WeekOrStrOther((s0 as externref));
+export function __MarksSpan_decode(arm: i32, s0: externref | null): MarksSpan | null {
+  if (arm == 1) { return new MarksSpanWeek(); }
+  return new MarksSpanOther((s0 as externref));
 }
 
 export function __CanvasHint_decode(arm: i32, s0: externref | null): CanvasHint | null {
@@ -1136,16 +1198,16 @@ export function __ShapeFill_decode(arm: i32, s0: array<var u8> | null, s1: exter
   return new ShapeFillOther((s1 as externref));
 }
 
-export function __MinuteOrStr_encode(v: MinuteOrStr | null): inline (i32, externref | null) {
+export function __SpannedS_encode(v: SpannedS | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is MinuteOrStrMinute) { return (1, null); }
-  if (v is MinuteOrStrOther) { return (-1, ((v as MinuteOrStrOther).value as externref)); }
+  if (v is SpannedSMinute) { return (1, null); }
+  if (v is SpannedSOther) { return (-1, ((v as SpannedSOther).value as externref)); }
   return (0, null);
 }
 
-export function __MinuteOrStr_decode(arm: i32, s0: externref | null): MinuteOrStr | null {
-  if (arm == 1) { return new MinuteOrStrMinute(); }
-  return new MinuteOrStrOther((s0 as externref));
+export function __SpannedResult_decode(arm: i32, s0: externref | null): SpannedResult | null {
+  if (arm == 1) { return new SpannedResultMinute(); }
+  return new SpannedResultOther((s0 as externref));
 }
 
 export function __TintT_encode(v: TintT | null): inline (i32, externref | null) {
@@ -1161,6 +1223,13 @@ export function __TintedResult_decode(arm: i32, s0: i32, s1: externref | null): 
   if (arm == 2) { return new TintedResultCool(); }
   if (arm == 3) { return new TintedResultBool(s0 != 0); }
   return new TintedResultOther((s1 as externref));
+}
+
+export function __MarksS_encode(v: MarksS | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is MarksSWeek) { return (1, null); }
+  if (v is MarksSOther) { return (-1, ((v as MarksSOther).value as externref)); }
+  return (0, null);
 }
 
 export function __Color_array_in(a: array<var i32>): FixedArray<Color> {
@@ -1184,6 +1253,14 @@ export function __Mode_decode(arm: i32, s0: externref | null): Mode | null {
   if (arm == 1) { return new ModeFast(); }
   if (arm == 2) { return new ModeSlow(); }
   return new ModeOther((s0 as externref));
+}
+
+export function __SpeedM_encode(v: SpeedM | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is SpeedMFast) { return (1, null); }
+  if (v is SpeedMSlow) { return (2, null); }
+  if (v is SpeedMOther) { return (-1, ((v as SpeedMOther).value as externref)); }
+  return (0, null);
 }
 
 export function __SpeedHint_encode(v: SpeedHint | null): inline (i32, externref | null) {
@@ -1283,14 +1360,14 @@ export function zoneWithValue(value: ZoneKind): void {
   __zone2(value);
 }
 
-export function grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo {
+export function grade(g: GradeG): GradeResult {
   return __grade(g);
 }
 
-export function spanned(s: MinuteOrStr): MinuteOrStr {
-  let (t95, t96) = __MinuteOrStr_encode(s);
+export function spanned(s: SpannedS): SpannedResult {
+  let (t95, t96) = __SpannedS_encode(s);
   let (r0, r1) = __spanned(t95, t96);
-  return (__MinuteOrStr_decode(r0, r1) as MinuteOrStr);
+  return (__SpannedResult_decode(r0, r1) as SpannedResult);
 }
 
 export function rank(r: RankR): void {
@@ -1315,8 +1392,8 @@ export function tinted(): TintedResult {
   return (__TintedResult_decode(r0, r1, r2) as TintedResult);
 }
 
-export function marks(g: ZeroOrFiveOrN10, s: WeekOrStr): void {
-  let (t99, t100) = __WeekOrStr_encode(s);
+export function marks(g: MarksG, s: MarksS): void {
+  let (t99, t100) = __MarksS_encode(s);
   __marks(g, t99, t100);
 }
 
@@ -1335,13 +1412,13 @@ export function mode(m: Mode): Mode {
   return (__Mode_decode(r0, r1) as Mode);
 }
 
-export function speed(m: Mode): void {
-  let (t103, t104) = __Mode_encode(m);
+export function speed(m: SpeedM): void {
+  let (t103, t104) = __SpeedM_encode(m);
   __speed(t103, t104);
 }
 
-export function speedWithHint(m: Mode, hint: SpeedHint): void {
-  let (t105, t106) = __Mode_encode(m);
+export function speedWithHint(m: SpeedM, hint: SpeedHint): void {
+  let (t105, t106) = __SpeedM_encode(m);
   let (t107, t108) = __SpeedHint_encode(hint);
   __speed2(t105, t106, t107, t108);
 }
@@ -1351,7 +1428,7 @@ export function tier(): TierResult | null {
   return __TierResult_decode(r0, r1, r2);
 }
 
-export function paint(mode: ModeKind): PaintResult {
+export function paint(mode: PaintMode): PaintResult {
   return __paint(mode);
 }
 

@@ -8,13 +8,13 @@ class Item {
 @js(instance = [width = 2] | [width = 4] | [width = "auto"])
 interface Layout {
   @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = width })
-  new(size: Size, swapped: ItemOrAuto, again: ItemOrAuto, count: Count, counted: LayoutCounted, width: LayoutWidth);
+  new(size: Size, swapped: LayoutSwapped, again: LayoutAgain, count: Count, counted: LayoutCounted, width: LayoutWidth);
   /// The alias's own order.
   get size(): Size;
   /// Another order than the alias's is an enum of its own.
-  get swapped(): ItemOrAuto;
+  get swapped(): LayoutSwapped;
   /// Two uses of one order share it, spelled by its variants.
-  get again(): ItemOrAuto;
+  get again(): LayoutAgain;
   get count(): Count;
   /// A number literal beside `number` is an arm of an open set, so this is
   /// `1`, `Item` and every other number, and not `Count`.
@@ -33,7 +33,12 @@ enum Count {
   Item(Item);
 }
 
-enum ItemOrAuto {
+enum LayoutSwapped {
+  Item(Item);
+  @js("auto") Auto;
+}
+
+enum LayoutAgain {
   Item(Item);
   @js("auto") Auto;
 }
