@@ -162,6 +162,30 @@ extern "C" {
     where
         Meta: ::wasm_bindgen::convert::IntoWasmAbi;
 }
+#[wasm_bindgen(module = "generic-hoisting", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Stack<T = JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Stack, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_typed<T>() -> Result<Stack<T>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn push<T>(this: &Stack<T>, item: T) -> Result<T, JsValue>
+    where
+        T: ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::FromWasmAbi;
+}
+#[wasm_bindgen(module = "generic-hoisting", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Queue;
+    #[wasm_bindgen(method, catch)]
+    pub fn each<T>(this: &Queue, item: T) -> Result<(), JsValue>
+    where
+        T: ::wasm_bindgen::convert::IntoWasmAbi;
+}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum Loose {

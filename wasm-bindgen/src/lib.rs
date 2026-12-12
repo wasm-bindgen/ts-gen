@@ -314,6 +314,8 @@ pub fn generate_from_ir(
     externals: impl FnOnce(&mut ExternalMap),
     options: &GenerateOptions,
 ) -> anyhow::Result<(String, Diagnostics)> {
+    let mut ir = ir;
+    generics::apart(&mut ir.items);
     let mut map = ExternalMap::new();
     externals(&mut map);
     let libs = [std_ir()];
