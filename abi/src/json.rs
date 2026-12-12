@@ -22,8 +22,8 @@
 //! and `"alias"` as written, and what the entry names of the block's
 //! declarations, by `"path"`: its `"type"` (a class, interface, enum or
 //! alias) and its `"namespace"`, each null where it names none. A type
-//! export has no member: no member's `"scope"` and JS name are the
-//! module's and the entry's.
+//! export has no member: the entry exports no member of the module's
+//! `"scope"`.
 //!
 //! A member whose layout can't be computed under the profile carries
 //! `"error"` in place of `"sig"`, and its approximations under `"warnings"`.
