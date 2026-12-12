@@ -2,7 +2,7 @@
 import { Future } from 'zena:async';
 import {
   BodyInitStr, CfPropertiesBox, Env, ExecutionContext, Headers, HeadersInitHeaders, IncomingRequestCfProperties,
-  Request, RequestInfoStr, RequestInit, Response, ResponseInit
+  Request, RequestInit, RequestInfoStr, Response, ResponseInit
 } from '../bindings.zena';
 
 /** The request and context a fetch handler is given. */

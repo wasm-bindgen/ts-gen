@@ -2,14 +2,14 @@
 import { Future, TaskGroup } from 'zena:async';
 import {
   AbortController, AbortSignal, BodyInitStr, Env, Event,
-  NoStoreOrNoCache, RequestInfoStr, RequestInit, RequestInitCfProperties, Response, fetch as jsFetch, fetchWithInit,
+  RequestInitCache, RequestInit, RequestInitCfProperties, RequestInfoStr, Response, fetch as jsFetch, fetchWithInit,
   scheduler
 } from '../bindings.zena';
 import { ErrArm, ErrException } from '../std.zena';
 import { ok } from './reply.zena';
 
 async function slow(): Future<String> {
-  return await (await jsFetch(new RequestInfoStr("http://helper/slow"))).text();
+  return await (await jsFetch("http://helper/slow")).text();
 }
 
 async function giveUp(ms: f64): Future<String> {
@@ -36,14 +36,14 @@ export async function fetchRoute(env: Env): Future<Response> {
   let init = new RequestInit<RequestInitCfProperties>();
   init.setMethod("POST");
   init.body = new BodyInitStr("ping");
-  init.setCache(NoStoreOrNoCache.NoStore);
-  let global = await (await fetchWithInit(new RequestInfoStr("http://helper/echo"), init)).text();
+  init.setCache(RequestInitCache.NoStore);
+  let global = await (await fetchWithInit("http://helper/echo", init)).text();
   // A caller's own signal is kept: the bridge joins it with the one it
   // aborts on a cancel, so the timeout still rejects the future.
   let timed = new RequestInit<RequestInitCfProperties>();
   timed.signal = AbortSignal.timeout(50.0);
   let timeout = try {
-    await fetchWithInit(new RequestInfoStr("http://helper/slow"), timed);
+    await fetchWithInit("http://helper/slow", timed);
     "nothing"
   } catch (e) {
     if (e is ErrException && e.arm == ErrArm.Error) `an Error (${e.message})` else "something else"
