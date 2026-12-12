@@ -242,8 +242,8 @@ interface Disc {
   new a(id: str);
   @js(object = { kind = "b" })
   new b();
-  get kind(): AOrB;
-  set kind(value: AOrB);
+  get kind(): DiscKind;
+  set kind(value: DiscKind);
   get id(): str?;
   set id(value: str);
 }
@@ -306,8 +306,8 @@ interface Shape {
   new a(level: ShapeLevel);
   @js(object = { kind = "b" })
   new b();
-  get kind(): AOrB;
-  set kind(value: AOrB);
+  get kind(): ShapeKind;
+  set kind(value: ShapeKind);
   get level(): ShapeLevel?;
   set level(value: ShapeLevel);
 }
@@ -421,8 +421,8 @@ interface Styled {
 interface Tagged {
   @js(object)
   new();
-  get kind(): AOrB;
-  set kind(value: AOrB);
+  get kind(): TaggedKind;
+  set kind(value: TaggedKind);
   get type(): TaggedType;
   set type(value: TaggedType);
 }
@@ -533,7 +533,7 @@ enum SizedSize {
   F64(f64);
 }
 
-enum AOrB {
+enum DiscKind {
   @js("a") A;
   @js("b") B;
 }
@@ -569,7 +569,17 @@ enum ShapeLevel {
   @js("high") High;
 }
 
+enum ShapeKind {
+  @js("a") A;
+  @js("b") B;
+}
+
 enum TagTagName {
+  @js("a") A;
+  @js("b") B;
+}
+
+enum TaggedKind {
   @js("a") A;
   @js("b") B;
 }

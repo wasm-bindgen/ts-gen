@@ -67,7 +67,7 @@ interface Headers2 {
   new(xCustomCost: Headers2XCustomCostTotal);
   @js(object = { "x-custom-cost" = xCustomCost })
   new(xCustomCost: str);
-  get "x-custom-cost"(): XCustomCostKind;
+  get "x-custom-cost"(): Headers2XCustomCost;
   set "x-custom-cost"(value: Headers2XCustomCostPerToken);
   set "x-custom-cost"(value: Headers2XCustomCostTotal);
   set "x-custom-cost"(value: str);
@@ -206,7 +206,7 @@ interface Headers2XCustomCostTotal {
 interface PartialHeaders2 {
   @js(object)
   new();
-  get "x-custom-cost"(): XCustomCostKind?;
+  get "x-custom-cost"(): PartialHeaders2XCustomCost?;
   set "x-custom-cost"(value: Headers2XCustomCostPerToken);
   set "x-custom-cost"(value: Headers2XCustomCostTotal);
   set "x-custom-cost"(value: str);
@@ -240,7 +240,13 @@ interface Record<V> {
 
 interface Object {}
 
-enum XCustomCostKind {
+enum Headers2XCustomCost {
+  Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
+  Headers2XCustomCostTotal(Headers2XCustomCostTotal);
+  Str(str);
+}
+
+enum PartialHeaders2XCustomCost {
   Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
   Headers2XCustomCostTotal(Headers2XCustomCostTotal);
   Str(str);

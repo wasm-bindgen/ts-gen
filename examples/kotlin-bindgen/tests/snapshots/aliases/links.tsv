@@ -39,11 +39,13 @@ js_code	fixtures.aliases.flat.unbox_PointErr	tw:unbox	PointErr
 js_code	fixtures.aliases.flat.box_PointErr	tw:box	PointErr
 js_code	fixtures.aliases.flat.unbox_Lonely	tw:unbox	Lonely
 js_code	fixtures.aliases.flat.box_Lonely	tw:box	Lonely
-js_code	fixtures.aliases.flat.unbox_FieldsKind	tw:unbox	FieldsKind
+js_code	fixtures.aliases.flat.unbox_FieldsResult	tw:unbox	FieldsResult
 js_code	fixtures.aliases.flat.ret_i32	tw:ret	i32
-js_code	fixtures.aliases.flat.box_FieldsKind	tw:box	FieldsKind
+js_code	fixtures.aliases.flat.box_FieldsResult	tw:box	FieldsResult
 js_code	fixtures.aliases.flat.unbox_FlagModeKind	tw:unbox	FlagModeKind
 js_code	fixtures.aliases.flat.box_FlagModeKind	tw:box	FlagModeKind
+js_code	fixtures.aliases.flat.unbox_FieldsKind	tw:unbox	FieldsKind
+js_code	fixtures.aliases.flat.box_FieldsKind	tw:box	FieldsKind
 js_code	fixtures.aliases.flat.unbox_ModesKind	tw:unbox	ModesKind
 js_code	fixtures.aliases.flat.box_ModesKind	tw:box	ModesKind
 js_code	fixtures.aliases.flat.box_fn_str	tw:box	fn(str)

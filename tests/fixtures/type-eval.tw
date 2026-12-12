@@ -19,7 +19,7 @@ module "type-eval" {
   }
 
   roundTo(unit: RoundToUnit) throws;
-  pickUnit(unit: Unit_) throws;
+  pickUnit(unit: PickUnitUnit) throws;
   present(value: str) throws;
   presentAlias(value: Options): Options throws;
   presentOf<T>(value: T): str throws;
@@ -94,7 +94,7 @@ module "type-eval" {
   plural(all: Plural, some: PluralSome) throws;
 
   interface Rounding<U in (Unit_, Hour)> {
-    type PluralU = match U { Unit_ => Plural, Hour => RoundingPluralU };
+    type PluralU = match U { Unit_ => HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Hour => HourOrHours };
     type LargestUnit = match U { Unit_ => AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Hour => AutoOrHourOrHours };
     @js(object)
     new();
@@ -298,6 +298,12 @@ module "type-eval" {
     @js("second") Second;
   }
 
+  enum PickUnitUnit {
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+  }
+
   enum PluralSome {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -305,7 +311,16 @@ module "type-eval" {
     @js("minutes") Minutes;
   }
 
-  enum RoundingPluralU {
+  enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+    @js("seconds") Seconds;
+  }
+
+  enum HourOrHours {
     @js("hour") Hour;
     @js("hours") Hours;
   }

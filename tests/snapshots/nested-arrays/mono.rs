@@ -115,12 +115,12 @@ extern "C" {
 #[wasm_bindgen(module = "nested-arrays", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn modes(values: &[AOrB]) -> Result<Vec<AOrB>, JsValue>;
+    pub fn modes(values: &[ModesValues]) -> Result<Vec<ModesResult>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn counts(values: &[OneOrTwo]) -> Result<Vec<OneOrTwo>, JsValue>;
+    pub fn counts(values: &[CountsValues]) -> Result<Vec<CountsResult>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays", experimental_generic_mono)]
 extern "C" {
@@ -138,14 +138,27 @@ pub type Row = Array<JsString>;
 pub type Id = JsString;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AOrB {
+pub enum ModesValues {
+    A = "a",
+    B = "b",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModesResult {
     A = "a",
     B = "b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum OneOrTwo {
+pub enum CountsValues {
+    One = 1u32,
+    Two = 2u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum CountsResult {
     One = 1u32,
     Two = 2u32,
 }

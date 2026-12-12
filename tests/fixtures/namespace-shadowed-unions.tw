@@ -83,18 +83,23 @@ namespace Kept {
 kept(): KeptResult throws;
 
 namespace Again {
-  kept(): KeptKind throws;
+  kept(): KeptResult throws;
 
   interface Holder {
     @js(object = { kept = kept })
-    new(kept: KeptKind);
-    get kept(): KeptKind;
-    set kept(value: KeptKind);
+    new(kept: HolderKept);
+    get kept(): HolderKept;
+    set kept(value: HolderKept);
   }
 
   type Baz = Kept.Baz;
 
-  enum KeptKind {
+  enum KeptResult {
+    Baz(Kept.Baz);
+    Bar(Bar);
+  }
+
+  enum HolderKept {
     Baz(Kept.Baz);
     Bar(Bar);
   }

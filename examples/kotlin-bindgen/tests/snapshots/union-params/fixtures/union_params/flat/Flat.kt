@@ -159,9 +159,9 @@ external fun ret_f64(): Double
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_i32(): Int
 
-/** tw:js/global Filter#set:eq(StrOrF64OrBool!) */
+/** tw:js/global Filter#set:eq(FilterEq!) */
 @JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
-external fun Filter_set_eq_StrOrF64OrBool(p0: JsAny?, p1: Int, p2: JsAny?, p3: Double, p4: Int)
+external fun Filter_set_eq_FilterEq(p0: JsAny?, p1: Int, p2: JsAny?, p3: Double, p4: Int)
 
 /** tw:js/global Filter#get:eq() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -171,9 +171,9 @@ external fun Filter_get_eq(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Filter_get_ne(p0: JsAny?): Int
 
-/** tw:js/global Filter#set:ne(StrOrF64OrBool) */
+/** tw:js/global Filter#set:ne(FilterNe) */
 @JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
-external fun Filter_set_ne_StrOrF64OrBool(p0: JsAny?, p1: Int, p2: JsAny?, p3: Double, p4: Int)
+external fun Filter_set_ne_FilterNe(p0: JsAny?, p1: Int, p2: JsAny?, p3: Double, p4: Int)
 
 /** tw:js/global Flagged.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -410,13 +410,21 @@ external fun unbox_CompareOperand(p0: JsAny?): Int
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_CompareOperand(p0: Int, p1: JsAny?, p2: Double, p3: Int): JsAny?
 
-/** tw:unbox StrOrF64OrBool */
+/** tw:unbox FilterEq */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_StrOrF64OrBool(p0: JsAny?): Int
+external fun unbox_FilterEq(p0: JsAny?): Int
 
-/** tw:box StrOrF64OrBool */
+/** tw:box FilterEq */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_StrOrF64OrBool(p0: Int, p1: JsAny?, p2: Double, p3: Int): JsAny?
+external fun box_FilterEq(p0: Int, p1: JsAny?, p2: Double, p3: Int): JsAny?
+
+/** tw:unbox FilterNe */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_FilterNe(p0: JsAny?): Int
+
+/** tw:box FilterNe */
+@JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_FilterNe(p0: Int, p1: JsAny?, p2: Double, p3: Int): JsAny?
 
 /** tw:unbox FlaggedFlag */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

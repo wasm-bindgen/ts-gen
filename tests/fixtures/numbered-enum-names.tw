@@ -3,18 +3,18 @@ ir 1;
 
 interface Hosts {
   @js(object = { ipv4 = ipv4, ipv6 = ipv6, v1 = v1, v2 = v2 })
-  new(ipv4: OnOrOff, ipv6: OnOrOff, v1: ZeroOrOne, v2: ZeroOrOne);
-  get ipv4(): OnOrOff;
-  set ipv4(value: OnOrOff);
-  get ipv6(): OnOrOff;
-  set ipv6(value: OnOrOff);
-  get v1(): ZeroOrOne;
-  set v1(value: ZeroOrOne);
-  get v2(): ZeroOrOne;
-  set v2(value: ZeroOrOne);
+  new(ipv4: HostsIpv4, ipv6: HostsIpv6, v1: HostsV1, v2: HostsV2);
+  get ipv4(): HostsIpv4;
+  set ipv4(value: HostsIpv4);
+  get ipv6(): HostsIpv6;
+  set ipv6(value: HostsIpv6);
+  get v1(): HostsV1;
+  set v1(value: HostsV1);
+  get v2(): HostsV2;
+  set v2(value: HostsV2);
 }
 
-pair(x1: AOrB, x2: AOrB) throws;
+pair(x1: PairX1, x2: PairX2) throws;
 utf8(): Utf8Result throws;
 utf16(): Utf16Result throws;
 open(mode: OpenMode) throws;
@@ -50,9 +50,14 @@ namespace N {
 }
 
 namespace M {
-  open(mode: ROrW): ROrW throws;
+  open(mode: OpenMode): OpenResult throws;
 
-  enum ROrW {
+  enum OpenMode {
+    @js("r") R;
+    @js("w") W;
+  }
+
+  enum OpenResult {
     @js("r") R;
     @js("w") W;
   }
@@ -116,17 +121,32 @@ enum T {
   @js(3) Three;
 }
 
-enum OnOrOff {
+enum HostsIpv4 {
   @js("on") On;
   @js("off") Off;
 }
 
-enum ZeroOrOne {
+enum HostsIpv6 {
+  @js("on") On;
+  @js("off") Off;
+}
+
+enum HostsV1 {
   @js(0) Zero;
   @js(1) One;
 }
 
-enum AOrB {
+enum HostsV2 {
+  @js(0) Zero;
+  @js(1) One;
+}
+
+enum PairX1 {
+  @js("a") A;
+  @js("b") B;
+}
+
+enum PairX2 {
   @js("a") A;
   @js("b") B;
 }

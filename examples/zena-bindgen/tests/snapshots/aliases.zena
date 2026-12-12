@@ -300,9 +300,9 @@ export sealed class Value {
   case ValueF64(value: f64)
 }
 
-export sealed class FieldsKind {
-  case FieldsKindStr(value: String)
-  case FieldsKindBool(value: boolean)
+export sealed class FieldsResult {
+  case FieldsResultStr(value: String)
+  case FieldsResultBool(value: boolean)
 }
 
 export enum FlagModeKind {
@@ -400,12 +400,12 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-/** The box `FieldsKind`: the JS value, which `unbox` converts. */
+/** The box `FieldsResult`: the JS value, which `unbox` converts. */
 @spelling("Any")
-export extension class FieldsKindBox on externref {
-  unbox(): FieldsKind {
-    let (r0, r1, r2) = __tw_unbox_FieldsKindBox((this as externref));
-    return (__FieldsKind_decode(r0, r1, r2) as FieldsKind);
+export extension class FieldsResultBox on externref {
+  unbox(): FieldsResult {
+    let (r0, r1, r2) = __tw_unbox_FieldsResultBox((this as externref));
+    return (__FieldsResult_decode(r0, r1, r2) as FieldsResult);
   }
 }
 
@@ -504,11 +504,11 @@ declare function __read(): ArrayBuffer;
 @external("tw:js/global", "view()", "tw, throws:err")
 declare function __view(): ArrayBufferView;
 
-@external("tw:unbox", "FieldsKind", "tw")
-declare function __tw_unbox_FieldsKindBox(p0: externref): inline (i32, externref | null, i32);
+@external("tw:unbox", "FieldsResult", "tw")
+declare function __tw_unbox_FieldsResultBox(p0: externref): inline (i32, externref | null, i32);
 
 @external("tw:js/global", "fields()", "tw, throws:err")
-declare function __fields(): Record<FieldsKindBox>;
+declare function __fields(): Record<FieldsResultBox>;
 
 @external("tw:js/global", "locate()", "tw, throws:PointErr")
 declare function __locate(): void;
@@ -566,9 +566,9 @@ export function __Value_array_in(a: array<var (i32, externref | null, f64) | nul
   });
 }
 
-export function __FieldsKind_decode(arm: i32, s0: externref | null, s1: i32): FieldsKind | null {
-  if (arm == 1) { return new FieldsKindStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new FieldsKindBool(s1 != 0); }
+export function __FieldsResult_decode(arm: i32, s0: externref | null, s1: i32): FieldsResult | null {
+  if (arm == 1) { return new FieldsResultStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new FieldsResultBool(s1 != 0); }
   return null;
 }
 
@@ -630,7 +630,7 @@ export function view(): ArrayBufferView {
   return __view();
 }
 
-export function fields(): Record<FieldsKindBox> {
+export function fields(): Record<FieldsResultBox> {
   return __fields();
 }
 

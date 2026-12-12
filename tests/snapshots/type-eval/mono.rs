@@ -19,7 +19,7 @@ extern "C" {
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pickUnit")]
-    pub fn pick_unit(unit: Unit) -> Result<(), JsValue>;
+    pub fn pick_unit(unit: PickUnitUnit) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -388,11 +388,11 @@ pub trait RoundingU {
         + ::wasm_bindgen::convert::OptionFromWasmAbi;
 }
 impl RoundingU for Unit {
-    type PluralU = Plural;
+    type PluralU = HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds;
     type LargestUnit = AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds;
 }
 impl RoundingU for Hour {
-    type PluralU = RoundingPluralU;
+    type PluralU = HourOrHours;
     type LargestUnit = AutoOrHourOrHours;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
@@ -1119,6 +1119,13 @@ pub enum RoundToUnit {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PickUnitUnit {
+    Hour = "hour",
+    Minute = "minute",
+    Second = "second",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PluralSome {
     Hour = "hour",
     Minute = "minute",
@@ -1127,7 +1134,17 @@ pub enum PluralSome {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RoundingPluralU {
+pub enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
+    Hour = "hour",
+    Minute = "minute",
+    Second = "second",
+    Hours = "hours",
+    Minutes = "minutes",
+    Seconds = "seconds",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HourOrHours {
     Hour = "hour",
     Hours = "hours",
 }

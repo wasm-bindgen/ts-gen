@@ -115,27 +115,38 @@ fn variadic_constructors_spread_the_list() {
 #[wasm_bindgen_test]
 fn union_lists_keep_the_enum_as_their_element() {
     let read = marks();
-    assert!(matches!(&read[0], Part::Mark(m) if m.text() == "m"));
-    assert!(matches!(&read[1], Part::String(s) if s == "s"));
-    assert_eq!(describe_marks(&read), "Array(object:Mark(m),string:s)");
+    assert!(matches!(&read[0], MarksResult::Mark(m) if m.text() == "m"));
+    assert!(matches!(&read[1], MarksResult::String(s) if s == "s"));
+    // The read's enum isn't the argument's: each arm converts.
+    let values: Vec<DescribeMarksValues> = read
+        .iter()
+        .map(|part| match part {
+            MarksResult::Mark(mark) => mark.into(),
+            MarksResult::String(s) => s.into(),
+        })
+        .collect();
+    assert_eq!(describe_marks(&values), "Array(object:Mark(m),string:s)");
 
     let read = maybe_marks();
-    assert!(matches!(&read[0], Some(Part::Mark(m)) if m.text() == "m"));
+    assert!(matches!(&read[0], Some(MaybeMarksResult::Mark(m)) if m.text() == "m"));
     assert!(read[1].is_none());
-    assert!(matches!(&read[2], Some(Part::String(s)) if s == "s"));
+    assert!(matches!(&read[2], Some(MaybeMarksResult::String(s)) if s == "s"));
 
     let mark = Mark::new("w").unwrap();
     assert_eq!(
         describe_maybe_marks(&[
-            Nullable::Value(Part::Mark(mark.clone())),
+            Nullable::Value(DescribeMaybeMarksValues::Mark(mark.clone())),
             Nullable::Null,
-            Nullable::Value(Part::String("t".into())),
+            Nullable::Value(DescribeMaybeMarksValues::String("t".into())),
         ]),
         "Array(object:Mark(w),object:null,string:t)"
     );
 
     let options = MarkOptions::builder()
-        .marks(&[Part::String("o".into()), Part::Mark(mark)])
+        .marks(&[
+            MarkOptionsMarks::String("o".into()),
+            MarkOptionsMarks::Mark(mark),
+        ])
         .build();
     assert_eq!(
         describe_mark_options(&options),
@@ -144,10 +155,10 @@ fn union_lists_keep_the_enum_as_their_element() {
     assert_eq!(options.marks().map(|marks| marks.len()), Some(2));
 
     // A list of a union is an arm of a union.
-    let Some(MarkRouteTo::VecOfPart(to)) = route().to() else {
+    let Some(MarkRouteTo::VecOfMarkOrStr(to)) = route().to() else {
         panic!("expected the list arm");
     };
-    assert!(matches!(&to[0], Part::Mark(m) if m.text() == "m"));
+    assert!(matches!(&to[0], MarkOrStr::Mark(m) if m.text() == "m"));
     let route = MarkRoute::builder().to_with_slice(&to).build();
     assert_eq!(describe_route(&route), "Array(object:Mark(m),string:s)");
 }
@@ -164,23 +175,23 @@ fn named_union_lists_keep_the_alias_enum_as_their_element() {
 fn literal_lists_keep_the_enum_as_their_element() {
     assert_eq!(modes(&[Mode::Slow, Mode::Fast]), [Mode::Slow, Mode::Fast]);
     assert_eq!(
-        levels(&[OneOrTwo::Two, OneOrTwo::One]),
-        [OneOrTwo::Two, OneOrTwo::One]
+        levels(&[LevelsValues::Two, LevelsValues::One]),
+        [LevelsResult::Two, LevelsResult::One]
     );
     assert_eq!(
         maybe_kinds(&[
-            Nullable::Value(XOrY::Y),
+            Nullable::Value(MaybeKindsValues::Y),
             Nullable::Null,
-            Nullable::Value(XOrY::X),
+            Nullable::Value(MaybeKindsValues::X),
         ]),
-        [Some(XOrY::Y), None, Some(XOrY::X)]
+        [Some(MaybeKindsResult::Y), None, Some(MaybeKindsResult::X)]
     );
 
     // A getter reads what its setter wrote.
     let options = ModeOptions::builder()
         .modes(&[Mode::Fast])
         .kinds(&[ModeOptionsKinds::Y, ModeOptionsKinds::X])
-        .levels(&[OneOrTwo::Two])
+        .levels(&[ModeOptionsLevels::Two])
         .build();
     assert_eq!(
         describe_mode_options(&options),
@@ -192,5 +203,5 @@ fn literal_lists_keep_the_enum_as_their_element() {
         Some(vec![ModeOptionsKinds::Y, ModeOptionsKinds::X])
     );
     options.set_levels(&options.levels().unwrap());
-    assert_eq!(options.levels(), Some(vec![OneOrTwo::Two]));
+    assert_eq!(options.levels(), Some(vec![ModeOptionsLevels::Two]));
 }

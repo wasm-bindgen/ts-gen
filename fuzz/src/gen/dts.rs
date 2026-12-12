@@ -351,6 +351,16 @@ pub struct Dts<'s, 'a> {
     pub(crate) namespace: Option<String>,
     depth: u32,
     next: u32,
+    /// The top-level classes and interfaces, which a later interface of
+    /// the same name adds members to.
+    owners: Vec<Owner>,
+}
+
+struct Owner {
+    name: String,
+    generic: bool,
+    dictionary: bool,
+    text: String,
 }
 
 /// A whole `.d.ts`.
@@ -361,6 +371,26 @@ pub fn file(src: &mut Source, target: For) -> String {
         g.push(d);
     }
     g.finish()
+}
+
+/// A whole `.d.ts`, and the same with declarations added after it: more
+/// of any kind, or, to `extend`, more members of a class or an interface
+/// the first declares.
+pub fn grown(src: &mut Source, target: For, extend: bool) -> (String, String) {
+    let mut g = Dts::new(src, target);
+    for _ in 0..1 + g.src.count(3) {
+        let d = g.decl();
+        g.push(d);
+    }
+    let base = g.items.len();
+    for _ in 0..1 + g.src.count(2) {
+        let d = match extend {
+            true => g.extension(),
+            false => g.decl(),
+        };
+        g.push(d);
+    }
+    (g.text(base), g.text(g.items.len()))
 }
 
 impl<'s, 'a> Dts<'s, 'a> {
@@ -382,6 +412,7 @@ impl<'s, 'a> Dts<'s, 'a> {
             namespace: None,
             depth: 0,
             next: 0,
+            owners: Vec::new(),
         }
     }
 
@@ -394,15 +425,79 @@ impl<'s, 'a> Dts<'s, 'a> {
 
     /// The text: `A`, the base declarations it names, and its own.
     pub fn finish(self) -> String {
+        self.text(self.items.len())
+    }
+
+    /// The text of the first `upto` declarations.
+    fn text(&self, upto: usize) -> String {
         let mut out = String::from("declare class A {}\n");
         for (used, (_, decl)) in self.base.iter().zip(BASE) {
             if *used {
                 let _ = writeln!(out, "{decl}");
             }
         }
-        for item in &self.items {
+        for item in &self.items[..upto] {
             let _ = writeln!(out, "{item}");
         }
+        out
+    }
+
+    fn own(&mut self, name: &str, generic: bool, dictionary: bool, text: &str) {
+        if self.namespace.is_none() {
+            self.owners.push(Owner {
+                name: name.to_string(),
+                generic,
+                dictionary,
+                text: text.to_string(),
+            });
+        }
+    }
+
+    /// `interface I1 { ... }` again, with one member more: a method, a
+    /// property, or an overload of a method it has. A dictionary gets an
+    /// optional property, which every value of it had.
+    fn extension(&mut self) -> String {
+        if self.owners.is_empty() {
+            return self.decl();
+        }
+        let at = self.src.below(self.owners.len());
+        let Owner {
+            name,
+            generic,
+            dictionary,
+            text,
+        } = &self.owners[at];
+        let (name, generic, dictionary) = (name.clone(), *generic, *dictionary);
+        let methods: Vec<String> = text
+            .lines()
+            .filter_map(|l| {
+                let l = l.trim_start();
+                let name = l.bytes().take_while(u8::is_ascii_alphanumeric).count();
+                (l.starts_with('m') && l[name..].starts_with('(')).then(|| l[..name].to_string())
+            })
+            .collect();
+        let kind = if dictionary { 1 } else { self.src.below(3) };
+        let member = self.scoped(generic.then_some("T"), |g| match kind {
+            0 => g.method("", false, false),
+            2 if !methods.is_empty() => {
+                let name = g.src.pick(&methods).clone();
+                g.overloaded = true;
+                let signature = g.signature(false);
+                g.overloaded = false;
+                format!("{name}{signature};")
+            }
+            _ => {
+                let name = g.member("p");
+                let ty = g.ty(Pos::Value);
+                format!("{name}?: {ty};")
+            }
+        });
+        let tparams = if generic { "<T>" } else { "" };
+        let mut out = format!("interface {name}{tparams} {{\n");
+        for line in member.lines() {
+            let _ = writeln!(out, "  {line}");
+        }
+        out.push('}');
         out
     }
 
@@ -855,6 +950,7 @@ impl<'s, 'a> Dts<'s, 'a> {
             }
         }
         out.push('}');
+        self.own(&name, generic, false, &out);
         out
     }
 
@@ -867,11 +963,14 @@ impl<'s, 'a> Dts<'s, 'a> {
         let tparams = if generic { "<T>" } else { "" };
         let mut out = format!("interface {name}{tparams} {{\n");
         let mut props = Vec::new();
+        // A method makes it class-like; an optional one is a property.
+        let mut called = false;
         for _ in 0..self.src.count(5) {
             let (kind, spare) = match dictionary {
                 true => (0, 0),
                 false => self.below_and(4),
             };
+            called |= matches!(kind, 1 | 3);
             let member = self.scoped(generic.then_some("T"), |g| match kind {
                 0 => {
                     let (prop, text) = g.property("");
@@ -887,6 +986,7 @@ impl<'s, 'a> Dts<'s, 'a> {
             }
         }
         out.push('}');
+        self.own(&name, generic, !called, &out);
         if dictionary && !props.is_empty() {
             let name = self.qualified(&name);
             self.dicts.push(Dict { name, props });

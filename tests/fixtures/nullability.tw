@@ -94,11 +94,11 @@ module "nullability" {
   registryOptional() throws;
   registryOptional(r: Registry) throws;
   scalar() throws;
-  scalar(x: XKind) throws;
-  scalarNull(x: XKind!) throws;
+  scalar(x: ScalarX) throws;
+  scalarNull(x: ScalarNullX!) throws;
   scalarOptional() throws;
-  scalarOptional(x: XKind) throws;
-  pair(x: XKind) throws;
+  scalarOptional(x: ScalarOptionalX) throws;
+  pair(x: PairX) throws;
   leading(a: str?, b: f64) throws;
   leadingNull(a: str?, b: f64) throws;
   trailing(a: f64) throws;
@@ -213,7 +213,22 @@ module "nullability" {
     F64(f64);
   }
 
-  enum XKind {
+  enum ScalarX {
+    Str(str);
+    F64(f64);
+  }
+
+  enum ScalarNullX {
+    Str(str);
+    F64(f64);
+  }
+
+  enum ScalarOptionalX {
+    Str(str);
+    F64(f64);
+  }
+
+  enum PairX {
     Str(str);
     F64(f64);
   }

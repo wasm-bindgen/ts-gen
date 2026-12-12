@@ -3,21 +3,18 @@
 //! arms.
 //!
 //! A union an alias of the source names is the enum of that name. Any
-//! other is one enum with every use of the same arms it's linked to: one
-//! in the same class, interface or function, or one of the same name, a
-//! property's, a parameter's, or a callable's for its result. Linking
-//! carries, so the uses of one enum are those of one part of the API,
-//! however the declarations are ordered.
+//! other is the enum of where it is written, so that only its owner's
+//! declarations name it: no use of another class, interface or function
+//! is the same enum, whatever its arms.
 //!
-//! The enum is named for its uses where they agree on a name. Where it
-//! has one owner the name is the path to the value, `<Owner><Use>`, and
-//! `<Owner><Method>Result` for what a method gives, so a declaration of
-//! another owner renames it only by using the same arms under the same
-//! name; beside a declaration of that name it is `<Owner><Use>Kind`.
-//! Where several owners share it, it is `<Use>Kind`. Where its uses have
-//! several names, or another enum is named so too, it is named for its
-//! arms, and is then the one enum of those arms in the container. A union
-//! inside another's arm is no use's own and gives it no name.
+//! It is named `<Owner><Use>`, the path to the value, and
+//! `<Owner><Method>Result` for what a method gives. Uses of one owner that
+//! ask for one name with the same arms are one enum. Where their arms
+//! differ none has the name, and a method's parameter is
+//! `<Owner><Method><Use>`; beside a declaration of its name an enum takes
+//! `Kind`. What is left is named for its arms, and is then the one enum of
+//! those arms in the container. A union inside another's arm is no use's
+//! own and gives it no name.
 //!
 //! An enum has no type parameters. A union alias that has them is the
 //! enum of each use's arguments, named as the alias for its defaults and
@@ -42,6 +39,8 @@ use super::names;
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct Site {
     owner: Option<String>,
+    /// The method a parameter is one of.
+    member: Option<String>,
     anchor: String,
     /// A union alias's own: its name is the alias's.
     alias: bool,
@@ -65,6 +64,7 @@ impl Site {
     fn new(owner: Option<&str>, anchor: &str) -> Site {
         Site {
             owner: owner.map(names::pascal),
+            member: None,
             anchor: names::pascal(anchor),
             alias: false,
             role: Role::Value,
@@ -84,9 +84,38 @@ impl Site {
         }
     }
 
+    /// The parameter `name` of the method `member`.
+    fn param(owner: Option<&str>, member: Option<&str>, name: &str) -> Site {
+        Site {
+            member: member.map(names::pascal),
+            ..Site::new(owner, name)
+        }
+    }
+
+    /// The names it asks for, the first it can have being its union's.
+    fn wanted(&self) -> Vec<String> {
+        if self.nested {
+            return Vec::new();
+        }
+        if self.alias {
+            return vec![self.anchor.clone()];
+        }
+        let Some(owned) = self.owned() else {
+            return vec![kind(&self.anchor)];
+        };
+        match (&self.owner, &self.member) {
+            (Some(owner), Some(member)) => {
+                let full = format!("{owner}{member}{}", self.anchor);
+                vec![owned.clone(), full.clone(), kind(&owned), kind(&full)]
+            }
+            _ => vec![owned.clone(), kind(&owned)],
+        }
+    }
+
     fn alias(name: &str) -> Site {
         Site {
             owner: None,
+            member: None,
             anchor: name.to_string(),
             alias: true,
             role: Role::Value,
@@ -110,15 +139,6 @@ impl Site {
             Role::Result => suffixed(&format!("{owner}{}", self.anchor), "Result"),
             Role::Own => suffixed(owner, "Result"),
         })
-    }
-
-    /// The name the use gives its union.
-    fn label(&self) -> Option<String> {
-        match (self.nested, self.alias) {
-            (true, _) => None,
-            (false, true) => Some(self.anchor.clone()),
-            (false, false) => Some(kind(&self.anchor)),
-        }
     }
 }
 
@@ -443,163 +463,68 @@ impl<'a> Pass<'a> {
         *to = kept;
     }
 
-    /// A name for each union of each site.
-    ///
-    /// Uses of the same arms are one enum where they share an owner or a
-    /// name, and so on through each other. It takes the name its uses
-    /// agree on, its one owner's for it or else the use's alone, where it
-    /// alone takes it, and otherwise the name of its arms, which every
-    /// enum of those arms so named shares.
+    /// A name for each union of each site: the first of the names it asks
+    /// for ([`Site::wanted`]) that no declaration has and that no use of
+    /// other arms asks for beside it, and otherwise the name of its arms.
     fn assign(&mut self) -> HashMap<(Site, String), String> {
         let uses: Vec<(&Site, &String, &String)> =
             self.uses.iter().map(|((s, k), c)| (s, k, c)).collect();
-        let mut group: Vec<usize> = (0..uses.len()).collect();
-        fn root(group: &mut [usize], mut i: usize) -> usize {
-            while group[i] != i {
-                group[i] = group[group[i]];
-                i = group[i];
-            }
-            i
-        }
-        let mut by_owner: HashMap<(&str, &str), usize> = HashMap::new();
-        let mut by_label: HashMap<(&str, String), usize> = HashMap::new();
-        for (i, (site, key, _)) in uses.iter().enumerate() {
-            let mut link = |other: usize| {
-                let (a, b) = (root(&mut group, i), root(&mut group, other));
-                group[a.max(b)] = a.min(b);
-            };
-            if let Some(owner) = &site.owner {
-                link(*by_owner.entry((key, owner)).or_insert(i));
-            }
-            if let Some(label) = site.label() {
-                link(*by_label.entry((key, label)).or_insert(i));
-            }
-        }
-        struct Group<'s> {
-            key: &'s str,
-            contents: &'s str,
-            labels: Vec<String>,
-            owners: Vec<Option<&'s str>>,
-            owned: Vec<String>,
-        }
-        let mut groups: IndexMap<usize, Group<'_>> = IndexMap::new();
-        for (i, (site, key, contents)) in uses.iter().enumerate() {
-            let g = groups.entry(root(&mut group, i)).or_insert(Group {
-                key,
-                contents,
-                labels: Vec::new(),
-                owners: Vec::new(),
-                owned: Vec::new(),
-            });
-            let owner = site.owner.as_deref();
-            if let Some(label) = site.label().filter(|l| !g.labels.contains(l)) {
-                g.labels.push(label);
-            }
-            if !g.owners.contains(&owner) {
-                g.owners.push(owner);
-            }
-            if let Some(owned) = site.owned().filter(|o| !g.owned.contains(o)) {
-                g.owned.push(owned);
-            }
-        }
-        let mut names: Vec<Option<String>> = vec![None; groups.len()];
-        let mut given: HashSet<String> = HashSet::new();
-        // `Kind` or `Result` alone is the name of no use.
-        let free = |name: &str, given: &HashSet<String>| {
-            !matches!(name, "Kind" | "Result")
-                && !self.taken.contains(name)
-                && !given.contains(name)
-        };
-        // The one alias of its arms is every use's name for them.
-        let mut aliased: HashMap<&str, Vec<&str>> = HashMap::new();
-        for (key, names) in &self.aliases {
-            aliased
-                .entry(key)
-                .or_default()
-                .extend(names.iter().map(String::as_str));
-        }
-        for (site, key, _) in uses.iter().filter(|(s, ..)| s.alias && !s.nested) {
-            let names = aliased.entry(key).or_default();
-            if !names.contains(&site.anchor.as_str()) {
-                names.push(&site.anchor);
-            }
-        }
-        for (i, g) in groups.values().enumerate() {
-            if let Some([one]) = aliased.get(g.key).map(Vec::as_slice) {
-                names[i] = Some(one.to_string());
-                given.insert(one.to_string());
-            }
-        }
-        let agreed = |g: &Group<'_>| match &g.labels[..] {
-            [one] => Some(one.clone()),
-            _ => None,
-        };
-        // One owner's name for it, so no other owner's declarations name
-        // its enum.
-        let owned = |g: &Group<'_>| match (&g.owners[..], &g.owned[..]) {
-            ([Some(_)], [one]) => Some(one.clone()),
-            _ => None,
-        };
-        // Beside a declaration of that name it is the kind of it.
-        let kinded = |g: &Group<'_>| owned(g).map(|name| kind(&name));
-        // Several owners share the name of the use alone: a part of their
-        // names would be a guess at what they share.
-        let shared = |g: &Group<'_>| match &g.owners[..] {
-            [Some(_)] => None,
-            _ => agreed(g),
-        };
-        for tier in [
-            &owned as &dyn Fn(&Group<'_>) -> Option<String>,
-            &kinded,
-            &shared,
-        ] {
-            let mut claims: HashMap<String, usize> = HashMap::new();
-            for (g, name) in groups.values().zip(&names) {
-                if let (None, Some(wanted)) = (name, tier(g)) {
-                    *claims.entry(wanted).or_default() += 1;
-                }
-            }
-            let mut taking = Vec::new();
-            for (i, g) in groups.values().enumerate() {
-                if let (None, Some(wanted)) = (&names[i], tier(g)) {
-                    if claims[&wanted] == 1 && free(&wanted, &given) {
-                        taking.push((i, wanted));
+        let wanted: Vec<Vec<String>> = uses.iter().map(|(s, ..)| s.wanted()).collect();
+        let tiers = wanted.iter().map(Vec::len).max().unwrap_or(0);
+        let mut names: Vec<Option<String>> = vec![None; uses.len()];
+        // The arms each name given is the enum of.
+        let mut given: HashMap<String, &str> = HashMap::new();
+        for tier in 0..tiers {
+            let mut claims: HashMap<&str, Vec<&str>> = HashMap::new();
+            for (i, (_, key, _)) in uses.iter().enumerate() {
+                if let (None, Some(name)) = (&names[i], wanted[i].get(tier)) {
+                    let keys = claims.entry(name).or_default();
+                    if !keys.contains(&key.as_str()) {
+                        keys.push(key);
                     }
                 }
             }
-            for (i, name) in taking {
-                given.insert(name.clone());
-                names[i] = Some(name);
+            for (i, (_, key, _)) in uses.iter().enumerate() {
+                let (None, Some(name)) = (&names[i], wanted[i].get(tier)) else {
+                    continue;
+                };
+                let free = !matches!(name.as_str(), "Kind" | "Result")
+                    && !self.taken.contains(name)
+                    && given.get(name).is_none_or(|k| k == key);
+                if claims[name.as_str()].len() == 1 && free {
+                    given.insert(name.clone(), key);
+                    names[i] = Some(name.clone());
+                }
             }
         }
         // The enum of each arms named for them.
         let mut spelled: HashMap<&str, String> = HashMap::new();
-        for (i, g) in groups.values().enumerate() {
+        for (i, (_, key, contents)) in uses.iter().enumerate() {
             if names[i].is_some() {
                 continue;
             }
-            if !spelled.contains_key(g.key) {
+            if !spelled.contains_key(key.as_str()) {
                 let mut n = 1;
                 let name = loop {
                     let name = match n {
-                        1 => g.contents.to_string(),
-                        _ => format!("{}{n}", g.contents),
+                        1 => contents.to_string(),
+                        _ => format!("{contents}{n}"),
                     };
-                    if free(&name, &given) {
+                    let free =
+                        !self.taken.contains(&name) && given.get(&name).is_none_or(|k| k == key);
+                    if free {
                         break name;
                     }
                     n += 1;
                 };
-                given.insert(name.clone());
-                spelled.insert(g.key, name);
+                given.insert(name.clone(), key);
+                spelled.insert(key, name);
             }
-            names[i] = Some(spelled[g.key].clone());
+            names[i] = Some(spelled[key.as_str()].clone());
         }
-        let at: HashMap<usize, usize> = groups.keys().enumerate().map(|(i, r)| (*r, i)).collect();
         let mut out = HashMap::new();
         for (i, (site, key, _)) in uses.iter().enumerate() {
-            let name = names[at[&root(&mut group, i)]].clone().unwrap();
-            out.insert(((*site).clone(), (*key).clone()), name);
+            out.insert(((*site).clone(), (*key).clone()), names[i].clone().unwrap());
         }
         out
     }
@@ -699,7 +624,11 @@ impl<'a> Pass<'a> {
             let site = match property {
                 true => own.clone(),
                 // A function is the owner of its parameters.
-                false => Site::new(owner.or(Some(name)), &p.name),
+                false => {
+                    let method = matches!(m.kind, abi::MemberKind::Method(_));
+                    let member = owner.filter(|_| method).map(|_| name);
+                    Site::param(owner.or(Some(name)), member, &p.name)
+                }
             };
             p.ty = self.fix(&p.ty, &inner, &site);
         }

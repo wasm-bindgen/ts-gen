@@ -805,12 +805,12 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type TransitionOptions;
         #[wasm_bindgen(method, getter)]
-        pub fn direction(this: &TransitionOptions) -> DirectionKind;
+        pub fn direction(this: &TransitionOptions) -> TransitionOptionsDirection;
         #[wasm_bindgen(method, setter)]
-        pub fn set_direction(this: &TransitionOptions, val: DirectionKind);
+        pub fn set_direction(this: &TransitionOptions, val: TransitionOptionsDirection);
     }
     impl TransitionOptions {
-        pub fn new(direction: DirectionKind) -> TransitionOptions {
+        pub fn new(direction: TransitionOptionsDirection) -> TransitionOptions {
             let inner: TransitionOptions = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_direction(direction);
             inner
@@ -824,11 +824,11 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<Units: ::wasm_bindgen::JsGeneric>(
             this: &RoundingOptions<Units>,
-        ) -> Option<PluralizeUnit>;
+        ) -> Option<YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More>;
         #[wasm_bindgen(method, setter, js_name = "smallestUnit")]
         pub fn set_smallest_unit<Units: ::wasm_bindgen::JsGeneric>(
             this: &RoundingOptions<Units>,
-            val: PluralizeUnit,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
         );
         #[wasm_bindgen(method, getter, js_name = "roundingIncrement")]
         pub fn rounding_increment<Units: ::wasm_bindgen::JsGeneric>(
@@ -842,11 +842,11 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
         pub fn rounding_mode<Units: ::wasm_bindgen::JsGeneric>(
             this: &RoundingOptions<Units>,
-        ) -> Option<RoundingModeKind>;
+        ) -> Option<RoundingOptionsRoundingMode>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
         pub fn set_rounding_mode<Units: ::wasm_bindgen::JsGeneric>(
             this: &RoundingOptions<Units>,
-            val: RoundingModeKind,
+            val: RoundingOptionsRoundingMode,
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> RoundingOptions<Units> {
@@ -876,7 +876,10 @@ pub mod temporal {
         inner: RoundingOptions<Units>,
     }
     impl<Units: ::wasm_bindgen::JsGeneric> RoundingOptionsBuilder<Units> {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -884,7 +887,7 @@ pub mod temporal {
             self.inner.set_rounding_increment(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: RoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -907,28 +910,34 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<Units: ::wasm_bindgen::JsGeneric>(
             this: &RoundToOptions<Units>,
-        ) -> PluralizeUnit;
+        ) -> YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More;
         #[wasm_bindgen(method, setter, js_name = "smallestUnit")]
         pub fn set_smallest_unit<Units: ::wasm_bindgen::JsGeneric>(
             this: &RoundToOptions<Units>,
-            val: PluralizeUnit,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> RoundToOptions<Units> {
-        pub fn new_typed(smallest_unit: PluralizeUnit) -> RoundToOptions<Units> {
+        pub fn new_typed(
+            smallest_unit: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> RoundToOptions<Units> {
             Self::builder_typed(smallest_unit).build()
         }
-        pub fn builder_typed(smallest_unit: PluralizeUnit) -> RoundToOptionsBuilder<Units> {
+        pub fn builder_typed(
+            smallest_unit: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> RoundToOptionsBuilder<Units> {
             let inner: RoundToOptions<Units> = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_smallest_unit(smallest_unit);
             RoundToOptionsBuilder { inner }
         }
     }
     impl RoundToOptions<JsValue> {
-        pub fn new(smallest_unit: PluralizeUnit) -> Self {
+        pub fn new(smallest_unit: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More) -> Self {
             Self::new_typed(smallest_unit)
         }
-        pub fn builder(smallest_unit: PluralizeUnit) -> RoundToOptionsBuilder<JsValue> {
+        pub fn builder(
+            smallest_unit: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> RoundToOptionsBuilder<JsValue> {
             Self::builder_typed(smallest_unit)
         }
     }
@@ -940,7 +949,7 @@ pub mod temporal {
             self.inner.set_rounding_increment(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: RoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -997,7 +1006,10 @@ pub mod temporal {
         inner: RoundingOptionsWithLargestUnit<Units>,
     }
     impl<Units: ::wasm_bindgen::JsGeneric> RoundingOptionsWithLargestUnitBuilder<Units> {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -1005,7 +1017,7 @@ pub mod temporal {
             self.inner.set_rounding_increment(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: RoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -1032,20 +1044,20 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<Units: ::wasm_bindgen::JsGeneric>(
             this: &ToStringRoundingOptions<Units>,
-        ) -> Option<PluralizeUnit>;
+        ) -> Option<YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More>;
         #[wasm_bindgen(method, setter, js_name = "smallestUnit")]
         pub fn set_smallest_unit<Units: ::wasm_bindgen::JsGeneric>(
             this: &ToStringRoundingOptions<Units>,
-            val: PluralizeUnit,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
         );
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
         pub fn rounding_mode<Units: ::wasm_bindgen::JsGeneric>(
             this: &ToStringRoundingOptions<Units>,
-        ) -> Option<RoundingModeKind>;
+        ) -> Option<ToStringRoundingOptionsRoundingMode>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
         pub fn set_rounding_mode<Units: ::wasm_bindgen::JsGeneric>(
             this: &ToStringRoundingOptions<Units>,
-            val: RoundingModeKind,
+            val: ToStringRoundingOptionsRoundingMode,
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> ToStringRoundingOptions<Units> {
@@ -1075,11 +1087,14 @@ pub mod temporal {
         inner: ToStringRoundingOptions<Units>,
     }
     impl<Units: ::wasm_bindgen::JsGeneric> ToStringRoundingOptionsBuilder<Units> {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: ToStringRoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -1140,11 +1155,14 @@ pub mod temporal {
         inner: ToStringRoundingOptionsWithFractionalSeconds<Units>,
     }
     impl<Units: ::wasm_bindgen::JsGeneric> ToStringRoundingOptionsWithFractionalSecondsBuilder<Units> {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: ToStringRoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -3115,11 +3133,14 @@ pub mod temporal {
         inner: PlainTimeToStringOptions,
     }
     impl PlainTimeToStringOptionsBuilder {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: ToStringRoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -4275,12 +4296,15 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method)]
-        pub fn round(this: &PlainTime, round_to: RoundToKind) -> PlainTime;
+        pub fn round(this: &PlainTime, round_to: PlainTimeRoundTo) -> PlainTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method, catch, js_name = "round")]
-        pub fn try_round(this: &PlainTime, round_to: RoundToKind) -> Result<PlainTime, RangeError>;
+        pub fn try_round(
+            this: &PlainTime,
+            round_to: PlainTimeRoundTo,
+        ) -> Result<PlainTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
@@ -4415,13 +4439,23 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PlainDateTimeToStringOptions;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
-        pub fn smallest_unit(this: &PlainDateTimeToStringOptions) -> Option<PluralizeUnit>;
+        pub fn smallest_unit(
+            this: &PlainDateTimeToStringOptions,
+        ) -> Option<YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More>;
         #[wasm_bindgen(method, setter, js_name = "smallestUnit")]
-        pub fn set_smallest_unit(this: &PlainDateTimeToStringOptions, val: PluralizeUnit);
+        pub fn set_smallest_unit(
+            this: &PlainDateTimeToStringOptions,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        );
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
-        pub fn rounding_mode(this: &PlainDateTimeToStringOptions) -> Option<RoundingModeKind>;
+        pub fn rounding_mode(
+            this: &PlainDateTimeToStringOptions,
+        ) -> Option<ToStringRoundingOptionsRoundingMode>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
-        pub fn set_rounding_mode(this: &PlainDateTimeToStringOptions, val: RoundingModeKind);
+        pub fn set_rounding_mode(
+            this: &PlainDateTimeToStringOptions,
+            val: ToStringRoundingOptionsRoundingMode,
+        );
         #[wasm_bindgen(method, getter, js_name = "fractionalSecondDigits")]
         pub fn fractional_second_digits(
             this: &PlainDateTimeToStringOptions,
@@ -4455,11 +4489,14 @@ pub mod temporal {
             self.inner.set_calendar_name(val);
             self
         }
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: ToStringRoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -5977,17 +6014,14 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method)]
-        pub fn round(
-            this: &PlainDateTime,
-            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
-        ) -> PlainDateTime;
+        pub fn round(this: &PlainDateTime, round_to: PlainDateTimeRoundTo) -> PlainDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round(
             this: &PlainDateTime,
-            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
+            round_to: PlainDateTimeRoundTo,
         ) -> Result<PlainDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -6307,11 +6341,14 @@ pub mod temporal {
             self.inner.set_calendar_name(val);
             self
         }
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: ToStringRoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -7367,17 +7404,14 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method)]
-        pub fn round(
-            this: &ZonedDateTime,
-            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
-        ) -> ZonedDateTime;
+        pub fn round(this: &ZonedDateTime, round_to: ZonedDateTimeRoundTo) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round(
             this: &ZonedDateTime,
-            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
+            round_to: ZonedDateTimeRoundTo,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -7553,12 +7587,12 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "getTimeZoneTransition")]
         pub fn get_time_zone_transition(
             this: &ZonedDateTime,
-            direction: DirectionKind,
+            direction: ZonedDateTimeDirection,
         ) -> Option<ZonedDateTime>;
         #[wasm_bindgen(method, catch, js_name = "getTimeZoneTransition")]
         pub fn try_get_time_zone_transition(
             this: &ZonedDateTime,
-            direction: DirectionKind,
+            direction: ZonedDateTimeDirection,
         ) -> Result<Option<ZonedDateTime>, JsValue>;
         #[wasm_bindgen(method, js_name = "getTimeZoneTransition")]
         pub fn get_time_zone_transition_with_direction(
@@ -7685,17 +7719,23 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DurationRoundingOptions;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
-        pub fn smallest_unit(this: &DurationRoundingOptions) -> Option<PluralizeUnit>;
+        pub fn smallest_unit(
+            this: &DurationRoundingOptions,
+        ) -> Option<YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More>;
         #[wasm_bindgen(method, setter, js_name = "smallestUnit")]
-        pub fn set_smallest_unit(this: &DurationRoundingOptions, val: PluralizeUnit);
+        pub fn set_smallest_unit(
+            this: &DurationRoundingOptions,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        );
         #[wasm_bindgen(method, getter, js_name = "roundingIncrement")]
         pub fn rounding_increment(this: &DurationRoundingOptions) -> Option<f64>;
         #[wasm_bindgen(method, setter, js_name = "roundingIncrement")]
         pub fn set_rounding_increment(this: &DurationRoundingOptions, val: f64);
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
-        pub fn rounding_mode(this: &DurationRoundingOptions) -> Option<RoundingModeKind>;
+        pub fn rounding_mode(this: &DurationRoundingOptions)
+            -> Option<RoundingOptionsRoundingMode>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
-        pub fn set_rounding_mode(this: &DurationRoundingOptions, val: RoundingModeKind);
+        pub fn set_rounding_mode(this: &DurationRoundingOptions, val: RoundingOptionsRoundingMode);
         #[wasm_bindgen(method, getter, js_name = "largestUnit")]
         pub fn largest_unit(
             this: &DurationRoundingOptions,
@@ -7753,7 +7793,10 @@ pub mod temporal {
             self.inner.set_relative_to_with_date_like_object(val);
             self
         }
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -7761,7 +7804,7 @@ pub mod temporal {
             self.inner.set_rounding_increment(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: RoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -7803,11 +7846,14 @@ pub mod temporal {
         inner: DurationToStringOptions,
     }
     impl DurationToStringOptionsBuilder {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: ToStringRoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -8475,17 +8521,14 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`"]
         #[wasm_bindgen(method)]
-        pub fn round(
-            this: &Duration,
-            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
-        ) -> Duration;
+        pub fn round(this: &Duration, round_to: DurationRoundTo) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`"]
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round(
             this: &Duration,
-            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
+            round_to: DurationRoundTo,
         ) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -8509,18 +8552,12 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the duration has calendar units, which need `relativeTo`"]
         #[wasm_bindgen(method)]
-        pub fn total(
-            this: &Duration,
-            total_of: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
-        ) -> f64;
+        pub fn total(this: &Duration, total_of: DurationTotalOf) -> f64;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the duration has calendar units, which need `relativeTo`"]
         #[wasm_bindgen(method, catch, js_name = "total")]
-        pub fn try_total(
-            this: &Duration,
-            total_of: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
-        ) -> Result<f64, RangeError>;
+        pub fn try_total(this: &Duration, total_of: DurationTotalOf) -> Result<f64, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the duration has calendar units and `relativeTo` is not given"]
@@ -8667,11 +8704,14 @@ pub mod temporal {
         inner: InstantToStringOptions,
     }
     impl InstantToStringOptionsBuilder {
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(
+            self,
+            val: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
+        ) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn rounding_mode(self, val: RoundingModeKind) -> Self {
+        pub fn rounding_mode(self, val: ToStringRoundingOptionsRoundingMode) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
@@ -9135,12 +9175,12 @@ pub mod temporal {
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method)]
-        pub fn round(this: &Instant, round_to: RoundToKind) -> Instant;
+        pub fn round(this: &Instant, round_to: InstantRoundTo) -> Instant;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
         #[wasm_bindgen(method, catch, js_name = "round")]
-        pub fn try_round(this: &Instant, round_to: RoundToKind) -> Result<Instant, RangeError>;
+        pub fn try_round(this: &Instant, round_to: InstantRoundTo) -> Result<Instant, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
         #[doc = " * `RangeError` — if the rounding options are invalid"]
@@ -11642,9 +11682,33 @@ pub mod temporal {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum DirectionKind {
+    pub enum TransitionOptionsDirection {
         Next = "next",
         Previous = "previous",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More {
+        Year = "year",
+        Month = "month",
+        Week = "week",
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Years = "years",
+        Months = "months",
+        Weeks = "weeks",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -11702,7 +11766,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum RoundingModeKind {
+    pub enum RoundingOptionsRoundingMode {
         Ceil = "ceil",
         Floor = "floor",
         Expand = "expand",
@@ -11804,6 +11868,19 @@ pub mod temporal {
         Nanoseconds = "nanoseconds",
     }
     #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum ToStringRoundingOptionsRoundingMode {
+        Ceil = "ceil",
+        Floor = "floor",
+        Expand = "expand",
+        Trunc = "trunc",
+        HalfCeil = "halfCeil",
+        HalfFloor = "halfFloor",
+        HalfExpand = "halfExpand",
+        HalfTrunc = "halfTrunc",
+        HalfEven = "halfEven",
+    }
+    #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits {
         Auto = "auto",
@@ -11826,13 +11903,31 @@ pub mod temporal {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum RoundToKind {
+    pub enum PlainTimeRoundTo {
         Hour = "hour",
         Minute = "minute",
         Second = "second",
         Millisecond = "millisecond",
         Microsecond = "microsecond",
         Nanosecond = "nanosecond",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum PlainDateTimeRoundTo {
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Days = "days",
         Hours = "hours",
         Minutes = "minutes",
         Seconds = "seconds",
@@ -11860,6 +11955,30 @@ pub mod temporal {
         Ignore = "ignore",
         Prefer = "prefer",
         Reject = "reject",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum ZonedDateTimeRoundTo {
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum ZonedDateTimeDirection {
+        Next = "next",
+        Previous = "previous",
     }
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
@@ -11958,6 +12077,58 @@ pub mod temporal {
                 value,
             )))
         }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DurationRoundTo {
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DurationTotalOf {
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum InstantRoundTo {
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+        Millisecond = "millisecond",
+        Microsecond = "microsecond",
+        Nanosecond = "nanosecond",
+        Hours = "hours",
+        Minutes = "minutes",
+        Seconds = "seconds",
+        Milliseconds = "milliseconds",
+        Microseconds = "microseconds",
+        Nanoseconds = "nanoseconds",
     }
 }
 pub mod intl {

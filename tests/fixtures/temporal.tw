@@ -161,25 +161,25 @@ namespace Temporal {
   @js(instance = [direction = "next"] | [direction = "previous"])
   interface TransitionOptions {
     @js(object = { direction = direction })
-    new(direction: DirectionKind);
-    get direction(): DirectionKind;
-    set direction(value: DirectionKind);
+    new(direction: TransitionOptionsDirection);
+    get direction(): TransitionOptionsDirection;
+    set direction(value: TransitionOptionsDirection);
   }
 
   interface RoundingOptions<Units in (.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, TimeUnit, .HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay, DateUnit, .YearOrMonth)> {
-    type PluralizeUnits = match Units { .YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond => PluralizeUnit, TimeUnit => HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More, .HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay => DayOrHourOrMinuteOrSecondOrMillisecondOr9More, DateUnit => YearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays, .YearOrMonth => YearOrMonthOrYearsOrMonths };
+    type PluralizeUnits = match Units { .YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond => YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More, TimeUnit => HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More, .HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay => DayOrHourOrMinuteOrSecondOrMillisecondOr9More, DateUnit => YearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays, .YearOrMonth => YearOrMonthOrYearsOrMonths };
     @js(object)
     new();
     get smallestUnit(): PluralizeUnits?;
     set smallestUnit(value: PluralizeUnits);
     get roundingIncrement(): f64?;
     set roundingIncrement(value: f64);
-    get roundingMode(): RoundingModeKind?;
-    set roundingMode(value: RoundingModeKind);
+    get roundingMode(): RoundingOptionsRoundingMode?;
+    set roundingMode(value: RoundingOptionsRoundingMode);
   }
 
   interface RoundToOptions<Units in (.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, TimeUnit, .HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay)> extends RoundingOptions<Units> {
-    type PluralizeUnits = match Units { .YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond => PluralizeUnit, TimeUnit => HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More, .HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay => DayOrHourOrMinuteOrSecondOrMillisecondOr9More };
+    type PluralizeUnits = match Units { .YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond => YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More, TimeUnit => HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More, .HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay => DayOrHourOrMinuteOrSecondOrMillisecondOr9More };
     @js(object = { smallestUnit = smallestUnit })
     new(smallestUnit: PluralizeUnits);
     get smallestUnit(): PluralizeUnits;
@@ -195,13 +195,13 @@ namespace Temporal {
   }
 
   interface ToStringRoundingOptions<Units in (.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, .MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, .SecondOrMillisecondOrMicrosecondOrNanosecond)> {
-    type PluralizeUnits = match Units { .YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond => PluralizeUnit, .MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond => MinuteOrSecondOrMillisecondOrMicrosecondOr6More, .SecondOrMillisecondOrMicrosecondOrNanosecond => SecondOrMillisecondOrMicrosecondOrNanosecondOr4More };
+    type PluralizeUnits = match Units { .YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond => YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More, .MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond => MinuteOrSecondOrMillisecondOrMicrosecondOr6More, .SecondOrMillisecondOrMicrosecondOrNanosecond => SecondOrMillisecondOrMicrosecondOrNanosecondOr4More };
     @js(object)
     new();
     get smallestUnit(): PluralizeUnits?;
     set smallestUnit(value: PluralizeUnits);
-    get roundingMode(): RoundingModeKind?;
-    set roundingMode(value: RoundingModeKind);
+    get roundingMode(): ToStringRoundingOptionsRoundingMode?;
+    set roundingMode(value: ToStringRoundingOptionsRoundingMode);
   }
 
   interface ToStringRoundingOptionsWithFractionalSeconds<Units in (.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, .MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, .SecondOrMillisecondOrMicrosecondOrNanosecond)> extends ToStringRoundingOptions<Units> {
@@ -502,7 +502,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
-    round(roundTo: RoundToKind): PlainTime throws RangeErr;
+    round(roundTo: PlainTimeRoundTo): PlainTime throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
@@ -674,7 +674,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
-    round(roundTo: DayOrHourOrMinuteOrSecondOrMillisecondOr9More): PlainDateTime throws RangeErr;
+    round(roundTo: PlainDateTimeRoundTo): PlainDateTime throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
@@ -861,7 +861,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
-    round(roundTo: DayOrHourOrMinuteOrSecondOrMillisecondOr9More): ZonedDateTime throws RangeErr;
+    round(roundTo: ZonedDateTimeRoundTo): ZonedDateTime throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
@@ -897,7 +897,7 @@ namespace Temporal {
     ///
     /// * `RangeError` — if the day starts outside the representable range
     startOfDay(): ZonedDateTime throws RangeErr;
-    getTimeZoneTransition(direction: DirectionKind): ZonedDateTime! throws;
+    getTimeZoneTransition(direction: ZonedDateTimeDirection): ZonedDateTime! throws;
     getTimeZoneTransition(direction: TransitionOptions): ZonedDateTime! throws;
     toInstant(): Instant throws;
     toPlainDate(): PlainDate throws;
@@ -1024,7 +1024,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`
-    round(roundTo: DayOrHourOrMinuteOrSecondOrMillisecondOr9More): Duration throws RangeErr;
+    round(roundTo: DurationRoundTo): Duration throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`
@@ -1033,7 +1033,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the duration has calendar units, which need `relativeTo`
-    total(totalOf: DayOrHourOrMinuteOrSecondOrMillisecondOr9More): f64 throws RangeErr;
+    total(totalOf: DurationTotalOf): f64 throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the duration has calendar units and `relativeTo` is not given
@@ -1121,7 +1121,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
-    round(roundTo: RoundToKind): Instant throws RangeErr;
+    round(roundTo: InstantRoundTo): Instant throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
@@ -1550,9 +1550,32 @@ namespace Temporal {
     @js("reject") Reject;
   }
 
-  enum DirectionKind {
+  enum TransitionOptionsDirection {
     @js("next") Next;
     @js("previous") Previous;
+  }
+
+  enum YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More {
+    @js("year") Year;
+    @js("month") Month;
+    @js("week") Week;
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+    @js("millisecond") Millisecond;
+    @js("microsecond") Microsecond;
+    @js("nanosecond") Nanosecond;
+    @js("years") Years;
+    @js("months") Months;
+    @js("weeks") Weeks;
+    @js("days") Days;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+    @js("seconds") Seconds;
+    @js("milliseconds") Milliseconds;
+    @js("microseconds") Microseconds;
+    @js("nanoseconds") Nanoseconds;
   }
 
   enum HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More {
@@ -1605,7 +1628,7 @@ namespace Temporal {
     @js("months") Months;
   }
 
-  enum RoundingModeKind {
+  enum RoundingOptionsRoundingMode {
     @js("ceil") Ceil;
     @js("floor") Floor;
     @js("expand") Expand;
@@ -1701,6 +1724,18 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
+  enum ToStringRoundingOptionsRoundingMode {
+    @js("ceil") Ceil;
+    @js("floor") Floor;
+    @js("expand") Expand;
+    @js("trunc") Trunc;
+    @js("halfCeil") HalfCeil;
+    @js("halfFloor") HalfFloor;
+    @js("halfExpand") HalfExpand;
+    @js("halfTrunc") HalfTrunc;
+    @js("halfEven") HalfEven;
+  }
+
   enum ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits {
     @js("auto") Auto;
     @js(0) Zero;
@@ -1722,13 +1757,30 @@ namespace Temporal {
     @js("critical") Critical;
   }
 
-  enum RoundToKind {
+  enum PlainTimeRoundTo {
     @js("hour") Hour;
     @js("minute") Minute;
     @js("second") Second;
     @js("millisecond") Millisecond;
     @js("microsecond") Microsecond;
     @js("nanosecond") Nanosecond;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+    @js("seconds") Seconds;
+    @js("milliseconds") Milliseconds;
+    @js("microseconds") Microseconds;
+    @js("nanoseconds") Nanoseconds;
+  }
+
+  enum PlainDateTimeRoundTo {
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+    @js("millisecond") Millisecond;
+    @js("microsecond") Microsecond;
+    @js("nanosecond") Nanosecond;
+    @js("days") Days;
     @js("hours") Hours;
     @js("minutes") Minutes;
     @js("seconds") Seconds;
@@ -1755,9 +1807,80 @@ namespace Temporal {
     @js("reject") Reject;
   }
 
+  enum ZonedDateTimeRoundTo {
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+    @js("millisecond") Millisecond;
+    @js("microsecond") Microsecond;
+    @js("nanosecond") Nanosecond;
+    @js("days") Days;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+    @js("seconds") Seconds;
+    @js("milliseconds") Milliseconds;
+    @js("microseconds") Microseconds;
+    @js("nanoseconds") Nanoseconds;
+  }
+
+  enum ZonedDateTimeDirection {
+    @js("next") Next;
+    @js("previous") Previous;
+  }
+
   enum DurationRelativeToOptionsRelativeTo {
     ZonedDateTimeLike(ZonedDateTimeLike);
     PlainDateLike(PlainDateLike);
+  }
+
+  enum DurationRoundTo {
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+    @js("millisecond") Millisecond;
+    @js("microsecond") Microsecond;
+    @js("nanosecond") Nanosecond;
+    @js("days") Days;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+    @js("seconds") Seconds;
+    @js("milliseconds") Milliseconds;
+    @js("microseconds") Microseconds;
+    @js("nanoseconds") Nanoseconds;
+  }
+
+  enum DurationTotalOf {
+    @js("day") Day;
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+    @js("millisecond") Millisecond;
+    @js("microsecond") Microsecond;
+    @js("nanosecond") Nanosecond;
+    @js("days") Days;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+    @js("seconds") Seconds;
+    @js("milliseconds") Milliseconds;
+    @js("microseconds") Microseconds;
+    @js("nanoseconds") Nanoseconds;
+  }
+
+  enum InstantRoundTo {
+    @js("hour") Hour;
+    @js("minute") Minute;
+    @js("second") Second;
+    @js("millisecond") Millisecond;
+    @js("microsecond") Microsecond;
+    @js("nanosecond") Nanosecond;
+    @js("hours") Hours;
+    @js("minutes") Minutes;
+    @js("seconds") Seconds;
+    @js("milliseconds") Milliseconds;
+    @js("microseconds") Microseconds;
+    @js("nanoseconds") Nanoseconds;
   }
 }
 

@@ -84,20 +84,20 @@ namespace Inner {
 
   interface Boxed {
     @js(object = { code = code, maybe = maybe })
-    new(code: XOrYOrOne, maybe: XOrYOrOne!);
-    get code(): XOrYOrOne;
-    set code(value: XOrYOrOne);
-    get maybe(): XOrYOrOne!;
-    set maybe(value: XOrYOrOne!);
-    get last(): XOrYOrOne?;
-    set last(value: XOrYOrOne);
+    new(code: BoxedCode, maybe: BoxedMaybe!);
+    get code(): BoxedCode;
+    set code(value: BoxedCode);
+    get maybe(): BoxedMaybe!;
+    set maybe(value: BoxedMaybe!);
+    get last(): BoxedLast?;
+    set last(value: BoxedLast);
     get more(): BoxedMore?;
     set more(value: BoxedMore);
   }
 
   class Held {
-    get code(): XOrYOrOne;
-    set code(value: XOrYOrOne);
+    get code(): HeldCode;
+    set code(value: HeldCode);
     static get last(): HeldLast!;
     static set last(value: HeldLast!);
   }
@@ -122,7 +122,19 @@ namespace Inner {
 
   type Maybe<T> = T!;
 
-  enum XOrYOrOne {
+  enum BoxedCode {
+    @js("x") X;
+    @js("y") Y;
+    @js(1) One;
+  }
+
+  enum BoxedMaybe {
+    @js("x") X;
+    @js("y") Y;
+    @js(1) One;
+  }
+
+  enum BoxedLast {
     @js("x") X;
     @js("y") Y;
     @js(1) One;
@@ -132,6 +144,12 @@ namespace Inner {
     @js("x") X;
     @js("y") Y;
     @js("z") Z;
+    @js(1) One;
+  }
+
+  enum HeldCode {
+    @js("x") X;
+    @js("y") Y;
     @js(1) One;
   }
 

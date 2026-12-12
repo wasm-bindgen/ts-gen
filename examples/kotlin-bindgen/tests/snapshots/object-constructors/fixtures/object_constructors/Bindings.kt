@@ -455,13 +455,13 @@ val Entry.note: String?
 
 external interface Disc : JsAny
 
-var Disc.kind: AOrB
+var Disc.kind: DiscKind
     get() {
         val r0 = fixtures.object_constructors.flat.Disc_get_kind(this)
-        return AOrB.fromIndex(r0)
+        return DiscKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Disc_set_kind_AOrB(this, value.index)
+        fixtures.object_constructors.flat.Disc_set_kind_DiscKind(this, value.index)
     }
 
 val Disc.id: String?
@@ -649,13 +649,13 @@ object PartStatic {
 
 external interface Shape : JsAny
 
-var Shape.kind: AOrB
+var Shape.kind: ShapeKind
     get() {
         val r0 = fixtures.object_constructors.flat.Shape_get_kind(this)
-        return AOrB.fromIndex(r0)
+        return ShapeKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Shape_set_kind_AOrB(this, value.index)
+        fixtures.object_constructors.flat.Shape_set_kind_ShapeKind(this, value.index)
     }
 
 val Shape.level: ShapeLevel?
@@ -903,13 +903,13 @@ fun Styled.setStyle(value: String) {
 
 external interface Tagged : JsAny
 
-var Tagged.kind: AOrB
+var Tagged.kind: TaggedKind
     get() {
         val r0 = fixtures.object_constructors.flat.Tagged_get_kind(this)
-        return AOrB.fromIndex(r0)
+        return TaggedKind.fromIndex(r0)
     }
     set(value) {
-        fixtures.object_constructors.flat.Tagged_set_kind_AOrB(this, value.index)
+        fixtures.object_constructors.flat.Tagged_set_kind_TaggedKind(this, value.index)
     }
 
 var Tagged.type: TaggedType
@@ -1351,15 +1351,15 @@ fun JsAny.toSizedSize(): SizedSize {
     return decodeSizedSize(r1, s2, s3)!!
 }
 
-/** `AOrB` as its box: its arm's JS value. */
-fun AOrB.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_AOrB(this.index)!!
+/** `DiscKind` as its box: its arm's JS value. */
+fun DiscKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_DiscKind(this.index)!!
 }
 
-/** The `AOrB` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toAOrB(): AOrB {
-    val r0 = fixtures.object_constructors.flat.unbox_AOrB(this)
-    return AOrB.fromIndex(r0)
+/** The `DiscKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDiscKind(): DiscKind {
+    val r0 = fixtures.object_constructors.flat.unbox_DiscKind(this)
+    return DiscKind.fromIndex(r0)
 }
 
 /** `AttachmentContent` as its box: its arm's JS value. */
@@ -1432,6 +1432,17 @@ fun JsAny.toShapeLevel(): ShapeLevel {
     return ShapeLevel.fromIndex(r0)
 }
 
+/** `ShapeKind` as its box: its arm's JS value. */
+fun ShapeKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_ShapeKind(this.index)!!
+}
+
+/** The `ShapeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toShapeKind(): ShapeKind {
+    val r0 = fixtures.object_constructors.flat.unbox_ShapeKind(this)
+    return ShapeKind.fromIndex(r0)
+}
+
 /** `TagTagName` as its box: its arm's JS value. */
 fun TagTagName.toJs(): JsAny {
     return fixtures.object_constructors.flat.box_TagTagName(this.index)!!
@@ -1441,6 +1452,17 @@ fun TagTagName.toJs(): JsAny {
 fun JsAny.toTagTagName(): TagTagName {
     val r0 = fixtures.object_constructors.flat.unbox_TagTagName(this)
     return TagTagName.fromIndex(r0)
+}
+
+/** `TaggedKind` as its box: its arm's JS value. */
+fun TaggedKind.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_TaggedKind(this.index)!!
+}
+
+/** The `TaggedKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTaggedKind(): TaggedKind {
+    val r0 = fixtures.object_constructors.flat.unbox_TaggedKind(this)
+    return TaggedKind.fromIndex(r0)
 }
 
 /** `TaggedType` as its box: its arm's JS value. */
@@ -1662,12 +1684,12 @@ fun decodeSizedSize(arm: Int, s0: Int, s1: Double): SizedSize? = when (arm) {
     else -> throw IllegalStateException("SizedSize: arm $arm")
 }
 
-enum class AOrB(val index: Int) {
+enum class DiscKind(val index: Int) {
     A(1),
     B(2);
 
     companion object {
-        fun fromIndex(index: Int): AOrB = entries.first { it.index == index }
+        fun fromIndex(index: Int): DiscKind = entries.first { it.index == index }
     }
 }
 
@@ -1748,12 +1770,30 @@ enum class ShapeLevel(val index: Int) {
     }
 }
 
+enum class ShapeKind(val index: Int) {
+    A(1),
+    B(2);
+
+    companion object {
+        fun fromIndex(index: Int): ShapeKind = entries.first { it.index == index }
+    }
+}
+
 enum class TagTagName(val index: Int) {
     A(1),
     B(2);
 
     companion object {
         fun fromIndex(index: Int): TagTagName = entries.first { it.index == index }
+    }
+}
+
+enum class TaggedKind(val index: Int) {
+    A(1),
+    B(2);
+
+    companion object {
+        fun fromIndex(index: Int): TaggedKind = entries.first { it.index == index }
     }
 }
 

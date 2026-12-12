@@ -39,6 +39,7 @@ change for what its build leaves of five minutes.
 | `mono-refines` | a mono variant has the signature of its member written out with its type arguments (§9), refines the erased one, and is the one the bridge takes |
 | `spelling-reads-back` | a type's canonical spelling parses, to a type spelled the same |
 | `runtime-echo` | a value sent through the language comes back as it went, under every profile, and leaves no allocation |
+| `names-grow` | a `.d.ts` with declarations added after it names what it declared before the same: each declaration's path, each enum arm and its index, each member's key and variant name, and each public item of the Rust, by default and with `--experimental-generic-mono --fallible` |
 
 ## How a case is made
 
@@ -188,6 +189,21 @@ same in both. A text is for one stage (`For`), and steps around that
 stage's gaps alone. `rust-total` reads the generator's warnings, and allows a
 skip only by the messages in its `SKIPS`.
 `FUZZ_DUMP=<dir>` keeps each text, to check with `tsc`.
+
+## Names under growth
+
+A name is stable under additions where it depends on nothing that can be
+added: itself, and what owns it (LOWERING.md, "Declared and named").
+`names-grow` holds that of new declarations. `names-extend` adds members
+to a class or an interface the text declares, where an overload still
+renames its siblings' variants: it is in `OPEN`, the oracles that don't
+hold yet, which a run takes only by name.
+
+`tests/growth/` holds the additions that renamed a declaration once, each
+a `.d.ts` with a `//! @added` line: the names of what is above the line
+are held to be those of the whole text. `tests/growth/open/` holds the
+ones that still rename, and a case there that stops renaming fails, to be
+moved up.
 
 ## Adding an oracle
 

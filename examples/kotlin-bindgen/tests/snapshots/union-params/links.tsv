@@ -38,9 +38,9 @@ js_code	fixtures.union_params.flat.Filter_new	tw:js/global	Filter.new()
 js_code	fixtures.union_params.flat.Filter_get_eq	tw:js/global	Filter#get:eq()
 js_code	fixtures.union_params.flat.ret_f64	tw:ret	f64
 js_code	fixtures.union_params.flat.ret_i32	tw:ret	i32
-js_code	fixtures.union_params.flat.Filter_set_eq_StrOrF64OrBool	tw:js/global	Filter#set:eq(StrOrF64OrBool!)
+js_code	fixtures.union_params.flat.Filter_set_eq_FilterEq	tw:js/global	Filter#set:eq(FilterEq!)
 js_code	fixtures.union_params.flat.Filter_get_ne	tw:js/global	Filter#get:ne()
-js_code	fixtures.union_params.flat.Filter_set_ne_StrOrF64OrBool	tw:js/global	Filter#set:ne(StrOrF64OrBool)
+js_code	fixtures.union_params.flat.Filter_set_ne_FilterNe	tw:js/global	Filter#set:ne(FilterNe)
 js_code	fixtures.union_params.flat.Flagged_new	tw:js/global	Flagged.new()
 js_code	fixtures.union_params.flat.Flagged_get_flag	tw:js/global	Flagged#get:flag()
 js_code	fixtures.union_params.flat.Flagged_set_flag_FlaggedFlag	tw:js/global	Flagged#set:flag(FlaggedFlag)
@@ -93,8 +93,10 @@ js_code	fixtures.union_params.flat.unbox_ScalarV	tw:unbox	ScalarV
 js_code	fixtures.union_params.flat.box_ScalarV	tw:box	ScalarV
 js_code	fixtures.union_params.flat.unbox_CompareOperand	tw:unbox	CompareOperand
 js_code	fixtures.union_params.flat.box_CompareOperand	tw:box	CompareOperand
-js_code	fixtures.union_params.flat.unbox_StrOrF64OrBool	tw:unbox	StrOrF64OrBool
-js_code	fixtures.union_params.flat.box_StrOrF64OrBool	tw:box	StrOrF64OrBool
+js_code	fixtures.union_params.flat.unbox_FilterEq	tw:unbox	FilterEq
+js_code	fixtures.union_params.flat.box_FilterEq	tw:box	FilterEq
+js_code	fixtures.union_params.flat.unbox_FilterNe	tw:unbox	FilterNe
+js_code	fixtures.union_params.flat.box_FilterNe	tw:box	FilterNe
 js_code	fixtures.union_params.flat.unbox_FlaggedFlag	tw:unbox	FlaggedFlag
 js_code	fixtures.union_params.flat.box_FlaggedFlag	tw:box	FlaggedFlag
 js_code	fixtures.union_params.flat.unbox_StoreValue	tw:unbox	StoreValue

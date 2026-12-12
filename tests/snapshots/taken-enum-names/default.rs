@@ -54,12 +54,12 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> GradeKind;
+    pub fn grade() -> GradeResult;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<GradeKind, JsValue>;
+    pub fn try_grade() -> Result<GradeResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -86,24 +86,24 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Held;
     #[wasm_bindgen(method, getter)]
-    pub fn grade(this: &Held) -> GradeKind;
+    pub fn grade(this: &Held) -> HeldGrade;
     #[wasm_bindgen(method, setter)]
-    pub fn set_grade(this: &Held, val: GradeKind);
+    pub fn set_grade(this: &Held, val: HeldGrade);
     #[wasm_bindgen(method, getter)]
-    pub fn either(this: &Held) -> EitherKind;
+    pub fn either(this: &Held) -> HeldEither;
     #[wasm_bindgen(method, setter)]
     pub fn set_either(this: &Held, val: &Foo);
     #[wasm_bindgen(method, setter, js_name = "either")]
     pub fn set_either_with_bar(this: &Held, val: &Bar);
 }
 impl Held {
-    pub fn new(grade: GradeKind, either: &Foo) -> Held {
+    pub fn new(grade: HeldGrade, either: &Foo) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner.set_either(either);
         inner
     }
-    pub fn new_with_bar(grade: GradeKind, either: &Bar) -> Held {
+    pub fn new_with_bar(grade: HeldGrade, either: &Bar) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner.set_either_with_bar(either);
@@ -112,12 +112,12 @@ impl Held {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn either() -> EitherKind;
+    pub fn either() -> EitherResult;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "either")]
-    pub fn try_either() -> Result<EitherKind, JsValue>;
+    pub fn try_either() -> Result<EitherResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -414,26 +414,26 @@ pub mod writer {
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum VKind {
+    pub enum WriteV {
         Foo(Foo),
         Bar(Bar),
     }
-    impl ::core::convert::From<Foo> for VKind {
+    impl ::core::convert::From<Foo> for WriteV {
         fn from(value: Foo) -> Self {
             Self::Foo(value)
         }
     }
-    impl ::core::convert::From<&Foo> for VKind {
+    impl ::core::convert::From<&Foo> for WriteV {
         fn from(value: &Foo) -> Self {
             Self::Foo(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<Bar> for VKind {
+    impl ::core::convert::From<Bar> for WriteV {
         fn from(value: Bar) -> Self {
             Self::Bar(value)
         }
     }
-    impl ::core::convert::From<&Bar> for VKind {
+    impl ::core::convert::From<&Bar> for WriteV {
         fn from(value: &Bar) -> Self {
             Self::Bar(::core::clone::Clone::clone(value))
         }
@@ -472,6 +472,32 @@ pub mod writer {
     impl ::core::convert::From<bool> for ValueV {
         fn from(value: bool) -> Self {
             Self::Bool(value)
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum KeeperV {
+        Foo(Foo),
+        Bar(Bar),
+    }
+    impl ::core::convert::From<Foo> for KeeperV {
+        fn from(value: Foo) -> Self {
+            Self::Foo(value)
+        }
+    }
+    impl ::core::convert::From<&Foo> for KeeperV {
+        fn from(value: &Foo) -> Self {
+            Self::Foo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Bar> for KeeperV {
+        fn from(value: Bar) -> Self {
+            Self::Bar(value)
+        }
+    }
+    impl ::core::convert::From<&Bar> for KeeperV {
+        fn from(value: &Bar) -> Self {
+            Self::Bar(::core::clone::Clone::clone(value))
         }
     }
     #[wasm_bindgen(private)]
@@ -566,7 +592,7 @@ impl ::core::convert::From<&Bar> for ReadResult {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum GradeKind {
+pub enum GradeResult {
     Zero = 0u32,
     One = 1u32,
     Two = 2u32,
@@ -608,27 +634,61 @@ impl ::core::convert::From<f64> for ValueV {
     }
 }
 #[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum HeldGrade {
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
+}
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum EitherKind {
+pub enum HeldEither {
     Foo(Foo),
     Bar(Bar),
 }
-impl ::core::convert::From<Foo> for EitherKind {
+impl ::core::convert::From<Foo> for HeldEither {
     fn from(value: Foo) -> Self {
         Self::Foo(value)
     }
 }
-impl ::core::convert::From<&Foo> for EitherKind {
+impl ::core::convert::From<&Foo> for HeldEither {
     fn from(value: &Foo) -> Self {
         Self::Foo(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Bar> for EitherKind {
+impl ::core::convert::From<Bar> for HeldEither {
     fn from(value: Bar) -> Self {
         Self::Bar(value)
     }
 }
-impl ::core::convert::From<&Bar> for EitherKind {
+impl ::core::convert::From<&Bar> for HeldEither {
+    fn from(value: &Bar) -> Self {
+        Self::Bar(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum EitherResult {
+    Foo(Foo),
+    Bar(Bar),
+}
+impl ::core::convert::From<Foo> for EitherResult {
+    fn from(value: Foo) -> Self {
+        Self::Foo(value)
+    }
+}
+impl ::core::convert::From<&Foo> for EitherResult {
+    fn from(value: &Foo) -> Self {
+        Self::Foo(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Bar> for EitherResult {
+    fn from(value: Bar) -> Self {
+        Self::Bar(value)
+    }
+}
+impl ::core::convert::From<&Bar> for EitherResult {
     fn from(value: &Bar) -> Self {
         Self::Bar(::core::clone::Clone::clone(value))
     }

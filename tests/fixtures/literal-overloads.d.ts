@@ -102,8 +102,9 @@ export interface Clash {
   f(kind: "a" | "b", x: ArrayBuffer | null): void;
 }
 
-// Literal unions repeated across overloads are an enum each: `tag(m:
-// RepeatsM)` and `tag_with_repeats_tag_m(m: RepeatsTagM)`.
+// Literal unions repeated across overloads are an enum each. Both ask for
+// the one parameter's name, so each is named for its arms: `tag(m: AOrB)`
+// and `tag_with_b_or_c(m: BOrC)`.
 export interface Repeats {
   tag(m: "a" | "b"): string;
   tag(m: "b" | "c"): string;

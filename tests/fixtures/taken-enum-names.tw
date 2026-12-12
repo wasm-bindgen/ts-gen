@@ -14,19 +14,19 @@ class Bar {
 
 write(v: WriteV) throws;
 read(): ReadResult throws;
-grade(): GradeKind throws;
+grade(): GradeResult throws;
 value(v: ValueV) throws;
 
 interface Held {
   @js(object = { grade = grade, either = either })
-  new(grade: GradeKind, either: EitherKind);
-  get grade(): GradeKind;
-  set grade(value: GradeKind);
-  get either(): EitherKind;
-  set either(value: EitherKind);
+  new(grade: HeldGrade, either: HeldEither);
+  get grade(): HeldGrade;
+  set grade(value: HeldGrade);
+  get either(): HeldEither;
+  set either(value: HeldEither);
 }
 
-either(): EitherKind throws;
+either(): EitherResult throws;
 
 @js(instance = [level = 0] | [level = 1] | [level = 2])
 interface Levels {
@@ -94,16 +94,16 @@ module "writer" {
     set y(value: str);
   }
 
-  write(v: VKind) throws;
+  write(v: WriteV) throws;
   value(v: ValueV) throws;
 
   class Keeper {
-    new(v: VKind) throws;
+    new(v: KeeperV) throws;
     set kept(value: KeeperKept);
-    keep(v: VKind) throws;
+    keep(v: KeeperV) throws;
   }
 
-  enum VKind {
+  enum WriteV {
     Foo(Foo);
     Bar(Bar);
   }
@@ -111,6 +111,11 @@ module "writer" {
   enum ValueV {
     Str(str);
     Bool(bool);
+  }
+
+  enum KeeperV {
+    Foo(Foo);
+    Bar(Bar);
   }
 
   enum KeeperKept {
@@ -131,7 +136,7 @@ enum ReadResult {
   Bar(Bar);
 }
 
-enum GradeKind {
+enum GradeResult {
   @js(0) Zero;
   @js(1) One;
   @js(2) Two;
@@ -142,7 +147,18 @@ enum ValueV {
   F64(f64);
 }
 
-enum EitherKind {
+enum HeldGrade {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
+}
+
+enum HeldEither {
+  Foo(Foo);
+  Bar(Bar);
+}
+
+enum EitherResult {
   Foo(Foo);
   Bar(Bar);
 }
