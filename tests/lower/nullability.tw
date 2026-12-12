@@ -85,7 +85,7 @@ absentAfter(x: str) throws;
 absentLead(x: str) throws;
 absentRest() throws;
 @js(args = (undefined, ...xs))
-absentRest(xs: arr<str>) throws;
+absentRest(...xs: arr<str>) throws;
 
 type MaybeSignal = Signal!;
 

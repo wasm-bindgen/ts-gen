@@ -13,7 +13,7 @@ use std::fmt::Write;
 use std::rc::Rc;
 
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::{location, Keyed, Role, Trust};
+use ts_gen_abi::key::{location, Keyed, Owner, Role, Trust};
 use ts_gen_abi::layout::{native_size, EnumLayout, Host, Kind, Pos, Repr, Signature};
 use ts_gen_abi::profile::{Carrier, Encoding, Results, StrCarrier};
 use ts_gen_abi::protocol;
@@ -825,7 +825,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             };
             let members: Vec<Keyed<'a>> = keys
                 .iter()
-                .filter(|k| k.owner.is_some() && self.owner_loc(k).as_ref() == Some(&loc))
+                .filter(|k| k.class().is_some() && self.owner_loc(k).as_ref() == Some(&loc))
                 .cloned()
                 .collect();
             let src = self.class_src(ci, &members)?;
@@ -836,10 +836,14 @@ impl<'a, 'b> Glue<'a, 'b> {
                 .entries
                 .push((name[0].clone(), Entry::Value(var)));
         }
-        // Free functions, grouped by namespace and JS name.
+        // Free functions and enums' statics, grouped by namespace and JS name.
         let mut groups: Vec<(Vec<String>, String, MemberKind, Vec<Keyed<'a>>)> = Vec::new();
-        for k in keys.iter().filter(|k| k.owner.is_none()) {
-            let ns: Vec<String> = k.cx.namespace.iter().map(|s| s.to_string()).collect();
+        for k in keys.iter().filter(|k| k.class().is_none()) {
+            // An enum's static member is under the enum's name.
+            let of_enum = k.owner.map(Owner::name);
+            let ns: Vec<String> = (k.cx.namespace.iter().copied().chain(of_enum))
+                .map(|s| s.to_string())
+                .collect();
             let js = js_name(k.member);
             let cat = category(&k.member.kind);
             match groups
@@ -904,7 +908,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             // The erased key, reported as missing by the export check.
             return Ok(vec![k.clone()]);
         }
-        if k.owner.is_some_and(|c| !c.tparams.is_empty()) {
+        if k.class().is_some_and(|c| !c.tparams.is_empty()) {
             return unsupported(format!(
                 "`{}`: mono variants of a generic class's members (an instance's type arguments aren't known to JS)",
                 k.key
@@ -932,7 +936,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     }
 
     fn owner_loc(&self, k: &Keyed<'_>) -> Option<Location> {
-        let c = k.owner?;
+        let c = k.class()?;
         match self
             .l
             .keys
@@ -1128,18 +1132,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
         let mut seen: Vec<(String, &str)> = Vec::new();
         let mut total = false;
-        let templates: Vec<Vec<Expr>> = arms
-            .iter()
-            .map(|k| match k.member.meta.attrs.js.args() {
-                Some(t) => t.to_vec(),
-                None => k
-                    .member
-                    .params
-                    .iter()
-                    .map(|p| Expr::name(&p.name))
-                    .collect(),
-            })
-            .collect();
+        let templates: Vec<Vec<Expr>> = arms.iter().map(|k| k.member.args().into_owned()).collect();
         // The fewest arguments each arm takes, and the most (none for a
         // spread).
         let counts: Vec<(usize, Option<usize>)> = templates

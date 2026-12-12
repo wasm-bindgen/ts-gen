@@ -24,7 +24,7 @@ class Bag {
   @js(name = "describe") label(): str;
   @js(name = "describe", args = ("loud", 2)) shout(): str;
   @js(args = (b, undefined, a)) swap(a: i32, b: i32): str;
-  @js(args = (first, ...rest)) gather(first: str, rest: arr<f64>): str;
+  gather(first: str, ...rest: arr<f64>): str;
   @js(args = (x, opts? { mode = "fill" })) withOpts(x: u8, opts: Options?): str;
   @js(name = "keys", args = (opts? { mode = m, tag = t })) fieldKeys(opts: Options?, m: str, t: str?): str;
   @js(let c = AbortController.new(), args = (c.signal)) signal(): AbortSignal;

@@ -42,7 +42,7 @@ fun C.lead(x: () -> PartialD) {
     try { fixtures.evaluated.flat.C_lead_fn_PartialD(this, x.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun C.lead_s(x: S) {
+fun C.lead_s(x: () -> PartialD) {
     try { fixtures.evaluated.flat.C_lead_s_fn_PartialD(this, x.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 

@@ -27,7 +27,6 @@
       "path": "Body",
       "module": null,
       "name": "Body",
-      "jsName": null,
       "doc": "A response body.",
       "layout": {
         "path": "Body",
@@ -42,7 +41,6 @@
             "name": "Text",
             "index": 1,
             "fallback": false,
-            "literal": null,
             "payload": [
               {
                 "ty": "str",
@@ -58,7 +56,6 @@
             "name": "Bytes",
             "index": 2,
             "fallback": false,
-            "literal": null,
             "payload": [
               {
                 "ty": "u8[]",
@@ -75,7 +72,6 @@
             "name": "Stream",
             "index": 3,
             "fallback": false,
-            "literal": null,
             "payload": [
               {
                 "ty": "ReadableStream",
@@ -117,7 +113,6 @@
       "path": "Method",
       "module": null,
       "name": "Method",
-      "jsName": null,
       "doc": null,
       "layout": {
         "path": "Method",
@@ -131,7 +126,6 @@
             "name": "Get",
             "index": 1,
             "fallback": false,
-            "literal": "GET",
             "payload": [],
             "slots": []
           },
@@ -139,7 +133,6 @@
             "name": "Post",
             "index": 2,
             "fallback": false,
-            "literal": "POST",
             "payload": [],
             "slots": []
           },
@@ -147,7 +140,6 @@
             "name": "Other",
             "index": -1,
             "fallback": true,
-            "literal": null,
             "payload": [],
             "slots": []
           }
@@ -179,7 +171,6 @@
       "path": "Flags",
       "module": null,
       "name": "Flags",
-      "jsName": null,
       "doc": null,
       "layout": {
         "path": "Flags",
@@ -194,7 +185,6 @@
             "name": "Read",
             "index": 1,
             "fallback": false,
-            "literal": null,
             "payload": [],
             "slots": []
           },
@@ -202,7 +192,6 @@
             "name": "Write",
             "index": 2,
             "fallback": false,
-            "literal": null,
             "payload": [],
             "slots": []
           }
@@ -234,7 +223,6 @@
       "path": "KvError",
       "module": null,
       "name": "KvError",
-      "jsName": null,
       "doc": null,
       "layout": {
         "path": "KvError",
@@ -249,7 +237,6 @@
             "name": "TypeError",
             "index": 1,
             "fallback": false,
-            "literal": null,
             "payload": [
               {
                 "ty": "Str",
@@ -280,7 +267,6 @@
             "name": "Error",
             "index": -1,
             "fallback": true,
-            "literal": null,
             "payload": [
               {
                 "ty": "Str",
@@ -311,7 +297,6 @@
             "name": "NotFound",
             "index": 2,
             "fallback": false,
-            "literal": null,
             "payload": [
               {
                 "ty": "Str",
@@ -366,7 +351,6 @@
       "path": "ReadableStream",
       "module": null,
       "name": "ReadableStream",
-      "jsName": null,
       "export": false,
       "tparams": [],
       "assoc": [],
@@ -378,7 +362,6 @@
       "path": "Event",
       "module": null,
       "name": "Event",
-      "jsName": null,
       "export": false,
       "tparams": [],
       "assoc": [],
@@ -390,7 +373,6 @@
       "path": "EventTarget",
       "module": null,
       "name": "EventTarget",
-      "jsName": null,
       "export": false,
       "tparams": [],
       "assoc": [],
@@ -402,7 +384,6 @@
       "path": "Response",
       "module": null,
       "name": "Response",
-      "jsName": null,
       "export": false,
       "tparams": [],
       "assoc": [],
@@ -414,7 +395,6 @@
       "path": "Headers",
       "module": null,
       "name": "Headers",
-      "jsName": null,
       "export": false,
       "tparams": [],
       "assoc": [],
@@ -426,7 +406,6 @@
       "path": "Map",
       "module": null,
       "name": "Map",
-      "jsName": null,
       "export": false,
       "tparams": [
         {
@@ -449,7 +428,6 @@
       "path": "Index",
       "module": null,
       "name": "Index",
-      "jsName": null,
       "export": false,
       "tparams": [
         {
@@ -459,20 +437,25 @@
         }
       ],
       "assoc": [],
-      "extends": ["Map<Str,V>"],
-      "extendsArgs": [
-        [
-          {
-            "of": "box",
-            "inner": "str",
-            "nullable": false
-          },
-          {
-            "of": "param",
-            "name": "V",
-            "nullable": false
-          }
-        ]
+      "extends": [
+        {
+          "of": "class",
+          "path": "Map",
+          "lib": null,
+          "args": [
+            {
+              "of": "box",
+              "inner": "str",
+              "nullable": false
+            },
+            {
+              "of": "param",
+              "name": "V",
+              "nullable": false
+            }
+          ],
+          "nullable": false
+        }
       ],
       "doc": null
     },
@@ -481,7 +464,6 @@
       "path": "Bytes",
       "module": null,
       "name": "Bytes",
-      "jsName": null,
       "export": false,
       "tparams": [],
       "assoc": [],
@@ -493,7 +475,6 @@
       "path": "SliceOptions",
       "module": null,
       "name": "SliceOptions",
-      "jsName": null,
       "export": false,
       "tparams": [],
       "assoc": [],
@@ -505,7 +486,6 @@
       "path": "KVNamespace",
       "module": null,
       "name": "KVNamespace",
-      "jsName": null,
       "export": false,
       "tparams": [],
       "assoc": [],
@@ -517,7 +497,6 @@
       "path": "crypto",
       "module": null,
       "name": "crypto",
-      "jsName": null,
       "export": false,
       "doc": null
     },
@@ -539,7 +518,6 @@
       "path": "\"node:buffer\".Buffer",
       "module": "node:buffer",
       "name": "Buffer",
-      "jsName": null,
       "export": false,
       "tparams": [],
       "assoc": [],
@@ -551,7 +529,6 @@
       "path": "Counter",
       "module": null,
       "name": "Counter",
-      "jsName": null,
       "export": true,
       "tparams": [],
       "assoc": [],
@@ -583,7 +560,6 @@
       "path": "default",
       "module": null,
       "name": "default",
-      "jsName": null,
       "export": true,
       "doc": null
     },
@@ -592,7 +568,6 @@
       "path": "stats",
       "module": null,
       "name": "stats",
-      "jsName": null,
       "export": true,
       "doc": null
     }
@@ -607,9 +582,7 @@
       "namespace": [],
       "kind": "get",
       "name": "type",
-      "variant": "type",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -659,26 +632,18 @@
       "namespace": [],
       "kind": "method",
       "name": "addEventListener",
-      "variant": "addEventListener",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "type",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "listener",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -807,18 +772,13 @@
       "namespace": [],
       "kind": "new",
       "name": null,
-      "variant": "new",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "body",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -869,9 +829,7 @@
       "namespace": [],
       "kind": "method",
       "name": "error",
-      "variant": "error",
       "static": true,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -910,18 +868,13 @@
       "namespace": [],
       "kind": "method",
       "name": "json",
-      "variant": "json",
       "static": true,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "data",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -972,9 +925,7 @@
       "namespace": [],
       "kind": "get",
       "name": "status",
-      "variant": "status",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1023,9 +974,7 @@
       "namespace": [],
       "kind": "get",
       "name": "ok",
-      "variant": "ok",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1074,9 +1023,7 @@
       "namespace": [],
       "kind": "get",
       "name": "headers",
-      "variant": "headers",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1128,9 +1075,7 @@
       "namespace": [],
       "kind": "get",
       "name": "statusText",
-      "variant": "statusText",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1180,18 +1125,13 @@
       "namespace": [],
       "kind": "set",
       "name": "statusText",
-      "variant": "statusText",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "value",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -1241,9 +1181,7 @@
       "namespace": [],
       "kind": "method",
       "name": "clone",
-      "variant": "clone",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1295,7 +1233,6 @@
                 "name": "TypeError",
                 "index": 1,
                 "fallback": false,
-                "literal": null,
                 "payload": [
                   {
                     "ty": "Str",
@@ -1326,7 +1263,6 @@
                 "name": "Error",
                 "index": -1,
                 "fallback": true,
-                "literal": null,
                 "payload": [
                   {
                     "ty": "Str",
@@ -1373,9 +1309,7 @@
       "namespace": [],
       "kind": "method",
       "name": "text",
-      "variant": "text",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1423,7 +1357,6 @@
                     "name": "TypeError",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -1454,7 +1387,6 @@
                     "name": "Error",
                     "index": -1,
                     "fallback": true,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -1525,9 +1457,7 @@
       "namespace": [],
       "kind": "method",
       "name": "bytes",
-      "variant": "bytes",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1576,7 +1506,6 @@
                     "name": "TypeError",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -1607,7 +1536,6 @@
                     "name": "Error",
                     "index": -1,
                     "fallback": true,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -1678,9 +1606,7 @@
       "namespace": [],
       "kind": "new",
       "name": null,
-      "variant": "new",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1719,18 +1645,13 @@
       "namespace": [],
       "kind": "method",
       "name": "get",
-      "variant": "get",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "name",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -1791,26 +1712,18 @@
       "namespace": [],
       "kind": "method",
       "name": "set",
-      "variant": "set",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "name",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "value",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -1871,9 +1784,7 @@
       "namespace": [],
       "kind": "method",
       "name": "entries",
-      "variant": "entries",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1945,18 +1856,13 @@
       "namespace": [],
       "kind": "method",
       "name": "forEach",
-      "variant": "forEach",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "f",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2088,9 +1994,7 @@
       "namespace": [],
       "kind": "new",
       "name": null,
-      "variant": "new",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2129,18 +2033,13 @@
       "namespace": [],
       "kind": "method",
       "name": "get",
-      "variant": "get",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "key",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2199,26 +2098,18 @@
       "namespace": [],
       "kind": "method",
       "name": "set",
-      "variant": "set",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "key",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "value",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2277,9 +2168,7 @@
       "namespace": [],
       "kind": "get",
       "name": "size",
-      "variant": "size",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2328,9 +2217,7 @@
       "namespace": [],
       "kind": "method",
       "name": "nested",
-      "variant": "nested",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2402,9 +2289,7 @@
       "namespace": [],
       "kind": "method",
       "name": "pairs",
-      "variant": "pairs",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2479,9 +2364,7 @@
       "namespace": [],
       "kind": "method",
       "name": "lists",
-      "variant": "lists",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2551,18 +2434,13 @@
       "namespace": [],
       "kind": "method",
       "name": "from",
-      "variant": "from",
       "static": true,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "items",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2627,9 +2505,7 @@
       "namespace": [],
       "kind": "method",
       "name": "from",
-      "variant": "fromWithMapStrT",
       "static": true,
-      "jsName": null,
       "tparams": [
         {
           "name": "T",
@@ -2640,11 +2516,8 @@
       "params": [
         {
           "name": "items",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2709,18 +2582,13 @@
       "namespace": [],
       "kind": "method",
       "name": "at",
-      "variant": "at",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "index",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2779,18 +2647,13 @@
       "namespace": [],
       "kind": "method",
       "name": "at",
-      "variant": "atWithI32",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "index",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2849,18 +2712,13 @@
       "namespace": [],
       "kind": "method",
       "name": "slice",
-      "variant": "slice",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "range",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2923,18 +2781,13 @@
       "namespace": [],
       "kind": "method",
       "name": "slice",
-      "variant": "sliceWithRange",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "range",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -2999,9 +2852,7 @@
       "namespace": [],
       "kind": "method",
       "name": "one",
-      "variant": "one",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3059,9 +2910,7 @@
       "namespace": [],
       "kind": "method",
       "name": "quad",
-      "variant": "quad",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3137,9 +2986,7 @@
       "namespace": [],
       "kind": "new",
       "name": null,
-      "variant": "new",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3178,9 +3025,7 @@
       "namespace": [],
       "kind": "get",
       "name": "start",
-      "variant": "start",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3231,18 +3076,13 @@
       "namespace": [],
       "kind": "set",
       "name": "start",
-      "variant": "start",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "value",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3291,18 +3131,13 @@
       "namespace": [],
       "kind": "method",
       "name": "get",
-      "variant": "get",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "key",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3361,7 +3196,6 @@
                     "name": "TypeError",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -3392,7 +3226,6 @@
                     "name": "Error",
                     "index": -1,
                     "fallback": true,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -3423,7 +3256,6 @@
                     "name": "NotFound",
                     "index": 2,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -3494,34 +3326,23 @@
       "namespace": [],
       "kind": "method",
       "name": "put",
-      "variant": "put",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "key",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "value",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "ttl",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3601,7 +3422,6 @@
                     "name": "TypeError",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -3632,7 +3452,6 @@
                     "name": "Error",
                     "index": -1,
                     "fallback": true,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -3663,7 +3482,6 @@
                     "name": "NotFound",
                     "index": 2,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -3734,26 +3552,18 @@
       "namespace": [],
       "kind": "method",
       "name": "list",
-      "variant": "list",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "prefix",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "limit",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -3846,7 +3656,6 @@
                     "name": "TypeError",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -3877,7 +3686,6 @@
                     "name": "Error",
                     "index": -1,
                     "fallback": true,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -3948,9 +3756,7 @@
       "namespace": ["crypto"],
       "kind": "method",
       "name": "randomUUID",
-      "variant": "randomUUID",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3987,18 +3793,13 @@
       "namespace": ["crypto"],
       "kind": "method",
       "name": "getRandomValues",
-      "variant": "getRandomValues",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "into",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4038,18 +3839,13 @@
       "namespace": [],
       "kind": "method",
       "name": "byteLength",
-      "variant": "byteLength",
       "static": true,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "s",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4097,18 +3893,13 @@
       "namespace": [],
       "kind": "method",
       "name": "atob",
-      "variant": "atob",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "data",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4157,7 +3948,6 @@
                 "name": "TypeError",
                 "index": 1,
                 "fallback": false,
-                "literal": null,
                 "payload": [
                   {
                     "ty": "Str",
@@ -4188,7 +3978,6 @@
                 "name": "Error",
                 "index": -1,
                 "fallback": true,
-                "literal": null,
                 "payload": [
                   {
                     "ty": "Str",
@@ -4235,26 +4024,18 @@
       "namespace": [],
       "kind": "method",
       "name": "setTimeout",
-      "variant": "setTimeout",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "f",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "ms",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4359,18 +4140,13 @@
       "namespace": [],
       "kind": "method",
       "name": "parse",
-      "variant": "parse",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "s",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4409,7 +4185,6 @@
                     "name": "Text",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "str",
@@ -4425,7 +4200,6 @@
                     "name": "Bytes",
                     "index": 2,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "u8[]",
@@ -4442,7 +4216,6 @@
                     "name": "Stream",
                     "index": 3,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "ReadableStream",
@@ -4480,26 +4253,18 @@
       "namespace": [],
       "kind": "method",
       "name": "methodOf",
-      "variant": "methodOf",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "m",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "f",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4525,7 +4290,6 @@
                     "name": "Get",
                     "index": 1,
                     "fallback": false,
-                    "literal": "GET",
                     "payload": [],
                     "slots": []
                   },
@@ -4533,7 +4297,6 @@
                     "name": "Post",
                     "index": 2,
                     "fallback": false,
-                    "literal": "POST",
                     "payload": [],
                     "slots": []
                   },
@@ -4541,7 +4304,6 @@
                     "name": "Other",
                     "index": -1,
                     "fallback": true,
-                    "literal": null,
                     "payload": [],
                     "slots": []
                   }
@@ -4570,7 +4332,6 @@
                     "name": "Read",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [],
                     "slots": []
                   },
@@ -4578,7 +4339,6 @@
                     "name": "Write",
                     "index": 2,
                     "fallback": false,
-                    "literal": null,
                     "payload": [],
                     "slots": []
                   }
@@ -4608,7 +4368,6 @@
                     "name": "Read",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [],
                     "slots": []
                   },
@@ -4616,7 +4375,6 @@
                     "name": "Write",
                     "index": 2,
                     "fallback": false,
-                    "literal": null,
                     "payload": [],
                     "slots": []
                   }
@@ -4644,9 +4402,7 @@
       "namespace": [],
       "kind": "method",
       "name": "pair",
-      "variant": "pair",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -4696,18 +4452,13 @@
       "namespace": [],
       "kind": "method",
       "name": "total",
-      "variant": "total",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "xs",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4761,26 +4512,18 @@
       "namespace": [],
       "kind": "method",
       "name": "big",
-      "variant": "big",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "n",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "m",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4837,9 +4580,7 @@
       "namespace": [],
       "kind": "method",
       "name": "maybe",
-      "variant": "maybe",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -4892,18 +4633,13 @@
       "namespace": [],
       "kind": "new",
       "name": null,
-      "variant": "new",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "start",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -4964,18 +4700,13 @@
       "namespace": [],
       "kind": "method",
       "name": "increment",
-      "variant": "increment",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "by",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -5045,9 +4776,7 @@
       "namespace": [],
       "kind": "get",
       "name": "count",
-      "variant": "count",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -5107,9 +4836,7 @@
       "namespace": [],
       "kind": "method",
       "name": "create",
-      "variant": "create",
       "static": true,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -5147,26 +4874,18 @@
       "namespace": ["default"],
       "kind": "method",
       "name": "fetch",
-      "variant": "fetch",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [
         {
           "name": "request",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         },
         {
           "name": "body",
-          "alias": null,
           "once": false,
-          "unshared": false,
-          "union": false,
-          "spread": false
+          "rest": false
         }
       ],
       "doc": null,
@@ -5206,7 +4925,6 @@
                     "name": "Text",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "str",
@@ -5222,7 +4940,6 @@
                     "name": "Bytes",
                     "index": 2,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "u8[]",
@@ -5239,7 +4956,6 @@
                     "name": "Stream",
                     "index": 3,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "ReadableStream",
@@ -5289,7 +5005,6 @@
                     "name": "TypeError",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -5320,7 +5035,6 @@
                     "name": "Error",
                     "index": -1,
                     "fallback": true,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -5391,9 +5105,7 @@
       "namespace": ["stats"],
       "kind": "method",
       "name": "total",
-      "variant": "total",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -5427,7 +5139,6 @@
                     "name": "TypeError",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -5458,7 +5169,6 @@
                     "name": "Error",
                     "index": -1,
                     "fallback": true,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -5529,9 +5239,7 @@
       "namespace": ["stats"],
       "kind": "method",
       "name": "size",
-      "variant": "size",
       "static": false,
-      "jsName": null,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -5565,7 +5273,6 @@
                     "name": "TypeError",
                     "index": 1,
                     "fallback": false,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",
@@ -5596,7 +5303,6 @@
                     "name": "Error",
                     "index": -1,
                     "fallback": true,
-                    "literal": null,
                     "payload": [
                       {
                         "ty": "Str",

@@ -102,9 +102,8 @@ class DeclL(
     val export: Boolean,
     val tparams: List<TParam>,
     val assoc: List<AssocL>,
-    val extends: List<String>,
-    /** Each base's type arguments; empty when no base has any. */
-    val extendsArgs: List<List<TArg>>,
+    /** Each base, a `class` or an `interface` with its type arguments. */
+    val extends: List<TArg>,
     val doc: String?,
     /** An enum's layout, as JS gives it. */
     val enum: EnumL?,
@@ -129,8 +128,7 @@ class DeclL(
             m.bool("export"),
             (m["tparams"] as List<*>?).orEmpty().map { TParam.from(it.obj("tparam")) },
             (m["assoc"] as List<*>?).orEmpty().map { AssocL.from(it.obj("assoc")) },
-            (m["extends"] as List<*>?).orEmpty().map { it as String },
-            (m["extendsArgs"] as List<*>?).orEmpty().map { TArg.list(it) },
+            TArg.list(m["extends"]),
             m.strOrNull("doc"),
             (m["layout"] as Map<*, *>?)?.let { EnumL.from(it.obj("layout")) },
             (m["repr"] as Map<*, *>?)?.let { Repr.from(it.obj("repr")) },
@@ -168,8 +166,8 @@ class Import(val module: String, val name: String) {
     }
 }
 
-/** A param, with the alias its type names, if any; [spread] when its elements are the call's arguments. */
-class ParamL(val name: String, val once: Boolean, val alias: String?, val spread: Boolean)
+/** A param; [rest] when it is a rest parameter, whose elements are the call's arguments. */
+class ParamL(val name: String, val once: Boolean, val rest: Boolean)
 
 /** A function type a recursive alias reaches again: its layouts each way. */
 class RecL(val ty: String, val name: String, val toJs: Repr, val toLang: Repr) {
@@ -188,14 +186,12 @@ class MemberL(
     /** `import` or `export`. */
     val role: String,
     val module: String?,
-    /** The owning class or interface's canonical location. */
+    /** The owning class, interface or enum's canonical location. */
     val owner: String?,
     val namespace: List<String>,
     /** `method`, `get`, `set` or `new`. */
     val kind: String,
     val name: String?,
-    /** The name among same-named siblings, for when Kotlin conflates their signatures. */
-    val variant: String?,
     val isStatic: Boolean,
     val tparams: List<TParam>,
     val params: List<ParamL>,
@@ -218,10 +214,9 @@ class MemberL(
             m.strs("namespace"),
             m.str("kind"),
             m.strOrNull("name"),
-            m.strOrNull("variant"),
             m.bool("static"),
             m.list("tparams").map { TParam.from(it.obj("tparam")) },
-            m.list("params").map { it.obj("param").let { p -> ParamL(p.str("name"), p.bool("once"), p.strOrNull("alias"), p.bool("spread")) } },
+            m.list("params").map { it.obj("param").let { p -> ParamL(p.str("name"), p.bool("once"), p.bool("rest")) } },
             m.strOrNull("doc"),
             (m["sig"] as Map<*, *>?)?.let { Sig.from(it.obj("sig")) },
             m.strOrNull("error"),

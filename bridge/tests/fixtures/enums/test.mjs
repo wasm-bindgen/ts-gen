@@ -36,6 +36,10 @@ L.throwsType(() => call("Probe#method(Method)", "PUT", 1), /Method/);
 L.throwsType(() => call("Probe#method(Method)", 1, 1), /Method/);
 assert.throws(() => call("Probe#method(Method)", "GET", 3));
 assert.throws(() => call("Probe#method(Method)", "GET", 0));
+// An enum's static member is the enum's value's, not a global's.
+globalThis.Method = { parse: (s) => s.toUpperCase(), fallback: "GET" };
+assert.equal(L.call("Method.parse(str)", ...L.str("post")), 2);
+assert.equal(L.call("Method.get:fallback()"), 1);
 // Nullable: 0 is absent.
 assert.equal(call("Probe#optMethod(Method?)", null, 0), 0);
 assert.equal(seen(), undefined);

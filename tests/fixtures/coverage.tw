@@ -169,8 +169,7 @@ class EventEmitter {
   new() throws;
   static listenerCount(emitter: EventEmitter, event: str): f64 throws;
   on(event: str, listener: fn() -> Any): EventEmitter throws;
-  @js(args = (event, ...args))
-  emit(event: str, args: arr<Any>): bool throws;
+  emit(event: str, ...args: arr<Any>): bool throws;
   removeAllListeners(): EventEmitter throws;
   removeAllListeners(event: str): EventEmitter throws;
 }

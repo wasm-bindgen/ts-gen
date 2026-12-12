@@ -28,7 +28,7 @@ fun on(listener: ((String) -> Double)?) {
     try { fixtures.callbacks.flat.on_fn_str_f64(listener?.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun listen(l: Listener, again: Listener?) {
+fun listen(l: (String) -> Unit, again: ((String) -> Unit)?) {
     try { fixtures.callbacks.flat.listen_fn_str_fn_str(l.toJsReference(), again?.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 

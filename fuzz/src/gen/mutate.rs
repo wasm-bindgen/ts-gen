@@ -575,7 +575,7 @@ pub const MUTATIONS: &[Mutation] = &[
             one(ir, src, members, &want, &mut |m| {
                 let name = m.params[0].name.clone();
                 m.meta.attrs.js.retain(|j| !matches!(j, JsEntry::Args(_)));
-                let mut elems: Vec<Expr> = m.params.iter().map(|p| Expr::name(&p.name)).collect();
+                let mut elems = m.args().into_owned();
                 elems.insert(0, Expr::name(name));
                 m.meta.attrs.js.push(JsEntry::Args(elems));
             })
@@ -587,8 +587,8 @@ pub const MUTATIONS: &[Mutation] = &[
         apply: |ir, src| {
             plain(ir, src, &mut |m| {
                 m.meta.attrs.js.retain(|j| !matches!(j, JsEntry::Args(_)));
-                let mut elems: Vec<Expr> = m.params.iter().map(|p| Expr::name(&p.name)).collect();
-                elems.push(Expr::name("nope"));
+                let mut elems = m.args().into_owned();
+                elems.insert(0, Expr::name("nope"));
                 m.meta.attrs.js.push(JsEntry::Args(elems));
             })
         },

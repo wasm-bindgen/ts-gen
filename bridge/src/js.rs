@@ -2716,18 +2716,11 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.open("try {");
         }
         self.lets(b, js, &mut args, &cx)?;
-        let mut call = match (js.object(), js.args()) {
+        let mut call = match js.object() {
             // An object constructor makes no JS call: it's what its fill is.
-            (Some(e), _) => self.expr(b, e, &args, &cx)?,
-            (None, template) => {
-                let argv = match template {
-                    Some(t) => self.template(b, t, &args, &cx)?,
-                    None => m
-                        .params
-                        .iter()
-                        .map(|p| args[p.name.as_str()].clone())
-                        .collect(),
-                };
+            Some(e) => self.expr(b, e, &args, &cx)?,
+            None => {
+                let argv = self.template(b, &m.args(), &args, &cx)?;
                 self.call(b, k, recv.as_deref(), &argv)?
             }
         };
@@ -2797,19 +2790,12 @@ impl<'a, 'b> Glue<'a, 'b> {
             let v = self.lift(&p.repr, w)?;
             args.insert(&m.params[i].name, b.bind(v));
         }
-        let argv = match m.meta.attrs.js.args() {
-            Some(t) => self.template(b, t, &args, &k.cx)?,
-            None => m
-                .params
-                .iter()
-                .map(|p| args[p.name.as_str()].clone())
-                .collect(),
-        };
+        let argv = self.template(b, &m.args(), &args, &k.cx)?;
         let Some(Target::Decl(loc, _)) = self
             .l
             .keys
             .symbols
-            .resolve(&Path::new([k.owner.unwrap().name.as_str()]), &k.cx)
+            .resolve(&Path::new([k.class().unwrap().name.as_str()]), &k.cx)
         else {
             return Err(Error::Import(format!(
                 "can't resolve the owner of {}",
@@ -2944,8 +2930,8 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
         let owner_loc = |g: &Self| -> Result<Option<(Location, Option<usize>)>> {
             match k.owner {
-                Some(c) => {
-                    let p = Path::new([c.name.as_str()]);
+                Some(o) => {
+                    let p = Path::new([o.name()]);
                     let (symbols, cx) = (&g.l.keys.symbols, k.owner_cx());
                     match symbols.resolve(&p, &cx) {
                         Some(Target::Decl(loc, _)) => {
@@ -2960,7 +2946,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 None => Ok(None),
             }
         };
-        // The receiver: the instance, the class, or the enclosing scope.
+        // The receiver: the instance, the class or enum, or the enclosing scope.
         let base = match (recv, owner_loc(self)?) {
             (Some(r), _) => r.to_string(),
             (None, Some((loc, lib))) => self.decl_value_in(&loc, lib)?,

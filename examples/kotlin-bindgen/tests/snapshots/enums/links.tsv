@@ -56,6 +56,7 @@ js_code	fixtures.enums.flat.Marks_set_span_WeekOrStr	tw:js/global	Marks#set:span
 js_code	fixtures.enums.flat.marks_ZeroOrFiveOrN10_WeekOrStr	tw:js/global	marks(ZeroOrFiveOrN10,WeekOrStr)
 js_code	fixtures.enums.flat.Color_parse_str	tw:js/global	Color.parse(str)
 js_code	fixtures.enums.flat.Color_get_all	tw:js/global	Color.get:all()
+js_code	fixtures.enums.flat.Shade_parse_str	tw:js/global	Shade.parse(str)
 js_code	fixtures.enums.flat.mode_Mode	tw:js/global	mode(Mode)
 js_code	fixtures.enums.flat.speed_Mode	tw:js/global	speed(Mode)
 js_code	fixtures.enums.flat.speed_Mode_SpeedHint	tw:js/global	speed(Mode,SpeedHint)
@@ -108,6 +109,8 @@ js_code	fixtures.enums.flat.unbox_Fine_Span	tw:unbox	Fine.Span
 js_code	fixtures.enums.flat.box_Fine_Span	tw:box	Fine.Span
 js_code	fixtures.enums.flat.unbox_Color	tw:unbox	Color
 js_code	fixtures.enums.flat.box_Color	tw:box	Color
+js_code	fixtures.enums.flat.unbox_Shade	tw:unbox	Shade
+js_code	fixtures.enums.flat.box_Shade	tw:box	Shade
 js_code	fixtures.enums.flat.unbox_More	tw:unbox	More
 js_code	fixtures.enums.flat.box_More	tw:box	More
 js_code	fixtures.enums.flat.unbox_Code	tw:unbox	Code

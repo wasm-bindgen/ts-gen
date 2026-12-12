@@ -204,55 +204,33 @@ fn a_libs_declarations_lower_as_the_libs() {
     assert_eq!(at(g, "sig.params[0].repr.args[0].lib"), &std);
 }
 
+/// The JSON states nothing of a `@js` attribute, which is the bridge's:
+/// no JS name, no literal of an arm, and no name of an overload or of an
+/// alias that the declarations don't give.
 #[test]
-fn variants() {
+fn the_json_has_nothing_of_js_attributes() {
     let ir = text::parse(
-        "ir 1;\n\ninterface Iterable<T> {}\n\nclass Bytes {\n  static from(elements: Iterable<F64>): Bytes;\n  static from<T>(elements: Iterable<T>): Bytes;\n  at(index: u32): f64?;\n  at(index: i32): f64?;\n  get size(): u32;\n}\n",
-    )
-    .unwrap();
-    let out = json::lower(&ir, &Profile::all_host()).pretty();
-    check(&out);
-    let variant = |key: &str| {
-        let at = out.find(&format!("\"key\": \"{key}\"")).unwrap();
-        let rest = &out[at..];
-        let v = &rest[rest.find("\"variant\": ").unwrap() + 11..];
-        v[..v.find(['\n', ',']).unwrap()].to_string()
-    };
-    assert_eq!(variant("Bytes.from(Iterable<F64>)"), "\"from\"");
-    assert_eq!(variant("Bytes.from(Iterable<T>)"), "\"fromWithIterableT\"");
-    assert_eq!(variant("Bytes#at(u32)"), "\"at\"");
-    assert_eq!(variant("Bytes#at(i32)"), "\"atWithI32\"");
-    assert_eq!(variant("Bytes#get:size()"), "\"size\"");
-}
-
-/// An arm's literal is its JS value, of the kind it is.
-#[test]
-fn an_arms_literal_is_its_json_value() {
-    let ir = text::parse(
-        "ir 1;\n\nenum Mode {\n  @js(true) True;\n  @js(\"x\") X;\n  @js(0) Zero;\n  @js(-1) NegOne;\n}\n\nget mode(): Mode;\n",
+        "ir 1;\n\ntype Name = str;\n\n@js(name = \"default\")\nexport namespace default_ {\n  fetch(): u32;\n}\n\nenum Mode {\n  @js(true) True;\n  @js(\"x\") X;\n  @js(0) Zero;\n}\n\nclass Bytes {\n  at(index: u32): f64?;\n  at(index: i32): f64?;\n  @js(name = \"size\")\n  get length(): u32;\n  name(n: Name): Mode;\n}\n",
     )
     .unwrap();
     validate::validate(&ir).unwrap();
     let out = json::lower(&ir, &Profile::all_host()).pretty();
     check(&out);
-    for literal in ["true", "\"x\"", "0", "-1"] {
-        assert!(
-            out.contains(&format!("\"literal\": {literal}")),
-            "{literal}: {out}"
-        );
+    for field in ["jsName", "literal", "variant", "alias"] {
+        assert!(!out.contains(&format!("\"{field}\":")), "{field}: {out}");
     }
     assert!(out.contains("\"kind\": \"index\""), "{out}");
 }
 
-/// A parameter says whether it has a variant per arm of its enum (§7),
-/// which nothing in the IR flags: an import's, of an enum with a value
-/// arm, no two arms of which derive one variant.
+/// A parameter states nothing of the variants its enum derives (§7), which
+/// the IR has no flag for, and nothing of its `@js` attributes, which are
+/// the bridge's.
 #[test]
-fn a_parameter_says_whether_its_enum_expands() {
+fn a_parameter_has_no_flag_of_its_enum_or_of_the_bridge() {
     let ir = text::parse(
-        "ir 1;\nclass Blob {}\nenum Body { Str(str); Blob(Blob); }\nenum Twice { A(str); B(str); }\n\
-         enum Mode { @js(\"a\") A; @js(\"b\") B; }\nenum Open { @js(\"a\") A; @fallback Other(Str); }\n\
-         send(body: Body?, twice: Twice, mode: Mode, open: Open, all: arr<Body>);\n\
+        "ir 1;\nclass Blob {}\nenum Body { Str(str); Blob(Blob); }\n\
+         send(body: Body?, all: arr<Body>);\n\
+         fill(@js(unshared) buf: *mut u8[]);\n\
          export take(body: Body);\n",
     )
     .unwrap();
@@ -267,48 +245,43 @@ fn a_parameter_says_whether_its_enum_expands() {
     let Some(Json::Arr(members)) = field(&out, "members") else {
         panic!("no members");
     };
-    let flags = |m: &Json| -> Vec<(String, bool)> {
+    let mut seen = 0;
+    for m in &members {
         let Some(Json::Arr(params)) = field(m, "params") else {
             panic!("no params");
         };
-        let flag = |p: &Json| match (field(p, "name"), field(p, "union")) {
-            (Some(Json::Str(name)), Some(Json::Bool(union))) => (name, union),
-            _ => panic!("a parameter without `name` or `union`"),
-        };
-        params.iter().map(flag).collect()
-    };
-    let expands: Vec<Vec<(String, bool)>> = members.iter().map(flags).collect();
-    let named = |flags: &[(&str, bool)]| -> Vec<(String, bool)> {
-        flags.iter().map(|(n, u)| (n.to_string(), *u)).collect()
-    };
-    let send = [
-        ("body", true),
-        ("twice", false),
-        ("mode", false),
-        ("open", false),
-        ("all", false),
-    ];
-    assert_eq!(expands, [named(&send), named(&[("body", false)])]);
+        for p in &params {
+            assert!(field(p, "name").is_some(), "{p:?}");
+            assert_eq!(field(p, "union"), None, "{p:?}");
+            assert_eq!(field(p, "unshared"), None, "{p:?}");
+            seen += 1;
+        }
+    }
+    assert_eq!(seen, 4);
 }
 
-/// A parameter `@js(args)` spreads is marked, for a generator with
-/// variadic parameters.
+/// A rest parameter is the declaration's, with or without a template
+/// that spreads it, and in its member's key.
 #[test]
-fn spread_params() {
+fn a_rest_parameter_is_marked() {
     let ir = text::parse(
-        "ir 1;\n\ninterface Console {\n  @js(args = (label, ...data))\n  log(label: str, data: arr<Any?>);\n}\n",
+        "ir 1;\n\ninterface Console {\n  log(label: str, ...data: arr<Any?>);\n  @js(name = \"log\", args = (\"warn\", ...items))\n  warn(...items: arr<Any?>);\n  all(list: arr<Any?>);\n}\n",
     )
     .unwrap();
     let out = json::lower(&ir, &Profile::all_host()).pretty();
     check(&out);
-    let spread = |param: &str| {
+    assert!(!out.contains("\"spread\""));
+    let rest = |param: &str| {
         let at = out.find(&format!("\"name\": \"{param}\"")).unwrap();
         let rest = &out[at..];
-        let v = &rest[rest.find("\"spread\": ").unwrap() + 10..];
+        let v = &rest[rest.find("\"rest\": ").unwrap() + 8..];
         v[..v.find(['\n', ',']).unwrap()].to_string()
     };
-    assert_eq!(spread("label"), "false");
-    assert_eq!(spread("data"), "true");
+    assert_eq!(rest("label"), "false");
+    assert_eq!(rest("data"), "true");
+    assert_eq!(rest("items"), "true");
+    assert_eq!(rest("list"), "false");
+    assert!(out.contains("\"key\": \"Console#log(str,...arr<Any?>)\""));
 }
 
 #[test]
@@ -427,34 +400,6 @@ fn a_future_that_never_rejects_is_a_plain_future() {
             );
         }
     }
-}
-
-/// A namespace keeps its JS name, as members do.
-#[test]
-fn namespace_js_name() {
-    let ir = text::parse(
-        "ir 1;\n\n@js(name = \"default\")\nexport namespace default_ {\n  fetch(): u32;\n}\n\nnamespace plain {\n  f(): u32;\n}\n",
-    )
-    .unwrap();
-    let out = json::lower(&ir, &Profile::all_linear());
-    check(&out.pretty());
-    let field = |d: &Json, k: &str| match d {
-        Json::Obj(fs) => fs.iter().find(|(f, _)| f == k).map(|(_, v)| v.clone()),
-        _ => None,
-    };
-    let Some(Json::Arr(decls)) = field(&out, "decls") else {
-        panic!("no decls");
-    };
-    let js_name = |name: &str| {
-        let d = decls
-            .iter()
-            .find(|d| field(d, "name") == Some(Json::Str(name.into())))
-            .unwrap_or_else(|| panic!("no `{name}`"));
-        assert_eq!(field(d, "kind"), Some(Json::Str("namespace".into())));
-        field(d, "jsName")
-    };
-    assert_eq!(js_name("default_"), Some(Json::Str("default".into())));
-    assert_eq!(js_name("plain"), Some(Json::Null));
 }
 
 /// An export entry names the type and the namespace it exports by their
@@ -1146,4 +1091,123 @@ fn no_protocol_name_is_left_at_its_default() {
             assert!(!groups.contains(&Json::Str("x:box".into())));
         }
     }
+}
+
+/// An enum's static member is the enum's, as a class's is the class's: by
+/// its owner.
+#[test]
+fn an_enums_static_member_names_its_owner() {
+    let ir = text::parse(
+        "ir 1;\n\nenum Color {\n  @js(\"r\") Red;\n  static parse(s: str): Color throws;\n  static get fallback(): Color;\n}\n\nenum Shade {\n  @js(\"d\") Dark;\n  static parse(n: f64): Shade throws;\n}\n\nclass Paint {\n  static parse(s: str): Paint throws;\n}\n\nnamespace ns {\n  enum Hue {\n    @js(\"w\") Warm;\n    static parse(s: str): Hue throws;\n  }\n  class Tint {\n    static parse(s: str): Tint throws;\n  }\n}\n\nmodule \"m\" {\n  enum Tone {\n    @js(\"l\") Low;\n    static parse(s: str): Tone throws;\n  }\n  class Cast {\n    static parse(s: str): Cast throws;\n  }\n  export { Tone, Cast };\n}\n",
+    )
+    .unwrap();
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let str = |s: &str| Json::Str(s.into());
+    for (key, owner) in [
+        ("Color.parse(str)", "Color"),
+        ("Color.get:fallback()", "Color"),
+        ("Shade.parse(f64)", "Shade"),
+        ("Paint.parse(str)", "Paint"),
+        ("ns.Hue.parse(str)", "ns.Hue"),
+        ("ns.Tint.parse(str)", "ns.Tint"),
+        ("Tone.parse(str)", "\"m\".Tone"),
+        ("Cast.parse(str)", "\"m\".Cast"),
+    ] {
+        let m = member(&out, key);
+        assert_eq!(*at(m, "owner"), str(owner), "{key}");
+        assert_eq!(*at(m, "static"), Json::Bool(true), "{key}");
+    }
+    for (of_enum, of_class) in [
+        ("ns.Hue.parse(str)", "ns.Tint.parse(str)"),
+        ("Tone.parse(str)", "Cast.parse(str)"),
+    ] {
+        for field in ["scope", "namespace"] {
+            assert_eq!(
+                at(member(&out, of_enum), field),
+                at(member(&out, of_class), field),
+                "{of_enum} {field}"
+            );
+        }
+    }
+}
+
+/// A base is a reference to its declaration, as a type argument naming a
+/// class is: its path, an alias followed to what it names, the IR that
+/// declares it and its own arguments.
+#[test]
+fn a_base_is_a_reference_to_its_declaration() {
+    let ir = text::parse(
+        "ir 1;\n\nnamespace ns {\n  interface Base<K> {\n    get k(): K;\n  }\n  interface Kid extends Base<f64> {}\n}\n\ninterface Plain {}\n\ninterface Top<T> extends ns.Base<T>, Plain {}\n\ntype Listed<T> = ns.Base<Plain>;\n\ninterface Via extends Listed<str> {}\n\ninterface Far extends \"m<n\".MBase<f64> {}\n\nmodule \"m<n\" {\n  class MBase<K> {\n    get k(): K;\n  }\n  class MKid extends MBase<str> {}\n  export { MBase, MKid };\n}\n",
+    )
+    .unwrap();
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let paths = |d: &str| -> Vec<String> {
+        let Json::Arr(bases) = at(decl(&out, d), "extends") else {
+            panic!("no bases")
+        };
+        let path = |b: &Json| match at(b, "path") {
+            Json::Str(p) => p.clone(),
+            _ => panic!("no path"),
+        };
+        bases.iter().map(path).collect()
+    };
+    assert_eq!(paths("ns.Kid"), ["ns.Base"]);
+    assert_eq!(paths("Top"), ["ns.Base", "Plain"]);
+    assert_eq!(paths("Via"), ["ns.Base"]);
+    assert_eq!(paths("\"m<n\".MKid"), ["\"m<n\".MBase"]);
+    assert_eq!(paths("Far"), ["\"m<n\".MBase"]);
+    for d in ["ns.Kid", "Top", "Via", "Far", "\"m<n\".MKid"] {
+        for b in paths(d) {
+            decl(&out, &b);
+        }
+    }
+    assert!(!out.pretty().contains("extendsArgs"));
+    let arg = |d: &str, base: usize| match at(decl(&out, d), &format!("extends[{base}]")) {
+        Json::Obj(fs) => fs.iter().find_map(|(k, args)| match args {
+            Json::Arr(args) if k == "args" => Some(at(&args[0], "of").clone()),
+            _ => None,
+        }),
+        _ => panic!("no base"),
+    };
+    let of = |s: &str| Some(Json::Str(s.into()));
+    assert_eq!(arg("ns.Kid", 0), of("box"));
+    assert_eq!(arg("Top", 0), of("param"));
+    assert_eq!(arg("Top", 1), None);
+    assert_eq!(arg("Via", 0), of("interface"));
+    assert_eq!(
+        *at(decl(&out, "Top"), "extends[1].of"),
+        Json::Str("interface".into())
+    );
+    assert_eq!(
+        *at(decl(&out, "\"m<n\".MKid"), "extends[0].of"),
+        Json::Str("class".into())
+    );
+}
+
+/// A base says which IR declares it: a lib and the IR can each declare a
+/// type at one path.
+#[test]
+fn a_base_names_the_ir_that_declares_it() {
+    let lib =
+        text::parse("ir 1;\nlib std;\n\ninterface Disposable {}\n\nclass Error {}\n").unwrap();
+    let ir = text::parse(
+        "ir 1;\nwith std;\n\ninterface Disposable {}\n\ninterface Stub extends Disposable {}\n\nclass Failure extends Error {}\n",
+    )
+    .unwrap();
+    let out = json::lower_with(&ir, &[&lib], &Profile::all_linear());
+    assert_eq!(
+        *at(decl(&out, "Stub"), "extends[0].path"),
+        Json::Str("Disposable".into())
+    );
+    assert_eq!(*at(decl(&out, "Stub"), "extends[0].lib"), Json::Null);
+    assert_eq!(
+        *at(decl(&out, "Failure"), "extends[0].path"),
+        Json::Str("Error".into())
+    );
+    assert_eq!(
+        *at(decl(&out, "Failure"), "extends[0].lib"),
+        Json::Str("std".into())
+    );
 }

@@ -251,6 +251,31 @@ fn rest_parameters_print() {
     );
 }
 
+/// A member's rest parameter is `...name: T`, the last parameter.
+#[test]
+fn a_member_rest_parameter_prints() {
+    let src =
+        "ir 1;\n\nlog(level: str, ...rest: arr<Any>);\n\nclass C {\n  new(...xs: Arr<f64>);\n}\n";
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let Some(Decl::Member(m)) = ir.items.first() else {
+        panic!()
+    };
+    assert_eq!(
+        m.params.iter().map(|p| p.rest).collect::<Vec<_>>(),
+        [false, true]
+    );
+    assert_ne!(
+        ir,
+        parse("ir 1;\n\nlog(level: str, rest: arr<Any>);\n\nclass C {\n  new(xs: Arr<f64>);\n}\n")
+    );
+    let err = text::parse("ir 1;\nlog(...rest: arr<Any>, level: str);").unwrap_err();
+    assert!(
+        err.to_string().contains("must be the last parameter"),
+        "{err}"
+    );
+}
+
 #[test]
 fn array_expressions_print() {
     let src = "ir 1;\n\n@js(let c = C.new(), args = (o? { all = C.any([o.one, c.one]), none = [] }))\nf(o: O?);\n";
@@ -279,7 +304,7 @@ fn object_fills_print() {
 #[test]
 fn one_expression_prints() {
     // An argument, a field's value and `object` take the same forms.
-    let src = "ir 1;\n\ninterface I {\n  @js(args = ({ a = a, b = undefined }, p? { c = { d = [q? {}, undefined] } }, C.new({}, undefined), ...r))\n  f(a: u8, p: I?, q: I?, r: arr<u8>);\n  @js(object = p? { a = [a] })\n  new(p: I?, a: u8);\n  @js(object = a)\n  new a(a: u8);\n}\n";
+    let src = "ir 1;\n\ninterface I {\n  @js(args = ({ a = a, b = undefined }, p? { c = { d = [q? {}, undefined] } }, C.new({}, undefined), ...r))\n  f(a: u8, p: I?, q: I?, ...r: arr<u8>);\n  @js(object = p? { a = [a] })\n  new(p: I?, a: u8);\n  @js(object = a)\n  new a(a: u8);\n}\n";
     let ir = parse(src);
     assert_eq!(text::print(&ir), src);
     let args = class(&ir, "I").members[0].meta.attrs.js.args().unwrap();

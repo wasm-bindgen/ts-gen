@@ -7,6 +7,8 @@ enum Method {
   @js("GET") Get;
   @js("POST") Post;
   Latest = .Post;
+  static parse(s: str): Method;
+  static get fallback(): Method;
 }
 enum Mode {
   @js("cors") Cors;

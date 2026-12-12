@@ -279,7 +279,7 @@ external fun absentLead_str(p0: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun absentRest()
 
-/** tw:js/global absentRest(arr<str>) */
+/** tw:js/global absentRest(...arr<str>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun absentRest_arr_str(p0: JsAny?)
 

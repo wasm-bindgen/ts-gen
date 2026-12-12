@@ -42,7 +42,7 @@ module "literal-overloads" {
     @js(args = ("blob"))
     load(): future<str!>;
     @js(args = ("all", ...items))
-    spread(items: arr<str>): str throws;
+    spread(...items: arr<str>): str throws;
     close(): str throws;
     @js(name = "close", args = ("now"))
     closeNow(): str throws;

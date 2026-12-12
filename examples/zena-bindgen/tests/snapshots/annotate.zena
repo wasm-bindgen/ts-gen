@@ -563,7 +563,7 @@ declare function __Storage_delete(p0: externref, p1: String): externref;
 @external("tw:js/global", "Storage#delete(arr<str>)", "tw")
 declare function __Storage_delete2(p0: externref, p1: array<var externref | null>): externref;
 
-@external("tw:js/global", "Console#log(arr<Any>)", "tw")
+@external("tw:js/global", "Console#log(...arr<Any>)", "tw")
 declare function __Console_log(p0: externref, p1: FixedArray<externref | null>): void;
 
 @external("tw:js/global", "Bucket#put(str,Uint8Array)", "tw")

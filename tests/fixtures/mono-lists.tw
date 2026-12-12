@@ -7,12 +7,9 @@ module "mono-lists" {
   tagged(values: arr<str>): str throws;
   tagsLike(values: ArrayLike<Str>): str throws;
   flags(values: arr<bool>): str throws;
-  @js(args = (separator, ...parts))
-  join(separator: str, parts: arr<str>): str throws;
-  @js(args = (...values))
-  sum(values: arr<f64>): f64 throws;
-  @js(args = (...items))
-  bagOf<T>(items: arr<T>): Bag<T> throws;
+  join(separator: str, ...parts: arr<str>): str throws;
+  sum(...values: arr<f64>): f64 throws;
+  bagOf<T>(...items: arr<T>): Bag<T> throws;
 
   class Bag<T> {
     get size(): f64;
@@ -22,8 +19,7 @@ module "mono-lists" {
   rows(values: arr<arr<str>>): str throws;
   unique(values: Set<Str>): str throws;
   lookup(values: Map<Str, F64>, key: str): f64 throws;
-  @js(args = (...tags))
-  joinTags(tags: arr<str>): str throws;
+  joinTags(...tags: arr<str>): str throws;
   awaitTag(tag: future<str>): str throws;
   firstTag(tags: Iterator<Str>): str throws;
   nextTag(tags: AsyncIterator<Str>): str throws;
@@ -36,8 +32,7 @@ module "mono-lists" {
   class Labels {
     new() throws;
     add(values: arr<str>): str throws;
-    @js(name = "add", args = (...values))
-    addWithArray(values: arr<str>): str throws;
+    add(...values: arr<str>): str throws;
     get values(): arr<str>;
     set values(value: arr<str>);
     get flags(): arr<bool>;
@@ -57,8 +52,7 @@ module "mono-lists" {
   getValue(): GetValueResult throws;
 
   class Total {
-    @js(args = (...values))
-    new(values: arr<f64>) throws;
+    new(...values: arr<f64>) throws;
     get value(): f64;
   }
 

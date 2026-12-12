@@ -660,22 +660,47 @@ fn incoming_templates() {
     ok("export namespace u { get version(): str; }");
 }
 
+/// A rest parameter is the declaration's: the last parameter, a sequence,
+/// and the one parameter a template spreads.
+#[test]
+fn rest_parameters() {
+    ok("log(...rest: arr<Any>);");
+    ok("class C {\n  new(...xs: Arr<f64>);\n  join(sep: str, ...parts: f64[]): str;\n}");
+    // Apart from the list it would otherwise be.
+    ok("log(xs: arr<Any>);\nlog(...xs: arr<Any>);");
+    ok("export namespace app { sum(...xs: arr<f64>): f64; }");
+    bad("log(...rest: Any);", "a rest parameter is a sequence");
+    bad(
+        "class C { set v(...xs: arr<str>); }",
+        "and not a rest parameter",
+    );
+    // A template spreads the rest parameter, and no other.
+    bad(
+        "@js(args = (...rest)) log(rest: arr<Any>);",
+        "spreads a rest parameter",
+    );
+    bad(
+        "@js(args = (a, rest)) log(a: str, ...rest: arr<Any>);",
+        "is a rest parameter, which `@js(args)` spreads",
+    );
+    bad(
+        "class C { @js(object = { xs = xs }) new(...xs: arr<str>); set xs(v: arr<str>); get xs(): arr<str>; }",
+        "has no JS call to take a rest parameter",
+    );
+}
+
 #[test]
 fn args_templates() {
     ok("class Kv {\n  @js(args = (key, \"text\"))\n  getText(key: str): future<str?>;\n  @js(args = (b, undefined, a, 1, true, null))\n  f(a: str, b: u8);\n}");
     bad("@js(args = (a, a)) f(a: str);", "appears more than once");
     bad("@js(args = (b)) f(a: str);", "`b` isn't a parameter");
-    ok("@js(args = (\"x\", ...rest)) log(rest: arr<Any>);");
+    ok("@js(args = (\"x\", ...rest)) log(...rest: arr<Any>);");
     bad(
-        "@js(args = (...rest, 1)) log(rest: arr<Any>);",
+        "@js(args = (...rest, 1)) log(...rest: arr<Any>);",
         "must be the last element",
     );
     bad(
-        "@js(args = (...rest)) log(rest: Any);",
-        "spreads a sequence parameter",
-    );
-    bad(
-        "@js(args = (...nope)) log(rest: arr<Any>);",
+        "@js(args = (...nope)) log(...rest: arr<Any>);",
         "has no parameter `nope`",
     );
     bad(

@@ -774,7 +774,7 @@ fn annotated(sided: &dts::Sided, inline: &Sib<'_>) -> Result<(), Failure> {
     };
     let ir = lower_with(&module, &gctx, &opts).ir;
     let keys = Keys::new(&ir);
-    let of_sib = |k: &Keyed<'_>| k.owner.is_some_and(|c| c.name == "Sib");
+    let of_sib = |k: &Keyed<'_>| k.class().is_some_and(|c| c.name == "Sib");
     let side = Sib {
         keys: &keys,
         members: keys.members().into_iter().filter(of_sib).collect(),
@@ -810,7 +810,7 @@ fn lower_siblings(src: &mut Source) -> Result<(), Failure> {
     let ir = lower(dts, strict)?;
     let input = format!("{dts}\n// {}:\n{}", mode(strict), text::print(&ir));
     let keys = Keys::new(&ir);
-    let of_sib = |k: &Keyed<'_>| k.owner.is_some_and(|c| c.name == "Sib");
+    let of_sib = |k: &Keyed<'_>| k.class().is_some_and(|c| c.name == "Sib");
     let sib = Sib {
         keys: &keys,
         members: keys.members().into_iter().filter(of_sib).collect(),
@@ -1052,7 +1052,7 @@ fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failu
     for k in keys.members() {
         let m = k.member;
         let js = |c: &'_ Class| c.meta.attrs.js.rename().unwrap_or(&c.name).to_string();
-        let owner = k.owner.map(js);
+        let owner = k.class().map(js);
         let owner = owner.as_deref();
         let declared = |name: &str| {
             let declares = |kind: &str| !declaring(dts, &format!("{kind} {name}")).is_empty();

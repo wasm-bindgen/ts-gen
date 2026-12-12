@@ -371,8 +371,8 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             continue;
         }
         let tparams: Vec<&str> = k
-            .owner
-            .iter()
+            .class()
+            .into_iter()
             .flat_map(|c| &c.tparams)
             .chain(&k.member.tparams)
             // A key parameter is erased with its member, which keeps its key.

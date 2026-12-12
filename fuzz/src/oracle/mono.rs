@@ -280,7 +280,7 @@ fn mono(src: &mut Source) -> Result<(), Failure> {
     let mut variants = Named::default();
     variants.imports_only = true;
     for (k, wk) in members.iter().zip(&wmembers) {
-        let tparams = k.owner.iter().flat_map(|c| &c.tparams);
+        let tparams = k.class().into_iter().flat_map(|c| &c.tparams);
         let given: Vec<Type> = tparams
             .chain(&k.member.tparams)
             .map(|p| args[&p.name].clone())
@@ -337,7 +337,7 @@ fn mono(src: &mut Source) -> Result<(), Failure> {
         // Under `throws = status` an import's core leads with its status.
         let core = wl.lang_core(&wl.status(&out.core()));
         if let (Role::Import(module), Ok(core)) = (&k.role, core) {
-            let owner: Vec<&str> = k.owner.iter().map(|c| c.name.as_str()).collect();
+            let owner: Vec<&str> = k.class().into_iter().map(|c| c.name.as_str()).collect();
             let key = keys.member(&owner, k.owner.is_some(), k.member, &given, &k.cx);
             variants.typed(profile.name(module), &key, &wl.lang_ty(&core.ty));
         }
@@ -558,6 +558,7 @@ impl Generics<'_, '_> {
                 ty: self.ty(&scope, 2),
                 once: false,
                 unshared: false,
+                rest: false,
                 span: Span::default(),
             })
             .collect();

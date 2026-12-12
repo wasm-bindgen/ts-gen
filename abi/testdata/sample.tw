@@ -57,8 +57,7 @@ class EventTarget {
   addEventListener(type: str, @once listener: fn(Event), @once options: fn(Event)!);
   @js(this = target)
   onEvent(target: Any, cb: fn(Event));
-  @js(args = (...rest))
-  log(rest: arr<Any>);
+  log(...rest: arr<Any>);
   @js(args = (a, undefined, 1, true, false, -2, "x"))
   padded(a: str);
 }

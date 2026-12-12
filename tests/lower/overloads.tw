@@ -31,14 +31,11 @@ draw(x: f64, y: f64) throws;
 draw(p: Point) throws;
 pick(mode: PickMode): str throws;
 pick(mode: PickMode, n: f64): str throws;
-@js(args = (first, ...more))
-rest(first: str, more: arr<f64>) throws;
+rest(first: str, ...more: arr<f64>) throws;
 optionalRest() throws;
-@js(args = (label, ...data))
-optionalRest(label: str?, data: arr<Any>) throws;
+optionalRest(label: str?, ...data: arr<Any>) throws;
 tupleRest(cb: fn(...arr<Any>)): f64 throws;
-@js(args = (cb, ms, ...args))
-tupleRest(cb: fn(...arr<Any>), ms: f64?, args: arr<Any>): f64 throws;
+tupleRest(cb: fn(...arr<Any>), ms: f64?, ...args: arr<Any>): f64 throws;
 middle(a: str, b: f64?, c: str) throws;
 
 interface Point {
