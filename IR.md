@@ -725,8 +725,9 @@ interface Event {
   of a call: a typed array's copy, an enum that is an arm of the
   getter's, a view. A property without one is a validation error. A
   setter of a value of another kind (`set classList(value: str)` beside
-  `get classList(): DOMTokenList`) is a setter of its own name,
-  `@js(name = "classList") set classListWithStr(value: str);`.
+  `get classList(): DOMTokenList`), or of one without the `null` the
+  getter reads, is a setter of its own name, `@js(name = "classList")
+  set classListWithStr(value: str);`.
 * `new name(...)` exists for constructors whose keys would otherwise collide
   (hidden constants, §7), and for the constructors of a discriminated
   union's branches ([§7](#object-constructors)).

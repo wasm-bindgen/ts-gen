@@ -4688,6 +4688,8 @@ declare class Styled {
   set style(value: string);
   get wide(): string;
   set wide(value: string | number);
+  get maybe(): CSSStyleDeclaration | null;
+  set maybe(value: CSSStyleDeclaration);
 }");
     assert_lines(
         &text,
@@ -4695,12 +4697,30 @@ declare class Styled {
             "  get style(): CSSStyleDeclaration;",
             r#"  @js(name = "style")"#,
             "  set styleWithStr(value: str);",
+            "  get maybe(): CSSStyleDeclaration!;",
+            r#"  @js(name = "maybe")"#,
+            "  set maybeWithCSSStyleDeclaration(value: CSSStyleDeclaration);",
         ],
     );
     // A setter that takes what its getter reads keeps the name.
     assert_eq!(
         accessors(&text, "wide"),
         "get wide(): str; set wide(value: StyledWide);"
+    );
+}
+
+#[test]
+fn a_provided_classs_setter_of_another_type_than_its_getter_is_named_apart() {
+    let text = ir_providing(
+        "declare class Style {}",
+        "export declare class A { get style(): Style; set style(v: string); }",
+    );
+    assert_lines(
+        &text,
+        &[
+            r#"  @js(name = "style")"#,
+            "  set styleWithStr(value: str);",
+        ],
     );
 }
 
