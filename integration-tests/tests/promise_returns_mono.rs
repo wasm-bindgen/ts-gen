@@ -25,6 +25,14 @@ async fn the_async_form_awaits_rust_values() {
 }
 
 #[wasm_bindgen_test]
+async fn a_synchronous_throw_comes_out_of_the_await() {
+    let thrown: JsValue = throw_now("now").await.unwrap_err();
+    assert_eq!(thrown.unchecked_into::<js_sys::Error>().message(), "now");
+    let typed: TypeError = parse("x").await.unwrap_err();
+    assert_eq!(typed.message(), "malformed: x");
+}
+
+#[wasm_bindgen_test]
 async fn a_synchronous_throw_is_the_promise_forms_rejection() {
     let thrown: Promise<JsString> = throw_now_promise("now");
     let thrown: JsValue = thrown.await.unwrap_err();

@@ -31,6 +31,13 @@ async fn the_async_form_awaits_rust_values() {
 }
 
 #[wasm_bindgen_test]
+async fn a_synchronous_throw_comes_out_of_the_await() {
+    assert_eq!(message(&throw_now("now").await.unwrap_err()), "now");
+    let typed: TypeError = parse("x").await.unwrap_err();
+    assert_eq!(typed.message(), "malformed: x");
+}
+
+#[wasm_bindgen_test]
 async fn rejections_come_out_of_the_await() {
     assert_eq!(message(&reject("later").await.unwrap_err()), "later");
     let err: RangeError = sqrt(-1.0).await.unwrap_err();

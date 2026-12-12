@@ -2039,6 +2039,8 @@ pub fn fetch_promise(url: &str) -> Promise<Response>;
   primary, and a synchronous throw traps. Under `--fallible` it catches,
   and wasm-bindgen returns a synchronous throw as a promise rejected
   with it. `@throws {never}` makes it plain again.
+* The `async fn` returns a synchronous throw as its `Err` too, as it
+  does a rejection.
 * Only where the IR states the throw apart from the rejection
   (`future<T, E> throws X`, which no `.d.ts` lowers to) is the catching
   form a `Result<Promise<T, E>, E>`, whose `Err` is the throw.
