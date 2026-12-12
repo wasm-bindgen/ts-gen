@@ -16,8 +16,8 @@ use ts_gen_abi::resolve::Location;
 use ts_gen_abi::text::print_type;
 
 use super::types::{
-    boxed, int_carrier, int_literals, int_union, pair_typed_arrays, pairs_beside_array,
-    split_empties, with_empties, Leaf, Leaves, Read, Site, Tcx,
+    boxed, int_carrier, num_literal, pair_typed_arrays, pairs_beside_array, split_empties,
+    with_empties, Leaf, Leaves, Read, Site, Tcx,
 };
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
@@ -1416,6 +1416,28 @@ impl Lowerer<'_> {
         let alias = alias.as_ref();
         let lit = |s: &String| abi::Type::Lit(abi::Literal::Str(s.clone()));
         let mut arms = Vec::new();
+        // Number literals beside `number` are the set they read as: open,
+        // or beside `string` and string literals, the whole union.
+        if l.kept_nums && !l.open_nums {
+            let (value, _) = self.join(l.value(), cx, Read::Inner);
+            let value = self.alias_of_value(alias, value, cx);
+            return whole(value, l.null, l.undefined, self.opts.strict_nullable);
+        }
+        if l.open_nums {
+            let nums = std::mem::take(&mut l.nums);
+            let mut set: Vec<abi::Type> = nums
+                .iter()
+                .map(|n| abi::Type::Lit(num_literal(*n)))
+                .collect();
+            set.push(abi::Type::ScalarBox(abi::Scalar::F64));
+            let value = abi::Type::Union(set);
+            arms.push(Arm::Value(
+                match l.values.is_empty() && l.strs.is_empty() && l.bools.is_empty() {
+                    true => self.alias_of_value(alias, value, cx),
+                    false => value,
+                },
+            ));
+        }
         if l.open {
             let strs = std::mem::take(&mut l.strs);
             let mut set: Vec<abi::Type> = strs.iter().map(lit).collect();
@@ -1466,20 +1488,12 @@ impl Lowerer<'_> {
         }
         match l.nums.as_slice() {
             [] => {}
-            [n] if n.fract() == 0.0 && n.abs() < 9.007_199_254_740_992e15 => {
-                arms.push(Arm::Const(abi::Literal::Int(*n as i64)))
+            [n] if abi::is_safe_integer(*n) => arms.push(Arm::Const(abi::Literal::Int(*n as i64))),
+            _ => {
+                if !l.values.contains(&abi::Type::Scalar(abi::Scalar::F64)) {
+                    l.values.push(abi::Type::Scalar(abi::Scalar::F64));
+                }
             }
-            nums => match int_literals(nums) {
-                Some(ints) if l.values.is_empty() && arms.is_empty() => {
-                    let value = int_union(&ints);
-                    arms.push(Arm::Value(self.alias_of_value(alias, value, cx)))
-                }
-                _ => {
-                    if !l.values.contains(&abi::Type::Scalar(abi::Scalar::F64)) {
-                        l.values.push(abi::Type::Scalar(abi::Scalar::F64));
-                    }
-                }
-            },
         }
         for b in &l.bools {
             arms.push(Arm::Const(abi::Literal::Bool(*b)));

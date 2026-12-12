@@ -280,26 +280,42 @@ F64(f64);`, and a literal the set holds isn't an arm again. Among
 literals alone its literals are listed in its place, since an enum of
 literals has no payload: `Mode | "x"` is `Fast`, `Slow`, `X`.
 
-Literals alone of more than one kind are one enum of them, each an arm
-in the order written ([IR.md §8](IR.md#unions)):
+Literals alone, of more than one kind or numbers alone, are one enum of
+them, each an arm in the order written ([IR.md §8](IR.md#unions)):
 `mode: true | "x" | "y"` in `Options` is
 `enum OptionsMode { @js(true) True; @js("x") X; @js("y") Y; }`,
-`"auto" | 0 | 1 | 2` is `Auto`, `Zero`, `One`, `Two`, and `Mode | 1` is
-`Fast`, `Slow`, `One`. It is the type of every use, read or written: a
-result, a parameter, a setter's value, a constructor's field. Any
-other literal isn't an arm of such an enum:
+`"auto" | 0 | 1 | 2` is `Auto`, `Zero`, `One`, `Two`, `Mode | 1` is
+`Fast`, `Slow`, `One`, and `level: 0 | 1 | 2` in `Options` is
+`enum OptionsLevel { @js(0) Zero; @js(1) One; @js(2) Two; }`. A number
+is a literal of any size, and one that is no integer is one too:
+`0.5 | "auto"` is `@js(0.5) N0Dot5; @js("auto") Auto;`. It is the type
+of every use, read or written: a result, a parameter, a setter's value,
+a constructor's field. So adding a literal of any kind to them adds one
+arm. A carrier enum is only a TypeScript `enum` of numbers
+([Enums](#enums)).
+
+Literals beside their own primitive are an open set, which ends in the
+primitive as its `@fallback`, taking every other value as a box:
+`"fast" | "slow" | string` is `@js("fast") Fast; @js("slow") Slow;
+@fallback Other(Str);`, and `200 | 404 | number` is `@js(200) N200;
+@js(404) N404; @fallback Other(F64);`, a literal that is no integer
+included. The set holds the union's other members too: `1 | Blob |
+number` is `@js(1) One; Blob(Blob); @fallback Other(F64);`. An enum has
+one `@fallback`, so where `string` and `number` each stand beside
+literals of their own, both are tested arms, after the literals they
+take: `"a" | 1 | string | number` is `@js("a") A; @js(1) One; Str(str);
+F64(f64);`. Beside a primitive with no literals of its own, the other
+is still the fallback: `"a" | string | number` is `@js("a") A;
+F64(f64); @fallback Other(Str);`.
+
+Any other literal isn't an arm:
 
 * one literal is a [constant](#literal-parameters) where it's written
   and its primitive where it's read;
-* integers alone are their carrier enum, `level: 0 | 1 | 2` in `Options`
-  being `enum OptionsLevel: i32 { Zero = 0; One = 1; Two = 2; }`;
-* a literal beside a type widens to its primitive: `number | "auto"` is
-  `F64(f64); @js("auto") Auto;`, `Foo | true` is `Foo(Foo); Bool(bool);`,
-  and `true | false | "x"`, which is `boolean | "x"`, is `Bool(bool);
-  @js("x") X;`;
-* string literals beside `string` are an open set;
-* a number that is no integer is no arm, so `0.5 | "auto"` reads as
-  `F64(f64); @js("auto") Auto;`.
+* a literal beside another type widens to its primitive: `number |
+  "auto"` is `F64(f64); @js("auto") Auto;`, `Foo | true` is `Foo(Foo);
+  Bool(bool);`, `1 | Foo` is `F64(f64); Foo(Foo);`, and `true | false |
+  "x"`, which is `boolean | "x"`, is `Bool(bool); @js("x") X;`.
 
 ### Declared and named
 
@@ -2117,9 +2133,10 @@ onEvent(name: str, listener: Events.Listener<str>) throws;
 ## Enums
 
 A TypeScript `enum` lowers to an `enum` declaration, of string literals
-or over a numeric carrier ([IR.md §8](IR.md#8-enums)). A type alias
-over literals is the enum of them, as any [union](#unions) an alias
-names is, and an alias of one string literal declares nothing
+or over a numeric carrier ([IR.md §8](IR.md#8-enums)), and is the one
+source of a carrier enum. A type alias over literals is the enum of
+them, as any [union](#unions) an alias names is, an index enum of
+numbers too, and an alias of one string literal declares nothing
 ([IR lowering warnings](#ir-lowering-warnings)). A TypeScript `enum` of
 one member is still its enum.
 
@@ -2138,7 +2155,7 @@ enum Kind {
   @js("text") Text;
   @js("bytes") Bytes;
 }
-enum KeepAlive: i32 { Zero = 0; One = 1; }
+enum KeepAlive { @js(0) Zero; @js(1) One; }
 ```
 
 ### Member aliases and constant initialisers
@@ -2540,8 +2557,9 @@ IR, and repeats none of them. The head of
 are:
 
 * **Widened**
-  * A literal type widens to its primitive: `"text"` to `str`, `0.5 | 1`
-    to `f64`, `true` to `bool`. A lone string literal result and a
+  * A literal type widens to its primitive: `"text"` to `str`, `0.5` to
+    `f64`, `true` to `bool`, and number literals beside another type
+    (`1 | 2 | Blob`) to `f64`. A lone string literal result and a
     literal type argument (`KVNamespaceGetOptions<"text">`) are the usual
     cases. Literal parameters are kept as `@js(args)` constants instead.
     The IR has no literal type for a value (IR.md §13), so each one a

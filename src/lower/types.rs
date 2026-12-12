@@ -206,6 +206,13 @@ pub(crate) struct Leaves {
     /// the `Str` that takes any other string. `str` isn't in `values`
     /// then.
     pub open: bool,
+    /// Number literals beside `number`, which stay arms.
+    pub kept_nums: bool,
+    /// Those of [`Leaves::kept_nums`] that are an open set, whose union
+    /// ends in the `F64` that takes any other number: `string` isn't
+    /// beside string literals too, so this one fallback is the union's.
+    /// `f64` isn't in `values` then.
+    pub open_nums: bool,
     /// The value types and literals in source order, which a union's arms
     /// follow.
     pub order: Vec<Leaf>,
@@ -248,13 +255,20 @@ impl Leaves {
                 }
             }
         }
-        if !l.strs.is_empty() && l.values.contains(&abi::Type::Str) {
+        // Literals beside their primitive are an open set, which ends in
+        // the primitive. Only one arm can take what's left, so beside both
+        // `string` and `number` with literals of their own, each is a
+        // tested arm.
+        let f64 = abi::Type::Scalar(abi::Scalar::F64);
+        let strs = !l.strs.is_empty() && l.values.contains(&abi::Type::Str);
+        l.kept_nums = !l.nums.is_empty() && l.values.contains(&f64);
+        if strs && !l.kept_nums {
             l.values.retain(|v| *v != abi::Type::Str);
             l.open = true;
         }
-        // A literal adds nothing beside its primitive.
-        if l.values.contains(&abi::Type::Scalar(abi::Scalar::F64)) {
-            l.nums.clear();
+        if l.kept_nums && !strs {
+            l.values.retain(|v| *v != f64);
+            l.open_nums = true;
         }
         if l.values.contains(&abi::Type::Scalar(abi::Scalar::Bool)) || l.bools.len() == 2 {
             l.bools.clear();
@@ -304,6 +318,7 @@ impl Leaves {
         let mut out: Vec<Leaf> = Vec::new();
         for leaf in &self.order {
             let arm = match leaf {
+                Leaf::Num(_) if self.kept_nums => leaf.clone(),
                 Leaf::Num(_) => Leaf::Ty(abi::Type::Scalar(abi::Scalar::F64)),
                 Leaf::Bool(_) => Leaf::Ty(abi::Type::Scalar(abi::Scalar::Bool)),
                 leaf => leaf.clone(),
@@ -314,13 +329,15 @@ impl Leaves {
             let kept = match &arm {
                 Leaf::Ty(t) => self.values.contains(t),
                 Leaf::Str(s) => self.strs.contains(s),
+                Leaf::Num(n) => self.nums.contains(n),
                 _ => false,
             };
             if kept && !out.contains(&arm) {
                 out.push(arm);
             }
         }
-        debug_assert_eq!(out.len(), self.values.len() + self.strs.len());
+        let nums = if self.kept_nums { self.nums.len() } else { 0 };
+        debug_assert_eq!(out.len(), self.values.len() + self.strs.len() + nums);
         out
     }
 
@@ -340,6 +357,7 @@ impl Leaves {
             && self.nums.is_empty()
             && self.bools.is_empty()
             && !self.open
+            && !self.open_nums
     }
 
     /// The `buffer` as the two classes it folded.
@@ -811,6 +829,7 @@ impl Lowerer<'_> {
                     && a.nums == b.nums
                     && a.bools == b.bools
                     && a.open == b.open
+                    && a.open_nums == b.open_nums
             };
             let mut raw = Vec::new();
             for t in &rest {
@@ -1013,24 +1032,14 @@ impl Lowerer<'_> {
         if let Some(value) = self.literal_arms(&l, cx) {
             return self.absent(value, &l, read);
         }
-        if !l.nums.is_empty() {
-            let only = l.values.is_empty() && l.strs.is_empty() && l.bools.is_empty();
-            match only.then(|| int_literals(&l.nums)).flatten() {
-                // Any value is legal on its carrier, so the set stays open.
-                Some(ints) if ints.len() > 1 => {
-                    let value = int_union(&ints);
-                    return self.absent(value, &l, read);
-                }
-                _ => {
-                    let nums: Vec<String> = l.nums.iter().map(f64::to_string).collect();
-                    self.warn(format!(
-                        "{}: the literal type `{}` widens to `f64`",
-                        cx.location(),
-                        nums.join(" | ")
-                    ));
-                    l.values.push(T::Scalar(abi::Scalar::F64));
-                }
-            }
+        if !l.nums.is_empty() && !l.kept_nums {
+            let nums: Vec<String> = l.nums.iter().map(f64::to_string).collect();
+            self.warn(format!(
+                "{}: the literal type `{}` widens to `f64`",
+                cx.location(),
+                nums.join(" | ")
+            ));
+            l.values.push(T::Scalar(abi::Scalar::F64));
             l.nums.clear();
         }
         if l.bools.len() == 1 {
@@ -1045,13 +1054,13 @@ impl Lowerer<'_> {
                 l.values.push(T::Scalar(abi::Scalar::Bool));
             }
         }
-        let value = match (l.values.len(), l.strs.len()) {
+        let value = match (l.values.len(), l.strs.len() + l.nums.len()) {
             // Nothing but `undefined` holds no value, and nothing at all
             // is no result.
             (0, 0) if !l.null && (l.undefined || read == Read::Result) => return (T::Unit, false),
             (0, 0) => T::Any,
             (1, 0) => l.values.pop().unwrap(),
-            (0, 1) if !l.open => {
+            (0, 1) if !l.open && !l.open_nums => {
                 self.warn(format!(
                     "{}: the literal type `{:?}` widens to `str`",
                     cx.location(),
@@ -1095,7 +1104,8 @@ impl Lowerer<'_> {
             .iter()
             .map(|a| match a {
                 Leaf::Ty(t) => self.literal_set(t, &cx.place).map(Some),
-                _ => Some(None),
+                Leaf::Str(_) => Some(None),
+                _ => None,
             })
             .collect();
         let Some(sets) = sets.filter(|_| !l.open) else {
@@ -1106,6 +1116,7 @@ impl Lowerer<'_> {
                 match a {
                     Leaf::Str(s) if held.contains(&s) => {}
                     Leaf::Str(s) => out.push(lit(&s)),
+                    Leaf::Num(n) => out.push(T::Lit(num_literal(n))),
                     Leaf::Ty(t) => {
                         let key = self.type_key(&t, &cx.place);
                         if !key.is_some_and(|k| self.enums.contains(&k)) {
@@ -1121,6 +1132,9 @@ impl Lowerer<'_> {
             }
             if l.open {
                 out.push(T::StrBox);
+            }
+            if l.open_nums {
+                out.push(T::ScalarBox(abi::Scalar::F64));
             }
             return with_empties(T::Union(out), null, undefined, self.opts.strict_nullable);
         };
@@ -1166,24 +1180,25 @@ impl Lowerer<'_> {
         T::Union(out)
     }
 
-    /// The union of literals alone of more than one kind (IR.md §8): each
-    /// an arm, in the order written, a set of string literals its
-    /// literals. `None` for any other leaves: literals of one kind, one
-    /// beside a type, and a number that is no integer.
+    /// The union of literals alone (IR.md §8), but for string literals
+    /// alone: of more than one kind, or numbers alone. Each is an arm, in
+    /// the order written, a set of string literals its literals. `None`
+    /// for any other leaves: string literals alone, one literal, and one
+    /// beside a type.
     pub(crate) fn literal_arms(&self, l: &Leaves, cx: &Tcx) -> Option<abi::Type> {
         use abi::Literal as L;
         let kinds = usize::from(!l.strs.is_empty() || !l.values.is_empty())
             + usize::from(!l.nums.is_empty())
             + usize::from(!l.bools.is_empty());
-        if l.top || l.open || kinds < 2 {
+        let nums = kinds == 1 && l.nums.len() > 1;
+        if l.top || l.open || l.kept_nums || kinds < 2 && !nums {
             return None;
         }
-        int_literals(&l.nums)?;
         let mut out: Vec<L> = Vec::new();
         for leaf in &l.order {
             let set = match leaf {
                 Leaf::Str(s) => vec![L::Str(s.clone())],
-                Leaf::Num(n) => vec![L::Int(*n as i64)],
+                Leaf::Num(n) => vec![num_literal(*n)],
                 Leaf::Bool(b) => vec![L::Bool(*b)],
                 Leaf::Ty(t) => {
                     let set = self.literal_set(t, &cx.place)?;
@@ -2757,11 +2772,12 @@ pub(crate) fn boxed(t: abi::Type) -> abi::Type {
     }
 }
 
-/// The values of numeric literals, when every one is an integer.
-pub(crate) fn int_literals(nums: &[f64]) -> Option<Vec<i64>> {
-    nums.iter()
-        .map(|&n| (n.fract() == 0.0 && n.abs() < 9.007_199_254_740_992e15).then_some(n as i64))
-        .collect()
+/// The literal of the number `n`: an integer where it's a safe one.
+pub(crate) fn num_literal(n: f64) -> abi::Literal {
+    match abi::Float::new(n) {
+        Some(f) => abi::Literal::Float(f),
+        None => abi::Literal::Int(n as i64),
+    }
 }
 
 /// The narrowest of `i32`, `u32` and `i64` holding every value.
@@ -2827,12 +2843,6 @@ pub(crate) fn pairs_beside_array(values: &[abi::Type]) -> bool {
     values.iter().any(|v| matches!(v, abi::Type::Array(_)))
         && paired != values
         && !paired.contains(&half)
-}
-
-/// The union of integer literals, which is their number (IR.md §8).
-pub(crate) fn int_union(ints: &[i64]) -> abi::Type {
-    let lit = |v: &i64| abi::Type::Lit(abi::Literal::Int(*v));
-    abi::Type::Union(ints.iter().map(lit).collect())
 }
 
 /// Whether `e` declares nothing, and a reference to it is its literals:

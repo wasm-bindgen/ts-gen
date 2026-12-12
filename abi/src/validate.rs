@@ -871,6 +871,13 @@ impl<'a> Validator<'a> {
                         a.name
                     ),
                 ),
+                JsEntry::Literal(Literal::Int(n)) if !is_safe_integer(*n as f64) => self.err(
+                    span,
+                    format!(
+                        "arm `{}`'s literal {n} is no safe integer, so it's no JS number of its own",
+                        a.name
+                    ),
+                ),
                 JsEntry::Literal(_) => literals += 1,
                 JsEntry::Instance(_) if unit => self.err(
                     span,
@@ -1544,6 +1551,9 @@ impl<'a> Validator<'a> {
                 s == Scalar::Bool
             }
             (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Int(_))) => s != Scalar::Bool,
+            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Float(_))) => {
+                matches!(s, Scalar::F32 | Scalar::F64)
+            }
             (Type::Named(r), Type::Vec(e)) if r.args.is_empty() => {
                 let class = r.path.segments.last().map(String::as_str);
                 matches!(**e, Type::Scalar(s) if s.typed_array() == class)

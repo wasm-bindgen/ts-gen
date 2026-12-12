@@ -51,9 +51,33 @@ fn strings(flat: &Flat<'_>) -> bool {
     flat.arms.iter().all(string)
 }
 
-/// Whether the numbers of `flat` are negative, where one is.
-fn signed(flat: &Flat<'_>) -> bool {
-    flat.arms.iter().any(|a| a.value < 0)
+/// The number each arm of `flat` crosses as, where each is one: a
+/// carrier enum's values, or the literals of an enum of integers alone.
+fn numbers(flat: &Flat<'_>) -> Option<Vec<i64>> {
+    if let Shape::Carrier(_) = flat.shape {
+        return Some(flat.arms.iter().map(|a| a.value).collect());
+    }
+    let int = |a: &FlatArm<'_>| match a.arm.meta.attrs.js.literal() {
+        Some(Literal::Int(n)) if a.arm.payload.is_empty() => Some(*n),
+        _ => None,
+    };
+    match flat.shape {
+        Shape::Unit => flat.arms.iter().map(int).collect(),
+        _ => None,
+    }
+}
+
+/// Whether one of `numbers` is negative.
+fn signed(numbers: &[i64]) -> bool {
+    numbers.iter().any(|n| *n < 0)
+}
+
+/// Whether `numbers` fit the `i32` or `u32` a Rust enum of them has.
+fn fit(numbers: &[i64]) -> bool {
+    match signed(numbers) {
+        true => numbers.iter().all(|n| i32::try_from(*n).is_ok()),
+        false => numbers.iter().all(|n| u32::try_from(*n).is_ok()),
+    }
 }
 
 impl<'a> Gen<'a> {
@@ -66,14 +90,10 @@ impl<'a> Gen<'a> {
             decl: e,
         };
         let flat = enums::flatten(&self.symbols, this).ok()?;
-        let fits = |a: &FlatArm<'_>| match signed(&flat) {
-            true => i32::try_from(a.value).is_ok(),
-            false => u32::try_from(a.value).is_ok(),
-        };
         match flat.shape {
             Shape::Unit if strings(&flat) => Some(flat),
-            Shape::Carrier(_) if flat.arms.iter().all(fits) => Some(flat),
-            Shape::Unit | Shape::Carrier(_) | Shape::Payload => None,
+            Shape::Payload => None,
+            Shape::Unit | Shape::Carrier(_) => numbers(&flat).filter(|n| fit(n)).map(|_| flat),
         }
     }
 
@@ -81,7 +101,7 @@ impl<'a> Gen<'a> {
     /// is one of numbers.
     pub(crate) fn numeric(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> Option<bool> {
         let flat = self.unit_enum(loc, lib, e)?;
-        Some(matches!(flat.shape, Shape::Carrier(_)))
+        Some(numbers(&flat).is_some())
     }
 
     /// The statics of the enum `e` of `at`, which are the functions of a
@@ -134,8 +154,9 @@ impl<'a> Gen<'a> {
         if lone && !self.options.experimental_generic_mono {
             return TokenStream::new();
         }
-        let numbers = matches!(flat.shape, Shape::Carrier(_));
-        let signed = signed(&flat);
+        let values = numbers(&flat);
+        let numbers = values.is_some();
+        let signed = values.as_deref().is_some_and(signed);
         // A string enum's arms are only their values, and state no doc.
         let doc = |doc: &Option<String>| match numbers {
             true => crate::callables::doc(doc),
@@ -145,14 +166,15 @@ impl<'a> Gen<'a> {
         if numbers {
             attrs.extend(js_namespace_attr(js));
         }
-        let arms = flat.arms.iter().filter_map(|a| {
+        let arms = flat.arms.iter().enumerate().filter_map(|(i, a)| {
             let name = ident(&a.arm.name);
             let doc = doc(&a.arm.meta.doc);
-            let value = match (numbers, signed) {
-                (true, true) => proc_macro2::Literal::i32_suffixed(a.value as i32),
-                (true, false) => proc_macro2::Literal::u32_suffixed(a.value as u32),
+            let value = values.as_ref().map(|v| v[i]);
+            let value = match (value, signed) {
+                (Some(n), true) => proc_macro2::Literal::i32_suffixed(n as i32),
+                (Some(n), false) => proc_macro2::Literal::u32_suffixed(n as u32),
                 // A unit `@fallback` has no value to be a variant of.
-                (false, _) => match a.arm.meta.attrs.js.literal()? {
+                (None, _) => match a.arm.meta.attrs.js.literal()? {
                     Literal::Str(s) => proc_macro2::Literal::string(s),
                     _ => return None,
                 },
@@ -433,7 +455,10 @@ impl<'a> Gen<'a> {
         };
         match flat.shape {
             Shape::Payload => self.arms_of(loc, this).ok().filter(|a| !a.is_empty()),
-            Shape::Unit if !strings(&flat) => self.arms_of(loc, this).ok(),
+            // Numbers that don't fit are a number, as a carrier's are.
+            Shape::Unit if !strings(&flat) && numbers(&flat).is_none() => {
+                self.arms_of(loc, this).ok()
+            }
             Shape::Unit | Shape::Carrier(_) => None,
         }
     }
@@ -447,8 +472,7 @@ impl<'a> Gen<'a> {
             decl: e,
         };
         let flat = enums::flatten(&self.symbols, this);
-        flat.is_ok_and(|f| matches!(f.shape, Shape::Carrier(_)))
-            && self.unit_enum(loc, lib, e).is_none()
+        flat.is_ok_and(|f| numbers(&f).is_some()) && self.unit_enum(loc, lib, e).is_none()
     }
 
     /// Whether `t`, written in `cx`, names an enum that is any value: one
@@ -955,6 +979,26 @@ mod tests {
                 "pub fn use_(s: Small, w: Wider) -> Vec<f64>;",
             ],
         );
+    }
+
+    #[test]
+    fn integer_literals_that_fit_32_bits_are_an_enum_and_other_numbers_a_number() {
+        let out = check(
+            "enum Level { @js(0) Zero; @js(1) One; }\n\
+             enum Step { @js(-1) Back; @js(1) On; }\n\
+             enum Wide { @js(1) One; @js(5000000000) Big; }\n\
+             enum Ratio { @js(0.5) Half; @js(1) One; }\n\
+             enum Status { @js(200) Ok; @js(404) Missing; @fallback Other(F64); }\n\
+             use(l: Level, s: Step, w: Wide, r: Ratio, t: Status): Status;",
+            &[
+                "#[repr(u32)]\npub enum Level {\n    Zero = 0u32,\n    One = 1u32,\n}",
+                "#[repr(i32)]\npub enum Step {\n    Back = -1i32,\n    On = 1i32,\n}",
+                "pub type Ratio = f64;",
+                "pub type Status = f64;",
+                "pub fn use_(l: Level, s: Step, w: f64, r: f64, t: f64) -> f64;",
+            ],
+        );
+        assert!(!out.contains("Wide"), "{out}");
     }
 
     #[test]

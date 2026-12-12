@@ -9,7 +9,7 @@ use crate::resolve::{Context, Symbols, Target, TypeDecl};
 pub fn base(l: &Literal) -> Type {
     match l {
         Literal::Str(_) => Type::Str,
-        Literal::Int(_) => Type::Scalar(Scalar::F64),
+        Literal::Int(_) | Literal::Float(_) => Type::Scalar(Scalar::F64),
         Literal::Bool(_) => Type::Scalar(Scalar::Bool),
         Literal::Null => Type::Unit,
     }

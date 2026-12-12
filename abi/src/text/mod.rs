@@ -113,6 +113,7 @@ fn describe(t: &lex::Tok) -> String {
         Tok::Ident(s) => format!("`{s}`"),
         Tok::Str(s) => quote(s),
         Tok::Int(n) => format!("`{n}`"),
+        Tok::Float(n) => format!("`{n}`"),
         Tok::Doc(_) => "a doc comment".into(),
         Tok::P(p) => format!("`{p}`"),
         Tok::Eof => "the end of the file".into(),

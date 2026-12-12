@@ -16,8 +16,8 @@ use ts_gen_abi::resolve::{Context, Location, Symbols, Target, TypeDecl};
 enum Test {
     /// A unit arm with no literal, which no value is read as.
     Nothing,
-    /// `=== lit`.
-    Literal,
+    /// `=== lit`, by the `typeof` of its literal.
+    Literal(&'static str),
     /// A class or an `instance`, by what it tests for.
     Instance(Vec<Alt>),
     /// A typed array.
@@ -28,6 +28,8 @@ enum Test {
     /// Any object: an interface with no `instance`.
     Object,
     Str,
+    /// A number: `typeof` and its scalar's range.
+    Number,
     /// Any other `typeof`.
     Primitive,
     Any,
@@ -46,7 +48,7 @@ fn takes(symbols: &Symbols<'_>, a: &Test, b: &Test) -> bool {
         (Object, Instance(_) | View | Nominal | Buffer) => true,
         // Any class may be a view's.
         (Buffer, Instance(_) | View) => true,
-        (Str, Literal) => true,
+        (Str, Literal("string")) | (Number, Literal("number")) => true,
         (Instance(a), Instance(b)) => {
             instance::implies(symbols, b, a) && !instance::implies(symbols, a, b)
         }
@@ -71,7 +73,9 @@ impl<'a> Tests<'a> {
         }
         if a.payload.is_empty() {
             return match a.meta.attrs.js.literal() {
-                Some(_) => Test::Literal,
+                Some(abi::Literal::Str(_)) => Test::Literal("string"),
+                Some(abi::Literal::Int(_) | abi::Literal::Float(_)) => Test::Literal("number"),
+                Some(_) => Test::Literal("boolean"),
                 None => Test::Nothing,
             };
         }
@@ -100,6 +104,11 @@ impl<'a> Tests<'a> {
             T::Buffer => Test::Buffer,
             T::Str | T::StrBox => Test::Str,
             T::Any => Test::Any,
+            T::Scalar(s) | T::ScalarBox(s)
+                if !matches!(s, abi::Scalar::Bool | abi::Scalar::I64 | abi::Scalar::U64) =>
+            {
+                Test::Number
+            }
             T::Named(r) => match self.symbols.resolve(&r.path, cx) {
                 Some(Target::TypeParam | Target::Assoc) => Test::Any,
                 Some(Target::Decl(loc, TypeDecl::Class(c))) => {

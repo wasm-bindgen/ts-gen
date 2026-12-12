@@ -82,20 +82,19 @@ external interface Scale : JsAny
 var Scale.grade: ZeroOrOneOrTwo
     get() {
         val r0 = fixtures.enums.flat.Scale_get_grade(this)
-        return ZeroOrOneOrTwo(r0)
+        return ZeroOrOneOrTwo.fromIndex(r0)
     }
     set(value) {
-        fixtures.enums.flat.Scale_set_grade_ZeroOrOneOrTwo(this, value.value)
+        fixtures.enums.flat.Scale_set_grade_ZeroOrOneOrTwo(this, value.index)
     }
 
 var Scale.maybe: ZeroOrOneOrTwo?
     get() {
         val r0 = fixtures.enums.flat.Scale_get_maybe(this)
-        val s1 = fixtures.enums.flat.ret_i32()
-        return (if (r0 == 0) null else ZeroOrOneOrTwo(s1))
+        return (if (r0 == 0) null else ZeroOrOneOrTwo.fromIndex(r0))
     }
     set(value) {
-        fixtures.enums.flat.Scale_set_maybe_ZeroOrOneOrTwo(this, (if (value == null) 0 else 1), (value?.let { it.value } ?: 0))
+        fixtures.enums.flat.Scale_set_maybe_ZeroOrOneOrTwo(this, (value?.index ?: 0))
     }
 
 external interface Timer : JsAny
@@ -123,10 +122,10 @@ external interface Marks : JsAny
 var Marks.grade: ZeroOrFiveOrN10
     get() {
         val r0 = fixtures.enums.flat.Marks_get_grade(this)
-        return ZeroOrFiveOrN10(r0)
+        return ZeroOrFiveOrN10.fromIndex(r0)
     }
     set(value) {
-        fixtures.enums.flat.Marks_set_grade_ZeroOrFiveOrN10(this, value.value)
+        fixtures.enums.flat.Marks_set_grade_ZeroOrFiveOrN10(this, value.index)
     }
 
 var Marks.span: WeekOrStr
@@ -173,10 +172,10 @@ var Canvas.crop: CoverOrContain
 var Canvas.quality: CanvasQuality
     get() {
         val r0 = fixtures.enums.flat.Canvas_get_quality(this)
-        return CanvasQuality(r0)
+        return CanvasQuality.fromIndex(r0)
     }
     set(value) {
-        fixtures.enums.flat.Canvas_set_quality_CanvasQuality(this, value.value)
+        fixtures.enums.flat.Canvas_set_quality_CanvasQuality(this, value.index)
     }
 
 var Canvas.hint: CanvasHint
@@ -200,7 +199,7 @@ fun Canvas.clear(mode: CanvasMode) {
 }
 
 fun Canvas.clear(mode: CanvasMode, quality: CanvasQuality) {
-    try { fixtures.enums.flat.Canvas_clear_CanvasMode_CanvasQuality(this, mode.index, quality.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.enums.flat.Canvas_clear_CanvasMode_CanvasQuality(this, mode.index, quality.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 external interface Shape : JsAny
@@ -269,16 +268,16 @@ fun base(): Base {
 
 fun code(): Code {
     val r0 = try { fixtures.enums.flat.code() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return Code(r0)
+    return Code.fromIndex(r0)
 }
 
 fun retry(c: RetryC) {
-    try { fixtures.enums.flat.retry_RetryC(c.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.enums.flat.retry_RetryC(c.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun ratio(): Double {
+fun ratio(): RatioResult {
     val r0 = try { fixtures.enums.flat.ratio() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return r0
+    return RatioResult.fromIndex(r0)
 }
 
 fun big(n: JsBigInt): JsBigInt {
@@ -309,13 +308,13 @@ var zone: ZoneKind
     }
 
 fun Scale(grade: ZeroOrOneOrTwo): Scale {
-    val r0 = fixtures.enums.flat.Scale_new_ZeroOrOneOrTwo(grade.value)
+    val r0 = fixtures.enums.flat.Scale_new_ZeroOrOneOrTwo(grade.index)
     return r0!!.unsafeCast<Scale>()
 }
 
 fun grade(g: ZeroOrOneOrTwo): ZeroOrOneOrTwo {
-    val r0 = try { fixtures.enums.flat.grade_ZeroOrOneOrTwo(g.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return ZeroOrOneOrTwo(r0)
+    val r0 = try { fixtures.enums.flat.grade_ZeroOrOneOrTwo(g.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return ZeroOrOneOrTwo.fromIndex(r0)
 }
 
 fun spanned(s: MinuteOrStr): MinuteOrStr {
@@ -361,7 +360,7 @@ fun tinted(): TintedResult {
 
 fun Marks(grade: ZeroOrFiveOrN10, span: WeekOrStr): Marks {
     val w0 = encodeWeekOrStr(span)
-    val r1 = fixtures.enums.flat.Marks_new_ZeroOrFiveOrN10_WeekOrStr(grade.value, w0.arm, w0.s0)
+    val r1 = fixtures.enums.flat.Marks_new_ZeroOrFiveOrN10_WeekOrStr(grade.index, w0.arm, w0.s0)
     return r1!!.unsafeCast<Marks>()
 }
 
@@ -369,7 +368,7 @@ fun Marks(grade: ZeroOrFiveOrN10, span: JsString): Marks = Marks(grade, WeekOrSt
 
 fun marks(g: ZeroOrFiveOrN10, s: WeekOrStr) {
     val w0 = encodeWeekOrStr(s)
-    try { fixtures.enums.flat.marks_ZeroOrFiveOrN10_WeekOrStr(g.value, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.enums.flat.marks_ZeroOrFiveOrN10_WeekOrStr(g.index, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun marks(g: ZeroOrFiveOrN10, s: JsString) = marks(g, WeekOrStr.Other(s))
@@ -628,13 +627,13 @@ fun JsAny.toMore(): More {
 
 /** `Code` as its box: its arm's JS value. */
 fun Code.toJs(): JsAny {
-    return fixtures.enums.flat.box_Code(this.value)!!
+    return fixtures.enums.flat.box_Code(this.index)!!
 }
 
 /** The `Code` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toCode(): Code {
     val r0 = fixtures.enums.flat.unbox_Code(this)
-    return Code(r0)
+    return Code.fromIndex(r0)
 }
 
 /** `Mode` as its box: its arm's JS value. */
@@ -724,13 +723,24 @@ fun JsAny.toAlignWhere(): AlignWhere {
 
 /** `RetryC` as its box: its arm's JS value. */
 fun RetryC.toJs(): JsAny {
-    return fixtures.enums.flat.box_RetryC(this.value)!!
+    return fixtures.enums.flat.box_RetryC(this.index)!!
 }
 
 /** The `RetryC` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toRetryC(): RetryC {
     val r0 = fixtures.enums.flat.unbox_RetryC(this)
-    return RetryC(r0)
+    return RetryC.fromIndex(r0)
+}
+
+/** `RatioResult` as its box: its arm's JS value. */
+fun RatioResult.toJs(): JsAny {
+    return fixtures.enums.flat.box_RatioResult(this.index)!!
+}
+
+/** The `RatioResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toRatioResult(): RatioResult {
+    val r0 = fixtures.enums.flat.unbox_RatioResult(this)
+    return RatioResult.fromIndex(r0)
 }
 
 /** `RegionCode` as its box: its arm's JS value. */
@@ -768,13 +778,13 @@ fun JsAny.toZoneKind(): ZoneKind {
 
 /** `ZeroOrOneOrTwo` as its box: its arm's JS value. */
 fun ZeroOrOneOrTwo.toJs(): JsAny {
-    return fixtures.enums.flat.box_ZeroOrOneOrTwo(this.value)!!
+    return fixtures.enums.flat.box_ZeroOrOneOrTwo(this.index)!!
 }
 
 /** The `ZeroOrOneOrTwo` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toZeroOrOneOrTwo(): ZeroOrOneOrTwo {
     val r0 = fixtures.enums.flat.unbox_ZeroOrOneOrTwo(this)
-    return ZeroOrOneOrTwo(r0)
+    return ZeroOrOneOrTwo.fromIndex(r0)
 }
 
 /** `TimerSpan` as its box: its arm's JS value. */
@@ -865,13 +875,13 @@ fun JsAny.toTintedResult(): TintedResult {
 
 /** `ZeroOrFiveOrN10` as its box: its arm's JS value. */
 fun ZeroOrFiveOrN10.toJs(): JsAny {
-    return fixtures.enums.flat.box_ZeroOrFiveOrN10(this.value)!!
+    return fixtures.enums.flat.box_ZeroOrFiveOrN10(this.index)!!
 }
 
 /** The `ZeroOrFiveOrN10` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toZeroOrFiveOrN10(): ZeroOrFiveOrN10 {
     val r0 = fixtures.enums.flat.unbox_ZeroOrFiveOrN10(this)
-    return ZeroOrFiveOrN10(r0)
+    return ZeroOrFiveOrN10.fromIndex(r0)
 }
 
 /** `WeekOrStr` as its box: its arm's JS value. */
@@ -938,13 +948,13 @@ fun JsAny.toCoverOrContain(): CoverOrContain {
 
 /** `CanvasQuality` as its box: its arm's JS value. */
 fun CanvasQuality.toJs(): JsAny {
-    return fixtures.enums.flat.box_CanvasQuality(this.value)!!
+    return fixtures.enums.flat.box_CanvasQuality(this.index)!!
 }
 
 /** The `CanvasQuality` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toCanvasQuality(): CanvasQuality {
     val r0 = fixtures.enums.flat.unbox_CanvasQuality(this)
-    return CanvasQuality(r0)
+    return CanvasQuality.fromIndex(r0)
 }
 
 /** `CanvasHint` as its box: its arm's JS value. */
@@ -1235,11 +1245,13 @@ enum class More(val index: Int) {
     }
 }
 
-value class Code(val value: Int) {
+enum class Code(val index: Int) {
+    N200(1),
+    N404(2),
+    NegOne(3);
+
     companion object {
-        val N200 = Code(200)
-        val N404 = Code(404)
-        val NegOne = Code(-1)
+        fun fromIndex(index: Int): Code = entries.first { it.index == index }
     }
 }
 
@@ -1360,11 +1372,22 @@ enum class AlignWhere(val index: Int) {
     }
 }
 
-value class RetryC(val value: Int) {
+enum class RetryC(val index: Int) {
+    One(1),
+    Two(2),
+    Three(3);
+
     companion object {
-        val One = RetryC(1)
-        val Two = RetryC(2)
-        val Three = RetryC(3)
+        fun fromIndex(index: Int): RetryC = entries.first { it.index == index }
+    }
+}
+
+enum class RatioResult(val index: Int) {
+    N0Dot5(1),
+    One(2);
+
+    companion object {
+        fun fromIndex(index: Int): RatioResult = entries.first { it.index == index }
     }
 }
 
@@ -1399,11 +1422,13 @@ enum class ZoneKind(val index: Int) {
     }
 }
 
-value class ZeroOrOneOrTwo(val value: Int) {
+enum class ZeroOrOneOrTwo(val index: Int) {
+    Zero(1),
+    One(2),
+    Two(3);
+
     companion object {
-        val Zero = ZeroOrOneOrTwo(0)
-        val One = ZeroOrOneOrTwo(1)
-        val Two = ZeroOrOneOrTwo(2)
+        fun fromIndex(index: Int): ZeroOrOneOrTwo = entries.first { it.index == index }
     }
 }
 
@@ -1526,11 +1551,13 @@ fun decodeTintedResult(arm: Int, s0: Int, s1: JsAny?): TintedResult? = when (arm
     else -> throw IllegalStateException("TintedResult: arm $arm")
 }
 
-value class ZeroOrFiveOrN10(val value: Int) {
+enum class ZeroOrFiveOrN10(val index: Int) {
+    Zero(1),
+    Five(2),
+    N10(3);
+
     companion object {
-        val Zero = ZeroOrFiveOrN10(0)
-        val Five = ZeroOrFiveOrN10(5)
-        val N10 = ZeroOrFiveOrN10(10)
+        fun fromIndex(index: Int): ZeroOrFiveOrN10 = entries.first { it.index == index }
     }
 }
 
@@ -1619,11 +1646,13 @@ enum class CoverOrContain(val index: Int) {
     }
 }
 
-value class CanvasQuality(val value: Int) {
+enum class CanvasQuality(val index: Int) {
+    One(1),
+    Two(2),
+    Three(3);
+
     companion object {
-        val One = CanvasQuality(1)
-        val Two = CanvasQuality(2)
-        val Three = CanvasQuality(3)
+        fun fromIndex(index: Int): CanvasQuality = entries.first { it.index == index }
     }
 }
 

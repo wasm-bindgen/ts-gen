@@ -17,8 +17,8 @@ interface Layout {
   readonly again: Item | "auto";
   readonly count: Count;
   /**
-   * A literal beside its primitive adds nothing, so this is `Item`, then
-   * `number`, and not `Count`.
+   * A number literal beside `number` is an arm of an open set, so this is
+   * `1`, `Item` and every other number, and not `Count`.
    */
   readonly counted: 1 | Item | number;
   /** A literal that widens is its primitive's variant, where it's written. */

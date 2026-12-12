@@ -3,9 +3,9 @@ package tsgen.kotlin
 class JsonError(message: String) : Exception(message)
 
 /**
- * A strict JSON reader: objects become ordered maps, numbers [Long], and
- * the rest [String], [Boolean], lists and `null`. The lowered IR has no
- * fractional numbers.
+ * A strict JSON reader: objects become ordered maps, integers [Long],
+ * other numbers (an arm's literal) [Double], and the rest [String],
+ * [Boolean], lists and `null`.
  */
 class JsonReader private constructor(private val s: String) {
     private var i = 0
@@ -52,11 +52,25 @@ class JsonReader private constructor(private val s: String) {
         return v
     }
 
-    private fun num(): Long {
+    private fun num(): Any {
         val start = i
         if (s[i] == '-') i++
         while (i < s.length && s[i].isDigit()) i++
-        return s.substring(start, i).toLongOrNull() ?: fail("bad number")
+        // A literal that is no integer: `0.5`, `1e21`.
+        var fraction = false
+        if (i < s.length && s[i] == '.') {
+            fraction = true
+            i++
+            while (i < s.length && s[i].isDigit()) i++
+        }
+        if (i < s.length && (s[i] == 'e' || s[i] == 'E')) {
+            fraction = true
+            i++
+            if (i < s.length && (s[i] == '+' || s[i] == '-')) i++
+            while (i < s.length && s[i].isDigit()) i++
+        }
+        val text = s.substring(start, i)
+        return (if (fraction) text.toDoubleOrNull() else text.toLongOrNull()) ?: fail("bad number")
     }
 
     private fun str(): String {

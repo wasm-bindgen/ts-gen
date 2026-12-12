@@ -527,6 +527,7 @@ impl<'a> Gen<'a> {
                     words.push(match l {
                         Literal::Str(s) => crate::naming::literal_snake(s),
                         Literal::Int(n) => crate::naming::number_literal_snake(*n as f64),
+                        Literal::Float(n) => crate::naming::number_literal_snake(n.0),
                         _ => to_snake_case(&word),
                     });
                 }
@@ -604,7 +605,7 @@ impl<'a> Gen<'a> {
             | Type::Lit(Literal::Bool(_)) => "Bool".into(),
             Type::Scalar(Scalar::I53 | Scalar::U53)
             | Type::ScalarBox(Scalar::I53 | Scalar::U53)
-            | Type::Lit(Literal::Int(_)) => "F64".into(),
+            | Type::Lit(Literal::Int(_) | Literal::Float(_)) => "F64".into(),
             Type::Scalar(s) | Type::ScalarBox(s) => shared::pascal(s.name()),
             Type::BigInt | Type::BigIntBox => "BigInt".into(),
             Type::Buffer => "Buffer".into(),

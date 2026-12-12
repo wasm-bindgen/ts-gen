@@ -372,15 +372,30 @@ fn a_union_reads_as_the_enum_of_its_arms() {
             r#""+" | "<=" | "(" | ")" | f64"#,
             r#"enum PlusOrLtEqOrEmptyOrEmpty2OrF64 { @js("+") Plus; @js("<=") LtEq; @js("(") Empty; @js(")") Empty2; F64(f64); }"#,
         ),
-        // Integer literals alone are their number, on the narrowest carrier.
+        // Number literals alone are each an arm, whatever their size.
         (
             "200 | 404 | -1",
-            "enum N200OrN404OrNegOne: i32 { N200 = 200; N404 = 404; NegOne = -1; }",
+            "enum N200OrN404OrNegOne { @js(200) N200; @js(404) N404; @js(-1) NegOne; }",
         ),
         // A lone digit is its word, a string's as a number's, and two of
         // one name are told apart.
-        ("0 | 4294967295", "enum ZeroOrN4294967295: u32 { Zero = 0; N4294967295 = 4294967295; }"),
-        ("-16 | 4294967295", "enum Neg16OrN4294967295: i64 { Neg16 = -16; N4294967295 = 4294967295; }"),
+        ("0 | 4294967295", "enum ZeroOrN4294967295 { @js(0) Zero; @js(4294967295) N4294967295; }"),
+        ("-16 | 4294967295", "enum Neg16OrN4294967295 { @js(-16) Neg16; @js(4294967295) N4294967295; }"),
+        ("0.5 | -0.25 | 1e21", "enum N0Dot5OrNeg0Dot25OrN1E21 { @js(0.5) N0Dot5; @js(-0.25) Neg0Dot25; @js(1e21) N1E21; }"),
+        // An `F64` that ends number literals is every other number.
+        (
+            "200 | 404 | F64",
+            "enum N200OrN404 { @js(200) N200; @js(404) N404; @fallback Other(F64); }",
+        ),
+        ("0.5 | F64", "enum N0Dot5OrF64 { @js(0.5) N0Dot5; @fallback Other(F64); }"),
+        (
+            r#"1 | "lo" | f64 | Str"#,
+            r#"enum OneOrLoOrF64 { @js(1) One; @js("lo") Lo; F64(f64); @fallback Other(Str); }"#,
+        ),
+        (
+            r#""lo" | 1 | Str | f64"#,
+            r#"enum LoOrOneOrStrOrF64 { @js("lo") Lo; @js(1) One; Str(Str); F64(f64); }"#,
+        ),
         (
             r#""0" | "9" | "10""#,
             r#"enum ZeroOrNineOrN10 { @js("0") Zero; @js("9") Nine; @js("10") N10; }"#,
@@ -450,6 +465,7 @@ fn arms_that_make_no_enum() {
     };
     let literal = "is an arm only among literals alone";
     assert!(symbols_of("404 | str").contains(literal));
+    assert!(symbols_of("0.5 | Blob").contains(literal));
     assert!(symbols_of(r#""a" | 1 | Str"#).contains(literal));
     assert!(symbols_of("true | f64").contains(literal));
     assert!(symbols_of("Code | 500").contains(literal));

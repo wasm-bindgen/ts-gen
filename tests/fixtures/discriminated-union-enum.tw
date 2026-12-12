@@ -50,9 +50,9 @@ module "discriminated-union-enum" {
     @js("attachment") Attachment;
   }
 
-  enum ReplyCode: i32 {
-    N200 = 200;
-    N404 = 404;
+  enum ReplyCode {
+    @js(200) N200;
+    @js(404) N404;
   }
 
   enum PayloadKind {

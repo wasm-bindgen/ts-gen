@@ -41,15 +41,15 @@ module "grades" {
     grade(): GradeResult throws;
     outer(): OuterResult throws;
 
-    enum GradeResult: i32 {
-      Zero = 0;
-      Seven = 7;
+    enum GradeResult {
+      @js(0) Zero;
+      @js(7) Seven;
     }
 
-    enum OuterResult: i32 {
-      Zero = 0;
-      Five = 5;
-      N10 = 10;
+    enum OuterResult {
+      @js(0) Zero;
+      @js(5) Five;
+      @js(10) N10;
     }
   }
 
@@ -70,15 +70,15 @@ module "grades" {
 
   rate(): RateResult throws;
 
-  enum GradeResult: i32 {
-    Zero = 0;
-    Five = 5;
-    N10 = 10;
+  enum GradeResult {
+    @js(0) Zero;
+    @js(5) Five;
+    @js(10) N10;
   }
 
-  enum RateResult: i32 {
-    Zero = 0;
-    Three = 3;
+  enum RateResult {
+    @js(0) Zero;
+    @js(3) Three;
   }
 
   export { grade, Inner, rate, ExcludeRateMax, Scale, Slow };
@@ -124,42 +124,42 @@ module "other" {
 
   rate(): RateResult throws;
 
-  enum GradeResult: i32 {
-    Zero = 0;
-    Nine = 9;
+  enum GradeResult {
+    @js(0) Zero;
+    @js(9) Nine;
   }
 
-  enum GlobalResult: i32 {
-    Zero = 0;
-    One = 1;
-    Two = 2;
+  enum GlobalResult {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
   }
 
-  enum LevelResult: i32 {
-    Zero = 0;
-    Three = 3;
+  enum LevelResult {
+    @js(0) Zero;
+    @js(3) Three;
   }
 
-  enum RootLevelResult: i32 {
-    Zero = 0;
-    One = 1;
+  enum RootLevelResult {
+    @js(0) Zero;
+    @js(1) One;
   }
 
-  enum RateResult: i32 {
-    Zero = 0;
-    Four = 4;
+  enum RateResult {
+    @js(0) Zero;
+    @js(4) Four;
   }
 
   export { grade, global, level, rootLevel, rate, ExcludeRateMax, Scale, Tier, Fast };
 }
 
-enum GradeResult: i32 {
-  Zero = 0;
-  One = 1;
-  Two = 2;
+enum GradeResult {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
 }
 
-enum LevelResult: i32 {
-  Zero = 0;
-  One = 1;
+enum LevelResult {
+  @js(0) Zero;
+  @js(1) One;
 }

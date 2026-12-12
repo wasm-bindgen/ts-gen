@@ -240,9 +240,16 @@ fn spelled(arms: &[abi::Type]) -> String {
     let strings = arms
         .iter()
         .any(|a| matches!(a, abi::Type::Lit(abi::Literal::Str(_))));
+    let numbers = arms.iter().any(|a| {
+        matches!(
+            a,
+            abi::Type::Lit(abi::Literal::Int(_) | abi::Literal::Float(_))
+        )
+    });
     let mut names: Vec<(String, bool)> = Vec::new();
     for a in arms {
-        let other = strings && matches!(a, abi::Type::Str | abi::Type::StrBox);
+        let other = strings && matches!(a, abi::Type::Str | abi::Type::StrBox)
+            || numbers && *a == abi::Type::ScalarBox(abi::Scalar::F64);
         let name = (arm_name(a), other);
         if !names.contains(&name) {
             names.push(name);

@@ -1369,6 +1369,7 @@ impl Valid<'_, '_> {
                     let literal = match (self.next % 4, at) {
                         (0, 0) if extended.is_none() => Literal::Bool(self.next.is_multiple_of(8)),
                         (1, _) => Literal::Int(self.next as i64 - 8),
+                        (2, 1) => Literal::Float(Float(self.next as f64 + 0.5)),
                         _ => Literal::Str(self.fresh("lit")),
                     };
                     arms.push(unit(self, literal));

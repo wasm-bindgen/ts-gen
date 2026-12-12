@@ -30,25 +30,26 @@ pub fn enum_path(t: &Type) -> Option<&Path> {
 /// those arms, in their order and with its names, so the union has that
 /// enum's indices, wire and tests. `Err` says why the arms make none.
 ///
-/// * Integer literals alone are a carrier enum: the number itself, an
-///   open set.
 /// * A string literal is a unit arm, and a `Str` that ends a union with
 ///   one is its `@fallback`: any other string.
-/// * Literals alone of more than one kind are each a unit arm.
+/// * A number literal is a unit arm among literals alone or beside `f64`,
+///   and an `F64` that ends a union with one is its `@fallback`: any
+///   other number.
+/// * Literals alone are each a unit arm.
 /// * Any other type is a payload arm.
 pub fn decl(arms: &[Type]) -> Result<Enum, String> {
     if arms.len() < 2 {
         return Err("a union has at least two arms".into());
     }
-    let ints: Option<Vec<i64>> = arms
-        .iter()
-        .map(|t| match t {
-            Type::Lit(Literal::Int(v)) => Some(*v),
-            _ => None,
-        })
-        .collect();
     let strs = arms.iter().any(|t| matches!(t, Type::Lit(Literal::Str(_))));
+    let nums = arms
+        .iter()
+        .any(|t| matches!(t, Type::Lit(Literal::Int(_) | Literal::Float(_))));
     let literals = unit_set(arms);
+    // A number literal beside its primitive, tested or the fallback.
+    let number = arms
+        .iter()
+        .any(|t| matches!(t, Type::Scalar(Scalar::F64) | Type::ScalarBox(Scalar::F64)));
     let mut used = naming::Used::default();
     let mut out: Vec<Arm> = Vec::new();
     for (i, t) in arms.iter().enumerate() {
@@ -58,21 +59,28 @@ pub fn decl(arms: &[Type]) -> Result<Enum, String> {
             payload: Vec::new(),
             value: None,
         };
+        let last = i + 1 == arms.len();
         match t {
-            Type::Lit(Literal::Int(v)) if ints.is_some() => arm.value = Some(ArmValue::Int(*v)),
             Type::Lit(l @ Literal::Str(_)) => arm.meta.attrs.js = vec![JsEntry::Literal(l.clone())],
-            Type::Lit(l @ (Literal::Int(_) | Literal::Bool(_))) if literals => {
+            Type::Lit(l @ (Literal::Int(_) | Literal::Float(_))) if literals || number => {
+                arm.meta.attrs.js = vec![JsEntry::Literal(l.clone())]
+            }
+            Type::Lit(l @ Literal::Bool(_)) if literals => {
                 arm.meta.attrs.js = vec![JsEntry::Literal(l.clone())]
             }
             Type::Lit(_) => {
                 return Err(format!(
-                "`{}` is an arm only among literals alone; beside another arm it's its primitive",
+                "`{}` is an arm only among literals alone or beside its primitive; beside another arm it's its primitive",
                 crate::text::print_type(t)
             ))
             }
-            Type::StrBox if strs && i + 1 == arms.len() => {
+            Type::StrBox if strs && last => {
                 arm.meta.attrs.fallback = true;
                 arm.payload = vec![Type::StrBox];
+            }
+            Type::ScalarBox(Scalar::F64) if nums && last => {
+                arm.meta.attrs.fallback = true;
+                arm.payload = vec![t.clone()];
             }
             t => arm.payload = vec![t.clone()],
         }
@@ -82,41 +90,33 @@ pub fn decl(arms: &[Type]) -> Result<Enum, String> {
         });
         out.push(arm);
     }
-    let named = out.iter().map(|a| (a.name.as_str(), a.meta.attrs.fallback));
+    let words: Vec<(String, bool)> = out
+        .iter()
+        .map(|a| match (a.meta.attrs.fallback, a.payload.as_slice()) {
+            (true, [t]) => (naming::type_word(t), true),
+            _ => (a.name.clone(), false),
+        })
+        .collect();
     Ok(Enum {
         meta: Meta::default(),
-        name: naming::enum_name(named),
-        carrier: ints.as_deref().map(int_carrier),
+        name: naming::enum_name(words.iter().map(|(n, f)| (n.as_str(), *f))),
+        carrier: None,
         extends: Vec::new(),
         arms: out,
         members: Vec::new(),
     })
 }
 
-/// The carrier of integer literals alone: the narrowest of `i32`, `u32`
-/// and `i64` holding every value.
-fn int_carrier(values: &[i64]) -> Scalar {
-    let fits = |lo: i64, hi: i64| values.iter().all(|v| (lo..=hi).contains(v));
-    if fits(i32::MIN.into(), i32::MAX.into()) {
-        Scalar::I32
-    } else if fits(0, u32::MAX.into()) {
-        Scalar::U32
-    } else {
-        Scalar::I64
-    }
-}
-
 /// Whether `arms`, as they read, are the arms of a unit enum (§8):
-/// literals alone that aren't integers alone, which are their number.
+/// literals alone.
 pub fn unit_set(arms: &[Type]) -> bool {
     let literal = |t: &Type| {
         matches!(
             t,
-            Type::Lit(Literal::Str(_) | Literal::Int(_) | Literal::Bool(_))
+            Type::Lit(Literal::Str(_) | Literal::Int(_) | Literal::Float(_) | Literal::Bool(_))
         )
     };
-    let int = |t: &Type| matches!(t, Type::Lit(Literal::Int(_)));
-    arms.iter().all(literal) && !arms.iter().all(int)
+    arms.iter().all(literal)
 }
 
 /// Whether a union of `arms`, as they read, is no arm of the union it's

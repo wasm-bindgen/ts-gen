@@ -1,4 +1,3 @@
-// `Ratio`: the literal type `0.5 | 1` widens to `f64`
 // `Tinted`: the literal type `true` widens to `bool`
 // `To`: the literal type `2 | 4` widens to `f64`
 // `Tint`: the literal type `0` widens to `f64`
@@ -48,7 +47,7 @@ more(m: More) throws;
 base(): Base throws;
 code(): Code throws;
 retry(c: RetryC) throws;
-ratio(): f64 throws;
+ratio(): RatioResult throws;
 big(n: bigint): bigint throws;
 
 enum Tail {
@@ -207,10 +206,10 @@ enum More {
   @js("c") C;
 }
 
-enum Code: i32 {
-  N200 = 200;
-  N404 = 404;
-  NegOne = -1;
+enum Code {
+  @js(200) N200;
+  @js(404) N404;
+  @js(-1) NegOne;
 }
 
 enum Mode {
@@ -265,10 +264,15 @@ enum AlignWhere {
   @js("end") End;
 }
 
-enum RetryC: i32 {
-  One = 1;
-  Two = 2;
-  Three = 3;
+enum RetryC {
+  @js(1) One;
+  @js(2) Two;
+  @js(3) Three;
+}
+
+enum RatioResult {
+  @js(0.5) N0Dot5;
+  @js(1) One;
 }
 
 enum RegionCode {
@@ -290,10 +294,10 @@ enum ZoneKind {
   @js("z") Z;
 }
 
-enum ZeroOrOneOrTwo: i32 {
-  Zero = 0;
-  One = 1;
-  Two = 2;
+enum ZeroOrOneOrTwo {
+  @js(0) Zero;
+  @js(1) One;
+  @js(2) Two;
 }
 
 enum TimerSpan {
@@ -337,10 +341,10 @@ enum TintedResult {
   @fallback Other(Str);
 }
 
-enum ZeroOrFiveOrN10: i32 {
-  Zero = 0;
-  Five = 5;
-  N10 = 10;
+enum ZeroOrFiveOrN10 {
+  @js(0) Zero;
+  @js(5) Five;
+  @js(10) N10;
 }
 
 enum WeekOrStr {
@@ -371,10 +375,10 @@ enum CoverOrContain {
   @js("contain") Contain;
 }
 
-enum CanvasQuality: i32 {
-  One = 1;
-  Two = 2;
-  Three = 3;
+enum CanvasQuality {
+  @js(1) One;
+  @js(2) Two;
+  @js(3) Three;
 }
 
 enum CanvasHint {

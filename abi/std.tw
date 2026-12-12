@@ -5439,17 +5439,17 @@ namespace Intl {
     @js("numeric") Numeric;
   }
 
-  enum DurationFormatOptionsFractionalDigits: i32 {
-    Zero = 0;
-    One = 1;
-    Two = 2;
-    Three = 3;
-    Four = 4;
-    Five = 5;
-    Six = 6;
-    Seven = 7;
-    Eight = 8;
-    Nine = 9;
+  enum DurationFormatOptionsFractionalDigits {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+    @js(3) Three;
+    @js(4) Four;
+    @js(5) Five;
+    @js(6) Six;
+    @js(7) Seven;
+    @js(8) Eight;
+    @js(9) Nine;
   }
 }
 

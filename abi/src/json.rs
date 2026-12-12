@@ -129,6 +129,7 @@ pub enum Json {
     Null,
     Bool(bool),
     Int(i64),
+    Float(Float),
     Str(String),
     Arr(Vec<Json>),
     Obj(Vec<(String, Json)>),
@@ -165,6 +166,9 @@ impl Json {
             Json::Null => out.push_str("null"),
             Json::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
             Json::Int(n) => {
+                let _ = write!(out, "{n}");
+            }
+            Json::Float(n) => {
                 let _ = write!(out, "{n}");
             }
             Json::Str(s) => escape(out, s),
@@ -1334,6 +1338,7 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
             let literal = match a.js.literal() {
                 Some(Literal::Str(s)) => Json::str(s),
                 Some(Literal::Int(n)) => Json::Int(*n),
+                Some(Literal::Float(n)) => Json::Float(*n),
                 Some(Literal::Bool(b)) => Json::Bool(*b),
                 Some(Literal::Null) | None => Json::Null,
             };

@@ -402,6 +402,7 @@ fn lib_written(
                 ([], [abi::JsEntry::Literal(l)]) => match l {
                     abi::Literal::Str(s) => Some(Leaf::Str(s.clone())),
                     abi::Literal::Int(n) => Some(Leaf::Num(*n as f64)),
+                    abi::Literal::Float(n) => Some(Leaf::Num(n.0)),
                     abi::Literal::Bool(b) => Some(Leaf::Bool(*b)),
                     abi::Literal::Null => None,
                 },

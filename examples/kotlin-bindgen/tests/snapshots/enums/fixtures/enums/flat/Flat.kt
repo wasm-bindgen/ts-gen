@@ -53,7 +53,7 @@ external fun retry_RetryC(p0: Int)
 
 /** tw:js/global ratio() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun ratio(): Double
+external fun ratio(): Int
 
 /** tw:js/global big(bigint) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -147,13 +147,9 @@ external fun Scale_set_grade_ZeroOrOneOrTwo(p0: JsAny?, p1: Int)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Scale_get_grade(p0: JsAny?): Int
 
-/** tw:ret i32 */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun ret_i32(): Int
-
 /** tw:js/global Scale#set:maybe(ZeroOrOneOrTwo!) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Scale_set_maybe_ZeroOrOneOrTwo(p0: JsAny?, p1: Int, p2: Int)
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Scale_set_maybe_ZeroOrOneOrTwo(p0: JsAny?, p1: Int)
 
 /** tw:js/global Scale#get:maybe() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -198,6 +194,10 @@ external fun tint_TintT(p0: Int, p1: JsAny?)
 /** tw:js/global tint() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun tint()
+
+/** tw:ret i32 */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun ret_i32(): Int
 
 /** tw:js/global tinted() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -522,6 +522,14 @@ external fun unbox_RetryC(p0: JsAny?): Int
 /** tw:box RetryC */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_RetryC(p0: Int): JsAny?
+
+/** tw:unbox RatioResult */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_RatioResult(p0: JsAny?): Int
+
+/** tw:box RatioResult */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_RatioResult(p0: Int): JsAny?
 
 /** tw:unbox RegionCode */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

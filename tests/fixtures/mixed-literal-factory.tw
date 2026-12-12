@@ -67,10 +67,10 @@ module "mixed-literal-factory" {
     @js(false) False;
   }
 
-  enum LevelLevel: i32 {
-    Zero = 0;
-    One = 1;
-    Two = 2;
+  enum LevelLevel {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
   }
 
   enum OpenMode {
