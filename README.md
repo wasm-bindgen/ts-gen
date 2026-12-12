@@ -115,7 +115,7 @@ that JS can't read. See [bridge/README.md](bridge/README.md).
 
 Each language is its own generator: it reads the IR, or `ts-gen --json`'s
 lowering of it, and the bridge supplies the JS side. Rust's is
-[`ts-gen-wasm-bindgen`](wasm-bindgen), which `ts-gen` runs by default. Two example generators live under
+[`ts-gen-wasm-bindgen`](wasm-bindgen), which `ts-gen` runs by default. Three example generators live under
 [examples](examples), to check the IR, the profiles and the bridge against
 real compilers.
 
@@ -124,6 +124,7 @@ real compilers.
 | Rust | wasm-bindgen | [`ts-gen-wasm-bindgen`](wasm-bindgen) | the flags below; every type read from the IR |
 | Kotlin/Wasm | `all-host, results = single, throws = js` | [examples/kotlin-bindgen](examples/kotlin-bindgen) | imports, exports and async, through the bridge |
 | Zena | `all-gc` with host strings | [examples/zena-bindgen](examples/zena-bindgen) | imports, monomorphized generics |
+| Rust, on the bridge | `all-linear, refs = index, results = single, throws = status` | [examples/rust-bridge-experiment](examples/rust-bridge-experiment) | an experiment: imports and exported functions over scalars, strings and classes |
 
 **Kotlin**: `kotlin-bindgen <lowered.json> <out-dir> [--package <pkg>]
 [--runtime]` writes Kotlin externals from `ts-gen --json`'s output. Kotlin
@@ -135,6 +136,9 @@ runs a Worker end to end.
 **Zena**: `zena-bindgen <input.tw> [-o <out.zena>]` writes `@external`
 declarations. They need the Zena compiler fork with the `tw` option on
 `@external`.
+
+**Rust, on the bridge**: `rust-bridge-experiment <input.tw> [-o <out.rs>]` writes
+raw imports named by their keys, for stable Rust and no wasm-bindgen.
 
 ## Development
 

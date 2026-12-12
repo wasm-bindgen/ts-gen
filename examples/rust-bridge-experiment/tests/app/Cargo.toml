@@ -1,0 +1,14 @@
+[package]
+edition = "2021"
+name = "rust-bridge-app"
+publish = false
+version = "0.0.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+
+[workspace]

@@ -1,0 +1,20 @@
+[package]
+description = "Rust bindings for the ts-gen IR over the tw bridge, as an experiment"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+name = "rust-bridge-experiment"
+publish = false
+repository = "https://github.com/wasm-bindgen/ts-gen"
+version = "0.1.0"
+
+[[bin]]
+name = "rust-bridge-experiment"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+ts-gen-abi = { path = "../../abi" }
+
+[dev-dependencies]
+similar = "2"
+ts-gen-bridge = { path = "../../bridge" }

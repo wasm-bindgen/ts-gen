@@ -2,6 +2,7 @@
 members = [
     "abi",
     "bridge",
+    "examples/rust-bridge-experiment",
     "examples/zena-bindgen",
     "fuzz",
     "integration-tests",
@@ -9,6 +10,7 @@ members = [
 ]
 exclude = [
     "examples/cloudflare-worker",
+    "examples/rust-bridge-experiment/tests/app",
 ]
 resolver = "2"
 

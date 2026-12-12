@@ -1,0 +1,30 @@
+ir 1;
+
+/// A point the host makes.
+class Point {
+  new(x: f64, y: f64);
+  get x(): f64;
+  set x(v: f64);
+  get label(): str;
+  set label(v: str?);
+  /// The point after this one, if any.
+  get next(): Point?;
+  scale(by: f64): Point;
+  static origin(): Point;
+  parse(text: str): u32 throws;
+  later(): future<u32>;
+}
+
+namespace host {
+  greet(name: str, loud: bool): str;
+  log(v: Any);
+  total(a: u8, b: i16, c: i53, d: u64, e: f32): f64;
+}
+
+export describe(p: Point): str;
+export add(a: u32, b: u32): u32;
+export parse(p: Point, text: str): str;
+export namespace util {
+  far(p: Point?): Point?;
+  shout(s: str?): str?;
+}
