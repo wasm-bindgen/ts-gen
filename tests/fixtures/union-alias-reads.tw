@@ -54,6 +54,7 @@ module "union-alias-reads" {
     get relativeTo(): RelativeToKind?;
     set relativeTo(value: ZonedLike);
     set relativeTo(value: DayLike);
+    set relativeTo(value: RelativeToKind);
     /// A union alias read whole.
     get zone(): Zone;
     set zone(value: Zone);

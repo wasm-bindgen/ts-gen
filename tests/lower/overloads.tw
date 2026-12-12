@@ -1,14 +1,9 @@
-// `StoreReader.Mode`: the literal type `"byob"` widens to `str`
-// `StoreGetReaderOptions.Mode`: the literal type `"byob"` widens to `str`
-// `StoreHow.Mode`: the literal type `"exclusive"` widens to `str`
 // `PartialGetOptionsUndefined.type: undefined` holds no value, so it is not lowered
 ir 1;
 
 interface KV {
-  @js(name = "get", args = (key, "text"))
-  getText(key: str): future<str!>;
-  @js(name = "get", args = (key, "json"))
-  getJson(key: str): future<Any>;
+  get(key: str, type: TypeText): future<str!>;
+  get(key: str, type: TypeJson): future<Any>;
   put(key: str, value: KVValue): future<unit>;
   put(key: str, value: KVValue, options: PutOptions): future<unit>;
 }
@@ -86,9 +81,8 @@ interface Store {
 interface StoreReader {
   @js(object = { mode = "byob" })
   new();
-  get mode(): str;
-  @js(name = "mode", args = ("byob"))
-  set modeByob();
+  get mode(): ModeKind;
+  set mode(value: ModeKind);
   get size(): f64?;
   set size(value: f64);
 }
@@ -111,18 +105,16 @@ interface StoreWriteOptions {
 interface StoreGetReaderOptions {
   @js(object = { mode = "byob" })
   new();
-  get mode(): str;
-  @js(name = "mode", args = ("byob"))
-  set modeByob();
+  get mode(): ModeKind;
+  set mode(value: ModeKind);
 }
 
 @js(instance = [mode = "exclusive"])
 interface StoreHow {
   @js(object = { mode = "exclusive" })
   new();
-  get mode(): str;
-  @js(name = "mode", args = ("exclusive"))
-  set modeExclusive();
+  get mode(): StoreHowMode;
+  set mode(value: StoreHowMode);
 }
 
 interface PartialGetOptionsUndefined {
@@ -135,6 +127,14 @@ interface PartialGetOptionsUndefined {
 class ArrayBuffer {}
 
 class AbortSignal {}
+
+enum TypeText {
+  @js("text") Text;
+}
+
+enum TypeJson {
+  @js("json") Json;
+}
 
 enum KVValue {
   Str(str);
@@ -149,4 +149,12 @@ enum NodeChild {
 enum PickMode {
   @js("fast") Fast;
   @js("slow") Slow;
+}
+
+enum ModeKind {
+  @js("byob") Byob;
+}
+
+enum StoreHowMode {
+  @js("exclusive") Exclusive;
 }

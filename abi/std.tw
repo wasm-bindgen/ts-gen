@@ -1,35 +1,21 @@
 // Produced by tests/std.rs from TypeScript 7.0.2's lib files and
 // std/annotate.d.ts.
-// `ArrayBuffer.SymbolToStringTag`: the literal type `"ArrayBuffer"` widens to `str`
 // `DataView.New`: `ArrayBufferLike & { BYTES_PER_ELEMENT?: never }` reads as `ArrayBufferLike` alone
 // `DataView.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
 // `Int8Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Int8Array.SymbolToStringTag`: the literal type `"Int8Array"` widens to `str`
 // `Uint8Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Uint8Array.SymbolToStringTag`: the literal type `"Uint8Array"` widens to `str`
 // `Uint8ClampedArray.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Uint8ClampedArray.SymbolToStringTag`: the literal type `"Uint8ClampedArray"` widens to `str`
 // `Int16Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Int16Array.SymbolToStringTag`: the literal type `"Int16Array"` widens to `str`
 // `Uint16Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Uint16Array.SymbolToStringTag`: the literal type `"Uint16Array"` widens to `str`
 // `Int32Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Int32Array.SymbolToStringTag`: the literal type `"Int32Array"` widens to `str`
 // `Uint32Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Uint32Array.SymbolToStringTag`: the literal type `"Uint32Array"` widens to `str`
 // `Float32Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Float32Array.SymbolToStringTag`: the literal type `"Float32Array"` widens to `str`
 // `Float64Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `Float64Array.SymbolToStringTag`: the literal type `"Float64Array"` widens to `str`
 // `NumberFormatOptions.UseGrouping`: `conditional type` has no IR type and reads as `Any`
-// `IteratorYieldResult.Done`: the literal type `false` widens to `bool`
-// `IteratorReturnResult.Done`: the literal type `true` widens to `bool`
 // `Iterator.Rest`: an empty tuple type reads as `Any`
 // `AsyncIterator.Rest`: an empty tuple type reads as `Any`
 // `BigInt64Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `BigInt64Array.SymbolToStringTag`: the literal type `"BigInt64Array"` widens to `str`
 // `BigUint64Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
-// `BigUint64Array.SymbolToStringTag`: the literal type `"BigUint64Array"` widens to `str`
 // `IteratorResult`: the arm `.IteratorYieldResult<T>` of a union reads as `.IteratorYieldResult<Any>`
 ir 1;
 lib std;
@@ -40,9 +26,7 @@ class Symbol {}
 
 /// Enables basic storage and retrieval of dates and times.
 class Date {
-  new(value: f64) throws;
-  new(value: str) throws;
-  new(value: Date) throws;
+  new(value: DateValue) throws;
   new() throws;
   /// Creates a new Date.
   ///
@@ -185,22 +169,12 @@ class Date {
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleString(locales: str): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
   /// Converts a date and time to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleString(locales: arr<str>): str throws;
-  /// Converts a date and time to a string by using the current or specified locale.
-  ///
-  /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
-  /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleString(locales: str?, options: Intl.DateTimeFormatOptions): str throws;
-  /// Converts a date and time to a string by using the current or specified locale.
-  ///
-  /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
-  /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleString(locales: arr<str>, options: Intl.DateTimeFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind?, options: Intl.DateTimeFormatOptions): str throws;
   /// Converts a date to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
@@ -210,22 +184,12 @@ class Date {
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleDateString(locales: str): str throws;
+  toLocaleDateString(locales: LocalesKind): str throws;
   /// Converts a date to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleDateString(locales: arr<str>): str throws;
-  /// Converts a date to a string by using the current or specified locale.
-  ///
-  /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
-  /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleDateString(locales: str?, options: Intl.DateTimeFormatOptions): str throws;
-  /// Converts a date to a string by using the current or specified locale.
-  ///
-  /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
-  /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleDateString(locales: arr<str>, options: Intl.DateTimeFormatOptions): str throws;
+  toLocaleDateString(locales: LocalesKind?, options: Intl.DateTimeFormatOptions): str throws;
   /// Converts a time to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
@@ -235,22 +199,12 @@ class Date {
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleTimeString(locales: str): str throws;
+  toLocaleTimeString(locales: LocalesKind): str throws;
   /// Converts a time to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleTimeString(locales: arr<str>): str throws;
-  /// Converts a time to a string by using the current or specified locale.
-  ///
-  /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
-  /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleTimeString(locales: str?, options: Intl.DateTimeFormatOptions): str throws;
-  /// Converts a time to a string by using the current or specified locale.
-  ///
-  /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
-  /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleTimeString(locales: arr<str>, options: Intl.DateTimeFormatOptions): str throws;
+  toLocaleTimeString(locales: LocalesKind?, options: Intl.DateTimeFormatOptions): str throws;
   /// Returns the stored time value in milliseconds since midnight, January 1, 1970 UTC.
   valueOf(): f64 throws;
   /// Returns the stored time value in milliseconds since midnight, January 1, 1970 UTC.
@@ -486,14 +440,14 @@ class Date {
   /// Used by the JSON.stringify method to enable the transformation of an object's data for JavaScript Object Notation (JSON) serialization.
   toJSON(key: Any): str throws;
   /// Converts a Date object to a string.
-  @js(args = ("default"), symbol = toPrimitive)
-  toPrimitiveDefault(): str throws;
+  @js(symbol = toPrimitive)
+  toPrimitive(hint: HintDefault): str throws;
   /// Converts a Date object to a string.
-  @js(args = ("string"), symbol = toPrimitive)
-  toPrimitiveString(): str throws;
+  @js(symbol = toPrimitive)
+  toPrimitive(hint: HintString): str throws;
   /// Converts a Date object to a number.
-  @js(args = ("number"), symbol = toPrimitive)
-  toPrimitiveNumber(): f64 throws;
+  @js(symbol = toPrimitive)
+  toPrimitive(hint: HintNumber): f64 throws;
   /// Converts a Date object to a string or number.
   ///
   ///
@@ -509,10 +463,8 @@ class Date {
 }
 
 class RegExp {
-  new(pattern: RegExp) throws;
-  new(pattern: str) throws;
-  new(pattern: RegExp, flags: str) throws;
-  new(pattern: str, flags: str) throws;
+  new(pattern: RegExpPattern) throws;
+  new(pattern: RegExpPattern, flags: str) throws;
   /// @deprecated A legacy feature for browser compatibility
   static get $1(): str;
   static set $1(value: str);
@@ -702,7 +654,7 @@ class ArrayBuffer {
   /// Returns a section of an ArrayBuffer.
   slice(begin: i32?, end: i32): ArrayBuffer throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): ArrayBufferToStringTag;
 }
 
 interface ArrayBufferView {
@@ -944,10 +896,10 @@ class DataView {
 class Int8Array {
   new(elements: Iterable<F64>) throws;
   new(length: f64) throws;
-  new(array: ArrayLike<F64>) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayKind) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -1296,10 +1248,8 @@ class Int8Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Int8Array throws;
-  toLocaleString(locales: str): str throws;
-  toLocaleString(locales: arr<str>): str throws;
-  toLocaleString(locales: str, options: Intl.NumberFormatOptions): str throws;
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
+  toLocaleString(locales: LocalesKind, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -1401,7 +1351,7 @@ class Int8Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): Int8ArrayToStringTag;
 }
 
 /// A typed array of 8-bit unsigned integer values. The contents are initialized to 0. If the
@@ -1409,10 +1359,10 @@ class Int8Array {
 class Uint8Array {
   new(elements: Iterable<F64>) throws;
   new(length: f64) throws;
-  new(array: ArrayLike<F64>) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayKind) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -1761,10 +1711,8 @@ class Uint8Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Uint8Array throws;
-  toLocaleString(locales: str): str throws;
-  toLocaleString(locales: arr<str>): str throws;
-  toLocaleString(locales: str, options: Intl.NumberFormatOptions): str throws;
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
+  toLocaleString(locales: LocalesKind, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -1866,7 +1814,7 @@ class Uint8Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): Uint8ArrayToStringTag;
 }
 
 /// A typed array of 8-bit unsigned integer (clamped) values. The contents are initialized to 0.
@@ -1874,10 +1822,10 @@ class Uint8Array {
 class Uint8ClampedArray {
   new(elements: Iterable<F64>) throws;
   new(length: f64) throws;
-  new(array: ArrayLike<F64>) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayKind) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -2226,10 +2174,8 @@ class Uint8ClampedArray {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Uint8ClampedArray throws;
-  toLocaleString(locales: str): str throws;
-  toLocaleString(locales: arr<str>): str throws;
-  toLocaleString(locales: str, options: Intl.NumberFormatOptions): str throws;
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
+  toLocaleString(locales: LocalesKind, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -2331,7 +2277,7 @@ class Uint8ClampedArray {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): Uint8ClampedArrayToStringTag;
 }
 
 /// A typed array of 16-bit signed integer values. The contents are initialized to 0. If the
@@ -2339,10 +2285,10 @@ class Uint8ClampedArray {
 class Int16Array {
   new(elements: Iterable<F64>) throws;
   new(length: f64) throws;
-  new(array: ArrayLike<F64>) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayKind) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -2691,10 +2637,8 @@ class Int16Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Int16Array throws;
-  toLocaleString(locales: str): str throws;
-  toLocaleString(locales: arr<str>): str throws;
-  toLocaleString(locales: str, options: Intl.NumberFormatOptions): str throws;
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
+  toLocaleString(locales: LocalesKind, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -2796,7 +2740,7 @@ class Int16Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): Int16ArrayToStringTag;
 }
 
 /// A typed array of 16-bit unsigned integer values. The contents are initialized to 0. If the
@@ -2804,10 +2748,10 @@ class Int16Array {
 class Uint16Array {
   new(elements: Iterable<F64>) throws;
   new(length: f64) throws;
-  new(array: ArrayLike<F64>) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayKind) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -3156,10 +3100,8 @@ class Uint16Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Uint16Array throws;
-  toLocaleString(locales: str): str throws;
-  toLocaleString(locales: arr<str>): str throws;
-  toLocaleString(locales: str, options: Intl.NumberFormatOptions): str throws;
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
+  toLocaleString(locales: LocalesKind, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -3261,7 +3203,7 @@ class Uint16Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): Uint16ArrayToStringTag;
 }
 
 /// A typed array of 32-bit signed integer values. The contents are initialized to 0. If the
@@ -3269,10 +3211,10 @@ class Uint16Array {
 class Int32Array {
   new(elements: Iterable<F64>) throws;
   new(length: f64) throws;
-  new(array: ArrayLike<F64>) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayKind) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -3621,10 +3563,8 @@ class Int32Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Int32Array throws;
-  toLocaleString(locales: str): str throws;
-  toLocaleString(locales: arr<str>): str throws;
-  toLocaleString(locales: str, options: Intl.NumberFormatOptions): str throws;
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
+  toLocaleString(locales: LocalesKind, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -3726,7 +3666,7 @@ class Int32Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): Int32ArrayToStringTag;
 }
 
 /// A typed array of 32-bit unsigned integer values. The contents are initialized to 0. If the
@@ -3734,10 +3674,10 @@ class Int32Array {
 class Uint32Array {
   new(elements: Iterable<F64>) throws;
   new(length: f64) throws;
-  new(array: ArrayLike<F64>) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayKind) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -4086,10 +4026,8 @@ class Uint32Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Uint32Array throws;
-  toLocaleString(locales: str): str throws;
-  toLocaleString(locales: arr<str>): str throws;
-  toLocaleString(locales: str, options: Intl.NumberFormatOptions): str throws;
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
+  toLocaleString(locales: LocalesKind, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -4191,7 +4129,7 @@ class Uint32Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): Uint32ArrayToStringTag;
 }
 
 /// A typed array of 32-bit float values. The contents are initialized to 0. If the requested number
@@ -4199,10 +4137,10 @@ class Uint32Array {
 class Float32Array {
   new(elements: Iterable<F64>) throws;
   new(length: f64) throws;
-  new(array: ArrayLike<F64>) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayKind) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -4551,10 +4489,8 @@ class Float32Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Float32Array throws;
-  toLocaleString(locales: str): str throws;
-  toLocaleString(locales: arr<str>): str throws;
-  toLocaleString(locales: str, options: Intl.NumberFormatOptions): str throws;
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
+  toLocaleString(locales: LocalesKind, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -4656,7 +4592,7 @@ class Float32Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): Float32ArrayToStringTag;
 }
 
 /// A typed array of 64-bit float values. The contents are initialized to 0. If the requested
@@ -4664,10 +4600,10 @@ class Float32Array {
 class Float64Array {
   new(elements: Iterable<F64>) throws;
   new(length: f64) throws;
-  new(array: ArrayLike<F64>) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayKind) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -5016,10 +4952,8 @@ class Float64Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Float64Array throws;
-  toLocaleString(locales: str): str throws;
-  toLocaleString(locales: arr<str>): str throws;
-  toLocaleString(locales: str, options: Intl.NumberFormatOptions): str throws;
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
+  toLocaleString(locales: LocalesKind, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -5121,7 +5055,7 @@ class Float64Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): Float64ArrayToStringTag;
 }
 
 namespace Intl {
@@ -5222,10 +5156,8 @@ namespace Intl {
   ///
   /// Returns: [Intl.Locale](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale) object.
   class Locale extends .LocaleOptions {
-    new(tag: str) throws;
-    new(tag: Locale) throws;
-    new(tag: str, options: .LocaleOptions) throws;
-    new(tag: Locale, options: .LocaleOptions) throws;
+    new(tag: LocaleTag) throws;
+    new(tag: LocaleTag, options: .LocaleOptions) throws;
     /// A string containing the language, and the script and region if available.
     get baseName(): str;
     set baseName(value: str);
@@ -5424,6 +5356,11 @@ namespace Intl {
     @js("h24") H24;
   }
 
+  enum LocaleTag {
+    Str(str);
+    Locale(Locale);
+  }
+
   enum LongOrShortOrNarrowOrNumericOrN2Digit {
     @js("long") Long;
     @js("short") Short;
@@ -5524,9 +5461,8 @@ class Set<T> {
 interface IteratorYieldResult<TYield> {
   @js(object = { value = value })
   new(value: TYield);
-  get done(): bool?;
-  @js(name = "done", args = (false))
-  set doneFalse();
+  get done(): IteratorYieldResultDone?;
+  set done(value: IteratorYieldResultDone);
   get value(): TYield;
   set value(value: TYield);
 }
@@ -5535,9 +5471,8 @@ interface IteratorYieldResult<TYield> {
 interface IteratorReturnResult<TReturn> {
   @js(object = { done = true, value = value })
   new(value: TReturn);
-  get done(): bool;
-  @js(name = "done", args = (true))
-  set doneTrue();
+  get done(): IteratorReturnResultDone;
+  set done(value: IteratorReturnResultDone);
   get value(): TReturn;
   set value(value: TReturn);
 }
@@ -5587,8 +5522,7 @@ interface AsyncIterator<T> {
   @js(args = (...rest))
   next(rest: arr<RestKind>): future<IteratorResult>;
   return(): future<IteratorResult>;
-  return(value: Any): future<IteratorResult>;
-  return(value: future<Any>): future<IteratorResult>;
+  return(value: AsyncIteratorValue): future<IteratorResult>;
   throw(): future<IteratorResult>;
   throw(e: Any): future<IteratorResult>;
 }
@@ -5615,11 +5549,11 @@ interface AsyncIteratorObject<T> extends AsyncIterator<T>, AsyncDisposable {
 class BigInt64Array {
   new() throws;
   new(length: f64) throws;
-  new(array: ArrayLike<I64>) throws;
-  new(array: Iterable<I64>) throws;
+  new(array: ArrayLikeOrIterable) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayLikeOrArrayBuffer) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -5973,13 +5907,9 @@ class BigInt64Array {
   /// Converts the array to a string by using the current locale.
   toLocaleString(): str throws;
   /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: str): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
   /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: arr<str>): str throws;
-  /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: str?, options: Intl.NumberFormatOptions): str throws;
-  /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind?, options: Intl.NumberFormatOptions): str throws;
   /// Returns a string representation of the array.
   toString(): str throws;
   /// Returns the primitive value of the specified object.
@@ -6065,7 +5995,7 @@ class BigInt64Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<I64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): BigInt64ArrayToStringTag;
 }
 
 /// A typed array of 64-bit unsigned integer values. The contents are initialized to 0. If the
@@ -6073,11 +6003,11 @@ class BigInt64Array {
 class BigUint64Array {
   new() throws;
   new(length: f64) throws;
-  new(array: ArrayLike<U64>) throws;
-  new(array: Iterable<U64>) throws;
+  new(array: ArrayLikeOrIterable2) throws;
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
+  new(array: ArrayLikeOrArrayBuffer2) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -6431,13 +6361,9 @@ class BigUint64Array {
   /// Converts the array to a string by using the current locale.
   toLocaleString(): str throws;
   /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: str): str throws;
+  toLocaleString(locales: LocalesKind): str throws;
   /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: arr<str>): str throws;
-  /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: str?, options: Intl.NumberFormatOptions): str throws;
-  /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: arr<str>, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: LocalesKind?, options: Intl.NumberFormatOptions): str throws;
   /// Returns a string representation of the array.
   toString(): str throws;
   /// Returns the primitive value of the specified object.
@@ -6523,7 +6449,7 @@ class BigUint64Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<U64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): str;
+  get toStringTag(): BigUint64ArrayToStringTag;
 }
 
 interface ErrorOptions {
@@ -6551,9 +6477,90 @@ interface LocaleOptions {}
 
 interface AsyncDisposable {}
 
+enum DateValue {
+  F64(f64);
+  Str(str);
+  Date(Date);
+}
+
+enum LocalesKind {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum HintDefault {
+  @js("default") Default;
+}
+
+enum HintString {
+  @js("string") String;
+}
+
+enum HintNumber {
+  @js("number") Number;
+}
+
 enum DateToPrimitiveResult {
   Str(str);
   F64(f64);
+}
+
+enum RegExpPattern {
+  RegExp(RegExp);
+  Str(str);
+}
+
+enum ArrayBufferToStringTag {
+  @js("ArrayBuffer") ArrayBuffer;
+}
+
+enum ArrayKind {
+  ArrayBuffer(ArrayBuffer);
+  ArrayLike(ArrayLike<F64>);
+}
+
+enum Int8ArrayToStringTag {
+  @js("Int8Array") Int8Array;
+}
+
+enum Uint8ArrayToStringTag {
+  @js("Uint8Array") Uint8Array;
+}
+
+enum Uint8ClampedArrayToStringTag {
+  @js("Uint8ClampedArray") Uint8ClampedArray;
+}
+
+enum Int16ArrayToStringTag {
+  @js("Int16Array") Int16Array;
+}
+
+enum Uint16ArrayToStringTag {
+  @js("Uint16Array") Uint16Array;
+}
+
+enum Int32ArrayToStringTag {
+  @js("Int32Array") Int32Array;
+}
+
+enum Uint32ArrayToStringTag {
+  @js("Uint32Array") Uint32Array;
+}
+
+enum Float32ArrayToStringTag {
+  @js("Float32Array") Float32Array;
+}
+
+enum Float64ArrayToStringTag {
+  @js("Float64Array") Float64Array;
+}
+
+enum IteratorYieldResultDone {
+  @js(false) False;
+}
+
+enum IteratorReturnResultDone {
+  @js(true) True;
 }
 
 enum RestKind {
@@ -6566,7 +6573,40 @@ enum IteratorResult {
   IteratorYieldResult(.IteratorYieldResult<Any>);
 }
 
+enum AsyncIteratorValue {
+  Future(future<Any>);
+  Any(Any);
+}
+
+enum ArrayLikeOrIterable {
+  ArrayLike(ArrayLike<I64>);
+  Iterable(Iterable<I64>);
+}
+
+enum ArrayLikeOrArrayBuffer {
+  ArrayBuffer(ArrayBuffer);
+  ArrayLike(ArrayLike<I64>);
+}
+
 enum CompareFnKind {
   F64(f64);
   BigInt(bigint);
+}
+
+enum BigInt64ArrayToStringTag {
+  @js("BigInt64Array") BigInt64Array;
+}
+
+enum ArrayLikeOrIterable2 {
+  ArrayLike(ArrayLike<U64>);
+  Iterable(Iterable<U64>);
+}
+
+enum ArrayLikeOrArrayBuffer2 {
+  ArrayBuffer(ArrayBuffer);
+  ArrayLike(ArrayLike<U64>);
+}
+
+enum BigUint64ArrayToStringTag {
+  @js("BigUint64Array") BigUint64Array;
 }

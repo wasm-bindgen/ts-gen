@@ -163,6 +163,8 @@ extern "C" {
     pub fn set_data(this: &Payload, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "data")]
     pub fn set_data_with_array_buffer(this: &Payload, val: &ArrayBuffer);
+    #[wasm_bindgen(method, setter, js_name = "data")]
+    pub fn set_data_with_payload_data(this: &Payload, val: &PayloadData);
 }
 impl Payload {
     #[doc = " Construct with `kind: \"text\"`."]

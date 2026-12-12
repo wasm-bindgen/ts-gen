@@ -3,6 +3,10 @@
 
 import { Option, Some, None, none, some } from 'zena:core';
 
+export enum Low {
+  Low = 1,
+}
+
 export enum Units_Day {
   Day = 1,
 }
@@ -13,10 +17,6 @@ export enum A {
 
 export enum B {
   B = 1,
-}
-
-export enum Low {
-  Low = 1,
 }
 
 export enum Y {

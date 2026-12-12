@@ -130,6 +130,22 @@ pub mod shadow {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_inner_or_name_and_b(
+            a: &super::InnerOrName,
+            b: &super::Inner,
+        ) -> super::InnerOrName;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn try_either_with_inner_or_name_and_b(
+            a: &super::InnerOrName,
+            b: &super::Inner,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = "either", js_namespace = "Shadow")]
         pub fn either_with_a_and_str(a: &super::Inner, b: &str) -> super::InnerOrName;
     }
     #[wasm_bindgen]
@@ -150,6 +166,70 @@ pub mod shadow {
         #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
         pub fn try_either_with_str_and_str(a: &str, b: &str)
             -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_inner_or_name_and_str(
+            a: &super::InnerOrName,
+            b: &str,
+        ) -> super::InnerOrName;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn try_either_with_inner_or_name_and_str(
+            a: &super::InnerOrName,
+            b: &str,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_a_and_inner_or_name(
+            a: &super::Inner,
+            b: &super::InnerOrName,
+        ) -> super::InnerOrName;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn try_either_with_a_and_inner_or_name(
+            a: &super::Inner,
+            b: &super::InnerOrName,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_str_and_inner_or_name(
+            a: &str,
+            b: &super::InnerOrName,
+        ) -> super::InnerOrName;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn try_either_with_str_and_inner_or_name(
+            a: &str,
+            b: &super::InnerOrName,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_inner_or_name_and_inner_or_name(
+            a: &super::InnerOrName,
+            b: &super::InnerOrName,
+        ) -> super::InnerOrName;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn try_either_with_inner_or_name_and_inner_or_name(
+            a: &super::InnerOrName,
+            b: &super::InnerOrName,
+        ) -> Result<super::InnerOrName, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {

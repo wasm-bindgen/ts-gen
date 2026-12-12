@@ -5,6 +5,10 @@ import { Option, Some, None, none, some } from 'zena:core';
 
 function __tw_entered(): void {}
 
+export enum Filter2SKIP {
+  One = 1,
+}
+
 export extension class Cloudflare on externref {
   version: String {
     get {
@@ -70,7 +74,7 @@ export extension class Reply on externref {
 }
 
 export extension class Filter2 on externref {
-  SKIP: f64 {
+  SKIP: Filter2SKIP {
     get {
       return __Filter2_SKIP((this as externref));
     }
@@ -156,7 +160,7 @@ declare function __Reply_text(p0: externref): String;
 declare function __Filter2_new(): externref;
 
 @external("tw:js/global", "Filter2#get:SKIP()", "tw")
-declare function __Filter2_SKIP(p0: externref): f64;
+declare function __Filter2_SKIP(p0: externref): Filter2SKIP;
 
 @external("remote", "Item.new(f64)", "tw")
 declare function __Item_new(p0: f64): externref;

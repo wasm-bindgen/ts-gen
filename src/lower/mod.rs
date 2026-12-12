@@ -166,38 +166,74 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
 /// An import's overload that another one derives is dropped: one that is
 /// a variant (IR.md §7) of an overload with a parameter of an enum that has
 /// a variant per arm, the same call with the same result (`new
-/// RegExp(string)` beside `new RegExp(RegExp | string)`). An overload
-/// whose only variants are a `buffer`'s classes drops none.
+/// RegExp(string)` beside `new RegExp(RegExp | string)`), and one whose
+/// own variants are all another's. One that names a parameter otherwise
+/// stays, and so does one whose parameter is an enum arm of the other's,
+/// which derives its own arms' variants where the arm derives none. An
+/// overload whose only variants are a `buffer`'s classes drops none.
 fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
+    use ts_gen_abi::key::Keyed;
     use ts_gen_abi::union;
     let libs: Vec<&abi::Ir> = libs.iter().collect();
     let keys = ts_gen_abi::key::Keys::with_libs(ir, &libs);
     let all = keys.members();
-    let module = |k: &ts_gen_abi::key::Keyed<'_>| match &k.role {
+    let module = |k: &Keyed<'_>| match &k.role {
         ts_gen_abi::key::Role::Import(m) => Some(m.clone()),
         ts_gen_abi::key::Role::Export => None,
     };
-    let by_key: HashMap<(Option<String>, &str), &abi::Member> = all
+    let by_key: HashMap<(Option<String>, &str), &Keyed<'_>> = all
         .iter()
-        .map(|k| ((module(k), k.key.as_str()), k.member))
+        .map(|k| ((module(k), k.key.as_str()), k))
         .collect();
+    let same = |o: &abi::Member, m: &abi::Member| {
+        let named = o
+            .params
+            .iter()
+            .zip(&m.params)
+            .all(|(a, b)| a.name == b.name);
+        o.result == m.result
+            && o.throws == m.throws
+            && o.tparams == m.tparams
+            && union::same_call(o, m)
+            && named
+    };
+    // Where `o` takes an arm of `m`'s enum that derives variants of its
+    // own.
+    let derives = |o: &Keyed<'_>, m: &abi::Member| {
+        let pairs = o.member.params.iter().zip(&m.params);
+        pairs
+            .filter(|(a, b)| a.ty != b.ty)
+            .any(|(a, _)| union::expands(&keys, &a.ty, &o.cx))
+    };
     let mut derived: HashSet<*const abi::Member> = HashSet::new();
+    // Each member's variants' keys, by module.
+    type Variants = HashSet<(Option<String>, String)>;
+    let mut calls: Vec<(&Keyed<'_>, Variants)> = Vec::new();
     for k in &all {
         let m = k.member;
         let import = matches!(k.role, ts_gen_abi::key::Role::Import(_));
         if !import || !m.params.iter().any(|p| union::expands(&keys, &p.ty, &k.cx)) {
             continue;
         }
+        let mut set = HashSet::new();
         for (key, _) in union::variants(&keys, k) {
             if let Some(&o) = by_key.get(&(module(k), key.as_str())) {
-                if o.result == m.result
-                    && o.throws == m.throws
-                    && o.tparams == m.tparams
-                    && union::same_call(o, m)
-                {
-                    derived.insert(o);
+                if same(o.member, m) && !derives(o, m) {
+                    derived.insert(o.member);
                 }
             }
+            set.insert((module(k), key));
+        }
+        calls.push((k, set));
+    }
+    // An overload whose every variant is another's is one of its variants
+    // too: `new(value: F64OrStr)` beside `new(value: F64OrStrOrDate)`.
+    for (o, within) in &calls {
+        let wider = |(m, set): &(&Keyed<'_>, HashSet<_>)| {
+            !std::ptr::eq(m.member, o.member) && set.len() > within.len() && within.is_subset(set)
+        };
+        if calls.iter().any(|c| wider(c) && same(o.member, c.0.member)) {
+            derived.insert(o.member);
         }
     }
     walk::retain_members(&mut ir.items, &mut |m| !derived.contains(&(m as *const _)));
@@ -483,8 +519,8 @@ impl Place {
     }
 }
 
-/// The union an alias of string literals is: of two or more, since a
-/// union has no fewer arms, and a lone literal's alias stays an enum.
+/// The union an alias of string literals is: of two or more, where a lone
+/// literal's alias stays the enum of it.
 fn literal_alias(e: &crate::ir::StringEnumDecl) -> Option<abi::Type> {
     let set = types::literals(e);
     let lit = |s: &String| abi::Type::Lit(abi::Literal::Str(s.clone()));
@@ -909,8 +945,7 @@ impl<'a> Lowerer<'a> {
             return;
         }
         // A set of literals an evaluated type left is written where it's
-        // used, and declares nothing. Nor does one literal alone, which is
-        // no type of a value (IR.md §13): a use is the literal in its place.
+        // used, and declares nothing.
         if matches!(&decl.kind, TypeKind::StringEnum(e) if types::undeclared(e)) {
             return;
         }

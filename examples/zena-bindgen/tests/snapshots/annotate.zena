@@ -417,12 +417,16 @@ export extension class Bucket on externref {
     let r0 = __Bucket_put((this as externref), key, bodyBytes);
     return __tw_await<void>(r0 as externref);
   }
-  put(key: String, bodyBytes: FixedArray<u8>): Future<void> {
+  put(key: String, bodyBytes: FixedArray<f64>): Future<void> {
     let r0 = __Bucket_put2((this as externref), key, bodyBytes);
     return __tw_await<void>(r0 as externref);
   }
-  put2(key: String, bodyBytes: FixedArray<u8>): Future<void> {
+  put(key: String, bodyBytes: FixedArray<u8>): Future<void> {
     let r0 = __Bucket_put3((this as externref), key, bodyBytes);
+    return __tw_await<void>(r0 as externref);
+  }
+  put2(key: String, bodyBytes: FixedArray<u8>): Future<void> {
+    let r0 = __Bucket_put4((this as externref), key, bodyBytes);
     return __tw_await<void>(r0 as externref);
   }
   upload(key: String, data: FixedArray<u8>): Future<void> {
@@ -569,11 +573,14 @@ declare function __Console_log(p0: externref, p1: FixedArray<externref | null>):
 @external("tw:js/global", "Bucket#put(str,Uint8Array)", "tw")
 declare function __Bucket_put(p0: externref, p1: String, p2: Uint8Array): externref;
 
+@external("tw:js/global", "Bucket#put(str,arr<f64>)", "tw")
+declare function __Bucket_put2(p0: externref, p1: String, p2: FixedArray<f64>): externref;
+
 @external("tw:js/global", "Bucket#put(str,u8[])", "tw")
-declare function __Bucket_put2(p0: externref, p1: String, p2: FixedArray<u8>): externref;
+declare function __Bucket_put3(p0: externref, p1: String, p2: FixedArray<u8>): externref;
 
 @external("tw:js/global", "Bucket#put(str,*u8[])", "tw")
-declare function __Bucket_put3(p0: externref, p1: String, p2: FixedArray<u8>): externref;
+declare function __Bucket_put4(p0: externref, p1: String, p2: FixedArray<u8>): externref;
 
 @external("tw:js/global", "Bucket#upload(str,buffer)", "tw")
 declare function __Bucket_upload(p0: externref, p1: String, p2: FixedArray<u8>): externref;

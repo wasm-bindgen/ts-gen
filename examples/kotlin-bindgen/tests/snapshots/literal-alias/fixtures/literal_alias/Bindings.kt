@@ -3,16 +3,16 @@
 
 package fixtures.literal_alias
 
-typealias Lock = String
+typealias Lock = WakeLockType
 
-typealias Hourly = String
+typealias Hourly = Hour
 
 external interface WakeLockSentinel : JsAny
 
-val WakeLockSentinel.type: String
+val WakeLockSentinel.type: WakeLockType
     get() {
         val r0 = fixtures.literal_alias.flat.WakeLockSentinel_get_type(this)
-        return r0!!.unsafeCast<JsString>().toString()
+        return WakeLockType.fromIndex(r0)
     }
 
 external interface WakeLock : JsAny
@@ -22,13 +22,13 @@ fun WakeLock.request(): tsgen.runtime.Future<WakeLockSentinel> {
     return tsgen.runtime.Future<WakeLockSentinel>(r0!!, { f -> val r3 = try { fixtures.literal_alias.flat.get_WakeLockSentinel(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s4 = fixtures.literal_alias.flat.ret_externref(); if (r3 == 0) null else tsgen.runtime.Fulfilled(s4!!.unsafeCast<WakeLockSentinel>()) }, { f -> futureErrorErr(f) })
 }
 
-fun WakeLock.requestScreen(): tsgen.runtime.Future<WakeLockSentinel> {
-    val r0 = fixtures.literal_alias.flat.WakeLock_requestScreen(this)
+fun WakeLock.request(type: WakeLockType): tsgen.runtime.Future<WakeLockSentinel> {
+    val r0 = fixtures.literal_alias.flat.WakeLock_request_WakeLockType(this, type.index)
     return tsgen.runtime.Future<WakeLockSentinel>(r0!!, { f -> val r1 = try { fixtures.literal_alias.flat.get_WakeLockSentinel(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.literal_alias.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.unsafeCast<WakeLockSentinel>()) }, { f -> futureErrorErr(f) })
 }
 
-fun WakeLock.held(): Boolean {
-    val r0 = try { fixtures.literal_alias.flat.WakeLock_held(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun WakeLock.held(type: WakeLockType): Boolean {
+    val r0 = try { fixtures.literal_alias.flat.WakeLock_held_WakeLockType(this, type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return (r0 != 0)
 }
 
@@ -43,24 +43,23 @@ var PublicKeyCredentialDescriptor.id: ArrayBuffer
         fixtures.literal_alias.flat.PublicKeyCredentialDescriptor_set_id_ArrayBuffer(this, value)
     }
 
-val PublicKeyCredentialDescriptor.type: String
+var PublicKeyCredentialDescriptor.type: PublicKeyCredentialType
     get() {
         val r0 = fixtures.literal_alias.flat.PublicKeyCredentialDescriptor_get_type(this)
-        return r0!!.unsafeCast<JsString>().toString()
+        return PublicKeyCredentialType.fromIndex(r0)
+    }
+    set(value) {
+        fixtures.literal_alias.flat.PublicKeyCredentialDescriptor_set_type_PublicKeyCredentialType(this, value.index)
     }
 
-fun PublicKeyCredentialDescriptor.setTypePublicKey() {
-    fixtures.literal_alias.flat.PublicKeyCredentialDescriptor_set_typePublicKey(this)
-}
-
-val PublicKeyCredentialDescriptor.hint: String?
+val PublicKeyCredentialDescriptor.hint: PublicKeyCredentialType?
     get() {
         val r0 = fixtures.literal_alias.flat.PublicKeyCredentialDescriptor_get_hint(this)
-        return r0?.unsafeCast<JsString>()?.toString()
+        return (if (r0 == 0) null else PublicKeyCredentialType.fromIndex(r0))
     }
 
-fun PublicKeyCredentialDescriptor.setHintPublicKey() {
-    fixtures.literal_alias.flat.PublicKeyCredentialDescriptor_set_hintPublicKey(this)
+fun PublicKeyCredentialDescriptor.setHint(value: PublicKeyCredentialType) {
+    fixtures.literal_alias.flat.PublicKeyCredentialDescriptor_set_hint_PublicKeyCredentialType(this, value.index)
 }
 
 external interface Cue : JsAny
@@ -69,11 +68,12 @@ var Cue.line: CueLine
     get() {
         val r0 = fixtures.literal_alias.flat.Cue_get_line(this)
         val s1 = fixtures.literal_alias.flat.ret_f64()
-        return decodeCueLine(r0, s1)!!
+        val s2 = fixtures.literal_alias.flat.ret_i32()
+        return decodeCueLine(r0, s1, s2)!!
     }
     set(value) {
-        val w2 = encodeCueLine(value)
-        fixtures.literal_alias.flat.Cue_set_line_CueLine(this, w2.arm, w2.s0)
+        val w3 = encodeCueLine(value)
+        fixtures.literal_alias.flat.Cue_set_line_CueLine(this, w3.arm, w3.s0, w3.s1)
     }
 
 var Cue.snap: CueSnap
@@ -99,41 +99,42 @@ fun <U : JsAny?> Rounding<U>.setSmallest(value: U) {
 
 external interface ArrayBuffer : JsAny
 
-fun WakeLockSentinel(): WakeLockSentinel {
-    val r0 = fixtures.literal_alias.flat.WakeLockSentinel_new()
+fun WakeLockSentinel(type: WakeLockType): WakeLockSentinel {
+    val r0 = fixtures.literal_alias.flat.WakeLockSentinel_new_WakeLockType(type.index)
     return r0!!.unsafeCast<WakeLockSentinel>()
 }
 
-fun PublicKeyCredentialDescriptor(id: ArrayBuffer): PublicKeyCredentialDescriptor {
-    val r0 = fixtures.literal_alias.flat.PublicKeyCredentialDescriptor_new_ArrayBuffer(id)
+fun PublicKeyCredentialDescriptor(id: ArrayBuffer, type: PublicKeyCredentialType): PublicKeyCredentialDescriptor {
+    val r0 = fixtures.literal_alias.flat.PublicKeyCredentialDescriptor_new_ArrayBuffer_PublicKeyCredentialType(id, type.index)
     return r0!!.unsafeCast<PublicKeyCredentialDescriptor>()
 }
 
 fun Cue(line: CueLine, snap: CueSnap): Cue {
     val w0 = encodeCueLine(line)
-    val r1 = fixtures.literal_alias.flat.Cue_new_CueLine_CueSnap(w0.arm, w0.s0, snap.index)
+    val r1 = fixtures.literal_alias.flat.Cue_new_CueLine_CueSnap(w0.arm, w0.s0, w0.s1, snap.index)
     return r1!!.unsafeCast<Cue>()
 }
 
 fun Cue(line: Double, snap: CueSnap): Cue = Cue(CueLine.F64(line), snap)
+fun Cue(line: AutoKeyword, snap: CueSnap): Cue = Cue(CueLine.AutoKeyword(line), snap)
 
-fun kinds(): List<String> {
+fun kinds(): JsArray<JsAny?> {
     val r0 = try { fixtures.literal_alias.flat.kinds() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return r0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } }
+    return r0!!.unsafeCast<JsArray<JsAny?>>()
 }
 
-fun later(): tsgen.runtime.Future<String> {
+fun later(): tsgen.runtime.Future<WakeLockType> {
     val r0 = fixtures.literal_alias.flat.later()
-    return tsgen.runtime.Future<String>(r0!!, { f -> val r1 = try { fixtures.literal_alias.flat.get_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.literal_alias.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.unsafeCast<JsString>().toString()) }, { f -> futureErrorErr(f) })
+    return tsgen.runtime.Future<WakeLockType>(r0!!, { f -> val r1 = try { fixtures.literal_alias.flat.get_WakeLockType(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.literal_alias.flat.ret_i32(); if (r1 == 0) null else tsgen.runtime.Fulfilled(WakeLockType.fromIndex(s2)) }, { f -> futureErrorErr(f) })
 }
 
-fun each(callback: (String) -> String) {
-    try { fixtures.literal_alias.flat.each_fn_str_str(callback.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun each(callback: (WakeLockType) -> AutoKeyword) {
+    try { fixtures.literal_alias.flat.each_fn_WakeLockType_AutoKeyword(callback.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun lock(): String {
-    val r0 = try { fixtures.literal_alias.flat.lock() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return r0!!.unsafeCast<JsString>().toString()
+fun lock(type: WakeLockType): WakeLockType {
+    val r0 = try { fixtures.literal_alias.flat.lock_WakeLockType(type.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return WakeLockType.fromIndex(r0)
 }
 
 fun <U : JsAny?> Rounding(): Rounding<U> {
@@ -146,7 +147,7 @@ fun toHour(options: Rounding<*>) {
 }
 
 fun toMinute(options: Rounding<*>) {
-    try { fixtures.literal_alias.flat.toMinute_Rounding_Minute(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.literal_alias.flat.toMinute_Rounding_Minute2(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun toHourly(options: Rounding<*>) {
@@ -158,15 +159,37 @@ fun only(value: Only): Only {
     return Only.fromIndex(r0)
 }
 
-/** `Only` as its box: its arm's JS value. */
-fun Only.toJs(): JsAny {
-    return fixtures.literal_alias.flat.box_Only(this.index)!!
+/** `WakeLockType` as its box: its arm's JS value. */
+fun WakeLockType.toJs(): JsAny {
+    return fixtures.literal_alias.flat.box_WakeLockType(this.index)!!
 }
 
-/** The `Only` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOnly(): Only {
-    val r0 = fixtures.literal_alias.flat.unbox_Only(this)
-    return Only.fromIndex(r0)
+/** The `WakeLockType` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toWakeLockType(): WakeLockType {
+    val r0 = fixtures.literal_alias.flat.unbox_WakeLockType(this)
+    return WakeLockType.fromIndex(r0)
+}
+
+/** `PublicKeyCredentialType` as its box: its arm's JS value. */
+fun PublicKeyCredentialType.toJs(): JsAny {
+    return fixtures.literal_alias.flat.box_PublicKeyCredentialType(this.index)!!
+}
+
+/** The `PublicKeyCredentialType` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPublicKeyCredentialType(): PublicKeyCredentialType {
+    val r0 = fixtures.literal_alias.flat.unbox_PublicKeyCredentialType(this)
+    return PublicKeyCredentialType.fromIndex(r0)
+}
+
+/** `AutoKeyword` as its box: its arm's JS value. */
+fun AutoKeyword.toJs(): JsAny {
+    return fixtures.literal_alias.flat.box_AutoKeyword(this.index)!!
+}
+
+/** The `AutoKeyword` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAutoKeyword(): AutoKeyword {
+    val r0 = fixtures.literal_alias.flat.unbox_AutoKeyword(this)
+    return AutoKeyword.fromIndex(r0)
 }
 
 /** `Hour` as its box: its arm's JS value. */
@@ -191,17 +214,40 @@ fun JsAny.toMinute(): Minute {
     return Minute.fromIndex(r0)
 }
 
+/** `Only` as its box: its arm's JS value. */
+fun Only.toJs(): JsAny {
+    return fixtures.literal_alias.flat.box_Only(this.index)!!
+}
+
+/** The `Only` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOnly(): Only {
+    val r0 = fixtures.literal_alias.flat.unbox_Only(this)
+    return Only.fromIndex(r0)
+}
+
+/** `Minute2` as its box: its arm's JS value. */
+fun Minute2.toJs(): JsAny {
+    return fixtures.literal_alias.flat.box_Minute2(this.index)!!
+}
+
+/** The `Minute2` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toMinute2(): Minute2 {
+    val r0 = fixtures.literal_alias.flat.unbox_Minute2(this)
+    return Minute2.fromIndex(r0)
+}
+
 /** `CueLine` as its box: its arm's JS value. */
 fun CueLine.toJs(): JsAny {
     val w0 = encodeCueLine(this)
-    return fixtures.literal_alias.flat.box_CueLine(w0.arm, w0.s0)!!
+    return fixtures.literal_alias.flat.box_CueLine(w0.arm, w0.s0, w0.s1)!!
 }
 
 /** The `CueLine` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toCueLine(): CueLine {
     val r1 = fixtures.literal_alias.flat.unbox_CueLine(this)
     val s2 = fixtures.literal_alias.flat.ret_f64()
-    return decodeCueLine(r1, s2)!!
+    val s3 = fixtures.literal_alias.flat.ret_i32()
+    return decodeCueLine(r1, s2, s3)!!
 }
 
 /** `CueSnap` as its box: its arm's JS value. */
@@ -226,11 +272,27 @@ fun JsAny.toHourOrMinute(): HourOrMinute {
     return HourOrMinute.fromIndex(r0)
 }
 
-enum class Only(val index: Int) {
-    One(1);
+enum class WakeLockType(val index: Int) {
+    Screen(1);
 
     companion object {
-        fun fromIndex(index: Int): Only = entries.first { it.index == index }
+        fun fromIndex(index: Int): WakeLockType = entries.first { it.index == index }
+    }
+}
+
+enum class PublicKeyCredentialType(val index: Int) {
+    PublicKey(1);
+
+    companion object {
+        fun fromIndex(index: Int): PublicKeyCredentialType = entries.first { it.index == index }
+    }
+}
+
+enum class AutoKeyword(val index: Int) {
+    Auto(1);
+
+    companion object {
+        fun fromIndex(index: Int): AutoKeyword = entries.first { it.index == index }
     }
 }
 
@@ -250,23 +312,39 @@ enum class Minute(val index: Int) {
     }
 }
 
+enum class Only(val index: Int) {
+    One(1);
+
+    companion object {
+        fun fromIndex(index: Int): Only = entries.first { it.index == index }
+    }
+}
+
+enum class Minute2(val index: Int) {
+    Minute(1);
+
+    companion object {
+        fun fromIndex(index: Int): Minute2 = entries.first { it.index == index }
+    }
+}
+
 sealed interface CueLine {
     data class F64(val value: Double) : CueLine
-    data object Auto : CueLine
+    data class AutoKeyword(val value: fixtures.literal_alias.AutoKeyword) : CueLine
 }
 
-class CueLineWire(val arm: Int, val s0: Double)
+class CueLineWire(val arm: Int, val s0: Double, val s1: Int)
 
 fun encodeCueLine(v: CueLine?): CueLineWire = when (v) {
-    null -> CueLineWire(0, 0.0)
-    is CueLine.F64 -> CueLineWire(1, v.value)
-    CueLine.Auto -> CueLineWire(2, 0.0)
+    null -> CueLineWire(0, 0.0, 0)
+    is CueLine.F64 -> CueLineWire(1, v.value, 0)
+    is CueLine.AutoKeyword -> CueLineWire(2, 0.0, v.value.index)
 }
 
-fun decodeCueLine(arm: Int, s0: Double): CueLine? = when (arm) {
+fun decodeCueLine(arm: Int, s0: Double, s1: Int): CueLine? = when (arm) {
     0 -> null
     1 -> CueLine.F64(s0)
-    2 -> CueLine.Auto
+    2 -> CueLine.AutoKeyword(AutoKeyword.fromIndex(s1))
     else -> throw IllegalStateException("CueLine: arm $arm")
 }
 

@@ -16,6 +16,11 @@ extern "C" {
 }
 #[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "setValue")]
+    pub fn set_value_with_id(value: &Id) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
+extern "C" {
     #[wasm_bindgen(catch, js_name = "setFlag")]
     pub fn set_flag(value: bool) -> Result<(), JsValue>;
 }
@@ -77,6 +82,11 @@ extern "C" {
 #[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setNullable")]
+    pub fn set_nullable_with_id(value: &Id) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "setNullable")]
     fn __set_nullable_with_null(value: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
 pub fn set_nullable_with_null() -> Result<(), JsValue> {
@@ -99,6 +109,11 @@ extern "C" {
 }
 #[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "setMaybe")]
+    pub fn set_maybe_with_id(value: &Id) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
+extern "C" {
     #[wasm_bindgen(catch)]
     pub fn lookup(id: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
 }
@@ -106,6 +121,11 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "lookup")]
     pub fn lookup_with_f64(id: f64) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "lookup")]
+    pub fn lookup_with_id(id: &Id) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
 extern "C" {
@@ -203,6 +223,10 @@ extern "C" {
     pub fn get_with_f64(this: &Store, key: f64) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_f64_js_string(this: &Store, key: f64) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    pub fn get_with_id(this: &Store, key: &Id) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    pub fn get_with_id_js_string(this: &Store, key: &Id) -> Result<JsString, JsValue>;
     # [wasm_bindgen (static_method_of = Store , catch)]
     pub fn of(value: bool) -> Result<Store, JsValue>;
     # [wasm_bindgen (static_method_of = Store , catch , js_name = "of")]
@@ -221,18 +245,24 @@ extern "C" {
     fn __set_level_high(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter)]
     pub fn set_level(this: &Settings, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "level")]
+    pub fn set_level_with_settings_level(this: &Settings, val: &SettingsLevel);
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &Settings) -> Id;
     #[wasm_bindgen(method, setter)]
     pub fn set_id(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "id")]
     pub fn set_id_with_f64(this: &Settings, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "id")]
+    pub fn set_id_with_id(this: &Settings, val: &Id);
     #[wasm_bindgen(method, getter)]
     pub fn label(this: &Settings) -> Option<SettingsLabel>;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "label")]
     pub fn set_label_with_bool(this: &Settings, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "label")]
+    pub fn set_label_with_settings_label(this: &Settings, val: &SettingsLabel);
     #[wasm_bindgen(method, getter)]
     pub fn from(this: &Settings) -> SettingsFrom;
     #[wasm_bindgen(method, setter)]
@@ -241,6 +271,8 @@ extern "C" {
     pub fn set_from_with_str(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "from")]
     pub fn set_from_with_bool(this: &Settings, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "from")]
+    pub fn set_from_with_settings_from(this: &Settings, val: &SettingsFrom);
 }
 impl Settings {
     pub fn set_level_low(&self) {
@@ -263,6 +295,12 @@ impl Settings {
     pub fn new_low_with_bool(id: impl ::wasm_bindgen::JsStringLike, from: bool) -> Settings {
         Self::builder_low_with_bool(id, from).build()
     }
+    pub fn new_low_with_settings_from(
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_low_with_settings_from(id, from).build()
+    }
     pub fn new_low_with_f64(id: f64, from: &Target) -> Settings {
         Self::builder_low_with_f64(id, from).build()
     }
@@ -271,6 +309,21 @@ impl Settings {
     }
     pub fn new_low_with_f64_and_bool(id: f64, from: bool) -> Settings {
         Self::builder_low_with_f64_and_bool(id, from).build()
+    }
+    pub fn new_low_with_f64_and_settings_from(id: f64, from: &SettingsFrom) -> Settings {
+        Self::builder_low_with_f64_and_settings_from(id, from).build()
+    }
+    pub fn new_low_with_id(id: &Id, from: &Target) -> Settings {
+        Self::builder_low_with_id(id, from).build()
+    }
+    pub fn new_low_with_id_and_str(id: &Id, from: impl ::wasm_bindgen::JsStringLike) -> Settings {
+        Self::builder_low_with_id_and_str(id, from).build()
+    }
+    pub fn new_low_with_id_and_bool(id: &Id, from: bool) -> Settings {
+        Self::builder_low_with_id_and_bool(id, from).build()
+    }
+    pub fn new_low_with_id_and_settings_from(id: &Id, from: &SettingsFrom) -> Settings {
+        Self::builder_low_with_id_and_settings_from(id, from).build()
     }
     pub fn new_high(id: impl ::wasm_bindgen::JsStringLike, from: &Target) -> Settings {
         Self::builder_high(id, from).build()
@@ -284,6 +337,12 @@ impl Settings {
     pub fn new_high_with_bool(id: impl ::wasm_bindgen::JsStringLike, from: bool) -> Settings {
         Self::builder_high_with_bool(id, from).build()
     }
+    pub fn new_high_with_settings_from(
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_high_with_settings_from(id, from).build()
+    }
     pub fn new_high_with_f64(id: f64, from: &Target) -> Settings {
         Self::builder_high_with_f64(id, from).build()
     }
@@ -292,6 +351,21 @@ impl Settings {
     }
     pub fn new_high_with_f64_and_bool(id: f64, from: bool) -> Settings {
         Self::builder_high_with_f64_and_bool(id, from).build()
+    }
+    pub fn new_high_with_f64_and_settings_from(id: f64, from: &SettingsFrom) -> Settings {
+        Self::builder_high_with_f64_and_settings_from(id, from).build()
+    }
+    pub fn new_high_with_id(id: &Id, from: &Target) -> Settings {
+        Self::builder_high_with_id(id, from).build()
+    }
+    pub fn new_high_with_id_and_str(id: &Id, from: impl ::wasm_bindgen::JsStringLike) -> Settings {
+        Self::builder_high_with_id_and_str(id, from).build()
+    }
+    pub fn new_high_with_id_and_bool(id: &Id, from: bool) -> Settings {
+        Self::builder_high_with_id_and_bool(id, from).build()
+    }
+    pub fn new_high_with_id_and_settings_from(id: &Id, from: &SettingsFrom) -> Settings {
+        Self::builder_high_with_id_and_settings_from(id, from).build()
     }
     pub fn new(level: f64, id: impl ::wasm_bindgen::JsStringLike, from: &Target) -> Settings {
         Self::builder(level, id, from).build()
@@ -310,6 +384,13 @@ impl Settings {
     ) -> Settings {
         Self::builder_with_bool(level, id, from).build()
     }
+    pub fn new_with_settings_from(
+        level: f64,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_with_settings_from(level, id, from).build()
+    }
     pub fn new_with_f64(level: f64, id: f64, from: &Target) -> Settings {
         Self::builder_with_f64(level, id, from).build()
     }
@@ -322,6 +403,109 @@ impl Settings {
     }
     pub fn new_with_f64_and_bool(level: f64, id: f64, from: bool) -> Settings {
         Self::builder_with_f64_and_bool(level, id, from).build()
+    }
+    pub fn new_with_f64_and_settings_from(level: f64, id: f64, from: &SettingsFrom) -> Settings {
+        Self::builder_with_f64_and_settings_from(level, id, from).build()
+    }
+    pub fn new_with_id(level: f64, id: &Id, from: &Target) -> Settings {
+        Self::builder_with_id(level, id, from).build()
+    }
+    pub fn new_with_id_and_str(
+        level: f64,
+        id: &Id,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> Settings {
+        Self::builder_with_id_and_str(level, id, from).build()
+    }
+    pub fn new_with_id_and_bool(level: f64, id: &Id, from: bool) -> Settings {
+        Self::builder_with_id_and_bool(level, id, from).build()
+    }
+    pub fn new_with_id_and_settings_from(level: f64, id: &Id, from: &SettingsFrom) -> Settings {
+        Self::builder_with_id_and_settings_from(level, id, from).build()
+    }
+    pub fn new_with_settings_level(
+        level: &SettingsLevel,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &Target,
+    ) -> Settings {
+        Self::builder_with_settings_level(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_str(
+        level: &SettingsLevel,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_str(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_bool(
+        level: &SettingsLevel,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: bool,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_bool(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_settings_from(
+        level: &SettingsLevel,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_settings_from(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_f64(
+        level: &SettingsLevel,
+        id: f64,
+        from: &Target,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_f64(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_f64_and_str(
+        level: &SettingsLevel,
+        id: f64,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_f64_and_str(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_f64_and_bool(
+        level: &SettingsLevel,
+        id: f64,
+        from: bool,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_f64_and_bool(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_f64_and_settings_from(
+        level: &SettingsLevel,
+        id: f64,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_f64_and_settings_from(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_id(
+        level: &SettingsLevel,
+        id: &Id,
+        from: &Target,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_id(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_id_and_str(
+        level: &SettingsLevel,
+        id: &Id,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_id_and_str(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_id_and_bool(
+        level: &SettingsLevel,
+        id: &Id,
+        from: bool,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_id_and_bool(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_id_and_settings_from(
+        level: &SettingsLevel,
+        id: &Id,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_id_and_settings_from(level, id, from).build()
     }
     pub fn builder_low(id: impl ::wasm_bindgen::JsStringLike, from: &Target) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
@@ -350,6 +534,16 @@ impl Settings {
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
+    pub fn builder_low_with_settings_from(
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
     pub fn builder_low_with_f64(id: f64, from: &Target) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_low();
@@ -372,6 +566,44 @@ impl Settings {
         inner.set_level_low();
         inner.set_id_with_f64(id);
         inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_f64_and_settings_from(id: f64, from: &SettingsFrom) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_f64(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_id(id: &Id, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_id(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_id_and_str(
+        id: &Id,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_id(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_id_and_bool(id: &Id, from: bool) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_id(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_id_and_settings_from(id: &Id, from: &SettingsFrom) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_id(id);
+        inner.set_from_with_settings_from(from);
         SettingsBuilder { inner }
     }
     pub fn builder_high(id: impl ::wasm_bindgen::JsStringLike, from: &Target) -> SettingsBuilder {
@@ -401,6 +633,16 @@ impl Settings {
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
+    pub fn builder_high_with_settings_from(
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
     pub fn builder_high_with_f64(id: f64, from: &Target) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_high();
@@ -423,6 +665,47 @@ impl Settings {
         inner.set_level_high();
         inner.set_id_with_f64(id);
         inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_f64_and_settings_from(
+        id: f64,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_f64(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_id(id: &Id, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_id(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_id_and_str(
+        id: &Id,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_id(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_id_and_bool(id: &Id, from: bool) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_id(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_id_and_settings_from(id: &Id, from: &SettingsFrom) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_id(id);
+        inner.set_from_with_settings_from(from);
         SettingsBuilder { inner }
     }
     pub fn builder(
@@ -458,6 +741,17 @@ impl Settings {
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
+    pub fn builder_with_settings_from(
+        level: f64,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
     pub fn builder_with_f64(level: f64, id: f64, from: &Target) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
@@ -483,6 +777,185 @@ impl Settings {
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
+    pub fn builder_with_f64_and_settings_from(
+        level: f64,
+        id: f64,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_f64(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_id(level: f64, id: &Id, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_id(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_id_and_str(
+        level: f64,
+        id: &Id,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_id(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_id_and_bool(level: f64, id: &Id, from: bool) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_id(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_id_and_settings_from(
+        level: f64,
+        id: &Id,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_id(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level(
+        level: &SettingsLevel,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &Target,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_str(
+        level: &SettingsLevel,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_bool(
+        level: &SettingsLevel,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: bool,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_settings_from(
+        level: &SettingsLevel,
+        id: impl ::wasm_bindgen::JsStringLike,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_f64(
+        level: &SettingsLevel,
+        id: f64,
+        from: &Target,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id_with_f64(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_f64_and_str(
+        level: &SettingsLevel,
+        id: f64,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id_with_f64(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_f64_and_bool(
+        level: &SettingsLevel,
+        id: f64,
+        from: bool,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id_with_f64(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_f64_and_settings_from(
+        level: &SettingsLevel,
+        id: f64,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id_with_f64(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_id(
+        level: &SettingsLevel,
+        id: &Id,
+        from: &Target,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id_with_id(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_id_and_str(
+        level: &SettingsLevel,
+        id: &Id,
+        from: impl ::wasm_bindgen::JsStringLike,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id_with_id(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_id_and_bool(
+        level: &SettingsLevel,
+        id: &Id,
+        from: bool,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id_with_id(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_id_and_settings_from(
+        level: &SettingsLevel,
+        id: &Id,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_settings_level(level);
+        inner.set_id_with_id(id);
+        inner.set_from_with_settings_from(from);
+        SettingsBuilder { inner }
+    }
 }
 pub struct SettingsBuilder {
     inner: Settings,
@@ -494,6 +967,10 @@ impl SettingsBuilder {
     }
     pub fn label_with_bool(self, val: bool) -> Self {
         self.inner.set_label_with_bool(val);
+        self
+    }
+    pub fn label_with_settings_label(self, val: &SettingsLabel) -> Self {
+        self.inner.set_label_with_settings_label(val);
         self
     }
     pub fn build(self) -> Settings {

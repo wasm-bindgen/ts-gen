@@ -243,15 +243,17 @@ pub mod polish {
         #[wasm_bindgen(method, getter)]
         pub fn done<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>) -> bool;
         #[wasm_bindgen(method, setter, js_name = "done")]
-        fn __set_done<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>, val: bool);
+        fn __set_done_true<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>, val: bool);
+        #[wasm_bindgen(method, setter)]
+        pub fn set_done<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>, val: bool);
         #[wasm_bindgen(method, getter)]
         pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>) -> Option<T>;
         #[wasm_bindgen(method, setter)]
         pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &Outcome<T>, val: &T);
     }
     impl<T: ::wasm_bindgen::JsGeneric> Outcome<T> {
-        pub fn set_done(&self) {
-            self.__set_done(true)
+        pub fn set_done_true(&self) {
+            self.__set_done_true(true)
         }
     }
     impl<T: ::wasm_bindgen::JsGeneric> Outcome<T> {
@@ -262,7 +264,7 @@ pub mod polish {
         #[doc = " Start a builder with `done: true`."]
         pub fn builder_typed() -> OutcomeBuilder<T> {
             let inner: Outcome<T> = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_done();
+            inner.set_done_true();
             OutcomeBuilder { inner }
         }
     }
@@ -1456,6 +1458,7 @@ pub mod polish {
         Hours = "hours",
         Minutes = "minutes",
     }
+    pub type OutcomeDone = bool;
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum TransitionDirection {
@@ -1573,6 +1576,58 @@ pub mod polish {
         Minute = "minute",
         Hours = "hours",
         Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum RoundingOrAny {
+        Rounding(Rounding<JsString>),
+        JsValue(JsValue),
+    }
+    impl ::core::convert::From<Rounding<JsString>> for RoundingOrAny {
+        fn from(value: Rounding<JsString>) -> Self {
+            Self::Rounding(value)
+        }
+    }
+    impl ::core::convert::From<&Rounding<JsString>> for RoundingOrAny {
+        fn from(value: &Rounding<JsString>) -> Self {
+            Self::Rounding(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<JsValue> for RoundingOrAny {
+        fn from(value: JsValue) -> Self {
+            Self::JsValue(value)
+        }
+    }
+    impl ::core::convert::From<&JsValue> for RoundingOrAny {
+        fn from(value: &JsValue) -> Self {
+            Self::JsValue(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum DefaultedOrAny {
+        Defaulted(Defaulted<JsString>),
+        JsValue(JsValue),
+    }
+    impl ::core::convert::From<Defaulted<JsString>> for DefaultedOrAny {
+        fn from(value: Defaulted<JsString>) -> Self {
+            Self::Defaulted(value)
+        }
+    }
+    impl ::core::convert::From<&Defaulted<JsString>> for DefaultedOrAny {
+        fn from(value: &Defaulted<JsString>) -> Self {
+            Self::Defaulted(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<JsValue> for DefaultedOrAny {
+        fn from(value: JsValue) -> Self {
+            Self::JsValue(value)
+        }
+    }
+    impl ::core::convert::From<&JsValue> for DefaultedOrAny {
+        fn from(value: &JsValue) -> Self {
+            Self::JsValue(::core::clone::Clone::clone(value))
+        }
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]

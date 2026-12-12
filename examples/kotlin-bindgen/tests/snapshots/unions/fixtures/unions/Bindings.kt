@@ -111,6 +111,8 @@ fun from(source: SourceOrStr) {
 }
 
 fun from(source: Source) = from(SourceOrStr.Source(source))
+fun from(source: Blob) = from(SourceOrStr.Source(Source.Blob(source)))
+fun from(source: Stream) = from(SourceOrStr.Source(Source.Stream(source)))
 fun from(source: String) = from(SourceOrStr.Str(source))
 
 fun base(): Base {

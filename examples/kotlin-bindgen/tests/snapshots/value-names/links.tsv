@@ -39,6 +39,8 @@ js_code	fixtures.value_names.flat.box_Tally	tw:box	Tally
 js_code	fixtures.value_names.flat.unbox_Tally	tw:unbox	Tally
 js_code	fixtures.value_names.flat.unbox_Filter	tw:unbox	Filter
 js_code	fixtures.value_names.flat.box_Filter	tw:box	Filter
+js_code	fixtures.value_names.flat.unbox_Filter2SKIP	tw:unbox	Filter2SKIP
+js_code	fixtures.value_names.flat.box_Filter2SKIP	tw:box	Filter2SKIP
 js_code	fixtures.value_names.flat.call_fn_f64_f64	tw:call	fn(f64)->f64
 js_code	fixtures.value_names.flat.box_fn_f64_f64	tw:box	fn(f64)->f64
 js_code	fixtures.value_names.flat.unbox_fn_f64_f64	tw:unbox	fn(f64)->f64

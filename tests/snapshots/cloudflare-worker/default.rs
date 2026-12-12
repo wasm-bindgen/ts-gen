@@ -27,6 +27,8 @@ extern "C" {
     pub fn new_with_slice(init: &[ArrayTuple<(JsString, JsString)>]) -> Result<Headers, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_record(init: &Object<JsString>) -> Result<Headers, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_headers_init(init: &HeadersInit) -> Result<Headers, JsValue>;
     #[wasm_bindgen(method)]
     pub fn append(this: &Headers, name: &str, value: &str);
     #[wasm_bindgen(method, catch, js_name = "append")]
@@ -137,6 +139,8 @@ extern "C" {
     pub fn set_headers_with_slice(this: &RequestInit, val: &[ArrayTuple<(JsString, JsString)>]);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_record(this: &RequestInit, val: &Object<JsString>);
+    #[wasm_bindgen(method, setter, js_name = "headers")]
+    pub fn set_headers_with_headers_init(this: &RequestInit, val: &HeadersInit);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &RequestInit) -> Option<BodyInit>;
     #[wasm_bindgen(method, setter)]
@@ -151,6 +155,8 @@ extern "C" {
     pub fn set_body_with_url_search_params(this: &RequestInit, val: &URLSearchParams);
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_form_data(this: &RequestInit, val: &FormData);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    pub fn set_body_with_body_init(this: &RequestInit, val: &BodyInit);
     #[wasm_bindgen(method, setter, js_name = "body")]
     fn __set_body_with_null(this: &RequestInit, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -202,6 +208,10 @@ impl RequestInitBuilder {
         self.inner.set_headers_with_record(val);
         self
     }
+    pub fn headers_with_headers_init(self, val: &HeadersInit) -> Self {
+        self.inner.set_headers_with_headers_init(val);
+        self
+    }
     pub fn body(self, val: &ReadableStream) -> Self {
         self.inner.set_body(val);
         self
@@ -224,6 +234,10 @@ impl RequestInitBuilder {
     }
     pub fn body_with_form_data(self, val: &FormData) -> Self {
         self.inner.set_body_with_form_data(val);
+        self
+    }
+    pub fn body_with_body_init(self, val: &BodyInit) -> Self {
+        self.inner.set_body_with_body_init(val);
         self
     }
     pub fn body_with_null(self) -> Self {
@@ -267,6 +281,8 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_form_data(body: &FormData) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_body_init(body: &BodyInit) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
     pub fn new_with_readable_stream_and_init(
         body: Option<&ReadableStream>,
         init: &ResponseInit,
@@ -288,6 +304,11 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_form_data_and_init(
         body: &FormData,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_body_init_and_init(
+        body: Option<&BodyInit>,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response)]
@@ -375,6 +396,8 @@ extern "C" {
     pub fn set_headers_with_slice(this: &ResponseInit, val: &[ArrayTuple<(JsString, JsString)>]);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_record(this: &ResponseInit, val: &Object<JsString>);
+    #[wasm_bindgen(method, setter, js_name = "headers")]
+    pub fn set_headers_with_headers_init(this: &ResponseInit, val: &HeadersInit);
 }
 impl ResponseInit {
     pub fn new() -> ResponseInit {
@@ -413,6 +436,10 @@ impl ResponseInitBuilder {
     }
     pub fn headers_with_record(self, val: &Object<JsString>) -> Self {
         self.inner.set_headers_with_record(val);
+        self
+    }
+    pub fn headers_with_headers_init(self, val: &HeadersInit) -> Self {
+        self.inner.set_headers_with_headers_init(val);
         self
     }
     pub fn build(self) -> ResponseInit {

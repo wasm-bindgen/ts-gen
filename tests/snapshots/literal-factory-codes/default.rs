@@ -10,24 +10,26 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ok_;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &Ok_) -> f64;
+    pub fn code(this: &Ok_) -> OkCode;
     #[wasm_bindgen(method, setter, js_name = "code")]
-    fn __set_code(this: &Ok_, val: f64);
+    fn __set_code_200(this: &Ok_, val: f64);
+    #[wasm_bindgen(method, setter)]
+    pub fn set_code(this: &Ok_, val: OkCode);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &Ok_) -> String;
     #[wasm_bindgen(method, setter)]
     pub fn set_body(this: &Ok_, val: &str);
 }
 impl Ok_ {
-    pub fn set_code(&self) {
-        self.__set_code(200.0)
+    pub fn set_code_200(&self) {
+        self.__set_code_200(200.0)
     }
 }
 impl Ok_ {
     #[doc = " Construct with `code: 200`."]
     pub fn new(body: &str) -> Ok_ {
         let inner: Ok_ = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code();
+        inner.set_code_200();
         inner.set_body(body);
         inner
     }
@@ -38,22 +40,24 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Missing;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &Missing) -> f64;
+    pub fn code(this: &Missing) -> MissingCode;
     #[wasm_bindgen(method, setter, js_name = "code")]
-    fn __set_code(this: &Missing, val: f64);
+    fn __set_code_404(this: &Missing, val: f64);
+    #[wasm_bindgen(method, setter)]
+    pub fn set_code(this: &Missing, val: MissingCode);
     #[wasm_bindgen(method, getter)]
     pub fn path(this: &Missing) -> String;
 }
 impl Missing {
-    pub fn set_code(&self) {
-        self.__set_code(404.0)
+    pub fn set_code_404(&self) {
+        self.__set_code_404(404.0)
     }
 }
 impl Missing {
     #[doc = " Construct with `code: 404`."]
     pub fn new(path: &str) -> Missing {
         let inner: Missing = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code();
+        inner.set_code_404();
         inner.set_path(path);
         inner
     }
@@ -85,5 +89,17 @@ impl Either {
 #[repr(u32)]
 pub enum Code {
     N200 = 200u32,
+    N404 = 404u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum OkCode {
+    N200 = 200u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum MissingCode {
     N404 = 404u32,
 }

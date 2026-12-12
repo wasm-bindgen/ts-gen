@@ -430,6 +430,8 @@ extern "C" {
     pub fn set_to_with_str(this: &MarkRoute, val: &str);
     #[wasm_bindgen(method, setter, js_name = "to")]
     pub fn set_to_with_slice(this: &MarkRoute, val: &[Part]);
+    #[wasm_bindgen(method, setter, js_name = "to")]
+    pub fn set_to_with_mark_route_to(this: &MarkRoute, val: &MarkRouteTo);
 }
 impl MarkRoute {
     pub fn new() -> MarkRoute {
@@ -460,6 +462,10 @@ impl MarkRouteBuilder {
     }
     pub fn to_with_slice(self, val: &[Part]) -> Self {
         self.inner.set_to_with_slice(val);
+        self
+    }
+    pub fn to_with_mark_route_to(self, val: &MarkRouteTo) -> Self {
+        self.inner.set_to_with_mark_route_to(val);
         self
     }
     pub fn build(self) -> MarkRoute {

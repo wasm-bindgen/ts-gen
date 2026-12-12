@@ -80,6 +80,8 @@ fn constant(ty: Type, value: Literal) -> Arm {
         ty,
         word: String::new(),
         given: Given::Const(value),
+        literal: false,
+        held: false,
     }
 }
 
@@ -294,13 +296,18 @@ impl<'a> Gen<'a> {
             t => t.clone(),
         };
         if let Type::Named(r) = &ty {
-            if let Some((_, TypeDecl::Class(c))) = self.symbols.resolve_decl(&r.path, cx) {
+            if let Some((loc, TypeDecl::Class(c))) = self.symbols.resolve_decl(&r.path, cx) {
+                let ccx = loc.context().with_class(c);
                 literals.retain(|(field, value)| {
                     let writes =
                         |m: &&Member| matches!(m.kind, MemberKind::Set(_)) && js_name(m) == *field;
                     let only = [Expr::Lit(value.clone())];
                     let mut setters = c.members.iter().filter(writes).peekable();
-                    let itself = |m: &Member| m.meta.attrs.js.args() == Some(&only[..]);
+                    let lone = |p: &Param| self.lone_literal(&p.ty, &ccx).as_ref() == Some(value);
+                    let itself = |m: &Member| {
+                        m.meta.attrs.js.args() == Some(&only[..])
+                            || matches!(&m.params[..], [p] if lone(p))
+                    };
                     setters.peek().is_none() || !setters.all(itself)
                 });
             }

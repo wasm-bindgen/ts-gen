@@ -195,6 +195,13 @@ extern "C" {
     pub fn mode_or_number_arg_with_f64(this: &Probe, x: f64) -> ModeOrF64;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
     pub fn try_mode_or_number_arg_with_f64(this: &Probe, x: f64) -> Result<ModeOrF64, JsValue>;
+    #[wasm_bindgen(method, js_name = "modeOrNumberArg")]
+    pub fn mode_or_number_arg_with_mode_or_f64(this: &Probe, x: &ModeOrF64) -> ModeOrF64;
+    #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
+    pub fn try_mode_or_number_arg_with_mode_or_f64(
+        this: &Probe,
+        x: &ModeOrF64,
+    ) -> Result<ModeOrF64, JsValue>;
     #[wasm_bindgen(method, js_name = "modeOrNumberOrString")]
     pub fn mode_or_number_or_string(this: &Probe, x: Mode);
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberOrString")]
@@ -317,6 +324,53 @@ impl ::core::convert::From<::js_sys::JsString> for ProbeLevelOrStringResult {
     }
 }
 impl ::core::convert::From<&::js_sys::JsString> for ProbeLevelOrStringResult {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ProbeX {
+    Mode(Mode),
+    F64(f64),
+    String(String),
+}
+impl ::core::convert::From<Mode> for ProbeX {
+    fn from(value: Mode) -> Self {
+        Self::Mode(value)
+    }
+}
+impl ::core::convert::From<&Mode> for ProbeX {
+    fn from(value: &Mode) -> Self {
+        Self::Mode(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<f64> for ProbeX {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<&str> for ProbeX {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ProbeX {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ProbeX {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ProbeX {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ProbeX {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }

@@ -469,7 +469,10 @@ fn arms_that_make_no_enum() {
     assert!(symbols_of(r#""a" | 1 | Str"#).contains(literal));
     assert!(symbols_of("true | f64").contains(literal));
     assert!(symbols_of("Code | 500").contains(literal));
-    assert_eq!(symbols_of(r#""a" | "a""#), "a union has at least two arms");
+    assert_eq!(
+        union::decl(&[Type::Str]).unwrap_err(),
+        "a union has at least two arms, or is one literal"
+    );
 }
 
 #[test]

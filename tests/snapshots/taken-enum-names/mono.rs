@@ -71,6 +71,8 @@ extern "C" {
     pub fn set_either(this: &Held, val: &Foo);
     #[wasm_bindgen(method, setter, js_name = "either")]
     pub fn set_either_with_bar(this: &Held, val: &Bar);
+    #[wasm_bindgen(method, setter, js_name = "either")]
+    pub fn set_either_with_either_kind(this: &Held, val: &EitherKind);
 }
 impl Held {
     pub fn new(grade: GradeKind, either: &Foo) -> Held {
@@ -83,6 +85,12 @@ impl Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner.set_either_with_bar(either);
+        inner
+    }
+    pub fn new_with_either_kind(grade: GradeKind, either: &EitherKind) -> Held {
+        let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_grade(grade);
+        inner.set_either_with_either_kind(either);
         inner
     }
 }

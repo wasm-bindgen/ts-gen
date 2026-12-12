@@ -101,3 +101,29 @@ impl From<Frame> for FrameBuilder {
         Self { inner }
     }
 }
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum PairData {
+    Uint8Array(Uint8Array),
+    VecOfF64(Vec<f64>),
+}
+impl ::core::convert::From<Uint8Array> for PairData {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for PairData {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for PairData {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for PairData {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
+}

@@ -1,5 +1,4 @@
 // parse (x1) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
-// `Filter2.SKIP`: the literal type `1` widens to `f64`
 ir 1;
 
 interface Cloudflare {
@@ -76,7 +75,7 @@ get tally(): f64;
 interface Filter2 {
   @js(object = { SKIP = 1 })
   new();
-  get SKIP(): f64;
+  get SKIP(): Filter2SKIP;
 }
 
 enum Filter {
@@ -106,3 +105,7 @@ module "remote" {
 }
 
 interface Object {}
+
+enum Filter2SKIP {
+  @js(1) One;
+}

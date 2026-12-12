@@ -115,15 +115,14 @@ var Twig.tip: Boolean
 
 external interface Reader : JsAny
 
-val Reader.mode: String
+var Reader.mode: ReaderMode
     get() {
         val r0 = fixtures.object_constructors.flat.Reader_get_mode(this)
-        return r0!!.unsafeCast<JsString>().toString()
+        return ReaderMode.fromIndex(r0)
     }
-
-fun Reader.setModeByob() {
-    fixtures.object_constructors.flat.Reader_set_modeByob(this)
-}
+    set(value) {
+        fixtures.object_constructors.flat.Reader_set_mode_ReaderMode(this, value.index)
+    }
 
 var Reader.size: Double
     get() {
@@ -191,24 +190,16 @@ var Email.subject: String
 
 external interface Cost : JsAny
 
-val Cost.cost: CostCost
+var Cost.cost: CostCost
     get() {
         val r0 = fixtures.object_constructors.flat.Cost_get_cost(this)
         val s1 = fixtures.object_constructors.flat.ret_externref()
         return decodeCostCost(r0, s1)!!
     }
-
-fun Cost.setCost(value: CostCostPer) {
-    fixtures.object_constructors.flat.Cost_set_cost_CostCostPer(this, value)
-}
-
-fun Cost.setCost(value: CostCostTotal) {
-    fixtures.object_constructors.flat.Cost_set_cost_CostCostTotal(this, value)
-}
-
-fun Cost.setCost(value: String) {
-    fixtures.object_constructors.flat.Cost_set_cost_str(this, value.toJsString())
-}
+    set(value) {
+        val w2 = encodeCostCost(value)
+        fixtures.object_constructors.flat.Cost_set_cost_CostCost(this, w2.arm, w2.s0)
+    }
 
 var Cost.at: Double
     get() {
@@ -326,24 +317,16 @@ var Disposition.disposition: DispositionDisposition
 
 external interface Either : JsAny
 
-val Either.to: EitherTo
+var Either.to: EitherTo
     get() {
         val r0 = fixtures.object_constructors.flat.Either_get_to(this)
         val s1 = fixtures.object_constructors.flat.ret_externref()
         return decodeEitherTo(r0, s1)!!
     }
-
-fun Either.setTo(value: Address) {
-    fixtures.object_constructors.flat.Either_set_to_Address(this, value)
-}
-
-fun Either.setToWithEmail(value: Email) {
-    fixtures.object_constructors.flat.Either_set_toWithEmail_Email(this, value)
-}
-
-fun Either.setToAll() {
-    fixtures.object_constructors.flat.Either_set_toAll(this)
-}
+    set(value) {
+        val w2 = encodeEitherTo(value)
+        fixtures.object_constructors.flat.Either_set_to_EitherTo(this, w2.arm, w2.s0)
+    }
 
 external interface Mixed : JsAny
 
@@ -358,21 +341,17 @@ var Mixed.mode: MixedMode
 
 external interface Sized : JsAny
 
-val Sized.size: SizedSize
+var Sized.size: SizedSize
     get() {
         val r0 = fixtures.object_constructors.flat.Sized_get_size(this)
         val s1 = fixtures.object_constructors.flat.ret_i32()
         val s2 = fixtures.object_constructors.flat.ret_f64()
         return decodeSizedSize(r0, s1, s2)!!
     }
-
-fun Sized.setSize(value: Size) {
-    fixtures.object_constructors.flat.Sized_set_size_Size(this, value.index)
-}
-
-fun Sized.setSize(value: Double) {
-    fixtures.object_constructors.flat.Sized_set_size_f64(this, value)
-}
+    set(value) {
+        val w3 = encodeSizedSize(value)
+        fixtures.object_constructors.flat.Sized_set_size_SizedSize(this, w3.arm, w3.s0, w3.s1)
+    }
 
 external interface Bytes : JsAny
 
@@ -752,15 +731,14 @@ fun Req.setAt(key: String, value: JsAny?) {
 
 external interface Params : Req
 
-val Params.stream: Boolean
+var Params.stream: ParamsStream
     get() {
         val r0 = fixtures.object_constructors.flat.Params_get_stream(this)
-        return (r0 != 0)
+        return ParamsStream.fromIndex(r0)
     }
-
-fun Params.setStreamTrue() {
-    fixtures.object_constructors.flat.Params_set_streamTrue(this)
-}
+    set(value) {
+        fixtures.object_constructors.flat.Params_set_stream_ParamsStream(this, value.index)
+    }
 
 external interface Multi : Open
 
@@ -897,8 +875,8 @@ val Styled.style: Address
         return r0!!.unsafeCast<Address>()
     }
 
-fun Styled.setStyle(value: String) {
-    fixtures.object_constructors.flat.Styled_set_style_str(this, value.toJsString())
+fun Styled.setStyleWithStr(value: String) {
+    fixtures.object_constructors.flat.Styled_set_styleWithStr_str(this, value.toJsString())
 }
 
 external interface Tagged : JsAny
@@ -1016,20 +994,15 @@ fun Email(from: Address, to: EmailTo, subject: String): Email = Email(EmailFrom.
 fun Email(from: EmailFrom, to: String, subject: String): Email = Email(from, EmailTo.Str(to), subject)
 fun Email(from: EmailFrom, to: List<String>, subject: String): Email = Email(from, EmailTo.StrArray(to), subject)
 
-fun Cost(cost: CostCostPer, at: Double): Cost {
-    val r0 = fixtures.object_constructors.flat.Cost_new_CostCostPer_f64(cost, at)
-    return r0!!.unsafeCast<Cost>()
+fun Cost(cost: CostCost, at: Double): Cost {
+    val w0 = encodeCostCost(cost)
+    val r1 = fixtures.object_constructors.flat.Cost_new_CostCost_f64(w0.arm, w0.s0, at)
+    return r1!!.unsafeCast<Cost>()
 }
 
-fun Cost(cost: CostCostTotal, at: Double): Cost {
-    val r0 = fixtures.object_constructors.flat.Cost_new_CostCostTotal_f64(cost, at)
-    return r0!!.unsafeCast<Cost>()
-}
-
-fun Cost(cost: String, at: Double): Cost {
-    val r0 = fixtures.object_constructors.flat.Cost_new_str_f64(cost.toJsString(), at)
-    return r0!!.unsafeCast<Cost>()
-}
+fun Cost(cost: CostCostPer, at: Double): Cost = Cost(CostCost.CostCostPer(cost), at)
+fun Cost(cost: CostCostTotal, at: Double): Cost = Cost(CostCost.CostCostTotal(cost), at)
+fun Cost(cost: String, at: Double): Cost = Cost(CostCost.Str(cost), at)
 
 fun AgentMemoryMessage(role: AgentMemoryMessageRole, content: String): AgentMemoryMessage {
     val r0 = fixtures.object_constructors.flat.AgentMemoryMessage_new_AgentMemoryMessageRole_str(role.index, content.toJsString())
@@ -1064,35 +1037,28 @@ fun Disposition(disposition: DispositionDisposition): Disposition {
 
 fun Disposition(disposition: JsString): Disposition = Disposition(DispositionDisposition.Other(disposition))
 
-fun Either(to: Address): Either {
-    val r0 = fixtures.object_constructors.flat.Either_new_Address(to)
-    return r0!!.unsafeCast<Either>()
+fun Either(to: EitherTo): Either {
+    val w0 = encodeEitherTo(to)
+    val r1 = fixtures.object_constructors.flat.Either_new_EitherTo(w0.arm, w0.s0)
+    return r1!!.unsafeCast<Either>()
 }
 
-fun Either(to: Email): Either {
-    val r0 = fixtures.object_constructors.flat.Either_new_Email(to)
-    return r0!!.unsafeCast<Either>()
-}
-
-fun Either(): Either {
-    val r0 = fixtures.object_constructors.flat.Either_new()
-    return r0!!.unsafeCast<Either>()
-}
+fun Either(to: Address): Either = Either(EitherTo.Address(to))
+fun Either(to: Email): Either = Either(EitherTo.Email(to))
 
 fun Mixed(mode: MixedMode): Mixed {
     val r0 = fixtures.object_constructors.flat.Mixed_new_MixedMode(mode.index)
     return r0!!.unsafeCast<Mixed>()
 }
 
-fun Sized(size: Size): Sized {
-    val r0 = fixtures.object_constructors.flat.Sized_new_Size(size.index)
-    return r0!!.unsafeCast<Sized>()
+fun Sized(size: SizedSize): Sized {
+    val w0 = encodeSizedSize(size)
+    val r1 = fixtures.object_constructors.flat.Sized_new_SizedSize(w0.arm, w0.s0, w0.s1)
+    return r1!!.unsafeCast<Sized>()
 }
 
-fun Sized(size: Double): Sized {
-    val r0 = fixtures.object_constructors.flat.Sized_new_f64(size)
-    return r0!!.unsafeCast<Sized>()
-}
+fun Sized(size: Size): Sized = Sized(SizedSize.Size(size))
+fun Sized(size: Double): Sized = Sized(SizedSize.F64(size))
 
 fun Bytes(bytes: Uint8Array): Bytes {
     val r0 = fixtures.object_constructors.flat.Bytes_new_Uint8Array(bytes)
@@ -1193,6 +1159,17 @@ fun Size.toJs(): JsAny {
 fun JsAny.toSize(): Size {
     val r0 = fixtures.object_constructors.flat.unbox_Size(this)
     return Size.fromIndex(r0)
+}
+
+/** `ReaderMode` as its box: its arm's JS value. */
+fun ReaderMode.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_ReaderMode(this.index)!!
+}
+
+/** The `ReaderMode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toReaderMode(): ReaderMode {
+    val r0 = fixtures.object_constructors.flat.unbox_ReaderMode(this)
+    return ReaderMode.fromIndex(r0)
 }
 
 /** `EmailFrom` as its box: its arm's JS value. */
@@ -1432,6 +1409,17 @@ fun JsAny.toShapeLevel(): ShapeLevel {
     return ShapeLevel.fromIndex(r0)
 }
 
+/** `ParamsStream` as its box: its arm's JS value. */
+fun ParamsStream.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_ParamsStream(this.index)!!
+}
+
+/** The `ParamsStream` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toParamsStream(): ParamsStream {
+    val r0 = fixtures.object_constructors.flat.unbox_ParamsStream(this)
+    return ParamsStream.fromIndex(r0)
+}
+
 /** `TagTagName` as its box: its arm's JS value. */
 fun TagTagName.toJs(): JsAny {
     return fixtures.object_constructors.flat.box_TagTagName(this.index)!!
@@ -1460,6 +1448,14 @@ enum class Size(val index: Int) {
 
     companion object {
         fun fromIndex(index: Int): Size = entries.first { it.index == index }
+    }
+}
+
+enum class ReaderMode(val index: Int) {
+    Byob(1);
+
+    companion object {
+        fun fromIndex(index: Int): ReaderMode = entries.first { it.index == index }
     }
 }
 
@@ -1745,6 +1741,14 @@ enum class ShapeLevel(val index: Int) {
 
     companion object {
         fun fromIndex(index: Int): ShapeLevel = entries.first { it.index == index }
+    }
+}
+
+enum class ParamsStream(val index: Int) {
+    True(1);
+
+    companion object {
+        fun fromIndex(index: Int): ParamsStream = entries.first { it.index == index }
     }
 }
 

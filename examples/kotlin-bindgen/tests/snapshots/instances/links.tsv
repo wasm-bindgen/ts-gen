@@ -14,7 +14,7 @@ js_code	fixtures.instances.flat.Fatal_get_code	tw:js/global	Fatal#get:code()
 js_code	fixtures.instances.flat.Fatal_set_code_f64	tw:js/global	Fatal#set:code(f64)
 js_code	fixtures.instances.flat.Plain_new_str	tw:js/global	Plain.new(str)
 js_code	fixtures.instances.flat.Plain_get_kind	tw:js/global	Plain#get:kind()
-js_code	fixtures.instances.flat.Plain_set_kindPlain	tw:js/global	Plain#set:kindPlain()
+js_code	fixtures.instances.flat.Plain_set_kind_PlainKind	tw:js/global	Plain#set:kind(PlainKind)
 js_code	fixtures.instances.flat.Plain_get_label	tw:js/global	Plain#get:label()
 js_code	fixtures.instances.flat.Plain_set_label_str	tw:js/global	Plain#set:label(str)
 js_code	fixtures.instances.flat.Shape_get_sides	tw:js/global	Shape#get:sides()
@@ -35,8 +35,18 @@ js_code	fixtures.instances.flat.poll	tw:js/global	poll()
 js_code	fixtures.instances.flat.fatal	tw:js/global	fatal()
 js_code	fixtures.instances.flat.shape	tw:js/global	shape()
 js_code	fixtures.instances.flat.send_SendOutcome	tw:js/global	send(SendOutcome)
+js_code	fixtures.instances.flat.unbox_OkKind	tw:unbox	OkKind
+js_code	fixtures.instances.flat.box_OkKind	tw:box	OkKind
+js_code	fixtures.instances.flat.unbox_FailKind	tw:unbox	FailKind
+js_code	fixtures.instances.flat.box_FailKind	tw:box	FailKind
 js_code	fixtures.instances.flat.unbox_PendingKind	tw:unbox	PendingKind
 js_code	fixtures.instances.flat.box_PendingKind	tw:box	PendingKind
+js_code	fixtures.instances.flat.unbox_PendingDone	tw:unbox	PendingDone
+js_code	fixtures.instances.flat.box_PendingDone	tw:box	PendingDone
+js_code	fixtures.instances.flat.unbox_PlainKind	tw:unbox	PlainKind
+js_code	fixtures.instances.flat.box_PlainKind	tw:box	PlainKind
+js_code	fixtures.instances.flat.unbox_SquareSides	tw:unbox	SquareSides
+js_code	fixtures.instances.flat.box_SquareSides	tw:box	SquareSides
 js_code	fixtures.instances.flat.unbox_ResultKind	tw:unbox	ResultKind
 js_code	fixtures.instances.flat.box_ResultKind	tw:box	ResultKind
 js_code	fixtures.instances.flat.unbox_PollResult	tw:unbox	PollResult

@@ -38,6 +38,13 @@ pub(crate) struct Arm {
     /// PascalCase chunk in Rust's vocabulary (`Str`, `Slice`, `JsValue`).
     pub word: String,
     pub given: Given,
+    /// A literal arm of a parameter's enum, whose constant names its
+    /// binding as any literal arm's does, even where every binding passes
+    /// it.
+    pub literal: bool,
+    /// The enum whole beside its arms, which an overload drops before
+    /// taking every enum whole past [`LIMIT`].
+    pub held: bool,
 }
 
 /// What the caller of a variant gives for an argument.
@@ -167,6 +174,8 @@ impl<'a> Gen<'a> {
             word: self.type_word(ty, cx),
             ty: ty.clone(),
             given: Given::Param(rust),
+            literal: false,
+            held: false,
         }
     }
 
@@ -204,8 +213,16 @@ impl<'a> Gen<'a> {
         }
         if let Some(ty) = self.arm_union(&p.ty, cx).filter(|_| !whole) {
             // Its arms are absolute, and named as `cx` would write them.
-            let p = Param { ty, ..p.clone() };
-            return self.bound_arms(&p, cx, at);
+            let each = Param { ty, ..p.clone() };
+            let mut arms = self.bound_arms(&each, cx, at)?;
+            // The enum itself, where the program can hold one, after its
+            // arms: the first keeps the bare name.
+            if self.takes_whole(&p.ty, cx) {
+                let given = |a: &Arm| matches!(a.given, Given::Param(_));
+                let held = self.bound_arms(p, cx, at)?.into_iter().filter(given);
+                arms.extend(held.map(|a| Arm { held: true, ..a }));
+            }
+            return Ok(arms);
         }
         if matches!(self.symbols.empties(&p.ty, cx).0, Type::Union(_)) {
             return Err(crate::types::UNDECLARED.into());
@@ -261,12 +278,24 @@ impl<'a> Gen<'a> {
         at: &At<'_>,
     ) -> Result<(Vec<Vec<Arg>>, bool), Unbound> {
         let mut positions = self.positions(m, set, whole, cx, at)?;
-        let product = positions
-            .iter()
-            .fold(1usize, |n, (_, arms, _)| n.saturating_mul(arms.len()));
-        if product > LIMIT && !whole {
+        let product = |positions: &[Position], held: bool| {
+            let count = |arms: &Vec<Arm>| arms.iter().filter(|a| held || !a.held).count();
+            (positions.iter()).fold(1usize, |n, (_, arms, _)| n.saturating_mul(count(arms)))
+        };
+        let name = || {
             let name = self.site.borrow().clone();
-            let name = name.unwrap_or_else(|| m.kind.name().unwrap_or("new").to_string());
+            name.unwrap_or_else(|| m.kind.name().unwrap_or("new").to_string())
+        };
+        let (product, arms) = (product(&positions, true), product(&positions, false));
+        if product > LIMIT && arms <= LIMIT && !whole {
+            self.warn(format!(
+                "`{}`: its parameters' arms and their enums expand to {product} bindings \
+                 (above the {LIMIT}-binding limit), so no enum is taken whole beside its arms",
+                name()
+            ));
+            positions.iter_mut().for_each(|(_, arms, _)| arms.retain(|a| !a.held));
+        } else if product > LIMIT && !whole {
+            let name = name();
             self.warn(format!(
                 "`{name}`: its parameters' arms expand to {product} bindings (above the \
                  {LIMIT}-binding limit), so each enum is taken whole"
@@ -403,8 +432,11 @@ impl<'a> Gen<'a> {
         }
         let tag =
             |args: &[Arg]| -> Vec<Literal> { args.iter().filter_map(Arg::tag).cloned().collect() };
-        // A literal every binding passes names nothing.
-        let tagged = bindings.iter().any(|b| tag(&b.2) != tag(&bindings[0].2));
+        // A literal every binding passes names nothing, but for a literal
+        // arm of a parameter's enum.
+        let literal = |b: &(usize, &Member, Vec<Arg>)| b.2.iter().any(|a| a.arm.literal);
+        let tagged = bindings.iter().any(|b| tag(&b.2) != tag(&bindings[0].2))
+            || bindings.iter().any(literal);
         let mut groups: Vec<Vec<usize>> = Vec::new();
         for (i, b) in bindings.iter().enumerate() {
             let same = |g: &&mut Vec<usize>| !tagged || tag(&bindings[g[0]].2) == tag(&b.2);
@@ -783,10 +815,9 @@ mod tests {
         has(&out, "pub fn m(this: &I, value: f64);");
         has(&out, "pub fn m_a(&self) {");
         has(&out, "pub fn m_b(&self) {");
-        assert!(
-            !out.contains("val: &Size") && !out.contains("&Fill"),
-            "{out}"
-        );
+        // The getter reads the enum, so a program can hold one to write.
+        has(&out, "pub fn set_s_with_size(this: &I, val: &Size);");
+        has(&out, "pub fn m_with_fill(this: &I, value: &Fill);");
     }
 
     #[test]

@@ -61,11 +61,8 @@ module "enum-positions" {
     maybeHolder(): Holder<Mode!> throws;
     nextLevel(): future<Level?>;
     nextDetails(): future<Details<Mode>>;
-    modeOrNumberArg(x: Mode): ModeOrF64 throws;
-    modeOrNumberArg(x: f64): ModeOrF64 throws;
-    modeOrNumberOrString(x: Mode) throws;
-    modeOrNumberOrString(x: f64) throws;
-    modeOrNumberOrString(x: str) throws;
+    modeOrNumberArg(x: ModeOrF64): ModeOrF64 throws;
+    modeOrNumberOrString(x: ProbeX) throws;
   }
 
   type ModeAlias = Mode;
@@ -89,6 +86,12 @@ module "enum-positions" {
 
   enum ProbeLevelOrStringResult {
     Level(Level);
+    Str(str);
+  }
+
+  enum ProbeX {
+    Mode(Mode);
+    F64(f64);
     Str(str);
   }
 

@@ -1,5 +1,4 @@
 // ts-gen-wasm-bindgen
-// `UnderlyingByteSource.Type`: the literal type `"bytes"` widens to `str`
 ir 1;
 
 interface Event {
@@ -28,9 +27,8 @@ class MessageEvent<T = Any> extends Event {
 interface UnderlyingByteSource {
   @js(object = { type = "bytes" })
   new();
-  get type(): str;
-  @js(name = "type", args = ("bytes"))
-  set typeBytes();
+  get type(): UnderlyingByteSourceType;
+  set type(value: UnderlyingByteSourceType);
 }
 
 interface UnderlyingSource<R = Any> {
@@ -82,4 +80,8 @@ namespace Streams {
     get data(): T;
     more() throws;
   }
+}
+
+enum UnderlyingByteSourceType {
+  @js("bytes") Bytes;
 }

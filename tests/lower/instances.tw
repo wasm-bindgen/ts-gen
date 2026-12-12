@@ -1,15 +1,10 @@
-// `Ok.Kind`: the literal type `"ok"` widens to `str`
-// `Fail.Kind`: the literal type `"fail"` widens to `str`
-// `Pending.Done`: the literal type `false` widens to `bool`
-// `Plain.Kind`: the literal type `"plain"` widens to `str`
-// `Square.Sides`: the literal type `4` widens to `f64`
 ir 1;
 
 @js(instance = [kind = "ok"])
 interface Ok {
   @js(object = { kind = "ok", value = value })
   new(value: str);
-  get kind(): str;
+  get kind(): OkKind;
   get value(): str;
   set value(value: str);
 }
@@ -18,7 +13,7 @@ interface Ok {
 interface Fail {
   @js(object = { kind = "fail", reason = reason })
   new(reason: str);
-  get kind(): str;
+  get kind(): FailKind;
   get reason(): str;
   set reason(value: str);
 }
@@ -28,7 +23,7 @@ interface Pending {
   @js(object = { kind = kind, done = false })
   new(kind: PendingKind);
   get kind(): PendingKind;
-  get done(): bool;
+  get done(): PendingDone;
 }
 
 /// Tested as the `Fail` it extends.
@@ -44,9 +39,8 @@ interface Fatal extends Fail {
 interface Plain {
   @js(object = { label = label })
   new(label: str);
-  get kind(): str?;
-  @js(name = "kind", args = ("plain"))
-  set kindPlain();
+  get kind(): PlainKind?;
+  set kind(value: PlainKind);
   get label(): str;
   set label(value: str);
 }
@@ -57,7 +51,7 @@ class Shape {
 
 @js(instance = Shape[sides = 4])
 interface Square extends Shape {
-  get sides(): f64;
+  get sides(): SquareSides;
 }
 
 /// A discriminated union is one dictionary, tested by each branch.
@@ -82,9 +76,29 @@ fatal(): FatalResult throws;
 shape(): ShapeResult throws;
 send(outcome: SendOutcome) throws;
 
+enum OkKind {
+  @js("ok") Ok;
+}
+
+enum FailKind {
+  @js("fail") Fail;
+}
+
 enum PendingKind {
   @js("queued") Queued;
   @js("running") Running;
+}
+
+enum PendingDone {
+  @js(false) False;
+}
+
+enum PlainKind {
+  @js("plain") Plain;
+}
+
+enum SquareSides {
+  @js(4) Four;
 }
 
 enum ResultKind {

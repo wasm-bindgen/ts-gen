@@ -49,7 +49,7 @@ interface Console {
 }
 
 interface Bucket {
-  put(key: str, bodyBytes: Uint8Array): future<unit>;
+  put(key: str, bodyBytes: BucketBodyBytes): future<unit>;
   put(key: str, bodyBytes: u8[]): future<unit>;
   put(key: str, bodyBytes: *u8[]): future<unit>;
   upload(key: str, data: buffer): future<unit>;
@@ -92,6 +92,11 @@ enum TypeErr {
 enum CfProperties {
   Incoming(Incoming);
   Outgoing(Outgoing);
+}
+
+enum BucketBodyBytes {
+  Uint8Array(Uint8Array);
+  F64Array(arr<f64>);
 }
 
 enum RequestInfo {

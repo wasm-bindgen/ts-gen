@@ -28,15 +28,21 @@ pub enum AfterString {
 #[wasm_bindgen(module = "ambient-enum-members")]
 extern "C" {
     #[wasm_bindgen(js_name = "useAll")]
-    pub fn use_all(computed: f64, mixed: Mixed, numbered: Numbered, after_string: AfterString);
+    fn __use_all_a(computed: f64, mixed: Mixed, numbered: Numbered, after_string: &str);
+}
+pub fn use_all_a(computed: f64, mixed: Mixed, numbered: Numbered) {
+    __use_all_a(computed, mixed, numbered, "a")
 }
 #[wasm_bindgen(module = "ambient-enum-members")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "useAll")]
-    pub fn try_use_all(
+    fn __try_use_all_a(
         computed: f64,
         mixed: Mixed,
         numbered: Numbered,
-        after_string: AfterString,
+        after_string: &str,
     ) -> Result<(), JsValue>;
+}
+pub fn try_use_all_a(computed: f64, mixed: Mixed, numbered: Numbered) -> Result<(), JsValue> {
+    __try_use_all_a(computed, mixed, numbered, "a")
 }

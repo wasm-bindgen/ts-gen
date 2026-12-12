@@ -2,7 +2,7 @@ ir 1;
 
 digest(data: Uint8Array): Uint8Array throws;
 digest(data: u8[]): Uint8Array throws;
-fill(values: Float32Array) throws;
+fill(values: Float32List) throws;
 fill(values: f32[]) throws;
 big(values: BigInt64Array) throws;
 big(values: i64[]) throws;
@@ -18,38 +18,37 @@ bytes(): Stream<Uint8Array> throws;
 arrays(): Stream<Arr<str>> throws;
 tuples(): Stream<Tuple<str, f64>> throws;
 /// * `buf` - filled with random bytes
-random(buf: Uint8Array) throws;
+random(buf: RandomBuf) throws;
 /// * `buf` - filled with random bytes
 random(buf: u8[]) throws;
 /// * `buf` - filled with random bytes
 random(@js(unshared) buf: *mut u8[]) throws;
 /// * `data` - copied by the callee
-write(offset: f64, data: Float32Array) throws;
+write(offset: f64, data: Float32List) throws;
 /// * `data` - copied by the callee
 write(offset: f64, data: f32[]) throws;
 /// * `data` - copied by the callee
 write(offset: f64, data: *f32[]) throws;
-uniform(location: f64, values: Float32Array) throws;
+uniform(location: f64, values: Float32List) throws;
 uniform(location: f64, values: f32[]) throws;
-uniformMaybe(values: Float32Array!) throws;
+uniformMaybe(values: Float32List!) throws;
 uniformMaybe(values: f32[]) throws;
-uniformMaybe(values: Float32Array!, offset: f64) throws;
+uniformMaybe(values: Float32List!, offset: f64) throws;
 uniformMaybe(values: f32[], offset: f64) throws;
-label(value: Float32Array) throws;
+label(value: LabelValue) throws;
 label(value: f32[]) throws;
-label(value: str) throws;
 current(): Float32List throws;
 
 interface Uniforms {
   @js(object = { weights = weights })
-  new(weights: Float32Array);
+  new(weights: Float32List);
   @js(object = { weights = weights })
   new(weights: f32[]);
   get weights(): Float32List;
-  set weights(value: Float32Array);
+  set weights(value: Float32List);
   set weights(value: f32[]);
   get bias(): Float32List?;
-  set bias(value: Float32Array);
+  set bias(value: Float32List);
   set bias(value: f32[]);
 }
 
@@ -65,3 +64,13 @@ class Float32Array {}
 class BigInt64Array {}
 
 class Uint8ClampedArray {}
+
+enum RandomBuf {
+  Uint8Array(Uint8Array);
+  F64Array(arr<f64>);
+}
+
+enum LabelValue {
+  Float32List(Float32List);
+  Str(str);
+}

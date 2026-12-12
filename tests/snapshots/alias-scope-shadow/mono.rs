@@ -105,6 +105,14 @@ pub mod shadow {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_inner_or_name_and_b(
+            a: &super::InnerOrName,
+            b: &super::Inner,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
         pub fn either_with_a_and_str(
             a: &super::Inner,
             b: impl ::wasm_bindgen::JsStringLike,
@@ -116,6 +124,38 @@ pub mod shadow {
         pub fn either_with_str_and_str(
             a: impl ::wasm_bindgen::JsStringLike,
             b: impl ::wasm_bindgen::JsStringLike,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_inner_or_name_and_str(
+            a: &super::InnerOrName,
+            b: impl ::wasm_bindgen::JsStringLike,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_a_and_inner_or_name(
+            a: &super::Inner,
+            b: &super::InnerOrName,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_str_and_inner_or_name(
+            a: impl ::wasm_bindgen::JsStringLike,
+            b: &super::InnerOrName,
+        ) -> Result<super::InnerOrName, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "either", js_namespace = "Shadow")]
+        pub fn either_with_inner_or_name_and_inner_or_name(
+            a: &super::InnerOrName,
+            b: &super::InnerOrName,
         ) -> Result<super::InnerOrName, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]

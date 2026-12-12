@@ -1,15 +1,12 @@
 // ts-gen-wasm-bindgen
-// `Ok.Code`: the literal type `200` widens to `f64`
-// `Missing.Code`: the literal type `404` widens to `f64`
 ir 1;
 
 @js(instance = [code = 200])
 interface Ok {
   @js(object = { code = 200, body = body })
   new(body: str);
-  get code(): f64;
-  @js(name = "code", args = (200))
-  set code200();
+  get code(): OkCode;
+  set code(value: OkCode);
   get body(): str;
   set body(value: str);
 }
@@ -18,9 +15,8 @@ interface Ok {
 interface Missing {
   @js(object = { code = 404, path = path })
   new(path: str);
-  get code(): f64;
-  @js(name = "code", args = (404))
-  set code404();
+  get code(): MissingCode;
+  set code(value: MissingCode);
   get path(): str;
 }
 
@@ -33,5 +29,13 @@ interface Either {
 
 enum Code {
   @js(200) N200;
+  @js(404) N404;
+}
+
+enum OkCode {
+  @js(200) N200;
+}
+
+enum MissingCode {
   @js(404) N404;
 }

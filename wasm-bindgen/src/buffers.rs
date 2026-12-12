@@ -162,7 +162,13 @@ impl<'a> Gen<'a> {
         let arm = |ty: Type, word: &str| -> Result<Arm, Unbound> {
             let given = Given::Param(self.ty(&ty, cx, at, Pos::Arg)?);
             let word = word.to_string();
-            Ok(Arm { ty, word, given })
+            Ok(Arm {
+                ty,
+                word,
+                given,
+                literal: false,
+                held: false,
+            })
         };
         if self.options.experimental_generic_mono {
             return Some(arm(Type::Buffer, "Buffer").map(|a| vec![a]));
@@ -207,6 +213,19 @@ impl<'a> Gen<'a> {
         let buffer = |t: &Type| *t == Type::Buffer;
         let copy = |t: &Type| matches!(t, Type::Vec(_));
         for (j, p) in m.params.iter().enumerate().take(positions.len()) {
+            // A list of numbers beside a typed array is passed as the
+            // typed array's copy, or the list of its element a hint asks
+            // for, an overload beside the enum of the two.
+            let numbers = |t: &Type| matches!(t, Type::Array(e) if matches!(**e, Type::Scalar(Scalar::F64) | Type::BigInt));
+            let typed_copy = |t: &Type| match t {
+                Type::Vec(e) => matches!(**e, Type::Scalar(_)),
+                Type::Array(e) => matches!(**e, Type::Scalar(s) if s != Scalar::F64),
+                _ => false,
+            };
+            let arms = &mut positions[j].1;
+            if arms.len() > 1 && !typed_copy(&core(&p.ty)) && beside(j, &typed_copy).is_some() {
+                arms.retain(|a| !numbers(&a.ty));
+            }
             let view = |t: &Type| matches!(t, Type::View { .. });
             let shared = |t: &Type| matches!(t, Type::View { mutable: false, .. });
             let viewed = match core(&p.ty) {
@@ -227,6 +246,8 @@ impl<'a> Gen<'a> {
                     ty,
                     word: "Buffer".to_string(),
                     given: Given::Param(quote! { impl ::js_sys::BufferSourceLike }),
+                    literal: false,
+                    held: false,
                 }];
             } else if !mono && buffer(&core(&p.ty)) && beside(j, &copy).is_none() {
                 arms.retain(|a| a.ty != bytes());

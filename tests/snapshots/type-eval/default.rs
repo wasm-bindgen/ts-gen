@@ -179,6 +179,11 @@ impl From<Sized_> for SizedBuilder {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Minute {
+    Minute = "minute",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptionKey {
     Name = "name",
     Size = "size",
@@ -531,6 +536,11 @@ pub mod scoped {
         Fast = "fast",
         Slow = "slow",
     }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum NotFast {
+        Slow = "slow",
+    }
     #[wasm_bindgen(module = "type-eval")]
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -574,19 +584,19 @@ pub mod scoped {
     }
     #[wasm_bindgen(module = "type-eval")]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "Scoped", js_name = "apply")]
-        fn __apply(settings: &PartialSettings, arg1: &str);
+        #[wasm_bindgen(js_name = "apply", js_namespace = "Scoped")]
+        fn __apply_slow(settings: &PartialSettings, mode: &str);
     }
-    pub fn apply(settings: &PartialSettings) {
-        __apply(settings, "slow")
+    pub fn apply_slow(settings: &PartialSettings) {
+        __apply_slow(settings, "slow")
     }
     #[wasm_bindgen(module = "type-eval")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "apply", js_namespace = "Scoped")]
-        fn __try_apply(settings: &PartialSettings, arg1: &str) -> Result<(), JsValue>;
+        fn __try_apply_slow(settings: &PartialSettings, mode: &str) -> Result<(), JsValue>;
     }
-    pub fn try_apply(settings: &PartialSettings) -> Result<(), JsValue> {
-        __try_apply(settings, "slow")
+    pub fn try_apply_slow(settings: &PartialSettings) -> Result<(), JsValue> {
+        __try_apply_slow(settings, "slow")
     }
     #[wasm_bindgen(module = "type-eval")]
     extern "C" {

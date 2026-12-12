@@ -160,9 +160,10 @@ distinct TS type that stays a reference to the lib's class
 
 `TypedArray | number[]` (or `bigint[]` with `BigInt64Array` /
 `BigUint64Array`) is how wasm-bindgen declares a numeric slice
-argument, and how libraries accept either form. The IR states the pair
-as two overloads, the typed array and its copy, for every typed array
-with an element type, so not `Uint8ClampedArray`:
+argument, and how libraries accept either form. The IR states the union
+as its enum, as any other, and beside it the typed array's copy, an
+overload of its own, for every typed array with an element type, so not
+`Uint8ClampedArray`:
 
 ```ts
 function take(values: Uint8Array | number[]): void;
@@ -171,26 +172,30 @@ function fill(data: Uint8ClampedArray | number[]): void;
 ```
 
 ```
-take(values: Uint8Array) throws;
+take(values: TakeValues) throws;
 take(values: u8[]) throws;
-take64(values: BigInt64Array) throws;
+take64(values: Take64Values) throws;
 take64(values: i64[]) throws;
-take64(values: arr<bigint>) throws;
 fill(data: FillData) throws;
 
+enum TakeValues { Uint8Array(Uint8Array); F64Array(arr<f64>); }
+enum Take64Values { BigInt64Array(BigInt64Array); BigIntArray(arr<bigint>); }
 enum FillData { Uint8ClampedArray(Uint8ClampedArray); F64Array(arr<f64>); }
 ```
 
 The pairing applies after aliases and optional parameters are flattened,
 and to a generic member such as `Uint8Array<ArrayBuffer>`. `Uint8Array |
-Uint8ClampedArray | number[]` pairs as the `Uint8Array` copy, with the
-`Uint8ClampedArray` an overload of its own. A parameter reads through an
-alias that holds an array beside the typed array to do so: `take(values:
-Uint8List)` with `type Uint8List = Uint8Array | number[]` lowers to the
-same two, with a `{@slice view}` hint's view, also beside `null` or
-other arms, and a setter's value does the same. An alias without an
-array arm is its enum, as [any other](#a-parameters-union) is: a
-parameter of `type Bytes = Uint8Array | string` is `x: Bytes`.
+Uint8ClampedArray | number[]` is the enum of the three beside the
+`Uint8Array` copy. A parameter of an alias that holds an array beside
+the typed array is the alias's enum beside the copy: `take(values:
+Uint8List)` with `type Uint8List = Uint8Array | number[]` is
+`take(values: Uint8List)` and `take(values: u8[])`, with a `{@slice
+view}` hint's view, also beside `null` or other arms, and a setter's
+value does the same. An alias without an array arm is its enum alone, as
+[any other](#a-parameters-union) is: a parameter of `type Bytes =
+Uint8Array | string` is `x: Bytes`. A union written in place has the
+copy of each typed array it holds: `payload: string | Uint8Array` has
+`set payload(value: MessagePayload)` and `set payload(value: u8[])`.
 
 A bare typed array has the copy too (`f(data: Uint8Array)` is
 `f(data: Uint8Array)` and `f(data: u8[])`), and so does a property's
@@ -216,7 +221,7 @@ and an unknown mode or parameter name warns and is ignored.
 A tag in a property's doc comment states how the property's setter, and
 the constructor parameter that fills it, take a list: `values:
 Float64Array | number[]` hinted `array` is `set values(value:
-Float64Array)` and `set values(value: arr<f64>)`, and `samples?:
+WeightsValues)`, the enum of its arms, with no copy, and `samples?:
 number[]` hinted `copy` is `set samples(value: f64[])`. A property
 retains its value, so `view` and `mut view` there read as `copy`, with a
 warning.
@@ -308,14 +313,18 @@ F64(f64);`. Beside a primitive with no literals of its own, the other
 is still the fallback: `"a" | string | number` is `@js("a") A;
 F64(f64); @fallback Other(Str);`.
 
-Any other literal isn't an arm:
+One literal alone is the enum of it, in every position a value crosses
+([IR.md §8](IR.md#unions)): `c1(t: "screen")` is `c1(t: C1T)` with
+`enum C1T { @js("screen") Screen; }`, `mode: "x"` in `Opts` is
+`OptsMode`, and `type Lone = "only"` is `enum Lone`. A binding of the
+one value is then a binding of an arm, which another literal only adds
+to ([Literal parameters](#literal-parameters)).
 
-* one literal is a [constant](#literal-parameters) where it's written
-  and its primitive where it's read;
-* a literal beside another type widens to its primitive: `number |
-  "auto"` is `F64(f64); @js("auto") Auto;`, `Foo | true` is `Foo(Foo);
-  Bool(bool);`, `1 | Foo` is `F64(f64); Foo(Foo);`, and `true | false |
-  "x"`, which is `boolean | "x"`, is `Bool(bool); @js("x") X;`.
+Any other literal isn't an arm: a literal beside another type widens to
+its primitive. `number | "auto"` is `F64(f64); @js("auto") Auto;`,
+`Foo | true` is `Foo(Foo); Bool(bool);`, `1 | Foo` is `F64(f64);
+Foo(Foo);`, and `true | false | "x"`, which is `boolean | "x"`, is
+`Bool(bool); @js("x") X;`.
 
 ### Declared and named
 
@@ -481,34 +490,37 @@ declare function many(x: Whole[]): void;
 whole(x: Whole) throws;
 generic(x: Generic) throws;
 lists(x: Lists) throws;
+nested(x: Whole) throws;
 nested(x: Nested) throws;
 inline(x: InlineX) throws;
 beside(x: Generic) throws;
-beside(x: Blob) throws;
+beside(x: BesideX) throws;
 many(x: arr<Whole>) throws;
 
+enum Nested { Whole(Whole); F64(f64); }
 enum InlineX { Blob(Blob); F64(f64); }
+enum BesideX { Generic(Generic); Blob(Blob); }
 ```
 
-A union written in place is an overload per arm where the bridge can't
-tell two of its arms apart, as [a setter's](#a-setters-union) is. An
-alias of an array beside a typed array that pairs with a copy
-is no parameter's enum: it is written as its union written out, [an
-overload per arm and copy](#typed-array-unions), also inside another
-alias, and so is a setter's value. A parameter of an alias that holds a
-`Float16Array` keeps the enum. An alias beside other arms is its enum
-as it is alone, with an overload per other arm it doesn't already hold.
-An enum a `with` lib declares is a named alias's: a parameter of one of
-an array beside a typed array that pairs is written out too, as the
-lib's own build writes the alias. An alias that is only written out
-still declares its enum, for a read of the same union and an input
-against a lib of it to name.
+An arm that is an enum of payloads is a parameter of its own, an
+overload before the enum that holds it, so a caller holding the nested
+enum passes it as it is: `nested(x: Whole)` before `nested(x: Nested)`,
+and `fetch(input: RequestInfo)` before `fetch(input: InputKind)`. A
+union written in place is its enum too, where the bridge can't tell two
+of its arms apart (`Foo | Bar`, of interfaces with no `instance`, is
+`enum EitherX { Foo(Foo); Bar(Bar); }`): the caller states the arm.
+
+A typed array beside a list of numbers is the enum and [an overload of
+its copy](#typed-array-unions), the copy written for an alias where the
+two pair. An enum a `with` lib declares is a named alias's, and is
+written the way the lib's own build writes it.
 
 An overload that is one arm of another overload's enum parameter, the
 same call with the same result, is dropped: the enum's
-[derived variants](IR.md#a-parameter-of-an-enum) state it. So the
-overload is dropped beside a parameter of an enum with a variant per arm,
-however the union was spelt, and kept beside any other parameter, a
+[derived variants](IR.md#a-parameter-of-an-enum) state it. So is one
+whose every variant another overload states, the same call with the
+same parameter names. An overload whose parameter is named apart from
+the enum's stays, and so does one beside any other parameter, a
 `buffer`'s among them:
 
 ```ts
@@ -533,33 +545,52 @@ class K {
 
 ### A setter's union
 
-A union a union utility leaves is declared as any other is
-([type-level evaluation](#type-level-evaluation)):
-`eq?: Exclude<Value, string[]>` in `Filter` is `get eq(): FilterEq?`
-and `set eq(value: FilterEq)`, with `enum FilterEq {
-Str(str); F64(f64); Bool(bool); }`. What `Exclude` leaves of a literal
-union is declared the same way, integers and open sets included.
+A setter takes what its getter reads ([IR.md §6](IR.md#6-properties)),
+so a property typed by a union has one setter of its enum, as a
+parameter of the same union would. A union a union utility leaves is
+declared as any other is
+([type-level evaluation](#type-level-evaluation)), integers and open
+sets included:
 
-A setter takes the enum its getter returns. These are written arm by
-arm, as any anonymous union in their place is:
+```ts
+type Value = string | number | boolean | string[];
+type Either = Foo | Bar | string[];
+type Bytes = Uint8Array | string | number[];
+type Tone = "soft" | "loud" | true | "off";
+interface Filter {
+  eq?: Exclude<Value, string[]>;
+  fb: Exclude<Either, string[]>;
+  t: Exclude<Bytes, number[]>;
+  tone: Exclude<Tone, "off">;
+}
+```
 
-* An export's setter over a member that isn't a literal. Over literals
-  alone it takes the enum (`set g(value: CounterG)` in `Counter`).
-* Arms the bridge can't tell apart: with
-  `type Either = Foo | Bar | string[]`, `fb: Exclude<Either, string[]>`
-  has `set fb(value: Foo)` and `set fb(value: Bar)`.
-* A typed array beside its copy: with
-  `type Bytes = Uint8Array | string | number[]`,
-  `t: Exclude<Bytes, number[]>` has `set t(value: Uint8Array)`,
-  `set t(value: u8[])` and `set t(value: str)`.
-* A lib IR (`--emit-lib`): `set y(value: str)` beside
-  `set y(value: bool)`.
+```
+interface Filter {
+  @js(object = { fb = fb, t = t, tone = tone })
+  new(fb: FilterFb, t: FilterT, tone: FilterTone);
+  @js(object = { fb = fb, t = t, tone = tone })
+  new(fb: FilterFb, t: u8[], tone: FilterTone);
+  get eq(): FilterEq?;
+  set eq(value: FilterEq);
+  get fb(): FilterFb;
+  set fb(value: FilterFb);
+  get t(): FilterT;
+  set t(value: FilterT);
+  set t(value: u8[]);
+  get tone(): FilterTone;
+  set tone(value: FilterTone);
+}
 
-Literals of more than one kind are the one enum both ways, as literals
-of one kind are: with `type Tone = "soft" | "loud" | true | "off"`,
-`tone: Exclude<Tone, "off">` in `Filter` is `get tone(): FilterTone`
-and `set tone(value: FilterTone)`, with `enum FilterTone {
-@js("soft") Soft; @js("loud") Loud; @js(true) True; }`.
+enum FilterEq { Str(str); F64(f64); Bool(bool); }
+enum FilterFb { Foo(Foo); Bar(Bar); }
+enum FilterT { Uint8Array(Uint8Array); Str(str); }
+enum FilterTone { @js("soft") Soft; @js("loud") Loud; @js(true) True; }
+```
+
+The setters beside it are the ones a parameter has: a typed array's
+copy (`set t(value: u8[])`), a `buffer`'s handles and a `{@slice}` view.
+A constructor that fills the property takes what each setter does.
 
 ## Intersections take their most specific member
 
@@ -1257,12 +1288,11 @@ interface Stream {
 
 ### Literal parameters
 
-A parameter that can hold only one string literal, written in place or
-named by an alias of it, is a constant of the call and not a parameter
-([IR.md §7](IR.md#jsargs--)). An overload the constant leaves with
-another's parameters is renamed for its literal
-([IR.md §7](IR.md#overloads)). A union of literals stays a parameter,
-taken whole as its enum, and a `null` beside it its `!`:
+A parameter that can hold only one literal, written in place or named
+by an alias of it, takes [the enum of it](#unions) as any union of
+literals does, and a `null` beside it its `!`. Overloads that differ in
+a literal parameter alone are each kept, the enum of each literal
+naming one:
 
 ```ts
 get(key: string): Promise<string | null>;
@@ -1276,26 +1306,32 @@ mode(kind: "x" | "y" | null): void;
 
 ```
 get(key: str): future<str!>;
-@js(name = "get", args = (key, "text"))
-getText(key: str): future<str!>;
-@js(args = (key, "json"))
-get(key: arr<str>): future<Map<Str, Any>>;
+get(key: str, type: TypeText): future<str!>;
+get(key: arr<str>, type: TypeJson): future<Map<Str, Any>>;
 close() throws;
-@js(name = "close", args = ("now"))
-closeNow() throws;
-@js(args = ("jwk", key))
-exportKey(key: str) throws;
+close(how: KVHow) throws;
+exportKey(format: FormatJwk, key: str) throws;
 exportKey(format: KVFormat, key: str) throws;
 mode(kind: KVKind!) throws;
 
+enum TypeText { @js("text") Text; }
+enum TypeJson { @js("json") Json; }
+enum KVHow { @js("now") Now; }
+enum FormatJwk { @js("jwk") Jwk; }
 enum KVFormat { @js("raw") Raw; @js("pkcs8") Pkcs8; @js("spki") Spki; }
 enum KVKind { @js("x") X; @js("y") Y; }
 ```
 
+The enum of one literal takes its use's name as any other does, unless
+the enum of a union beside it claims that name: then, and where
+literals alone of one parameter claim it, each is named for its
+parameter and its literal (`FormatJwk` beside `KVFormat`, `TypeText`
+beside `TypeJson`).
+
 The methods here are those of an `interface KV`, whose name goes
 before [its parameters'](#declared-and-named).
 
-A literal a dictionary argument's type fixes is a constant too, a field
+A literal a dictionary argument's type fixes is still a constant, a field
 the call fills on a copy of the options
 ([IR.md §7](IR.md#extended-call-shape)): `get(key, options?:
 GetOptions<"text">)` over `interface GetOptions<Type> { type: Type }` is
@@ -2136,9 +2172,8 @@ A TypeScript `enum` lowers to an `enum` declaration, of string literals
 or over a numeric carrier ([IR.md §8](IR.md#8-enums)), and is the one
 source of a carrier enum. A type alias over literals is the enum of
 them, as any [union](#unions) an alias names is, an index enum of
-numbers too, and an alias of one string literal declares nothing
-([IR lowering warnings](#ir-lowering-warnings)). A TypeScript `enum` of
-one member is still its enum.
+numbers too, and an alias of one literal the enum of it. A TypeScript
+`enum` of one member is its enum too.
 
 ```ts
 enum Color { Red = "red", Green = "green" }
@@ -2557,28 +2592,15 @@ IR, and repeats none of them. The head of
 are:
 
 * **Widened**
-  * A literal type widens to its primitive: `"text"` to `str`, `0.5` to
-    `f64`, `true` to `bool`, and number literals beside another type
-    (`1 | 2 | Blob`) to `f64`. A lone string literal result and a
-    literal type argument (`KVNamespaceGetOptions<"text">`) are the usual
-    cases. Literal parameters are kept as `@js(args)` constants instead.
-    The IR has no literal type for a value (IR.md §13), so each one a
-    value has widens: a result, a getter, an element, a callback's
-    parameter. A property's write is the constant instead, as a
-    parameter is: `mode: "byob"` is `get mode(): str` beside
-    `@js(name = "mode", args = ("byob")) set modeByob()`.
-  * An alias of one string literal (`type WakeLockType = "screen"`)
-    declares no enum, and each use reads as the literal written in its
-    place: `readonly type: WakeLockType` widens to `get type(): str`,
-    `request(type?: WakeLockType)` is `request()` beside
-    `@js(name = "request", args = ("screen")) requestScreen()`, and
-    `number | AutoKeyword` is an enum of `F64(f64)` and `@js("auto")
-    Auto`. An alias of the alias
-    (`type Lock = WakeLockType`) is declared as the primitive (`type
-    Lock = str`). Only as the argument of a type parameter that takes
-    literals alone is it an enum of one arm: `Rounding<Hour>` over
-    `Rounding<U extends "hour" | "minute">` names `enum Hour`, as
-    `Rounding<"hour">` does.
+  * A literal type beside a type that isn't a literal widens to its
+    primitive: `true` in `Foo | true` to `bool`, and number literals
+    beside another type (`1 | 2 | Blob`) to `f64`. So does a literal
+    type argument whose parameter takes more than literals
+    (`Box<"text">` over `Box<T>`). A literal anywhere else is an enum
+    of it ([Unions](#unions)), and only as the argument of a type
+    parameter that takes literals alone is an argument one:
+    `Rounding<Hour>` over `Rounding<U extends "hour" | "minute">` names
+    `enum Hour`, as `Rounding<"hour">` does.
   * `null` alone reads as an absent `Any`: `Any!`, or `Any?` inside
     another type.
   * A constructor's own type parameter, which the IR has no place for,

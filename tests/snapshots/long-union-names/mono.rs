@@ -160,6 +160,11 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "send")]
+    pub fn send_with_content_kind(content: &ContentKind) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Codes;
@@ -226,6 +231,11 @@ extern "C" {
     pub fn attach_with_workers_ai_text_generation_messages_content_part_image_url_with_detail(
         part: &WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
     ) -> Result<MessagePart, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "attach")]
+    pub fn attach_with_message_part(part: &MessagePart) -> Result<MessagePart, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

@@ -22,9 +22,8 @@ type Part =
   | { disposition: "inline"; contentId: string; filename: string }
   | { disposition: "attachment"; contentId?: undefined; filename: string };
 
-// Above the 64-combination factory cap each field keeps only its first
-// option, but a literal-union field still offers a choice, so the one
-// remaining factory is still named after its literal (`new_inline`).
+// At the 64-combination factory cap each field binds each arm: the enums
+// whole beside them would pass it, so only their setters take them.
 interface CappedAttachment {
   disposition: "inline" | "attachment";
   a: string | number;

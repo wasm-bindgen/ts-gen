@@ -47,7 +47,7 @@ interface Console {
 }
 
 interface Bucket {
-  put(key: str, bodyBytes: Uint8Array): future<unit>;
+  put(key: str, bodyBytes: BucketBodyBytes): future<unit>;
   put(key: str, bodyBytes: u8[]): future<unit>;
   put(key: str, bodyBytes: *u8[]): future<unit>;
   upload(key: str, data: buffer): future<unit>;
@@ -103,6 +103,11 @@ class Uint8Array {}
 class ArrayBuffer {}
 
 interface ArrayBufferView {}
+
+enum BucketBodyBytes {
+  Uint8Array(Uint8Array);
+  F64Array(arr<f64>);
+}
 
 enum RequestInfo {
   Request(.Request<Any, .Incoming>);

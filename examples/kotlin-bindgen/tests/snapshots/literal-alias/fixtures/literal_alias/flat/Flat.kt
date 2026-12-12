@@ -3,13 +3,13 @@
 
 package fixtures.literal_alias.flat
 
-/** tw:js/global WakeLockSentinel.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun WakeLockSentinel_new(): JsAny?
+/** tw:js/global WakeLockSentinel.new(WakeLockType) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun WakeLockSentinel_new_WakeLockType(p0: Int): JsAny?
 
 /** tw:js/global WakeLockSentinel#get:type() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun WakeLockSentinel_get_type(p0: JsAny?): JsAny?
+external fun WakeLockSentinel_get_type(p0: JsAny?): Int
 
 /** tw:future get<WakeLockSentinel> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -31,17 +31,17 @@ external fun error_err(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun WakeLock_request(p0: JsAny?): JsAny?
 
-/** tw:js/global WakeLock#requestScreen() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun WakeLock_requestScreen(p0: JsAny?): JsAny?
+/** tw:js/global WakeLock#request(WakeLockType) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun WakeLock_request_WakeLockType(p0: JsAny?, p1: Int): JsAny?
 
-/** tw:js/global WakeLock#held() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun WakeLock_held(p0: JsAny?): Int
+/** tw:js/global WakeLock#held(WakeLockType) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun WakeLock_held_WakeLockType(p0: JsAny?, p1: Int): Int
 
-/** tw:js/global PublicKeyCredentialDescriptor.new(ArrayBuffer) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun PublicKeyCredentialDescriptor_new_ArrayBuffer(p0: JsAny?): JsAny?
+/** tw:js/global PublicKeyCredentialDescriptor.new(ArrayBuffer,PublicKeyCredentialType) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun PublicKeyCredentialDescriptor_new_ArrayBuffer_PublicKeyCredentialType(p0: JsAny?, p1: Int): JsAny?
 
 /** tw:js/global PublicKeyCredentialDescriptor#set:id(ArrayBuffer) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -51,33 +51,37 @@ external fun PublicKeyCredentialDescriptor_set_id_ArrayBuffer(p0: JsAny?, p1: Js
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun PublicKeyCredentialDescriptor_get_id(p0: JsAny?): JsAny?
 
+/** tw:js/global PublicKeyCredentialDescriptor#set:type(PublicKeyCredentialType) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun PublicKeyCredentialDescriptor_set_type_PublicKeyCredentialType(p0: JsAny?, p1: Int)
+
 /** tw:js/global PublicKeyCredentialDescriptor#get:type() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun PublicKeyCredentialDescriptor_get_type(p0: JsAny?): JsAny?
-
-/** tw:js/global PublicKeyCredentialDescriptor#set:typePublicKey() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun PublicKeyCredentialDescriptor_set_typePublicKey(p0: JsAny?)
+external fun PublicKeyCredentialDescriptor_get_type(p0: JsAny?): Int
 
 /** tw:js/global PublicKeyCredentialDescriptor#get:hint() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun PublicKeyCredentialDescriptor_get_hint(p0: JsAny?): JsAny?
+external fun PublicKeyCredentialDescriptor_get_hint(p0: JsAny?): Int
 
-/** tw:js/global PublicKeyCredentialDescriptor#set:hintPublicKey() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun PublicKeyCredentialDescriptor_set_hintPublicKey(p0: JsAny?)
+/** tw:js/global PublicKeyCredentialDescriptor#set:hint(PublicKeyCredentialType) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun PublicKeyCredentialDescriptor_set_hint_PublicKeyCredentialType(p0: JsAny?, p1: Int)
 
 /** tw:js/global Cue.new(CueLine,CueSnap) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Cue_new_CueLine_CueSnap(p0: Int, p1: Double, p2: Int): JsAny?
+@JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
+external fun Cue_new_CueLine_CueSnap(p0: Int, p1: Double, p2: Int, p3: Int): JsAny?
 
 /** tw:ret f64 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_f64(): Double
 
+/** tw:ret i32 */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun ret_i32(): Int
+
 /** tw:js/global Cue#set:line(CueLine) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Cue_set_line_CueLine(p0: JsAny?, p1: Int, p2: Double)
+@JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
+external fun Cue_set_line_CueLine(p0: JsAny?, p1: Int, p2: Double, p3: Int)
 
 /** tw:js/global Cue#get:line() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -95,21 +99,21 @@ external fun Cue_get_snap(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun kinds(): JsAny?
 
-/** tw:future get<str> */
+/** tw:future get<WakeLockType> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun get_str(p0: JsAny?): Int
+external fun get_WakeLockType(p0: JsAny?): Int
 
 /** tw:js/global later() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun later(): JsAny?
 
-/** tw:js/global each(fn(str)->str) */
+/** tw:js/global each(fn(WakeLockType)->AutoKeyword) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun each_fn_str_str(p0: JsAny?)
+external fun each_fn_WakeLockType_AutoKeyword(p0: JsAny?)
 
-/** tw:js/global lock() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun lock(): JsAny?
+/** tw:js/global lock(WakeLockType) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun lock_WakeLockType(p0: Int): Int
 
 /** tw:js/global Rounding.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -127,9 +131,9 @@ external fun Rounding_set_smallest_U(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun toHour_Rounding_Hour(p0: JsAny?)
 
-/** tw:js/global toMinute(Rounding<Minute>) */
+/** tw:js/global toMinute(Rounding<Minute2>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun toMinute_Rounding_Minute(p0: JsAny?)
+external fun toMinute_Rounding_Minute2(p0: JsAny?)
 
 /** tw:js/global toHourly(Rounding<Hour>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -139,13 +143,29 @@ external fun toHourly_Rounding_Hour(p0: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun only_Only(p0: Int): Int
 
-/** tw:unbox Only */
+/** tw:unbox WakeLockType */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Only(p0: JsAny?): Int
+external fun unbox_WakeLockType(p0: JsAny?): Int
 
-/** tw:box Only */
+/** tw:box WakeLockType */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Only(p0: Int): JsAny?
+external fun box_WakeLockType(p0: Int): JsAny?
+
+/** tw:unbox PublicKeyCredentialType */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_PublicKeyCredentialType(p0: JsAny?): Int
+
+/** tw:box PublicKeyCredentialType */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_PublicKeyCredentialType(p0: Int): JsAny?
+
+/** tw:unbox AutoKeyword */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AutoKeyword(p0: JsAny?): Int
+
+/** tw:box AutoKeyword */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AutoKeyword(p0: Int): JsAny?
 
 /** tw:unbox Hour */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -163,13 +183,29 @@ external fun unbox_Minute(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Minute(p0: Int): JsAny?
 
+/** tw:unbox Only */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Only(p0: JsAny?): Int
+
+/** tw:box Only */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Only(p0: Int): JsAny?
+
+/** tw:unbox Minute2 */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Minute2(p0: JsAny?): Int
+
+/** tw:box Minute2 */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Minute2(p0: Int): JsAny?
+
 /** tw:unbox CueLine */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_CueLine(p0: JsAny?): Int
 
 /** tw:box CueLine */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_CueLine(p0: Int, p1: Double): JsAny?
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_CueLine(p0: Int, p1: Double, p2: Int): JsAny?
 
 /** tw:unbox CueSnap */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -187,11 +223,11 @@ external fun unbox_HourOrMinute(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_HourOrMinute(p0: Int): JsAny?
 
-/** tw:box fn(str)->str */
+/** tw:box fn(WakeLockType)->AutoKeyword */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fn_str_str(p0: JsAny?): JsAny?
+external fun box_fn_WakeLockType_AutoKeyword(p0: JsAny?): JsAny?
 
-/** tw:unbox fn(str)->str */
+/** tw:unbox fn(WakeLockType)->AutoKeyword */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fn_str_str(p0: JsAny?): JsAny?
+external fun unbox_fn_WakeLockType_AutoKeyword(p0: JsAny?): JsAny?
 

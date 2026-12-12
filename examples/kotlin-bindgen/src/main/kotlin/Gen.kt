@@ -1012,6 +1012,8 @@ class Gen(
         val static = owner == null || m.isStatic || m.kind == "new"
         val scope = m.namespace.joinToString(".")
         fun sigKey(n: String, types: List<String> = ps.map { projected { kt(it) } }) = "${owner?.path ?: scope}|$static|${m.kind}|$n(${types.joinToString()})"
+        // An overload an earlier one's arms already take is that one's (IR.md §7).
+        if (sigKey(q(sanitize(m.name ?: "new"))) in derived) unsupported("an overload an earlier overload's enum takes")
         val name = q(sanitize(m.name ?: "new")).let { n ->
             val variant = m.variant?.takeIf { m.kind == "method" || m.kind == "new" }?.let { q(sanitize(it)) }
             when {
@@ -1040,18 +1042,27 @@ class Gen(
                         out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
                     }
                 }
-                if (r.kind != "enum" || r.enum.shape != "payload" || r.enum.origin != "decl") return@forEachIndexed
-                for (a in r.enum.arms) {
-                    val p = a.payload.singleOrNull()?.takeIf { it.kind != "erased" } ?: continue
-                    val arm = heldArm(r.enum, a) ?: a
-                    val held = arm.payload.singleOrNull() ?: p
-                    val t = try { projected { kt(p).takeIf { passes(held, p) } } } catch (e: Unsupported) { null } ?: continue
-                    val ts = types.toMutableList().also { it[i] = t }
-                    if (t == "JsAny?" || !declared.add(sigKey(name, ts))) continue
-                    val decl = names.indices.joinToString { j -> decl(j, ts[j]) }
-                    val args = names.mapIndexed { j, pn -> if (j == i) "${types[i].removeSuffix("?")}.${q(sanitize(arm.name))}($pn)" else if (restElem != null && j == names.lastIndex) "*$pn" else pn }
-                    out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
+                fun payloadEnum(r: Repr) = r.kind == "enum" && r.enum.shape == "payload" && r.enum.origin == "decl"
+                if (!payloadEnum(r)) return@forEachIndexed
+                // An arm that is an enum also takes each of its own arms' values.
+                fun arms(r: Repr, type: String, wrap: (String) -> String, depth: Int) {
+                    for (a in r.enum.arms) {
+                        val p = a.payload.singleOrNull()?.takeIf { it.kind != "erased" } ?: continue
+                        val arm = heldArm(r.enum, a) ?: a
+                        val held = arm.payload.singleOrNull() ?: p
+                        val t = try { projected { kt(p).takeIf { passes(held, p) } } } catch (e: Unsupported) { null } ?: continue
+                        val wrapped = { pn: String -> wrap("${type.removeSuffix("?")}.${q(sanitize(arm.name))}($pn)") }
+                        val ts = types.toMutableList().also { it[i] = t }
+                        if (t != "JsAny?" && declared.add(sigKey(name, ts))) {
+                            derived.add(sigKey(name, ts))
+                            val decl = names.indices.joinToString { j -> decl(j, ts[j]) }
+                            val args = names.mapIndexed { j, pn -> if (j == i) wrapped(pn) else if (restElem != null && j == names.lastIndex) "*$pn" else pn }
+                            out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
+                        }
+                        if (payloadEnum(p) && depth < 4) arms(p, t, wrapped, depth + 1)
+                    }
                 }
+                arms(r, types[i], { it }, 0)
             }
             return if (out.isEmpty()) "" else "$out\n"
         }
@@ -1128,7 +1139,8 @@ class Gen(
      * passed over.
      */
     private fun foldedSetter(scope: Pair<String, String?>, res: Repr?, receiver: String): List<String>? {
-        val setter = pendingSetters[scope]?.takeIf { s ->
+        // The setter that takes what the getter reads, which IR.md §6 says one does.
+        val setter = pendingSetters[scope]?.firstOrNull { s ->
             s.sig?.params?.firstOrNull { it.role == "param" }?.repr?.let { kt(it) } == res?.let { kt(it) }
         } ?: return null
         val sig = setter.sig!!
@@ -1140,8 +1152,9 @@ class Gen(
         return body
     }
 
-    private val pendingSetters = HashMap<Pair<String, String?>, MemberL>()
+    private val pendingSetters = HashMap<Pair<String, String?>, MutableList<MemberL>>()
     private val declared = HashSet<String>()
+    private val derived = HashSet<String>()
     private val usedSetters = HashSet<String>()
 
     private fun exportMember(m: MemberL) {
@@ -1609,7 +1622,7 @@ class Gen(
     fun run(): Output {
         for (m in low.members) {
             if (!m.import || m.kind != "set" || m.isStatic) continue
-            pendingSetters.putIfAbsent((m.owner ?: m.namespace.joinToString(".")) to m.name, m)
+            pendingSetters.getOrPut((m.owner ?: m.namespace.joinToString(".")) to m.name) { mutableListOf() }.add(m)
         }
         for (m in low.members) {
             for (w in m.warnings) warnings += "${m.key}: $w"
