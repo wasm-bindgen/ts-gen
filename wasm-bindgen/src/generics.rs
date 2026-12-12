@@ -133,10 +133,9 @@ pub(crate) fn apart(items: &mut [Decl]) {
             Decl::Class(c) => {
                 let named = |ps: &[TypeParam], name: &str| ps.iter().any(|p| p.name == name);
                 let taken = read(c);
-                let mut to = format!("{}_", c.name);
-                while taken.contains(&to) {
-                    to.push('_');
-                }
+                let letters = ('T'..='Z').chain('A'..='S').map(String::from);
+                let mut free = letters.chain((2..).map(|n| format!("T{n}")));
+                let to = free.find(|n| !taken.contains(n)).unwrap();
                 let from = c.name.clone();
                 let rename = |t: &mut Type| {
                     *t = t.map_named(&|r| {
@@ -794,21 +793,21 @@ mod tests {
         for options in [GenerateOptions::new(), mono()] {
             let out = bound(ir, &options);
             assert!(!out.contains("Stack<Stack>"), "{out}");
-            assert!(out.contains("(this: &Stack<Stack_>, x: "), "{out}");
+            assert!(out.contains("(this: &Stack<T>, x: "), "{out}");
             assert!(out.contains("(this: &Queue, x: "), "{out}");
-            assert!(out.contains("pub fn each<Queue_"), "{out}");
+            assert!(out.contains("pub fn each<T"), "{out}");
         }
     }
 
     #[test]
     fn a_parameter_is_named_apart_from_the_types_its_class_names() {
         let ir = "ir 1;
-                  class Stack_ {}
-                  class Stack<Stack> extends Stack_ { peek(): Stack_; push(x: Stack); }";
+                  class T {}
+                  class Stack<Stack> extends T { peek(): T; push(x: Stack); }";
         for options in [GenerateOptions::new(), mono()] {
             let out = bound(ir, &options);
-            assert!(out.contains("(this: &Stack<Stack__>) -> Stack_"), "{out}");
-            assert!(out.contains("(this: &Stack<Stack__>, x: "), "{out}");
+            assert!(out.contains("(this: &Stack<U>) -> T"), "{out}");
+            assert!(out.contains("(this: &Stack<U>, x: "), "{out}");
         }
     }
 

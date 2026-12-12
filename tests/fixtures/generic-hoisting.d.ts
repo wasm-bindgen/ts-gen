@@ -33,8 +33,8 @@ export declare function postAsync(envelope: Envelope): Promise<string>;
 // The callable's own `Meta` keeps its name.
 export declare function relay<Meta>(envelope: Envelope, meta: Meta): string;
 
-// A parameter named as its type, or as the type of its member, is named
-// apart from it in Rust.
+// A parameter named as its type, or as the type of its member, takes a
+// letter of its own in Rust.
 export declare class Stack<Stack> {
   constructor();
   push(item: Stack): Stack;

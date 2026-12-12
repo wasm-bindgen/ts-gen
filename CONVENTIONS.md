@@ -2419,10 +2419,11 @@ one is named from the module: `class Item {}` beside
 `pick<Item>(v: .Item)` is `pick(v: &Item)`.
 
 A parameter named as the type that declares it, or whose member does,
-would leave that type no name, so it is named apart: `class Stack<Stack>
-{ push(item: Stack): Stack; }` is `pub type Stack<Stack_>` with
-`push(this: &Stack<Stack_>, item: &Stack_) -> Stack_`, and `each<Queue>(item:
-Queue)` in a `class Queue` is `each<Queue_>(this: &Queue, item: &Queue_)`.
+would leave that type no name, so it takes the first letter from `T` that
+the class names nothing by: `class Stack<Stack> { push(item: Stack):
+Stack; }` is `pub type Stack<T>` with `push(this: &Stack<T>, item: &T) ->
+T`, and `each<Queue>(item: Queue)` in a `class Queue` is
+`each<T>(this: &Queue, item: &T)`.
 
 ### Uninferrable method type parameters
 

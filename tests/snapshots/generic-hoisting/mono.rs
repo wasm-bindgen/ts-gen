@@ -166,15 +166,15 @@ extern "C" {
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Stack<Stack_ = JsValue>;
+    pub type Stack<T = JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Stack, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_typed<Stack_>() -> Result<Stack<Stack_>, JsValue>;
+    pub fn new_typed<T>() -> Result<Stack<T>, JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn push<Stack_>(this: &Stack<Stack_>, item: Stack_) -> Result<Stack_, JsValue>
+    pub fn push<T>(this: &Stack<T>, item: T) -> Result<T, JsValue>
     where
-        Stack_: ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::FromWasmAbi;
+        T: ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::FromWasmAbi;
 }
 #[wasm_bindgen(module = "generic-hoisting", experimental_generic_mono)]
 extern "C" {
@@ -182,9 +182,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Queue;
     #[wasm_bindgen(method, catch)]
-    pub fn each<Queue_>(this: &Queue, item: Queue_) -> Result<(), JsValue>
+    pub fn each<T>(this: &Queue, item: T) -> Result<(), JsValue>
     where
-        Queue_: ::wasm_bindgen::convert::IntoWasmAbi;
+        T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
