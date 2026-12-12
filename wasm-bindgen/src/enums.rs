@@ -690,10 +690,11 @@ mod tests {
                 "pub fn u_with_foo(x: &Foo, y: f64);",
                 "pub fn u_with_bar(x: &Bar, y: f64);",
                 "pub fn u_a(x: &str) {\n    __u_a(x, \"a\")\n}",
-                "pub fn opt(x: &str, z: Option<f64>) -> Option<E>;",
+                // The enum a program holds keeps the bare name.
+                "pub fn opt(x: &E, z: Option<f64>) -> Option<E>;",
+                "pub fn opt_with_str(x: &str, z: Option<f64>) -> Option<E>;",
                 "pub fn opt_with_foo(x: &Foo, z: Option<f64>) -> Option<E>;",
                 "pub fn opt_with_null(z: Option<f64>) -> Option<E> {",
-                "pub fn opt_with_e(x: &E, z: Option<f64>) -> Option<E>;",
             ],
         );
         assert!(
@@ -769,8 +770,15 @@ mod tests {
             ir,
             &[
                 "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Rel {\n    Zoned(Zoned),\n    String(String),\n    Day(Day),\n    Mode(Mode),\n    Object(Object),\n}",
-                "pub fn rel(x: &ZL) -> Rel;",
+                // A parameter of it binds each arm, and each arm of an
+                // enum that is an arm, after that enum.
+                "pub fn rel(x: &Rel) -> Rel;",
+                "pub fn rel_with_zl(x: &ZL) -> Rel;",
+                "pub fn rel_with_zoned(x: &Zoned) -> Rel;",
+                "pub fn rel_with_str(x: &str) -> Rel;",
                 "pub fn rel_with_dl(x: &DL) -> Rel;",
+                "pub fn rel_with_day(x: &Day) -> Rel;",
+                "pub fn rel_with_mode(x: Mode) -> Rel;",
             ],
         );
         assert!(!out.contains("ZL(ZL)"), "{out}");
@@ -809,7 +817,8 @@ mod tests {
                 "pub type Either = Object;",
                 "pub fn read() -> Option<Object>;",
                 "pub fn write(x: &[Object]);",
-                "pub fn each(x: &S);",
+                "pub fn each(x: &Object);",
+                "pub fn each_with_s(x: &S);",
                 "pub fn each_with_t(x: &T);",
                 "pub fn list() -> Vec<Object>;",
                 "pub fn held() -> Hd<Object>;",
@@ -824,7 +833,8 @@ mod tests {
         check(
             &format!("{PAYLOADS}enum Tree {{ Leaf(str); Fork(arr<Tree>); }}\nenum Loop {{ A(Loop); }}\ngrow(x: Tree): Tree?;\nturn(x: Loop?): Loop;"),
             &[
-                "pub fn grow(x: &str) -> Option<Tree>;",
+                "pub fn grow(x: &Tree) -> Option<Tree>;",
+                "pub fn grow_with_str(x: &str) -> Option<Tree>;",
                 "pub fn grow_with_slice(x: &[Tree]) -> Option<Tree>;",
                 "pub enum Tree {\n    String(String),\n    VecOfTree(Vec<JsValue>),\n}",
                 "pub fn turn(x: Option<&JsValue>) -> JsValue;",
@@ -839,9 +849,11 @@ mod tests {
         let out = check(
             &format!("{PAYLOADS}{ir}"),
             &[
-                "pub fn al(x: &str);",
+                "pub fn al(x: &E);",
+                "pub fn al_with_str(x: &str);",
                 "pub fn al_with_foo(x: &Foo);",
-                "pub fn opt(x: Option<&str>);",
+                "pub fn opt(x: Option<&E>);",
+                "pub fn opt_with_str(x: Option<&str>);",
                 "pub fn opt_with_foo(x: &Foo);",
             ],
         );
@@ -865,7 +877,8 @@ mod tests {
         check(
             &format!("{PAYLOADS}export class Ex {{ f(x: E); }}"),
             &[
-                "pub fn f(this: &Ex, x: &str);",
+                "pub fn f(this: &Ex, x: &E);",
+                "pub fn f_with_str(this: &Ex, x: &str);",
                 "pub fn f_with_foo(this: &Ex, x: &Foo);",
             ],
         );
@@ -982,7 +995,8 @@ mod tests {
                 "pub fn style(this: &C, s: NumberFormatOptionsStyle) -> Option<NumberFormatOptionsStyle>;",
                 "pub fn digits(this: &C, d: DurationFormatOptionsFractionalDigits);",
                 "pub fn prim(this: &C) -> DateToPrimitiveResult;",
-                "pub fn take(this: &C, p: &str, c: &[CompareFnKind]);",
+                "pub fn take(this: &C, p: &DateToPrimitiveResult, c: &[CompareFnKind]);",
+                "pub fn take_with_str(this: &C, p: &str, c: &[CompareFnKind]);",
                 "pub fn take_with_f64(this: &C, p: f64, c: &[CompareFnKind]);",
                 "pub fn again(s: NumberFormatOptionsStyle);",
                 "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",

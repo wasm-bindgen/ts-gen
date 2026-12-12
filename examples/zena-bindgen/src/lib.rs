@@ -1953,7 +1953,7 @@ impl<'a> Gen<'a> {
             })
             .collect();
         let own = match spec {
-            None if c.tparams.is_empty() => self.with_arms(&own),
+            None => self.with_arms(&own),
             _ => own.into_iter().map(|k| (k, None)).collect(),
         };
         let ctor_names = self.ctor_names(&own);
@@ -2605,7 +2605,14 @@ impl<'a> Gen<'a> {
         let (name, tparams) = match arg {
             Some(a) if generic => (partial_key(k, a, &self.member_keys), raw_targs_member(m)),
             Some(a) => (brace_escape(&instance_key(k, &[a])), String::new()),
-            None if generic => (templated_key(k, &self.member_keys), raw_tparams(k)),
+            None if generic => (
+                templated_key(
+                    k,
+                    self.arm.as_ref().map_or(&k.key, |(key, _)| key),
+                    &self.member_keys,
+                ),
+                raw_tparams(k),
+            ),
             None => (
                 brace_escape(self.arm.as_ref().map_or(&k.key, |(key, _)| key)),
                 String::new(),
@@ -2882,7 +2889,13 @@ impl<'a> Gen<'a> {
             call.args.push("(this as externref)".into());
         }
         let mut used: HashSet<String> = HashSet::new();
-        for p in &m.params {
+        // An arm variant's parameters are of its types.
+        let over = self.arm.as_ref().map(|(_, tys)| tys.clone());
+        for (i, p) in m.params.iter().enumerate() {
+            let p = &Param {
+                ty: over.as_ref().map_or(&p.ty, |o| &o[i]).clone(),
+                ..p.clone()
+            };
             let pname = unique(&mut used, ident(&p.name));
             if let (Type::Tuple(elems), true) = (&p.ty, mentions_tparam(&p.ty, &k.cx)) {
                 let tv = self.fresh();
@@ -4680,12 +4693,23 @@ impl<'a> Gen<'a> {
                     format!("({} as {name})", vals[0])
                 }
             }
+            Kind::Enum { layout, nullable } if matches!(layout.shape, Shape::Payload { .. }) => {
+                let f = self.enum_decoder(layout)?;
+                let name = self.enum_name(layout)?;
+                let decoded = format!("{f}({})", vals.join(", "));
+                if *nullable {
+                    decoded
+                } else {
+                    format!("({decoded} as {name})")
+                }
+            }
             _ => return skip(format!("`{}` payloads", p.ty)),
         })
     }
 
-    /// The slot values of one payload value `v`.
-    fn slot_values(&mut self, p: &Repr, v: &str) -> R<Vec<String>> {
+    /// The slot values of one payload value `v`, after the statements it
+    /// pushes to `pre`.
+    fn slot_values(&mut self, p: &Repr, v: &str, pre: &mut Vec<String>) -> R<Vec<String>> {
         Ok(match &p.kind {
             Kind::Scalar(Scalar::Bool) => vec![format!("(if ({v}) 1 else 0)")],
             Kind::Scalar(s) => {
@@ -4740,7 +4764,7 @@ impl<'a> Gen<'a> {
             } => {
                 let mut out = Vec::new();
                 for (i, e) in elems.iter().enumerate() {
-                    out.extend(self.slot_values(e, &tuple_at(v, i, elems.len()))?);
+                    out.extend(self.slot_values(e, &tuple_at(v, i, elems.len()), pre)?);
                 }
                 out
             }
@@ -4761,6 +4785,16 @@ impl<'a> Gen<'a> {
                 } else {
                     vec![format!("({v} as i32)")]
                 }
+            }
+            // A payload enum's slots are its arm and its own slots.
+            Kind::Enum { layout, .. } if matches!(layout.shape, Shape::Payload { .. }) => {
+                let f = self.enum_encoder(layout)?;
+                let Shape::Payload { slots } = &layout.shape else {
+                    unreachable!()
+                };
+                let names: Vec<String> = (0..=slots.len()).map(|_| self.fresh()).collect();
+                pre.push(format!("let ({}) = {f}({v});", names.join(", ")));
+                names
             }
             _ => return skip(format!("`{}` payloads", p.ty)),
         })
@@ -4885,6 +4919,7 @@ impl<'a> Gen<'a> {
         }
         for a in &layout.arms {
             let mut vals = Vec::new();
+            let mut pre = Vec::new();
             let mut at = 0;
             let (test, bind) = match &enum_name {
                 None if a.payload.is_empty() => ("v is None".to_string(), None),
@@ -4904,15 +4939,16 @@ impl<'a> Gen<'a> {
                     (Some(_), Some(b)) => format!("{b}.{}", field_name(i, a.payload.len())),
                     _ => unreachable!(),
                 };
-                let encoded = self.slot_values(p, &pv)?;
+                let encoded = self.slot_values(p, &pv, &mut pre)?;
                 for (j, e) in encoded.into_iter().enumerate() {
                     vals.push((a.slots[at + j], e));
                 }
                 at += n;
             }
+            let pre: String = pre.iter().map(|p| format!(" {p}")).collect();
             let _ = writeln!(
                 body,
-                "  if ({test}) {{ return {}; }}",
+                "  if ({test}) {{{pre} return {}; }}",
                 tuple(a.index, &vals)
             );
         }
@@ -5050,7 +5086,11 @@ impl<'a> Gen<'a> {
                             parts.push(format!("e[{i}]"));
                             continue;
                         }
-                        let [v] = &self.slot_values(e, &format!("e[{i}]"))?[..] else {
+                        let mut pre = Vec::new();
+                        let ([v], true) = (
+                            &self.slot_values(e, &format!("e[{i}]"), &mut pre)?[..],
+                            pre.is_empty(),
+                        ) else {
                             return skip(format!("`{}` elements of an `arr<T>`", elem.ty));
                         };
                         parts.push(v.clone());
@@ -5461,7 +5501,7 @@ fn brace_escape(s: &str) -> String {
 
 /// A generic member's import name: its key with a placeholder per type
 /// parameter, which the Zena compiler fills in per instantiation.
-fn templated_key(k: &Keyed<'_>, keys: &HashMap<String, Vec<(String, bool)>>) -> String {
+fn templated_key(k: &Keyed<'_>, key: &str, keys: &HashMap<String, Vec<(String, bool)>>) -> String {
     let mut all: Vec<String> = k
         .owner
         .iter()
@@ -5469,7 +5509,7 @@ fn templated_key(k: &Keyed<'_>, keys: &HashMap<String, Vec<(String, bool)>>) -> 
         .map(|p| format!("{{{}}}", p.name))
         .collect();
     all.extend(member_targs(k, keys));
-    let (head, tail) = split_params(&k.key);
+    let (head, tail) = split_params(key);
     format!(
         "{}<{}>{}",
         brace_escape(head),

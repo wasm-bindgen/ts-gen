@@ -23,26 +23,18 @@ module "slice-args" {
   items(values: arr<Item>): str throws;
   generic<T>(values: arr<T>): str throws;
   bytes(values: Uint8ArrayOrF64Array): str throws;
-  bytes(values: u8[]): str throws;
   words(values: WordsValues): str throws;
-  words(values: i64[]): str throws;
   unsigned(values: UnsignedValues): str throws;
-  unsigned(values: u64[]): str throws;
   buffered(values: Uint8ArrayOrF64Array): str throws;
-  buffered(values: u8[]): str throws;
   clamped(values: Uint8ClampedArrayOrF64Array): str throws;
   pixels(values: PixelsValues): str throws;
-  pixels(values: u8[]): str throws;
   floats(): str throws;
   floats(values: FloatsValues): str throws;
-  floats(values: f64[]): str throws;
   maybeBytes(): str throws;
   maybeBytes(values: Uint8ArrayOrF64Array): str throws;
-  maybeBytes(values: u8[]): str throws;
   maybeClamped(): str throws;
   maybeClamped(values: Uint8ClampedArrayOrF64Array): str throws;
   mixed(nums: arr<f64>, bytes: MixedBytes): str throws;
-  mixed(nums: arr<f64>, bytes: u8[]): str throws;
   spelled(values: arr<str>): str throws;
   spelled_readonly(values: arr<f64>): str throws;
   array_like(values: ArrayLike<Str>): str throws;
@@ -53,7 +45,6 @@ module "slice-args" {
   }
 
   mixedGeneric<T>(values: arr<T>, weights: arr<f64>, data: MixedGenericData): str throws;
-  mixedGeneric<T>(values: arr<T>, weights: arr<f64>, data: f64[]): str throws;
   hash(data: buffer): str throws;
   store(key: str, value: StoreValue): str throws;
   echo(data: buffer): buffer throws;
@@ -73,8 +64,6 @@ module "slice-args" {
   peekBytes(data: *u8[]): str throws;
   /// * `data` - read before the call returns
   peekBytes(data: Uint8Array): str throws;
-  /// * `data` - read before the call returns
-  peekBytes(data: u8[]): str throws;
   /// * `data`
   scramble(data: buffer) throws;
   /// * `data`

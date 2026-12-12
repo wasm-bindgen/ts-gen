@@ -445,13 +445,6 @@ fun hashBytes(data: Uint8Array) {
     try { fixtures.union_params.flat.hashBytes_Uint8Array(data) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-/**
- * * `data`
- */
-fun hashBytesWithVec(data: ByteArray) {
-    try { fixtures.union_params.flat.hashBytes_u8_2(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-}
-
 fun Frame(payload: ByteArray): Frame {
     val r0 = fixtures.union_params.flat.Frame_new_buffer(tsgen.runtime.typedArray("Uint8Array", payload))
     return r0!!.unsafeCast<Frame>()

@@ -60,7 +60,6 @@ addEventListener<Type in keyof WebSocketEventMap>(type: Type, handler: EventList
 interface Crypto {
   getRandomValues<T>(buffer: T): T throws;
   digest(data: Uint8Array): Uint8Array throws;
-  digest(data: u8[]): Uint8Array throws;
 }
 
 interface SearchResponse {

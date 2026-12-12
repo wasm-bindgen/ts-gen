@@ -163,6 +163,14 @@ external fun ret_f64(): Double
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Bytes_quad(p0: JsAny?): Int
 
+/** tw:js/global Bytes#getByteLength() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Bytes_getByteLength(p0: JsAny?): Double
+
+/** tw:js/global Bytes#setByteLength(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Bytes_setByteLength_str(p0: JsAny?, p1: JsAny?)
+
 /** tw:js/global SliceOptions.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun SliceOptions_new(): JsAny?

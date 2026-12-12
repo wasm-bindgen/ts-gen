@@ -1515,6 +1515,10 @@ impl<'a> Lowerer<'a> {
         for warning in kinds::name_unions(&mut ir, &self.opts.with) {
             self.warn(warning);
         }
+        let diagnostics = &mut self.diagnostics;
+        walk::classes(&mut ir.items, &mut |c| {
+            callables::accessors_apart(&mut c.members, diagnostics)
+        });
         for warning in order::arms(&mut ir, &self.opts.with) {
             self.warn(warning);
         }

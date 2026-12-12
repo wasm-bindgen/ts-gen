@@ -946,9 +946,6 @@ declare function __hashBytes4(p0: FixedArray<u8>): void;
 @external("tw:js/global", "hashBytes(Uint8Array)", "tw, throws:err")
 declare function __hashBytes5(p0: Uint8Array): void;
 
-@external("tw:js/global", "hashBytes(u8[])", "tw, throws:err")
-declare function __hashBytes6(p0: FixedArray<u8>): void;
-
 export function __Body_encode(v: Body | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
   if (v is BodyStr) { return (1, (v as BodyStr).value.handle); }
@@ -1341,13 +1338,6 @@ export function hashBytesWithView(data: FixedArray<u8>): void {
  */
 export function hashBytesWithUint8Array(data: Uint8Array): void {
   __hashBytes5(data);
-}
-
-/**
- * * `data`
- */
-export function hashBytesWithVec(data: FixedArray<u8>): void {
-  __hashBytes6(data);
 }
 
 // export default.receive(Body): the entry module's __export_receive, over the app's receive

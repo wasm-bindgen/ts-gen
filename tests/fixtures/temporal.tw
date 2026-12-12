@@ -903,8 +903,6 @@ namespace Temporal {
     @js(object)
     new();
     get relativeTo(): DurationRelativeToOptionsRelativeTo?;
-    set relativeTo(value: ZonedDateTimeLike);
-    set relativeTo(value: PlainDateLike);
     set relativeTo(value: DurationRelativeToOptionsRelativeTo);
   }
 

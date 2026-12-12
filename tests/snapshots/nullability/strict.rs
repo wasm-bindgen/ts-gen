@@ -76,11 +76,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn key(this: &Settings) -> Option<Nullable<SettingsKey>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_key(this: &Settings, val: &str);
+    pub fn set_key(this: &Settings, val: &SettingsKey);
+    #[wasm_bindgen(method, setter, js_name = "key")]
+    pub fn set_key_with_str(this: &Settings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "key")]
     pub fn set_key_with_f64(this: &Settings, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "key")]
-    pub fn set_key_with_settings_key(this: &Settings, val: &SettingsKey);
     #[wasm_bindgen(method, setter, js_name = "key")]
     fn __set_key_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
 }
@@ -201,16 +201,16 @@ impl SettingsBuilder {
         self.inner.set_values_with_null();
         self
     }
-    pub fn key(self, val: &str) -> Self {
+    pub fn key(self, val: &SettingsKey) -> Self {
         self.inner.set_key(val);
+        self
+    }
+    pub fn key_with_str(self, val: &str) -> Self {
+        self.inner.set_key_with_str(val);
         self
     }
     pub fn key_with_f64(self, val: f64) -> Self {
         self.inner.set_key_with_f64(val);
-        self
-    }
-    pub fn key_with_settings_key(self, val: &SettingsKey) -> Self {
-        self.inner.set_key_with_settings_key(val);
         self
     }
     pub fn key_with_null(self) -> Self {
@@ -1802,6 +1802,16 @@ extern "C" {
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(js_name = "bytes")]
+    pub fn bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]);
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn try_bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(js_name = "bytes")]
     fn __bytes_with_null(xs: &::wasm_bindgen::JsValue);
 }
 pub fn bytes_with_null() {
@@ -1814,16 +1824,6 @@ extern "C" {
 }
 pub fn try_bytes_with_null() -> Result<(), JsValue> {
     __try_bytes_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "bytes")]
-    pub fn bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn try_bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
@@ -1848,6 +1848,18 @@ extern "C" {
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(js_name = "bytesBoth")]
+    pub fn bytes_both_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]);
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "bytesBoth")]
+    pub fn try_bytes_both_with_slice(
+        #[wasm_bindgen(slice = "copy")] xs: &[u8],
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
+    #[wasm_bindgen(js_name = "bytesBoth")]
     fn __bytes_both_with_null(xs: &::wasm_bindgen::JsValue);
 }
 pub fn bytes_both_with_null() {
@@ -1860,18 +1872,6 @@ extern "C" {
 }
 pub fn try_bytes_both_with_null() -> Result<(), JsValue> {
     __try_bytes_both_with_null(&::wasm_bindgen::JsValue::NULL)
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(js_name = "bytesBoth")]
-    pub fn bytes_both_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]);
-}
-#[wasm_bindgen(module = "nullability")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "bytesBoth")]
-    pub fn try_bytes_both_with_slice(
-        #[wasm_bindgen(slice = "copy")] xs: &[u8],
-    ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {

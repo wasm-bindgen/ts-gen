@@ -188,20 +188,17 @@ extern "C" {
     #[wasm_bindgen(method, js_name = "nextDetails")]
     pub fn next_details_promise(this: &Probe) -> Promise<Details<JsString>>;
     #[wasm_bindgen(method, js_name = "modeOrNumberArg")]
-    pub fn mode_or_number_arg(this: &Probe, x: Mode) -> ModeOrF64;
+    pub fn mode_or_number_arg(this: &Probe, x: &ModeOrF64) -> ModeOrF64;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
-    pub fn try_mode_or_number_arg(this: &Probe, x: Mode) -> Result<ModeOrF64, JsValue>;
+    pub fn try_mode_or_number_arg(this: &Probe, x: &ModeOrF64) -> Result<ModeOrF64, JsValue>;
+    #[wasm_bindgen(method, js_name = "modeOrNumberArg")]
+    pub fn mode_or_number_arg_with_mode(this: &Probe, x: Mode) -> ModeOrF64;
+    #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
+    pub fn try_mode_or_number_arg_with_mode(this: &Probe, x: Mode) -> Result<ModeOrF64, JsValue>;
     #[wasm_bindgen(method, js_name = "modeOrNumberArg")]
     pub fn mode_or_number_arg_with_f64(this: &Probe, x: f64) -> ModeOrF64;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
     pub fn try_mode_or_number_arg_with_f64(this: &Probe, x: f64) -> Result<ModeOrF64, JsValue>;
-    #[wasm_bindgen(method, js_name = "modeOrNumberArg")]
-    pub fn mode_or_number_arg_with_mode_or_f64(this: &Probe, x: &ModeOrF64) -> ModeOrF64;
-    #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
-    pub fn try_mode_or_number_arg_with_mode_or_f64(
-        this: &Probe,
-        x: &ModeOrF64,
-    ) -> Result<ModeOrF64, JsValue>;
     #[wasm_bindgen(method, js_name = "modeOrNumberOrString")]
     pub fn mode_or_number_or_string(this: &Probe, x: Mode);
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberOrString")]

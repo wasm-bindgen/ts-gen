@@ -1,0 +1,36 @@
+// ts-gen-wasm-bindgen
+// overloads of `getTitle` collide; one is renamed `getTitle2`
+ir 1;
+
+class DOMTokenList {
+  add(token: str) throws;
+}
+
+class Node {}
+
+class Element {
+  @js(getter, name = "classList")
+  getClassList(): DOMTokenList;
+  @js(setter, name = "classList")
+  setClassList(value: str);
+  @js(getter, name = "parent")
+  getParent(): Node!;
+  @js(setter, name = "parent")
+  setParent(value: Node);
+  get owner(): Node!;
+  set owner(value: Node!);
+  @js(getter, name = "title")
+  getTitle2(): str;
+  @js(setter, name = "title")
+  setTitle(value: ElementTitle);
+  @js(getter, name = "level")
+  static getLevel(): f64;
+  @js(setter, name = "level")
+  static setLevel(value: str);
+  getTitle(): str throws;
+}
+
+enum ElementTitle {
+  Str(str);
+  F64(f64);
+}

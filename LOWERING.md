@@ -161,9 +161,7 @@ distinct TS type that stays a reference to the lib's class
 `TypedArray | number[]` (or `bigint[]` with `BigInt64Array` /
 `BigUint64Array`) is how wasm-bindgen declares a numeric slice
 argument, and how libraries accept either form. The IR states the union
-as its enum, as any other, and beside it the typed array's copy, an
-overload of its own, for every typed array with an element type, so not
-`Uint8ClampedArray`:
+as its enum, as any other:
 
 ```ts
 function take(values: Uint8Array | number[]): void;
@@ -173,9 +171,7 @@ function fill(data: Uint8ClampedArray | number[]): void;
 
 ```
 take(values: TakeValues) throws;
-take(values: u8[]) throws;
 take64(values: Take64Values) throws;
-take64(values: i64[]) throws;
 fill(data: FillData) throws;
 
 enum TakeValues { Uint8Array(Uint8Array); F64Array(arr<f64>); }
@@ -183,46 +179,35 @@ enum Take64Values { BigInt64Array(BigInt64Array); BigIntArray(arr<bigint>); }
 enum FillData { Uint8ClampedArray(Uint8ClampedArray); F64Array(arr<f64>); }
 ```
 
-The pairing applies after aliases and optional parameters are flattened,
-and to a generic member such as `Uint8Array<ArrayBuffer>`. `Uint8Array |
-Uint8ClampedArray | number[]` is the enum of the three beside the
-`Uint8Array` copy. A parameter of an alias that holds an array beside
-the typed array is the alias's enum beside the copy: `take(values:
-Uint8List)` with `type Uint8List = Uint8Array | number[]` is
-`take(values: Uint8List)` and `take(values: u8[])`, with a `{@slice
-view}` hint's view, also beside `null` or other arms, and a setter's
-value does the same. An alias without an array arm is its enum alone, as
-[any other](#a-parameters-union) is: a parameter of `type Bytes =
-Uint8Array | string` is `x: Bytes`. A union written in place has the
-copy of each typed array it holds: `payload: string | Uint8Array` has
-`set payload(value: MessagePayload)` and `set payload(value: u8[])`.
-
-A bare typed array has the copy too (`f(data: Uint8Array)` is
-`f(data: Uint8Array)` and `f(data: u8[])`), and so does a property's
-setter (`bytes?: BigUint64Array` is `set bytes(value: BigUint64Array)`
-and `set bytes(value: u64[])`). A bare `bigint[]` stays `arr<bigint>`,
-like a scalar `bigint`.
+The typed array's copy, `u8[]` for a `Uint8Array`, is no overload the
+IR declares, for a bare typed array (`f(data: Uint8Array)`), a union of
+one, an alias or a setter's value alike: a language derives it where it
+copies one in ([IR.md §11](IR.md#11-sequences-and-memory)). A bare
+`bigint[]` stays `arr<bigint>`, like a scalar `bigint`.
 
 ### `{@slice}` JSDoc hints
 
 A `{@slice view}` inline tag in a `@param` description adds a view of
 the caller's memory as an overload of its own
 ([IR.md §11](IR.md#views-t-and-mut-t)), and `{@slice mut view}` one the
-callee writes into: `data: Uint8Array | number[]` hinted `view` is the
-overloads `data: Uint8Array`, `data: u8[]` and `data: *u8[]`, and `buf:
-Uint8Array` hinted `mut view` is `buf: Uint8Array`, `buf: u8[]` and
-`buf: *mut u8[]`.
+callee writes into: `data: Float64Array | number[]` hinted `view` is
+the overloads `data: Float64ArrayOrF64Array` and `data: *f64[]`, and `buf: Uint8Array`
+hinted `mut view` is `buf: Uint8Array` and `buf: *mut u8[]`. `{@slice
+array}` adds the plain `Array` of a typed array's elements
+(`values: BigInt64Array | bigint[]` is `values: EntriesValues` and
+`values: arr<i64>`), and `{@slice copy}` makes a `number[]` the typed
+array's copy (`values: f64[]`).
 
 A view of a typed array with an `ArrayBuffer` argument
 (`Uint8Array<ArrayBuffer>`), whose callee rejects shared memory, is
 `@js(unshared) data: *u8[]`. The tag is stripped from the doc comment,
 and an unknown mode or parameter name warns and is ignored.
 
-A tag in a property's doc comment states how the property's setter, and
-the constructor parameter that fills it, take a list: `values:
-Float64Array | number[]` hinted `array` is `set values(value:
-WeightsValues)`, the enum of its arms, with no copy, and `samples?:
-number[]` hinted `copy` is `set samples(value: f64[])`. A property
+A tag in a property's doc comment states how the constructor parameter
+that fills the property takes a list. Its setter takes what its getter
+reads, since a property is one field ([IR.md §6](IR.md#member-forms)):
+`values: Float64Array | number[]` hinted `array` is `new(values:
+WeightsValues)` and `set values(value: WeightsValues)`. A property
 retains its value, so `view` and `mut view` there read as `copy`, with a
 warning.
 
@@ -258,7 +243,7 @@ A named alias of the union is the same `buffer`, under any name (`type
 BufferSource = buffer`), and one that holds the buffer beside other arms
 is its enum (`enum Body { Str(str); Buffer(buffer); }`). A typed array named beside the
 buffer (`ArrayBuffer | ArrayBufferView | Uint8Array`) keeps an overload
-of its own and its copy (`buffer`, `Uint8Array`, `u8[]`), and a `{@slice
+of its own (`buffer`, `Uint8Array`), and a `{@slice
 view}` is an overload beside the buffer's (`peek(data: buffer)`,
 `peek(data: *u8[])`).
 
@@ -374,7 +359,8 @@ type of an element or an argument of it and takes no name of the use, so
 `arr<StrOrF64>`. Two unions a use is of both claim its name and are named
 for their arms: a getter's and its setter's where they differ (`get x():
 string | number` beside `set x(v: string | number | boolean)` are
-`StrOrF64` and `StrOrF64OrBool`), the results of two overloads, and a
+`StrOrF64` and `StrOrF64OrBool`, of [two methods](#a-setters-union)),
+the results of two overloads, and a
 function type's parameter and its result.
 
 An arm is named for what it holds ([IR.md §8](IR.md#8-enums)), and a
@@ -490,10 +476,8 @@ declare function many(x: Whole[]): void;
 whole(x: Whole) throws;
 generic(x: Generic) throws;
 lists(x: Lists) throws;
-nested(x: Whole) throws;
 nested(x: Nested) throws;
 inline(x: InlineX) throws;
-beside(x: Generic) throws;
 beside(x: BesideX) throws;
 many(x: arr<Whole>) throws;
 
@@ -502,18 +486,20 @@ enum InlineX { Blob(Blob); F64(f64); }
 enum BesideX { Generic(Generic); Blob(Blob); }
 ```
 
-An arm that is an enum of payloads is a parameter of its own, an
-overload before the enum that holds it, so a caller holding the nested
-enum passes it as it is: `nested(x: Whole)` before `nested(x: Nested)`,
-and `fetch(input: RequestInfo)` before `fetch(input: InputKind)`. A
-union written in place is its enum too, where the bridge can't tell two
-of its arms apart (`Foo | Bar`, of interfaces with no `instance`, is
-`enum EitherX { Foo(Foo); Bar(Bar); }`): the caller states the arm.
+An arm that is an enum of payloads is the one type it is, so
+`fetch(input: RequestInfo | URL)` is `fetch(input: InputKind)` alone:
+a caller holding a `RequestInfo` passes it through the enum's derived
+variant, `fetch(input: RequestInfo)` ([IR.md
+§7](IR.md#a-parameter-of-an-enum)), and the producer declares no
+overload of it. A union written in place is its enum too, where the
+bridge can't tell two of its arms apart (`Foo | Bar`, of interfaces with
+no `instance`, is `enum EitherX { Foo(Foo); Bar(Bar); }`): the caller
+states the arm.
 
-A typed array beside a list of numbers is the enum and [an overload of
-its copy](#typed-array-unions), the copy written for an alias where the
-two pair. An enum a `with` lib declares is a named alias's, and is
-written the way the lib's own build writes it.
+A typed array beside a list of numbers is the enum alone, [with no
+overload of its copy](#typed-array-unions). An enum a `with` lib
+declares is a named alias's, and is written the way the lib's own build
+writes it.
 
 An overload that is one arm of another overload's enum parameter, the
 same call with the same result, is dropped: the enum's
@@ -569,15 +555,12 @@ interface Filter {
 interface Filter {
   @js(object = { fb = fb, t = t, tone = tone })
   new(fb: FilterFb, t: FilterT, tone: FilterTone);
-  @js(object = { fb = fb, t = t, tone = tone })
-  new(fb: FilterFb, t: u8[], tone: FilterTone);
   get eq(): FilterEq?;
   set eq(value: FilterEq);
   get fb(): FilterFb;
   set fb(value: FilterFb);
   get t(): FilterT;
   set t(value: FilterT);
-  set t(value: u8[]);
   get tone(): FilterTone;
   set tone(value: FilterTone);
 }
@@ -588,18 +571,29 @@ enum FilterT { Uint8Array(Uint8Array); Str(str); }
 enum FilterTone { @js("soft") Soft; @js("loud") Loud; @js(true) True; }
 ```
 
-The setters beside it are the ones a parameter has: a typed array's
-copy (`set t(value: u8[])`), a `buffer`'s handles and a `{@slice}` view.
-A constructor that fills the property takes what each setter does.
+A property is one field ([IR.md §6](IR.md#member-forms)), so its
+setter has no overloads: the variants a parameter of its enum derives,
+a typed array's copy among them, are each language's. A constructor
+that fills the property takes what the setter does, or what a `{@slice}`
+hint on the property says.
 
-A setter TypeScript declares of another type than its getter, which
-takes a value of another kind to write (`set classList(value: string)`
-beside `get classList(): DOMTokenList`), is no setter of the property:
-it is named for its type, `@js(name = "classList") set
-classListWithStr(value: str);`, and the property has no setter. So is
-one that doesn't take the `null` its getter reads (`get p(): Foo | null`
-beside `set p(v: Foo)` is `set pWithFoo(value: Foo)`), in a provided
-class too.
+An accessor pair TypeScript declares that is no field, a setter of
+another type than its getter's (`set classList(value: string)` beside
+`get classList(): DOMTokenList`), or one that doesn't take the `null`
+its getter reads (`get parent(): Node | null` beside `set parent(v:
+Node)`), is two methods, in a provided class too:
+
+```
+@js(getter, name = "classList")
+getClassList(): DOMTokenList;
+@js(setter, name = "classList")
+setClassList(value: str);
+```
+
+They're named `get` and `set` and the property's name, numbered where a
+member already has the name (`getTitle2`), static or not. A setter's value is still what TypeScript declares less
+`undefined`: `set title(v: string | number)` beside `get title(): string`
+is `setTitle(value: ElementTitle)`.
 
 ## Intersections take their most specific member
 

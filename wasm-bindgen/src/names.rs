@@ -520,7 +520,8 @@ mod tests {
         let (out, diagnostics) = generate(ir, external, &[]);
         for item in [
             "#[allow(dead_code)]\nuse ::my::Prim as DateToPrimitiveResult;",
-            "pub fn f(s: ::my_intl::Style, p: &str) -> DateToPrimitiveResult;",
+            "pub fn f(s: ::my_intl::Style, p: &DateToPrimitiveResult) -> DateToPrimitiveResult;",
+            "pub fn f_with_str(s: ::my_intl::Style, p: &str) -> DateToPrimitiveResult;",
             "pub fn f_with_f64(s: ::my_intl::Style, p: f64) -> DateToPrimitiveResult;",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");

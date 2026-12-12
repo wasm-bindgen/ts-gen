@@ -126,13 +126,9 @@ external fun Console_log_arr_Any(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
 external fun Bucket_put_str_BucketBodyBytes(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
 
-/** tw:js/global Bucket#put(str,u8[]) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Bucket_put_str_u8(p0: JsAny?, p1: JsAny?, p2: JsAny?): JsAny?
-
 /** tw:js/global Bucket#put(str,*u8[]) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Bucket_put_str_u8_2(p0: JsAny?, p1: JsAny?, p2: JsAny?): JsAny?
+external fun Bucket_put_str_u8(p0: JsAny?, p1: JsAny?, p2: JsAny?): JsAny?
 
 /** tw:js/global Bucket#upload(str,buffer) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")

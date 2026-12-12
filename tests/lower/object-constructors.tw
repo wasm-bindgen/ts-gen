@@ -182,11 +182,8 @@ interface Sized {
 interface Bytes {
   @js(object = { bytes = bytes })
   new(bytes: Uint8Array);
-  @js(object = { bytes = bytes })
-  new(bytes: u8[]);
   get bytes(): Uint8Array;
   set bytes(value: Uint8Array);
-  set bytes(value: u8[]);
 }
 
 interface Cleared {
@@ -392,9 +389,10 @@ interface Lettered extends Record<Str> {
 interface Styled {
   @js(object)
   new();
-  get style(): Address;
-  @js(name = "style")
-  set styleWithStr(value: str);
+  @js(getter, name = "style")
+  getStyle(): Address;
+  @js(setter, name = "style")
+  setStyle(value: str);
 }
 
 @js(instance = [kind = "a", type = "x"] | [kind = "b", type = "y"])

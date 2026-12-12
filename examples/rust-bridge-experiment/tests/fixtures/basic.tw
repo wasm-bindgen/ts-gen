@@ -6,7 +6,7 @@ class Point {
   get x(): f64;
   set x(v: f64);
   get label(): str;
-  set label(v: str?);
+  set label(v: str);
   /// The point after this one, if any.
   get next(): Point?;
   scale(by: f64): Point;

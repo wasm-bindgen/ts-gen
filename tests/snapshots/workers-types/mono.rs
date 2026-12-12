@@ -25707,6 +25707,11 @@ extern "C" {
         this: &BaseAiTextToSpeech,
         val: &AiTextToSpeechOutput,
     );
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_slice(
+        this: &BaseAiTextToSpeech,
+        #[wasm_bindgen(slice = "copy")] val: &[u8],
+    );
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -72326,52 +72331,52 @@ impl ::core::convert::From<&::js_sys::JsString> for RequestOrStr {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum RequestInfoOrURL {
+pub enum RequestInput {
     Request(Request<Object>),
     String(String),
     Url(URL),
 }
-impl ::core::convert::From<Request<Object>> for RequestInfoOrURL {
+impl ::core::convert::From<Request<Object>> for RequestInput {
     fn from(value: Request<Object>) -> Self {
         Self::Request(value)
     }
 }
-impl ::core::convert::From<&Request<Object>> for RequestInfoOrURL {
+impl ::core::convert::From<&Request<Object>> for RequestInput {
     fn from(value: &Request<Object>) -> Self {
         Self::Request(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for RequestInfoOrURL {
+impl ::core::convert::From<&str> for RequestInput {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for RequestInfoOrURL {
+impl ::core::convert::From<::std::string::String> for RequestInput {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for RequestInfoOrURL {
+impl ::core::convert::From<&::std::string::String> for RequestInput {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for RequestInfoOrURL {
+impl ::core::convert::From<::js_sys::JsString> for RequestInput {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for RequestInfoOrURL {
+impl ::core::convert::From<&::js_sys::JsString> for RequestInput {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<URL> for RequestInfoOrURL {
+impl ::core::convert::From<URL> for RequestInput {
     fn from(value: URL) -> Self {
         Self::Url(value)
     }
 }
-impl ::core::convert::From<&URL> for RequestInfoOrURL {
+impl ::core::convert::From<&URL> for RequestInput {
     fn from(value: &URL) -> Self {
         Self::Url(::core::clone::Clone::clone(value))
     }

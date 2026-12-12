@@ -181,12 +181,111 @@ impl<'a> Gen<'a> {
         Some(arms.into_iter().collect())
     }
 
+    /// A typed array's copy, `T[]`, beside each typed array that is a
+    /// parameter of `m` or an arm of its enum, after the parameter's other
+    /// arms: Rust's slice of its element, `&[T]` as `slice = "copy"`
+    /// (CONVENTIONS.md, "Typed-array unions"). The IR states none: the copy is
+    /// the language's. A list of numbers beside it is the same copy. An
+    /// enum that is an arm pairs its own typed arrays where it holds such
+    /// a list (`Float32Array | number[]`), and is otherwise passed whole
+    /// as an alias of classes alone is. A list an overload of `set` takes
+    /// at that position as `arr<T>` (a `{@slice array}` hint) stands for
+    /// the copy, and `f16` has no slice.
+    pub(crate) fn copies(
+        &self,
+        m: &Member,
+        set: &[&Member],
+        positions: &mut [Position],
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> Result<(), Unbound> {
+        if m.meta
+            .attrs
+            .js
+            .iter()
+            .any(|e| matches!(e, ts_gen_abi::ir::JsEntry::Args(_)))
+        {
+            return Ok(());
+        }
+        for (j, ((_, arms, _), p)) in positions.iter_mut().zip(&m.params).enumerate() {
+            let listed = |s: Scalar| {
+                let list = Type::Array(Box::new(Type::Scalar(s)));
+                set.iter().any(|o| {
+                    o.params.len() == m.params.len()
+                        && (o.params.get(j))
+                            .is_some_and(|p| self.symbols.empties(&p.ty, cx).0 == list)
+                })
+            };
+            let numbers = |t: &Type| matches!(self.symbols.empties(t, cx).0, Type::Array(e) if matches!(*e, Type::Scalar(Scalar::F64) | Type::BigInt));
+            let arms_of = |t: &Type| match self.arm_union(t, cx) {
+                Some(u) => match self.symbols.empties(&u, cx).0 {
+                    Type::Union(arms) => Some(arms),
+                    t => Some(vec![t]),
+                },
+                None => None,
+            };
+            let mut paired = Vec::new();
+            for t in arms_of(&p.ty).unwrap_or_else(|| vec![self.symbols.empties(&p.ty, cx).0]) {
+                match arms_of(&t).filter(|_| self.valued(&t, cx)) {
+                    Some(nested) if nested.iter().any(numbers) => paired.extend(nested),
+                    Some(_) => {}
+                    None => paired.push(t),
+                }
+            }
+            let mut copies = Vec::new();
+            for t in &paired {
+                let Some(s) = self.typed_array_element(t, cx) else {
+                    continue;
+                };
+                let copy = Type::Vec(Box::new(Type::Scalar(s)));
+                let had =
+                    arms.iter().any(|a| a.ty == copy) || copies.iter().any(|c: &Arm| c.ty == copy);
+                if s == Scalar::F16 || listed(s) || had {
+                    continue;
+                }
+                let given = Given::Param(self.ty(&copy, cx, at, Pos::Arg)?);
+                copies.push(Arm {
+                    ty: copy,
+                    word: "Slice".to_string(),
+                    given,
+                    literal: false,
+                    held: false,
+                });
+            }
+            // A list of numbers beside a typed array is passed as its copy.
+            if !copies.is_empty() {
+                arms.retain(|a| !numbers(&a.ty));
+            }
+            arms.extend(copies);
+        }
+        Ok(())
+    }
+
+    /// The element of `t`, under its empties, where it is a typed array
+    /// class of the standard library.
+    fn typed_array_element(&self, t: &Type, cx: &Context<'_>) -> Option<Scalar> {
+        let (core, ..) = self.symbols.empties(t, cx);
+        let Type::Named(r) = core else {
+            return None;
+        };
+        let [name] = r.path.segments.as_slice() else {
+            return None;
+        };
+        if !r.args.is_empty() || self.symbols.lib_of(&r.path, cx).is_none() {
+            return None;
+        }
+        Scalar::ALL
+            .into_iter()
+            .find(|s| s.typed_array() == Some(name.as_str()))
+    }
+
     /// A view the IR states beside a `buffer` overload is that buffer's
     /// bytes, so they stay the one slice. Under mono the buffer's arm
     /// takes a shared view itself, and the view's overload is the same
-    /// binding; without it the buffer has no copy of its own, unless the
-    /// IR states the copy too. `positions` are those of `m`'s
-    /// parameters, among the overloads `set`.
+    /// binding; without it the buffer has no copy of its own, unless a
+    /// sibling takes the copy or the `Uint8Array` it is derived from.
+    /// `positions` are those of `m`'s parameters, among the overloads
+    /// `set`.
     pub(crate) fn fold_views(
         &self,
         m: &Member,
@@ -211,7 +310,13 @@ impl<'a> Gen<'a> {
             })
         };
         let buffer = |t: &Type| *t == Type::Buffer;
-        let copy = |t: &Type| matches!(t, Type::Vec(_));
+        // A copy the IR states, or the one a `Uint8Array` derives.
+        let uint8 = |t: &Type| self.typed_array_element(t, cx) == Some(Scalar::U8);
+        let copy = |t: &Type| match t {
+            Type::Vec(_) => true,
+            Type::Union(arms) => arms.iter().any(uint8),
+            t => uint8(t),
+        };
         for (j, p) in m.params.iter().enumerate().take(positions.len()) {
             // A list of numbers beside a typed array is passed as the
             // typed array's copy, or the list of its element a hint asks
@@ -343,6 +448,53 @@ mod tests {
     }
 
     #[test]
+    fn a_typed_array_is_also_its_copy() {
+        let ir = "ir 1;\nenum Payload { Str(str); Bytes(Uint8Array); }\n\
+                  enum List { Floats(Float32Array); Numbers(arr<f64>); }\n\
+                  enum Label { List(List); Str(str); }\n\
+                  enum Floats { F32(Float32Array); F64(Float64Array); }\n\
+                  enum Vector { Floats(Floats); Numbers(arr<f64>); }\n\
+                  interface Message { get payload(): Payload; set payload(value: Payload); }\n\
+                  encode(buffer: Uint8Array);\nuniform(data: List);\nlabel(value: Label);\nquery(vector: Vector);\n\
+                  entries(values: BigInt64Array);\nentries(values: arr<i64>);";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            // After the arms, the IR stating none.
+            has(&out, "pub fn encode(buffer: &Uint8Array);");
+            has(
+                &out,
+                r#"pub fn encode_with_slice(#[wasm_bindgen(slice = "copy")] buffer: &[u8]);"#,
+            );
+            has(
+                &out,
+                r#"pub fn set_payload_with_slice(this: &Message, #[wasm_bindgen(slice = "copy")] val: &[u8]);"#,
+            );
+            // A list of numbers beside one is the copy, in an enum that is
+            // an arm too.
+            has(
+                &out,
+                r#"pub fn uniform_with_slice(#[wasm_bindgen(slice = "copy")] data: &[f32]);"#,
+            );
+            has(
+                &out,
+                r#"pub fn label_with_slice(#[wasm_bindgen(slice = "copy")] value: &[f32]);"#,
+            );
+            // Typed arrays alone in an enum that is an arm are passed whole.
+            has(
+                &out,
+                r#"pub fn query_with_slice(#[wasm_bindgen(slice = "array")] vector: &[f64]);"#,
+            );
+            // A list the overloads take as `arr<T>` stands for the copy.
+            has(
+                &out,
+                r#"pub fn entries_with_slice(#[wasm_bindgen(slice = "array")] values: &[i64]);"#,
+            );
+            assert!(!out.contains("slice = \"copy\")] values"), "{out}");
+            assert!(!out.contains("slice = \"copy\")] vector"), "{out}");
+        }
+    }
+
+    #[test]
     fn a_setter_of_a_view_takes_any_typed_array() {
         let ir = "ir 1;\ninterface Frame { get data(): ArrayBufferView; set data(value: ArrayBufferView); }";
         let out = rust(ir, &GenerateOptions::new());
@@ -465,6 +617,20 @@ mod tests {
     #[test]
     fn a_view_beside_the_buffers_copy_is_named_by_its_parameter() {
         let ir = "ir 1;\npeek(data: buffer);\npeek(data: *u8[]);\npeek(data: u8[]);";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn peek_with_slice(#[wasm_bindgen(slice = \"copy\")] data: &[u8]);",
+        );
+        has(
+            &out,
+            "pub fn peek_with_data_slice(#[wasm_bindgen(slice = \"view\")] data: &[u8]);",
+        );
+    }
+
+    #[test]
+    fn a_view_beside_a_uint8_array_s_copy_is_named_by_its_parameter() {
+        let ir = "ir 1;\npeek(data: buffer);\npeek(data: *u8[]);\npeek(data: Uint8Array);";
         let out = rust(ir, &GenerateOptions::new());
         has(
             &out,

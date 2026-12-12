@@ -103,10 +103,6 @@ external fun Crypto_getRandomValues_T(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Crypto_digest_Uint8Array(p0: JsAny?, p1: JsAny?): JsAny?
 
-/** tw:js/global Crypto#digest(u8[]) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Crypto_digest_u8(p0: JsAny?, p1: JsAny?): JsAny?
-
 /** tw:js/global SearchResponse.new(str) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun SearchResponse_new_str(p0: JsAny?): JsAny?

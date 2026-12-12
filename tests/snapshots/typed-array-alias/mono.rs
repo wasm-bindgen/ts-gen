@@ -35,6 +35,13 @@ extern "C" {
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "uniformMaybe")]
+    pub fn uniform_maybe_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[f32],
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
     fn __uniform_maybe_with_null(values: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
 pub fn uniform_maybe_with_null() -> Result<(), JsValue> {
@@ -42,15 +49,13 @@ pub fn uniform_maybe_with_null() -> Result<(), JsValue> {
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
-    pub fn uniform_maybe_with_slice(
-        #[wasm_bindgen(slice = "copy")] values: &[f32],
-    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub fn label(value: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch)]
-    pub fn label(value: &Float32List) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch, js_name = "label")]
+    pub fn label_with_float32_list(value: &Float32List) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
@@ -123,9 +128,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "bias")]
     pub fn set_bias_with_float32_list(this: &Uniforms, val: &Float32List);
     #[wasm_bindgen(method, setter, js_name = "bias")]
-    fn __set_bias_with_null(this: &Uniforms, val: &::wasm_bindgen::JsValue);
-    #[wasm_bindgen(method, setter, js_name = "bias")]
     pub fn set_bias_with_slice(this: &Uniforms, #[wasm_bindgen(slice = "copy")] val: &[f32]);
+    #[wasm_bindgen(method, setter, js_name = "bias")]
+    fn __set_bias_with_null(this: &Uniforms, val: &::wasm_bindgen::JsValue);
 }
 impl Uniforms {
     pub fn set_bias_with_null(&self) {
@@ -170,12 +175,12 @@ impl UniformsBuilder {
         self.inner.set_bias_with_float32_list(val);
         self
     }
-    pub fn bias_with_null(self) -> Self {
-        self.inner.set_bias_with_null();
-        self
-    }
     pub fn bias_with_slice(self, val: &[f32]) -> Self {
         self.inner.set_bias_with_slice(val);
+        self
+    }
+    pub fn bias_with_null(self) -> Self {
+        self.inner.set_bias_with_null();
         self
     }
     pub fn build(self) -> Uniforms {

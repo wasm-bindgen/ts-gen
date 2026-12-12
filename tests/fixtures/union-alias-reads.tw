@@ -52,8 +52,6 @@ module "union-alias-reads" {
     new(zone: Zone, fields: Fields);
     /// Two aliases sharing `Zoned` and `string`, with a dictionary each.
     get relativeTo(): RelativeToKind?;
-    set relativeTo(value: ZonedLike);
-    set relativeTo(value: DayLike);
     set relativeTo(value: RelativeToKind);
     /// A union alias read whole.
     get zone(): Zone;

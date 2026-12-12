@@ -547,11 +547,7 @@ export extension class Bytes on externref {
       __Bytes_bytes2((this as externref), value);
     }
   }
-  setBytes(value: FixedArray<u8>): void {
-    __Bytes_bytes3((this as externref), value);
-  }
   new(bytes: Uint8Array) : super(__Bytes_new(bytes));
-  new newWithVec(bytes: FixedArray<u8>) : super(__Bytes_new2(bytes));
 }
 
 export extension class Cleared on externref {
@@ -971,15 +967,13 @@ export extension class Lettered extends Record<String> {
 }
 
 export extension class Styled on externref {
-  style: Address {
-    get {
-      return __Styled_style((this as externref));
-    }
-  }
-  setStyleWithStr(value: String): void {
-    __Styled_styleWithStr((this as externref), value);
-  }
   new() : super(__Styled_new());
+  getStyle(): Address {
+    return __Styled_getStyle((this as externref));
+  }
+  setStyle(value: String): void {
+    __Styled_setStyle((this as externref), value);
+  }
 }
 
 export extension class Tagged on externref {
@@ -1377,17 +1371,11 @@ declare function __Sized_size4(p0: externref, p1: f64): void;
 @external("tw:js/global", "Bytes.new(Uint8Array)", "tw")
 declare function __Bytes_new(p0: Uint8Array): externref;
 
-@external("tw:js/global", "Bytes.new(u8[])", "tw")
-declare function __Bytes_new2(p0: FixedArray<u8>): externref;
-
 @external("tw:js/global", "Bytes#get:bytes()", "tw")
 declare function __Bytes_bytes(p0: externref): Uint8Array;
 
 @external("tw:js/global", "Bytes#set:bytes(Uint8Array)", "tw")
 declare function __Bytes_bytes2(p0: externref, p1: Uint8Array): void;
-
-@external("tw:js/global", "Bytes#set:bytes(u8[])", "tw")
-declare function __Bytes_bytes3(p0: externref, p1: FixedArray<u8>): void;
 
 @external("tw:js/global", "Cleared.new(str!)", "tw")
 declare function __Cleared_new(p0: String | null): externref;
@@ -1725,11 +1713,11 @@ declare function __Lettered_c2(p0: externref, p1: String): void;
 @external("tw:js/global", "Styled.new()", "tw")
 declare function __Styled_new(): externref;
 
-@external("tw:js/global", "Styled#get:style()", "tw")
-declare function __Styled_style(p0: externref): Address;
+@external("tw:js/global", "Styled#getStyle()", "tw")
+declare function __Styled_getStyle(p0: externref): Address;
 
-@external("tw:js/global", "Styled#set:styleWithStr(str)", "tw")
-declare function __Styled_styleWithStr(p0: externref, p1: String): void;
+@external("tw:js/global", "Styled#setStyle(str)", "tw")
+declare function __Styled_setStyle(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Tagged.new()", "tw")
 declare function __Tagged_new(): externref;

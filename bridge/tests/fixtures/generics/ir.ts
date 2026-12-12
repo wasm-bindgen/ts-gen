@@ -13,6 +13,12 @@ class Util {
 
 class Bag<T in (u32, str)> {
   put(v: T);
+  label(by: Label): str;
+}
+
+enum Label {
+  Str(str);
+  U32(u32);
 }
 
 interface Sizes {

@@ -1137,12 +1137,20 @@ extern "C" {
         error: &JsValue,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub async fn fetch<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn fetch(
+        this: &ServiceWorkerGlobalScope,
+        input: &RequestInfo,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, js_name = "fetch")]
+    pub fn fetch_promise(this: &ServiceWorkerGlobalScope, input: &RequestInfo)
+        -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    pub async fn fetch_with_request<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &ServiceWorkerGlobalScope,
         input: &Request<CfHostMetadata>,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, js_name = "fetch")]
-    pub fn fetch_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn fetch_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &ServiceWorkerGlobalScope,
         input: &Request<CfHostMetadata>,
     ) -> Promise<Response>;
@@ -1157,16 +1165,6 @@ extern "C" {
         input: &str,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_info(
-        this: &ServiceWorkerGlobalScope,
-        input: &RequestInfo,
-    ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
-    pub fn fetch_with_request_info_promise(
-        this: &ServiceWorkerGlobalScope,
-        input: &RequestInfo,
-    ) -> Promise<Response>;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub async fn fetch_with_url(
         this: &ServiceWorkerGlobalScope,
         input: &URL,
@@ -1177,13 +1175,25 @@ extern "C" {
         input: &URL,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_init<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn fetch_with_init(
+        this: &ServiceWorkerGlobalScope,
+        input: &RequestInfo,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, js_name = "fetch")]
+    pub fn fetch_with_init_promise(
+        this: &ServiceWorkerGlobalScope,
+        input: &RequestInfo,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    pub async fn fetch_with_request_and_init<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &ServiceWorkerGlobalScope,
         input: &Request<CfHostMetadata>,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, js_name = "fetch")]
-    pub fn fetch_with_init_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn fetch_with_request_and_init_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &ServiceWorkerGlobalScope,
         input: &Request<CfHostMetadata>,
         init: &RequestInit<RequestInitCfProperties>,
@@ -1198,18 +1208,6 @@ extern "C" {
     pub fn fetch_with_str_and_init_promise(
         this: &ServiceWorkerGlobalScope,
         input: &str,
-        init: &RequestInit<RequestInitCfProperties>,
-    ) -> Promise<Response>;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_info_and_init(
-        this: &ServiceWorkerGlobalScope,
-        input: &RequestInfo,
-        init: &RequestInit<RequestInitCfProperties>,
-    ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
-    pub fn fetch_with_request_info_and_init_promise(
-        this: &ServiceWorkerGlobalScope,
-        input: &RequestInfo,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
@@ -2225,14 +2223,24 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub async fn fetch<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "fetch")]
+    pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub async fn fetch_with_request<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         input: &Request<CfHostMetadata>,
     ) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
-    pub fn fetch_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn fetch_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         input: &Request<CfHostMetadata>,
     ) -> Promise<Response>;
 }
@@ -2249,16 +2257,6 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_request_info(input: &RequestInfo) -> Result<Response, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
-    pub fn fetch_with_request_info_promise(input: &RequestInfo) -> Promise<Response>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
     pub async fn fetch_with_url(input: &URL) -> Result<Response, JsValue>;
 }
 #[wasm_bindgen]
@@ -2269,7 +2267,23 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_init<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn fetch_with_init(
+        input: &RequestInfo,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Result<Response, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "fetch")]
+    pub fn fetch_with_init_promise(
+        input: &RequestInfo,
+        init: &RequestInit<RequestInitCfProperties>,
+    ) -> Promise<Response>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub async fn fetch_with_request_and_init<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         input: &Request<CfHostMetadata>,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Result<Response, JsValue>;
@@ -2277,7 +2291,7 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
-    pub fn fetch_with_init_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn fetch_with_request_and_init_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         input: &Request<CfHostMetadata>,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Promise<Response>;
@@ -2295,22 +2309,6 @@ extern "C" {
     #[wasm_bindgen(js_name = "fetch")]
     pub fn fetch_with_str_and_init_promise(
         input: &str,
-        init: &RequestInit<RequestInitCfProperties>,
-    ) -> Promise<Response>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_request_info_and_init(
-        input: &RequestInfo,
-        init: &RequestInit<RequestInitCfProperties>,
-    ) -> Result<Response, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
-    pub fn fetch_with_request_info_and_init_promise(
-        input: &RequestInfo,
         init: &RequestInit<RequestInitCfProperties>,
     ) -> Promise<Response>;
 }
@@ -2771,11 +2769,21 @@ pub mod tail_stream {
     }
     impl HibernatableWebSocketEventInfo {
         #[doc = " Construct with `type: \"hibernatableWebSocket\"`."]
-        pub fn new(info: &HibernatableWebSocketEventInfoClose) -> HibernatableWebSocketEventInfo {
+        pub fn new(info: &Object) -> HibernatableWebSocketEventInfo {
             let inner: HibernatableWebSocketEventInfo =
                 JsCast::unchecked_into(js_sys::Object::new());
             inner.__set_type_str("hibernatableWebSocket");
             inner.set_info(info);
+            inner
+        }
+        #[doc = " Construct with `type: \"hibernatableWebSocket\"`."]
+        pub fn new_with_hibernatable_web_socket_event_info_close(
+            info: &HibernatableWebSocketEventInfoClose,
+        ) -> HibernatableWebSocketEventInfo {
+            let inner: HibernatableWebSocketEventInfo =
+                JsCast::unchecked_into(js_sys::Object::new());
+            inner.__set_type_str("hibernatableWebSocket");
+            inner.set_info_with_hibernatable_web_socket_event_info_close(info);
             inner
         }
         #[doc = " Construct with `type: \"hibernatableWebSocket\"`."]
@@ -2798,21 +2806,13 @@ pub mod tail_stream {
             inner.set_info_with_hibernatable_web_socket_event_info_message(info);
             inner
         }
-        #[doc = " Construct with `type: \"hibernatableWebSocket\"`."]
-        pub fn new_with_hibernatable_web_socket_event_info_info(
-            info: &Object,
-        ) -> HibernatableWebSocketEventInfo {
-            let inner: HibernatableWebSocketEventInfo =
-                JsCast::unchecked_into(js_sys::Object::new());
-            inner.__set_type_str("hibernatableWebSocket");
-            inner.set_info_with_hibernatable_web_socket_event_info_info(info);
-            inner
-        }
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(method, setter)]
-        fn set_info(
+        fn set_info(this: &HibernatableWebSocketEventInfo, val: &Object);
+        #[wasm_bindgen(method, setter, js_name = "info")]
+        fn set_info_with_hibernatable_web_socket_event_info_close(
             this: &HibernatableWebSocketEventInfo,
             val: &HibernatableWebSocketEventInfoClose,
         );
@@ -2825,11 +2825,6 @@ pub mod tail_stream {
         fn set_info_with_hibernatable_web_socket_event_info_message(
             this: &HibernatableWebSocketEventInfo,
             val: &HibernatableWebSocketEventInfoMessage,
-        );
-        #[wasm_bindgen(method, setter, js_name = "info")]
-        fn set_info_with_hibernatable_web_socket_event_info_info(
-            this: &HibernatableWebSocketEventInfo,
-            val: &Object,
         );
         #[wasm_bindgen(method, setter, js_name = "type")]
         fn __set_type_str(this: &HibernatableWebSocketEventInfo, val: &str);
@@ -2957,7 +2952,7 @@ pub mod tail_stream {
             attributes: &[Attribute],
             span_id: &str,
             execution_model: &str,
-            info: &FetchEventInfo,
+            info: &Object,
         ) -> Onset {
             let inner: Onset = JsCast::unchecked_into(js_sys::Object::new());
             inner.__set_type_str("onset");
@@ -2965,6 +2960,21 @@ pub mod tail_stream {
             inner.set_span_id(span_id);
             inner.set_execution_model(execution_model);
             inner.set_info(info);
+            inner
+        }
+        #[doc = " Construct with `type: \"onset\"`."]
+        pub fn new_with_fetch_event_info(
+            attributes: &[Attribute],
+            span_id: &str,
+            execution_model: &str,
+            info: &FetchEventInfo,
+        ) -> Onset {
+            let inner: Onset = JsCast::unchecked_into(js_sys::Object::new());
+            inner.__set_type_str("onset");
+            inner.set_attributes(attributes);
+            inner.set_span_id(span_id);
+            inner.set_execution_model(execution_model);
+            inner.set_info_with_fetch_event_info(info);
             inner
         }
         #[doc = " Construct with `type: \"onset\"`."]
@@ -3087,21 +3097,6 @@ pub mod tail_stream {
             inner.set_info_with_custom_event_info(info);
             inner
         }
-        #[doc = " Construct with `type: \"onset\"`."]
-        pub fn new_with_onset_info(
-            attributes: &[Attribute],
-            span_id: &str,
-            execution_model: &str,
-            info: &Object,
-        ) -> Onset {
-            let inner: Onset = JsCast::unchecked_into(js_sys::Object::new());
-            inner.__set_type_str("onset");
-            inner.set_attributes(attributes);
-            inner.set_span_id(span_id);
-            inner.set_execution_model(execution_model);
-            inner.set_info_with_onset_info(info);
-            inner
-        }
     }
     #[wasm_bindgen]
     extern "C" {
@@ -3112,7 +3107,9 @@ pub mod tail_stream {
         #[wasm_bindgen(method, setter, js_name = "executionModel")]
         fn set_execution_model(this: &Onset, val: &str);
         #[wasm_bindgen(method, setter)]
-        fn set_info(this: &Onset, val: &FetchEventInfo);
+        fn set_info(this: &Onset, val: &Object);
+        #[wasm_bindgen(method, setter, js_name = "info")]
+        fn set_info_with_fetch_event_info(this: &Onset, val: &FetchEventInfo);
         #[wasm_bindgen(method, setter, js_name = "info")]
         fn set_info_with_js_rpc_event_info(this: &Onset, val: &JsRpcEventInfo);
         #[wasm_bindgen(method, setter, js_name = "info")]
@@ -3132,8 +3129,6 @@ pub mod tail_stream {
         );
         #[wasm_bindgen(method, setter, js_name = "info")]
         fn set_info_with_custom_event_info(this: &Onset, val: &CustomEventInfo);
-        #[wasm_bindgen(method, setter, js_name = "info")]
-        fn set_info_with_onset_info(this: &Onset, val: &Object);
         #[wasm_bindgen(method, setter, js_name = "type")]
         fn __set_type_str(this: &Onset, val: &str);
     }
@@ -3420,10 +3415,16 @@ pub mod tail_stream {
         pub fn value(this: &Attribute) -> AttributeValue;
     }
     impl Attribute {
-        pub fn new(name: &str, value: &str) -> Attribute {
+        pub fn new(name: &str, value: &AttributeValue) -> Attribute {
             let inner: Attribute = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_name(name);
             inner.set_value(value);
+            inner
+        }
+        pub fn new_with_str(name: &str, value: &str) -> Attribute {
+            let inner: Attribute = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_name(name);
+            inner.set_value_with_str(value);
             inner
         }
         pub fn new_with_slice(name: &str, value: &[String]) -> Attribute {
@@ -3468,19 +3469,15 @@ pub mod tail_stream {
             inner.set_value_with_val_slice_3(value);
             inner
         }
-        pub fn new_with_attribute_value(name: &str, value: &AttributeValue) -> Attribute {
-            let inner: Attribute = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_name(name);
-            inner.set_value_with_attribute_value(value);
-            inner
-        }
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(method, setter)]
         fn set_name(this: &Attribute, val: &str);
         #[wasm_bindgen(method, setter)]
-        fn set_value(this: &Attribute, val: &str);
+        fn set_value(this: &Attribute, val: &AttributeValue);
+        #[wasm_bindgen(method, setter, js_name = "value")]
+        fn set_value_with_str(this: &Attribute, val: &str);
         #[wasm_bindgen(method, setter, js_name = "value")]
         fn set_value_with_slice(this: &Attribute, val: &[String]);
         #[wasm_bindgen(method, setter, js_name = "value")]
@@ -3498,8 +3495,6 @@ pub mod tail_stream {
         fn set_value_with_big_int(this: &Attribute, val: &BigInt);
         #[wasm_bindgen(method, setter, js_name = "value")]
         fn set_value_with_val_slice_3(this: &Attribute, val: &[BigInt]);
-        #[wasm_bindgen(method, setter, js_name = "value")]
-        fn set_value_with_attribute_value(this: &Attribute, val: &AttributeValue);
     }
     #[wasm_bindgen]
     extern "C" {
@@ -4457,6 +4452,14 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
     pub fn try_send_beacon(this: &Navigator, url: &str) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, js_name = "sendBeacon")]
+    pub fn send_beacon_with_body_init(this: &Navigator, url: &str, body: &BodyInit) -> bool;
+    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
+    pub fn try_send_beacon_with_body_init(
+        this: &Navigator,
+        url: &str,
+        body: &BodyInit,
+    ) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, js_name = "sendBeacon")]
     pub fn send_beacon_with_readable_stream(
         this: &Navigator,
         url: &str,
@@ -4539,14 +4542,6 @@ extern "C" {
         this: &Navigator,
         url: &str,
         body: &JsValue,
-    ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "sendBeacon")]
-    pub fn send_beacon_with_body_init(this: &Navigator, url: &str, body: &BodyInit) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "sendBeacon")]
-    pub fn try_send_beacon_with_body_init(
-        this: &Navigator,
-        url: &str,
-        body: &BodyInit,
     ) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, getter, js_name = "userAgent")]
     pub fn user_agent(this: &Navigator) -> String;
@@ -4904,14 +4899,14 @@ extern "C" {
         this: &DurableObjectNamespaceGetDurableObjectOptions,
     ) -> Option<DurableObjectRoutingMode>;
     #[wasm_bindgen(method, setter, js_name = "routingMode")]
-    fn __set_routing_mode_primary_only(
-        this: &DurableObjectNamespaceGetDurableObjectOptions,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "routingMode")]
     pub fn set_routing_mode(
         this: &DurableObjectNamespaceGetDurableObjectOptions,
         val: DurableObjectRoutingMode,
+    );
+    #[wasm_bindgen(method, setter, js_name = "routingMode")]
+    fn __set_routing_mode_primary_only(
+        this: &DurableObjectNamespaceGetDurableObjectOptions,
+        val: &str,
     );
 }
 impl DurableObjectNamespaceGetDurableObjectOptions {
@@ -4942,12 +4937,12 @@ impl DurableObjectNamespaceGetDurableObjectOptionsBuilder {
         self.inner.set_location_hint(val);
         self
     }
-    pub fn routing_mode_primary_only(self) -> Self {
-        self.inner.set_routing_mode_primary_only();
-        self
-    }
     pub fn routing_mode(self, val: DurableObjectRoutingMode) -> Self {
         self.inner.set_routing_mode(val);
+        self
+    }
+    pub fn routing_mode_primary_only(self) -> Self {
+        self.inner.set_routing_mode_primary_only();
         self
     }
     pub fn build(self) -> DurableObjectNamespaceGetDurableObjectOptions {
@@ -7664,12 +7659,16 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cache;
     #[wasm_bindgen(method, catch)]
-    pub async fn delete<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn delete(this: &Cache, request: &RequestInfo) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, js_name = "delete")]
+    pub fn delete_promise(this: &Cache, request: &RequestInfo) -> Promise<Boolean>;
+    #[wasm_bindgen(method, catch, js_name = "delete")]
+    pub async fn delete_with_request<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
     ) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, js_name = "delete")]
-    pub fn delete_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn delete_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
     ) -> Promise<Boolean>;
@@ -7678,27 +7677,29 @@ extern "C" {
     #[wasm_bindgen(method, js_name = "delete")]
     pub fn delete_with_str_promise(this: &Cache, request: &str) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub async fn delete_with_request_info(
-        this: &Cache,
-        request: &RequestInfo,
-    ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
-    pub fn delete_with_request_info_promise(
-        this: &Cache,
-        request: &RequestInfo,
-    ) -> Promise<Boolean>;
-    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_url(this: &Cache, request: &URL) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, js_name = "delete")]
     pub fn delete_with_url_promise(this: &Cache, request: &URL) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub async fn delete_with_options<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn delete_with_options(
+        this: &Cache,
+        request: &RequestInfo,
+        options: &CacheQueryOptions,
+    ) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, js_name = "delete")]
+    pub fn delete_with_options_promise(
+        this: &Cache,
+        request: &RequestInfo,
+        options: &CacheQueryOptions,
+    ) -> Promise<Boolean>;
+    #[wasm_bindgen(method, catch, js_name = "delete")]
+    pub async fn delete_with_request_and_options<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
         options: &CacheQueryOptions,
     ) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, js_name = "delete")]
-    pub fn delete_with_options_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn delete_with_request_and_options_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
         options: &CacheQueryOptions,
@@ -7716,18 +7717,6 @@ extern "C" {
         options: &CacheQueryOptions,
     ) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "delete")]
-    pub async fn delete_with_request_info_and_options(
-        this: &Cache,
-        request: &RequestInfo,
-        options: &CacheQueryOptions,
-    ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
-    pub fn delete_with_request_info_and_options_promise(
-        this: &Cache,
-        request: &RequestInfo,
-        options: &CacheQueryOptions,
-    ) -> Promise<Boolean>;
-    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub async fn delete_with_url_and_options(
         this: &Cache,
         request: &URL,
@@ -7740,12 +7729,16 @@ extern "C" {
         options: &CacheQueryOptions,
     ) -> Promise<Boolean>;
     #[wasm_bindgen(method, catch, js_name = "match")]
-    pub async fn match_<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn match_(this: &Cache, request: &RequestInfo) -> Result<Option<Response>, JsValue>;
+    #[wasm_bindgen(method, js_name = "match")]
+    pub fn match__promise(this: &Cache, request: &RequestInfo) -> Promise<JsOption<Response>>;
+    #[wasm_bindgen(method, catch, js_name = "match")]
+    pub async fn match_with_request<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
     ) -> Result<Option<Response>, JsValue>;
     #[wasm_bindgen(method, js_name = "match")]
-    pub fn match__promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn match_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
     ) -> Promise<JsOption<Response>>;
@@ -7754,27 +7747,29 @@ extern "C" {
     #[wasm_bindgen(method, js_name = "match")]
     pub fn match_with_str_promise(this: &Cache, request: &str) -> Promise<JsOption<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
-    pub async fn match_with_request_info(
-        this: &Cache,
-        request: &RequestInfo,
-    ) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
-    pub fn match_with_request_info_promise(
-        this: &Cache,
-        request: &RequestInfo,
-    ) -> Promise<JsOption<Response>>;
-    #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match_with_url(this: &Cache, request: &URL) -> Result<Option<Response>, JsValue>;
     #[wasm_bindgen(method, js_name = "match")]
     pub fn match_with_url_promise(this: &Cache, request: &URL) -> Promise<JsOption<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
-    pub async fn match_with_options<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn match_with_options(
+        this: &Cache,
+        request: &RequestInfo,
+        options: &CacheQueryOptions,
+    ) -> Result<Option<Response>, JsValue>;
+    #[wasm_bindgen(method, js_name = "match")]
+    pub fn match_with_options_promise(
+        this: &Cache,
+        request: &RequestInfo,
+        options: &CacheQueryOptions,
+    ) -> Promise<JsOption<Response>>;
+    #[wasm_bindgen(method, catch, js_name = "match")]
+    pub async fn match_with_request_and_options<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
         options: &CacheQueryOptions,
     ) -> Result<Option<Response>, JsValue>;
     #[wasm_bindgen(method, js_name = "match")]
-    pub fn match_with_options_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn match_with_request_and_options_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
         options: &CacheQueryOptions,
@@ -7792,18 +7787,6 @@ extern "C" {
         options: &CacheQueryOptions,
     ) -> Promise<JsOption<Response>>;
     #[wasm_bindgen(method, catch, js_name = "match")]
-    pub async fn match_with_request_info_and_options(
-        this: &Cache,
-        request: &RequestInfo,
-        options: &CacheQueryOptions,
-    ) -> Result<Option<Response>, JsValue>;
-    #[wasm_bindgen(method, js_name = "match")]
-    pub fn match_with_request_info_and_options_promise(
-        this: &Cache,
-        request: &RequestInfo,
-        options: &CacheQueryOptions,
-    ) -> Promise<JsOption<Response>>;
-    #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match_with_url_and_options(
         this: &Cache,
         request: &URL,
@@ -7816,13 +7799,25 @@ extern "C" {
         options: &CacheQueryOptions,
     ) -> Promise<JsOption<Response>>;
     #[wasm_bindgen(method, catch)]
-    pub async fn put<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn put(
+        this: &Cache,
+        request: &RequestInfo,
+        response: &Response,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, js_name = "put")]
+    pub fn put_promise(
+        this: &Cache,
+        request: &RequestInfo,
+        response: &Response,
+    ) -> Promise<Undefined>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    pub async fn put_with_request<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
         response: &Response,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "put")]
-    pub fn put_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn put_with_request_promise<CfHostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &Cache,
         request: &Request<CfHostMetadata>,
         response: &Response,
@@ -7837,18 +7832,6 @@ extern "C" {
     pub fn put_with_str_promise(
         this: &Cache,
         request: &str,
-        response: &Response,
-    ) -> Promise<Undefined>;
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub async fn put_with_request_info(
-        this: &Cache,
-        request: &RequestInfo,
-        response: &Response,
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
-    pub fn put_with_request_info_promise(
-        this: &Cache,
-        request: &RequestInfo,
         response: &Response,
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
@@ -10026,14 +10009,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn hash(this: &SubtleCryptoDeriveKeyAlgorithm) -> Option<HashKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_hash(this: &SubtleCryptoDeriveKeyAlgorithm, val: &str);
+    pub fn set_hash(this: &SubtleCryptoDeriveKeyAlgorithm, val: &HashKind);
+    #[wasm_bindgen(method, setter, js_name = "hash")]
+    pub fn set_hash_with_str(this: &SubtleCryptoDeriveKeyAlgorithm, val: &str);
     #[wasm_bindgen(method, setter, js_name = "hash")]
     pub fn set_hash_with_subtle_crypto_hash_algorithm(
         this: &SubtleCryptoDeriveKeyAlgorithm,
         val: &SubtleCryptoHashAlgorithm,
     );
-    #[wasm_bindgen(method, setter, js_name = "hash")]
-    pub fn set_hash_with_hash_kind(this: &SubtleCryptoDeriveKeyAlgorithm, val: &HashKind);
     #[wasm_bindgen(method, getter, js_name = "$public")]
     pub fn public(this: &SubtleCryptoDeriveKeyAlgorithm) -> Option<CryptoKey>;
     #[wasm_bindgen(method, setter, js_name = "$public")]
@@ -10095,16 +10078,16 @@ impl SubtleCryptoDeriveKeyAlgorithmBuilder {
         self.inner.set_iterations(val);
         self
     }
-    pub fn hash(self, val: &str) -> Self {
+    pub fn hash(self, val: &HashKind) -> Self {
         self.inner.set_hash(val);
+        self
+    }
+    pub fn hash_with_str(self, val: &str) -> Self {
+        self.inner.set_hash_with_str(val);
         self
     }
     pub fn hash_with_subtle_crypto_hash_algorithm(self, val: &SubtleCryptoHashAlgorithm) -> Self {
         self.inner.set_hash_with_subtle_crypto_hash_algorithm(val);
-        self
-    }
-    pub fn hash_with_hash_kind(self, val: &HashKind) -> Self {
-        self.inner.set_hash_with_hash_kind(val);
         self
     }
     pub fn public(self, val: &CryptoKey) -> Self {
@@ -10323,14 +10306,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn hash(this: &SubtleCryptoGenerateKeyAlgorithm) -> Option<HashKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_hash(this: &SubtleCryptoGenerateKeyAlgorithm, val: &str);
+    pub fn set_hash(this: &SubtleCryptoGenerateKeyAlgorithm, val: &HashKind);
+    #[wasm_bindgen(method, setter, js_name = "hash")]
+    pub fn set_hash_with_str(this: &SubtleCryptoGenerateKeyAlgorithm, val: &str);
     #[wasm_bindgen(method, setter, js_name = "hash")]
     pub fn set_hash_with_subtle_crypto_hash_algorithm(
         this: &SubtleCryptoGenerateKeyAlgorithm,
         val: &SubtleCryptoHashAlgorithm,
     );
-    #[wasm_bindgen(method, setter, js_name = "hash")]
-    pub fn set_hash_with_hash_kind(this: &SubtleCryptoGenerateKeyAlgorithm, val: &HashKind);
     #[wasm_bindgen(method, getter, js_name = "modulusLength")]
     pub fn modulus_length(this: &SubtleCryptoGenerateKeyAlgorithm) -> Option<f64>;
     #[wasm_bindgen(method, setter, js_name = "modulusLength")]
@@ -10380,16 +10363,16 @@ pub struct SubtleCryptoGenerateKeyAlgorithmBuilder {
     inner: SubtleCryptoGenerateKeyAlgorithm,
 }
 impl SubtleCryptoGenerateKeyAlgorithmBuilder {
-    pub fn hash(self, val: &str) -> Self {
+    pub fn hash(self, val: &HashKind) -> Self {
         self.inner.set_hash(val);
+        self
+    }
+    pub fn hash_with_str(self, val: &str) -> Self {
+        self.inner.set_hash_with_str(val);
         self
     }
     pub fn hash_with_subtle_crypto_hash_algorithm(self, val: &SubtleCryptoHashAlgorithm) -> Self {
         self.inner.set_hash_with_subtle_crypto_hash_algorithm(val);
-        self
-    }
-    pub fn hash_with_hash_kind(self, val: &HashKind) -> Self {
-        self.inner.set_hash_with_hash_kind(val);
         self
     }
     pub fn modulus_length(self, val: f64) -> Self {
@@ -10454,14 +10437,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn hash(this: &SubtleCryptoImportKeyAlgorithm) -> Option<HashKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_hash(this: &SubtleCryptoImportKeyAlgorithm, val: &str);
+    pub fn set_hash(this: &SubtleCryptoImportKeyAlgorithm, val: &HashKind);
+    #[wasm_bindgen(method, setter, js_name = "hash")]
+    pub fn set_hash_with_str(this: &SubtleCryptoImportKeyAlgorithm, val: &str);
     #[wasm_bindgen(method, setter, js_name = "hash")]
     pub fn set_hash_with_subtle_crypto_hash_algorithm(
         this: &SubtleCryptoImportKeyAlgorithm,
         val: &SubtleCryptoHashAlgorithm,
     );
-    #[wasm_bindgen(method, setter, js_name = "hash")]
-    pub fn set_hash_with_hash_kind(this: &SubtleCryptoImportKeyAlgorithm, val: &HashKind);
     #[wasm_bindgen(method, getter)]
     pub fn length(this: &SubtleCryptoImportKeyAlgorithm) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -10489,16 +10472,16 @@ pub struct SubtleCryptoImportKeyAlgorithmBuilder {
     inner: SubtleCryptoImportKeyAlgorithm,
 }
 impl SubtleCryptoImportKeyAlgorithmBuilder {
-    pub fn hash(self, val: &str) -> Self {
+    pub fn hash(self, val: &HashKind) -> Self {
         self.inner.set_hash(val);
+        self
+    }
+    pub fn hash_with_str(self, val: &str) -> Self {
+        self.inner.set_hash_with_str(val);
         self
     }
     pub fn hash_with_subtle_crypto_hash_algorithm(self, val: &SubtleCryptoHashAlgorithm) -> Self {
         self.inner.set_hash_with_subtle_crypto_hash_algorithm(val);
-        self
-    }
-    pub fn hash_with_hash_kind(self, val: &HashKind) -> Self {
-        self.inner.set_hash_with_hash_kind(val);
         self
     }
     pub fn length(self, val: f64) -> Self {
@@ -10534,14 +10517,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn hash(this: &SubtleCryptoSignAlgorithm) -> Option<HashKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_hash(this: &SubtleCryptoSignAlgorithm, val: &str);
+    pub fn set_hash(this: &SubtleCryptoSignAlgorithm, val: &HashKind);
+    #[wasm_bindgen(method, setter, js_name = "hash")]
+    pub fn set_hash_with_str(this: &SubtleCryptoSignAlgorithm, val: &str);
     #[wasm_bindgen(method, setter, js_name = "hash")]
     pub fn set_hash_with_subtle_crypto_hash_algorithm(
         this: &SubtleCryptoSignAlgorithm,
         val: &SubtleCryptoHashAlgorithm,
     );
-    #[wasm_bindgen(method, setter, js_name = "hash")]
-    pub fn set_hash_with_hash_kind(this: &SubtleCryptoSignAlgorithm, val: &HashKind);
     #[wasm_bindgen(method, getter, js_name = "dataLength")]
     pub fn data_length(this: &SubtleCryptoSignAlgorithm) -> Option<f64>;
     #[wasm_bindgen(method, setter, js_name = "dataLength")]
@@ -10565,16 +10548,16 @@ pub struct SubtleCryptoSignAlgorithmBuilder {
     inner: SubtleCryptoSignAlgorithm,
 }
 impl SubtleCryptoSignAlgorithmBuilder {
-    pub fn hash(self, val: &str) -> Self {
+    pub fn hash(self, val: &HashKind) -> Self {
         self.inner.set_hash(val);
+        self
+    }
+    pub fn hash_with_str(self, val: &str) -> Self {
+        self.inner.set_hash_with_str(val);
         self
     }
     pub fn hash_with_subtle_crypto_hash_algorithm(self, val: &SubtleCryptoHashAlgorithm) -> Self {
         self.inner.set_hash_with_subtle_crypto_hash_algorithm(val);
-        self
-    }
-    pub fn hash_with_hash_kind(self, val: &HashKind) -> Self {
-        self.inner.set_hash_with_hash_kind(val);
         self
     }
     pub fn data_length(self, val: f64) -> Self {
@@ -11275,29 +11258,26 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn data(this: &MessageEventInit) -> MessageEventInitData;
     #[wasm_bindgen(method, setter)]
-    pub fn set_data(this: &MessageEventInit, val: &ArrayBuffer);
+    pub fn set_data(this: &MessageEventInit, val: &MessageEventInitData);
+    #[wasm_bindgen(method, setter, js_name = "data")]
+    pub fn set_data_with_array_buffer(this: &MessageEventInit, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "data")]
     pub fn set_data_with_str(this: &MessageEventInit, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "data")]
-    pub fn set_data_with_message_event_init_data(
-        this: &MessageEventInit,
-        val: &MessageEventInitData,
-    );
 }
 impl MessageEventInit {
-    pub fn new(data: &ArrayBuffer) -> MessageEventInit {
+    pub fn new(data: &MessageEventInitData) -> MessageEventInit {
         let inner: MessageEventInit = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_data(data);
+        inner
+    }
+    pub fn new_with_array_buffer(data: &ArrayBuffer) -> MessageEventInit {
+        let inner: MessageEventInit = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_data_with_array_buffer(data);
         inner
     }
     pub fn new_with_str(data: &str) -> MessageEventInit {
         let inner: MessageEventInit = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_data_with_str(data);
-        inner
-    }
-    pub fn new_with_message_event_init_data(data: &MessageEventInitData) -> MessageEventInit {
-        let inner: MessageEventInit = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_data_with_message_event_init_data(data);
         inner
     }
 }
@@ -12590,13 +12570,13 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Headers, JsValue>;
     #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_headers_init(init: &HeadersInit) -> Result<Headers, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
     pub fn new_with_headers(init: &Headers) -> Result<Headers, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_iterable(init: &JsValue) -> Result<Headers, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_record(init: &Object<JsString>) -> Result<Headers, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_headers_init(init: &HeadersInit) -> Result<Headers, JsValue>;
     #[doc = " The **`get()`** method of the Headers interface returns a byte string of all the values of a header within a `Headers` object with a given name."]
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/Headers/get)"]
@@ -12766,6 +12746,8 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_body_init(body: &BodyInit) -> Result<Response, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
     pub fn new_with_readable_stream(body: &ReadableStream<Uint8Array>)
         -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -12786,7 +12768,10 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_iterable(body: &JsValue) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_body_init(body: &BodyInit) -> Result<Response, JsValue>;
+    pub fn new_with_body_init_and_init(
+        body: Option<&BodyInit>,
+        init: &ResponseInit,
+    ) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_readable_stream_and_init(
         body: Option<&ReadableStream<Uint8Array>>,
@@ -12824,11 +12809,6 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_iterable_and_init(
         body: &JsValue,
-        init: &ResponseInit,
-    ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_body_init_and_init(
-        body: Option<&BodyInit>,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     # [wasm_bindgen (static_method_of = Response)]
@@ -12952,13 +12932,13 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn headers(this: &ResponseInit) -> Option<HeadersInit>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_headers(this: &ResponseInit, val: &Headers);
+    pub fn set_headers(this: &ResponseInit, val: &HeadersInit);
+    #[wasm_bindgen(method, setter, js_name = "headers")]
+    pub fn set_headers_with_headers(this: &ResponseInit, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_iterable(this: &ResponseInit, val: &JsValue);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_record(this: &ResponseInit, val: &Object<JsString>);
-    #[wasm_bindgen(method, setter, js_name = "headers")]
-    pub fn set_headers_with_headers_init(this: &ResponseInit, val: &HeadersInit);
     #[wasm_bindgen(method, getter)]
     pub fn cf(this: &ResponseInit) -> JsValue;
     #[wasm_bindgen(method, setter)]
@@ -13006,8 +12986,12 @@ impl ResponseInitBuilder {
         self.inner.set_status_text(val);
         self
     }
-    pub fn headers(self, val: &Headers) -> Self {
+    pub fn headers(self, val: &HeadersInit) -> Self {
         self.inner.set_headers(val);
+        self
+    }
+    pub fn headers_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_headers_with_headers(val);
         self
     }
     pub fn headers_with_iterable(self, val: &JsValue) -> Self {
@@ -13016,10 +13000,6 @@ impl ResponseInitBuilder {
     }
     pub fn headers_with_record(self, val: &Object<JsString>) -> Self {
         self.inner.set_headers_with_record(val);
-        self
-    }
-    pub fn headers_with_headers_init(self, val: &HeadersInit) -> Self {
-        self.inner.set_headers_with_headers_init(val);
         self
     }
     pub fn cf(self, val: &JsValue) -> Self {
@@ -13056,9 +13036,18 @@ extern "C" {
         Cf: ::wasm_bindgen::JsGeneric = Object,
     >;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(input: &Request<Object>) -> Result<Request, JsValue>;
+    pub fn new(input: &RequestOrStr) -> Result<Request, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_typed<CfHostMetadata: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>(
+        input: &RequestOrStr,
+    ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_request(input: &Request<Object>) -> Result<Request, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_request_typed<
+        CfHostMetadata: ::wasm_bindgen::JsGeneric,
+        Cf: ::wasm_bindgen::JsGeneric,
+    >(
         input: &Request<Object>,
     ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -13071,15 +13060,6 @@ extern "C" {
         input: &str,
     ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_request_or_str(input: &RequestOrStr) -> Result<Request, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_request_or_str_typed<
-        CfHostMetadata: ::wasm_bindgen::JsGeneric,
-        Cf: ::wasm_bindgen::JsGeneric,
-    >(
-        input: &RequestOrStr,
-    ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
     pub fn new_with_url(input: &URL) -> Result<Request, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_url_typed<
@@ -13090,11 +13070,24 @@ extern "C" {
     ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_init<Cf: ::wasm_bindgen::JsGeneric>(
-        input: &Request<Object>,
+        input: &RequestOrStr,
         init: &RequestInit<Cf>,
     ) -> Result<Request<JsValue, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_init_typed<
+        CfHostMetadata: ::wasm_bindgen::JsGeneric,
+        Cf: ::wasm_bindgen::JsGeneric,
+    >(
+        input: &RequestOrStr,
+        init: &RequestInit<Cf>,
+    ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_request_and_init<Cf: ::wasm_bindgen::JsGeneric>(
+        input: &Request<Object>,
+        init: &RequestInit<Cf>,
+    ) -> Result<Request<JsValue, Cf>, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_request_and_init_typed<
         CfHostMetadata: ::wasm_bindgen::JsGeneric,
         Cf: ::wasm_bindgen::JsGeneric,
     >(
@@ -13112,19 +13105,6 @@ extern "C" {
         Cf: ::wasm_bindgen::JsGeneric,
     >(
         input: &str,
-        init: &RequestInit<Cf>,
-    ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_request_or_str_and_init<Cf: ::wasm_bindgen::JsGeneric>(
-        input: &RequestOrStr,
-        init: &RequestInit<Cf>,
-    ) -> Result<Request<JsValue, Cf>, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_request_or_str_and_init_typed<
-        CfHostMetadata: ::wasm_bindgen::JsGeneric,
-        Cf: ::wasm_bindgen::JsGeneric,
-    >(
-        input: &RequestOrStr,
         init: &RequestInit<Cf>,
     ) -> Result<Request<CfHostMetadata, Cf>, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -13296,7 +13276,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn headers<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>) -> Option<HeadersInit>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_headers<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>, val: &Headers);
+    pub fn set_headers<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>, val: &HeadersInit);
+    #[wasm_bindgen(method, setter, js_name = "headers")]
+    pub fn set_headers_with_headers<Cf: ::wasm_bindgen::JsGeneric>(
+        this: &RequestInit<Cf>,
+        val: &Headers,
+    );
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_iterable<Cf: ::wasm_bindgen::JsGeneric>(
         this: &RequestInit<Cf>,
@@ -13307,15 +13292,12 @@ extern "C" {
         this: &RequestInit<Cf>,
         val: &Object<JsString>,
     );
-    #[wasm_bindgen(method, setter, js_name = "headers")]
-    pub fn set_headers_with_headers_init<Cf: ::wasm_bindgen::JsGeneric>(
-        this: &RequestInit<Cf>,
-        val: &HeadersInit,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn body<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>) -> Option<BodyInit>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_body<Cf: ::wasm_bindgen::JsGeneric>(
+    pub fn set_body<Cf: ::wasm_bindgen::JsGeneric>(this: &RequestInit<Cf>, val: &BodyInit);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    pub fn set_body_with_readable_stream<Cf: ::wasm_bindgen::JsGeneric>(
         this: &RequestInit<Cf>,
         val: &ReadableStream<Uint8Array>,
     );
@@ -13352,11 +13334,6 @@ extern "C" {
     pub fn set_body_with_iterable<Cf: ::wasm_bindgen::JsGeneric>(
         this: &RequestInit<Cf>,
         val: &JsValue,
-    );
-    #[wasm_bindgen(method, setter, js_name = "body")]
-    pub fn set_body_with_body_init<Cf: ::wasm_bindgen::JsGeneric>(
-        this: &RequestInit<Cf>,
-        val: &BodyInit,
     );
     #[wasm_bindgen(method, setter, js_name = "body")]
     fn __set_body_with_null<Cf: ::wasm_bindgen::JsGeneric>(
@@ -13449,8 +13426,12 @@ impl<Cf: ::wasm_bindgen::JsGeneric> RequestInitBuilder<Cf> {
         self.inner.set_method(val);
         self
     }
-    pub fn headers(self, val: &Headers) -> Self {
+    pub fn headers(self, val: &HeadersInit) -> Self {
         self.inner.set_headers(val);
+        self
+    }
+    pub fn headers_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_headers_with_headers(val);
         self
     }
     pub fn headers_with_iterable(self, val: &JsValue) -> Self {
@@ -13461,12 +13442,12 @@ impl<Cf: ::wasm_bindgen::JsGeneric> RequestInitBuilder<Cf> {
         self.inner.set_headers_with_record(val);
         self
     }
-    pub fn headers_with_headers_init(self, val: &HeadersInit) -> Self {
-        self.inner.set_headers_with_headers_init(val);
+    pub fn body(self, val: &BodyInit) -> Self {
+        self.inner.set_body(val);
         self
     }
-    pub fn body(self, val: &ReadableStream<Uint8Array>) -> Self {
-        self.inner.set_body(val);
+    pub fn body_with_readable_stream(self, val: &ReadableStream<Uint8Array>) -> Self {
+        self.inner.set_body_with_readable_stream(val);
         self
     }
     pub fn body_with_str(self, val: &str) -> Self {
@@ -13499,10 +13480,6 @@ impl<Cf: ::wasm_bindgen::JsGeneric> RequestInitBuilder<Cf> {
     }
     pub fn body_with_iterable(self, val: &JsValue) -> Self {
         self.inner.set_body_with_iterable(val);
-        self
-    }
-    pub fn body_with_body_init(self, val: &BodyInit) -> Self {
-        self.inner.set_body_with_body_init(val);
         self
     }
     pub fn body_with_null(self) -> Self {
@@ -14311,14 +14288,11 @@ pub mod cloudflare {
             #[wasm_bindgen(method, getter)]
             pub fn timeout(this: &WorkflowStepConfig) -> Option<WorkflowSleepDuration>;
             #[wasm_bindgen(method, setter)]
-            pub fn set_timeout(this: &WorkflowStepConfig, val: &str);
+            pub fn set_timeout(this: &WorkflowStepConfig, val: &WorkflowSleepDuration);
+            #[wasm_bindgen(method, setter, js_name = "timeout")]
+            pub fn set_timeout_with_str(this: &WorkflowStepConfig, val: &str);
             #[wasm_bindgen(method, setter, js_name = "timeout")]
             pub fn set_timeout_with_f64(this: &WorkflowStepConfig, val: f64);
-            #[wasm_bindgen(method, setter, js_name = "timeout")]
-            pub fn set_timeout_with_workflow_sleep_duration(
-                this: &WorkflowStepConfig,
-                val: &WorkflowSleepDuration,
-            );
         }
         impl WorkflowStepConfig {
             pub fn new() -> WorkflowStepConfig {
@@ -14343,16 +14317,16 @@ pub mod cloudflare {
                 self.inner.set_retries(val);
                 self
             }
-            pub fn timeout(self, val: &str) -> Self {
+            pub fn timeout(self, val: &WorkflowSleepDuration) -> Self {
                 self.inner.set_timeout(val);
+                self
+            }
+            pub fn timeout_with_str(self, val: &str) -> Self {
+                self.inner.set_timeout_with_str(val);
                 self
             }
             pub fn timeout_with_f64(self, val: f64) -> Self {
                 self.inner.set_timeout_with_f64(val);
-                self
-            }
-            pub fn timeout_with_workflow_sleep_duration(self, val: &WorkflowSleepDuration) -> Self {
-                self.inner.set_timeout_with_workflow_sleep_duration(val);
                 self
             }
             pub fn build(self) -> WorkflowStepConfig {
@@ -14529,14 +14503,11 @@ pub mod cloudflare {
             #[wasm_bindgen(method, getter)]
             pub fn timeout(this: &WorkflowStepOptions) -> Option<WorkflowSleepDuration>;
             #[wasm_bindgen(method, setter)]
-            pub fn set_timeout(this: &WorkflowStepOptions, val: &str);
+            pub fn set_timeout(this: &WorkflowStepOptions, val: &WorkflowSleepDuration);
+            #[wasm_bindgen(method, setter, js_name = "timeout")]
+            pub fn set_timeout_with_str(this: &WorkflowStepOptions, val: &str);
             #[wasm_bindgen(method, setter, js_name = "timeout")]
             pub fn set_timeout_with_f64(this: &WorkflowStepOptions, val: f64);
-            #[wasm_bindgen(method, setter, js_name = "timeout")]
-            pub fn set_timeout_with_workflow_sleep_duration(
-                this: &WorkflowStepOptions,
-                val: &WorkflowSleepDuration,
-            );
         }
         impl WorkflowStepOptions {
             pub fn new(r#type: &str) -> WorkflowStepOptions {
@@ -14552,16 +14523,16 @@ pub mod cloudflare {
             inner: WorkflowStepOptions,
         }
         impl WorkflowStepOptionsBuilder {
-            pub fn timeout(self, val: &str) -> Self {
+            pub fn timeout(self, val: &WorkflowSleepDuration) -> Self {
                 self.inner.set_timeout(val);
+                self
+            }
+            pub fn timeout_with_str(self, val: &str) -> Self {
+                self.inner.set_timeout_with_str(val);
                 self
             }
             pub fn timeout_with_f64(self, val: f64) -> Self {
                 self.inner.set_timeout_with_f64(val);
-                self
-            }
-            pub fn timeout_with_workflow_sleep_duration(self, val: &WorkflowSleepDuration) -> Self {
-                self.inner.set_timeout_with_workflow_sleep_duration(val);
                 self
             }
             pub fn build(self) -> WorkflowStepOptions {
@@ -14700,37 +14671,41 @@ pub mod cloudflare {
             #[wasm_bindgen(method, getter)]
             pub fn delay(this: &WorkflowStepConfigRetries) -> WorkflowSleepDuration;
             #[wasm_bindgen(method, setter)]
-            pub fn set_delay(this: &WorkflowStepConfigRetries, val: &str);
+            pub fn set_delay(this: &WorkflowStepConfigRetries, val: &WorkflowSleepDuration);
+            #[wasm_bindgen(method, setter, js_name = "delay")]
+            pub fn set_delay_with_str(this: &WorkflowStepConfigRetries, val: &str);
             #[wasm_bindgen(method, setter, js_name = "delay")]
             pub fn set_delay_with_f64(this: &WorkflowStepConfigRetries, val: f64);
-            #[wasm_bindgen(method, setter, js_name = "delay")]
-            pub fn set_delay_with_workflow_sleep_duration(
-                this: &WorkflowStepConfigRetries,
-                val: &WorkflowSleepDuration,
-            );
             #[wasm_bindgen(method, getter)]
             pub fn backoff(this: &WorkflowStepConfigRetries) -> Option<WorkflowBackoff>;
             #[wasm_bindgen(method, setter)]
             pub fn set_backoff(this: &WorkflowStepConfigRetries, val: WorkflowBackoff);
         }
         impl WorkflowStepConfigRetries {
-            pub fn new(limit: f64, delay: &str) -> WorkflowStepConfigRetries {
+            pub fn new(limit: f64, delay: &WorkflowSleepDuration) -> WorkflowStepConfigRetries {
                 Self::builder(limit, delay).build()
+            }
+            pub fn new_with_str(limit: f64, delay: &str) -> WorkflowStepConfigRetries {
+                Self::builder_with_str(limit, delay).build()
             }
             pub fn new_with_f64(limit: f64, delay: f64) -> WorkflowStepConfigRetries {
                 Self::builder_with_f64(limit, delay).build()
             }
-            pub fn new_with_workflow_sleep_duration(
+            pub fn builder(
                 limit: f64,
                 delay: &WorkflowSleepDuration,
-            ) -> WorkflowStepConfigRetries {
-                Self::builder_with_workflow_sleep_duration(limit, delay).build()
-            }
-            pub fn builder(limit: f64, delay: &str) -> WorkflowStepConfigRetriesBuilder {
+            ) -> WorkflowStepConfigRetriesBuilder {
                 let inner: WorkflowStepConfigRetries =
                     JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_limit(limit);
                 inner.set_delay(delay);
+                WorkflowStepConfigRetriesBuilder { inner }
+            }
+            pub fn builder_with_str(limit: f64, delay: &str) -> WorkflowStepConfigRetriesBuilder {
+                let inner: WorkflowStepConfigRetries =
+                    JsCast::unchecked_into(js_sys::Object::new());
+                inner.set_limit(limit);
+                inner.set_delay_with_str(delay);
                 WorkflowStepConfigRetriesBuilder { inner }
             }
             pub fn builder_with_f64(limit: f64, delay: f64) -> WorkflowStepConfigRetriesBuilder {
@@ -14738,16 +14713,6 @@ pub mod cloudflare {
                     JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_limit(limit);
                 inner.set_delay_with_f64(delay);
-                WorkflowStepConfigRetriesBuilder { inner }
-            }
-            pub fn builder_with_workflow_sleep_duration(
-                limit: f64,
-                delay: &WorkflowSleepDuration,
-            ) -> WorkflowStepConfigRetriesBuilder {
-                let inner: WorkflowStepConfigRetries =
-                    JsCast::unchecked_into(js_sys::Object::new());
-                inner.set_limit(limit);
-                inner.set_delay_with_workflow_sleep_duration(delay);
                 WorkflowStepConfigRetriesBuilder { inner }
             }
         }
@@ -15439,12 +15404,28 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Fetcher<T: ::wasm_bindgen::JsGeneric = Undefined>;
     #[wasm_bindgen(method, catch)]
-    pub async fn fetch<T: ::wasm_bindgen::JsGeneric, CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub async fn fetch<T: ::wasm_bindgen::JsGeneric>(
+        this: &Fetcher<T>,
+        input: &RequestInfo,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, js_name = "fetch")]
+    pub fn fetch_promise<T: ::wasm_bindgen::JsGeneric>(
+        this: &Fetcher<T>,
+        input: &RequestInfo,
+    ) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    pub async fn fetch_with_request<
+        T: ::wasm_bindgen::JsGeneric,
+        CfHostMetadata: ::wasm_bindgen::JsGeneric,
+    >(
         this: &Fetcher<T>,
         input: &Request<CfHostMetadata>,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, js_name = "fetch")]
-    pub fn fetch_promise<T: ::wasm_bindgen::JsGeneric, CfHostMetadata: ::wasm_bindgen::JsGeneric>(
+    pub fn fetch_with_request_promise<
+        T: ::wasm_bindgen::JsGeneric,
+        CfHostMetadata: ::wasm_bindgen::JsGeneric,
+    >(
         this: &Fetcher<T>,
         input: &Request<CfHostMetadata>,
     ) -> Promise<Response>;
@@ -15459,16 +15440,6 @@ extern "C" {
         input: &str,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_info<T: ::wasm_bindgen::JsGeneric>(
-        this: &Fetcher<T>,
-        input: &RequestInfo,
-    ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
-    pub fn fetch_with_request_info_promise<T: ::wasm_bindgen::JsGeneric>(
-        this: &Fetcher<T>,
-        input: &RequestInfo,
-    ) -> Promise<Response>;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub async fn fetch_with_url<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         input: &URL,
@@ -15479,7 +15450,19 @@ extern "C" {
         input: &URL,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_init<
+    pub async fn fetch_with_init<T: ::wasm_bindgen::JsGeneric>(
+        this: &Fetcher<T>,
+        input: &RequestInfo,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue>;
+    #[wasm_bindgen(method, js_name = "fetch")]
+    pub fn fetch_with_init_promise<T: ::wasm_bindgen::JsGeneric>(
+        this: &Fetcher<T>,
+        input: &RequestInfo,
+        init: &RequestInit,
+    ) -> Promise<Response>;
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
+    pub async fn fetch_with_request_and_init<
         T: ::wasm_bindgen::JsGeneric,
         CfHostMetadata: ::wasm_bindgen::JsGeneric,
     >(
@@ -15488,7 +15471,7 @@ extern "C" {
         init: &RequestInit,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(method, js_name = "fetch")]
-    pub fn fetch_with_init_promise<
+    pub fn fetch_with_request_and_init_promise<
         T: ::wasm_bindgen::JsGeneric,
         CfHostMetadata: ::wasm_bindgen::JsGeneric,
     >(
@@ -15506,18 +15489,6 @@ extern "C" {
     pub fn fetch_with_str_and_init_promise<T: ::wasm_bindgen::JsGeneric>(
         this: &Fetcher<T>,
         input: &str,
-        init: &RequestInit,
-    ) -> Promise<Response>;
-    #[wasm_bindgen(method, catch, js_name = "fetch")]
-    pub async fn fetch_with_request_info_and_init<T: ::wasm_bindgen::JsGeneric>(
-        this: &Fetcher<T>,
-        input: &RequestInfo,
-        init: &RequestInit,
-    ) -> Result<Response, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
-    pub fn fetch_with_request_info_and_init_promise<T: ::wasm_bindgen::JsGeneric>(
-        this: &Fetcher<T>,
-        input: &RequestInfo,
         init: &RequestInit,
     ) -> Promise<Response>;
     #[wasm_bindgen(method, catch, js_name = "fetch")]
@@ -18986,25 +18957,30 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "onlyIf")]
     pub fn only_if(this: &R2BucketOptions) -> OnlyIfKind;
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
-    pub fn set_only_if(this: &R2BucketOptions, val: &Headers);
+    pub fn set_only_if(this: &R2BucketOptions, val: &OnlyIfKind);
+    #[wasm_bindgen(method, setter, js_name = "onlyIf")]
+    pub fn set_only_if_with_headers(this: &R2BucketOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if_with_r2_conditional(this: &R2BucketOptions, val: &R2Conditional);
-    #[wasm_bindgen(method, setter, js_name = "onlyIf")]
-    pub fn set_only_if_with_only_if_kind(this: &R2BucketOptions, val: &OnlyIfKind);
 }
 impl R2BucketOptions {
-    pub fn new(only_if: &Headers) -> R2BucketOptions {
+    pub fn new(only_if: &OnlyIfKind) -> R2BucketOptions {
         Self::builder(only_if).build()
+    }
+    pub fn new_with_headers(only_if: &Headers) -> R2BucketOptions {
+        Self::builder_with_headers(only_if).build()
     }
     pub fn new_with_r2_conditional(only_if: &R2Conditional) -> R2BucketOptions {
         Self::builder_with_r2_conditional(only_if).build()
     }
-    pub fn new_with_only_if_kind(only_if: &OnlyIfKind) -> R2BucketOptions {
-        Self::builder_with_only_if_kind(only_if).build()
-    }
-    pub fn builder(only_if: &Headers) -> R2BucketOptionsBuilder {
+    pub fn builder(only_if: &OnlyIfKind) -> R2BucketOptionsBuilder {
         let inner: R2BucketOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_only_if(only_if);
+        R2BucketOptionsBuilder { inner }
+    }
+    pub fn builder_with_headers(only_if: &Headers) -> R2BucketOptionsBuilder {
+        let inner: R2BucketOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_only_if_with_headers(only_if);
         R2BucketOptionsBuilder { inner }
     }
     pub fn builder_with_r2_conditional(only_if: &R2Conditional) -> R2BucketOptionsBuilder {
@@ -19012,38 +18988,33 @@ impl R2BucketOptions {
         inner.set_only_if_with_r2_conditional(only_if);
         R2BucketOptionsBuilder { inner }
     }
-    pub fn builder_with_only_if_kind(only_if: &OnlyIfKind) -> R2BucketOptionsBuilder {
-        let inner: R2BucketOptions = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_only_if_with_only_if_kind(only_if);
-        R2BucketOptionsBuilder { inner }
-    }
 }
 pub struct R2BucketOptionsBuilder {
     inner: R2BucketOptions,
 }
 impl R2BucketOptionsBuilder {
-    pub fn range(self, val: &Headers) -> Self {
+    pub fn range(self, val: &R2GetOptionsRange) -> Self {
         self.inner.set_range(val);
+        self
+    }
+    pub fn range_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_range_with_headers(val);
         self
     }
     pub fn range_with_r2_range(self, val: &R2Range) -> Self {
         self.inner.set_range_with_r2_range(val);
         self
     }
-    pub fn range_with_r2_get_options_range(self, val: &R2GetOptionsRange) -> Self {
-        self.inner.set_range_with_r2_get_options_range(val);
+    pub fn ssec_key(self, val: &SsecKeyKind) -> Self {
+        self.inner.set_ssec_key(val);
         self
     }
-    pub fn ssec_key(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_ssec_key(val);
+    pub fn ssec_key_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_ssec_key_with_array_buffer(val);
         self
     }
     pub fn ssec_key_with_str(self, val: &str) -> Self {
         self.inner.set_ssec_key_with_str(val);
-        self
-    }
-    pub fn ssec_key_with_ssec_key_kind(self, val: &SsecKeyKind) -> Self {
-        self.inner.set_ssec_key_with_ssec_key_kind(val);
         self
     }
     pub fn build(self) -> R2BucketOptions {
@@ -19063,25 +19034,30 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "onlyIf")]
     pub fn only_if(this: &R2BucketPutOptions) -> OnlyIfKind;
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
-    pub fn set_only_if(this: &R2BucketPutOptions, val: &Headers);
+    pub fn set_only_if(this: &R2BucketPutOptions, val: &OnlyIfKind);
+    #[wasm_bindgen(method, setter, js_name = "onlyIf")]
+    pub fn set_only_if_with_headers(this: &R2BucketPutOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if_with_r2_conditional(this: &R2BucketPutOptions, val: &R2Conditional);
-    #[wasm_bindgen(method, setter, js_name = "onlyIf")]
-    pub fn set_only_if_with_only_if_kind(this: &R2BucketPutOptions, val: &OnlyIfKind);
 }
 impl R2BucketPutOptions {
-    pub fn new(only_if: &Headers) -> R2BucketPutOptions {
+    pub fn new(only_if: &OnlyIfKind) -> R2BucketPutOptions {
         Self::builder(only_if).build()
+    }
+    pub fn new_with_headers(only_if: &Headers) -> R2BucketPutOptions {
+        Self::builder_with_headers(only_if).build()
     }
     pub fn new_with_r2_conditional(only_if: &R2Conditional) -> R2BucketPutOptions {
         Self::builder_with_r2_conditional(only_if).build()
     }
-    pub fn new_with_only_if_kind(only_if: &OnlyIfKind) -> R2BucketPutOptions {
-        Self::builder_with_only_if_kind(only_if).build()
-    }
-    pub fn builder(only_if: &Headers) -> R2BucketPutOptionsBuilder {
+    pub fn builder(only_if: &OnlyIfKind) -> R2BucketPutOptionsBuilder {
         let inner: R2BucketPutOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_only_if(only_if);
+        R2BucketPutOptionsBuilder { inner }
+    }
+    pub fn builder_with_headers(only_if: &Headers) -> R2BucketPutOptionsBuilder {
+        let inner: R2BucketPutOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_only_if_with_headers(only_if);
         R2BucketPutOptionsBuilder { inner }
     }
     pub fn builder_with_r2_conditional(only_if: &R2Conditional) -> R2BucketPutOptionsBuilder {
@@ -19089,34 +19065,33 @@ impl R2BucketPutOptions {
         inner.set_only_if_with_r2_conditional(only_if);
         R2BucketPutOptionsBuilder { inner }
     }
-    pub fn builder_with_only_if_kind(only_if: &OnlyIfKind) -> R2BucketPutOptionsBuilder {
-        let inner: R2BucketPutOptions = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_only_if_with_only_if_kind(only_if);
-        R2BucketPutOptionsBuilder { inner }
-    }
 }
 pub struct R2BucketPutOptionsBuilder {
     inner: R2BucketPutOptions,
 }
 impl R2BucketPutOptionsBuilder {
-    pub fn http_metadata(self, val: &Headers) -> Self {
+    pub fn http_metadata(self, val: &HttpMetadataKind) -> Self {
         self.inner.set_http_metadata(val);
+        self
+    }
+    pub fn http_metadata_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_http_metadata_with_headers(val);
         self
     }
     pub fn http_metadata_with_r2_http_metadata(self, val: &R2HTTPMetadata) -> Self {
         self.inner.set_http_metadata_with_r2_http_metadata(val);
         self
     }
-    pub fn http_metadata_with_http_metadata_kind(self, val: &HttpMetadataKind) -> Self {
-        self.inner.set_http_metadata_with_http_metadata_kind(val);
-        self
-    }
     pub fn custom_metadata(self, val: &Object<JsString>) -> Self {
         self.inner.set_custom_metadata(val);
         self
     }
-    pub fn md5(self, val: &ArrayBuffer) -> Self {
+    pub fn md5(self, val: &BufferOrStr) -> Self {
         self.inner.set_md5(val);
+        self
+    }
+    pub fn md5_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_md5_with_array_buffer(val);
         self
     }
     pub fn md5_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19131,12 +19106,12 @@ impl R2BucketPutOptionsBuilder {
         self.inner.set_md5_with_str(val);
         self
     }
-    pub fn md5_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_md5_with_buffer_or_str(val);
+    pub fn sha1(self, val: &BufferOrStr) -> Self {
+        self.inner.set_sha1(val);
         self
     }
-    pub fn sha1(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_sha1(val);
+    pub fn sha1_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_sha1_with_array_buffer(val);
         self
     }
     pub fn sha1_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19151,12 +19126,12 @@ impl R2BucketPutOptionsBuilder {
         self.inner.set_sha1_with_str(val);
         self
     }
-    pub fn sha1_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_sha1_with_buffer_or_str(val);
+    pub fn sha256(self, val: &BufferOrStr) -> Self {
+        self.inner.set_sha256(val);
         self
     }
-    pub fn sha256(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_sha256(val);
+    pub fn sha256_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_sha256_with_array_buffer(val);
         self
     }
     pub fn sha256_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19171,12 +19146,12 @@ impl R2BucketPutOptionsBuilder {
         self.inner.set_sha256_with_str(val);
         self
     }
-    pub fn sha256_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_sha256_with_buffer_or_str(val);
+    pub fn sha384(self, val: &BufferOrStr) -> Self {
+        self.inner.set_sha384(val);
         self
     }
-    pub fn sha384(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_sha384(val);
+    pub fn sha384_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_sha384_with_array_buffer(val);
         self
     }
     pub fn sha384_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19191,12 +19166,12 @@ impl R2BucketPutOptionsBuilder {
         self.inner.set_sha384_with_str(val);
         self
     }
-    pub fn sha384_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_sha384_with_buffer_or_str(val);
+    pub fn sha512(self, val: &BufferOrStr) -> Self {
+        self.inner.set_sha512(val);
         self
     }
-    pub fn sha512(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_sha512(val);
+    pub fn sha512_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_sha512_with_array_buffer(val);
         self
     }
     pub fn sha512_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19211,24 +19186,20 @@ impl R2BucketPutOptionsBuilder {
         self.inner.set_sha512_with_str(val);
         self
     }
-    pub fn sha512_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_sha512_with_buffer_or_str(val);
-        self
-    }
     pub fn storage_class(self, val: &str) -> Self {
         self.inner.set_storage_class(val);
         self
     }
-    pub fn ssec_key(self, val: &ArrayBuffer) -> Self {
+    pub fn ssec_key(self, val: &SsecKeyKind) -> Self {
         self.inner.set_ssec_key(val);
+        self
+    }
+    pub fn ssec_key_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_ssec_key_with_array_buffer(val);
         self
     }
     pub fn ssec_key_with_str(self, val: &str) -> Self {
         self.inner.set_ssec_key_with_str(val);
-        self
-    }
-    pub fn ssec_key_with_ssec_key_kind(self, val: &SsecKeyKind) -> Self {
-        self.inner.set_ssec_key_with_ssec_key_kind(val);
         self
     }
     pub fn build(self) -> R2BucketPutOptions {
@@ -19652,27 +19623,27 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "onlyIf")]
     pub fn only_if(this: &R2GetOptions) -> Option<OnlyIfKind>;
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
-    pub fn set_only_if(this: &R2GetOptions, val: &Headers);
+    pub fn set_only_if(this: &R2GetOptions, val: &OnlyIfKind);
+    #[wasm_bindgen(method, setter, js_name = "onlyIf")]
+    pub fn set_only_if_with_headers(this: &R2GetOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if_with_r2_conditional(this: &R2GetOptions, val: &R2Conditional);
-    #[wasm_bindgen(method, setter, js_name = "onlyIf")]
-    pub fn set_only_if_with_only_if_kind(this: &R2GetOptions, val: &OnlyIfKind);
     #[wasm_bindgen(method, getter)]
     pub fn range(this: &R2GetOptions) -> Option<R2GetOptionsRange>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_range(this: &R2GetOptions, val: &Headers);
+    pub fn set_range(this: &R2GetOptions, val: &R2GetOptionsRange);
+    #[wasm_bindgen(method, setter, js_name = "range")]
+    pub fn set_range_with_headers(this: &R2GetOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "range")]
     pub fn set_range_with_r2_range(this: &R2GetOptions, val: &R2Range);
-    #[wasm_bindgen(method, setter, js_name = "range")]
-    pub fn set_range_with_r2_get_options_range(this: &R2GetOptions, val: &R2GetOptionsRange);
     #[wasm_bindgen(method, getter, js_name = "ssecKey")]
     pub fn ssec_key(this: &R2GetOptions) -> Option<SsecKeyKind>;
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
-    pub fn set_ssec_key(this: &R2GetOptions, val: &ArrayBuffer);
+    pub fn set_ssec_key(this: &R2GetOptions, val: &SsecKeyKind);
+    #[wasm_bindgen(method, setter, js_name = "ssecKey")]
+    pub fn set_ssec_key_with_array_buffer(this: &R2GetOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
     pub fn set_ssec_key_with_str(this: &R2GetOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "ssecKey")]
-    pub fn set_ssec_key_with_ssec_key_kind(this: &R2GetOptions, val: &SsecKeyKind);
 }
 impl R2GetOptions {
     pub fn new() -> R2GetOptions {
@@ -19693,40 +19664,40 @@ pub struct R2GetOptionsBuilder {
     inner: R2GetOptions,
 }
 impl R2GetOptionsBuilder {
-    pub fn only_if(self, val: &Headers) -> Self {
+    pub fn only_if(self, val: &OnlyIfKind) -> Self {
         self.inner.set_only_if(val);
+        self
+    }
+    pub fn only_if_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_only_if_with_headers(val);
         self
     }
     pub fn only_if_with_r2_conditional(self, val: &R2Conditional) -> Self {
         self.inner.set_only_if_with_r2_conditional(val);
         self
     }
-    pub fn only_if_with_only_if_kind(self, val: &OnlyIfKind) -> Self {
-        self.inner.set_only_if_with_only_if_kind(val);
+    pub fn range(self, val: &R2GetOptionsRange) -> Self {
+        self.inner.set_range(val);
         self
     }
-    pub fn range(self, val: &Headers) -> Self {
-        self.inner.set_range(val);
+    pub fn range_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_range_with_headers(val);
         self
     }
     pub fn range_with_r2_range(self, val: &R2Range) -> Self {
         self.inner.set_range_with_r2_range(val);
         self
     }
-    pub fn range_with_r2_get_options_range(self, val: &R2GetOptionsRange) -> Self {
-        self.inner.set_range_with_r2_get_options_range(val);
+    pub fn ssec_key(self, val: &SsecKeyKind) -> Self {
+        self.inner.set_ssec_key(val);
         self
     }
-    pub fn ssec_key(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_ssec_key(val);
+    pub fn ssec_key_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_ssec_key_with_array_buffer(val);
         self
     }
     pub fn ssec_key_with_str(self, val: &str) -> Self {
         self.inner.set_ssec_key_with_str(val);
-        self
-    }
-    pub fn ssec_key_with_ssec_key_kind(self, val: &SsecKeyKind) -> Self {
-        self.inner.set_ssec_key_with_ssec_key_kind(val);
         self
     }
     pub fn build(self) -> R2GetOptions {
@@ -19746,19 +19717,19 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "onlyIf")]
     pub fn only_if(this: &R2PutOptions) -> Option<OnlyIfKind>;
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
-    pub fn set_only_if(this: &R2PutOptions, val: &Headers);
+    pub fn set_only_if(this: &R2PutOptions, val: &OnlyIfKind);
+    #[wasm_bindgen(method, setter, js_name = "onlyIf")]
+    pub fn set_only_if_with_headers(this: &R2PutOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "onlyIf")]
     pub fn set_only_if_with_r2_conditional(this: &R2PutOptions, val: &R2Conditional);
-    #[wasm_bindgen(method, setter, js_name = "onlyIf")]
-    pub fn set_only_if_with_only_if_kind(this: &R2PutOptions, val: &OnlyIfKind);
     #[wasm_bindgen(method, getter, js_name = "httpMetadata")]
     pub fn http_metadata(this: &R2PutOptions) -> Option<HttpMetadataKind>;
     #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
-    pub fn set_http_metadata(this: &R2PutOptions, val: &Headers);
+    pub fn set_http_metadata(this: &R2PutOptions, val: &HttpMetadataKind);
+    #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
+    pub fn set_http_metadata_with_headers(this: &R2PutOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
     pub fn set_http_metadata_with_r2_http_metadata(this: &R2PutOptions, val: &R2HTTPMetadata);
-    #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
-    pub fn set_http_metadata_with_http_metadata_kind(this: &R2PutOptions, val: &HttpMetadataKind);
     #[wasm_bindgen(method, getter, js_name = "customMetadata")]
     pub fn custom_metadata(this: &R2PutOptions) -> Option<Object<JsString>>;
     #[wasm_bindgen(method, setter, js_name = "customMetadata")]
@@ -19766,63 +19737,63 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn md5(this: &R2PutOptions) -> Option<BufferOrStr>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_md5(this: &R2PutOptions, val: &ArrayBuffer);
+    pub fn set_md5(this: &R2PutOptions, val: &BufferOrStr);
+    #[wasm_bindgen(method, setter, js_name = "md5")]
+    pub fn set_md5_with_array_buffer(this: &R2PutOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "md5")]
     pub fn set_md5_with_typed_array<T: ::js_sys::TypedArray>(this: &R2PutOptions, val: &T);
     #[wasm_bindgen(method, setter, js_name = "md5")]
     pub fn set_md5_with_slice(this: &R2PutOptions, #[wasm_bindgen(slice = "copy")] val: &[u8]);
     #[wasm_bindgen(method, setter, js_name = "md5")]
     pub fn set_md5_with_str(this: &R2PutOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "md5")]
-    pub fn set_md5_with_buffer_or_str(this: &R2PutOptions, val: &BufferOrStr);
     #[wasm_bindgen(method, getter)]
     pub fn sha1(this: &R2PutOptions) -> Option<BufferOrStr>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_sha1(this: &R2PutOptions, val: &ArrayBuffer);
+    pub fn set_sha1(this: &R2PutOptions, val: &BufferOrStr);
+    #[wasm_bindgen(method, setter, js_name = "sha1")]
+    pub fn set_sha1_with_array_buffer(this: &R2PutOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "sha1")]
     pub fn set_sha1_with_typed_array<T: ::js_sys::TypedArray>(this: &R2PutOptions, val: &T);
     #[wasm_bindgen(method, setter, js_name = "sha1")]
     pub fn set_sha1_with_slice(this: &R2PutOptions, #[wasm_bindgen(slice = "copy")] val: &[u8]);
     #[wasm_bindgen(method, setter, js_name = "sha1")]
     pub fn set_sha1_with_str(this: &R2PutOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "sha1")]
-    pub fn set_sha1_with_buffer_or_str(this: &R2PutOptions, val: &BufferOrStr);
     #[wasm_bindgen(method, getter)]
     pub fn sha256(this: &R2PutOptions) -> Option<BufferOrStr>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_sha256(this: &R2PutOptions, val: &ArrayBuffer);
+    pub fn set_sha256(this: &R2PutOptions, val: &BufferOrStr);
+    #[wasm_bindgen(method, setter, js_name = "sha256")]
+    pub fn set_sha256_with_array_buffer(this: &R2PutOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "sha256")]
     pub fn set_sha256_with_typed_array<T: ::js_sys::TypedArray>(this: &R2PutOptions, val: &T);
     #[wasm_bindgen(method, setter, js_name = "sha256")]
     pub fn set_sha256_with_slice(this: &R2PutOptions, #[wasm_bindgen(slice = "copy")] val: &[u8]);
     #[wasm_bindgen(method, setter, js_name = "sha256")]
     pub fn set_sha256_with_str(this: &R2PutOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "sha256")]
-    pub fn set_sha256_with_buffer_or_str(this: &R2PutOptions, val: &BufferOrStr);
     #[wasm_bindgen(method, getter)]
     pub fn sha384(this: &R2PutOptions) -> Option<BufferOrStr>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_sha384(this: &R2PutOptions, val: &ArrayBuffer);
+    pub fn set_sha384(this: &R2PutOptions, val: &BufferOrStr);
+    #[wasm_bindgen(method, setter, js_name = "sha384")]
+    pub fn set_sha384_with_array_buffer(this: &R2PutOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "sha384")]
     pub fn set_sha384_with_typed_array<T: ::js_sys::TypedArray>(this: &R2PutOptions, val: &T);
     #[wasm_bindgen(method, setter, js_name = "sha384")]
     pub fn set_sha384_with_slice(this: &R2PutOptions, #[wasm_bindgen(slice = "copy")] val: &[u8]);
     #[wasm_bindgen(method, setter, js_name = "sha384")]
     pub fn set_sha384_with_str(this: &R2PutOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "sha384")]
-    pub fn set_sha384_with_buffer_or_str(this: &R2PutOptions, val: &BufferOrStr);
     #[wasm_bindgen(method, getter)]
     pub fn sha512(this: &R2PutOptions) -> Option<BufferOrStr>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_sha512(this: &R2PutOptions, val: &ArrayBuffer);
+    pub fn set_sha512(this: &R2PutOptions, val: &BufferOrStr);
+    #[wasm_bindgen(method, setter, js_name = "sha512")]
+    pub fn set_sha512_with_array_buffer(this: &R2PutOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "sha512")]
     pub fn set_sha512_with_typed_array<T: ::js_sys::TypedArray>(this: &R2PutOptions, val: &T);
     #[wasm_bindgen(method, setter, js_name = "sha512")]
     pub fn set_sha512_with_slice(this: &R2PutOptions, #[wasm_bindgen(slice = "copy")] val: &[u8]);
     #[wasm_bindgen(method, setter, js_name = "sha512")]
     pub fn set_sha512_with_str(this: &R2PutOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "sha512")]
-    pub fn set_sha512_with_buffer_or_str(this: &R2PutOptions, val: &BufferOrStr);
     #[wasm_bindgen(method, getter, js_name = "storageClass")]
     pub fn storage_class(this: &R2PutOptions) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "storageClass")]
@@ -19830,11 +19801,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "ssecKey")]
     pub fn ssec_key(this: &R2PutOptions) -> Option<SsecKeyKind>;
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
-    pub fn set_ssec_key(this: &R2PutOptions, val: &ArrayBuffer);
+    pub fn set_ssec_key(this: &R2PutOptions, val: &SsecKeyKind);
+    #[wasm_bindgen(method, setter, js_name = "ssecKey")]
+    pub fn set_ssec_key_with_array_buffer(this: &R2PutOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
     pub fn set_ssec_key_with_str(this: &R2PutOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "ssecKey")]
-    pub fn set_ssec_key_with_ssec_key_kind(this: &R2PutOptions, val: &SsecKeyKind);
 }
 impl R2PutOptions {
     pub fn new() -> R2PutOptions {
@@ -19855,36 +19826,40 @@ pub struct R2PutOptionsBuilder {
     inner: R2PutOptions,
 }
 impl R2PutOptionsBuilder {
-    pub fn only_if(self, val: &Headers) -> Self {
+    pub fn only_if(self, val: &OnlyIfKind) -> Self {
         self.inner.set_only_if(val);
+        self
+    }
+    pub fn only_if_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_only_if_with_headers(val);
         self
     }
     pub fn only_if_with_r2_conditional(self, val: &R2Conditional) -> Self {
         self.inner.set_only_if_with_r2_conditional(val);
         self
     }
-    pub fn only_if_with_only_if_kind(self, val: &OnlyIfKind) -> Self {
-        self.inner.set_only_if_with_only_if_kind(val);
+    pub fn http_metadata(self, val: &HttpMetadataKind) -> Self {
+        self.inner.set_http_metadata(val);
         self
     }
-    pub fn http_metadata(self, val: &Headers) -> Self {
-        self.inner.set_http_metadata(val);
+    pub fn http_metadata_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_http_metadata_with_headers(val);
         self
     }
     pub fn http_metadata_with_r2_http_metadata(self, val: &R2HTTPMetadata) -> Self {
         self.inner.set_http_metadata_with_r2_http_metadata(val);
         self
     }
-    pub fn http_metadata_with_http_metadata_kind(self, val: &HttpMetadataKind) -> Self {
-        self.inner.set_http_metadata_with_http_metadata_kind(val);
-        self
-    }
     pub fn custom_metadata(self, val: &Object<JsString>) -> Self {
         self.inner.set_custom_metadata(val);
         self
     }
-    pub fn md5(self, val: &ArrayBuffer) -> Self {
+    pub fn md5(self, val: &BufferOrStr) -> Self {
         self.inner.set_md5(val);
+        self
+    }
+    pub fn md5_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_md5_with_array_buffer(val);
         self
     }
     pub fn md5_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19899,12 +19874,12 @@ impl R2PutOptionsBuilder {
         self.inner.set_md5_with_str(val);
         self
     }
-    pub fn md5_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_md5_with_buffer_or_str(val);
+    pub fn sha1(self, val: &BufferOrStr) -> Self {
+        self.inner.set_sha1(val);
         self
     }
-    pub fn sha1(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_sha1(val);
+    pub fn sha1_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_sha1_with_array_buffer(val);
         self
     }
     pub fn sha1_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19919,12 +19894,12 @@ impl R2PutOptionsBuilder {
         self.inner.set_sha1_with_str(val);
         self
     }
-    pub fn sha1_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_sha1_with_buffer_or_str(val);
+    pub fn sha256(self, val: &BufferOrStr) -> Self {
+        self.inner.set_sha256(val);
         self
     }
-    pub fn sha256(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_sha256(val);
+    pub fn sha256_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_sha256_with_array_buffer(val);
         self
     }
     pub fn sha256_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19939,12 +19914,12 @@ impl R2PutOptionsBuilder {
         self.inner.set_sha256_with_str(val);
         self
     }
-    pub fn sha256_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_sha256_with_buffer_or_str(val);
+    pub fn sha384(self, val: &BufferOrStr) -> Self {
+        self.inner.set_sha384(val);
         self
     }
-    pub fn sha384(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_sha384(val);
+    pub fn sha384_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_sha384_with_array_buffer(val);
         self
     }
     pub fn sha384_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19959,12 +19934,12 @@ impl R2PutOptionsBuilder {
         self.inner.set_sha384_with_str(val);
         self
     }
-    pub fn sha384_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_sha384_with_buffer_or_str(val);
+    pub fn sha512(self, val: &BufferOrStr) -> Self {
+        self.inner.set_sha512(val);
         self
     }
-    pub fn sha512(self, val: &ArrayBuffer) -> Self {
-        self.inner.set_sha512(val);
+    pub fn sha512_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_sha512_with_array_buffer(val);
         self
     }
     pub fn sha512_with_typed_array<T: ::js_sys::TypedArray>(self, val: &T) -> Self {
@@ -19979,24 +19954,20 @@ impl R2PutOptionsBuilder {
         self.inner.set_sha512_with_str(val);
         self
     }
-    pub fn sha512_with_buffer_or_str(self, val: &BufferOrStr) -> Self {
-        self.inner.set_sha512_with_buffer_or_str(val);
-        self
-    }
     pub fn storage_class(self, val: &str) -> Self {
         self.inner.set_storage_class(val);
         self
     }
-    pub fn ssec_key(self, val: &ArrayBuffer) -> Self {
+    pub fn ssec_key(self, val: &SsecKeyKind) -> Self {
         self.inner.set_ssec_key(val);
+        self
+    }
+    pub fn ssec_key_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_ssec_key_with_array_buffer(val);
         self
     }
     pub fn ssec_key_with_str(self, val: &str) -> Self {
         self.inner.set_ssec_key_with_str(val);
-        self
-    }
-    pub fn ssec_key_with_ssec_key_kind(self, val: &SsecKeyKind) -> Self {
-        self.inner.set_ssec_key_with_ssec_key_kind(val);
         self
     }
     pub fn build(self) -> R2PutOptions {
@@ -20016,14 +19987,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "httpMetadata")]
     pub fn http_metadata(this: &R2MultipartOptions) -> Option<HttpMetadataKind>;
     #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
-    pub fn set_http_metadata(this: &R2MultipartOptions, val: &Headers);
+    pub fn set_http_metadata(this: &R2MultipartOptions, val: &HttpMetadataKind);
+    #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
+    pub fn set_http_metadata_with_headers(this: &R2MultipartOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
     pub fn set_http_metadata_with_r2_http_metadata(this: &R2MultipartOptions, val: &R2HTTPMetadata);
-    #[wasm_bindgen(method, setter, js_name = "httpMetadata")]
-    pub fn set_http_metadata_with_http_metadata_kind(
-        this: &R2MultipartOptions,
-        val: &HttpMetadataKind,
-    );
     #[wasm_bindgen(method, getter, js_name = "customMetadata")]
     pub fn custom_metadata(this: &R2MultipartOptions) -> Option<Object<JsString>>;
     #[wasm_bindgen(method, setter, js_name = "customMetadata")]
@@ -20035,11 +20003,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "ssecKey")]
     pub fn ssec_key(this: &R2MultipartOptions) -> Option<SsecKeyKind>;
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
-    pub fn set_ssec_key(this: &R2MultipartOptions, val: &ArrayBuffer);
+    pub fn set_ssec_key(this: &R2MultipartOptions, val: &SsecKeyKind);
+    #[wasm_bindgen(method, setter, js_name = "ssecKey")]
+    pub fn set_ssec_key_with_array_buffer(this: &R2MultipartOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
     pub fn set_ssec_key_with_str(this: &R2MultipartOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "ssecKey")]
-    pub fn set_ssec_key_with_ssec_key_kind(this: &R2MultipartOptions, val: &SsecKeyKind);
 }
 impl R2MultipartOptions {
     pub fn new() -> R2MultipartOptions {
@@ -20060,16 +20028,16 @@ pub struct R2MultipartOptionsBuilder {
     inner: R2MultipartOptions,
 }
 impl R2MultipartOptionsBuilder {
-    pub fn http_metadata(self, val: &Headers) -> Self {
+    pub fn http_metadata(self, val: &HttpMetadataKind) -> Self {
         self.inner.set_http_metadata(val);
+        self
+    }
+    pub fn http_metadata_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_http_metadata_with_headers(val);
         self
     }
     pub fn http_metadata_with_r2_http_metadata(self, val: &R2HTTPMetadata) -> Self {
         self.inner.set_http_metadata_with_r2_http_metadata(val);
-        self
-    }
-    pub fn http_metadata_with_http_metadata_kind(self, val: &HttpMetadataKind) -> Self {
-        self.inner.set_http_metadata_with_http_metadata_kind(val);
         self
     }
     pub fn custom_metadata(self, val: &Object<JsString>) -> Self {
@@ -20080,16 +20048,16 @@ impl R2MultipartOptionsBuilder {
         self.inner.set_storage_class(val);
         self
     }
-    pub fn ssec_key(self, val: &ArrayBuffer) -> Self {
+    pub fn ssec_key(self, val: &SsecKeyKind) -> Self {
         self.inner.set_ssec_key(val);
+        self
+    }
+    pub fn ssec_key_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_ssec_key_with_array_buffer(val);
         self
     }
     pub fn ssec_key_with_str(self, val: &str) -> Self {
         self.inner.set_ssec_key_with_str(val);
-        self
-    }
-    pub fn ssec_key_with_ssec_key_kind(self, val: &SsecKeyKind) -> Self {
-        self.inner.set_ssec_key_with_ssec_key_kind(val);
         self
     }
     pub fn build(self) -> R2MultipartOptions {
@@ -20340,11 +20308,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "ssecKey")]
     pub fn ssec_key(this: &R2UploadPartOptions) -> Option<SsecKeyKind>;
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
-    pub fn set_ssec_key(this: &R2UploadPartOptions, val: &ArrayBuffer);
+    pub fn set_ssec_key(this: &R2UploadPartOptions, val: &SsecKeyKind);
+    #[wasm_bindgen(method, setter, js_name = "ssecKey")]
+    pub fn set_ssec_key_with_array_buffer(this: &R2UploadPartOptions, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "ssecKey")]
     pub fn set_ssec_key_with_str(this: &R2UploadPartOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "ssecKey")]
-    pub fn set_ssec_key_with_ssec_key_kind(this: &R2UploadPartOptions, val: &SsecKeyKind);
 }
 impl R2UploadPartOptions {
     pub fn new() -> R2UploadPartOptions {
@@ -20365,16 +20333,16 @@ pub struct R2UploadPartOptionsBuilder {
     inner: R2UploadPartOptions,
 }
 impl R2UploadPartOptionsBuilder {
-    pub fn ssec_key(self, val: &ArrayBuffer) -> Self {
+    pub fn ssec_key(self, val: &SsecKeyKind) -> Self {
         self.inner.set_ssec_key(val);
+        self
+    }
+    pub fn ssec_key_with_array_buffer(self, val: &ArrayBuffer) -> Self {
+        self.inner.set_ssec_key_with_array_buffer(val);
         self
     }
     pub fn ssec_key_with_str(self, val: &str) -> Self {
         self.inner.set_ssec_key_with_str(val);
-        self
-    }
-    pub fn ssec_key_with_ssec_key_kind(self, val: &SsecKeyKind) -> Self {
-        self.inner.set_ssec_key_with_ssec_key_kind(val);
         self
     }
     pub fn build(self) -> R2UploadPartOptions {
@@ -20424,16 +20392,19 @@ extern "C" {
         this: &QueuingStrategy<T>,
     ) -> Option<F64OrBigInt>;
     #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
-    pub fn set_high_water_mark<T: ::wasm_bindgen::JsGeneric>(this: &QueuingStrategy<T>, val: f64);
+    pub fn set_high_water_mark<T: ::wasm_bindgen::JsGeneric>(
+        this: &QueuingStrategy<T>,
+        val: &F64OrBigInt,
+    );
+    #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
+    pub fn set_high_water_mark_with_f64<T: ::wasm_bindgen::JsGeneric>(
+        this: &QueuingStrategy<T>,
+        val: f64,
+    );
     #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
     pub fn set_high_water_mark_with_big_int<T: ::wasm_bindgen::JsGeneric>(
         this: &QueuingStrategy<T>,
         val: &BigInt,
-    );
-    #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
-    pub fn set_high_water_mark_with_f64_or_big_int<T: ::wasm_bindgen::JsGeneric>(
-        this: &QueuingStrategy<T>,
-        val: &F64OrBigInt,
     );
     #[wasm_bindgen(method, getter)]
     pub fn size<T: ::wasm_bindgen::JsGeneric>(
@@ -20472,16 +20443,16 @@ pub struct QueuingStrategyBuilder<T: ::wasm_bindgen::JsGeneric> {
     inner: QueuingStrategy<T>,
 }
 impl<T: ::wasm_bindgen::JsGeneric> QueuingStrategyBuilder<T> {
-    pub fn high_water_mark(self, val: f64) -> Self {
+    pub fn high_water_mark(self, val: &F64OrBigInt) -> Self {
         self.inner.set_high_water_mark(val);
+        self
+    }
+    pub fn high_water_mark_with_f64(self, val: f64) -> Self {
+        self.inner.set_high_water_mark_with_f64(val);
         self
     }
     pub fn high_water_mark_with_big_int(self, val: &BigInt) -> Self {
         self.inner.set_high_water_mark_with_big_int(val);
-        self
-    }
-    pub fn high_water_mark_with_f64_or_big_int(self, val: &F64OrBigInt) -> Self {
-        self.inner.set_high_water_mark_with_f64_or_big_int(val);
         self
     }
     pub fn size(self, val: &Function<fn(T) -> JsValue>) -> Self {
@@ -20612,10 +20583,10 @@ extern "C" {
     pub type UnderlyingByteSource;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &UnderlyingByteSource) -> UnderlyingByteSourceType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_bytes(this: &UnderlyingByteSource, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &UnderlyingByteSource, val: UnderlyingByteSourceType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_bytes(this: &UnderlyingByteSource, val: &str);
     #[wasm_bindgen(method, getter, js_name = "autoAllocateChunkSize")]
     pub fn auto_allocate_chunk_size(this: &UnderlyingByteSource) -> Option<f64>;
     #[wasm_bindgen(method, setter, js_name = "autoAllocateChunkSize")]
@@ -20714,13 +20685,13 @@ extern "C" {
     pub fn type_<R: ::wasm_bindgen::JsGeneric>(
         this: &UnderlyingSource<R>,
     ) -> Option<UnderlyingSourceType>;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_empty<R: ::wasm_bindgen::JsGeneric>(this: &UnderlyingSource<R>, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type<R: ::wasm_bindgen::JsGeneric>(
         this: &UnderlyingSource<R>,
         val: UnderlyingSourceType,
     );
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_empty<R: ::wasm_bindgen::JsGeneric>(this: &UnderlyingSource<R>, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn start<R: ::wasm_bindgen::JsGeneric>(
         this: &UnderlyingSource<R>,
@@ -20753,16 +20724,19 @@ extern "C" {
         this: &UnderlyingSource<R>,
     ) -> Option<ExpectedLengthKind>;
     #[wasm_bindgen(method, setter, js_name = "expectedLength")]
-    pub fn set_expected_length<R: ::wasm_bindgen::JsGeneric>(this: &UnderlyingSource<R>, val: f64);
+    pub fn set_expected_length<R: ::wasm_bindgen::JsGeneric>(
+        this: &UnderlyingSource<R>,
+        val: &ExpectedLengthKind,
+    );
+    #[wasm_bindgen(method, setter, js_name = "expectedLength")]
+    pub fn set_expected_length_with_f64<R: ::wasm_bindgen::JsGeneric>(
+        this: &UnderlyingSource<R>,
+        val: f64,
+    );
     #[wasm_bindgen(method, setter, js_name = "expectedLength")]
     pub fn set_expected_length_with_big_int<R: ::wasm_bindgen::JsGeneric>(
         this: &UnderlyingSource<R>,
         val: &BigInt,
-    );
-    #[wasm_bindgen(method, setter, js_name = "expectedLength")]
-    pub fn set_expected_length_with_expected_length_kind<R: ::wasm_bindgen::JsGeneric>(
-        this: &UnderlyingSource<R>,
-        val: &ExpectedLengthKind,
     );
 }
 impl<R: ::wasm_bindgen::JsGeneric> UnderlyingSource<R> {
@@ -20797,12 +20771,12 @@ pub struct UnderlyingSourceBuilder<R: ::wasm_bindgen::JsGeneric> {
     inner: UnderlyingSource<R>,
 }
 impl<R: ::wasm_bindgen::JsGeneric> UnderlyingSourceBuilder<R> {
-    pub fn type_empty(self) -> Self {
-        self.inner.set_type_empty();
-        self
-    }
     pub fn type_(self, val: UnderlyingSourceType) -> Self {
         self.inner.set_type(val);
+        self
+    }
+    pub fn type_empty(self) -> Self {
+        self.inner.set_type_empty();
         self
     }
     pub fn start(
@@ -20823,17 +20797,16 @@ impl<R: ::wasm_bindgen::JsGeneric> UnderlyingSourceBuilder<R> {
         self.inner.set_cancel(val);
         self
     }
-    pub fn expected_length(self, val: f64) -> Self {
+    pub fn expected_length(self, val: &ExpectedLengthKind) -> Self {
         self.inner.set_expected_length(val);
+        self
+    }
+    pub fn expected_length_with_f64(self, val: f64) -> Self {
+        self.inner.set_expected_length_with_f64(val);
         self
     }
     pub fn expected_length_with_big_int(self, val: &BigInt) -> Self {
         self.inner.set_expected_length_with_big_int(val);
-        self
-    }
-    pub fn expected_length_with_expected_length_kind(self, val: &ExpectedLengthKind) -> Self {
-        self.inner
-            .set_expected_length_with_expected_length_kind(val);
         self
     }
     pub fn build(self) -> UnderlyingSource<R> {
@@ -21562,10 +21535,10 @@ extern "C" {
     #[doc = " This call behaves the same way as the no-argument variant, except that it only works on readable byte streams, i.e. streams which were constructed specifically with the ability to handle \"bring your own buffer\" reading. The returned BYOB reader provides the ability to directly read individual chunks from the stream via its read() method, into developer-supplied buffers, allowing more precise control over allocation."]
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &ReadableStreamGetReaderOptions) -> ReadableStreamGetReaderOptionsMode;
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode_byob(this: &ReadableStreamGetReaderOptions, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_mode(this: &ReadableStreamGetReaderOptions, val: ReadableStreamGetReaderOptionsMode);
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode_byob(this: &ReadableStreamGetReaderOptions, val: &str);
 }
 impl ReadableStreamGetReaderOptions {
     pub fn set_mode_byob(&self) {
@@ -22218,26 +22191,24 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FixedLengthStream;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(expected_length: f64) -> Result<FixedLengthStream, JsValue>;
+    pub fn new(expected_length: &ExpectedLengthKind) -> Result<FixedLengthStream, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_f64(expected_length: f64) -> Result<FixedLengthStream, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_big_int(expected_length: &BigInt) -> Result<FixedLengthStream, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_expected_length_kind(
+    pub fn new_with_queuing_strategy(
         expected_length: &ExpectedLengthKind,
+        queuing_strategy: &IdentityTransformStreamQueuingStrategy,
     ) -> Result<FixedLengthStream, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_queuing_strategy(
+    pub fn new_with_f64_and_queuing_strategy(
         expected_length: f64,
         queuing_strategy: &IdentityTransformStreamQueuingStrategy,
     ) -> Result<FixedLengthStream, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_big_int_and_queuing_strategy(
         expected_length: &BigInt,
-        queuing_strategy: &IdentityTransformStreamQueuingStrategy,
-    ) -> Result<FixedLengthStream, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_expected_length_kind_and_queuing_strategy(
-        expected_length: &ExpectedLengthKind,
         queuing_strategy: &IdentityTransformStreamQueuingStrategy,
     ) -> Result<FixedLengthStream, JsValue>;
 }
@@ -22261,16 +22232,13 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "highWaterMark")]
     pub fn high_water_mark(this: &IdentityTransformStreamQueuingStrategy) -> Option<F64OrBigInt>;
     #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
-    pub fn set_high_water_mark(this: &IdentityTransformStreamQueuingStrategy, val: f64);
+    pub fn set_high_water_mark(this: &IdentityTransformStreamQueuingStrategy, val: &F64OrBigInt);
+    #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
+    pub fn set_high_water_mark_with_f64(this: &IdentityTransformStreamQueuingStrategy, val: f64);
     #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
     pub fn set_high_water_mark_with_big_int(
         this: &IdentityTransformStreamQueuingStrategy,
         val: &BigInt,
-    );
-    #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
-    pub fn set_high_water_mark_with_f64_or_big_int(
-        this: &IdentityTransformStreamQueuingStrategy,
-        val: &F64OrBigInt,
     );
 }
 impl IdentityTransformStreamQueuingStrategy {
@@ -22292,16 +22260,16 @@ pub struct IdentityTransformStreamQueuingStrategyBuilder {
     inner: IdentityTransformStreamQueuingStrategy,
 }
 impl IdentityTransformStreamQueuingStrategyBuilder {
-    pub fn high_water_mark(self, val: f64) -> Self {
+    pub fn high_water_mark(self, val: &F64OrBigInt) -> Self {
         self.inner.set_high_water_mark(val);
+        self
+    }
+    pub fn high_water_mark_with_f64(self, val: f64) -> Self {
+        self.inner.set_high_water_mark_with_f64(val);
         self
     }
     pub fn high_water_mark_with_big_int(self, val: &BigInt) -> Self {
         self.inner.set_high_water_mark_with_big_int(val);
-        self
-    }
-    pub fn high_water_mark_with_f64_or_big_int(self, val: &F64OrBigInt) -> Self {
-        self.inner.set_high_water_mark_with_f64_or_big_int(val);
         self
     }
     pub fn build(self) -> IdentityTransformStreamQueuingStrategy {
@@ -22617,7 +22585,7 @@ extern "C" {
 }
 impl TraceItem {
     pub fn new(
-        event: &TraceItemFetchEventInfo,
+        event: &Object,
         event_timestamp: f64,
         logs: &[TraceLog],
         exceptions: &[TraceException],
@@ -22644,7 +22612,7 @@ impl TraceItem {
         inner
     }
     pub fn new_with_script_name_null(
-        event: &TraceItemFetchEventInfo,
+        event: &Object,
         event_timestamp: f64,
         logs: &[TraceLog],
         exceptions: &[TraceException],
@@ -22670,7 +22638,7 @@ impl TraceItem {
         inner
     }
     pub fn new_with_event_timestamp_null(
-        event: &TraceItemFetchEventInfo,
+        event: &Object,
         logs: &[TraceLog],
         exceptions: &[TraceException],
         diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
@@ -22696,7 +22664,7 @@ impl TraceItem {
         inner
     }
     pub fn new_with_event_timestamp_null_and_script_name_null(
-        event: &TraceItemFetchEventInfo,
+        event: &Object,
         logs: &[TraceLog],
         exceptions: &[TraceException],
         diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
@@ -22708,6 +22676,110 @@ impl TraceItem {
     ) -> TraceItem {
         let inner: TraceItem = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_event(event);
+        inner.set_event_timestamp_with_null();
+        inner.set_logs(logs);
+        inner.set_exceptions(exceptions);
+        inner.set_diagnostics_channel_events(diagnostics_channel_events);
+        inner.set_script_name_with_null();
+        inner.set_outcome(outcome);
+        inner.set_execution_model(execution_model);
+        inner.set_truncated(truncated);
+        inner.set_cpu_time(cpu_time);
+        inner.set_wall_time(wall_time);
+        inner
+    }
+    pub fn new_with_trace_item_fetch_event_info(
+        event: &TraceItemFetchEventInfo,
+        event_timestamp: f64,
+        logs: &[TraceLog],
+        exceptions: &[TraceException],
+        diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
+        script_name: &str,
+        outcome: &str,
+        execution_model: &str,
+        truncated: bool,
+        cpu_time: f64,
+        wall_time: f64,
+    ) -> TraceItem {
+        let inner: TraceItem = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_event_with_trace_item_fetch_event_info(event);
+        inner.set_event_timestamp(event_timestamp);
+        inner.set_logs(logs);
+        inner.set_exceptions(exceptions);
+        inner.set_diagnostics_channel_events(diagnostics_channel_events);
+        inner.set_script_name(script_name);
+        inner.set_outcome(outcome);
+        inner.set_execution_model(execution_model);
+        inner.set_truncated(truncated);
+        inner.set_cpu_time(cpu_time);
+        inner.set_wall_time(wall_time);
+        inner
+    }
+    pub fn new_with_trace_item_fetch_event_info_and_script_name_null(
+        event: &TraceItemFetchEventInfo,
+        event_timestamp: f64,
+        logs: &[TraceLog],
+        exceptions: &[TraceException],
+        diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
+        outcome: &str,
+        execution_model: &str,
+        truncated: bool,
+        cpu_time: f64,
+        wall_time: f64,
+    ) -> TraceItem {
+        let inner: TraceItem = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_event_with_trace_item_fetch_event_info(event);
+        inner.set_event_timestamp(event_timestamp);
+        inner.set_logs(logs);
+        inner.set_exceptions(exceptions);
+        inner.set_diagnostics_channel_events(diagnostics_channel_events);
+        inner.set_script_name_with_null();
+        inner.set_outcome(outcome);
+        inner.set_execution_model(execution_model);
+        inner.set_truncated(truncated);
+        inner.set_cpu_time(cpu_time);
+        inner.set_wall_time(wall_time);
+        inner
+    }
+    pub fn new_with_trace_item_fetch_event_info_and_event_timestamp_null(
+        event: &TraceItemFetchEventInfo,
+        logs: &[TraceLog],
+        exceptions: &[TraceException],
+        diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
+        script_name: &str,
+        outcome: &str,
+        execution_model: &str,
+        truncated: bool,
+        cpu_time: f64,
+        wall_time: f64,
+    ) -> TraceItem {
+        let inner: TraceItem = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_event_with_trace_item_fetch_event_info(event);
+        inner.set_event_timestamp_with_null();
+        inner.set_logs(logs);
+        inner.set_exceptions(exceptions);
+        inner.set_diagnostics_channel_events(diagnostics_channel_events);
+        inner.set_script_name(script_name);
+        inner.set_outcome(outcome);
+        inner.set_execution_model(execution_model);
+        inner.set_truncated(truncated);
+        inner.set_cpu_time(cpu_time);
+        inner.set_wall_time(wall_time);
+        inner
+    }
+    pub fn new_with_trace_item_fetch_event_info_and_event_timestamp_null_and_script_name_null(
+        event: &TraceItemFetchEventInfo,
+        logs: &[TraceLog],
+        exceptions: &[TraceException],
+        diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
+        outcome: &str,
+        execution_model: &str,
+        truncated: bool,
+        cpu_time: f64,
+        wall_time: f64,
+    ) -> TraceItem {
+        let inner: TraceItem = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_event_with_trace_item_fetch_event_info(event);
         inner.set_event_timestamp_with_null();
         inner.set_logs(logs);
         inner.set_exceptions(exceptions);
@@ -23652,115 +23724,13 @@ impl TraceItem {
         inner.set_wall_time(wall_time);
         inner
     }
-    pub fn new_with_trace_item_event(
-        event: &Object,
-        event_timestamp: f64,
-        logs: &[TraceLog],
-        exceptions: &[TraceException],
-        diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
-        script_name: &str,
-        outcome: &str,
-        execution_model: &str,
-        truncated: bool,
-        cpu_time: f64,
-        wall_time: f64,
-    ) -> TraceItem {
-        let inner: TraceItem = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_event_with_trace_item_event(event);
-        inner.set_event_timestamp(event_timestamp);
-        inner.set_logs(logs);
-        inner.set_exceptions(exceptions);
-        inner.set_diagnostics_channel_events(diagnostics_channel_events);
-        inner.set_script_name(script_name);
-        inner.set_outcome(outcome);
-        inner.set_execution_model(execution_model);
-        inner.set_truncated(truncated);
-        inner.set_cpu_time(cpu_time);
-        inner.set_wall_time(wall_time);
-        inner
-    }
-    pub fn new_with_trace_item_event_and_script_name_null(
-        event: &Object,
-        event_timestamp: f64,
-        logs: &[TraceLog],
-        exceptions: &[TraceException],
-        diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
-        outcome: &str,
-        execution_model: &str,
-        truncated: bool,
-        cpu_time: f64,
-        wall_time: f64,
-    ) -> TraceItem {
-        let inner: TraceItem = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_event_with_trace_item_event(event);
-        inner.set_event_timestamp(event_timestamp);
-        inner.set_logs(logs);
-        inner.set_exceptions(exceptions);
-        inner.set_diagnostics_channel_events(diagnostics_channel_events);
-        inner.set_script_name_with_null();
-        inner.set_outcome(outcome);
-        inner.set_execution_model(execution_model);
-        inner.set_truncated(truncated);
-        inner.set_cpu_time(cpu_time);
-        inner.set_wall_time(wall_time);
-        inner
-    }
-    pub fn new_with_trace_item_event_and_event_timestamp_null(
-        event: &Object,
-        logs: &[TraceLog],
-        exceptions: &[TraceException],
-        diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
-        script_name: &str,
-        outcome: &str,
-        execution_model: &str,
-        truncated: bool,
-        cpu_time: f64,
-        wall_time: f64,
-    ) -> TraceItem {
-        let inner: TraceItem = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_event_with_trace_item_event(event);
-        inner.set_event_timestamp_with_null();
-        inner.set_logs(logs);
-        inner.set_exceptions(exceptions);
-        inner.set_diagnostics_channel_events(diagnostics_channel_events);
-        inner.set_script_name(script_name);
-        inner.set_outcome(outcome);
-        inner.set_execution_model(execution_model);
-        inner.set_truncated(truncated);
-        inner.set_cpu_time(cpu_time);
-        inner.set_wall_time(wall_time);
-        inner
-    }
-    pub fn new_with_trace_item_event_and_event_timestamp_null_and_script_name_null(
-        event: &Object,
-        logs: &[TraceLog],
-        exceptions: &[TraceException],
-        diagnostics_channel_events: &[TraceDiagnosticChannelEvent],
-        outcome: &str,
-        execution_model: &str,
-        truncated: bool,
-        cpu_time: f64,
-        wall_time: f64,
-    ) -> TraceItem {
-        let inner: TraceItem = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_event_with_trace_item_event(event);
-        inner.set_event_timestamp_with_null();
-        inner.set_logs(logs);
-        inner.set_exceptions(exceptions);
-        inner.set_diagnostics_channel_events(diagnostics_channel_events);
-        inner.set_script_name_with_null();
-        inner.set_outcome(outcome);
-        inner.set_execution_model(execution_model);
-        inner.set_truncated(truncated);
-        inner.set_cpu_time(cpu_time);
-        inner.set_wall_time(wall_time);
-        inner
-    }
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(method, setter)]
-    fn set_event(this: &TraceItem, val: &TraceItemFetchEventInfo);
+    fn set_event(this: &TraceItem, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "event")]
+    fn set_event_with_trace_item_fetch_event_info(this: &TraceItem, val: &TraceItemFetchEventInfo);
     #[wasm_bindgen(method, setter, js_name = "event")]
     fn set_event_with_trace_item_js_rpc_event_info(this: &TraceItem, val: &TraceItemJsRpcEventInfo);
     #[wasm_bindgen(method, setter, js_name = "event")]
@@ -23786,8 +23756,6 @@ extern "C" {
         this: &TraceItem,
         val: &TraceItemHibernatableWebSocketEventInfo,
     );
-    #[wasm_bindgen(method, setter, js_name = "event")]
-    fn set_event_with_trace_item_event(this: &TraceItem, val: &Object);
     #[wasm_bindgen(method, setter, js_name = "event")]
     fn __set_event_with_null(this: &TraceItem, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, setter, js_name = "eventTimestamp")]
@@ -24078,12 +24046,20 @@ extern "C" {
     pub fn get_web_socket_event(this: &TraceItemHibernatableWebSocketEventInfo) -> Object;
 }
 impl TraceItemHibernatableWebSocketEventInfo {
-    pub fn new(
+    pub fn new(get_web_socket_event: &Object) -> TraceItemHibernatableWebSocketEventInfo {
+        let inner: TraceItemHibernatableWebSocketEventInfo =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_get_web_socket_event(get_web_socket_event);
+        inner
+    }
+    pub fn new_with_trace_item_hibernatable_web_socket_event_info_message(
         get_web_socket_event: &TraceItemHibernatableWebSocketEventInfoMessage,
     ) -> TraceItemHibernatableWebSocketEventInfo {
         let inner: TraceItemHibernatableWebSocketEventInfo =
             JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_get_web_socket_event(get_web_socket_event);
+        inner.set_get_web_socket_event_with_trace_item_hibernatable_web_socket_event_info_message(
+            get_web_socket_event,
+        );
         inner
     }
     pub fn new_with_trace_item_hibernatable_web_socket_event_info_close(
@@ -24106,19 +24082,13 @@ impl TraceItemHibernatableWebSocketEventInfo {
         );
         inner
     }
-    pub fn new_with_trace_item_hibernatable_web_socket_event_info_get_web_socket_event(
-        get_web_socket_event: &Object,
-    ) -> TraceItemHibernatableWebSocketEventInfo {
-        let inner: TraceItemHibernatableWebSocketEventInfo =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner . set_get_web_socket_event_with_trace_item_hibernatable_web_socket_event_info_get_web_socket_event (get_web_socket_event) ;
-        inner
-    }
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(method, setter, js_name = "getWebSocketEvent")]
-    fn set_get_web_socket_event(
+    fn set_get_web_socket_event(this: &TraceItemHibernatableWebSocketEventInfo, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "getWebSocketEvent")]
+    fn set_get_web_socket_event_with_trace_item_hibernatable_web_socket_event_info_message(
         this: &TraceItemHibernatableWebSocketEventInfo,
         val: &TraceItemHibernatableWebSocketEventInfoMessage,
     );
@@ -24131,11 +24101,6 @@ extern "C" {
     fn set_get_web_socket_event_with_trace_item_hibernatable_web_socket_event_info_error(
         this: &TraceItemHibernatableWebSocketEventInfo,
         val: &TraceItemHibernatableWebSocketEventInfoError,
-    );
-    #[wasm_bindgen(method, setter, js_name = "getWebSocketEvent")]
-    fn set_get_web_socket_event_with_trace_item_hibernatable_web_socket_event_info_get_web_socket_event(
-        this: &TraceItemHibernatableWebSocketEventInfo,
-        val: &Object,
     );
 }
 #[wasm_bindgen]
@@ -25713,11 +25678,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "highWaterMark")]
     pub fn high_water_mark(this: &SocketOptions) -> Option<F64OrBigInt>;
     #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
-    pub fn set_high_water_mark(this: &SocketOptions, val: f64);
+    pub fn set_high_water_mark(this: &SocketOptions, val: &F64OrBigInt);
+    #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
+    pub fn set_high_water_mark_with_f64(this: &SocketOptions, val: f64);
     #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
     pub fn set_high_water_mark_with_big_int(this: &SocketOptions, val: &BigInt);
-    #[wasm_bindgen(method, setter, js_name = "highWaterMark")]
-    pub fn set_high_water_mark_with_f64_or_big_int(this: &SocketOptions, val: &F64OrBigInt);
 }
 impl SocketOptions {
     pub fn new(allow_half_open: bool) -> SocketOptions {
@@ -25737,16 +25702,16 @@ impl SocketOptionsBuilder {
         self.inner.set_secure_transport(val);
         self
     }
-    pub fn high_water_mark(self, val: f64) -> Self {
+    pub fn high_water_mark(self, val: &F64OrBigInt) -> Self {
         self.inner.set_high_water_mark(val);
+        self
+    }
+    pub fn high_water_mark_with_f64(self, val: f64) -> Self {
+        self.inner.set_high_water_mark_with_f64(val);
         self
     }
     pub fn high_water_mark_with_big_int(self, val: &BigInt) -> Self {
         self.inner.set_high_water_mark_with_big_int(val);
-        self
-    }
-    pub fn high_water_mark_with_f64_or_big_int(self, val: &F64OrBigInt) -> Self {
-        self.inner.set_high_water_mark_with_f64_or_big_int(val);
         self
     }
     pub fn build(self) -> SocketOptions {
@@ -26082,14 +26047,14 @@ extern "C" {
         this: &ContainerStartupOptions,
     ) -> Option<ContainerStartupOptionsHardTimeout>;
     #[wasm_bindgen(method, setter, js_name = "hardTimeout")]
-    pub fn set_hard_timeout(this: &ContainerStartupOptions, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "hardTimeout")]
-    pub fn set_hard_timeout_with_big_int(this: &ContainerStartupOptions, val: &BigInt);
-    #[wasm_bindgen(method, setter, js_name = "hardTimeout")]
-    pub fn set_hard_timeout_with_container_startup_options_hard_timeout(
+    pub fn set_hard_timeout(
         this: &ContainerStartupOptions,
         val: &ContainerStartupOptionsHardTimeout,
     );
+    #[wasm_bindgen(method, setter, js_name = "hardTimeout")]
+    pub fn set_hard_timeout_with_f64(this: &ContainerStartupOptions, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "hardTimeout")]
+    pub fn set_hard_timeout_with_big_int(this: &ContainerStartupOptions, val: &BigInt);
 }
 impl ContainerStartupOptions {
     pub fn new(enable_internet: bool) -> ContainerStartupOptions {
@@ -26113,20 +26078,16 @@ impl ContainerStartupOptionsBuilder {
         self.inner.set_env(val);
         self
     }
-    pub fn hard_timeout(self, val: f64) -> Self {
+    pub fn hard_timeout(self, val: &ContainerStartupOptionsHardTimeout) -> Self {
         self.inner.set_hard_timeout(val);
+        self
+    }
+    pub fn hard_timeout_with_f64(self, val: f64) -> Self {
+        self.inner.set_hard_timeout_with_f64(val);
         self
     }
     pub fn hard_timeout_with_big_int(self, val: &BigInt) -> Self {
         self.inner.set_hard_timeout_with_big_int(val);
-        self
-    }
-    pub fn hard_timeout_with_container_startup_options_hard_timeout(
-        self,
-        val: &ContainerStartupOptionsHardTimeout,
-    ) -> Self {
-        self.inner
-            .set_hard_timeout_with_container_startup_options_hard_timeout(val);
         self
     }
     pub fn build(self) -> ContainerStartupOptions {
@@ -27953,26 +27914,26 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &AiTextEmbeddingsInput) -> StrOrStrArray;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &AiTextEmbeddingsInput, val: &str);
+    pub fn set_text(this: &AiTextEmbeddingsInput, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &AiTextEmbeddingsInput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &AiTextEmbeddingsInput, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(this: &AiTextEmbeddingsInput, val: &StrOrStrArray);
 }
 impl AiTextEmbeddingsInput {
-    pub fn new(text: &str) -> AiTextEmbeddingsInput {
+    pub fn new(text: &StrOrStrArray) -> AiTextEmbeddingsInput {
         let inner: AiTextEmbeddingsInput = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
+        inner
+    }
+    pub fn new_with_str(text: &str) -> AiTextEmbeddingsInput {
+        let inner: AiTextEmbeddingsInput = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text_with_str(text);
         inner
     }
     pub fn new_with_slice(text: &[String]) -> AiTextEmbeddingsInput {
         let inner: AiTextEmbeddingsInput = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text_with_slice(text);
-        inner
-    }
-    pub fn new_with_str_or_str_array(text: &StrOrStrArray) -> AiTextEmbeddingsInput {
-        let inner: AiTextEmbeddingsInput = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_text_with_str_or_str_array(text);
         inner
     }
 }
@@ -28257,19 +28218,16 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn tools(this: &AiTextGenerationInput) -> Option<AiTextGenerationInputTools>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tools(this: &AiTextGenerationInput, val: &[AiTextGenerationToolInput]);
+    pub fn set_tools(this: &AiTextGenerationInput, val: &AiTextGenerationInputTools);
     #[wasm_bindgen(method, setter, js_name = "tools")]
-    pub fn set_tools_with_slice(
+    pub fn set_tools_with_slice(this: &AiTextGenerationInput, val: &[AiTextGenerationToolInput]);
+    #[wasm_bindgen(method, setter, js_name = "tools")]
+    pub fn set_tools_with_val_slice(
         this: &AiTextGenerationInput,
         val: &[AiTextGenerationToolLegacyInput],
     );
     #[wasm_bindgen(method, setter, js_name = "tools")]
     pub fn set_tools_with_object(this: &AiTextGenerationInput, val: &Object);
-    #[wasm_bindgen(method, setter, js_name = "tools")]
-    pub fn set_tools_with_ai_text_generation_input_tools(
-        this: &AiTextGenerationInput,
-        val: &AiTextGenerationInputTools,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn functions(this: &AiTextGenerationInput) -> Option<Vec<AiTextGenerationFunctionsInput>>;
     #[wasm_bindgen(method, setter)]
@@ -28346,24 +28304,20 @@ impl AiTextGenerationInputBuilder {
         self.inner.set_response_format(val);
         self
     }
-    pub fn tools(self, val: &[AiTextGenerationToolInput]) -> Self {
+    pub fn tools(self, val: &AiTextGenerationInputTools) -> Self {
         self.inner.set_tools(val);
         self
     }
-    pub fn tools_with_slice(self, val: &[AiTextGenerationToolLegacyInput]) -> Self {
+    pub fn tools_with_slice(self, val: &[AiTextGenerationToolInput]) -> Self {
         self.inner.set_tools_with_slice(val);
+        self
+    }
+    pub fn tools_with_val_slice(self, val: &[AiTextGenerationToolLegacyInput]) -> Self {
+        self.inner.set_tools_with_val_slice(val);
         self
     }
     pub fn tools_with_object(self, val: &Object) -> Self {
         self.inner.set_tools_with_object(val);
-        self
-    }
-    pub fn tools_with_ai_text_generation_input_tools(
-        self,
-        val: &AiTextGenerationInputTools,
-    ) -> Self {
-        self.inner
-            .set_tools_with_ai_text_generation_input_tools(val);
         self
     }
     pub fn functions(self, val: &[AiTextGenerationFunctionsInput]) -> Self {
@@ -28412,10 +28366,10 @@ extern "C" {
     pub fn set_id(this: &AiTextGenerationToolOutput, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &AiTextGenerationToolOutput) -> TypeFunction;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_function(this: &AiTextGenerationToolOutput, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &AiTextGenerationToolOutput, val: TypeFunction);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_function(this: &AiTextGenerationToolOutput, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn function(this: &AiTextGenerationToolOutput) -> AiTextGenerationToolOutputFunction;
     #[wasm_bindgen(method, setter)]
@@ -28596,16 +28550,18 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &BaseAiTextToSpeech) -> AiTextToSpeechOutput;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs(this: &BaseAiTextToSpeech, val: &Uint8Array);
+    pub fn set_post_processed_outputs(this: &BaseAiTextToSpeech, val: &AiTextToSpeechOutput);
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_uint8_array(this: &BaseAiTextToSpeech, val: &Uint8Array);
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs_with_ai_text_to_speech_output_object(
         this: &BaseAiTextToSpeech,
         val: &AiTextToSpeechOutputObject,
     );
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_text_to_speech_output(
+    pub fn set_post_processed_outputs_with_slice(
         this: &BaseAiTextToSpeech,
-        val: &AiTextToSpeechOutput,
+        #[wasm_bindgen(slice = "copy")] val: &[u8],
     );
 }
 #[wasm_bindgen]
@@ -28851,16 +28807,13 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn conversation(this: &ResponsesInput) -> Option<ResponsesInputConversation>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_conversation(this: &ResponsesInput, val: &str);
+    pub fn set_conversation(this: &ResponsesInput, val: &ResponsesInputConversation);
+    #[wasm_bindgen(method, setter, js_name = "conversation")]
+    pub fn set_conversation_with_str(this: &ResponsesInput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "conversation")]
     pub fn set_conversation_with_response_conversation_param(
         this: &ResponsesInput,
         val: &ResponseConversationParam,
-    );
-    #[wasm_bindgen(method, setter, js_name = "conversation")]
-    pub fn set_conversation_with_responses_input_conversation(
-        this: &ResponsesInput,
-        val: &ResponsesInputConversation,
     );
     #[wasm_bindgen(method, setter, js_name = "conversation")]
     fn __set_conversation_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
@@ -28873,11 +28826,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn input(this: &ResponsesInput) -> Option<ResponsesInputInput>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_input(this: &ResponsesInput, val: &str);
+    pub fn set_input(this: &ResponsesInput, val: &ResponsesInputInput);
+    #[wasm_bindgen(method, setter, js_name = "input")]
+    pub fn set_input_with_str(this: &ResponsesInput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "input")]
     pub fn set_input_with_slice(this: &ResponsesInput, val: &[Object]);
-    #[wasm_bindgen(method, setter, js_name = "input")]
-    pub fn set_input_with_responses_input_input(this: &ResponsesInput, val: &ResponsesInputInput);
     #[wasm_bindgen(method, getter)]
     pub fn instructions(this: &ResponsesInput) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -28947,14 +28900,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn tool_choice(this: &ResponsesInput) -> Option<ToolChoiceKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tool_choice(this: &ResponsesInput, val: ToolChoiceOptions);
+    pub fn set_tool_choice(this: &ResponsesInput, val: &ToolChoiceKind);
+    #[wasm_bindgen(method, setter, js_name = "tool_choice")]
+    pub fn set_tool_choice_with_tool_choice_options(this: &ResponsesInput, val: ToolChoiceOptions);
     #[wasm_bindgen(method, setter, js_name = "tool_choice")]
     pub fn set_tool_choice_with_tool_choice_function(
         this: &ResponsesInput,
         val: &ToolChoiceFunction,
     );
-    #[wasm_bindgen(method, setter, js_name = "tool_choice")]
-    pub fn set_tool_choice_with_tool_choice_kind(this: &ResponsesInput, val: &ToolChoiceKind);
     #[wasm_bindgen(method, getter)]
     pub fn tools(this: &ResponsesInput) -> Option<Vec<ResponsesFunctionTool>>;
     #[wasm_bindgen(method, setter)]
@@ -29043,8 +28996,12 @@ impl ResponsesInputBuilder {
         self.inner.set_background_with_null();
         self
     }
-    pub fn conversation(self, val: &str) -> Self {
+    pub fn conversation(self, val: &ResponsesInputConversation) -> Self {
         self.inner.set_conversation(val);
+        self
+    }
+    pub fn conversation_with_str(self, val: &str) -> Self {
+        self.inner.set_conversation_with_str(val);
         self
     }
     pub fn conversation_with_response_conversation_param(
@@ -29053,14 +29010,6 @@ impl ResponsesInputBuilder {
     ) -> Self {
         self.inner
             .set_conversation_with_response_conversation_param(val);
-        self
-    }
-    pub fn conversation_with_responses_input_conversation(
-        self,
-        val: &ResponsesInputConversation,
-    ) -> Self {
-        self.inner
-            .set_conversation_with_responses_input_conversation(val);
         self
     }
     pub fn conversation_with_null(self) -> Self {
@@ -29075,16 +29024,16 @@ impl ResponsesInputBuilder {
         self.inner.set_include_with_null();
         self
     }
-    pub fn input(self, val: &str) -> Self {
+    pub fn input(self, val: &ResponsesInputInput) -> Self {
         self.inner.set_input(val);
+        self
+    }
+    pub fn input_with_str(self, val: &str) -> Self {
+        self.inner.set_input_with_str(val);
         self
     }
     pub fn input_with_slice(self, val: &[Object]) -> Self {
         self.inner.set_input_with_slice(val);
-        self
-    }
-    pub fn input_with_responses_input_input(self, val: &ResponsesInputInput) -> Self {
-        self.inner.set_input_with_responses_input_input(val);
         self
     }
     pub fn instructions(self, val: &str) -> Self {
@@ -29171,16 +29120,16 @@ impl ResponsesInputBuilder {
         self.inner.set_text(val);
         self
     }
-    pub fn tool_choice(self, val: ToolChoiceOptions) -> Self {
+    pub fn tool_choice(self, val: &ToolChoiceKind) -> Self {
         self.inner.set_tool_choice(val);
+        self
+    }
+    pub fn tool_choice_with_tool_choice_options(self, val: ToolChoiceOptions) -> Self {
+        self.inner.set_tool_choice_with_tool_choice_options(val);
         self
     }
     pub fn tool_choice_with_tool_choice_function(self, val: &ToolChoiceFunction) -> Self {
         self.inner.set_tool_choice_with_tool_choice_function(val);
-        self
-    }
-    pub fn tool_choice_with_tool_choice_kind(self, val: &ToolChoiceKind) -> Self {
-        self.inner.set_tool_choice_with_tool_choice_kind(val);
         self
     }
     pub fn tools(self, val: &[ResponsesFunctionTool]) -> Self {
@@ -29244,22 +29193,19 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn instructions(this: &ResponsesOutput) -> Option<ResponsesOutputInstructions>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_instructions(this: &ResponsesOutput, val: &str);
+    pub fn set_instructions(this: &ResponsesOutput, val: &ResponsesOutputInstructions);
+    #[wasm_bindgen(method, setter, js_name = "instructions")]
+    pub fn set_instructions_with_str(this: &ResponsesOutput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "instructions")]
     pub fn set_instructions_with_slice(this: &ResponsesOutput, val: &[Object]);
-    #[wasm_bindgen(method, setter, js_name = "instructions")]
-    pub fn set_instructions_with_responses_output_instructions(
-        this: &ResponsesOutput,
-        val: &ResponsesOutputInstructions,
-    );
     #[wasm_bindgen(method, setter, js_name = "instructions")]
     fn __set_instructions_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn object(this: &ResponsesOutput) -> Option<ResponsesOutputObject>;
-    #[wasm_bindgen(method, setter, js_name = "object")]
-    fn __set_object_response(this: &ResponsesOutput, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_object(this: &ResponsesOutput, val: ResponsesOutputObject);
+    #[wasm_bindgen(method, setter, js_name = "object")]
+    fn __set_object_response(this: &ResponsesOutput, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn output(this: &ResponsesOutput) -> Option<Vec<Object>>;
     #[wasm_bindgen(method, setter)]
@@ -29277,14 +29223,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn tool_choice(this: &ResponsesOutput) -> Option<ToolChoiceKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tool_choice(this: &ResponsesOutput, val: ToolChoiceOptions);
+    pub fn set_tool_choice(this: &ResponsesOutput, val: &ToolChoiceKind);
+    #[wasm_bindgen(method, setter, js_name = "tool_choice")]
+    pub fn set_tool_choice_with_tool_choice_options(this: &ResponsesOutput, val: ToolChoiceOptions);
     #[wasm_bindgen(method, setter, js_name = "tool_choice")]
     pub fn set_tool_choice_with_tool_choice_function(
         this: &ResponsesOutput,
         val: &ToolChoiceFunction,
     );
-    #[wasm_bindgen(method, setter, js_name = "tool_choice")]
-    pub fn set_tool_choice_with_tool_choice_kind(this: &ResponsesOutput, val: &ToolChoiceKind);
     #[wasm_bindgen(method, getter)]
     pub fn tools(this: &ResponsesOutput) -> Option<Vec<ResponsesFunctionTool>>;
     #[wasm_bindgen(method, setter)]
@@ -29435,32 +29381,28 @@ impl ResponsesOutputBuilder {
         self.inner.set_incomplete_details_with_null();
         self
     }
-    pub fn instructions(self, val: &str) -> Self {
+    pub fn instructions(self, val: &ResponsesOutputInstructions) -> Self {
         self.inner.set_instructions(val);
+        self
+    }
+    pub fn instructions_with_str(self, val: &str) -> Self {
+        self.inner.set_instructions_with_str(val);
         self
     }
     pub fn instructions_with_slice(self, val: &[Object]) -> Self {
         self.inner.set_instructions_with_slice(val);
         self
     }
-    pub fn instructions_with_responses_output_instructions(
-        self,
-        val: &ResponsesOutputInstructions,
-    ) -> Self {
-        self.inner
-            .set_instructions_with_responses_output_instructions(val);
-        self
-    }
     pub fn instructions_with_null(self) -> Self {
         self.inner.set_instructions_with_null();
         self
     }
-    pub fn object_response(self) -> Self {
-        self.inner.set_object_response();
-        self
-    }
     pub fn object(self, val: ResponsesOutputObject) -> Self {
         self.inner.set_object(val);
+        self
+    }
+    pub fn object_response(self) -> Self {
+        self.inner.set_object_response();
         self
     }
     pub fn output(self, val: &[Object]) -> Self {
@@ -29479,16 +29421,16 @@ impl ResponsesOutputBuilder {
         self.inner.set_temperature_with_null();
         self
     }
-    pub fn tool_choice(self, val: ToolChoiceOptions) -> Self {
+    pub fn tool_choice(self, val: &ToolChoiceKind) -> Self {
         self.inner.set_tool_choice(val);
+        self
+    }
+    pub fn tool_choice_with_tool_choice_options(self, val: ToolChoiceOptions) -> Self {
+        self.inner.set_tool_choice_with_tool_choice_options(val);
         self
     }
     pub fn tool_choice_with_tool_choice_function(self, val: &ToolChoiceFunction) -> Self {
         self.inner.set_tool_choice_with_tool_choice_function(val);
-        self
-    }
-    pub fn tool_choice_with_tool_choice_kind(self, val: &ToolChoiceKind) -> Self {
-        self.inner.set_tool_choice_with_tool_choice_kind(val);
         self
     }
     pub fn tools(self, val: &[ResponsesFunctionTool]) -> Self {
@@ -29584,24 +29526,21 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(this: &EasyInputMessage) -> EasyInputMessageContent;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &EasyInputMessage, val: &str);
+    pub fn set_content(this: &EasyInputMessage, val: &EasyInputMessageContent);
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    pub fn set_content_with_str(this: &EasyInputMessage, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_slice(this: &EasyInputMessage, val: &[Object]);
-    #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_easy_input_message_content(
-        this: &EasyInputMessage,
-        val: &EasyInputMessageContent,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn role(this: &EasyInputMessage) -> EasyInputMessageRole;
     #[wasm_bindgen(method, setter)]
     pub fn set_role(this: &EasyInputMessage, val: EasyInputMessageRole);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &EasyInputMessage) -> Option<TypeMessage>;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_message(this: &EasyInputMessage, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &EasyInputMessage, val: TypeMessage);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_message(this: &EasyInputMessage, val: &str);
 }
 impl EasyInputMessage {
     pub fn set_type_message(&self) {
@@ -29609,21 +29548,27 @@ impl EasyInputMessage {
     }
 }
 impl EasyInputMessage {
-    pub fn new(content: &str, role: EasyInputMessageRole) -> EasyInputMessage {
+    pub fn new(content: &EasyInputMessageContent, role: EasyInputMessageRole) -> EasyInputMessage {
         Self::builder(content, role).build()
+    }
+    pub fn new_with_str(content: &str, role: EasyInputMessageRole) -> EasyInputMessage {
+        Self::builder_with_str(content, role).build()
     }
     pub fn new_with_slice(content: &[Object], role: EasyInputMessageRole) -> EasyInputMessage {
         Self::builder_with_slice(content, role).build()
     }
-    pub fn new_with_easy_input_message_content(
+    pub fn builder(
         content: &EasyInputMessageContent,
         role: EasyInputMessageRole,
-    ) -> EasyInputMessage {
-        Self::builder_with_easy_input_message_content(content, role).build()
-    }
-    pub fn builder(content: &str, role: EasyInputMessageRole) -> EasyInputMessageBuilder {
+    ) -> EasyInputMessageBuilder {
         let inner: EasyInputMessage = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content(content);
+        inner.set_role(role);
+        EasyInputMessageBuilder { inner }
+    }
+    pub fn builder_with_str(content: &str, role: EasyInputMessageRole) -> EasyInputMessageBuilder {
+        let inner: EasyInputMessage = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content_with_str(content);
         inner.set_role(role);
         EasyInputMessageBuilder { inner }
     }
@@ -29636,26 +29581,17 @@ impl EasyInputMessage {
         inner.set_role(role);
         EasyInputMessageBuilder { inner }
     }
-    pub fn builder_with_easy_input_message_content(
-        content: &EasyInputMessageContent,
-        role: EasyInputMessageRole,
-    ) -> EasyInputMessageBuilder {
-        let inner: EasyInputMessage = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_content_with_easy_input_message_content(content);
-        inner.set_role(role);
-        EasyInputMessageBuilder { inner }
-    }
 }
 pub struct EasyInputMessageBuilder {
     inner: EasyInputMessage,
 }
 impl EasyInputMessageBuilder {
-    pub fn type_message(self) -> Self {
-        self.inner.set_type_message();
-        self
-    }
     pub fn type_(self, val: TypeMessage) -> Self {
         self.inner.set_type(val);
+        self
+    }
+    pub fn type_message(self) -> Self {
+        self.inner.set_type_message();
         self
     }
     pub fn build(self) -> EasyInputMessage {
@@ -29690,10 +29626,10 @@ extern "C" {
     fn __set_strict_with_null(this: &ResponsesFunctionTool, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponsesFunctionTool) -> TypeFunction;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_function(this: &ResponsesFunctionTool, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponsesFunctionTool, val: TypeFunction);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_function(this: &ResponsesFunctionTool, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn description(this: &ResponsesFunctionTool) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -30006,10 +29942,10 @@ extern "C" {
     pub fn set_text(this: &ResponseContentReasoningText, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseContentReasoningText) -> TypeReasoningText;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_reasoning_text(this: &ResponseContentReasoningText, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseContentReasoningText, val: TypeReasoningText);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_reasoning_text(this: &ResponseContentReasoningText, val: &str);
 }
 impl ResponseContentReasoningText {
     pub fn set_type_reasoning_text(&self) {
@@ -30057,10 +29993,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseCreatedEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseCreatedEvent) -> ResponseCreatedEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_created(this: &ResponseCreatedEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseCreatedEvent, val: ResponseCreatedEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_created(this: &ResponseCreatedEvent, val: &str);
 }
 impl ResponseCreatedEvent {
     pub fn set_type_response_created(&self) {
@@ -30089,17 +30025,17 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn output(this: &ResponseCustomToolCallOutput) -> OutputKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_output(this: &ResponseCustomToolCallOutput, val: &str);
+    pub fn set_output(this: &ResponseCustomToolCallOutput, val: &OutputKind);
+    #[wasm_bindgen(method, setter, js_name = "output")]
+    pub fn set_output_with_str(this: &ResponseCustomToolCallOutput, val: &str);
     #[wasm_bindgen(method, setter, js_name = "output")]
     pub fn set_output_with_slice(this: &ResponseCustomToolCallOutput, val: &[Object]);
-    #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_output_kind(this: &ResponseCustomToolCallOutput, val: &OutputKind);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseCustomToolCallOutput) -> ResponseCustomToolCallOutputType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_custom_tool_call_output(this: &ResponseCustomToolCallOutput, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseCustomToolCallOutput, val: ResponseCustomToolCallOutputType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_custom_tool_call_output(this: &ResponseCustomToolCallOutput, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &ResponseCustomToolCallOutput) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -30112,25 +30048,30 @@ impl ResponseCustomToolCallOutput {
 }
 impl ResponseCustomToolCallOutput {
     #[doc = " Construct with `type: \"custom_tool_call_output\"`."]
-    pub fn new(call_id: &str, output: &str) -> ResponseCustomToolCallOutput {
+    pub fn new(call_id: &str, output: &OutputKind) -> ResponseCustomToolCallOutput {
         Self::builder(call_id, output).build()
+    }
+    #[doc = " Construct with `type: \"custom_tool_call_output\"`."]
+    pub fn new_with_str(call_id: &str, output: &str) -> ResponseCustomToolCallOutput {
+        Self::builder_with_str(call_id, output).build()
     }
     #[doc = " Construct with `type: \"custom_tool_call_output\"`."]
     pub fn new_with_slice(call_id: &str, output: &[Object]) -> ResponseCustomToolCallOutput {
         Self::builder_with_slice(call_id, output).build()
     }
-    #[doc = " Construct with `type: \"custom_tool_call_output\"`."]
-    pub fn new_with_output_kind(
-        call_id: &str,
-        output: &OutputKind,
-    ) -> ResponseCustomToolCallOutput {
-        Self::builder_with_output_kind(call_id, output).build()
-    }
     #[doc = " Start a builder with `type: \"custom_tool_call_output\"`."]
-    pub fn builder(call_id: &str, output: &str) -> ResponseCustomToolCallOutputBuilder {
+    pub fn builder(call_id: &str, output: &OutputKind) -> ResponseCustomToolCallOutputBuilder {
         let inner: ResponseCustomToolCallOutput = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_call_id(call_id);
         inner.set_output(output);
+        inner.set_type_custom_tool_call_output();
+        ResponseCustomToolCallOutputBuilder { inner }
+    }
+    #[doc = " Start a builder with `type: \"custom_tool_call_output\"`."]
+    pub fn builder_with_str(call_id: &str, output: &str) -> ResponseCustomToolCallOutputBuilder {
+        let inner: ResponseCustomToolCallOutput = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_call_id(call_id);
+        inner.set_output_with_str(output);
         inner.set_type_custom_tool_call_output();
         ResponseCustomToolCallOutputBuilder { inner }
     }
@@ -30142,17 +30083,6 @@ impl ResponseCustomToolCallOutput {
         let inner: ResponseCustomToolCallOutput = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_call_id(call_id);
         inner.set_output_with_slice(output);
-        inner.set_type_custom_tool_call_output();
-        ResponseCustomToolCallOutputBuilder { inner }
-    }
-    #[doc = " Start a builder with `type: \"custom_tool_call_output\"`."]
-    pub fn builder_with_output_kind(
-        call_id: &str,
-        output: &OutputKind,
-    ) -> ResponseCustomToolCallOutputBuilder {
-        let inner: ResponseCustomToolCallOutput = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_call_id(call_id);
-        inner.set_output_with_output_kind(output);
         inner.set_type_custom_tool_call_output();
         ResponseCustomToolCallOutputBuilder { inner }
     }
@@ -30223,10 +30153,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseErrorEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseErrorEvent) -> ResponseErrorEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_error(this: &ResponseErrorEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseErrorEvent, val: ResponseErrorEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_error(this: &ResponseErrorEvent, val: &str);
 }
 impl ResponseErrorEvent {
     pub fn set_code_with_null(&self) {
@@ -30309,10 +30239,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseFailedEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseFailedEvent) -> ResponseFailedEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_failed(this: &ResponseFailedEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseFailedEvent, val: ResponseFailedEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_failed(this: &ResponseFailedEvent, val: &str);
 }
 impl ResponseFailedEvent {
     pub fn set_type_response_failed(&self) {
@@ -30336,10 +30266,10 @@ extern "C" {
     pub type ResponseFormatText;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseFormatText) -> TypeText;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_text(this: &ResponseFormatText, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseFormatText, val: TypeText);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_text(this: &ResponseFormatText, val: &str);
 }
 impl ResponseFormatText {
     pub fn set_type_text(&self) {
@@ -30366,10 +30296,10 @@ extern "C" {
     pub type ResponseFormatJSONObject;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseFormatJSONObject) -> ResponseFormatJSONObjectType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_json_object(this: &ResponseFormatJSONObject, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseFormatJSONObject, val: ResponseFormatJSONObjectType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_json_object(this: &ResponseFormatJSONObject, val: &str);
 }
 impl ResponseFormatJSONObject {
     pub fn set_type_json_object(&self) {
@@ -30406,13 +30336,13 @@ extern "C" {
     pub fn type_(
         this: &ResponseFormatTextJSONSchemaConfig,
     ) -> ResponseFormatTextJSONSchemaConfigType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_json_schema(this: &ResponseFormatTextJSONSchemaConfig, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
         this: &ResponseFormatTextJSONSchemaConfig,
         val: ResponseFormatTextJSONSchemaConfigType,
     );
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_json_schema(this: &ResponseFormatTextJSONSchemaConfig, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn description(this: &ResponseFormatTextJSONSchemaConfig) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -30502,15 +30432,15 @@ extern "C" {
     pub fn type_(
         this: &ResponseFunctionCallArgumentsDeltaEvent,
     ) -> ResponseFunctionCallArgumentsDeltaEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_function_call_arguments_delta(
-        this: &ResponseFunctionCallArgumentsDeltaEvent,
-        val: &str,
-    );
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
         this: &ResponseFunctionCallArgumentsDeltaEvent,
         val: ResponseFunctionCallArgumentsDeltaEventType,
+    );
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_function_call_arguments_delta(
+        this: &ResponseFunctionCallArgumentsDeltaEvent,
+        val: &str,
     );
 }
 impl ResponseFunctionCallArgumentsDeltaEvent {
@@ -30567,15 +30497,15 @@ extern "C" {
     pub fn type_(
         this: &ResponseFunctionCallArgumentsDoneEvent,
     ) -> ResponseFunctionCallArgumentsDoneEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_function_call_arguments_done(
-        this: &ResponseFunctionCallArgumentsDoneEvent,
-        val: &str,
-    );
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
         this: &ResponseFunctionCallArgumentsDoneEvent,
         val: ResponseFunctionCallArgumentsDoneEventType,
+    );
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_function_call_arguments_done(
+        this: &ResponseFunctionCallArgumentsDoneEvent,
+        val: &str,
     );
 }
 impl ResponseFunctionCallArgumentsDoneEvent {
@@ -30624,10 +30554,10 @@ extern "C" {
     pub fn set_name(this: &ResponseFunctionToolCall, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseFunctionToolCall) -> ResponseFunctionToolCallType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_function_call(this: &ResponseFunctionToolCall, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseFunctionToolCall, val: ResponseFunctionToolCallType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_function_call(this: &ResponseFunctionToolCall, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &ResponseFunctionToolCall) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -30747,17 +30677,17 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn output(this: &ResponseFunctionToolCallOutputItem) -> OutputKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_output(this: &ResponseFunctionToolCallOutputItem, val: &str);
+    pub fn set_output(this: &ResponseFunctionToolCallOutputItem, val: &OutputKind);
+    #[wasm_bindgen(method, setter, js_name = "output")]
+    pub fn set_output_with_str(this: &ResponseFunctionToolCallOutputItem, val: &str);
     #[wasm_bindgen(method, setter, js_name = "output")]
     pub fn set_output_with_slice(this: &ResponseFunctionToolCallOutputItem, val: &[Object]);
-    #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_output_kind(this: &ResponseFunctionToolCallOutputItem, val: &OutputKind);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseFunctionToolCallOutputItem) -> TypeFunctionCallOutput;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_function_call_output(this: &ResponseFunctionToolCallOutputItem, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseFunctionToolCallOutputItem, val: TypeFunctionCallOutput);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_function_call_output(this: &ResponseFunctionToolCallOutputItem, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn status(this: &ResponseFunctionToolCallOutputItem) -> Option<StatusKind>;
     #[wasm_bindgen(method, setter)]
@@ -30770,8 +30700,16 @@ impl ResponseFunctionToolCallOutputItem {
 }
 impl ResponseFunctionToolCallOutputItem {
     #[doc = " Construct with `type: \"function_call_output\"`."]
-    pub fn new(id: &str, call_id: &str, output: &str) -> ResponseFunctionToolCallOutputItem {
+    pub fn new(id: &str, call_id: &str, output: &OutputKind) -> ResponseFunctionToolCallOutputItem {
         Self::builder(id, call_id, output).build()
+    }
+    #[doc = " Construct with `type: \"function_call_output\"`."]
+    pub fn new_with_str(
+        id: &str,
+        call_id: &str,
+        output: &str,
+    ) -> ResponseFunctionToolCallOutputItem {
+        Self::builder_with_str(id, call_id, output).build()
     }
     #[doc = " Construct with `type: \"function_call_output\"`."]
     pub fn new_with_slice(
@@ -30781,16 +30719,22 @@ impl ResponseFunctionToolCallOutputItem {
     ) -> ResponseFunctionToolCallOutputItem {
         Self::builder_with_slice(id, call_id, output).build()
     }
-    #[doc = " Construct with `type: \"function_call_output\"`."]
-    pub fn new_with_output_kind(
+    #[doc = " Start a builder with `type: \"function_call_output\"`."]
+    pub fn builder(
         id: &str,
         call_id: &str,
         output: &OutputKind,
-    ) -> ResponseFunctionToolCallOutputItem {
-        Self::builder_with_output_kind(id, call_id, output).build()
+    ) -> ResponseFunctionToolCallOutputItemBuilder {
+        let inner: ResponseFunctionToolCallOutputItem =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_id(id);
+        inner.set_call_id(call_id);
+        inner.set_output(output);
+        inner.set_type_function_call_output();
+        ResponseFunctionToolCallOutputItemBuilder { inner }
     }
     #[doc = " Start a builder with `type: \"function_call_output\"`."]
-    pub fn builder(
+    pub fn builder_with_str(
         id: &str,
         call_id: &str,
         output: &str,
@@ -30799,7 +30743,7 @@ impl ResponseFunctionToolCallOutputItem {
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
         inner.set_call_id(call_id);
-        inner.set_output(output);
+        inner.set_output_with_str(output);
         inner.set_type_function_call_output();
         ResponseFunctionToolCallOutputItemBuilder { inner }
     }
@@ -30814,20 +30758,6 @@ impl ResponseFunctionToolCallOutputItem {
         inner.set_id(id);
         inner.set_call_id(call_id);
         inner.set_output_with_slice(output);
-        inner.set_type_function_call_output();
-        ResponseFunctionToolCallOutputItemBuilder { inner }
-    }
-    #[doc = " Start a builder with `type: \"function_call_output\"`."]
-    pub fn builder_with_output_kind(
-        id: &str,
-        call_id: &str,
-        output: &OutputKind,
-    ) -> ResponseFunctionToolCallOutputItemBuilder {
-        let inner: ResponseFunctionToolCallOutputItem =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_id(id);
-        inner.set_call_id(call_id);
-        inner.set_output_with_output_kind(output);
         inner.set_type_function_call_output();
         ResponseFunctionToolCallOutputItemBuilder { inner }
     }
@@ -30870,10 +30800,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseIncompleteEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseIncompleteEvent) -> ResponseIncompleteEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_incomplete(this: &ResponseIncompleteEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseIncompleteEvent, val: ResponseIncompleteEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_incomplete(this: &ResponseIncompleteEvent, val: &str);
 }
 impl ResponseIncompleteEvent {
     pub fn set_type_response_incomplete(&self) {
@@ -30901,10 +30831,10 @@ extern "C" {
     pub fn set_detail(this: &ResponseInputImage, val: DetailKind);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseInputImage) -> TypeInputImage;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_input_image(this: &ResponseInputImage, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseInputImage, val: TypeInputImage);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_input_image(this: &ResponseInputImage, val: &str);
     #[doc = " Base64 encoded image"]
     #[wasm_bindgen(method, getter)]
     pub fn image_url(this: &ResponseInputImage) -> Option<String>;
@@ -30964,10 +30894,10 @@ extern "C" {
     pub type ResponseInputImageContent;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseInputImageContent) -> TypeInputImage;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_input_image(this: &ResponseInputImageContent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseInputImageContent, val: TypeInputImage);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_input_image(this: &ResponseInputImageContent, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn detail(this: &ResponseInputImageContent) -> Option<DetailKind>;
     #[wasm_bindgen(method, setter)]
@@ -31055,20 +30985,20 @@ extern "C" {
         this: &ResponseInputItemFunctionCallOutput,
     ) -> ResponseInputItemFunctionCallOutputOutput;
     #[wasm_bindgen(method, setter)]
-    pub fn set_output(this: &ResponseInputItemFunctionCallOutput, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_slice(this: &ResponseInputItemFunctionCallOutput, val: &[Object]);
-    #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_response_input_item_function_call_output_output(
+    pub fn set_output(
         this: &ResponseInputItemFunctionCallOutput,
         val: &ResponseInputItemFunctionCallOutputOutput,
     );
+    #[wasm_bindgen(method, setter, js_name = "output")]
+    pub fn set_output_with_str(this: &ResponseInputItemFunctionCallOutput, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "output")]
+    pub fn set_output_with_slice(this: &ResponseInputItemFunctionCallOutput, val: &[Object]);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseInputItemFunctionCallOutput) -> TypeFunctionCallOutput;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_function_call_output(this: &ResponseInputItemFunctionCallOutput, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseInputItemFunctionCallOutput, val: TypeFunctionCallOutput);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_function_call_output(this: &ResponseInputItemFunctionCallOutput, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &ResponseInputItemFunctionCallOutput) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -31103,26 +31033,41 @@ impl ResponseInputItemFunctionCallOutput {
 }
 impl ResponseInputItemFunctionCallOutput {
     #[doc = " Construct with `type: \"function_call_output\"`."]
-    pub fn new(call_id: &str, output: &str) -> ResponseInputItemFunctionCallOutput {
+    pub fn new(
+        call_id: &str,
+        output: &ResponseInputItemFunctionCallOutputOutput,
+    ) -> ResponseInputItemFunctionCallOutput {
         Self::builder(call_id, output).build()
+    }
+    #[doc = " Construct with `type: \"function_call_output\"`."]
+    pub fn new_with_str(call_id: &str, output: &str) -> ResponseInputItemFunctionCallOutput {
+        Self::builder_with_str(call_id, output).build()
     }
     #[doc = " Construct with `type: \"function_call_output\"`."]
     pub fn new_with_slice(call_id: &str, output: &[Object]) -> ResponseInputItemFunctionCallOutput {
         Self::builder_with_slice(call_id, output).build()
     }
-    #[doc = " Construct with `type: \"function_call_output\"`."]
-    pub fn new_with_response_input_item_function_call_output_output(
+    #[doc = " Start a builder with `type: \"function_call_output\"`."]
+    pub fn builder(
         call_id: &str,
         output: &ResponseInputItemFunctionCallOutputOutput,
-    ) -> ResponseInputItemFunctionCallOutput {
-        Self::builder_with_response_input_item_function_call_output_output(call_id, output).build()
-    }
-    #[doc = " Start a builder with `type: \"function_call_output\"`."]
-    pub fn builder(call_id: &str, output: &str) -> ResponseInputItemFunctionCallOutputBuilder {
+    ) -> ResponseInputItemFunctionCallOutputBuilder {
         let inner: ResponseInputItemFunctionCallOutput =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_call_id(call_id);
         inner.set_output(output);
+        inner.set_type_function_call_output();
+        ResponseInputItemFunctionCallOutputBuilder { inner }
+    }
+    #[doc = " Start a builder with `type: \"function_call_output\"`."]
+    pub fn builder_with_str(
+        call_id: &str,
+        output: &str,
+    ) -> ResponseInputItemFunctionCallOutputBuilder {
+        let inner: ResponseInputItemFunctionCallOutput =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_call_id(call_id);
+        inner.set_output_with_str(output);
         inner.set_type_function_call_output();
         ResponseInputItemFunctionCallOutputBuilder { inner }
     }
@@ -31135,18 +31080,6 @@ impl ResponseInputItemFunctionCallOutput {
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_call_id(call_id);
         inner.set_output_with_slice(output);
-        inner.set_type_function_call_output();
-        ResponseInputItemFunctionCallOutputBuilder { inner }
-    }
-    #[doc = " Start a builder with `type: \"function_call_output\"`."]
-    pub fn builder_with_response_input_item_function_call_output_output(
-        call_id: &str,
-        output: &ResponseInputItemFunctionCallOutputOutput,
-    ) -> ResponseInputItemFunctionCallOutputBuilder {
-        let inner: ResponseInputItemFunctionCallOutput =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_call_id(call_id);
-        inner.set_output_with_response_input_item_function_call_output_output(output);
         inner.set_type_function_call_output();
         ResponseInputItemFunctionCallOutputBuilder { inner }
     }
@@ -31199,10 +31132,10 @@ extern "C" {
     pub fn set_status(this: &ResponseInputItemMessage, val: StatusKind);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseInputItemMessage) -> Option<TypeMessage>;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_message(this: &ResponseInputItemMessage, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseInputItemMessage, val: TypeMessage);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_message(this: &ResponseInputItemMessage, val: &str);
 }
 impl ResponseInputItemMessage {
     pub fn set_type_message(&self) {
@@ -31231,12 +31164,12 @@ impl ResponseInputItemMessageBuilder {
         self.inner.set_status(val);
         self
     }
-    pub fn type_message(self) -> Self {
-        self.inner.set_type_message();
-        self
-    }
     pub fn type_(self, val: TypeMessage) -> Self {
         self.inner.set_type(val);
+        self
+    }
+    pub fn type_message(self) -> Self {
+        self.inner.set_type_message();
         self
     }
     pub fn build(self) -> ResponseInputItemMessage {
@@ -31271,10 +31204,10 @@ extern "C" {
     pub fn set_status(this: &ResponseInputMessageItem, val: StatusKind);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseInputMessageItem) -> Option<TypeMessage>;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_message(this: &ResponseInputMessageItem, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseInputMessageItem, val: TypeMessage);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_message(this: &ResponseInputMessageItem, val: &str);
 }
 impl ResponseInputMessageItem {
     pub fn set_type_message(&self) {
@@ -31309,12 +31242,12 @@ impl ResponseInputMessageItemBuilder {
         self.inner.set_status(val);
         self
     }
-    pub fn type_message(self) -> Self {
-        self.inner.set_type_message();
-        self
-    }
     pub fn type_(self, val: TypeMessage) -> Self {
         self.inner.set_type(val);
+        self
+    }
+    pub fn type_message(self) -> Self {
+        self.inner.set_type_message();
         self
     }
     pub fn build(self) -> ResponseInputMessageItem {
@@ -31337,10 +31270,10 @@ extern "C" {
     pub fn set_text(this: &ResponseInputText, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseInputText) -> TypeInputText;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_input_text(this: &ResponseInputText, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseInputText, val: TypeInputText);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_input_text(this: &ResponseInputText, val: &str);
 }
 impl ResponseInputText {
     pub fn set_type_input_text(&self) {
@@ -31367,10 +31300,10 @@ extern "C" {
     pub fn set_text(this: &ResponseInputTextContent, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseInputTextContent) -> TypeInputText;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_input_text(this: &ResponseInputTextContent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseInputTextContent, val: TypeInputText);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_input_text(this: &ResponseInputTextContent, val: &str);
 }
 impl ResponseInputTextContent {
     pub fn set_type_input_text(&self) {
@@ -31394,7 +31327,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn item(this: &ResponseOutputItemAddedEvent) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_item(this: &ResponseOutputItemAddedEvent, val: &ResponseOutputMessage);
+    pub fn set_item(this: &ResponseOutputItemAddedEvent, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "item")]
+    pub fn set_item_with_response_output_message(
+        this: &ResponseOutputItemAddedEvent,
+        val: &ResponseOutputMessage,
+    );
     #[wasm_bindgen(method, setter, js_name = "item")]
     pub fn set_item_with_response_function_tool_call(
         this: &ResponseOutputItemAddedEvent,
@@ -31405,8 +31343,6 @@ extern "C" {
         this: &ResponseOutputItemAddedEvent,
         val: &ResponseReasoningItem,
     );
-    #[wasm_bindgen(method, setter, js_name = "item")]
-    pub fn set_item_with_response_output_item(this: &ResponseOutputItemAddedEvent, val: &Object);
     #[wasm_bindgen(method, getter)]
     pub fn output_index(this: &ResponseOutputItemAddedEvent) -> f64;
     #[wasm_bindgen(method, setter)]
@@ -31417,10 +31353,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseOutputItemAddedEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseOutputItemAddedEvent) -> ResponseOutputItemAddedEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_output_item_added(this: &ResponseOutputItemAddedEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseOutputItemAddedEvent, val: ResponseOutputItemAddedEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_output_item_added(this: &ResponseOutputItemAddedEvent, val: &str);
 }
 impl ResponseOutputItemAddedEvent {
     pub fn set_type_response_output_item_added(&self) {
@@ -31430,12 +31366,25 @@ impl ResponseOutputItemAddedEvent {
 impl ResponseOutputItemAddedEvent {
     #[doc = " Construct with `type: \"response.output_item.added\"`."]
     pub fn new(
-        item: &ResponseOutputMessage,
+        item: &Object,
         output_index: f64,
         sequence_number: f64,
     ) -> ResponseOutputItemAddedEvent {
         let inner: ResponseOutputItemAddedEvent = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_item(item);
+        inner.set_output_index(output_index);
+        inner.set_sequence_number(sequence_number);
+        inner.set_type_response_output_item_added();
+        inner
+    }
+    #[doc = " Construct with `type: \"response.output_item.added\"`."]
+    pub fn new_with_response_output_message(
+        item: &ResponseOutputMessage,
+        output_index: f64,
+        sequence_number: f64,
+    ) -> ResponseOutputItemAddedEvent {
+        let inner: ResponseOutputItemAddedEvent = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_item_with_response_output_message(item);
         inner.set_output_index(output_index);
         inner.set_sequence_number(sequence_number);
         inner.set_type_response_output_item_added();
@@ -31462,19 +31411,6 @@ impl ResponseOutputItemAddedEvent {
     ) -> ResponseOutputItemAddedEvent {
         let inner: ResponseOutputItemAddedEvent = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_item_with_response_reasoning_item(item);
-        inner.set_output_index(output_index);
-        inner.set_sequence_number(sequence_number);
-        inner.set_type_response_output_item_added();
-        inner
-    }
-    #[doc = " Construct with `type: \"response.output_item.added\"`."]
-    pub fn new_with_response_output_item(
-        item: &Object,
-        output_index: f64,
-        sequence_number: f64,
-    ) -> ResponseOutputItemAddedEvent {
-        let inner: ResponseOutputItemAddedEvent = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_item_with_response_output_item(item);
         inner.set_output_index(output_index);
         inner.set_sequence_number(sequence_number);
         inner.set_type_response_output_item_added();
@@ -31489,7 +31425,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn item(this: &ResponseOutputItemDoneEvent) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_item(this: &ResponseOutputItemDoneEvent, val: &ResponseOutputMessage);
+    pub fn set_item(this: &ResponseOutputItemDoneEvent, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "item")]
+    pub fn set_item_with_response_output_message(
+        this: &ResponseOutputItemDoneEvent,
+        val: &ResponseOutputMessage,
+    );
     #[wasm_bindgen(method, setter, js_name = "item")]
     pub fn set_item_with_response_function_tool_call(
         this: &ResponseOutputItemDoneEvent,
@@ -31500,8 +31441,6 @@ extern "C" {
         this: &ResponseOutputItemDoneEvent,
         val: &ResponseReasoningItem,
     );
-    #[wasm_bindgen(method, setter, js_name = "item")]
-    pub fn set_item_with_response_output_item(this: &ResponseOutputItemDoneEvent, val: &Object);
     #[wasm_bindgen(method, getter)]
     pub fn output_index(this: &ResponseOutputItemDoneEvent) -> f64;
     #[wasm_bindgen(method, setter)]
@@ -31512,10 +31451,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseOutputItemDoneEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseOutputItemDoneEvent) -> ResponseOutputItemDoneEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_output_item_done(this: &ResponseOutputItemDoneEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseOutputItemDoneEvent, val: ResponseOutputItemDoneEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_output_item_done(this: &ResponseOutputItemDoneEvent, val: &str);
 }
 impl ResponseOutputItemDoneEvent {
     pub fn set_type_response_output_item_done(&self) {
@@ -31525,12 +31464,25 @@ impl ResponseOutputItemDoneEvent {
 impl ResponseOutputItemDoneEvent {
     #[doc = " Construct with `type: \"response.output_item.done\"`."]
     pub fn new(
-        item: &ResponseOutputMessage,
+        item: &Object,
         output_index: f64,
         sequence_number: f64,
     ) -> ResponseOutputItemDoneEvent {
         let inner: ResponseOutputItemDoneEvent = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_item(item);
+        inner.set_output_index(output_index);
+        inner.set_sequence_number(sequence_number);
+        inner.set_type_response_output_item_done();
+        inner
+    }
+    #[doc = " Construct with `type: \"response.output_item.done\"`."]
+    pub fn new_with_response_output_message(
+        item: &ResponseOutputMessage,
+        output_index: f64,
+        sequence_number: f64,
+    ) -> ResponseOutputItemDoneEvent {
+        let inner: ResponseOutputItemDoneEvent = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_item_with_response_output_message(item);
         inner.set_output_index(output_index);
         inner.set_sequence_number(sequence_number);
         inner.set_type_response_output_item_done();
@@ -31557,19 +31509,6 @@ impl ResponseOutputItemDoneEvent {
     ) -> ResponseOutputItemDoneEvent {
         let inner: ResponseOutputItemDoneEvent = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_item_with_response_reasoning_item(item);
-        inner.set_output_index(output_index);
-        inner.set_sequence_number(sequence_number);
-        inner.set_type_response_output_item_done();
-        inner
-    }
-    #[doc = " Construct with `type: \"response.output_item.done\"`."]
-    pub fn new_with_response_output_item(
-        item: &Object,
-        output_index: f64,
-        sequence_number: f64,
-    ) -> ResponseOutputItemDoneEvent {
-        let inner: ResponseOutputItemDoneEvent = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_item_with_response_output_item(item);
         inner.set_output_index(output_index);
         inner.set_sequence_number(sequence_number);
         inner.set_type_response_output_item_done();
@@ -31591,20 +31530,20 @@ extern "C" {
     pub fn set_content(this: &ResponseOutputMessage, val: &[Object]);
     #[wasm_bindgen(method, getter)]
     pub fn role(this: &ResponseOutputMessage) -> ResponseOutputMessageRole;
-    #[wasm_bindgen(method, setter, js_name = "role")]
-    fn __set_role_assistant(this: &ResponseOutputMessage, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_role(this: &ResponseOutputMessage, val: ResponseOutputMessageRole);
+    #[wasm_bindgen(method, setter, js_name = "role")]
+    fn __set_role_assistant(this: &ResponseOutputMessage, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn status(this: &ResponseOutputMessage) -> StatusKind;
     #[wasm_bindgen(method, setter)]
     pub fn set_status(this: &ResponseOutputMessage, val: StatusKind);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseOutputMessage) -> TypeMessage;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_message(this: &ResponseOutputMessage, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseOutputMessage, val: TypeMessage);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_message(this: &ResponseOutputMessage, val: &str);
 }
 impl ResponseOutputMessage {
     pub fn set_role_assistant(&self) {
@@ -31637,10 +31576,10 @@ extern "C" {
     pub fn set_refusal(this: &ResponseOutputRefusal, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseOutputRefusal) -> ResponseOutputRefusalType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_refusal(this: &ResponseOutputRefusal, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseOutputRefusal, val: ResponseOutputRefusalType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_refusal(this: &ResponseOutputRefusal, val: &str);
 }
 impl ResponseOutputRefusal {
     pub fn set_type_refusal(&self) {
@@ -31667,10 +31606,10 @@ extern "C" {
     pub fn set_text(this: &ResponseOutputText, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseOutputText) -> ResponseOutputTextType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_output_text(this: &ResponseOutputText, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseOutputText, val: ResponseOutputTextType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_output_text(this: &ResponseOutputText, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn logprobs(this: &ResponseOutputText) -> Option<Vec<Logprob>>;
     #[wasm_bindgen(method, setter)]
@@ -31726,10 +31665,10 @@ extern "C" {
     pub fn set_summary(this: &ResponseReasoningItem, val: &[ResponseReasoningSummaryItem]);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseReasoningItem) -> ResponseReasoningItemType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_reasoning(this: &ResponseReasoningItem, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseReasoningItem, val: ResponseReasoningItemType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_reasoning(this: &ResponseReasoningItem, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn content(this: &ResponseReasoningItem) -> Option<Vec<ResponseReasoningContentItem>>;
     #[wasm_bindgen(method, setter)]
@@ -31815,10 +31754,10 @@ extern "C" {
     pub fn set_text(this: &ResponseReasoningSummaryItem, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseReasoningSummaryItem) -> ResponseReasoningSummaryItemType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_summary_text(this: &ResponseReasoningSummaryItem, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseReasoningSummaryItem, val: ResponseReasoningSummaryItemType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_summary_text(this: &ResponseReasoningSummaryItem, val: &str);
 }
 impl ResponseReasoningSummaryItem {
     pub fn set_type_summary_text(&self) {
@@ -31845,10 +31784,10 @@ extern "C" {
     pub fn set_text(this: &ResponseReasoningContentItem, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseReasoningContentItem) -> TypeReasoningText;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_reasoning_text(this: &ResponseReasoningContentItem, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseReasoningContentItem, val: TypeReasoningText);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_reasoning_text(this: &ResponseReasoningContentItem, val: &str);
 }
 impl ResponseReasoningContentItem {
     pub fn set_type_reasoning_text(&self) {
@@ -31891,13 +31830,13 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseReasoningTextDeltaEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseReasoningTextDeltaEvent) -> ResponseReasoningTextDeltaEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_reasoning_text_delta(this: &ResponseReasoningTextDeltaEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
         this: &ResponseReasoningTextDeltaEvent,
         val: ResponseReasoningTextDeltaEventType,
     );
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_reasoning_text_delta(this: &ResponseReasoningTextDeltaEvent, val: &str);
 }
 impl ResponseReasoningTextDeltaEvent {
     pub fn set_type_response_reasoning_text_delta(&self) {
@@ -31950,10 +31889,10 @@ extern "C" {
     pub fn set_text(this: &ResponseReasoningTextDoneEvent, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseReasoningTextDoneEvent) -> ResponseReasoningTextDoneEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_reasoning_text_done(this: &ResponseReasoningTextDoneEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseReasoningTextDoneEvent, val: ResponseReasoningTextDoneEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_reasoning_text_done(this: &ResponseReasoningTextDoneEvent, val: &str);
 }
 impl ResponseReasoningTextDoneEvent {
     pub fn set_type_response_reasoning_text_done(&self) {
@@ -32006,10 +31945,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseRefusalDeltaEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseRefusalDeltaEvent) -> ResponseRefusalDeltaEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_refusal_delta(this: &ResponseRefusalDeltaEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseRefusalDeltaEvent, val: ResponseRefusalDeltaEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_refusal_delta(this: &ResponseRefusalDeltaEvent, val: &str);
 }
 impl ResponseRefusalDeltaEvent {
     pub fn set_type_response_refusal_delta(&self) {
@@ -32062,10 +32001,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseRefusalDoneEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseRefusalDoneEvent) -> ResponseRefusalDoneEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_refusal_done(this: &ResponseRefusalDoneEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseRefusalDoneEvent, val: ResponseRefusalDoneEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_refusal_done(this: &ResponseRefusalDoneEvent, val: &str);
 }
 impl ResponseRefusalDoneEvent {
     pub fn set_type_response_refusal_done(&self) {
@@ -32116,10 +32055,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseCompletedEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseCompletedEvent) -> ResponseCompletedEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_completed(this: &ResponseCompletedEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseCompletedEvent, val: ResponseCompletedEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_completed(this: &ResponseCompletedEvent, val: &str);
 }
 impl ResponseCompletedEvent {
     pub fn set_type_response_completed(&self) {
@@ -32144,7 +32083,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn format(this: &ResponseTextConfig) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_format(this: &ResponseTextConfig, val: &ResponseFormatText);
+    pub fn set_format(this: &ResponseTextConfig, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "format")]
+    pub fn set_format_with_response_format_text(
+        this: &ResponseTextConfig,
+        val: &ResponseFormatText,
+    );
     #[wasm_bindgen(method, setter, js_name = "format")]
     pub fn set_format_with_response_format_text_json_schema_config(
         this: &ResponseTextConfig,
@@ -32155,8 +32099,6 @@ extern "C" {
         this: &ResponseTextConfig,
         val: &ResponseFormatJSONObject,
     );
-    #[wasm_bindgen(method, setter, js_name = "format")]
-    pub fn set_format_with_response_format_text_config(this: &ResponseTextConfig, val: &Object);
     #[wasm_bindgen(method, getter)]
     pub fn verbosity(this: &ResponseTextConfig) -> Option<ResponseTextConfigVerbosity>;
     #[wasm_bindgen(method, setter)]
@@ -32188,8 +32130,12 @@ pub struct ResponseTextConfigBuilder {
     inner: ResponseTextConfig,
 }
 impl ResponseTextConfigBuilder {
-    pub fn format(self, val: &ResponseFormatText) -> Self {
+    pub fn format(self, val: &Object) -> Self {
         self.inner.set_format(val);
+        self
+    }
+    pub fn format_with_response_format_text(self, val: &ResponseFormatText) -> Self {
+        self.inner.set_format_with_response_format_text(val);
         self
     }
     pub fn format_with_response_format_text_json_schema_config(
@@ -32202,10 +32148,6 @@ impl ResponseTextConfigBuilder {
     }
     pub fn format_with_response_format_json_object(self, val: &ResponseFormatJSONObject) -> Self {
         self.inner.set_format_with_response_format_json_object(val);
-        self
-    }
-    pub fn format_with_response_format_text_config(self, val: &Object) -> Self {
-        self.inner.set_format_with_response_format_text_config(val);
         self
     }
     pub fn verbosity(self, val: ResponseTextConfigVerbosity) -> Self {
@@ -32256,10 +32198,10 @@ extern "C" {
     pub fn set_sequence_number(this: &ResponseTextDeltaEvent, val: f64);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseTextDeltaEvent) -> ResponseTextDeltaEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_output_text_delta(this: &ResponseTextDeltaEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseTextDeltaEvent, val: ResponseTextDeltaEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_output_text_delta(this: &ResponseTextDeltaEvent, val: &str);
 }
 impl ResponseTextDeltaEvent {
     pub fn set_type_response_output_text_delta(&self) {
@@ -32318,10 +32260,10 @@ extern "C" {
     pub fn set_text(this: &ResponseTextDoneEvent, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseTextDoneEvent) -> ResponseTextDoneEventType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_response_output_text_done(this: &ResponseTextDoneEvent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ResponseTextDoneEvent, val: ResponseTextDoneEventType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_response_output_text_done(this: &ResponseTextDoneEvent, val: &str);
 }
 impl ResponseTextDoneEvent {
     pub fn set_type_response_output_text_done(&self) {
@@ -32483,10 +32425,10 @@ extern "C" {
     pub fn set_name(this: &ToolChoiceFunction, val: &str);
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ToolChoiceFunction) -> TypeFunction;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_function(this: &ToolChoiceFunction, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &ToolChoiceFunction, val: TypeFunction);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_function(this: &ToolChoiceFunction, val: &str);
 }
 impl ToolChoiceFunction {
     pub fn set_type_function(&self) {
@@ -32557,14 +32499,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input) -> Option<StrOrStrArray>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input, val: &str);
+    pub fn set_text(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input,
-        val: &StrOrStrArray,
-    );
     #[doc = " The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy."]
     #[wasm_bindgen(method, getter)]
     pub fn pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_Input) -> Option<PoolingKind>;
@@ -32600,16 +32539,16 @@ pub struct Ai_Cf_Baai_Bge_Base_En_V1_5_InputBuilder {
     inner: Ai_Cf_Baai_Bge_Base_En_V1_5_Input,
 }
 impl Ai_Cf_Baai_Bge_Base_En_V1_5_InputBuilder {
-    pub fn text(self, val: &str) -> Self {
+    pub fn text(self, val: &StrOrStrArray) -> Self {
         self.inner.set_text(val);
+        self
+    }
+    pub fn text_with_str(self, val: &str) -> Self {
+        self.inner.set_text_with_str(val);
         self
     }
     pub fn text_with_slice(self, val: &[String]) -> Self {
         self.inner.set_text_with_slice(val);
-        self
-    }
-    pub fn text_with_str_or_str_array(self, val: &StrOrStrArray) -> Self {
-        self.inner.set_text_with_str_or_str_array(val);
         self
     }
     pub fn pooling(self, val: PoolingKind) -> Self {
@@ -32689,7 +32628,9 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5) -> Object;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs(
+    pub fn set_post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_base_en_v1_5_output_object(
         this: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5,
         val: &Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject,
     );
@@ -32697,11 +32638,6 @@ extern "C" {
     pub fn set_post_processed_outputs_with_ai_cf_baai_bge_base_en_v1_5_async_response(
         this: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5,
         val: &Ai_Cf_Baai_Bge_Base_En_V1_5_AsyncResponse,
-    );
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_base_en_v1_5_output(
-        this: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5,
-        val: &Object,
     );
 }
 #[wasm_bindgen]
@@ -32774,16 +32710,13 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Openai_Whisper) -> Ai_Cf_Openai_Whisper_Input;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(this: &Base_Ai_Cf_Openai_Whisper, val: &str);
+    pub fn set_inputs(this: &Base_Ai_Cf_Openai_Whisper, val: &Ai_Cf_Openai_Whisper_Input);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_str(this: &Base_Ai_Cf_Openai_Whisper, val: &str);
     #[wasm_bindgen(method, setter, js_name = "inputs")]
     pub fn set_inputs_with_ai_cf_openai_whisper_input_object(
         this: &Base_Ai_Cf_Openai_Whisper,
         val: &Ai_Cf_Openai_Whisper_InputObject,
-    );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_openai_whisper_input(
-        this: &Base_Ai_Cf_Openai_Whisper,
-        val: &Ai_Cf_Openai_Whisper_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &Base_Ai_Cf_Openai_Whisper) -> Ai_Cf_Openai_Whisper_Output;
@@ -32923,7 +32856,9 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &Base_Ai_Cf_Meta_M2M100_1_2B) -> Object;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs(
+    pub fn set_post_processed_outputs(this: &Base_Ai_Cf_Meta_M2M100_1_2B, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_ai_cf_meta_m2_m100_1_2_b_output_object(
         this: &Base_Ai_Cf_Meta_M2M100_1_2B,
         val: &Ai_Cf_Meta_M2M100_1_2B_OutputObject,
     );
@@ -32931,11 +32866,6 @@ extern "C" {
     pub fn set_post_processed_outputs_with_ai_cf_meta_m2_m100_1_2_b_async_response(
         this: &Base_Ai_Cf_Meta_M2M100_1_2B,
         val: &Ai_Cf_Meta_M2M100_1_2B_AsyncResponse,
-    );
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_meta_m2_m100_1_2_b_output(
-        this: &Base_Ai_Cf_Meta_M2M100_1_2B,
-        val: &Object,
     );
 }
 #[wasm_bindgen]
@@ -32946,14 +32876,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input) -> Option<StrOrStrArray>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input, val: &str);
+    pub fn set_text(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input,
-        val: &StrOrStrArray,
-    );
     #[doc = " The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy."]
     #[wasm_bindgen(method, getter)]
     pub fn pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_Input) -> Option<PoolingKind>;
@@ -32989,16 +32916,16 @@ pub struct Ai_Cf_Baai_Bge_Small_En_V1_5_InputBuilder {
     inner: Ai_Cf_Baai_Bge_Small_En_V1_5_Input,
 }
 impl Ai_Cf_Baai_Bge_Small_En_V1_5_InputBuilder {
-    pub fn text(self, val: &str) -> Self {
+    pub fn text(self, val: &StrOrStrArray) -> Self {
         self.inner.set_text(val);
+        self
+    }
+    pub fn text_with_str(self, val: &str) -> Self {
+        self.inner.set_text_with_str(val);
         self
     }
     pub fn text_with_slice(self, val: &[String]) -> Self {
         self.inner.set_text_with_slice(val);
-        self
-    }
-    pub fn text_with_str_or_str_array(self, val: &StrOrStrArray) -> Self {
-        self.inner.set_text_with_str_or_str_array(val);
         self
     }
     pub fn pooling(self, val: PoolingKind) -> Self {
@@ -33078,7 +33005,9 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5) -> Object;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs(
+    pub fn set_post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_small_en_v1_5_output_object(
         this: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5,
         val: &Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject,
     );
@@ -33086,11 +33015,6 @@ extern "C" {
     pub fn set_post_processed_outputs_with_ai_cf_baai_bge_small_en_v1_5_async_response(
         this: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5,
         val: &Ai_Cf_Baai_Bge_Small_En_V1_5_AsyncResponse,
-    );
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_small_en_v1_5_output(
-        this: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5,
-        val: &Object,
     );
 }
 #[wasm_bindgen]
@@ -33101,14 +33025,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input) -> Option<StrOrStrArray>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input, val: &str);
+    pub fn set_text(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input,
-        val: &StrOrStrArray,
-    );
     #[doc = " The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy."]
     #[wasm_bindgen(method, getter)]
     pub fn pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_Input) -> Option<PoolingKind>;
@@ -33144,16 +33065,16 @@ pub struct Ai_Cf_Baai_Bge_Large_En_V1_5_InputBuilder {
     inner: Ai_Cf_Baai_Bge_Large_En_V1_5_Input,
 }
 impl Ai_Cf_Baai_Bge_Large_En_V1_5_InputBuilder {
-    pub fn text(self, val: &str) -> Self {
+    pub fn text(self, val: &StrOrStrArray) -> Self {
         self.inner.set_text(val);
+        self
+    }
+    pub fn text_with_str(self, val: &str) -> Self {
+        self.inner.set_text_with_str(val);
         self
     }
     pub fn text_with_slice(self, val: &[String]) -> Self {
         self.inner.set_text_with_slice(val);
-        self
-    }
-    pub fn text_with_str_or_str_array(self, val: &StrOrStrArray) -> Self {
-        self.inner.set_text_with_str_or_str_array(val);
         self
     }
     pub fn pooling(self, val: PoolingKind) -> Self {
@@ -33233,7 +33154,9 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5) -> Object;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs(
+    pub fn set_post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_large_en_v1_5_output_object(
         this: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5,
         val: &Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject,
     );
@@ -33241,11 +33164,6 @@ extern "C" {
     pub fn set_post_processed_outputs_with_ai_cf_baai_bge_large_en_v1_5_async_response(
         this: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5,
         val: &Ai_Cf_Baai_Bge_Large_En_V1_5_AsyncResponse,
-    );
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_large_en_v1_5_output(
-        this: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5,
-        val: &Object,
     );
 }
 #[wasm_bindgen]
@@ -33302,16 +33220,16 @@ extern "C" {
         this: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M,
     ) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_Input;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(this: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M, val: &str);
+    pub fn set_inputs(
+        this: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M,
+        val: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_Input,
+    );
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_str(this: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M, val: &str);
     #[wasm_bindgen(method, setter, js_name = "inputs")]
     pub fn set_inputs_with_ai_cf_unum_uform_gen2_qwen500_m_input_object(
         this: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M,
         val: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject,
-    );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_unum_uform_gen2_qwen500_m_input(
-        this: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M,
-        val: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -33397,16 +33315,16 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Openai_Whisper_Tiny_En) -> Ai_Cf_Openai_Whisper_Tiny_En_Input;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(this: &Base_Ai_Cf_Openai_Whisper_Tiny_En, val: &str);
+    pub fn set_inputs(
+        this: &Base_Ai_Cf_Openai_Whisper_Tiny_En,
+        val: &Ai_Cf_Openai_Whisper_Tiny_En_Input,
+    );
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_str(this: &Base_Ai_Cf_Openai_Whisper_Tiny_En, val: &str);
     #[wasm_bindgen(method, setter, js_name = "inputs")]
     pub fn set_inputs_with_ai_cf_openai_whisper_tiny_en_input_object(
         this: &Base_Ai_Cf_Openai_Whisper_Tiny_En,
         val: &Ai_Cf_Openai_Whisper_Tiny_En_InputObject,
-    );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_openai_whisper_tiny_en_input(
-        this: &Base_Ai_Cf_Openai_Whisper_Tiny_En,
-        val: &Ai_Cf_Openai_Whisper_Tiny_En_Input,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -33686,14 +33604,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding) -> StrOrStrArray;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding, val: &str);
+    pub fn set_text(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Baai_Bge_M3_Input_Embedding,
-        val: &StrOrStrArray,
-    );
     #[doc = " When provided with too long context should the model error out or truncate the context to fit?"]
     #[wasm_bindgen(method, getter)]
     pub fn truncate_inputs(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding) -> Option<bool>;
@@ -33701,33 +33616,31 @@ extern "C" {
     pub fn set_truncate_inputs(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding, val: bool);
 }
 impl Ai_Cf_Baai_Bge_M3_Input_Embedding {
-    pub fn new(text: &str) -> Ai_Cf_Baai_Bge_M3_Input_Embedding {
+    pub fn new(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_M3_Input_Embedding {
         Self::builder(text).build()
+    }
+    pub fn new_with_str(text: &str) -> Ai_Cf_Baai_Bge_M3_Input_Embedding {
+        Self::builder_with_str(text).build()
     }
     pub fn new_with_slice(text: &[String]) -> Ai_Cf_Baai_Bge_M3_Input_Embedding {
         Self::builder_with_slice(text).build()
     }
-    pub fn new_with_str_or_str_array(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_M3_Input_Embedding {
-        Self::builder_with_str_or_str_array(text).build()
-    }
-    pub fn builder(text: &str) -> Ai_Cf_Baai_Bge_M3_Input_EmbeddingBuilder {
+    pub fn builder(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_M3_Input_EmbeddingBuilder {
         let inner: Ai_Cf_Baai_Bge_M3_Input_Embedding =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
+        Ai_Cf_Baai_Bge_M3_Input_EmbeddingBuilder { inner }
+    }
+    pub fn builder_with_str(text: &str) -> Ai_Cf_Baai_Bge_M3_Input_EmbeddingBuilder {
+        let inner: Ai_Cf_Baai_Bge_M3_Input_Embedding =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text_with_str(text);
         Ai_Cf_Baai_Bge_M3_Input_EmbeddingBuilder { inner }
     }
     pub fn builder_with_slice(text: &[String]) -> Ai_Cf_Baai_Bge_M3_Input_EmbeddingBuilder {
         let inner: Ai_Cf_Baai_Bge_M3_Input_Embedding =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text_with_slice(text);
-        Ai_Cf_Baai_Bge_M3_Input_EmbeddingBuilder { inner }
-    }
-    pub fn builder_with_str_or_str_array(
-        text: &StrOrStrArray,
-    ) -> Ai_Cf_Baai_Bge_M3_Input_EmbeddingBuilder {
-        let inner: Ai_Cf_Baai_Bge_M3_Input_Embedding =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_text_with_str_or_str_array(text);
         Ai_Cf_Baai_Bge_M3_Input_EmbeddingBuilder { inner }
     }
 }
@@ -33822,14 +33735,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding_1) -> StrOrStrArray;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding_1, val: &str);
+    pub fn set_text(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding_1, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding_1, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding_1, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Baai_Bge_M3_Input_Embedding_1,
-        val: &StrOrStrArray,
-    );
     #[doc = " When provided with too long context should the model error out or truncate the context to fit?"]
     #[wasm_bindgen(method, getter)]
     pub fn truncate_inputs(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding_1) -> Option<bool>;
@@ -33837,33 +33747,31 @@ extern "C" {
     pub fn set_truncate_inputs(this: &Ai_Cf_Baai_Bge_M3_Input_Embedding_1, val: bool);
 }
 impl Ai_Cf_Baai_Bge_M3_Input_Embedding_1 {
-    pub fn new(text: &str) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1 {
+    pub fn new(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1 {
         Self::builder(text).build()
+    }
+    pub fn new_with_str(text: &str) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1 {
+        Self::builder_with_str(text).build()
     }
     pub fn new_with_slice(text: &[String]) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1 {
         Self::builder_with_slice(text).build()
     }
-    pub fn new_with_str_or_str_array(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1 {
-        Self::builder_with_str_or_str_array(text).build()
-    }
-    pub fn builder(text: &str) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1Builder {
+    pub fn builder(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1Builder {
         let inner: Ai_Cf_Baai_Bge_M3_Input_Embedding_1 =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
+        Ai_Cf_Baai_Bge_M3_Input_Embedding_1Builder { inner }
+    }
+    pub fn builder_with_str(text: &str) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1Builder {
+        let inner: Ai_Cf_Baai_Bge_M3_Input_Embedding_1 =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text_with_str(text);
         Ai_Cf_Baai_Bge_M3_Input_Embedding_1Builder { inner }
     }
     pub fn builder_with_slice(text: &[String]) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1Builder {
         let inner: Ai_Cf_Baai_Bge_M3_Input_Embedding_1 =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text_with_slice(text);
-        Ai_Cf_Baai_Bge_M3_Input_Embedding_1Builder { inner }
-    }
-    pub fn builder_with_str_or_str_array(
-        text: &StrOrStrArray,
-    ) -> Ai_Cf_Baai_Bge_M3_Input_Embedding_1Builder {
-        let inner: Ai_Cf_Baai_Bge_M3_Input_Embedding_1 =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_text_with_str_or_str_array(text);
         Ai_Cf_Baai_Bge_M3_Input_Embedding_1Builder { inner }
     }
 }
@@ -34114,7 +34022,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Baai_Bge_M3) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(
+    pub fn set_inputs(this: &Base_Ai_Cf_Baai_Bge_M3, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_baai_bge_m3_input_query_and_contexts(
         this: &Base_Ai_Cf_Baai_Bge_M3,
         val: &Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts,
     );
@@ -34128,12 +34038,12 @@ extern "C" {
         this: &Base_Ai_Cf_Baai_Bge_M3,
         val: &Ai_Cf_Baai_Bge_M3_InputObject,
     );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_baai_bge_m3_input(this: &Base_Ai_Cf_Baai_Bge_M3, val: &Object);
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_M3) -> Object;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs(
+    pub fn set_post_processed_outputs(this: &Base_Ai_Cf_Baai_Bge_M3, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_m3_ouput_query(
         this: &Base_Ai_Cf_Baai_Bge_M3,
         val: &Ai_Cf_Baai_Bge_M3_Ouput_Query,
     );
@@ -34151,11 +34061,6 @@ extern "C" {
     pub fn set_post_processed_outputs_with_ai_cf_baai_bge_m3_async_response(
         this: &Base_Ai_Cf_Baai_Bge_M3,
         val: &Ai_Cf_Baai_Bge_M3_AsyncResponse,
-    );
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_baai_bge_m3_output(
-        this: &Base_Ai_Cf_Baai_Bge_M3,
-        val: &Object,
     );
 }
 #[wasm_bindgen]
@@ -34288,17 +34193,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn image(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt) -> Option<ImageKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_image(
+    pub fn set_image(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt, val: &ImageKind);
+    #[wasm_bindgen(method, setter, js_name = "image")]
+    pub fn set_image_with_slice(
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt,
         #[wasm_bindgen(slice = "array")] val: &[f64],
     );
     #[wasm_bindgen(method, setter, js_name = "image")]
     pub fn set_image_with_str(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "image")]
-    pub fn set_image_with_image_kind(
-        this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt,
-        val: &ImageKind,
-    );
     #[doc = " If true, a chat template is not applied and you must adhere to the specific model's expected formatting."]
     #[wasm_bindgen(method, getter)]
     pub fn raw(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt) -> Option<bool>;
@@ -34375,16 +34277,16 @@ pub struct Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_PromptBuilder {
     inner: Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt,
 }
 impl Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_PromptBuilder {
-    pub fn image(self, val: &[f64]) -> Self {
+    pub fn image(self, val: &ImageKind) -> Self {
         self.inner.set_image(val);
+        self
+    }
+    pub fn image_with_slice(self, val: &[f64]) -> Self {
+        self.inner.set_image_with_slice(val);
         self
     }
     pub fn image_with_str(self, val: &str) -> Self {
         self.inner.set_image_with_str(val);
-        self
-    }
-    pub fn image_with_image_kind(self, val: &ImageKind) -> Self {
-        self.inner.set_image_with_image_kind(val);
         self
     }
     pub fn raw(self, val: bool) -> Self {
@@ -34460,17 +34362,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn image(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages) -> Option<ImageKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_image(
+    pub fn set_image(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages, val: &ImageKind);
+    #[wasm_bindgen(method, setter, js_name = "image")]
+    pub fn set_image_with_slice(
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages,
         #[wasm_bindgen(slice = "array")] val: &[f64],
     );
     #[wasm_bindgen(method, setter, js_name = "image")]
     pub fn set_image_with_str(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "image")]
-    pub fn set_image_with_image_kind(
-        this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages,
-        val: &ImageKind,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn functions(
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages,
@@ -34564,16 +34463,16 @@ pub struct Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesBuilder {
     inner: Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages,
 }
 impl Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesBuilder {
-    pub fn image(self, val: &[f64]) -> Self {
+    pub fn image(self, val: &ImageKind) -> Self {
         self.inner.set_image(val);
+        self
+    }
+    pub fn image_with_slice(self, val: &[f64]) -> Self {
+        self.inner.set_image_with_slice(val);
         self
     }
     pub fn image_with_str(self, val: &str) -> Self {
         self.inner.set_image_with_str(val);
-        self
-    }
-    pub fn image_with_image_kind(self, val: &ImageKind) -> Self {
-        self.inner.set_image_with_image_kind(val);
         self
     }
     pub fn functions(
@@ -34704,7 +34603,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(
+    pub fn set_inputs(this: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_meta_llama3_2_11_b_vision_instruct_prompt(
         this: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct,
         val: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt,
     );
@@ -34712,11 +34613,6 @@ extern "C" {
     pub fn set_inputs_with_ai_cf_meta_llama3_2_11_b_vision_instruct_messages(
         this: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct,
         val: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages,
-    );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_meta_llama3_2_11_b_vision_instruct_input(
-        this: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct,
-        val: &Object,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -35379,7 +35275,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(
+    pub fn set_inputs(this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_meta_llama3_3_70_b_instruct_fp8_fast_prompt(
         this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
         val: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Prompt,
     );
@@ -35393,17 +35291,17 @@ extern "C" {
         this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
         val: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Async_Batch,
     );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_meta_llama3_3_70_b_instruct_fp8_fast_input(
-        this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
-        val: &Object,
-    );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
     ) -> Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(
+        this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
+        val: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output,
+    );
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_ai_cf_meta_llama3_3_70_b_instruct_fp8_fast_output_object(
         this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
         val: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_OutputObject,
     );
@@ -35416,11 +35314,6 @@ extern "C" {
     pub fn set_post_processed_outputs_with_ai_cf_meta_llama3_3_70_b_instruct_fp8_fast_async_response(
         this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
         val: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_AsyncResponse,
-    );
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_meta_llama3_3_70_b_instruct_fp8_fast_output(
-        this: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
-        val: &Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Output,
     );
 }
 #[wasm_bindgen]
@@ -35511,16 +35404,16 @@ extern "C" {
         this: &Ai_Cf_Meta_Llama_Guard_3_8B_Output,
     ) -> Option<AiCfMetaLlamaGuard38BOutputResponse>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_response(this: &Ai_Cf_Meta_Llama_Guard_3_8B_Output, val: &str);
+    pub fn set_response(
+        this: &Ai_Cf_Meta_Llama_Guard_3_8B_Output,
+        val: &AiCfMetaLlamaGuard38BOutputResponse,
+    );
+    #[wasm_bindgen(method, setter, js_name = "response")]
+    pub fn set_response_with_str(this: &Ai_Cf_Meta_Llama_Guard_3_8B_Output, val: &str);
     #[wasm_bindgen(method, setter, js_name = "response")]
     pub fn set_response_with_ai_cf_meta_llama_guard3_8_b_output_response(
         this: &Ai_Cf_Meta_Llama_Guard_3_8B_Output,
         val: &Ai_Cf_Meta_Llama_Guard_3_8B_OutputResponse,
-    );
-    #[wasm_bindgen(method, setter, js_name = "response")]
-    pub fn set_response_with_ai_cf_meta_llama_guard38_b_output_response(
-        this: &Ai_Cf_Meta_Llama_Guard_3_8B_Output,
-        val: &AiCfMetaLlamaGuard38BOutputResponse,
     );
     #[doc = " Usage statistics for the inference request"]
     #[wasm_bindgen(method, getter)]
@@ -35552,8 +35445,12 @@ pub struct Ai_Cf_Meta_Llama_Guard_3_8B_OutputBuilder {
     inner: Ai_Cf_Meta_Llama_Guard_3_8B_Output,
 }
 impl Ai_Cf_Meta_Llama_Guard_3_8B_OutputBuilder {
-    pub fn response(self, val: &str) -> Self {
+    pub fn response(self, val: &AiCfMetaLlamaGuard38BOutputResponse) -> Self {
         self.inner.set_response(val);
+        self
+    }
+    pub fn response_with_str(self, val: &str) -> Self {
+        self.inner.set_response_with_str(val);
         self
     }
     pub fn response_with_ai_cf_meta_llama_guard3_8_b_output_response(
@@ -35562,14 +35459,6 @@ impl Ai_Cf_Meta_Llama_Guard_3_8B_OutputBuilder {
     ) -> Self {
         self.inner
             .set_response_with_ai_cf_meta_llama_guard3_8_b_output_response(val);
-        self
-    }
-    pub fn response_with_ai_cf_meta_llama_guard38_b_output_response(
-        self,
-        val: &AiCfMetaLlamaGuard38BOutputResponse,
-    ) -> Self {
-        self.inner
-            .set_response_with_ai_cf_meta_llama_guard38_b_output_response(val);
         self
     }
     pub fn usage(self, val: &Ai_Cf_Meta_Llama_Guard_3_8B_OutputUsage) -> Self {
@@ -36248,7 +36137,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(
+    pub fn set_inputs(this: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_qwen_qwen2_5_coder32_b_instruct_prompt(
         this: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct,
         val: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Prompt,
     );
@@ -36256,11 +36147,6 @@ extern "C" {
     pub fn set_inputs_with_ai_cf_qwen_qwen2_5_coder32_b_instruct_messages(
         this: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct,
         val: &Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages,
-    );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_qwen_qwen2_5_coder32_b_instruct_input(
-        this: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct,
-        val: &Object,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -36637,14 +36523,17 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Qwen_Qwq_32B) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(this: &Base_Ai_Cf_Qwen_Qwq_32B, val: &Ai_Cf_Qwen_Qwq_32B_Prompt);
+    pub fn set_inputs(this: &Base_Ai_Cf_Qwen_Qwq_32B, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_qwen_qwq32_b_prompt(
+        this: &Base_Ai_Cf_Qwen_Qwq_32B,
+        val: &Ai_Cf_Qwen_Qwq_32B_Prompt,
+    );
     #[wasm_bindgen(method, setter, js_name = "inputs")]
     pub fn set_inputs_with_ai_cf_qwen_qwq32_b_messages(
         this: &Base_Ai_Cf_Qwen_Qwq_32B,
         val: &Ai_Cf_Qwen_Qwq_32B_Messages,
     );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_qwen_qwq32_b_input(this: &Base_Ai_Cf_Qwen_Qwq_32B, val: &Object);
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(this: &Base_Ai_Cf_Qwen_Qwq_32B) -> Ai_Cf_Qwen_Qwq_32B_Output;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
@@ -37094,7 +36983,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(
+    pub fn set_inputs(this: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_mistralai_mistral_small3_1_24_b_instruct_prompt(
         this: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct,
         val: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Prompt,
     );
@@ -37102,11 +36993,6 @@ extern "C" {
     pub fn set_inputs_with_ai_cf_mistralai_mistral_small3_1_24_b_instruct_messages(
         this: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct,
         val: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_Messages,
-    );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_mistralai_mistral_small3_1_24_b_instruct_input(
-        this: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct,
-        val: &Object,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -37494,7 +37380,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Google_Gemma_3_12B_It) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(
+    pub fn set_inputs(this: &Base_Ai_Cf_Google_Gemma_3_12B_It, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_google_gemma3_12_b_it_prompt(
         this: &Base_Ai_Cf_Google_Gemma_3_12B_It,
         val: &Ai_Cf_Google_Gemma_3_12B_It_Prompt,
     );
@@ -37502,11 +37390,6 @@ extern "C" {
     pub fn set_inputs_with_ai_cf_google_gemma3_12_b_it_messages(
         this: &Base_Ai_Cf_Google_Gemma_3_12B_It,
         val: &Ai_Cf_Google_Gemma_3_12B_It_Messages,
-    );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_google_gemma3_12_b_it_input(
-        this: &Base_Ai_Cf_Google_Gemma_3_12B_It,
-        val: &Object,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -38443,7 +38326,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(
+    pub fn set_inputs(this: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_meta_llama4_scout17_b16_e_instruct_prompt(
         this: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct,
         val: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt,
     );
@@ -38456,11 +38341,6 @@ extern "C" {
     pub fn set_inputs_with_ai_cf_meta_llama4_scout17_b16_e_instruct_async_batch(
         this: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct,
         val: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Async_Batch,
-    );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_meta_llama4_scout17_b16_e_instruct_input(
-        this: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct,
-        val: &Object,
     );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
@@ -39358,15 +39238,15 @@ extern "C" {
     pub fn object(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response,
     ) -> Option<ObjectChatCompletion>;
-    #[wasm_bindgen(method, setter, js_name = "object")]
-    fn __set_object_chat_completion(
-        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response,
-        val: &str,
-    );
     #[wasm_bindgen(method, setter)]
     pub fn set_object(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response,
         val: ObjectChatCompletion,
+    );
+    #[wasm_bindgen(method, setter, js_name = "object")]
+    fn __set_object_chat_completion(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response,
+        val: &str,
     );
     #[doc = " Unix timestamp of when the completion was created"]
     #[wasm_bindgen(method, getter)]
@@ -39447,12 +39327,12 @@ impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseBuilder {
         self.inner.set_id(val);
         self
     }
-    pub fn object_chat_completion(self) -> Self {
-        self.inner.set_object_chat_completion();
-        self
-    }
     pub fn object(self, val: ObjectChatCompletion) -> Self {
         self.inner.set_object(val);
+        self
+    }
+    pub fn object_chat_completion(self) -> Self {
+        self.inner.set_object_chat_completion();
         self
     }
     pub fn created(self, val: f64) -> Self {
@@ -39508,15 +39388,15 @@ extern "C" {
     pub fn object(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response,
     ) -> Option<ObjectTextCompletion>;
-    #[wasm_bindgen(method, setter, js_name = "object")]
-    fn __set_object_text_completion(
-        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response,
-        val: &str,
-    );
     #[wasm_bindgen(method, setter)]
     pub fn set_object(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response,
         val: ObjectTextCompletion,
+    );
+    #[wasm_bindgen(method, setter, js_name = "object")]
+    fn __set_object_text_completion(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response,
+        val: &str,
     );
     #[doc = " Unix timestamp of when the completion was created"]
     #[wasm_bindgen(method, getter)]
@@ -39577,12 +39457,12 @@ impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseBuilder {
         self.inner.set_id(val);
         self
     }
-    pub fn object_text_completion(self) -> Self {
-        self.inner.set_object_text_completion();
-        self
-    }
     pub fn object(self, val: ObjectTextCompletion) -> Self {
         self.inner.set_object(val);
+        self
+    }
+    pub fn object_text_completion(self) -> Self {
+        self.inner.set_object_text_completion();
         self
     }
     pub fn created(self, val: f64) -> Self {
@@ -39668,7 +39548,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(
+    pub fn set_inputs(this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_qwen_qwen3_30_b_a3_b_fp8_prompt(
         this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
         val: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt,
     );
@@ -39682,17 +39564,17 @@ extern "C" {
         this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
         val: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Async_Batch,
     );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_qwen_qwen3_30_b_a3_b_fp8_input(
-        this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
-        val: &Object,
-    );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
     ) -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(
+        this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
+        val: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output,
+    );
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_ai_cf_qwen_qwen3_30_b_a3_b_fp8_chat_completion_response(
         this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
         val: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response,
     );
@@ -39707,11 +39589,6 @@ extern "C" {
     pub fn set_post_processed_outputs_with_ai_cf_qwen_qwen3_30_b_a3_b_fp8_async_response(
         this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
         val: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_AsyncResponse,
-    );
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_qwen_qwen3_30_b_a3_b_fp8_output(
-        this: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
-        val: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Output,
     );
 }
 #[wasm_bindgen]
@@ -40136,14 +40013,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn queries(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input) -> Option<StrOrStrArray>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_queries(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &str);
+    pub fn set_queries(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "queries")]
+    pub fn set_queries_with_str(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &str);
     #[wasm_bindgen(method, setter, js_name = "queries")]
     pub fn set_queries_with_slice(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "queries")]
-    pub fn set_queries_with_str_or_str_array(
-        this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input,
-        val: &StrOrStrArray,
-    );
     #[doc = " Optional instruction for the task"]
     #[wasm_bindgen(method, getter)]
     pub fn instruction(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input) -> Option<String>;
@@ -40152,25 +40026,19 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn documents(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input) -> Option<StrOrStrArray>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_documents(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &str);
+    pub fn set_documents(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "documents")]
+    pub fn set_documents_with_str(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &str);
     #[wasm_bindgen(method, setter, js_name = "documents")]
     pub fn set_documents_with_slice(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "documents")]
-    pub fn set_documents_with_str_or_str_array(
-        this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input,
-        val: &StrOrStrArray,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input) -> Option<StrOrStrArray>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &str);
+    pub fn set_text(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input,
-        val: &StrOrStrArray,
-    );
 }
 impl Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input {
     pub fn new() -> Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input {
@@ -40191,44 +40059,44 @@ pub struct Ai_Cf_Qwen_Qwen3_Embedding_0_6B_InputBuilder {
     inner: Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input,
 }
 impl Ai_Cf_Qwen_Qwen3_Embedding_0_6B_InputBuilder {
-    pub fn queries(self, val: &str) -> Self {
+    pub fn queries(self, val: &StrOrStrArray) -> Self {
         self.inner.set_queries(val);
+        self
+    }
+    pub fn queries_with_str(self, val: &str) -> Self {
+        self.inner.set_queries_with_str(val);
         self
     }
     pub fn queries_with_slice(self, val: &[String]) -> Self {
         self.inner.set_queries_with_slice(val);
         self
     }
-    pub fn queries_with_str_or_str_array(self, val: &StrOrStrArray) -> Self {
-        self.inner.set_queries_with_str_or_str_array(val);
-        self
-    }
     pub fn instruction(self, val: &str) -> Self {
         self.inner.set_instruction(val);
         self
     }
-    pub fn documents(self, val: &str) -> Self {
+    pub fn documents(self, val: &StrOrStrArray) -> Self {
         self.inner.set_documents(val);
+        self
+    }
+    pub fn documents_with_str(self, val: &str) -> Self {
+        self.inner.set_documents_with_str(val);
         self
     }
     pub fn documents_with_slice(self, val: &[String]) -> Self {
         self.inner.set_documents_with_slice(val);
         self
     }
-    pub fn documents_with_str_or_str_array(self, val: &StrOrStrArray) -> Self {
-        self.inner.set_documents_with_str_or_str_array(val);
+    pub fn text(self, val: &StrOrStrArray) -> Self {
+        self.inner.set_text(val);
         self
     }
-    pub fn text(self, val: &str) -> Self {
-        self.inner.set_text(val);
+    pub fn text_with_str(self, val: &str) -> Self {
+        self.inner.set_text_with_str(val);
         self
     }
     pub fn text_with_slice(self, val: &[String]) -> Self {
         self.inner.set_text_with_slice(val);
-        self
-    }
-    pub fn text_with_str_or_str_array(self, val: &StrOrStrArray) -> Self {
-        self.inner.set_text_with_str_or_str_array(val);
         self
     }
     pub fn build(self) -> Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input {
@@ -40331,15 +40199,15 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_audio(
         this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input,
+        val: &AiCfPipecatAiSmartTurnV2InputAudio,
+    );
+    #[wasm_bindgen(method, setter, js_name = "audio")]
+    pub fn set_audio_with_ai_cf_pipecat_ai_smart_turn_v2_input_audio(
+        this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input,
         val: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio,
     );
     #[wasm_bindgen(method, setter, js_name = "audio")]
     pub fn set_audio_with_str(this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "audio")]
-    pub fn set_audio_with_ai_cf_pipecat_ai_smart_turn_v2_input_audio(
-        this: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input,
-        val: &AiCfPipecatAiSmartTurnV2InputAudio,
-    );
     #[doc = " type of data PCM data that's sent to the inference server as raw array"]
     #[wasm_bindgen(method, getter)]
     pub fn dtype(
@@ -40353,24 +40221,22 @@ extern "C" {
 }
 impl Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input {
     #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
-    pub fn new(
+    pub fn new(audio: &AiCfPipecatAiSmartTurnV2InputAudio) -> Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input {
+        Self::builder(audio).build()
+    }
+    #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
+    pub fn new_with_ai_cf_pipecat_ai_smart_turn_v2_input_audio(
         audio: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio,
     ) -> Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input {
-        Self::builder(audio).build()
+        Self::builder_with_ai_cf_pipecat_ai_smart_turn_v2_input_audio(audio).build()
     }
     #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
     pub fn new_with_str(audio: &str) -> Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input {
         Self::builder_with_str(audio).build()
     }
     #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
-    pub fn new_with_ai_cf_pipecat_ai_smart_turn_v2_input_audio(
-        audio: &AiCfPipecatAiSmartTurnV2InputAudio,
-    ) -> Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input {
-        Self::builder_with_ai_cf_pipecat_ai_smart_turn_v2_input_audio(audio).build()
-    }
-    #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
     pub fn builder(
-        audio: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio,
+        audio: &AiCfPipecatAiSmartTurnV2InputAudio,
     ) -> Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder {
         let inner: Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -40378,19 +40244,19 @@ impl Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input {
         Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder { inner }
     }
     #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
-    pub fn builder_with_str(audio: &str) -> Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder {
-        let inner: Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_audio_with_str(audio);
-        Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder { inner }
-    }
-    #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
     pub fn builder_with_ai_cf_pipecat_ai_smart_turn_v2_input_audio(
-        audio: &AiCfPipecatAiSmartTurnV2InputAudio,
+        audio: &Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputAudio,
     ) -> Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder {
         let inner: Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_audio_with_ai_cf_pipecat_ai_smart_turn_v2_input_audio(audio);
+        Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder { inner }
+    }
+    #[doc = " * `audio` - readable stream with audio data and content-type specified for that data"]
+    pub fn builder_with_str(audio: &str) -> Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder {
+        let inner: Ai_Cf_Pipecat_Ai_Smart_Turn_V2_Input =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_audio_with_str(audio);
         Ai_Cf_Pipecat_Ai_Smart_Turn_V2_InputBuilder { inner }
     }
 }
@@ -40882,16 +40748,13 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input) -> StrOrStrArray;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input, val: &str);
+    pub fn set_text(this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(
         this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input,
         val: &[String],
-    );
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input,
-        val: &StrOrStrArray,
     );
     #[doc = " Target language to translate to"]
     #[wasm_bindgen(method, getter)]
@@ -40908,12 +40771,24 @@ impl Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
     #[doc = " * `text` - Input text to translate. Can be a single string or a list of strings."]
     #[doc = " * `target_language` - Target language to translate to"]
     pub fn new(
-        text: &str,
+        text: &StrOrStrArray,
         target_language: AiCfAi4BharatIndictrans2EnIndic1BInputTargetLanguage,
     ) -> Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
         let inner: Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
+        inner.set_target_language(target_language);
+        inner
+    }
+    #[doc = " * `text` - Input text to translate. Can be a single string or a list of strings."]
+    #[doc = " * `target_language` - Target language to translate to"]
+    pub fn new_with_str(
+        text: &str,
+        target_language: AiCfAi4BharatIndictrans2EnIndic1BInputTargetLanguage,
+    ) -> Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
+        let inner: Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text_with_str(text);
         inner.set_target_language(target_language);
         inner
     }
@@ -40926,18 +40801,6 @@ impl Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
         let inner: Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text_with_slice(text);
-        inner.set_target_language(target_language);
-        inner
-    }
-    #[doc = " * `text` - Input text to translate. Can be a single string or a list of strings."]
-    #[doc = " * `target_language` - Target language to translate to"]
-    pub fn new_with_str_or_str_array(
-        text: &StrOrStrArray,
-        target_language: AiCfAi4BharatIndictrans2EnIndic1BInputTargetLanguage,
-    ) -> Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
-        let inner: Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_text_with_str_or_str_array(text);
         inner.set_target_language(target_language);
         inner
     }
@@ -41994,15 +41857,15 @@ extern "C" {
     pub fn object(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response,
     ) -> Option<ObjectChatCompletion>;
-    #[wasm_bindgen(method, setter, js_name = "object")]
-    fn __set_object_chat_completion(
-        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response,
-        val: &str,
-    );
     #[wasm_bindgen(method, setter)]
     pub fn set_object(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response,
         val: ObjectChatCompletion,
+    );
+    #[wasm_bindgen(method, setter, js_name = "object")]
+    fn __set_object_chat_completion(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response,
+        val: &str,
     );
     #[doc = " Unix timestamp of when the completion was created"]
     #[wasm_bindgen(method, getter)]
@@ -42093,12 +41956,12 @@ impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseBuilder 
         self.inner.set_id(val);
         self
     }
-    pub fn object_chat_completion(self) -> Self {
-        self.inner.set_object_chat_completion();
-        self
-    }
     pub fn object(self, val: ObjectChatCompletion) -> Self {
         self.inner.set_object(val);
+        self
+    }
+    pub fn object_chat_completion(self) -> Self {
+        self.inner.set_object_chat_completion();
         self
     }
     pub fn created(self, val: f64) -> Self {
@@ -42162,15 +42025,15 @@ extern "C" {
     pub fn object(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response,
     ) -> Option<ObjectTextCompletion>;
-    #[wasm_bindgen(method, setter, js_name = "object")]
-    fn __set_object_text_completion(
-        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response,
-        val: &str,
-    );
     #[wasm_bindgen(method, setter)]
     pub fn set_object(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response,
         val: ObjectTextCompletion,
+    );
+    #[wasm_bindgen(method, setter, js_name = "object")]
+    fn __set_object_text_completion(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response,
+        val: &str,
     );
     #[doc = " Unix timestamp of when the completion was created"]
     #[wasm_bindgen(method, getter)]
@@ -42241,12 +42104,12 @@ impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseBuilder 
         self.inner.set_id(val);
         self
     }
-    pub fn object_text_completion(self) -> Self {
-        self.inner.set_object_text_completion();
-        self
-    }
     pub fn object(self, val: ObjectTextCompletion) -> Self {
         self.inner.set_object(val);
+        self
+    }
+    pub fn object_text_completion(self) -> Self {
+        self.inner.set_object_text_completion();
         self
     }
     pub fn created(self, val: f64) -> Self {
@@ -42340,7 +42203,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn inputs(this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_inputs(
+    pub fn set_inputs(this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "inputs")]
+    pub fn set_inputs_with_ai_cf_aisingapore_gemma_sea_lion_v4_27_b_it_prompt(
         this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
         val: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt,
     );
@@ -42354,17 +42219,17 @@ extern "C" {
         this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
         val: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Async_Batch,
     );
-    #[wasm_bindgen(method, setter, js_name = "inputs")]
-    pub fn set_inputs_with_ai_cf_aisingapore_gemma_sea_lion_v4_27_b_it_input(
-        this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
-        val: &Object,
-    );
     #[wasm_bindgen(method, getter, js_name = "postProcessedOutputs")]
     pub fn post_processed_outputs(
         this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
     ) -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output;
     #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
     pub fn set_post_processed_outputs(
+        this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
+        val: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output,
+    );
+    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
+    pub fn set_post_processed_outputs_with_ai_cf_aisingapore_gemma_sea_lion_v4_27_b_it_chat_completion_response(
         this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
         val: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response,
     );
@@ -42383,11 +42248,6 @@ extern "C" {
         this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
         val: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_AsyncResponse,
     );
-    #[wasm_bindgen(method, setter, js_name = "postProcessedOutputs")]
-    pub fn set_post_processed_outputs_with_ai_cf_aisingapore_gemma_sea_lion_v4_27_b_it_output(
-        this: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
-        val: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output,
-    );
 }
 #[wasm_bindgen]
 extern "C" {
@@ -42398,21 +42258,25 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Pfnet_Plamo_Embedding_1B_Input) -> StrOrStrArray;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Pfnet_Plamo_Embedding_1B_Input, val: &str);
+    pub fn set_text(this: &Ai_Cf_Pfnet_Plamo_Embedding_1B_Input, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Pfnet_Plamo_Embedding_1B_Input, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Pfnet_Plamo_Embedding_1B_Input, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Pfnet_Plamo_Embedding_1B_Input,
-        val: &StrOrStrArray,
-    );
 }
 impl Ai_Cf_Pfnet_Plamo_Embedding_1B_Input {
     #[doc = " * `text` - Input text to embed. Can be a single string or a list of strings."]
-    pub fn new(text: &str) -> Ai_Cf_Pfnet_Plamo_Embedding_1B_Input {
+    pub fn new(text: &StrOrStrArray) -> Ai_Cf_Pfnet_Plamo_Embedding_1B_Input {
         let inner: Ai_Cf_Pfnet_Plamo_Embedding_1B_Input =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
+        inner
+    }
+    #[doc = " * `text` - Input text to embed. Can be a single string or a list of strings."]
+    pub fn new_with_str(text: &str) -> Ai_Cf_Pfnet_Plamo_Embedding_1B_Input {
+        let inner: Ai_Cf_Pfnet_Plamo_Embedding_1B_Input =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text_with_str(text);
         inner
     }
     #[doc = " * `text` - Input text to embed. Can be a single string or a list of strings."]
@@ -42420,13 +42284,6 @@ impl Ai_Cf_Pfnet_Plamo_Embedding_1B_Input {
         let inner: Ai_Cf_Pfnet_Plamo_Embedding_1B_Input =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text_with_slice(text);
-        inner
-    }
-    #[doc = " * `text` - Input text to embed. Can be a single string or a list of strings."]
-    pub fn new_with_str_or_str_array(text: &StrOrStrArray) -> Ai_Cf_Pfnet_Plamo_Embedding_1B_Input {
-        let inner: Ai_Cf_Pfnet_Plamo_Embedding_1B_Input =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_text_with_str_or_str_array(text);
         inner
     }
 }
@@ -42501,10 +42358,10 @@ extern "C" {
     #[doc = " Encoding of the audio stream. Currently only supports raw signed little-endian 16-bit PCM."]
     #[wasm_bindgen(method, getter)]
     pub fn encoding(this: &Ai_Cf_Deepgram_Flux_Input) -> AiCfDeepgramFluxInputEncoding;
-    #[wasm_bindgen(method, setter, js_name = "encoding")]
-    fn __set_encoding_linear16(this: &Ai_Cf_Deepgram_Flux_Input, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_encoding(this: &Ai_Cf_Deepgram_Flux_Input, val: AiCfDeepgramFluxInputEncoding);
+    #[wasm_bindgen(method, setter, js_name = "encoding")]
+    fn __set_encoding_linear16(this: &Ai_Cf_Deepgram_Flux_Input, val: &str);
     #[doc = " Sample rate of the audio stream in Hz."]
     #[wasm_bindgen(method, getter)]
     pub fn sample_rate(this: &Ai_Cf_Deepgram_Flux_Input) -> String;
@@ -44693,18 +44550,17 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "cf-aig-metadata")]
     pub fn cf_aig_metadata(this: &AIGatewayHeaders) -> CfAigMetadataKind;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
-    pub fn set_cf_aig_metadata(this: &AIGatewayHeaders, val: &Object);
+    pub fn set_cf_aig_metadata(this: &AIGatewayHeaders, val: &CfAigMetadataKind);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
+    pub fn set_cf_aig_metadata_with_record(this: &AIGatewayHeaders, val: &Object);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
     pub fn set_cf_aig_metadata_with_str(this: &AIGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
-    pub fn set_cf_aig_metadata_with_cf_aig_metadata_kind(
-        this: &AIGatewayHeaders,
-        val: &CfAigMetadataKind,
-    );
     #[wasm_bindgen(method, getter, js_name = "cf-aig-custom-cost")]
     pub fn cf_aig_custom_cost(this: &AIGatewayHeaders) -> CfAigCustomCostKind;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
-    pub fn set_cf_aig_custom_cost(
+    pub fn set_cf_aig_custom_cost(this: &AIGatewayHeaders, val: &CfAigCustomCostKind);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
+    pub fn set_cf_aig_custom_cost_with_ai_gateway_headers_cf_aig_custom_cost_per_token_in(
         this: &AIGatewayHeaders,
         val: &AIGatewayHeadersCfAigCustomCostPerTokenIn,
     );
@@ -44715,27 +44571,22 @@ extern "C" {
     );
     #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
     pub fn set_cf_aig_custom_cost_with_str(this: &AIGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
-    pub fn set_cf_aig_custom_cost_with_cf_aig_custom_cost_kind(
-        this: &AIGatewayHeaders,
-        val: &CfAigCustomCostKind,
-    );
     #[wasm_bindgen(method, getter, js_name = "cf-aig-cache-ttl")]
     pub fn cf_aig_cache_ttl(this: &AIGatewayHeaders) -> F64OrStr;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-ttl")]
-    pub fn set_cf_aig_cache_ttl(this: &AIGatewayHeaders, val: f64);
+    pub fn set_cf_aig_cache_ttl(this: &AIGatewayHeaders, val: &F64OrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-ttl")]
+    pub fn set_cf_aig_cache_ttl_with_f64(this: &AIGatewayHeaders, val: f64);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-ttl")]
     pub fn set_cf_aig_cache_ttl_with_str(this: &AIGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-ttl")]
-    pub fn set_cf_aig_cache_ttl_with_f64_or_str(this: &AIGatewayHeaders, val: &F64OrStr);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-skip-cache")]
     pub fn cf_aig_skip_cache(this: &AIGatewayHeaders) -> BoolOrStr;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-skip-cache")]
-    pub fn set_cf_aig_skip_cache(this: &AIGatewayHeaders, val: bool);
+    pub fn set_cf_aig_skip_cache(this: &AIGatewayHeaders, val: &BoolOrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-skip-cache")]
+    pub fn set_cf_aig_skip_cache_with_bool(this: &AIGatewayHeaders, val: bool);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-skip-cache")]
     pub fn set_cf_aig_skip_cache_with_str(this: &AIGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-skip-cache")]
-    pub fn set_cf_aig_skip_cache_with_bool_or_str(this: &AIGatewayHeaders, val: &BoolOrStr);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-cache-key")]
     pub fn cf_aig_cache_key(this: &AIGatewayHeaders) -> String;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-key")]
@@ -44747,27 +44598,27 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "cf-aig-request-timeout")]
     pub fn cf_aig_request_timeout(this: &AIGatewayHeaders) -> F64OrStr;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-request-timeout")]
-    pub fn set_cf_aig_request_timeout(this: &AIGatewayHeaders, val: f64);
+    pub fn set_cf_aig_request_timeout(this: &AIGatewayHeaders, val: &F64OrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-request-timeout")]
+    pub fn set_cf_aig_request_timeout_with_f64(this: &AIGatewayHeaders, val: f64);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-request-timeout")]
     pub fn set_cf_aig_request_timeout_with_str(this: &AIGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-request-timeout")]
-    pub fn set_cf_aig_request_timeout_with_f64_or_str(this: &AIGatewayHeaders, val: &F64OrStr);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-max-attempts")]
     pub fn cf_aig_max_attempts(this: &AIGatewayHeaders) -> F64OrStr;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-max-attempts")]
-    pub fn set_cf_aig_max_attempts(this: &AIGatewayHeaders, val: f64);
+    pub fn set_cf_aig_max_attempts(this: &AIGatewayHeaders, val: &F64OrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-max-attempts")]
+    pub fn set_cf_aig_max_attempts_with_f64(this: &AIGatewayHeaders, val: f64);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-max-attempts")]
     pub fn set_cf_aig_max_attempts_with_str(this: &AIGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-max-attempts")]
-    pub fn set_cf_aig_max_attempts_with_f64_or_str(this: &AIGatewayHeaders, val: &F64OrStr);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-retry-delay")]
     pub fn cf_aig_retry_delay(this: &AIGatewayHeaders) -> F64OrStr;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-retry-delay")]
-    pub fn set_cf_aig_retry_delay(this: &AIGatewayHeaders, val: f64);
+    pub fn set_cf_aig_retry_delay(this: &AIGatewayHeaders, val: &F64OrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-retry-delay")]
+    pub fn set_cf_aig_retry_delay_with_f64(this: &AIGatewayHeaders, val: f64);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-retry-delay")]
     pub fn set_cf_aig_retry_delay_with_str(this: &AIGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-retry-delay")]
-    pub fn set_cf_aig_retry_delay_with_f64_or_str(this: &AIGatewayHeaders, val: &F64OrStr);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-backoff")]
     pub fn cf_aig_backoff(this: &AIGatewayHeaders) -> String;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-backoff")]
@@ -44775,11 +44626,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "cf-aig-collect-log")]
     pub fn cf_aig_collect_log(this: &AIGatewayHeaders) -> BoolOrStr;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-collect-log")]
-    pub fn set_cf_aig_collect_log(this: &AIGatewayHeaders, val: bool);
+    pub fn set_cf_aig_collect_log(this: &AIGatewayHeaders, val: &BoolOrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-collect-log")]
+    pub fn set_cf_aig_collect_log_with_bool(this: &AIGatewayHeaders, val: bool);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-collect-log")]
     pub fn set_cf_aig_collect_log_with_str(this: &AIGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-collect-log")]
-    pub fn set_cf_aig_collect_log_with_bool_or_str(this: &AIGatewayHeaders, val: &BoolOrStr);
     #[wasm_bindgen(method, getter, js_name = "Authorization")]
     pub fn authorization(this: &AIGatewayHeaders) -> String;
     #[wasm_bindgen(method, setter, js_name = "Authorization")]
@@ -44806,17 +44657,17 @@ impl AIGatewayHeaders {
         content_type: &str,
     ) -> AIGatewayHeaders {
         let inner: AIGatewayHeaders = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_cf_aig_metadata_with_cf_aig_metadata_kind(cf_aig_metadata);
-        inner.set_cf_aig_custom_cost_with_cf_aig_custom_cost_kind(cf_aig_custom_cost);
-        inner.set_cf_aig_cache_ttl_with_f64_or_str(cf_aig_cache_ttl);
-        inner.set_cf_aig_skip_cache_with_bool_or_str(cf_aig_skip_cache);
+        inner.set_cf_aig_metadata(cf_aig_metadata);
+        inner.set_cf_aig_custom_cost(cf_aig_custom_cost);
+        inner.set_cf_aig_cache_ttl(cf_aig_cache_ttl);
+        inner.set_cf_aig_skip_cache(cf_aig_skip_cache);
         inner.set_cf_aig_cache_key(cf_aig_cache_key);
         inner.set_cf_aig_event_id(cf_aig_event_id);
-        inner.set_cf_aig_request_timeout_with_f64_or_str(cf_aig_request_timeout);
-        inner.set_cf_aig_max_attempts_with_f64_or_str(cf_aig_max_attempts);
-        inner.set_cf_aig_retry_delay_with_f64_or_str(cf_aig_retry_delay);
+        inner.set_cf_aig_request_timeout(cf_aig_request_timeout);
+        inner.set_cf_aig_max_attempts(cf_aig_max_attempts);
+        inner.set_cf_aig_retry_delay(cf_aig_retry_delay);
         inner.set_cf_aig_backoff(cf_aig_backoff);
-        inner.set_cf_aig_collect_log_with_bool_or_str(cf_aig_collect_log);
+        inner.set_cf_aig_collect_log(cf_aig_collect_log);
         inner.set_authorization(authorization);
         inner.set_content_type(content_type);
         inner
@@ -44830,11 +44681,14 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn provider(this: &AIGatewayUniversalRequest) -> ProviderKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_provider(this: &AIGatewayUniversalRequest, val: AIGatewayProviders);
+    pub fn set_provider(this: &AIGatewayUniversalRequest, val: &ProviderKind);
+    #[wasm_bindgen(method, setter, js_name = "provider")]
+    pub fn set_provider_with_ai_gateway_providers(
+        this: &AIGatewayUniversalRequest,
+        val: AIGatewayProviders,
+    );
     #[wasm_bindgen(method, setter, js_name = "provider")]
     pub fn set_provider_with_str(this: &AIGatewayUniversalRequest, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "provider")]
-    pub fn set_provider_with_provider_kind(this: &AIGatewayUniversalRequest, val: &ProviderKind);
     #[wasm_bindgen(method, getter)]
     pub fn endpoint(this: &AIGatewayUniversalRequest) -> String;
     #[wasm_bindgen(method, setter)]
@@ -44850,13 +44704,26 @@ extern "C" {
 }
 impl AIGatewayUniversalRequest {
     pub fn new(
-        provider: AIGatewayProviders,
+        provider: &ProviderKind,
         endpoint: &str,
         headers: &PartialAiGatewayHeaders,
         query: &JsValue,
     ) -> AIGatewayUniversalRequest {
         let inner: AIGatewayUniversalRequest = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_provider(provider);
+        inner.set_endpoint(endpoint);
+        inner.set_headers(headers);
+        inner.set_query(query);
+        inner
+    }
+    pub fn new_with_ai_gateway_providers(
+        provider: AIGatewayProviders,
+        endpoint: &str,
+        headers: &PartialAiGatewayHeaders,
+        query: &JsValue,
+    ) -> AIGatewayUniversalRequest {
+        let inner: AIGatewayUniversalRequest = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_provider_with_ai_gateway_providers(provider);
         inner.set_endpoint(endpoint);
         inner.set_headers(headers);
         inner.set_query(query);
@@ -44870,19 +44737,6 @@ impl AIGatewayUniversalRequest {
     ) -> AIGatewayUniversalRequest {
         let inner: AIGatewayUniversalRequest = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_provider_with_str(provider);
-        inner.set_endpoint(endpoint);
-        inner.set_headers(headers);
-        inner.set_query(query);
-        inner
-    }
-    pub fn new_with_provider_kind(
-        provider: &ProviderKind,
-        endpoint: &str,
-        headers: &PartialAiGatewayHeaders,
-        query: &JsValue,
-    ) -> AIGatewayUniversalRequest {
-        let inner: AIGatewayUniversalRequest = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_provider_with_provider_kind(provider);
         inner.set_endpoint(endpoint);
         inner.set_headers(headers);
         inner.set_query(query);
@@ -44968,6 +44822,16 @@ extern "C" {
     #[wasm_bindgen(method, js_name = "getUrl")]
     pub fn get_url_promise(this: &AiGateway) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "getUrl")]
+    pub async fn get_url_with_provider_kind(
+        this: &AiGateway,
+        provider: &ProviderKind,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "getUrl")]
+    pub fn get_url_with_provider_kind_promise(
+        this: &AiGateway,
+        provider: &ProviderKind,
+    ) -> Promise<JsString>;
+    #[wasm_bindgen(method, catch, js_name = "getUrl")]
     pub async fn get_url_with_ai_gateway_providers(
         this: &AiGateway,
         provider: AIGatewayProviders,
@@ -44981,16 +44845,6 @@ extern "C" {
     pub async fn get_url_with_str(this: &AiGateway, provider: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "getUrl")]
     pub fn get_url_with_str_promise(this: &AiGateway, provider: &str) -> Promise<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "getUrl")]
-    pub async fn get_url_with_provider_kind(
-        this: &AiGateway,
-        provider: &ProviderKind,
-    ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "getUrl")]
-    pub fn get_url_with_provider_kind_promise(
-        this: &AiGateway,
-        provider: &ProviderKind,
-    ) -> Promise<JsString>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -45082,23 +44936,31 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn value(this: &ComparisonFilter) -> ComparisonFilterValue;
     #[wasm_bindgen(method, setter)]
-    pub fn set_value(this: &ComparisonFilter, val: &str);
+    pub fn set_value(this: &ComparisonFilter, val: &ComparisonFilterValue);
+    #[wasm_bindgen(method, setter, js_name = "value")]
+    pub fn set_value_with_str(this: &ComparisonFilter, val: &str);
     #[wasm_bindgen(method, setter, js_name = "value")]
     pub fn set_value_with_f64(this: &ComparisonFilter, val: f64);
     #[wasm_bindgen(method, setter, js_name = "value")]
     pub fn set_value_with_bool(this: &ComparisonFilter, val: bool);
-    #[wasm_bindgen(method, setter, js_name = "value")]
-    pub fn set_value_with_comparison_filter_value(
-        this: &ComparisonFilter,
-        val: &ComparisonFilterValue,
-    );
 }
 impl ComparisonFilter {
-    pub fn new(key: &str, r#type: ComparisonFilterType, value: &str) -> ComparisonFilter {
+    pub fn new(
+        key: &str,
+        r#type: ComparisonFilterType,
+        value: &ComparisonFilterValue,
+    ) -> ComparisonFilter {
         let inner: ComparisonFilter = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_key(key);
         inner.set_type(r#type);
         inner.set_value(value);
+        inner
+    }
+    pub fn new_with_str(key: &str, r#type: ComparisonFilterType, value: &str) -> ComparisonFilter {
+        let inner: ComparisonFilter = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_key(key);
+        inner.set_type(r#type);
+        inner.set_value_with_str(value);
         inner
     }
     pub fn new_with_f64(key: &str, r#type: ComparisonFilterType, value: f64) -> ComparisonFilter {
@@ -45113,17 +44975,6 @@ impl ComparisonFilter {
         inner.set_key(key);
         inner.set_type(r#type);
         inner.set_value_with_bool(value);
-        inner
-    }
-    pub fn new_with_comparison_filter_value(
-        key: &str,
-        r#type: ComparisonFilterType,
-        value: &ComparisonFilterValue,
-    ) -> ComparisonFilter {
-        let inner: ComparisonFilter = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_key(key);
-        inner.set_type(r#type);
-        inner.set_value_with_comparison_filter_value(value);
         inner
     }
 }
@@ -45161,11 +45012,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn filters(this: &AutoRagSearchRequest) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_filters(this: &AutoRagSearchRequest, val: &CompoundFilter);
+    pub fn set_filters(this: &AutoRagSearchRequest, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "filters")]
+    pub fn set_filters_with_compound_filter(this: &AutoRagSearchRequest, val: &CompoundFilter);
     #[wasm_bindgen(method, setter, js_name = "filters")]
     pub fn set_filters_with_comparison_filter(this: &AutoRagSearchRequest, val: &ComparisonFilter);
-    #[wasm_bindgen(method, setter, js_name = "filters")]
-    pub fn set_filters_with_filters_kind(this: &AutoRagSearchRequest, val: &Object);
     #[wasm_bindgen(method, getter)]
     pub fn max_num_results(this: &AutoRagSearchRequest) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -45202,16 +45053,16 @@ pub struct AutoRagSearchRequestBuilder {
     inner: AutoRagSearchRequest,
 }
 impl AutoRagSearchRequestBuilder {
-    pub fn filters(self, val: &CompoundFilter) -> Self {
+    pub fn filters(self, val: &Object) -> Self {
         self.inner.set_filters(val);
+        self
+    }
+    pub fn filters_with_compound_filter(self, val: &CompoundFilter) -> Self {
+        self.inner.set_filters_with_compound_filter(val);
         self
     }
     pub fn filters_with_comparison_filter(self, val: &ComparisonFilter) -> Self {
         self.inner.set_filters_with_comparison_filter(val);
-        self
-    }
-    pub fn filters_with_filters_kind(self, val: &Object) -> Self {
-        self.inner.set_filters_with_filters_kind(val);
         self
     }
     pub fn max_num_results(self, val: f64) -> Self {
@@ -45267,16 +45118,16 @@ pub struct AutoRagAiSearchRequestBuilder {
     inner: AutoRagAiSearchRequest,
 }
 impl AutoRagAiSearchRequestBuilder {
-    pub fn filters(self, val: &CompoundFilter) -> Self {
+    pub fn filters(self, val: &Object) -> Self {
         self.inner.set_filters(val);
+        self
+    }
+    pub fn filters_with_compound_filter(self, val: &CompoundFilter) -> Self {
+        self.inner.set_filters_with_compound_filter(val);
         self
     }
     pub fn filters_with_comparison_filter(self, val: &ComparisonFilter) -> Self {
         self.inner.set_filters_with_comparison_filter(val);
-        self
-    }
-    pub fn filters_with_filters_kind(self, val: &Object) -> Self {
-        self.inner.set_filters_with_filters_kind(val);
         self
     }
     pub fn max_num_results(self, val: f64) -> Self {
@@ -45319,10 +45170,10 @@ extern "C" {
     pub type AutoRagAiSearchRequestStreaming;
     #[wasm_bindgen(method, getter)]
     pub fn stream(this: &AutoRagAiSearchRequestStreaming) -> bool;
-    #[wasm_bindgen(method, setter, js_name = "stream")]
-    fn __set_stream_true(this: &AutoRagAiSearchRequestStreaming, val: bool);
     #[wasm_bindgen(method, setter)]
     pub fn set_stream(this: &AutoRagAiSearchRequestStreaming, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "stream")]
+    fn __set_stream_true(this: &AutoRagAiSearchRequestStreaming, val: bool);
     #[wasm_bindgen(method, getter)]
     pub fn system_prompt(this: &AutoRagAiSearchRequestStreaming) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -45334,14 +45185,17 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn filters(this: &AutoRagAiSearchRequestStreaming) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_filters(this: &AutoRagAiSearchRequestStreaming, val: &CompoundFilter);
+    pub fn set_filters(this: &AutoRagAiSearchRequestStreaming, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "filters")]
+    pub fn set_filters_with_compound_filter(
+        this: &AutoRagAiSearchRequestStreaming,
+        val: &CompoundFilter,
+    );
     #[wasm_bindgen(method, setter, js_name = "filters")]
     pub fn set_filters_with_comparison_filter(
         this: &AutoRagAiSearchRequestStreaming,
         val: &ComparisonFilter,
     );
-    #[wasm_bindgen(method, setter, js_name = "filters")]
-    pub fn set_filters_with_filters_kind(this: &AutoRagAiSearchRequestStreaming, val: &Object);
     #[wasm_bindgen(method, getter)]
     pub fn max_num_results(this: &AutoRagAiSearchRequestStreaming) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -45382,7 +45236,7 @@ impl AutoRagAiSearchRequestStreaming {
     #[doc = " Start a builder with `stream: true`."]
     pub fn builder(query: &str) -> AutoRagAiSearchRequestStreamingBuilder {
         let inner: AutoRagAiSearchRequestStreaming = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_stream_true();
+        inner.set_stream(true);
         inner.set_query(query);
         AutoRagAiSearchRequestStreamingBuilder { inner }
     }
@@ -45395,16 +45249,16 @@ impl AutoRagAiSearchRequestStreamingBuilder {
         self.inner.set_system_prompt(val);
         self
     }
-    pub fn filters(self, val: &CompoundFilter) -> Self {
+    pub fn filters(self, val: &Object) -> Self {
         self.inner.set_filters(val);
+        self
+    }
+    pub fn filters_with_compound_filter(self, val: &CompoundFilter) -> Self {
+        self.inner.set_filters_with_compound_filter(val);
         self
     }
     pub fn filters_with_comparison_filter(self, val: &ComparisonFilter) -> Self {
         self.inner.set_filters_with_comparison_filter(val);
-        self
-    }
-    pub fn filters_with_filters_kind(self, val: &Object) -> Self {
-        self.inner.set_filters_with_filters_kind(val);
         self
     }
     pub fn max_num_results(self, val: f64) -> Self {
@@ -45439,10 +45293,10 @@ extern "C" {
     pub type AutoRagSearchResponse;
     #[wasm_bindgen(method, getter)]
     pub fn object(this: &AutoRagSearchResponse) -> AutoRagSearchResponseObject;
-    #[wasm_bindgen(method, setter, js_name = "object")]
-    fn __set_object_vector_store_search_results_page(this: &AutoRagSearchResponse, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_object(this: &AutoRagSearchResponse, val: AutoRagSearchResponseObject);
+    #[wasm_bindgen(method, setter, js_name = "object")]
+    fn __set_object_vector_store_search_results_page(this: &AutoRagSearchResponse, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn search_query(this: &AutoRagSearchResponse) -> String;
     #[wasm_bindgen(method, setter)]
@@ -45654,10 +45508,10 @@ extern "C" {
     #[doc = " background pixel as transparent."]
     #[wasm_bindgen(method, getter)]
     pub fn segment(this: &BasicImageTransformations) -> Option<SegmentKind>;
-    #[wasm_bindgen(method, setter, js_name = "segment")]
-    fn __set_segment_foreground(this: &BasicImageTransformations, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_segment(this: &BasicImageTransformations, val: SegmentKind);
+    #[wasm_bindgen(method, setter, js_name = "segment")]
+    fn __set_segment_foreground(this: &BasicImageTransformations, val: &str);
     #[doc = " When cropping with fit: \"cover\", this defines the side or point that should"]
     #[doc = " be left uncropped. The value is either a string"]
     #[doc = " \"left\", \"right\", \"top\", \"bottom\", \"auto\", or \"center\" (the default),"]
@@ -45670,6 +45524,13 @@ extern "C" {
     #[doc = " source image."]
     #[wasm_bindgen(method, getter)]
     pub fn gravity(this: &BasicImageTransformations) -> Option<BasicImageTransformationsGravity>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_gravity(this: &BasicImageTransformations, val: &BasicImageTransformationsGravity);
+    #[wasm_bindgen(method, setter, js_name = "gravity")]
+    pub fn set_gravity_with_basic_image_transformations_gravity_coordinates(
+        this: &BasicImageTransformations,
+        val: &BasicImageTransformationsGravityCoordinates,
+    );
     #[wasm_bindgen(method, setter, js_name = "gravity")]
     fn __set_gravity_face(this: &BasicImageTransformations, val: &str);
     #[wasm_bindgen(method, setter, js_name = "gravity")]
@@ -45686,16 +45547,6 @@ extern "C" {
     fn __set_gravity_auto(this: &BasicImageTransformations, val: &str);
     #[wasm_bindgen(method, setter, js_name = "gravity")]
     fn __set_gravity_entropy(this: &BasicImageTransformations, val: &str);
-    #[wasm_bindgen(method, setter)]
-    pub fn set_gravity(
-        this: &BasicImageTransformations,
-        val: &BasicImageTransformationsGravityCoordinates,
-    );
-    #[wasm_bindgen(method, setter, js_name = "gravity")]
-    pub fn set_gravity_with_basic_image_transformations_gravity(
-        this: &BasicImageTransformations,
-        val: &BasicImageTransformationsGravity,
-    );
     #[doc = " Background color to add underneath the image. Applies only to images with"]
     #[doc = " transparency (such as PNG). Accepts any CSS color (#RRGGBB, rgba(â€¦),"]
     #[doc = " hsl(â€¦), etc.)"]
@@ -45770,12 +45621,24 @@ impl BasicImageTransformationsBuilder {
         self.inner.set_fit(val);
         self
     }
+    pub fn segment(self, val: SegmentKind) -> Self {
+        self.inner.set_segment(val);
+        self
+    }
     pub fn segment_foreground(self) -> Self {
         self.inner.set_segment_foreground();
         self
     }
-    pub fn segment(self, val: SegmentKind) -> Self {
-        self.inner.set_segment(val);
+    pub fn gravity(self, val: &BasicImageTransformationsGravity) -> Self {
+        self.inner.set_gravity(val);
+        self
+    }
+    pub fn gravity_with_basic_image_transformations_gravity_coordinates(
+        self,
+        val: &BasicImageTransformationsGravityCoordinates,
+    ) -> Self {
+        self.inner
+            .set_gravity_with_basic_image_transformations_gravity_coordinates(val);
         self
     }
     pub fn gravity_face(self) -> Self {
@@ -45808,18 +45671,6 @@ impl BasicImageTransformationsBuilder {
     }
     pub fn gravity_entropy(self) -> Self {
         self.inner.set_gravity_entropy();
-        self
-    }
-    pub fn gravity(self, val: &BasicImageTransformationsGravityCoordinates) -> Self {
-        self.inner.set_gravity(val);
-        self
-    }
-    pub fn gravity_with_basic_image_transformations_gravity(
-        self,
-        val: &BasicImageTransformationsGravity,
-    ) -> Self {
-        self.inner
-            .set_gravity_with_basic_image_transformations_gravity(val);
         self
     }
     pub fn background(self, val: &str) -> Self {
@@ -46154,12 +46005,24 @@ impl RequestInitCfPropertiesImageDrawBuilder {
         self.inner.set_fit(val);
         self
     }
+    pub fn segment(self, val: SegmentKind) -> Self {
+        self.inner.set_segment(val);
+        self
+    }
     pub fn segment_foreground(self) -> Self {
         self.inner.set_segment_foreground();
         self
     }
-    pub fn segment(self, val: SegmentKind) -> Self {
-        self.inner.set_segment(val);
+    pub fn gravity(self, val: &BasicImageTransformationsGravity) -> Self {
+        self.inner.set_gravity(val);
+        self
+    }
+    pub fn gravity_with_basic_image_transformations_gravity_coordinates(
+        self,
+        val: &BasicImageTransformationsGravityCoordinates,
+    ) -> Self {
+        self.inner
+            .set_gravity_with_basic_image_transformations_gravity_coordinates(val);
         self
     }
     pub fn gravity_face(self) -> Self {
@@ -46192,18 +46055,6 @@ impl RequestInitCfPropertiesImageDrawBuilder {
     }
     pub fn gravity_entropy(self) -> Self {
         self.inner.set_gravity_entropy();
-        self
-    }
-    pub fn gravity(self, val: &BasicImageTransformationsGravityCoordinates) -> Self {
-        self.inner.set_gravity(val);
-        self
-    }
-    pub fn gravity_with_basic_image_transformations_gravity(
-        self,
-        val: &BasicImageTransformationsGravity,
-    ) -> Self {
-        self.inner
-            .set_gravity_with_basic_image_transformations_gravity(val);
         self
     }
     pub fn background(self, val: &str) -> Self {
@@ -46275,15 +46126,18 @@ extern "C" {
     pub fn trim(
         this: &RequestInitCfPropertiesImage,
     ) -> Option<RequestInitCfPropertiesImageTrimKind>;
-    #[wasm_bindgen(method, setter, js_name = "trim")]
-    fn __set_trim_border(this: &RequestInitCfPropertiesImage, val: &str);
     #[wasm_bindgen(method, setter)]
-    pub fn set_trim(this: &RequestInitCfPropertiesImage, val: &RequestInitCfPropertiesImageTrim);
-    #[wasm_bindgen(method, setter, js_name = "trim")]
-    pub fn set_trim_with_request_init_cf_properties_image_trim_kind(
+    pub fn set_trim(
         this: &RequestInitCfPropertiesImage,
         val: &RequestInitCfPropertiesImageTrimKind,
     );
+    #[wasm_bindgen(method, setter, js_name = "trim")]
+    pub fn set_trim_with_request_init_cf_properties_image_trim(
+        this: &RequestInitCfPropertiesImage,
+        val: &RequestInitCfPropertiesImageTrim,
+    );
+    #[wasm_bindgen(method, setter, js_name = "trim")]
+    fn __set_trim_border(this: &RequestInitCfPropertiesImage, val: &str);
     #[doc = " Quality setting from 1-100 (useful values are in 60-90 range). Lower values"]
     #[doc = " make images look worse, but load faster. The default is 85. It applies only"]
     #[doc = " to JPEG and WebP images. It doesnâ€™t have any effect on PNG."]
@@ -46292,12 +46146,12 @@ extern "C" {
         this: &RequestInitCfPropertiesImage,
     ) -> Option<RequestInitCfPropertiesImageQuality>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_quality(this: &RequestInitCfPropertiesImage, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "quality")]
-    pub fn set_quality_with_request_init_cf_properties_image_quality(
+    pub fn set_quality(
         this: &RequestInitCfPropertiesImage,
         val: &RequestInitCfPropertiesImageQuality,
     );
+    #[wasm_bindgen(method, setter, js_name = "quality")]
+    pub fn set_quality_with_f64(this: &RequestInitCfPropertiesImage, val: f64);
     #[wasm_bindgen(method, setter, js_name = "quality")]
     fn __set_quality_low(this: &RequestInitCfPropertiesImage, val: &str);
     #[wasm_bindgen(method, setter, js_name = "quality")]
@@ -46380,19 +46234,21 @@ extern "C" {
         this: &RequestInitCfPropertiesImage,
     ) -> Option<RequestInitCfPropertiesImageOriginAuth>;
     #[wasm_bindgen(method, setter, js_name = "origin-auth")]
-    fn __set_origin_auth_share_publicly(this: &RequestInitCfPropertiesImage, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "origin-auth")]
     pub fn set_origin_auth(
         this: &RequestInitCfPropertiesImage,
         val: RequestInitCfPropertiesImageOriginAuth,
     );
+    #[wasm_bindgen(method, setter, js_name = "origin-auth")]
+    fn __set_origin_auth_share_publicly(this: &RequestInitCfPropertiesImage, val: &str);
     #[doc = " Adds a border around the image. The border is added after resizing. Border"]
     #[doc = " width takes dpr into account, and can be specified either using a single"]
     #[doc = " width property, or individually for each side."]
     #[wasm_bindgen(method, getter)]
     pub fn border(this: &RequestInitCfPropertiesImage) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_border(
+    pub fn set_border(this: &RequestInitCfPropertiesImage, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "border")]
+    pub fn set_border_with_request_init_cf_properties_image_border_width(
         this: &RequestInitCfPropertiesImage,
         val: &RequestInitCfPropertiesImageBorderWidth,
     );
@@ -46400,11 +46256,6 @@ extern "C" {
     pub fn set_border_with_request_init_cf_properties_image_border_top(
         this: &RequestInitCfPropertiesImage,
         val: &RequestInitCfPropertiesImageBorderTop,
-    );
-    #[wasm_bindgen(method, setter, js_name = "border")]
-    pub fn set_border_with_request_init_cf_properties_image_border(
-        this: &RequestInitCfPropertiesImage,
-        val: &Object,
     );
     #[doc = " Increase brightness by a factor. A value of 1.0 equals no change, a value"]
     #[doc = " of 0.5 equals half brightness, and a value of 2.0 equals twice as bright."]
@@ -46450,13 +46301,13 @@ extern "C" {
     pub fn compression(
         this: &RequestInitCfPropertiesImage,
     ) -> Option<RequestInitCfPropertiesImageCompression>;
-    #[wasm_bindgen(method, setter, js_name = "compression")]
-    fn __set_compression_fast(this: &RequestInitCfPropertiesImage, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_compression(
         this: &RequestInitCfPropertiesImage,
         val: RequestInitCfPropertiesImageCompression,
     );
+    #[wasm_bindgen(method, setter, js_name = "compression")]
+    fn __set_compression_fast(this: &RequestInitCfPropertiesImage, val: &str);
 }
 impl RequestInitCfPropertiesImage {
     pub fn set_trim_border(&self) {
@@ -46512,12 +46363,24 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_fit(val);
         self
     }
+    pub fn segment(self, val: SegmentKind) -> Self {
+        self.inner.set_segment(val);
+        self
+    }
     pub fn segment_foreground(self) -> Self {
         self.inner.set_segment_foreground();
         self
     }
-    pub fn segment(self, val: SegmentKind) -> Self {
-        self.inner.set_segment(val);
+    pub fn gravity(self, val: &BasicImageTransformationsGravity) -> Self {
+        self.inner.set_gravity(val);
+        self
+    }
+    pub fn gravity_with_basic_image_transformations_gravity_coordinates(
+        self,
+        val: &BasicImageTransformationsGravityCoordinates,
+    ) -> Self {
+        self.inner
+            .set_gravity_with_basic_image_transformations_gravity_coordinates(val);
         self
     }
     pub fn gravity_face(self) -> Self {
@@ -46552,18 +46415,6 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_gravity_entropy();
         self
     }
-    pub fn gravity(self, val: &BasicImageTransformationsGravityCoordinates) -> Self {
-        self.inner.set_gravity(val);
-        self
-    }
-    pub fn gravity_with_basic_image_transformations_gravity(
-        self,
-        val: &BasicImageTransformationsGravity,
-    ) -> Self {
-        self.inner
-            .set_gravity_with_basic_image_transformations_gravity(val);
-        self
-    }
     pub fn background(self, val: &str) -> Self {
         self.inner.set_background(val);
         self
@@ -46576,32 +46427,28 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_dpr(val);
         self
     }
+    pub fn trim(self, val: &RequestInitCfPropertiesImageTrimKind) -> Self {
+        self.inner.set_trim(val);
+        self
+    }
+    pub fn trim_with_request_init_cf_properties_image_trim(
+        self,
+        val: &RequestInitCfPropertiesImageTrim,
+    ) -> Self {
+        self.inner
+            .set_trim_with_request_init_cf_properties_image_trim(val);
+        self
+    }
     pub fn trim_border(self) -> Self {
         self.inner.set_trim_border();
         self
     }
-    pub fn trim(self, val: &RequestInitCfPropertiesImageTrim) -> Self {
-        self.inner.set_trim(val);
-        self
-    }
-    pub fn trim_with_request_init_cf_properties_image_trim_kind(
-        self,
-        val: &RequestInitCfPropertiesImageTrimKind,
-    ) -> Self {
-        self.inner
-            .set_trim_with_request_init_cf_properties_image_trim_kind(val);
-        self
-    }
-    pub fn quality(self, val: f64) -> Self {
+    pub fn quality(self, val: &RequestInitCfPropertiesImageQuality) -> Self {
         self.inner.set_quality(val);
         self
     }
-    pub fn quality_with_request_init_cf_properties_image_quality(
-        self,
-        val: &RequestInitCfPropertiesImageQuality,
-    ) -> Self {
-        self.inner
-            .set_quality_with_request_init_cf_properties_image_quality(val);
+    pub fn quality_with_f64(self, val: f64) -> Self {
+        self.inner.set_quality_with_f64(val);
         self
     }
     pub fn quality_low(self) -> Self {
@@ -46644,16 +46491,24 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_draw(val);
         self
     }
-    pub fn origin_auth_share_publicly(self) -> Self {
-        self.inner.set_origin_auth_share_publicly();
-        self
-    }
     pub fn origin_auth(self, val: RequestInitCfPropertiesImageOriginAuth) -> Self {
         self.inner.set_origin_auth(val);
         self
     }
-    pub fn border(self, val: &RequestInitCfPropertiesImageBorderWidth) -> Self {
+    pub fn origin_auth_share_publicly(self) -> Self {
+        self.inner.set_origin_auth_share_publicly();
+        self
+    }
+    pub fn border(self, val: &Object) -> Self {
         self.inner.set_border(val);
+        self
+    }
+    pub fn border_with_request_init_cf_properties_image_border_width(
+        self,
+        val: &RequestInitCfPropertiesImageBorderWidth,
+    ) -> Self {
+        self.inner
+            .set_border_with_request_init_cf_properties_image_border_width(val);
         self
     }
     pub fn border_with_request_init_cf_properties_image_border_top(
@@ -46662,11 +46517,6 @@ impl RequestInitCfPropertiesImageBuilder {
     ) -> Self {
         self.inner
             .set_border_with_request_init_cf_properties_image_border_top(val);
-        self
-    }
-    pub fn border_with_request_init_cf_properties_image_border(self, val: &Object) -> Self {
-        self.inner
-            .set_border_with_request_init_cf_properties_image_border(val);
         self
     }
     pub fn brightness(self, val: f64) -> Self {
@@ -46689,12 +46539,12 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_flip(val);
         self
     }
-    pub fn compression_fast(self) -> Self {
-        self.inner.set_compression_fast();
-        self
-    }
     pub fn compression(self, val: RequestInitCfPropertiesImageCompression) -> Self {
         self.inner.set_compression(val);
+        self
+    }
+    pub fn compression_fast(self) -> Self {
+        self.inner.set_compression_fast();
         self
     }
     pub fn build(self) -> RequestInitCfPropertiesImage {
@@ -46873,14 +46723,14 @@ extern "C" {
         this: &IncomingRequestCfProperties<HostMetadata>,
     ) -> Option<IncomingRequestCfPropertiesGeographicInformationIsEUCountry>;
     #[wasm_bindgen(method, setter, js_name = "isEUCountry")]
-    fn __set_is_eu_country_1<HostMetadata: ::wasm_bindgen::JsGeneric>(
-        this: &IncomingRequestCfProperties<HostMetadata>,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "isEUCountry")]
     pub fn set_is_eu_country<HostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &IncomingRequestCfProperties<HostMetadata>,
         val: IncomingRequestCfPropertiesGeographicInformationIsEUCountry,
+    );
+    #[wasm_bindgen(method, setter, js_name = "isEUCountry")]
+    fn __set_is_eu_country_1<HostMetadata: ::wasm_bindgen::JsGeneric>(
+        this: &IncomingRequestCfProperties<HostMetadata>,
+        val: &str,
     );
     #[doc = " A two-letter code indicating the continent the request originated from."]
     #[doc = ""]
@@ -47011,6 +46861,13 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
     pub fn set_tls_client_auth<HostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &IncomingRequestCfProperties<HostMetadata>,
+        val: &Object,
+    );
+    #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
+    pub fn set_tls_client_auth_with_incoming_request_cf_properties_tls_client_auth<
+        HostMetadata: ::wasm_bindgen::JsGeneric,
+    >(
+        this: &IncomingRequestCfProperties<HostMetadata>,
         val: &IncomingRequestCfPropertiesTLSClientAuth,
     );
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
@@ -47019,11 +46876,6 @@ extern "C" {
     >(
         this: &IncomingRequestCfProperties<HostMetadata>,
         val: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-    );
-    #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
-    pub fn set_tls_client_auth_with_tls_client_auth_kind<HostMetadata: ::wasm_bindgen::JsGeneric>(
-        this: &IncomingRequestCfProperties<HostMetadata>,
-        val: &Object,
     );
 }
 impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMetadata> {
@@ -47085,9 +46937,77 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_cipher: &str,
         client_trust_score: f64,
         bot_management: &IncomingRequestCfPropertiesBotManagementBase,
-        tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
+        tls_client_auth: &Object,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_typed(
+            colo,
+            edge_request_keep_alive_status,
+            http_protocol,
+            request_priority,
+            tls_version,
+            tls_cipher,
+            client_trust_score,
+            bot_management,
+            tls_client_auth,
+        )
+        .build()
+    }
+    #[doc = " * `colo` - The three-letter [IATA](https://en.wikipedia.org/wiki/IATA_airport_code)"]
+    #[doc = " airport code of the data center that the request hit."]
+    #[doc = ""]
+    #[doc = " @example \"DFW\""]
+    #[doc = " * `edge_request_keep_alive_status` - Represents the upstream's response to a"]
+    #[doc = " [TCP `keepalive` message](https://tldp.org/HOWTO/TCP-Keepalive-HOWTO/overview.html)"]
+    #[doc = " from cloudflare."]
+    #[doc = ""]
+    #[doc = " For workers with no upstream, this will always be `1`."]
+    #[doc = ""]
+    #[doc = " @example 3"]
+    #[doc = " * `http_protocol` - The HTTP Protocol the request used."]
+    #[doc = ""]
+    #[doc = " @example \"HTTP/2\""]
+    #[doc = " * `request_priority` - The browser-requested prioritization information in the request object."]
+    #[doc = ""]
+    #[doc = " If no information was set, defaults to the empty string `\"\"`"]
+    #[doc = ""]
+    #[doc = " @example \"weight=192;exclusive=0;group=3;group-weight=127\""]
+    #[doc = " @default \"\""]
+    #[doc = " * `tls_version` - The TLS version of the connection to Cloudflare."]
+    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
+    #[doc = ""]
+    #[doc = " @example \"TLSv1.3\""]
+    #[doc = " * `tls_cipher` - The cipher for the connection to Cloudflare."]
+    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
+    #[doc = ""]
+    #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
+    #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
+    #[doc = ""]
+    #[doc = " @deprecated"]
+    #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
+    #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
+    #[doc = ""]
+    #[doc = " This is populated when the incoming request is served over TLS using"]
+    #[doc = " either Cloudflare Access or API Shield (mTLS)"]
+    #[doc = " and the presented SSL certificate has a valid"]
+    #[doc = " [Certificate Serial Number](https://ldapwiki.com/wiki/Certificate%20Serial%20Number)"]
+    #[doc = " (i.e., not `null` or `\"\"`)."]
+    #[doc = ""]
+    #[doc = " Otherwise, a set of placeholder values are used."]
+    #[doc = ""]
+    #[doc = " The property `certPresented` will be set to `\"1\"` when"]
+    #[doc = " the object is populated (i.e. the above conditions were met)."]
+    pub fn new_with_incoming_request_cf_properties_tls_client_auth_typed(
+        colo: &str,
+        edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
+        http_protocol: &str,
+        request_priority: &str,
+        tls_version: &str,
+        tls_cipher: &str,
+        client_trust_score: f64,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
+        tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
+    ) -> IncomingRequestCfProperties<HostMetadata> {
+        Self::builder_with_incoming_request_cf_properties_tls_client_auth_typed(
             colo,
             edge_request_keep_alive_status,
             http_protocol,
@@ -47212,7 +47132,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
     #[doc = ""]
     #[doc = " The property `certPresented` will be set to `\"1\"` when"]
     #[doc = " the object is populated (i.e. the above conditions were met)."]
-    pub fn new_with_tls_client_auth_kind_typed(
+    pub fn builder_typed(
         colo: &str,
         edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
         http_protocol: &str,
@@ -47222,19 +47142,19 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         client_trust_score: f64,
         bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &Object,
-    ) -> IncomingRequestCfProperties<HostMetadata> {
-        Self::builder_with_tls_client_auth_kind_typed(
-            colo,
-            edge_request_keep_alive_status,
-            http_protocol,
-            request_priority,
-            tls_version,
-            tls_cipher,
-            client_trust_score,
-            bot_management,
-            tls_client_auth,
-        )
-        .build()
+    ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
+        let inner: IncomingRequestCfProperties<HostMetadata> =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_colo(colo);
+        inner.set_edge_request_keep_alive_status(edge_request_keep_alive_status);
+        inner.set_http_protocol(http_protocol);
+        inner.set_request_priority(request_priority);
+        inner.set_tls_version(tls_version);
+        inner.set_tls_cipher(tls_cipher);
+        inner.set_client_trust_score(client_trust_score);
+        inner.set_bot_management(bot_management);
+        inner.set_tls_client_auth(tls_client_auth);
+        IncomingRequestCfPropertiesBuilder { inner }
     }
     #[doc = " * `colo` - The three-letter [IATA](https://en.wikipedia.org/wiki/IATA_airport_code)"]
     #[doc = " airport code of the data center that the request hit."]
@@ -47280,7 +47200,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
     #[doc = ""]
     #[doc = " The property `certPresented` will be set to `\"1\"` when"]
     #[doc = " the object is populated (i.e. the above conditions were met)."]
-    pub fn builder_typed(
+    pub fn builder_with_incoming_request_cf_properties_tls_client_auth_typed(
         colo: &str,
         edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
         http_protocol: &str,
@@ -47301,7 +47221,9 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         inner.set_tls_cipher(tls_cipher);
         inner.set_client_trust_score(client_trust_score);
         inner.set_bot_management(bot_management);
-        inner.set_tls_client_auth(tls_client_auth);
+        inner.set_tls_client_auth_with_incoming_request_cf_properties_tls_client_auth(
+            tls_client_auth,
+        );
         IncomingRequestCfPropertiesBuilder { inner }
     }
     #[doc = " * `colo` - The three-letter [IATA](https://en.wikipedia.org/wiki/IATA_airport_code)"]
@@ -47374,74 +47296,6 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         );
         IncomingRequestCfPropertiesBuilder { inner }
     }
-    #[doc = " * `colo` - The three-letter [IATA](https://en.wikipedia.org/wiki/IATA_airport_code)"]
-    #[doc = " airport code of the data center that the request hit."]
-    #[doc = ""]
-    #[doc = " @example \"DFW\""]
-    #[doc = " * `edge_request_keep_alive_status` - Represents the upstream's response to a"]
-    #[doc = " [TCP `keepalive` message](https://tldp.org/HOWTO/TCP-Keepalive-HOWTO/overview.html)"]
-    #[doc = " from cloudflare."]
-    #[doc = ""]
-    #[doc = " For workers with no upstream, this will always be `1`."]
-    #[doc = ""]
-    #[doc = " @example 3"]
-    #[doc = " * `http_protocol` - The HTTP Protocol the request used."]
-    #[doc = ""]
-    #[doc = " @example \"HTTP/2\""]
-    #[doc = " * `request_priority` - The browser-requested prioritization information in the request object."]
-    #[doc = ""]
-    #[doc = " If no information was set, defaults to the empty string `\"\"`"]
-    #[doc = ""]
-    #[doc = " @example \"weight=192;exclusive=0;group=3;group-weight=127\""]
-    #[doc = " @default \"\""]
-    #[doc = " * `tls_version` - The TLS version of the connection to Cloudflare."]
-    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
-    #[doc = ""]
-    #[doc = " @example \"TLSv1.3\""]
-    #[doc = " * `tls_cipher` - The cipher for the connection to Cloudflare."]
-    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
-    #[doc = ""]
-    #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
-    #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
-    #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
-    #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
-    #[doc = ""]
-    #[doc = " This is populated when the incoming request is served over TLS using"]
-    #[doc = " either Cloudflare Access or API Shield (mTLS)"]
-    #[doc = " and the presented SSL certificate has a valid"]
-    #[doc = " [Certificate Serial Number](https://ldapwiki.com/wiki/Certificate%20Serial%20Number)"]
-    #[doc = " (i.e., not `null` or `\"\"`)."]
-    #[doc = ""]
-    #[doc = " Otherwise, a set of placeholder values are used."]
-    #[doc = ""]
-    #[doc = " The property `certPresented` will be set to `\"1\"` when"]
-    #[doc = " the object is populated (i.e. the above conditions were met)."]
-    pub fn builder_with_tls_client_auth_kind_typed(
-        colo: &str,
-        edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
-        http_protocol: &str,
-        request_priority: &str,
-        tls_version: &str,
-        tls_cipher: &str,
-        client_trust_score: f64,
-        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
-        tls_client_auth: &Object,
-    ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
-        let inner: IncomingRequestCfProperties<HostMetadata> =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_colo(colo);
-        inner.set_edge_request_keep_alive_status(edge_request_keep_alive_status);
-        inner.set_http_protocol(http_protocol);
-        inner.set_request_priority(request_priority);
-        inner.set_tls_version(tls_version);
-        inner.set_tls_cipher(tls_cipher);
-        inner.set_client_trust_score(client_trust_score);
-        inner.set_bot_management(bot_management);
-        inner.set_tls_client_auth_with_tls_client_auth_kind(tls_client_auth);
-        IncomingRequestCfPropertiesBuilder { inner }
-    }
 }
 impl IncomingRequestCfProperties<JsValue> {
     #[doc = " * `colo` - The three-letter [IATA](https://en.wikipedia.org/wiki/IATA_airport_code)"]
@@ -47497,7 +47351,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_cipher: &str,
         client_trust_score: f64,
         bot_management: &IncomingRequestCfPropertiesBotManagementBase,
-        tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
+        tls_client_auth: &Object,
     ) -> Self {
         Self::new_typed(
             colo,
@@ -47564,9 +47418,143 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_cipher: &str,
         client_trust_score: f64,
         bot_management: &IncomingRequestCfPropertiesBotManagementBase,
-        tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
+        tls_client_auth: &Object,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_typed(
+            colo,
+            edge_request_keep_alive_status,
+            http_protocol,
+            request_priority,
+            tls_version,
+            tls_cipher,
+            client_trust_score,
+            bot_management,
+            tls_client_auth,
+        )
+    }
+    #[doc = " * `colo` - The three-letter [IATA](https://en.wikipedia.org/wiki/IATA_airport_code)"]
+    #[doc = " airport code of the data center that the request hit."]
+    #[doc = ""]
+    #[doc = " @example \"DFW\""]
+    #[doc = " * `edge_request_keep_alive_status` - Represents the upstream's response to a"]
+    #[doc = " [TCP `keepalive` message](https://tldp.org/HOWTO/TCP-Keepalive-HOWTO/overview.html)"]
+    #[doc = " from cloudflare."]
+    #[doc = ""]
+    #[doc = " For workers with no upstream, this will always be `1`."]
+    #[doc = ""]
+    #[doc = " @example 3"]
+    #[doc = " * `http_protocol` - The HTTP Protocol the request used."]
+    #[doc = ""]
+    #[doc = " @example \"HTTP/2\""]
+    #[doc = " * `request_priority` - The browser-requested prioritization information in the request object."]
+    #[doc = ""]
+    #[doc = " If no information was set, defaults to the empty string `\"\"`"]
+    #[doc = ""]
+    #[doc = " @example \"weight=192;exclusive=0;group=3;group-weight=127\""]
+    #[doc = " @default \"\""]
+    #[doc = " * `tls_version` - The TLS version of the connection to Cloudflare."]
+    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
+    #[doc = ""]
+    #[doc = " @example \"TLSv1.3\""]
+    #[doc = " * `tls_cipher` - The cipher for the connection to Cloudflare."]
+    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
+    #[doc = ""]
+    #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
+    #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
+    #[doc = ""]
+    #[doc = " @deprecated"]
+    #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
+    #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
+    #[doc = ""]
+    #[doc = " This is populated when the incoming request is served over TLS using"]
+    #[doc = " either Cloudflare Access or API Shield (mTLS)"]
+    #[doc = " and the presented SSL certificate has a valid"]
+    #[doc = " [Certificate Serial Number](https://ldapwiki.com/wiki/Certificate%20Serial%20Number)"]
+    #[doc = " (i.e., not `null` or `\"\"`)."]
+    #[doc = ""]
+    #[doc = " Otherwise, a set of placeholder values are used."]
+    #[doc = ""]
+    #[doc = " The property `certPresented` will be set to `\"1\"` when"]
+    #[doc = " the object is populated (i.e. the above conditions were met)."]
+    pub fn new_with_incoming_request_cf_properties_tls_client_auth(
+        colo: &str,
+        edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
+        http_protocol: &str,
+        request_priority: &str,
+        tls_version: &str,
+        tls_cipher: &str,
+        client_trust_score: f64,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
+        tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
+    ) -> Self {
+        Self::new_with_incoming_request_cf_properties_tls_client_auth_typed(
+            colo,
+            edge_request_keep_alive_status,
+            http_protocol,
+            request_priority,
+            tls_version,
+            tls_cipher,
+            client_trust_score,
+            bot_management,
+            tls_client_auth,
+        )
+    }
+    #[doc = " * `colo` - The three-letter [IATA](https://en.wikipedia.org/wiki/IATA_airport_code)"]
+    #[doc = " airport code of the data center that the request hit."]
+    #[doc = ""]
+    #[doc = " @example \"DFW\""]
+    #[doc = " * `edge_request_keep_alive_status` - Represents the upstream's response to a"]
+    #[doc = " [TCP `keepalive` message](https://tldp.org/HOWTO/TCP-Keepalive-HOWTO/overview.html)"]
+    #[doc = " from cloudflare."]
+    #[doc = ""]
+    #[doc = " For workers with no upstream, this will always be `1`."]
+    #[doc = ""]
+    #[doc = " @example 3"]
+    #[doc = " * `http_protocol` - The HTTP Protocol the request used."]
+    #[doc = ""]
+    #[doc = " @example \"HTTP/2\""]
+    #[doc = " * `request_priority` - The browser-requested prioritization information in the request object."]
+    #[doc = ""]
+    #[doc = " If no information was set, defaults to the empty string `\"\"`"]
+    #[doc = ""]
+    #[doc = " @example \"weight=192;exclusive=0;group=3;group-weight=127\""]
+    #[doc = " @default \"\""]
+    #[doc = " * `tls_version` - The TLS version of the connection to Cloudflare."]
+    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
+    #[doc = ""]
+    #[doc = " @example \"TLSv1.3\""]
+    #[doc = " * `tls_cipher` - The cipher for the connection to Cloudflare."]
+    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
+    #[doc = ""]
+    #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
+    #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
+    #[doc = ""]
+    #[doc = " @deprecated"]
+    #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
+    #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
+    #[doc = ""]
+    #[doc = " This is populated when the incoming request is served over TLS using"]
+    #[doc = " either Cloudflare Access or API Shield (mTLS)"]
+    #[doc = " and the presented SSL certificate has a valid"]
+    #[doc = " [Certificate Serial Number](https://ldapwiki.com/wiki/Certificate%20Serial%20Number)"]
+    #[doc = " (i.e., not `null` or `\"\"`)."]
+    #[doc = ""]
+    #[doc = " Otherwise, a set of placeholder values are used."]
+    #[doc = ""]
+    #[doc = " The property `certPresented` will be set to `\"1\"` when"]
+    #[doc = " the object is populated (i.e. the above conditions were met)."]
+    pub fn builder_with_incoming_request_cf_properties_tls_client_auth(
+        colo: &str,
+        edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
+        http_protocol: &str,
+        request_priority: &str,
+        tls_version: &str,
+        tls_cipher: &str,
+        client_trust_score: f64,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
+        tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
+    ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
+        Self::builder_with_incoming_request_cf_properties_tls_client_auth_typed(
             colo,
             edge_request_keep_alive_status,
             http_protocol,
@@ -47712,140 +47700,6 @@ impl IncomingRequestCfProperties<JsValue> {
             tls_client_auth,
         )
     }
-    #[doc = " * `colo` - The three-letter [IATA](https://en.wikipedia.org/wiki/IATA_airport_code)"]
-    #[doc = " airport code of the data center that the request hit."]
-    #[doc = ""]
-    #[doc = " @example \"DFW\""]
-    #[doc = " * `edge_request_keep_alive_status` - Represents the upstream's response to a"]
-    #[doc = " [TCP `keepalive` message](https://tldp.org/HOWTO/TCP-Keepalive-HOWTO/overview.html)"]
-    #[doc = " from cloudflare."]
-    #[doc = ""]
-    #[doc = " For workers with no upstream, this will always be `1`."]
-    #[doc = ""]
-    #[doc = " @example 3"]
-    #[doc = " * `http_protocol` - The HTTP Protocol the request used."]
-    #[doc = ""]
-    #[doc = " @example \"HTTP/2\""]
-    #[doc = " * `request_priority` - The browser-requested prioritization information in the request object."]
-    #[doc = ""]
-    #[doc = " If no information was set, defaults to the empty string `\"\"`"]
-    #[doc = ""]
-    #[doc = " @example \"weight=192;exclusive=0;group=3;group-weight=127\""]
-    #[doc = " @default \"\""]
-    #[doc = " * `tls_version` - The TLS version of the connection to Cloudflare."]
-    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
-    #[doc = ""]
-    #[doc = " @example \"TLSv1.3\""]
-    #[doc = " * `tls_cipher` - The cipher for the connection to Cloudflare."]
-    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
-    #[doc = ""]
-    #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
-    #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
-    #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
-    #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
-    #[doc = ""]
-    #[doc = " This is populated when the incoming request is served over TLS using"]
-    #[doc = " either Cloudflare Access or API Shield (mTLS)"]
-    #[doc = " and the presented SSL certificate has a valid"]
-    #[doc = " [Certificate Serial Number](https://ldapwiki.com/wiki/Certificate%20Serial%20Number)"]
-    #[doc = " (i.e., not `null` or `\"\"`)."]
-    #[doc = ""]
-    #[doc = " Otherwise, a set of placeholder values are used."]
-    #[doc = ""]
-    #[doc = " The property `certPresented` will be set to `\"1\"` when"]
-    #[doc = " the object is populated (i.e. the above conditions were met)."]
-    pub fn new_with_tls_client_auth_kind(
-        colo: &str,
-        edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
-        http_protocol: &str,
-        request_priority: &str,
-        tls_version: &str,
-        tls_cipher: &str,
-        client_trust_score: f64,
-        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
-        tls_client_auth: &Object,
-    ) -> Self {
-        Self::new_with_tls_client_auth_kind_typed(
-            colo,
-            edge_request_keep_alive_status,
-            http_protocol,
-            request_priority,
-            tls_version,
-            tls_cipher,
-            client_trust_score,
-            bot_management,
-            tls_client_auth,
-        )
-    }
-    #[doc = " * `colo` - The three-letter [IATA](https://en.wikipedia.org/wiki/IATA_airport_code)"]
-    #[doc = " airport code of the data center that the request hit."]
-    #[doc = ""]
-    #[doc = " @example \"DFW\""]
-    #[doc = " * `edge_request_keep_alive_status` - Represents the upstream's response to a"]
-    #[doc = " [TCP `keepalive` message](https://tldp.org/HOWTO/TCP-Keepalive-HOWTO/overview.html)"]
-    #[doc = " from cloudflare."]
-    #[doc = ""]
-    #[doc = " For workers with no upstream, this will always be `1`."]
-    #[doc = ""]
-    #[doc = " @example 3"]
-    #[doc = " * `http_protocol` - The HTTP Protocol the request used."]
-    #[doc = ""]
-    #[doc = " @example \"HTTP/2\""]
-    #[doc = " * `request_priority` - The browser-requested prioritization information in the request object."]
-    #[doc = ""]
-    #[doc = " If no information was set, defaults to the empty string `\"\"`"]
-    #[doc = ""]
-    #[doc = " @example \"weight=192;exclusive=0;group=3;group-weight=127\""]
-    #[doc = " @default \"\""]
-    #[doc = " * `tls_version` - The TLS version of the connection to Cloudflare."]
-    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
-    #[doc = ""]
-    #[doc = " @example \"TLSv1.3\""]
-    #[doc = " * `tls_cipher` - The cipher for the connection to Cloudflare."]
-    #[doc = " In requests served over plaintext (without TLS), this property is the empty string `\"\"`."]
-    #[doc = ""]
-    #[doc = " @example \"AEAD-AES128-GCM-SHA256\""]
-    #[doc = " * `client_trust_score` - Duplicate of `botManagement.score`."]
-    #[doc = ""]
-    #[doc = " @deprecated"]
-    #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
-    #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
-    #[doc = ""]
-    #[doc = " This is populated when the incoming request is served over TLS using"]
-    #[doc = " either Cloudflare Access or API Shield (mTLS)"]
-    #[doc = " and the presented SSL certificate has a valid"]
-    #[doc = " [Certificate Serial Number](https://ldapwiki.com/wiki/Certificate%20Serial%20Number)"]
-    #[doc = " (i.e., not `null` or `\"\"`)."]
-    #[doc = ""]
-    #[doc = " Otherwise, a set of placeholder values are used."]
-    #[doc = ""]
-    #[doc = " The property `certPresented` will be set to `\"1\"` when"]
-    #[doc = " the object is populated (i.e. the above conditions were met)."]
-    pub fn builder_with_tls_client_auth_kind(
-        colo: &str,
-        edge_request_keep_alive_status: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus,
-        http_protocol: &str,
-        request_priority: &str,
-        tls_version: &str,
-        tls_cipher: &str,
-        client_trust_score: f64,
-        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
-        tls_client_auth: &Object,
-    ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
-        Self::builder_with_tls_client_auth_kind_typed(
-            colo,
-            edge_request_keep_alive_status,
-            http_protocol,
-            request_priority,
-            tls_version,
-            tls_cipher,
-            client_trust_score,
-            bot_management,
-            tls_client_auth,
-        )
-    }
 }
 pub struct IncomingRequestCfPropertiesBuilder<HostMetadata: ::wasm_bindgen::JsGeneric> {
     inner: IncomingRequestCfProperties<HostMetadata>,
@@ -47882,15 +47736,15 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfPropertiesBuilder
         self.inner.set_country(val);
         self
     }
-    pub fn is_eu_country_1(self) -> Self {
-        self.inner.set_is_eu_country_1();
-        self
-    }
     pub fn is_eu_country(
         self,
         val: IncomingRequestCfPropertiesGeographicInformationIsEUCountry,
     ) -> Self {
         self.inner.set_is_eu_country(val);
+        self
+    }
+    pub fn is_eu_country_1(self) -> Self {
+        self.inner.set_is_eu_country_1();
         self
     }
     pub fn continent(self, val: ContinentCode) -> Self {
@@ -48406,17 +48260,17 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
     pub fn set_tls_client_auth(
         this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield,
+        val: &Object,
+    );
+    #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
+    pub fn set_tls_client_auth_with_incoming_request_cf_properties_tls_client_auth(
+        this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield,
         val: &IncomingRequestCfPropertiesTLSClientAuth,
     );
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
     pub fn set_tls_client_auth_with_incoming_request_cf_properties_tls_client_auth_placeholder(
         this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield,
         val: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-    );
-    #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
-    pub fn set_tls_client_auth_with_tls_client_auth_kind(
-        this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield,
-        val: &Object,
     );
 }
 impl IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
@@ -48432,12 +48286,32 @@ impl IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
     #[doc = ""]
     #[doc = " The property `certPresented` will be set to `\"1\"` when"]
     #[doc = " the object is populated (i.e. the above conditions were met)."]
-    pub fn new(
+    pub fn new(tls_client_auth: &Object) -> IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
+        let inner: IncomingRequestCfPropertiesCloudflareAccessOrApiShield =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_tls_client_auth(tls_client_auth);
+        inner
+    }
+    #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
+    #[doc = ""]
+    #[doc = " This is populated when the incoming request is served over TLS using"]
+    #[doc = " either Cloudflare Access or API Shield (mTLS)"]
+    #[doc = " and the presented SSL certificate has a valid"]
+    #[doc = " [Certificate Serial Number](https://ldapwiki.com/wiki/Certificate%20Serial%20Number)"]
+    #[doc = " (i.e., not `null` or `\"\"`)."]
+    #[doc = ""]
+    #[doc = " Otherwise, a set of placeholder values are used."]
+    #[doc = ""]
+    #[doc = " The property `certPresented` will be set to `\"1\"` when"]
+    #[doc = " the object is populated (i.e. the above conditions were met)."]
+    pub fn new_with_incoming_request_cf_properties_tls_client_auth(
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
         let inner: IncomingRequestCfPropertiesCloudflareAccessOrApiShield =
             JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_tls_client_auth(tls_client_auth);
+        inner.set_tls_client_auth_with_incoming_request_cf_properties_tls_client_auth(
+            tls_client_auth,
+        );
         inner
     }
     #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
@@ -48460,26 +48334,6 @@ impl IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
         inner.set_tls_client_auth_with_incoming_request_cf_properties_tls_client_auth_placeholder(
             tls_client_auth,
         );
-        inner
-    }
-    #[doc = " * `tls_client_auth` - Information about the client certificate presented to Cloudflare."]
-    #[doc = ""]
-    #[doc = " This is populated when the incoming request is served over TLS using"]
-    #[doc = " either Cloudflare Access or API Shield (mTLS)"]
-    #[doc = " and the presented SSL certificate has a valid"]
-    #[doc = " [Certificate Serial Number](https://ldapwiki.com/wiki/Certificate%20Serial%20Number)"]
-    #[doc = " (i.e., not `null` or `\"\"`)."]
-    #[doc = ""]
-    #[doc = " Otherwise, a set of placeholder values are used."]
-    #[doc = ""]
-    #[doc = " The property `certPresented` will be set to `\"1\"` when"]
-    #[doc = " the object is populated (i.e. the above conditions were met)."]
-    pub fn new_with_tls_client_auth_kind(
-        tls_client_auth: &Object,
-    ) -> IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
-        let inner: IncomingRequestCfPropertiesCloudflareAccessOrApiShield =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_tls_client_auth_with_tls_client_auth_kind(tls_client_auth);
         inner
     }
 }
@@ -48596,12 +48450,12 @@ extern "C" {
         this: &IncomingRequestCfPropertiesGeographicInformation,
     ) -> Option<IncomingRequestCfPropertiesGeographicInformationIsEUCountry>;
     #[wasm_bindgen(method, setter, js_name = "isEUCountry")]
-    fn __set_is_eu_country_1(this: &IncomingRequestCfPropertiesGeographicInformation, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "isEUCountry")]
     pub fn set_is_eu_country(
         this: &IncomingRequestCfPropertiesGeographicInformation,
         val: IncomingRequestCfPropertiesGeographicInformationIsEUCountry,
     );
+    #[wasm_bindgen(method, setter, js_name = "isEUCountry")]
+    fn __set_is_eu_country_1(this: &IncomingRequestCfPropertiesGeographicInformation, val: &str);
     #[doc = " A two-letter code indicating the continent the request originated from."]
     #[doc = ""]
     #[doc = " @example \"AN\""]
@@ -48701,15 +48555,15 @@ impl IncomingRequestCfPropertiesGeographicInformationBuilder {
         self.inner.set_country(val);
         self
     }
-    pub fn is_eu_country_1(self) -> Self {
-        self.inner.set_is_eu_country_1();
-        self
-    }
     pub fn is_eu_country(
         self,
         val: IncomingRequestCfPropertiesGeographicInformationIsEUCountry,
     ) -> Self {
         self.inner.set_is_eu_country(val);
+        self
+    }
+    pub fn is_eu_country_1(self) -> Self {
+        self.inner.set_is_eu_country_1();
         self
     }
     pub fn continent(self, val: ContinentCode) -> Self {
@@ -48770,12 +48624,12 @@ extern "C" {
         this: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesTLSClientAuthCertPresented;
     #[wasm_bindgen(method, setter, js_name = "certPresented")]
-    fn __set_cert_presented_1(this: &IncomingRequestCfPropertiesTLSClientAuth, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "certPresented")]
     pub fn set_cert_presented(
         this: &IncomingRequestCfPropertiesTLSClientAuth,
         val: IncomingRequestCfPropertiesTLSClientAuthCertPresented,
     );
+    #[wasm_bindgen(method, setter, js_name = "certPresented")]
+    fn __set_cert_presented_1(this: &IncomingRequestCfPropertiesTLSClientAuth, val: &str);
     #[doc = " Result of certificate verification."]
     #[doc = ""]
     #[doc = " @example \"FAILED:self signed certificate\""]
@@ -49003,205 +48857,205 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "certPresented")]
     pub fn cert_presented(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Zero;
     #[wasm_bindgen(method, setter, js_name = "certPresented")]
-    fn __set_cert_presented_0(
-        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "certPresented")]
     pub fn set_cert_presented(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Zero,
+    );
+    #[wasm_bindgen(method, setter, js_name = "certPresented")]
+    fn __set_cert_presented_0(
+        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+        val: &str,
     );
     #[wasm_bindgen(method, getter, js_name = "certVerified")]
     pub fn cert_verified(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertVerified;
     #[wasm_bindgen(method, setter, js_name = "certVerified")]
-    fn __set_cert_verified_none(
-        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "certVerified")]
     pub fn set_cert_verified(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertVerified,
     );
-    #[wasm_bindgen(method, getter, js_name = "certRevoked")]
-    pub fn cert_revoked(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Zero;
-    #[wasm_bindgen(method, setter, js_name = "certRevoked")]
-    fn __set_cert_revoked_0(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "certRevoked")]
-    pub fn set_cert_revoked(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: Zero);
-    #[wasm_bindgen(method, getter, js_name = "certIssuerDN")]
-    pub fn cert_issuer_dn(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
-    #[wasm_bindgen(method, setter, js_name = "certIssuerDN")]
-    fn __set_cert_issuer_dn_empty(
+    #[wasm_bindgen(method, setter, js_name = "certVerified")]
+    fn __set_cert_verified_none(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: &str,
     );
+    #[wasm_bindgen(method, getter, js_name = "certRevoked")]
+    pub fn cert_revoked(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Zero;
+    #[wasm_bindgen(method, setter, js_name = "certRevoked")]
+    pub fn set_cert_revoked(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: Zero);
+    #[wasm_bindgen(method, setter, js_name = "certRevoked")]
+    fn __set_cert_revoked_0(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: &str);
+    #[wasm_bindgen(method, getter, js_name = "certIssuerDN")]
+    pub fn cert_issuer_dn(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certIssuerDN")]
     pub fn set_cert_issuer_dn(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
     );
-    #[wasm_bindgen(method, getter, js_name = "certSubjectDN")]
-    pub fn cert_subject_dn(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
-    #[wasm_bindgen(method, setter, js_name = "certSubjectDN")]
-    fn __set_cert_subject_dn_empty(
+    #[wasm_bindgen(method, setter, js_name = "certIssuerDN")]
+    fn __set_cert_issuer_dn_empty(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: &str,
     );
+    #[wasm_bindgen(method, getter, js_name = "certSubjectDN")]
+    pub fn cert_subject_dn(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certSubjectDN")]
     pub fn set_cert_subject_dn(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
+    );
+    #[wasm_bindgen(method, setter, js_name = "certSubjectDN")]
+    fn __set_cert_subject_dn_empty(
+        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+        val: &str,
     );
     #[wasm_bindgen(method, getter, js_name = "certIssuerDNRFC2253")]
     pub fn cert_issuer_dnrfc2253(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certIssuerDNRFC2253")]
-    fn __set_cert_issuer_dnrfc2253_empty(
-        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "certIssuerDNRFC2253")]
     pub fn set_cert_issuer_dnrfc2253(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
+    );
+    #[wasm_bindgen(method, setter, js_name = "certIssuerDNRFC2253")]
+    fn __set_cert_issuer_dnrfc2253_empty(
+        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+        val: &str,
     );
     #[wasm_bindgen(method, getter, js_name = "certSubjectDNRFC2253")]
     pub fn cert_subject_dnrfc2253(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certSubjectDNRFC2253")]
-    fn __set_cert_subject_dnrfc2253_empty(
-        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "certSubjectDNRFC2253")]
     pub fn set_cert_subject_dnrfc2253(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
+    );
+    #[wasm_bindgen(method, setter, js_name = "certSubjectDNRFC2253")]
+    fn __set_cert_subject_dnrfc2253_empty(
+        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+        val: &str,
     );
     #[wasm_bindgen(method, getter, js_name = "certIssuerDNLegacy")]
     pub fn cert_issuer_dn_legacy(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certIssuerDNLegacy")]
-    fn __set_cert_issuer_dn_legacy_empty(
-        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "certIssuerDNLegacy")]
     pub fn set_cert_issuer_dn_legacy(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
+    );
+    #[wasm_bindgen(method, setter, js_name = "certIssuerDNLegacy")]
+    fn __set_cert_issuer_dn_legacy_empty(
+        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+        val: &str,
     );
     #[wasm_bindgen(method, getter, js_name = "certSubjectDNLegacy")]
     pub fn cert_subject_dn_legacy(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certSubjectDNLegacy")]
-    fn __set_cert_subject_dn_legacy_empty(
-        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "certSubjectDNLegacy")]
     pub fn set_cert_subject_dn_legacy(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
     );
+    #[wasm_bindgen(method, setter, js_name = "certSubjectDNLegacy")]
+    fn __set_cert_subject_dn_legacy_empty(
+        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+        val: &str,
+    );
     #[wasm_bindgen(method, getter, js_name = "certSerial")]
     pub fn cert_serial(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
+    #[wasm_bindgen(method, setter, js_name = "certSerial")]
+    pub fn set_cert_serial(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: Empty);
     #[wasm_bindgen(method, setter, js_name = "certSerial")]
     fn __set_cert_serial_empty(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: &str,
     );
-    #[wasm_bindgen(method, setter, js_name = "certSerial")]
-    pub fn set_cert_serial(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: Empty);
     #[wasm_bindgen(method, getter, js_name = "certIssuerSerial")]
     pub fn cert_issuer_serial(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
-    #[wasm_bindgen(method, setter, js_name = "certIssuerSerial")]
-    fn __set_cert_issuer_serial_empty(
-        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-        val: &str,
-    );
     #[wasm_bindgen(method, setter, js_name = "certIssuerSerial")]
     pub fn set_cert_issuer_serial(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
     );
-    #[wasm_bindgen(method, getter, js_name = "certSKI")]
-    pub fn cert_ski(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
-    #[wasm_bindgen(method, setter, js_name = "certSKI")]
-    fn __set_cert_ski_empty(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "certSKI")]
-    pub fn set_cert_ski(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: Empty);
-    #[wasm_bindgen(method, getter, js_name = "certIssuerSKI")]
-    pub fn cert_issuer_ski(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
-    #[wasm_bindgen(method, setter, js_name = "certIssuerSKI")]
-    fn __set_cert_issuer_ski_empty(
+    #[wasm_bindgen(method, setter, js_name = "certIssuerSerial")]
+    fn __set_cert_issuer_serial_empty(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: &str,
     );
+    #[wasm_bindgen(method, getter, js_name = "certSKI")]
+    pub fn cert_ski(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
+    #[wasm_bindgen(method, setter, js_name = "certSKI")]
+    pub fn set_cert_ski(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: Empty);
+    #[wasm_bindgen(method, setter, js_name = "certSKI")]
+    fn __set_cert_ski_empty(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder, val: &str);
+    #[wasm_bindgen(method, getter, js_name = "certIssuerSKI")]
+    pub fn cert_issuer_ski(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certIssuerSKI")]
     pub fn set_cert_issuer_ski(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
+    );
+    #[wasm_bindgen(method, setter, js_name = "certIssuerSKI")]
+    fn __set_cert_issuer_ski_empty(
+        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+        val: &str,
     );
     #[wasm_bindgen(method, getter, js_name = "certFingerprintSHA1")]
     pub fn cert_fingerprint_sha1(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certFingerprintSHA1")]
-    fn __set_cert_fingerprint_sha1_empty(
-        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "certFingerprintSHA1")]
     pub fn set_cert_fingerprint_sha1(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
+    );
+    #[wasm_bindgen(method, setter, js_name = "certFingerprintSHA1")]
+    fn __set_cert_fingerprint_sha1_empty(
+        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+        val: &str,
     );
     #[wasm_bindgen(method, getter, js_name = "certFingerprintSHA256")]
     pub fn cert_fingerprint_sha256(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certFingerprintSHA256")]
-    fn __set_cert_fingerprint_sha256_empty(
-        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
-        val: &str,
-    );
-    #[wasm_bindgen(method, setter, js_name = "certFingerprintSHA256")]
     pub fn set_cert_fingerprint_sha256(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
     );
-    #[wasm_bindgen(method, getter, js_name = "certNotBefore")]
-    pub fn cert_not_before(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
-    #[wasm_bindgen(method, setter, js_name = "certNotBefore")]
-    fn __set_cert_not_before_empty(
+    #[wasm_bindgen(method, setter, js_name = "certFingerprintSHA256")]
+    fn __set_cert_fingerprint_sha256_empty(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: &str,
     );
+    #[wasm_bindgen(method, getter, js_name = "certNotBefore")]
+    pub fn cert_not_before(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certNotBefore")]
     pub fn set_cert_not_before(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
     );
-    #[wasm_bindgen(method, getter, js_name = "certNotAfter")]
-    pub fn cert_not_after(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
-    #[wasm_bindgen(method, setter, js_name = "certNotAfter")]
-    fn __set_cert_not_after_empty(
+    #[wasm_bindgen(method, setter, js_name = "certNotBefore")]
+    fn __set_cert_not_before_empty(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: &str,
     );
+    #[wasm_bindgen(method, getter, js_name = "certNotAfter")]
+    pub fn cert_not_after(this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Empty;
     #[wasm_bindgen(method, setter, js_name = "certNotAfter")]
     pub fn set_cert_not_after(
         this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
         val: Empty,
+    );
+    #[wasm_bindgen(method, setter, js_name = "certNotAfter")]
+    fn __set_cert_not_after_empty(
+        this: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+        val: &str,
     );
 }
 impl IncomingRequestCfPropertiesTLSClientAuthPlaceholder {
@@ -49702,10 +49556,10 @@ extern "C" {
     pub type D1Response;
     #[wasm_bindgen(method, getter)]
     pub fn success(this: &D1Response) -> bool;
-    #[wasm_bindgen(method, setter, js_name = "success")]
-    fn __set_success_true(this: &D1Response, val: bool);
     #[wasm_bindgen(method, setter)]
     pub fn set_success(this: &D1Response, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "success")]
+    fn __set_success_true(this: &D1Response, val: bool);
     #[wasm_bindgen(method, getter)]
     pub fn meta(this: &D1Response) -> D1Meta;
     #[wasm_bindgen(method, setter)]
@@ -49720,7 +49574,7 @@ impl D1Response {
     #[doc = " Construct with `success: true`."]
     pub fn new(meta: &D1Meta) -> D1Response {
         let inner: D1Response = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_success_true();
+        inner.set_success(true);
         inner.set_meta(meta);
         inner
     }
@@ -49739,7 +49593,7 @@ impl<T: ::wasm_bindgen::JsGeneric> D1Result<T> {
     #[doc = " Construct with `success: true`."]
     pub fn new(meta: &D1Meta, results: &[T]) -> D1Result<T> {
         let inner: D1Result<T> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_success_true();
+        inner.set_success(true);
         inner.set_meta(meta);
         inner.set_results(results);
         inner
@@ -50040,9 +49894,9 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "columnNames")]
     pub fn column_names(this: &D1PreparedStatementOptions) -> bool;
     #[wasm_bindgen(method, setter, js_name = "columnNames")]
-    fn __set_column_names_true(this: &D1PreparedStatementOptions, val: bool);
-    #[wasm_bindgen(method, setter, js_name = "columnNames")]
     pub fn set_column_names(this: &D1PreparedStatementOptions, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "columnNames")]
+    fn __set_column_names_true(this: &D1PreparedStatementOptions, val: bool);
 }
 impl D1PreparedStatementOptions {
     pub fn set_column_names_true(&self) {
@@ -50053,7 +49907,7 @@ impl D1PreparedStatementOptions {
     #[doc = " Construct with `columnNames: true`."]
     pub fn new() -> D1PreparedStatementOptions {
         let inner: D1PreparedStatementOptions = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_column_names_true();
+        inner.set_column_names(true);
         inner
     }
 }
@@ -50070,9 +49924,9 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "columnNames")]
     pub fn column_names(this: &D1PreparedStatementRawOptions) -> Option<bool>;
     #[wasm_bindgen(method, setter, js_name = "columnNames")]
-    fn __set_column_names_false(this: &D1PreparedStatementRawOptions, val: bool);
-    #[wasm_bindgen(method, setter, js_name = "columnNames")]
     pub fn set_column_names(this: &D1PreparedStatementRawOptions, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "columnNames")]
+    fn __set_column_names_false(this: &D1PreparedStatementRawOptions, val: bool);
 }
 impl D1PreparedStatementRawOptions {
     pub fn set_column_names_false(&self) {
@@ -50098,12 +49952,12 @@ pub struct D1PreparedStatementRawOptionsBuilder {
     inner: D1PreparedStatementRawOptions,
 }
 impl D1PreparedStatementRawOptionsBuilder {
-    pub fn column_names_false(self) -> Self {
-        self.inner.set_column_names_false();
-        self
-    }
     pub fn column_names(self, val: bool) -> Self {
         self.inner.set_column_names(val);
+        self
+    }
+    pub fn column_names_false(self) -> Self {
+        self.inner.set_column_names_false();
         self
     }
     pub fn build(self) -> D1PreparedStatementRawOptions {
@@ -50259,7 +50113,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(this: &EmailAttachment) -> EmailAttachmentContent;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &EmailAttachment, val: &str);
+    pub fn set_content(this: &EmailAttachment, val: &EmailAttachmentContent);
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    pub fn set_content_with_str(this: &EmailAttachment, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_array_buffer(this: &EmailAttachment, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -50269,11 +50125,6 @@ extern "C" {
         this: &EmailAttachment,
         #[wasm_bindgen(slice = "copy")] val: &[u8],
     );
-    #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_email_attachment_content(
-        this: &EmailAttachment,
-        val: &EmailAttachmentContent,
-    );
 }
 impl EmailAttachment {
     #[doc = " Construct with `disposition: \"inline\"`."]
@@ -50281,9 +50132,18 @@ impl EmailAttachment {
         content_id: &str,
         filename: &str,
         r#type: &str,
-        content: &str,
+        content: &EmailAttachmentContent,
     ) -> EmailAttachment {
         Self::builder_inline(content_id, filename, r#type, content).build()
+    }
+    #[doc = " Construct with `disposition: \"inline\"`."]
+    pub fn new_inline_with_str(
+        content_id: &str,
+        filename: &str,
+        r#type: &str,
+        content: &str,
+    ) -> EmailAttachment {
+        Self::builder_inline_with_str(content_id, filename, r#type, content).build()
     }
     #[doc = " Construct with `disposition: \"inline\"`."]
     pub fn new_inline_with_array_buffer(
@@ -50312,19 +50172,17 @@ impl EmailAttachment {
     ) -> EmailAttachment {
         Self::builder_inline_with_slice(content_id, filename, r#type, content).build()
     }
-    #[doc = " Construct with `disposition: \"inline\"`."]
-    pub fn new_inline_with_email_attachment_content(
-        content_id: &str,
+    #[doc = " Construct with `disposition: \"attachment\"`."]
+    pub fn new_attachment(
         filename: &str,
         r#type: &str,
         content: &EmailAttachmentContent,
     ) -> EmailAttachment {
-        Self::builder_inline_with_email_attachment_content(content_id, filename, r#type, content)
-            .build()
+        Self::builder_attachment(filename, r#type, content).build()
     }
     #[doc = " Construct with `disposition: \"attachment\"`."]
-    pub fn new_attachment(filename: &str, r#type: &str, content: &str) -> EmailAttachment {
-        Self::builder_attachment(filename, r#type, content).build()
+    pub fn new_attachment_with_str(filename: &str, r#type: &str, content: &str) -> EmailAttachment {
+        Self::builder_attachment_with_str(filename, r#type, content).build()
     }
     #[doc = " Construct with `disposition: \"attachment\"`."]
     pub fn new_attachment_with_array_buffer(
@@ -50350,16 +50208,23 @@ impl EmailAttachment {
     ) -> EmailAttachment {
         Self::builder_attachment_with_slice(filename, r#type, content).build()
     }
-    #[doc = " Construct with `disposition: \"attachment\"`."]
-    pub fn new_attachment_with_email_attachment_content(
+    #[doc = " Start a builder with `disposition: \"inline\"`."]
+    pub fn builder_inline(
+        content_id: &str,
         filename: &str,
         r#type: &str,
         content: &EmailAttachmentContent,
-    ) -> EmailAttachment {
-        Self::builder_attachment_with_email_attachment_content(filename, r#type, content).build()
+    ) -> EmailAttachmentBuilder {
+        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_disposition_str("inline");
+        inner.set_content_id(content_id);
+        inner.set_filename(filename);
+        inner.set_type(r#type);
+        inner.set_content(content);
+        EmailAttachmentBuilder { inner }
     }
     #[doc = " Start a builder with `disposition: \"inline\"`."]
-    pub fn builder_inline(
+    pub fn builder_inline_with_str(
         content_id: &str,
         filename: &str,
         r#type: &str,
@@ -50370,7 +50235,7 @@ impl EmailAttachment {
         inner.set_content_id(content_id);
         inner.set_filename(filename);
         inner.set_type(r#type);
-        inner.set_content(content);
+        inner.set_content_with_str(content);
         EmailAttachmentBuilder { inner }
     }
     #[doc = " Start a builder with `disposition: \"inline\"`."]
@@ -50418,23 +50283,21 @@ impl EmailAttachment {
         inner.set_content_with_slice(content);
         EmailAttachmentBuilder { inner }
     }
-    #[doc = " Start a builder with `disposition: \"inline\"`."]
-    pub fn builder_inline_with_email_attachment_content(
-        content_id: &str,
+    #[doc = " Start a builder with `disposition: \"attachment\"`."]
+    pub fn builder_attachment(
         filename: &str,
         r#type: &str,
         content: &EmailAttachmentContent,
     ) -> EmailAttachmentBuilder {
         let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.__set_disposition_str("inline");
-        inner.set_content_id(content_id);
+        inner.__set_disposition_str("attachment");
         inner.set_filename(filename);
         inner.set_type(r#type);
-        inner.set_content_with_email_attachment_content(content);
+        inner.set_content(content);
         EmailAttachmentBuilder { inner }
     }
     #[doc = " Start a builder with `disposition: \"attachment\"`."]
-    pub fn builder_attachment(
+    pub fn builder_attachment_with_str(
         filename: &str,
         r#type: &str,
         content: &str,
@@ -50443,7 +50306,7 @@ impl EmailAttachment {
         inner.__set_disposition_str("attachment");
         inner.set_filename(filename);
         inner.set_type(r#type);
-        inner.set_content(content);
+        inner.set_content_with_str(content);
         EmailAttachmentBuilder { inner }
     }
     #[doc = " Start a builder with `disposition: \"attachment\"`."]
@@ -50483,19 +50346,6 @@ impl EmailAttachment {
         inner.set_filename(filename);
         inner.set_type(r#type);
         inner.set_content_with_slice(content);
-        EmailAttachmentBuilder { inner }
-    }
-    #[doc = " Start a builder with `disposition: \"attachment\"`."]
-    pub fn builder_attachment_with_email_attachment_content(
-        filename: &str,
-        r#type: &str,
-        content: &EmailAttachmentContent,
-    ) -> EmailAttachmentBuilder {
-        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.__set_disposition_str("attachment");
-        inner.set_filename(filename);
-        inner.set_type(r#type);
-        inner.set_content_with_email_attachment_content(content);
         EmailAttachmentBuilder { inner }
     }
 }
@@ -50577,19 +50427,19 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn from(this: &SendEmailBuilder) -> StrOrEmailAddress;
     #[wasm_bindgen(method, setter)]
-    pub fn set_from(this: &SendEmailBuilder, val: &str);
+    pub fn set_from(this: &SendEmailBuilder, val: &StrOrEmailAddress);
+    #[wasm_bindgen(method, setter, js_name = "from")]
+    pub fn set_from_with_str(this: &SendEmailBuilder, val: &str);
     #[wasm_bindgen(method, setter, js_name = "from")]
     pub fn set_from_with_email_address(this: &SendEmailBuilder, val: &EmailAddress);
-    #[wasm_bindgen(method, setter, js_name = "from")]
-    pub fn set_from_with_str_or_email_address(this: &SendEmailBuilder, val: &StrOrEmailAddress);
     #[wasm_bindgen(method, getter)]
     pub fn to(this: &SendEmailBuilder) -> StrOrStrArray;
     #[wasm_bindgen(method, setter)]
-    pub fn set_to(this: &SendEmailBuilder, val: &str);
+    pub fn set_to(this: &SendEmailBuilder, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "to")]
+    pub fn set_to_with_str(this: &SendEmailBuilder, val: &str);
     #[wasm_bindgen(method, setter, js_name = "to")]
     pub fn set_to_with_slice(this: &SendEmailBuilder, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "to")]
-    pub fn set_to_with_str_or_str_array(this: &SendEmailBuilder, val: &StrOrStrArray);
     #[wasm_bindgen(method, getter)]
     pub fn subject(this: &SendEmailBuilder) -> String;
     #[wasm_bindgen(method, setter)]
@@ -50597,27 +50447,27 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "replyTo")]
     pub fn reply_to(this: &SendEmailBuilder) -> Option<StrOrEmailAddress>;
     #[wasm_bindgen(method, setter, js_name = "replyTo")]
-    pub fn set_reply_to(this: &SendEmailBuilder, val: &str);
+    pub fn set_reply_to(this: &SendEmailBuilder, val: &StrOrEmailAddress);
+    #[wasm_bindgen(method, setter, js_name = "replyTo")]
+    pub fn set_reply_to_with_str(this: &SendEmailBuilder, val: &str);
     #[wasm_bindgen(method, setter, js_name = "replyTo")]
     pub fn set_reply_to_with_email_address(this: &SendEmailBuilder, val: &EmailAddress);
-    #[wasm_bindgen(method, setter, js_name = "replyTo")]
-    pub fn set_reply_to_with_str_or_email_address(this: &SendEmailBuilder, val: &StrOrEmailAddress);
     #[wasm_bindgen(method, getter)]
     pub fn cc(this: &SendEmailBuilder) -> Option<StrOrStrArray>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_cc(this: &SendEmailBuilder, val: &str);
+    pub fn set_cc(this: &SendEmailBuilder, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "cc")]
+    pub fn set_cc_with_str(this: &SendEmailBuilder, val: &str);
     #[wasm_bindgen(method, setter, js_name = "cc")]
     pub fn set_cc_with_slice(this: &SendEmailBuilder, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "cc")]
-    pub fn set_cc_with_str_or_str_array(this: &SendEmailBuilder, val: &StrOrStrArray);
     #[wasm_bindgen(method, getter)]
     pub fn bcc(this: &SendEmailBuilder) -> Option<StrOrStrArray>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_bcc(this: &SendEmailBuilder, val: &str);
+    pub fn set_bcc(this: &SendEmailBuilder, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "bcc")]
+    pub fn set_bcc_with_str(this: &SendEmailBuilder, val: &str);
     #[wasm_bindgen(method, setter, js_name = "bcc")]
     pub fn set_bcc_with_slice(this: &SendEmailBuilder, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "bcc")]
-    pub fn set_bcc_with_str_or_str_array(this: &SendEmailBuilder, val: &StrOrStrArray);
     #[wasm_bindgen(method, getter)]
     pub fn headers(this: &SendEmailBuilder) -> Option<Object<JsString>>;
     #[wasm_bindgen(method, setter)]
@@ -50636,25 +50486,49 @@ extern "C" {
     pub fn set_attachments(this: &SendEmailBuilder, val: &[EmailAttachment]);
 }
 impl SendEmailBuilder {
-    pub fn new(from: &str, to: &str, subject: &str) -> SendEmailBuilder {
+    pub fn new(from: &StrOrEmailAddress, to: &StrOrStrArray, subject: &str) -> SendEmailBuilder {
         Self::builder(from, to, subject).build()
     }
-    pub fn new_with_slice(from: &str, to: &[String], subject: &str) -> SendEmailBuilder {
+    pub fn new_with_str_or_email_address_and_str(
+        from: &StrOrEmailAddress,
+        to: &str,
+        subject: &str,
+    ) -> SendEmailBuilder {
+        Self::builder_with_str_or_email_address_and_str(from, to, subject).build()
+    }
+    pub fn new_with_slice(
+        from: &StrOrEmailAddress,
+        to: &[String],
+        subject: &str,
+    ) -> SendEmailBuilder {
         Self::builder_with_slice(from, to, subject).build()
     }
-    pub fn new_with_str_or_str_array(
+    pub fn new_with_str_and_str_or_str_array(
         from: &str,
         to: &StrOrStrArray,
         subject: &str,
     ) -> SendEmailBuilder {
-        Self::builder_with_str_or_str_array(from, to, subject).build()
+        Self::builder_with_str_and_str_or_str_array(from, to, subject).build()
+    }
+    pub fn new_with_str_and_str(from: &str, to: &str, subject: &str) -> SendEmailBuilder {
+        Self::builder_with_str_and_str(from, to, subject).build()
+    }
+    pub fn new_with_str_and_slice(from: &str, to: &[String], subject: &str) -> SendEmailBuilder {
+        Self::builder_with_str_and_slice(from, to, subject).build()
     }
     pub fn new_with_email_address(
+        from: &EmailAddress,
+        to: &StrOrStrArray,
+        subject: &str,
+    ) -> SendEmailBuilder {
+        Self::builder_with_email_address(from, to, subject).build()
+    }
+    pub fn new_with_email_address_and_str(
         from: &EmailAddress,
         to: &str,
         subject: &str,
     ) -> SendEmailBuilder {
-        Self::builder_with_email_address(from, to, subject).build()
+        Self::builder_with_email_address_and_str(from, to, subject).build()
     }
     pub fn new_with_email_address_and_slice(
         from: &EmailAddress,
@@ -50663,67 +50537,91 @@ impl SendEmailBuilder {
     ) -> SendEmailBuilder {
         Self::builder_with_email_address_and_slice(from, to, subject).build()
     }
-    pub fn new_with_email_address_and_str_or_str_array(
-        from: &EmailAddress,
-        to: &StrOrStrArray,
-        subject: &str,
-    ) -> SendEmailBuilder {
-        Self::builder_with_email_address_and_str_or_str_array(from, to, subject).build()
-    }
-    pub fn new_with_str_or_email_address(
-        from: &StrOrEmailAddress,
-        to: &str,
-        subject: &str,
-    ) -> SendEmailBuilder {
-        Self::builder_with_str_or_email_address(from, to, subject).build()
-    }
-    pub fn new_with_str_or_email_address_and_slice(
-        from: &StrOrEmailAddress,
-        to: &[String],
-        subject: &str,
-    ) -> SendEmailBuilder {
-        Self::builder_with_str_or_email_address_and_slice(from, to, subject).build()
-    }
-    pub fn new_with_str_or_email_address_and_str_or_str_array(
+    pub fn builder(
         from: &StrOrEmailAddress,
         to: &StrOrStrArray,
         subject: &str,
-    ) -> SendEmailBuilder {
-        Self::builder_with_str_or_email_address_and_str_or_str_array(from, to, subject).build()
-    }
-    pub fn builder(from: &str, to: &str, subject: &str) -> SendEmailBuilderBuilder {
+    ) -> SendEmailBuilderBuilder {
         let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_from(from);
         inner.set_to(to);
         inner.set_subject(subject);
         SendEmailBuilderBuilder { inner }
     }
-    pub fn builder_with_slice(from: &str, to: &[String], subject: &str) -> SendEmailBuilderBuilder {
+    pub fn builder_with_str_or_email_address_and_str(
+        from: &StrOrEmailAddress,
+        to: &str,
+        subject: &str,
+    ) -> SendEmailBuilderBuilder {
+        let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_from(from);
+        inner.set_to_with_str(to);
+        inner.set_subject(subject);
+        SendEmailBuilderBuilder { inner }
+    }
+    pub fn builder_with_slice(
+        from: &StrOrEmailAddress,
+        to: &[String],
+        subject: &str,
+    ) -> SendEmailBuilderBuilder {
         let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_from(from);
         inner.set_to_with_slice(to);
         inner.set_subject(subject);
         SendEmailBuilderBuilder { inner }
     }
-    pub fn builder_with_str_or_str_array(
+    pub fn builder_with_str_and_str_or_str_array(
         from: &str,
         to: &StrOrStrArray,
         subject: &str,
     ) -> SendEmailBuilderBuilder {
         let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_from(from);
-        inner.set_to_with_str_or_str_array(to);
+        inner.set_from_with_str(from);
+        inner.set_to(to);
+        inner.set_subject(subject);
+        SendEmailBuilderBuilder { inner }
+    }
+    pub fn builder_with_str_and_str(
+        from: &str,
+        to: &str,
+        subject: &str,
+    ) -> SendEmailBuilderBuilder {
+        let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_from_with_str(from);
+        inner.set_to_with_str(to);
+        inner.set_subject(subject);
+        SendEmailBuilderBuilder { inner }
+    }
+    pub fn builder_with_str_and_slice(
+        from: &str,
+        to: &[String],
+        subject: &str,
+    ) -> SendEmailBuilderBuilder {
+        let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_from_with_str(from);
+        inner.set_to_with_slice(to);
         inner.set_subject(subject);
         SendEmailBuilderBuilder { inner }
     }
     pub fn builder_with_email_address(
+        from: &EmailAddress,
+        to: &StrOrStrArray,
+        subject: &str,
+    ) -> SendEmailBuilderBuilder {
+        let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_from_with_email_address(from);
+        inner.set_to(to);
+        inner.set_subject(subject);
+        SendEmailBuilderBuilder { inner }
+    }
+    pub fn builder_with_email_address_and_str(
         from: &EmailAddress,
         to: &str,
         subject: &str,
     ) -> SendEmailBuilderBuilder {
         let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_from_with_email_address(from);
-        inner.set_to(to);
+        inner.set_to_with_str(to);
         inner.set_subject(subject);
         SendEmailBuilderBuilder { inner }
     }
@@ -50738,89 +50636,45 @@ impl SendEmailBuilder {
         inner.set_subject(subject);
         SendEmailBuilderBuilder { inner }
     }
-    pub fn builder_with_email_address_and_str_or_str_array(
-        from: &EmailAddress,
-        to: &StrOrStrArray,
-        subject: &str,
-    ) -> SendEmailBuilderBuilder {
-        let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_from_with_email_address(from);
-        inner.set_to_with_str_or_str_array(to);
-        inner.set_subject(subject);
-        SendEmailBuilderBuilder { inner }
-    }
-    pub fn builder_with_str_or_email_address(
-        from: &StrOrEmailAddress,
-        to: &str,
-        subject: &str,
-    ) -> SendEmailBuilderBuilder {
-        let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_from_with_str_or_email_address(from);
-        inner.set_to(to);
-        inner.set_subject(subject);
-        SendEmailBuilderBuilder { inner }
-    }
-    pub fn builder_with_str_or_email_address_and_slice(
-        from: &StrOrEmailAddress,
-        to: &[String],
-        subject: &str,
-    ) -> SendEmailBuilderBuilder {
-        let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_from_with_str_or_email_address(from);
-        inner.set_to_with_slice(to);
-        inner.set_subject(subject);
-        SendEmailBuilderBuilder { inner }
-    }
-    pub fn builder_with_str_or_email_address_and_str_or_str_array(
-        from: &StrOrEmailAddress,
-        to: &StrOrStrArray,
-        subject: &str,
-    ) -> SendEmailBuilderBuilder {
-        let inner: SendEmailBuilder = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_from_with_str_or_email_address(from);
-        inner.set_to_with_str_or_str_array(to);
-        inner.set_subject(subject);
-        SendEmailBuilderBuilder { inner }
-    }
 }
 pub struct SendEmailBuilderBuilder {
     inner: SendEmailBuilder,
 }
 impl SendEmailBuilderBuilder {
-    pub fn reply_to(self, val: &str) -> Self {
+    pub fn reply_to(self, val: &StrOrEmailAddress) -> Self {
         self.inner.set_reply_to(val);
+        self
+    }
+    pub fn reply_to_with_str(self, val: &str) -> Self {
+        self.inner.set_reply_to_with_str(val);
         self
     }
     pub fn reply_to_with_email_address(self, val: &EmailAddress) -> Self {
         self.inner.set_reply_to_with_email_address(val);
         self
     }
-    pub fn reply_to_with_str_or_email_address(self, val: &StrOrEmailAddress) -> Self {
-        self.inner.set_reply_to_with_str_or_email_address(val);
+    pub fn cc(self, val: &StrOrStrArray) -> Self {
+        self.inner.set_cc(val);
         self
     }
-    pub fn cc(self, val: &str) -> Self {
-        self.inner.set_cc(val);
+    pub fn cc_with_str(self, val: &str) -> Self {
+        self.inner.set_cc_with_str(val);
         self
     }
     pub fn cc_with_slice(self, val: &[String]) -> Self {
         self.inner.set_cc_with_slice(val);
         self
     }
-    pub fn cc_with_str_or_str_array(self, val: &StrOrStrArray) -> Self {
-        self.inner.set_cc_with_str_or_str_array(val);
+    pub fn bcc(self, val: &StrOrStrArray) -> Self {
+        self.inner.set_bcc(val);
         self
     }
-    pub fn bcc(self, val: &str) -> Self {
-        self.inner.set_bcc(val);
+    pub fn bcc_with_str(self, val: &str) -> Self {
+        self.inner.set_bcc_with_str(val);
         self
     }
     pub fn bcc_with_slice(self, val: &[String]) -> Self {
         self.inner.set_bcc_with_slice(val);
-        self
-    }
-    pub fn bcc_with_str_or_str_array(self, val: &StrOrStrArray) -> Self {
-        self.inner.set_bcc_with_str_or_str_array(val);
         self
     }
     pub fn headers(self, val: &Object<JsString>) -> Self {
@@ -50998,14 +50852,17 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn border(this: &ImageTransform) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_border(this: &ImageTransform, val: &ImageTransformBorderColor);
+    pub fn set_border(this: &ImageTransform, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "border")]
+    pub fn set_border_with_image_transform_border_color(
+        this: &ImageTransform,
+        val: &ImageTransformBorderColor,
+    );
     #[wasm_bindgen(method, setter, js_name = "border")]
     pub fn set_border_with_image_transform_border_top(
         this: &ImageTransform,
         val: &ImageTransformBorderTop,
     );
-    #[wasm_bindgen(method, setter, js_name = "border")]
-    pub fn set_border_with_image_transform_border(this: &ImageTransform, val: &Object);
     #[wasm_bindgen(method, getter)]
     pub fn brightness(this: &ImageTransform) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -51028,12 +50885,19 @@ extern "C" {
     pub fn set_gamma(this: &ImageTransform, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn segment(this: &ImageTransform) -> Option<SegmentKind>;
-    #[wasm_bindgen(method, setter, js_name = "segment")]
-    fn __set_segment_foreground(this: &ImageTransform, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_segment(this: &ImageTransform, val: SegmentKind);
+    #[wasm_bindgen(method, setter, js_name = "segment")]
+    fn __set_segment_foreground(this: &ImageTransform, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn gravity(this: &ImageTransform) -> Option<ImageTransformGravityKind>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_gravity(this: &ImageTransform, val: &ImageTransformGravityKind);
+    #[wasm_bindgen(method, setter, js_name = "gravity")]
+    pub fn set_gravity_with_image_transform_gravity(
+        this: &ImageTransform,
+        val: &ImageTransformGravity,
+    );
     #[wasm_bindgen(method, setter, js_name = "gravity")]
     fn __set_gravity_face(this: &ImageTransform, val: &str);
     #[wasm_bindgen(method, setter, js_name = "gravity")]
@@ -51050,13 +50914,6 @@ extern "C" {
     fn __set_gravity_auto(this: &ImageTransform, val: &str);
     #[wasm_bindgen(method, setter, js_name = "gravity")]
     fn __set_gravity_entropy(this: &ImageTransform, val: &str);
-    #[wasm_bindgen(method, setter)]
-    pub fn set_gravity(this: &ImageTransform, val: &ImageTransformGravity);
-    #[wasm_bindgen(method, setter, js_name = "gravity")]
-    pub fn set_gravity_with_image_transform_gravity_kind(
-        this: &ImageTransform,
-        val: &ImageTransformGravityKind,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn rotate(this: &ImageTransform) -> Option<ImageTransformRotate>;
     #[wasm_bindgen(method, setter)]
@@ -51071,15 +50928,12 @@ extern "C" {
     pub fn set_sharpen(this: &ImageTransform, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn trim(this: &ImageTransform) -> Option<ImageTransformTrimKind>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_trim(this: &ImageTransform, val: &ImageTransformTrimKind);
+    #[wasm_bindgen(method, setter, js_name = "trim")]
+    pub fn set_trim_with_image_transform_trim(this: &ImageTransform, val: &ImageTransformTrim);
     #[wasm_bindgen(method, setter, js_name = "trim")]
     fn __set_trim_border(this: &ImageTransform, val: &str);
-    #[wasm_bindgen(method, setter)]
-    pub fn set_trim(this: &ImageTransform, val: &ImageTransformTrim);
-    #[wasm_bindgen(method, setter, js_name = "trim")]
-    pub fn set_trim_with_image_transform_trim_kind(
-        this: &ImageTransform,
-        val: &ImageTransformTrimKind,
-    );
 }
 impl ImageTransform {
     pub fn set_segment_foreground(&self) {
@@ -51148,16 +51002,16 @@ impl ImageTransformBuilder {
         self.inner.set_blur(val);
         self
     }
-    pub fn border(self, val: &ImageTransformBorderColor) -> Self {
+    pub fn border(self, val: &Object) -> Self {
         self.inner.set_border(val);
+        self
+    }
+    pub fn border_with_image_transform_border_color(self, val: &ImageTransformBorderColor) -> Self {
+        self.inner.set_border_with_image_transform_border_color(val);
         self
     }
     pub fn border_with_image_transform_border_top(self, val: &ImageTransformBorderTop) -> Self {
         self.inner.set_border_with_image_transform_border_top(val);
-        self
-    }
-    pub fn border_with_image_transform_border(self, val: &Object) -> Self {
-        self.inner.set_border_with_image_transform_border(val);
         self
     }
     pub fn brightness(self, val: f64) -> Self {
@@ -51180,12 +51034,20 @@ impl ImageTransformBuilder {
         self.inner.set_gamma(val);
         self
     }
+    pub fn segment(self, val: SegmentKind) -> Self {
+        self.inner.set_segment(val);
+        self
+    }
     pub fn segment_foreground(self) -> Self {
         self.inner.set_segment_foreground();
         self
     }
-    pub fn segment(self, val: SegmentKind) -> Self {
-        self.inner.set_segment(val);
+    pub fn gravity(self, val: &ImageTransformGravityKind) -> Self {
+        self.inner.set_gravity(val);
+        self
+    }
+    pub fn gravity_with_image_transform_gravity(self, val: &ImageTransformGravity) -> Self {
+        self.inner.set_gravity_with_image_transform_gravity(val);
         self
     }
     pub fn gravity_face(self) -> Self {
@@ -51220,18 +51082,6 @@ impl ImageTransformBuilder {
         self.inner.set_gravity_entropy();
         self
     }
-    pub fn gravity(self, val: &ImageTransformGravity) -> Self {
-        self.inner.set_gravity(val);
-        self
-    }
-    pub fn gravity_with_image_transform_gravity_kind(
-        self,
-        val: &ImageTransformGravityKind,
-    ) -> Self {
-        self.inner
-            .set_gravity_with_image_transform_gravity_kind(val);
-        self
-    }
     pub fn rotate(self, val: ImageTransformRotate) -> Self {
         self.inner.set_rotate(val);
         self
@@ -51244,16 +51094,16 @@ impl ImageTransformBuilder {
         self.inner.set_sharpen(val);
         self
     }
-    pub fn trim_border(self) -> Self {
-        self.inner.set_trim_border();
-        self
-    }
-    pub fn trim(self, val: &ImageTransformTrim) -> Self {
+    pub fn trim(self, val: &ImageTransformTrimKind) -> Self {
         self.inner.set_trim(val);
         self
     }
-    pub fn trim_with_image_transform_trim_kind(self, val: &ImageTransformTrimKind) -> Self {
-        self.inner.set_trim_with_image_transform_trim_kind(val);
+    pub fn trim_with_image_transform_trim(self, val: &ImageTransformTrim) -> Self {
+        self.inner.set_trim_with_image_transform_trim(val);
+        self
+    }
+    pub fn trim_border(self) -> Self {
+        self.inner.set_trim_border();
         self
     }
     pub fn build(self) -> ImageTransform {
@@ -51277,14 +51127,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn repeat(this: &ImageDrawOptions) -> Option<ImageDrawOptionsRepeat>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_repeat(this: &ImageDrawOptions, val: bool);
+    pub fn set_repeat(this: &ImageDrawOptions, val: &ImageDrawOptionsRepeat);
+    #[wasm_bindgen(method, setter, js_name = "repeat")]
+    pub fn set_repeat_with_bool(this: &ImageDrawOptions, val: bool);
     #[wasm_bindgen(method, setter, js_name = "repeat")]
     pub fn set_repeat_with_str(this: &ImageDrawOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "repeat")]
-    pub fn set_repeat_with_image_draw_options_repeat(
-        this: &ImageDrawOptions,
-        val: &ImageDrawOptionsRepeat,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn top(this: &ImageDrawOptions) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -51325,16 +51172,16 @@ impl ImageDrawOptionsBuilder {
         self.inner.set_opacity(val);
         self
     }
-    pub fn repeat(self, val: bool) -> Self {
+    pub fn repeat(self, val: &ImageDrawOptionsRepeat) -> Self {
         self.inner.set_repeat(val);
+        self
+    }
+    pub fn repeat_with_bool(self, val: bool) -> Self {
+        self.inner.set_repeat_with_bool(val);
         self
     }
     pub fn repeat_with_str(self, val: &str) -> Self {
         self.inner.set_repeat_with_str(val);
-        self
-    }
-    pub fn repeat_with_image_draw_options_repeat(self, val: &ImageDrawOptionsRepeat) -> Self {
-        self.inner.set_repeat_with_image_draw_options_repeat(val);
         self
     }
     pub fn top(self, val: f64) -> Self {
@@ -51369,10 +51216,10 @@ extern "C" {
     pub type ImageInputOptions;
     #[wasm_bindgen(method, getter)]
     pub fn encoding(this: &ImageInputOptions) -> Option<EncodingBase64>;
-    #[wasm_bindgen(method, setter, js_name = "encoding")]
-    fn __set_encoding_base64(this: &ImageInputOptions, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_encoding(this: &ImageInputOptions, val: EncodingBase64);
+    #[wasm_bindgen(method, setter, js_name = "encoding")]
+    fn __set_encoding_base64(this: &ImageInputOptions, val: &str);
 }
 impl ImageInputOptions {
     pub fn set_encoding_base64(&self) {
@@ -51398,12 +51245,12 @@ pub struct ImageInputOptionsBuilder {
     inner: ImageInputOptions,
 }
 impl ImageInputOptionsBuilder {
-    pub fn encoding_base64(self) -> Self {
-        self.inner.set_encoding_base64();
-        self
-    }
     pub fn encoding(self, val: EncodingBase64) -> Self {
         self.inner.set_encoding(val);
+        self
+    }
+    pub fn encoding_base64(self) -> Self {
+        self.inner.set_encoding_base64();
         self
     }
     pub fn build(self) -> ImageInputOptions {
@@ -51586,10 +51433,10 @@ extern "C" {
     pub fn set_creator(this: &ImageUploadOptions, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn encoding(this: &ImageUploadOptions) -> Option<EncodingBase64>;
-    #[wasm_bindgen(method, setter, js_name = "encoding")]
-    fn __set_encoding_base64(this: &ImageUploadOptions, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_encoding(this: &ImageUploadOptions, val: EncodingBase64);
+    #[wasm_bindgen(method, setter, js_name = "encoding")]
+    fn __set_encoding_base64(this: &ImageUploadOptions, val: &str);
 }
 impl ImageUploadOptions {
     pub fn set_encoding_base64(&self) {
@@ -51635,12 +51482,12 @@ impl ImageUploadOptionsBuilder {
         self.inner.set_creator(val);
         self
     }
-    pub fn encoding_base64(self) -> Self {
-        self.inner.set_encoding_base64();
-        self
-    }
     pub fn encoding(self, val: EncodingBase64) -> Self {
         self.inner.set_encoding(val);
+        self
+    }
+    pub fn encoding_base64(self) -> Self {
+        self.inner.set_encoding_base64();
         self
     }
     pub fn build(self) -> ImageUploadOptions {
@@ -52313,10 +52160,10 @@ extern "C" {
     pub type ImageTransformationOutputOptions;
     #[wasm_bindgen(method, getter)]
     pub fn encoding(this: &ImageTransformationOutputOptions) -> Option<EncodingBase64>;
-    #[wasm_bindgen(method, setter, js_name = "encoding")]
-    fn __set_encoding_base64(this: &ImageTransformationOutputOptions, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_encoding(this: &ImageTransformationOutputOptions, val: EncodingBase64);
+    #[wasm_bindgen(method, setter, js_name = "encoding")]
+    fn __set_encoding_base64(this: &ImageTransformationOutputOptions, val: &str);
 }
 impl ImageTransformationOutputOptions {
     pub fn set_encoding_base64(&self) {
@@ -52342,12 +52189,12 @@ pub struct ImageTransformationOutputOptionsBuilder {
     inner: ImageTransformationOutputOptions,
 }
 impl ImageTransformationOutputOptionsBuilder {
-    pub fn encoding_base64(self) -> Self {
-        self.inner.set_encoding_base64();
-        self
-    }
     pub fn encoding(self, val: EncodingBase64) -> Self {
         self.inner.set_encoding(val);
+        self
+    }
+    pub fn encoding_base64(self) -> Self {
+        self.inner.set_encoding_base64();
         self
     }
     pub fn build(self) -> ImageTransformationOutputOptions {
@@ -53117,19 +52964,37 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn payload(this: &PubSubMessage) -> PubSubMessagePayload;
     #[wasm_bindgen(method, setter)]
-    pub fn set_payload(this: &PubSubMessage, val: &str);
+    pub fn set_payload(this: &PubSubMessage, val: &PubSubMessagePayload);
+    #[wasm_bindgen(method, setter, js_name = "payload")]
+    pub fn set_payload_with_str(this: &PubSubMessage, val: &str);
     #[wasm_bindgen(method, setter, js_name = "payload")]
     pub fn set_payload_with_uint8_array(this: &PubSubMessage, val: &Uint8Array);
-    #[wasm_bindgen(method, setter, js_name = "payload")]
-    pub fn set_payload_with_pub_sub_message_payload(
-        this: &PubSubMessage,
-        val: &PubSubMessagePayload,
-    );
     #[wasm_bindgen(method, setter, js_name = "payload")]
     pub fn set_payload_with_slice(this: &PubSubMessage, #[wasm_bindgen(slice = "copy")] val: &[u8]);
 }
 impl PubSubMessage {
     pub fn new(
+        mid: f64,
+        broker: &str,
+        topic: &str,
+        client_id: &str,
+        received_at: f64,
+        content_type: &str,
+        payload_format_indicator: f64,
+        payload: &PubSubMessagePayload,
+    ) -> PubSubMessage {
+        let inner: PubSubMessage = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_mid(mid);
+        inner.set_broker(broker);
+        inner.set_topic(topic);
+        inner.set_client_id(client_id);
+        inner.set_received_at(received_at);
+        inner.set_content_type(content_type);
+        inner.set_payload_format_indicator(payload_format_indicator);
+        inner.set_payload(payload);
+        inner
+    }
+    pub fn new_with_str(
         mid: f64,
         broker: &str,
         topic: &str,
@@ -53147,7 +53012,7 @@ impl PubSubMessage {
         inner.set_received_at(received_at);
         inner.set_content_type(content_type);
         inner.set_payload_format_indicator(payload_format_indicator);
-        inner.set_payload(payload);
+        inner.set_payload_with_str(payload);
         inner
     }
     pub fn new_with_uint8_array(
@@ -53169,27 +53034,6 @@ impl PubSubMessage {
         inner.set_content_type(content_type);
         inner.set_payload_format_indicator(payload_format_indicator);
         inner.set_payload_with_uint8_array(payload);
-        inner
-    }
-    pub fn new_with_pub_sub_message_payload(
-        mid: f64,
-        broker: &str,
-        topic: &str,
-        client_id: &str,
-        received_at: f64,
-        content_type: &str,
-        payload_format_indicator: f64,
-        payload: &PubSubMessagePayload,
-    ) -> PubSubMessage {
-        let inner: PubSubMessage = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mid(mid);
-        inner.set_broker(broker);
-        inner.set_topic(topic);
-        inner.set_client_id(client_id);
-        inner.set_received_at(received_at);
-        inner.set_content_type(content_type);
-        inner.set_payload_format_indicator(payload_format_indicator);
-        inner.set_payload_with_pub_sub_message_payload(payload);
         inner
     }
     pub fn new_with_slice(
@@ -56052,10 +55896,10 @@ extern "C" {
     pub type InternalError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &InternalError) -> InternalErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_internal_error(this: &InternalError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &InternalError, val: InternalErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_internal_error(this: &InternalError, val: &str);
 }
 impl InternalError {
     pub fn set_name_internal_error(&self) {
@@ -56089,10 +55933,10 @@ extern "C" {
     pub type BadRequestError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &BadRequestError) -> BadRequestErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_bad_request_error(this: &BadRequestError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &BadRequestError, val: BadRequestErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_bad_request_error(this: &BadRequestError, val: &str);
 }
 impl BadRequestError {
     pub fn set_name_bad_request_error(&self) {
@@ -56126,10 +55970,10 @@ extern "C" {
     pub type NotFoundError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &NotFoundError) -> NotFoundErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_not_found_error(this: &NotFoundError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &NotFoundError, val: NotFoundErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_not_found_error(this: &NotFoundError, val: &str);
 }
 impl NotFoundError {
     pub fn set_name_not_found_error(&self) {
@@ -56163,10 +56007,10 @@ extern "C" {
     pub type ForbiddenError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &ForbiddenError) -> ForbiddenErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_forbidden_error(this: &ForbiddenError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &ForbiddenError, val: ForbiddenErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_forbidden_error(this: &ForbiddenError, val: &str);
 }
 impl ForbiddenError {
     pub fn set_name_forbidden_error(&self) {
@@ -56200,10 +56044,10 @@ extern "C" {
     pub type RateLimitedError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &RateLimitedError) -> RateLimitedErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_rate_limited_error(this: &RateLimitedError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &RateLimitedError, val: RateLimitedErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_rate_limited_error(this: &RateLimitedError, val: &str);
 }
 impl RateLimitedError {
     pub fn set_name_rate_limited_error(&self) {
@@ -56237,10 +56081,10 @@ extern "C" {
     pub type QuotaReachedError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &QuotaReachedError) -> QuotaReachedErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_quota_reached_error(this: &QuotaReachedError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &QuotaReachedError, val: QuotaReachedErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_quota_reached_error(this: &QuotaReachedError, val: &str);
 }
 impl QuotaReachedError {
     pub fn set_name_quota_reached_error(&self) {
@@ -56274,10 +56118,10 @@ extern "C" {
     pub type MaxFileSizeError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &MaxFileSizeError) -> MaxFileSizeErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_max_file_size_error(this: &MaxFileSizeError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &MaxFileSizeError, val: MaxFileSizeErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_max_file_size_error(this: &MaxFileSizeError, val: &str);
 }
 impl MaxFileSizeError {
     pub fn set_name_max_file_size_error(&self) {
@@ -56311,10 +56155,10 @@ extern "C" {
     pub type InvalidURLError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &InvalidURLError) -> InvalidURLErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_invalid_url_error(this: &InvalidURLError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &InvalidURLError, val: InvalidURLErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_invalid_url_error(this: &InvalidURLError, val: &str);
 }
 impl InvalidURLError {
     pub fn set_name_invalid_url_error(&self) {
@@ -56348,10 +56192,10 @@ extern "C" {
     pub type AlreadyUploadedError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &AlreadyUploadedError) -> AlreadyUploadedErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_already_uploaded_error(this: &AlreadyUploadedError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &AlreadyUploadedError, val: AlreadyUploadedErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_already_uploaded_error(this: &AlreadyUploadedError, val: &str);
 }
 impl AlreadyUploadedError {
     pub fn set_name_already_uploaded_error(&self) {
@@ -56385,10 +56229,10 @@ extern "C" {
     pub type TooManyWatermarksError;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &TooManyWatermarksError) -> TooManyWatermarksErrorName;
-    #[wasm_bindgen(method, setter, js_name = "name")]
-    fn __set_name_too_many_watermarks_error(this: &TooManyWatermarksError, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_name(this: &TooManyWatermarksError, val: TooManyWatermarksErrorName);
+    #[wasm_bindgen(method, setter, js_name = "name")]
+    fn __set_name_too_many_watermarks_error(this: &TooManyWatermarksError, val: &str);
 }
 impl TooManyWatermarksError {
     pub fn set_name_too_many_watermarks_error(&self) {
@@ -56949,16 +56793,16 @@ extern "C" {
         this: &VectorizeQueryOptions,
     ) -> Option<VectorizeQueryOptionsReturnMetadata>;
     #[wasm_bindgen(method, setter, js_name = "returnMetadata")]
-    pub fn set_return_metadata(this: &VectorizeQueryOptions, val: bool);
+    pub fn set_return_metadata(
+        this: &VectorizeQueryOptions,
+        val: &VectorizeQueryOptionsReturnMetadata,
+    );
+    #[wasm_bindgen(method, setter, js_name = "returnMetadata")]
+    pub fn set_return_metadata_with_bool(this: &VectorizeQueryOptions, val: bool);
     #[wasm_bindgen(method, setter, js_name = "returnMetadata")]
     pub fn set_return_metadata_with_vectorize_metadata_retrieval_level(
         this: &VectorizeQueryOptions,
         val: VectorizeMetadataRetrievalLevel,
-    );
-    #[wasm_bindgen(method, setter, js_name = "returnMetadata")]
-    pub fn set_return_metadata_with_vectorize_query_options_return_metadata(
-        this: &VectorizeQueryOptions,
-        val: &VectorizeQueryOptionsReturnMetadata,
     );
     #[wasm_bindgen(method, getter)]
     pub fn filter(this: &VectorizeQueryOptions) -> Option<VectorizeVectorMetadataFilter>;
@@ -56996,8 +56840,12 @@ impl VectorizeQueryOptionsBuilder {
         self.inner.set_return_values(val);
         self
     }
-    pub fn return_metadata(self, val: bool) -> Self {
+    pub fn return_metadata(self, val: &VectorizeQueryOptionsReturnMetadata) -> Self {
         self.inner.set_return_metadata(val);
+        self
+    }
+    pub fn return_metadata_with_bool(self, val: bool) -> Self {
+        self.inner.set_return_metadata_with_bool(val);
         self
     }
     pub fn return_metadata_with_vectorize_metadata_retrieval_level(
@@ -57006,14 +56854,6 @@ impl VectorizeQueryOptionsBuilder {
     ) -> Self {
         self.inner
             .set_return_metadata_with_vectorize_metadata_retrieval_level(val);
-        self
-    }
-    pub fn return_metadata_with_vectorize_query_options_return_metadata(
-        self,
-        val: &VectorizeQueryOptionsReturnMetadata,
-    ) -> Self {
-        self.inner
-            .set_return_metadata_with_vectorize_query_options_return_metadata(val);
         self
     }
     pub fn filter(self, val: &VectorizeVectorMetadataFilter) -> Self {
@@ -57228,18 +57068,18 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn values(this: &VectorizeVector) -> ValuesKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_values(this: &VectorizeVector, val: &Float32Array);
-    #[wasm_bindgen(method, setter, js_name = "values")]
-    pub fn set_values_with_float64_array(this: &VectorizeVector, val: &Float64Array);
+    pub fn set_values(this: &VectorizeVector, val: &ValuesKind);
     #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_vector_float_array(this: &VectorizeVector, val: &VectorFloatArray);
+    #[wasm_bindgen(method, setter, js_name = "values")]
+    pub fn set_values_with_float32_array(this: &VectorizeVector, val: &Float32Array);
+    #[wasm_bindgen(method, setter, js_name = "values")]
+    pub fn set_values_with_float64_array(this: &VectorizeVector, val: &Float64Array);
     #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_slice(
         this: &VectorizeVector,
         #[wasm_bindgen(slice = "array")] val: &[f64],
     );
-    #[wasm_bindgen(method, setter, js_name = "values")]
-    pub fn set_values_with_values_kind(this: &VectorizeVector, val: &ValuesKind);
     #[doc = " The namespace this vector belongs to."]
     #[wasm_bindgen(method, getter)]
     pub fn namespace(this: &VectorizeVector) -> Option<String>;
@@ -57254,13 +57094,8 @@ extern "C" {
 impl VectorizeVector {
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     #[doc = " * `values` - The vector values"]
-    pub fn new(id: &str, values: &Float32Array) -> VectorizeVector {
+    pub fn new(id: &str, values: &ValuesKind) -> VectorizeVector {
         Self::builder(id, values).build()
-    }
-    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
-    #[doc = " * `values` - The vector values"]
-    pub fn new_with_float64_array(id: &str, values: &Float64Array) -> VectorizeVector {
-        Self::builder_with_float64_array(id, values).build()
     }
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     #[doc = " * `values` - The vector values"]
@@ -57269,28 +57104,25 @@ impl VectorizeVector {
     }
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     #[doc = " * `values` - The vector values"]
+    pub fn new_with_float32_array(id: &str, values: &Float32Array) -> VectorizeVector {
+        Self::builder_with_float32_array(id, values).build()
+    }
+    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
+    #[doc = " * `values` - The vector values"]
+    pub fn new_with_float64_array(id: &str, values: &Float64Array) -> VectorizeVector {
+        Self::builder_with_float64_array(id, values).build()
+    }
+    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
+    #[doc = " * `values` - The vector values"]
     pub fn new_with_slice(id: &str, values: &[f64]) -> VectorizeVector {
         Self::builder_with_slice(id, values).build()
     }
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     #[doc = " * `values` - The vector values"]
-    pub fn new_with_values_kind(id: &str, values: &ValuesKind) -> VectorizeVector {
-        Self::builder_with_values_kind(id, values).build()
-    }
-    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
-    #[doc = " * `values` - The vector values"]
-    pub fn builder(id: &str, values: &Float32Array) -> VectorizeVectorBuilder {
+    pub fn builder(id: &str, values: &ValuesKind) -> VectorizeVectorBuilder {
         let inner: VectorizeVector = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
         inner.set_values(values);
-        VectorizeVectorBuilder { inner }
-    }
-    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
-    #[doc = " * `values` - The vector values"]
-    pub fn builder_with_float64_array(id: &str, values: &Float64Array) -> VectorizeVectorBuilder {
-        let inner: VectorizeVector = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_id(id);
-        inner.set_values_with_float64_array(values);
         VectorizeVectorBuilder { inner }
     }
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
@@ -57306,18 +57138,26 @@ impl VectorizeVector {
     }
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     #[doc = " * `values` - The vector values"]
-    pub fn builder_with_slice(id: &str, values: &[f64]) -> VectorizeVectorBuilder {
+    pub fn builder_with_float32_array(id: &str, values: &Float32Array) -> VectorizeVectorBuilder {
         let inner: VectorizeVector = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
-        inner.set_values_with_slice(values);
+        inner.set_values_with_float32_array(values);
         VectorizeVectorBuilder { inner }
     }
     #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     #[doc = " * `values` - The vector values"]
-    pub fn builder_with_values_kind(id: &str, values: &ValuesKind) -> VectorizeVectorBuilder {
+    pub fn builder_with_float64_array(id: &str, values: &Float64Array) -> VectorizeVectorBuilder {
         let inner: VectorizeVector = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
-        inner.set_values_with_values_kind(values);
+        inner.set_values_with_float64_array(values);
+        VectorizeVectorBuilder { inner }
+    }
+    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
+    #[doc = " * `values` - The vector values"]
+    pub fn builder_with_slice(id: &str, values: &[f64]) -> VectorizeVectorBuilder {
+        let inner: VectorizeVector = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_id(id);
+        inner.set_values_with_slice(values);
         VectorizeVectorBuilder { inner }
     }
 }
@@ -57356,18 +57196,18 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn values(this: &VectorizeMatch) -> Option<ValuesKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_values(this: &VectorizeMatch, val: &Float32Array);
-    #[wasm_bindgen(method, setter, js_name = "values")]
-    pub fn set_values_with_float64_array(this: &VectorizeMatch, val: &Float64Array);
+    pub fn set_values(this: &VectorizeMatch, val: &ValuesKind);
     #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_vector_float_array(this: &VectorizeMatch, val: &VectorFloatArray);
+    #[wasm_bindgen(method, setter, js_name = "values")]
+    pub fn set_values_with_float32_array(this: &VectorizeMatch, val: &Float32Array);
+    #[wasm_bindgen(method, setter, js_name = "values")]
+    pub fn set_values_with_float64_array(this: &VectorizeMatch, val: &Float64Array);
     #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_slice(
         this: &VectorizeMatch,
         #[wasm_bindgen(slice = "array")] val: &[f64],
     );
-    #[wasm_bindgen(method, setter, js_name = "values")]
-    pub fn set_values_with_values_kind(this: &VectorizeMatch, val: &ValuesKind);
     #[doc = " The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &VectorizeMatch) -> String;
@@ -57403,24 +57243,24 @@ pub struct VectorizeMatchBuilder {
     inner: VectorizeMatch,
 }
 impl VectorizeMatchBuilder {
-    pub fn values(self, val: &Float32Array) -> Self {
+    pub fn values(self, val: &ValuesKind) -> Self {
         self.inner.set_values(val);
-        self
-    }
-    pub fn values_with_float64_array(self, val: &Float64Array) -> Self {
-        self.inner.set_values_with_float64_array(val);
         self
     }
     pub fn values_with_vector_float_array(self, val: &VectorFloatArray) -> Self {
         self.inner.set_values_with_vector_float_array(val);
         self
     }
-    pub fn values_with_slice(self, val: &[f64]) -> Self {
-        self.inner.set_values_with_slice(val);
+    pub fn values_with_float32_array(self, val: &Float32Array) -> Self {
+        self.inner.set_values_with_float32_array(val);
         self
     }
-    pub fn values_with_values_kind(self, val: &ValuesKind) -> Self {
-        self.inner.set_values_with_values_kind(val);
+    pub fn values_with_float64_array(self, val: &Float64Array) -> Self {
+        self.inner.set_values_with_float64_array(val);
+        self
+    }
+    pub fn values_with_slice(self, val: &[f64]) -> Self {
+        self.inner.set_values_with_slice(val);
         self
     }
     pub fn namespace(self, val: &str) -> Self {
@@ -57527,6 +57367,28 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub async fn query(
         this: &VectorizeIndex,
+        vector: &VectorFloatArray,
+    ) -> Result<VectorizeMatches, JsValue>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, js_name = "query")]
+    pub fn query_promise(
+        this: &VectorizeIndex,
+        vector: &VectorFloatArray,
+    ) -> Promise<VectorizeMatches>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, catch, js_name = "query")]
+    pub async fn query_with_float32_array(
+        this: &VectorizeIndex,
         vector: &Float32Array,
     ) -> Result<VectorizeMatches, JsValue>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
@@ -57536,8 +57398,10 @@ extern "C" {
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, js_name = "query")]
-    pub fn query_promise(this: &VectorizeIndex, vector: &Float32Array)
-        -> Promise<VectorizeMatches>;
+    pub fn query_with_float32_array_promise(
+        this: &VectorizeIndex,
+        vector: &Float32Array,
+    ) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
     #[doc = ""]
     #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
@@ -57559,28 +57423,6 @@ extern "C" {
     pub fn query_with_float64_array_promise(
         this: &VectorizeIndex,
         vector: &Float64Array,
-    ) -> Promise<VectorizeMatches>;
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, catch, js_name = "query")]
-    pub async fn query_with_vector_float_array(
-        this: &VectorizeIndex,
-        vector: &VectorFloatArray,
-    ) -> Result<VectorizeMatches, JsValue>;
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
-    pub fn query_with_vector_float_array_promise(
-        this: &VectorizeIndex,
-        vector: &VectorFloatArray,
     ) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
     #[doc = ""]
@@ -57613,7 +57455,7 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "query")]
     pub async fn query_with_options(
         this: &VectorizeIndex,
-        vector: &Float32Array,
+        vector: &VectorFloatArray,
         options: &VectorizeQueryOptions,
     ) -> Result<VectorizeMatches, JsValue>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
@@ -57624,6 +57466,30 @@ extern "C" {
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, js_name = "query")]
     pub fn query_with_options_promise(
+        this: &VectorizeIndex,
+        vector: &VectorFloatArray,
+        options: &VectorizeQueryOptions,
+    ) -> Promise<VectorizeMatches>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, catch, js_name = "query")]
+    pub async fn query_with_float32_array_and_options(
+        this: &VectorizeIndex,
+        vector: &Float32Array,
+        options: &VectorizeQueryOptions,
+    ) -> Result<VectorizeMatches, JsValue>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, js_name = "query")]
+    pub fn query_with_float32_array_and_options_promise(
         this: &VectorizeIndex,
         vector: &Float32Array,
         options: &VectorizeQueryOptions,
@@ -57650,30 +57516,6 @@ extern "C" {
     pub fn query_with_float64_array_and_options_promise(
         this: &VectorizeIndex,
         vector: &Float64Array,
-        options: &VectorizeQueryOptions,
-    ) -> Promise<VectorizeMatches>;
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, catch, js_name = "query")]
-    pub async fn query_with_vector_float_array_and_options(
-        this: &VectorizeIndex,
-        vector: &VectorFloatArray,
-        options: &VectorizeQueryOptions,
-    ) -> Result<VectorizeMatches, JsValue>;
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
-    pub fn query_with_vector_float_array_and_options_promise(
-        this: &VectorizeIndex,
-        vector: &VectorFloatArray,
         options: &VectorizeQueryOptions,
     ) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
@@ -57805,6 +57647,25 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub async fn query(
         this: &Vectorize,
+        vector: &VectorFloatArray,
+    ) -> Result<VectorizeMatches, JsValue>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, js_name = "query")]
+    pub fn query_promise(this: &Vectorize, vector: &VectorFloatArray) -> Promise<VectorizeMatches>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, catch, js_name = "query")]
+    pub async fn query_with_float32_array(
+        this: &Vectorize,
         vector: &Float32Array,
     ) -> Result<VectorizeMatches, JsValue>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
@@ -57814,7 +57675,10 @@ extern "C" {
     #[doc = ""]
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, js_name = "query")]
-    pub fn query_promise(this: &Vectorize, vector: &Float32Array) -> Promise<VectorizeMatches>;
+    pub fn query_with_float32_array_promise(
+        this: &Vectorize,
+        vector: &Float32Array,
+    ) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
     #[doc = ""]
     #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
@@ -57836,28 +57700,6 @@ extern "C" {
     pub fn query_with_float64_array_promise(
         this: &Vectorize,
         vector: &Float64Array,
-    ) -> Promise<VectorizeMatches>;
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, catch, js_name = "query")]
-    pub async fn query_with_vector_float_array(
-        this: &Vectorize,
-        vector: &VectorFloatArray,
-    ) -> Result<VectorizeMatches, JsValue>;
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
-    pub fn query_with_vector_float_array_promise(
-        this: &Vectorize,
-        vector: &VectorFloatArray,
     ) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
     #[doc = ""]
@@ -57890,7 +57732,7 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "query")]
     pub async fn query_with_options(
         this: &Vectorize,
-        vector: &Float32Array,
+        vector: &VectorFloatArray,
         options: &VectorizeQueryOptions,
     ) -> Result<VectorizeMatches, JsValue>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
@@ -57901,6 +57743,30 @@ extern "C" {
     #[doc = " Returns: A promise that resolves with matched and scored vectors."]
     #[wasm_bindgen(method, js_name = "query")]
     pub fn query_with_options_promise(
+        this: &Vectorize,
+        vector: &VectorFloatArray,
+        options: &VectorizeQueryOptions,
+    ) -> Promise<VectorizeMatches>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, catch, js_name = "query")]
+    pub async fn query_with_float32_array_and_options(
+        this: &Vectorize,
+        vector: &Float32Array,
+        options: &VectorizeQueryOptions,
+    ) -> Result<VectorizeMatches, JsValue>;
+    #[doc = " Use the provided vector to perform a similarity search across the index."]
+    #[doc = ""]
+    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
+    #[doc = " * `options` - Configuration options to massage the returned data."]
+    #[doc = ""]
+    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
+    #[wasm_bindgen(method, js_name = "query")]
+    pub fn query_with_float32_array_and_options_promise(
         this: &Vectorize,
         vector: &Float32Array,
         options: &VectorizeQueryOptions,
@@ -57927,30 +57793,6 @@ extern "C" {
     pub fn query_with_float64_array_and_options_promise(
         this: &Vectorize,
         vector: &Float64Array,
-        options: &VectorizeQueryOptions,
-    ) -> Promise<VectorizeMatches>;
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, catch, js_name = "query")]
-    pub async fn query_with_vector_float_array_and_options(
-        this: &Vectorize,
-        vector: &VectorFloatArray,
-        options: &VectorizeQueryOptions,
-    ) -> Result<VectorizeMatches, JsValue>;
-    #[doc = " Use the provided vector to perform a similarity search across the index."]
-    #[doc = ""]
-    #[doc = " * `vector` - Input vector that will be used to drive the similarity search."]
-    #[doc = " * `options` - Configuration options to massage the returned data."]
-    #[doc = ""]
-    #[doc = " Returns: A promise that resolves with matched and scored vectors."]
-    #[wasm_bindgen(method, js_name = "query")]
-    pub fn query_with_vector_float_array_and_options_promise(
-        this: &Vectorize,
-        vector: &VectorFloatArray,
         options: &VectorizeQueryOptions,
     ) -> Promise<VectorizeMatches>;
     #[doc = " Use the provided vector to perform a similarity search across the index."]
@@ -59137,50 +58979,45 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn image(this: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject) -> ImageKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_image(
+    pub fn set_image(this: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject, val: &ImageKind);
+    #[wasm_bindgen(method, setter, js_name = "image")]
+    pub fn set_image_with_slice(
         this: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject,
         #[wasm_bindgen(slice = "array")] val: &[f64],
     );
     #[wasm_bindgen(method, setter, js_name = "image")]
     pub fn set_image_with_str(this: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "image")]
-    pub fn set_image_with_image_kind(
-        this: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject,
-        val: &ImageKind,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn max_tokens(this: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_max_tokens(this: &Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject, val: f64);
 }
 impl Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
-    pub fn new(image: &[f64]) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
+    pub fn new(image: &ImageKind) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
         Self::builder(image).build()
+    }
+    pub fn new_with_slice(image: &[f64]) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
+        Self::builder_with_slice(image).build()
     }
     pub fn new_with_str(image: &str) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
         Self::builder_with_str(image).build()
     }
-    pub fn new_with_image_kind(image: &ImageKind) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
-        Self::builder_with_image_kind(image).build()
-    }
-    pub fn builder(image: &[f64]) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObjectBuilder {
+    pub fn builder(image: &ImageKind) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObjectBuilder {
         let inner: Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_image(image);
+        Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObjectBuilder { inner }
+    }
+    pub fn builder_with_slice(image: &[f64]) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObjectBuilder {
+        let inner: Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_image_with_slice(image);
         Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObjectBuilder { inner }
     }
     pub fn builder_with_str(image: &str) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObjectBuilder {
         let inner: Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_image_with_str(image);
-        Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObjectBuilder { inner }
-    }
-    pub fn builder_with_image_kind(
-        image: &ImageKind,
-    ) -> Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObjectBuilder {
-        let inner: Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_image_with_image_kind(image);
         Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObjectBuilder { inner }
     }
 }
@@ -60123,49 +59960,42 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests) -> StrOrStrArray;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests, val: &str);
+    pub fn set_text(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests,
-        val: &StrOrStrArray,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
-    pub fn new(text: &str) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
+    pub fn new(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
         Self::builder(text).build()
+    }
+    pub fn new_with_str(text: &str) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
+        Self::builder_with_str(text).build()
     }
     pub fn new_with_slice(text: &[String]) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
         Self::builder_with_slice(text).build()
     }
-    pub fn new_with_str_or_str_array(
-        text: &StrOrStrArray,
-    ) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
-        Self::builder_with_str_or_str_array(text).build()
-    }
-    pub fn builder(text: &str) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder {
+    pub fn builder(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder {
         let inner: Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
+        Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder { inner }
+    }
+    pub fn builder_with_str(text: &str) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder {
+        let inner: Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text_with_str(text);
         Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder { inner }
     }
     pub fn builder_with_slice(text: &[String]) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder {
         let inner: Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text_with_slice(text);
-        Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder { inner }
-    }
-    pub fn builder_with_str_or_str_array(
-        text: &StrOrStrArray,
-    ) -> Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder {
-        let inner: Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_text_with_str_or_str_array(text);
         Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequestsBuilder { inner }
     }
 }
@@ -60301,35 +60131,36 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests) -> StrOrStrArray;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests, val: &str);
+    pub fn set_text(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests,
-        val: &StrOrStrArray,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
-    pub fn new(text: &str) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
+    pub fn new(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
         Self::builder(text).build()
+    }
+    pub fn new_with_str(text: &str) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
+        Self::builder_with_str(text).build()
     }
     pub fn new_with_slice(text: &[String]) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
         Self::builder_with_slice(text).build()
     }
-    pub fn new_with_str_or_str_array(
-        text: &StrOrStrArray,
-    ) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
-        Self::builder_with_str_or_str_array(text).build()
-    }
-    pub fn builder(text: &str) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder {
+    pub fn builder(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder {
         let inner: Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
+        Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder { inner }
+    }
+    pub fn builder_with_str(text: &str) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder {
+        let inner: Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text_with_str(text);
         Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder { inner }
     }
     pub fn builder_with_slice(
@@ -60338,14 +60169,6 @@ impl Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
         let inner: Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text_with_slice(text);
-        Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder { inner }
-    }
-    pub fn builder_with_str_or_str_array(
-        text: &StrOrStrArray,
-    ) -> Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder {
-        let inner: Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_text_with_str_or_str_array(text);
         Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequestsBuilder { inner }
     }
 }
@@ -60376,35 +60199,36 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests) -> StrOrStrArray;
     #[wasm_bindgen(method, setter)]
-    pub fn set_text(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests, val: &str);
+    pub fn set_text(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests, val: &StrOrStrArray);
+    #[wasm_bindgen(method, setter, js_name = "text")]
+    pub fn set_text_with_str(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests, val: &str);
     #[wasm_bindgen(method, setter, js_name = "text")]
     pub fn set_text_with_slice(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "text")]
-    pub fn set_text_with_str_or_str_array(
-        this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests,
-        val: &StrOrStrArray,
-    );
     #[wasm_bindgen(method, getter)]
     pub fn pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests) -> Option<PoolingKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_pooling(this: &Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests, val: PoolingKind);
 }
 impl Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
-    pub fn new(text: &str) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
+    pub fn new(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
         Self::builder(text).build()
+    }
+    pub fn new_with_str(text: &str) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
+        Self::builder_with_str(text).build()
     }
     pub fn new_with_slice(text: &[String]) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
         Self::builder_with_slice(text).build()
     }
-    pub fn new_with_str_or_str_array(
-        text: &StrOrStrArray,
-    ) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
-        Self::builder_with_str_or_str_array(text).build()
-    }
-    pub fn builder(text: &str) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder {
+    pub fn builder(text: &StrOrStrArray) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder {
         let inner: Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
+        Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder { inner }
+    }
+    pub fn builder_with_str(text: &str) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder {
+        let inner: Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests =
+            JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text_with_str(text);
         Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder { inner }
     }
     pub fn builder_with_slice(
@@ -60413,14 +60237,6 @@ impl Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
         let inner: Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text_with_slice(text);
-        Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder { inner }
-    }
-    pub fn builder_with_str_or_str_array(
-        text: &StrOrStrArray,
-    ) -> Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder {
-        let inner: Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests =
-            JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_text_with_str_or_str_array(text);
         Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequestsBuilder { inner }
     }
 }
@@ -61054,7 +60870,15 @@ extern "C" {
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
     ) -> Option<AiCfMetaLlama3211BVisionInstructMessagesMessagesContent>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages, val: &str);
+    pub fn set_content(
+        this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
+        val: &AiCfMetaLlama3211BVisionInstructMessagesMessagesContent,
+    );
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    pub fn set_content_with_str(
+        this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
+        val: &str,
+    );
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_slice(
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
@@ -61064,11 +60888,6 @@ extern "C" {
     pub fn set_content_with_ai_cf_meta_llama3_2_11_b_vision_instruct_messages_messages_content(
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
         val: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent,
-    );
-    #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_ai_cf_meta_llama3211_b_vision_instruct_messages_messages_content(
-        this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
-        val: &AiCfMetaLlama3211BVisionInstructMessagesMessagesContent,
     );
 }
 impl Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages {
@@ -61098,8 +60917,12 @@ impl Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesBuilder {
         self.inner.set_tool_call_id(val);
         self
     }
-    pub fn content(self, val: &str) -> Self {
+    pub fn content(self, val: &AiCfMetaLlama3211BVisionInstructMessagesMessagesContent) -> Self {
         self.inner.set_content(val);
+        self
+    }
+    pub fn content_with_str(self, val: &str) -> Self {
+        self.inner.set_content_with_str(val);
         self
     }
     pub fn content_with_slice(
@@ -61117,14 +60940,6 @@ impl Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesBuilder {
             .set_content_with_ai_cf_meta_llama3_2_11_b_vision_instruct_messages_messages_content(
                 val,
             );
-        self
-    }
-    pub fn content_with_ai_cf_meta_llama3211_b_vision_instruct_messages_messages_content(
-        self,
-        val: &AiCfMetaLlama3211BVisionInstructMessagesMessagesContent,
-    ) -> Self {
-        self.inner
-            .set_content_with_ai_cf_meta_llama3211_b_vision_instruct_messages_messages_content(val);
         self
     }
     pub fn build(self) -> Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages {
@@ -62588,7 +62403,12 @@ extern "C" {
         this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages,
     ) -> Option<AiCfQwenQwq32BMessagesMessagesContent>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages, val: &str);
+    pub fn set_content(
+        this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages,
+        val: &AiCfQwenQwq32BMessagesMessagesContent,
+    );
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    pub fn set_content_with_str(this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_slice(
         this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages,
@@ -62598,11 +62418,6 @@ extern "C" {
     pub fn set_content_with_ai_cf_qwen_qwq32_b_messages_messages_content(
         this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages,
         val: &Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent,
-    );
-    #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_val_ai_cf_qwen_qwq32_b_messages_messages_content(
-        this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages,
-        val: &AiCfQwenQwq32BMessagesMessagesContent,
     );
 }
 impl Ai_Cf_Qwen_Qwq_32B_MessagesMessages {
@@ -62632,8 +62447,12 @@ impl Ai_Cf_Qwen_Qwq_32B_MessagesMessagesBuilder {
         self.inner.set_tool_call_id(val);
         self
     }
-    pub fn content(self, val: &str) -> Self {
+    pub fn content(self, val: &AiCfQwenQwq32BMessagesMessagesContent) -> Self {
         self.inner.set_content(val);
+        self
+    }
+    pub fn content_with_str(self, val: &str) -> Self {
+        self.inner.set_content_with_str(val);
         self
     }
     pub fn content_with_slice(self, val: &[Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent]) -> Self {
@@ -62646,14 +62465,6 @@ impl Ai_Cf_Qwen_Qwq_32B_MessagesMessagesBuilder {
     ) -> Self {
         self.inner
             .set_content_with_ai_cf_qwen_qwq32_b_messages_messages_content(val);
-        self
-    }
-    pub fn content_with_val_ai_cf_qwen_qwq32_b_messages_messages_content(
-        self,
-        val: &AiCfQwenQwq32BMessagesMessagesContent,
-    ) -> Self {
-        self.inner
-            .set_content_with_val_ai_cf_qwen_qwq32_b_messages_messages_content(val);
         self
     }
     pub fn build(self) -> Ai_Cf_Qwen_Qwq_32B_MessagesMessages {
@@ -63116,6 +62927,11 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
+        val: &AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent,
+    );
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    pub fn set_content_with_str(
+        this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
         val: &str,
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -63127,11 +62943,6 @@ extern "C" {
     pub fn set_content_with_ai_cf_mistralai_mistral_small3_1_24_b_instruct_messages_messages_content(
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
         val: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent,
-    );
-    #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_ai_cf_mistralai_mistral_small3124_b_instruct_messages_messages_content(
-        this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
-        val: &AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent,
     );
 }
 impl Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages {
@@ -63161,8 +62972,15 @@ impl Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesBuilder {
         self.inner.set_tool_call_id(val);
         self
     }
-    pub fn content(self, val: &str) -> Self {
+    pub fn content(
+        self,
+        val: &AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent,
+    ) -> Self {
         self.inner.set_content(val);
+        self
+    }
+    pub fn content_with_str(self, val: &str) -> Self {
+        self.inner.set_content_with_str(val);
         self
     }
     pub fn content_with_slice(
@@ -63177,13 +62995,6 @@ impl Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesBuilder {
         val: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent,
     ) -> Self {
         self . inner . set_content_with_ai_cf_mistralai_mistral_small3_1_24_b_instruct_messages_messages_content (val) ;
-        self
-    }
-    pub fn content_with_ai_cf_mistralai_mistral_small3124_b_instruct_messages_messages_content(
-        self,
-        val: &AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent,
-    ) -> Self {
-        self . inner . set_content_with_ai_cf_mistralai_mistral_small3124_b_instruct_messages_messages_content (val) ;
         self
     }
     pub fn build(self) -> Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages {
@@ -63689,16 +63500,16 @@ extern "C" {
         this: &Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages,
     ) -> Option<AiCfGoogleGemma312BItMessagesMessagesContent>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages, val: &str);
+    pub fn set_content(
+        this: &Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages,
+        val: &AiCfGoogleGemma312BItMessagesMessagesContent,
+    );
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    pub fn set_content_with_str(this: &Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_slice(
         this: &Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages,
         val: &[Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesContent],
-    );
-    #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_ai_cf_google_gemma312_b_it_messages_messages_content(
-        this: &Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages,
-        val: &AiCfGoogleGemma312BItMessagesMessagesContent,
     );
 }
 impl Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages {
@@ -63724,8 +63535,12 @@ impl Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesBuilder {
         self.inner.set_role(val);
         self
     }
-    pub fn content(self, val: &str) -> Self {
+    pub fn content(self, val: &AiCfGoogleGemma312BItMessagesMessagesContent) -> Self {
         self.inner.set_content(val);
+        self
+    }
+    pub fn content_with_str(self, val: &str) -> Self {
+        self.inner.set_content_with_str(val);
         self
     }
     pub fn content_with_slice(
@@ -63733,14 +63548,6 @@ impl Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesBuilder {
         val: &[Ai_Cf_Google_Gemma_3_12B_It_MessagesMessagesContent],
     ) -> Self {
         self.inner.set_content_with_slice(val);
-        self
-    }
-    pub fn content_with_ai_cf_google_gemma312_b_it_messages_messages_content(
-        self,
-        val: &AiCfGoogleGemma312BItMessagesMessagesContent,
-    ) -> Self {
-        self.inner
-            .set_content_with_ai_cf_google_gemma312_b_it_messages_messages_content(val);
         self
     }
     pub fn build(self) -> Ai_Cf_Google_Gemma_3_12B_It_MessagesMessages {
@@ -64217,6 +64024,11 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
+        val: &AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent,
+    );
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    pub fn set_content_with_str(
+        this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
         val: &str,
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -64228,11 +64040,6 @@ extern "C" {
     pub fn set_content_with_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_messages_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
         val: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent,
-    );
-    #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_val_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_messages_content(
-        this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
-        val: &AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent,
     );
 }
 impl Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages {
@@ -64262,8 +64069,12 @@ impl Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesBuilder {
         self.inner.set_tool_call_id(val);
         self
     }
-    pub fn content(self, val: &str) -> Self {
+    pub fn content(self, val: &AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent) -> Self {
         self.inner.set_content(val);
+        self
+    }
+    pub fn content_with_str(self, val: &str) -> Self {
+        self.inner.set_content_with_str(val);
         self
     }
     pub fn content_with_slice(
@@ -64281,13 +64092,6 @@ impl Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesBuilder {
             .set_content_with_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_messages_content(
                 val,
             );
-        self
-    }
-    pub fn content_with_val_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_messages_content(
-        self,
-        val: &AiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent,
-    ) -> Self {
-        self . inner . set_content_with_val_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_messages_content (val) ;
         self
     }
     pub fn build(self) -> Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages {
@@ -64679,6 +64483,11 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
+        val: &AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent,
+    );
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    pub fn set_content_with_str(
+        this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
         val: &str,
     );
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -64690,11 +64499,6 @@ extern "C" {
     pub fn set_content_with_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_inner_messages_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
         val: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent,
-    );
-    #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_val_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_inner_messages_content(
-        this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
-        val: &AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent,
     );
 }
 impl Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages {
@@ -64724,8 +64528,15 @@ impl Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesBuilder {
         self.inner.set_tool_call_id(val);
         self
     }
-    pub fn content(self, val: &str) -> Self {
+    pub fn content(
+        self,
+        val: &AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent,
+    ) -> Self {
         self.inner.set_content(val);
+        self
+    }
+    pub fn content_with_str(self, val: &str) -> Self {
+        self.inner.set_content_with_str(val);
         self
     }
     pub fn content_with_slice(
@@ -64740,13 +64551,6 @@ impl Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesBuilder {
         val: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent,
     ) -> Self {
         self . inner . set_content_with_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_inner_messages_content (val) ;
-        self
-    }
-    pub fn content_with_val_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_inner_messages_content(
-        self,
-        val: &AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent,
-    ) -> Self {
-        self . inner . set_content_with_val_ai_cf_meta_llama4_scout17_b16_e_instruct_messages_inner_messages_content (val) ;
         self
     }
     pub fn build(self) -> Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages {
@@ -65678,15 +65482,15 @@ extern "C" {
     pub fn type_(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCalls,
     ) -> TypeFunction;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_function(
-        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCalls,
-        val: &str,
-    );
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCalls,
         val: TypeFunction,
+    );
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_function(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCalls,
+        val: &str,
     );
     #[wasm_bindgen(method, getter)]
     pub fn function(
@@ -67331,15 +67135,15 @@ extern "C" {
     pub fn type_(
         this : & Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls,
     ) -> TypeFunction;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_function(
-        this : & Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls,
-        val: &str,
-    );
     #[wasm_bindgen(method, setter)]
     pub fn set_type(
         this : & Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls,
         val: TypeFunction,
+    );
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_function(
+        this : & Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls,
+        val: &str,
     );
     # [wasm_bindgen (method , getter)] pub fn function (this : & Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls) -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction ;
     #[wasm_bindgen(method, setter)]
@@ -68073,18 +67877,17 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "cf-aig-metadata")]
     pub fn cf_aig_metadata(this: &PartialAiGatewayHeaders) -> Option<CfAigMetadataKind>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
-    pub fn set_cf_aig_metadata(this: &PartialAiGatewayHeaders, val: &Object);
+    pub fn set_cf_aig_metadata(this: &PartialAiGatewayHeaders, val: &CfAigMetadataKind);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
+    pub fn set_cf_aig_metadata_with_record(this: &PartialAiGatewayHeaders, val: &Object);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
     pub fn set_cf_aig_metadata_with_str(this: &PartialAiGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-metadata")]
-    pub fn set_cf_aig_metadata_with_cf_aig_metadata_kind(
-        this: &PartialAiGatewayHeaders,
-        val: &CfAigMetadataKind,
-    );
     #[wasm_bindgen(method, getter, js_name = "cf-aig-custom-cost")]
     pub fn cf_aig_custom_cost(this: &PartialAiGatewayHeaders) -> Option<CfAigCustomCostKind>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
-    pub fn set_cf_aig_custom_cost(
+    pub fn set_cf_aig_custom_cost(this: &PartialAiGatewayHeaders, val: &CfAigCustomCostKind);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
+    pub fn set_cf_aig_custom_cost_with_ai_gateway_headers_cf_aig_custom_cost_per_token_in(
         this: &PartialAiGatewayHeaders,
         val: &AIGatewayHeadersCfAigCustomCostPerTokenIn,
     );
@@ -68095,27 +67898,22 @@ extern "C" {
     );
     #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
     pub fn set_cf_aig_custom_cost_with_str(this: &PartialAiGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-custom-cost")]
-    pub fn set_cf_aig_custom_cost_with_cf_aig_custom_cost_kind(
-        this: &PartialAiGatewayHeaders,
-        val: &CfAigCustomCostKind,
-    );
     #[wasm_bindgen(method, getter, js_name = "cf-aig-cache-ttl")]
     pub fn cf_aig_cache_ttl(this: &PartialAiGatewayHeaders) -> Option<F64OrStr>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-ttl")]
-    pub fn set_cf_aig_cache_ttl(this: &PartialAiGatewayHeaders, val: f64);
+    pub fn set_cf_aig_cache_ttl(this: &PartialAiGatewayHeaders, val: &F64OrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-ttl")]
+    pub fn set_cf_aig_cache_ttl_with_f64(this: &PartialAiGatewayHeaders, val: f64);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-ttl")]
     pub fn set_cf_aig_cache_ttl_with_str(this: &PartialAiGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-ttl")]
-    pub fn set_cf_aig_cache_ttl_with_f64_or_str(this: &PartialAiGatewayHeaders, val: &F64OrStr);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-skip-cache")]
     pub fn cf_aig_skip_cache(this: &PartialAiGatewayHeaders) -> Option<BoolOrStr>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-skip-cache")]
-    pub fn set_cf_aig_skip_cache(this: &PartialAiGatewayHeaders, val: bool);
+    pub fn set_cf_aig_skip_cache(this: &PartialAiGatewayHeaders, val: &BoolOrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-skip-cache")]
+    pub fn set_cf_aig_skip_cache_with_bool(this: &PartialAiGatewayHeaders, val: bool);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-skip-cache")]
     pub fn set_cf_aig_skip_cache_with_str(this: &PartialAiGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-skip-cache")]
-    pub fn set_cf_aig_skip_cache_with_bool_or_str(this: &PartialAiGatewayHeaders, val: &BoolOrStr);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-cache-key")]
     pub fn cf_aig_cache_key(this: &PartialAiGatewayHeaders) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-cache-key")]
@@ -68127,30 +67925,27 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "cf-aig-request-timeout")]
     pub fn cf_aig_request_timeout(this: &PartialAiGatewayHeaders) -> Option<F64OrStr>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-request-timeout")]
-    pub fn set_cf_aig_request_timeout(this: &PartialAiGatewayHeaders, val: f64);
+    pub fn set_cf_aig_request_timeout(this: &PartialAiGatewayHeaders, val: &F64OrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-request-timeout")]
+    pub fn set_cf_aig_request_timeout_with_f64(this: &PartialAiGatewayHeaders, val: f64);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-request-timeout")]
     pub fn set_cf_aig_request_timeout_with_str(this: &PartialAiGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-request-timeout")]
-    pub fn set_cf_aig_request_timeout_with_f64_or_str(
-        this: &PartialAiGatewayHeaders,
-        val: &F64OrStr,
-    );
     #[wasm_bindgen(method, getter, js_name = "cf-aig-max-attempts")]
     pub fn cf_aig_max_attempts(this: &PartialAiGatewayHeaders) -> Option<F64OrStr>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-max-attempts")]
-    pub fn set_cf_aig_max_attempts(this: &PartialAiGatewayHeaders, val: f64);
+    pub fn set_cf_aig_max_attempts(this: &PartialAiGatewayHeaders, val: &F64OrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-max-attempts")]
+    pub fn set_cf_aig_max_attempts_with_f64(this: &PartialAiGatewayHeaders, val: f64);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-max-attempts")]
     pub fn set_cf_aig_max_attempts_with_str(this: &PartialAiGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-max-attempts")]
-    pub fn set_cf_aig_max_attempts_with_f64_or_str(this: &PartialAiGatewayHeaders, val: &F64OrStr);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-retry-delay")]
     pub fn cf_aig_retry_delay(this: &PartialAiGatewayHeaders) -> Option<F64OrStr>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-retry-delay")]
-    pub fn set_cf_aig_retry_delay(this: &PartialAiGatewayHeaders, val: f64);
+    pub fn set_cf_aig_retry_delay(this: &PartialAiGatewayHeaders, val: &F64OrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-retry-delay")]
+    pub fn set_cf_aig_retry_delay_with_f64(this: &PartialAiGatewayHeaders, val: f64);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-retry-delay")]
     pub fn set_cf_aig_retry_delay_with_str(this: &PartialAiGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-retry-delay")]
-    pub fn set_cf_aig_retry_delay_with_f64_or_str(this: &PartialAiGatewayHeaders, val: &F64OrStr);
     #[wasm_bindgen(method, getter, js_name = "cf-aig-backoff")]
     pub fn cf_aig_backoff(this: &PartialAiGatewayHeaders) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-backoff")]
@@ -68158,11 +67953,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "cf-aig-collect-log")]
     pub fn cf_aig_collect_log(this: &PartialAiGatewayHeaders) -> Option<BoolOrStr>;
     #[wasm_bindgen(method, setter, js_name = "cf-aig-collect-log")]
-    pub fn set_cf_aig_collect_log(this: &PartialAiGatewayHeaders, val: bool);
+    pub fn set_cf_aig_collect_log(this: &PartialAiGatewayHeaders, val: &BoolOrStr);
+    #[wasm_bindgen(method, setter, js_name = "cf-aig-collect-log")]
+    pub fn set_cf_aig_collect_log_with_bool(this: &PartialAiGatewayHeaders, val: bool);
     #[wasm_bindgen(method, setter, js_name = "cf-aig-collect-log")]
     pub fn set_cf_aig_collect_log_with_str(this: &PartialAiGatewayHeaders, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "cf-aig-collect-log")]
-    pub fn set_cf_aig_collect_log_with_bool_or_str(this: &PartialAiGatewayHeaders, val: &BoolOrStr);
     #[wasm_bindgen(method, getter, js_name = "Authorization")]
     pub fn authorization(this: &PartialAiGatewayHeaders) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "Authorization")]
@@ -68191,21 +67986,28 @@ pub struct PartialAiGatewayHeadersBuilder {
     inner: PartialAiGatewayHeaders,
 }
 impl PartialAiGatewayHeadersBuilder {
-    pub fn cf_aig_metadata(self, val: &Object) -> Self {
+    pub fn cf_aig_metadata(self, val: &CfAigMetadataKind) -> Self {
         self.inner.set_cf_aig_metadata(val);
+        self
+    }
+    pub fn cf_aig_metadata_with_record(self, val: &Object) -> Self {
+        self.inner.set_cf_aig_metadata_with_record(val);
         self
     }
     pub fn cf_aig_metadata_with_str(self, val: &str) -> Self {
         self.inner.set_cf_aig_metadata_with_str(val);
         self
     }
-    pub fn cf_aig_metadata_with_cf_aig_metadata_kind(self, val: &CfAigMetadataKind) -> Self {
-        self.inner
-            .set_cf_aig_metadata_with_cf_aig_metadata_kind(val);
+    pub fn cf_aig_custom_cost(self, val: &CfAigCustomCostKind) -> Self {
+        self.inner.set_cf_aig_custom_cost(val);
         self
     }
-    pub fn cf_aig_custom_cost(self, val: &AIGatewayHeadersCfAigCustomCostPerTokenIn) -> Self {
-        self.inner.set_cf_aig_custom_cost(val);
+    pub fn cf_aig_custom_cost_with_ai_gateway_headers_cf_aig_custom_cost_per_token_in(
+        self,
+        val: &AIGatewayHeadersCfAigCustomCostPerTokenIn,
+    ) -> Self {
+        self.inner
+            .set_cf_aig_custom_cost_with_ai_gateway_headers_cf_aig_custom_cost_per_token_in(val);
         self
     }
     pub fn cf_aig_custom_cost_with_ai_gateway_headers_cf_aig_custom_cost_total_cost(
@@ -68220,36 +68022,28 @@ impl PartialAiGatewayHeadersBuilder {
         self.inner.set_cf_aig_custom_cost_with_str(val);
         self
     }
-    pub fn cf_aig_custom_cost_with_cf_aig_custom_cost_kind(
-        self,
-        val: &CfAigCustomCostKind,
-    ) -> Self {
-        self.inner
-            .set_cf_aig_custom_cost_with_cf_aig_custom_cost_kind(val);
+    pub fn cf_aig_cache_ttl(self, val: &F64OrStr) -> Self {
+        self.inner.set_cf_aig_cache_ttl(val);
         self
     }
-    pub fn cf_aig_cache_ttl(self, val: f64) -> Self {
-        self.inner.set_cf_aig_cache_ttl(val);
+    pub fn cf_aig_cache_ttl_with_f64(self, val: f64) -> Self {
+        self.inner.set_cf_aig_cache_ttl_with_f64(val);
         self
     }
     pub fn cf_aig_cache_ttl_with_str(self, val: &str) -> Self {
         self.inner.set_cf_aig_cache_ttl_with_str(val);
         self
     }
-    pub fn cf_aig_cache_ttl_with_f64_or_str(self, val: &F64OrStr) -> Self {
-        self.inner.set_cf_aig_cache_ttl_with_f64_or_str(val);
+    pub fn cf_aig_skip_cache(self, val: &BoolOrStr) -> Self {
+        self.inner.set_cf_aig_skip_cache(val);
         self
     }
-    pub fn cf_aig_skip_cache(self, val: bool) -> Self {
-        self.inner.set_cf_aig_skip_cache(val);
+    pub fn cf_aig_skip_cache_with_bool(self, val: bool) -> Self {
+        self.inner.set_cf_aig_skip_cache_with_bool(val);
         self
     }
     pub fn cf_aig_skip_cache_with_str(self, val: &str) -> Self {
         self.inner.set_cf_aig_skip_cache_with_str(val);
-        self
-    }
-    pub fn cf_aig_skip_cache_with_bool_or_str(self, val: &BoolOrStr) -> Self {
-        self.inner.set_cf_aig_skip_cache_with_bool_or_str(val);
         self
     }
     pub fn cf_aig_cache_key(self, val: &str) -> Self {
@@ -68260,56 +68054,56 @@ impl PartialAiGatewayHeadersBuilder {
         self.inner.set_cf_aig_event_id(val);
         self
     }
-    pub fn cf_aig_request_timeout(self, val: f64) -> Self {
+    pub fn cf_aig_request_timeout(self, val: &F64OrStr) -> Self {
         self.inner.set_cf_aig_request_timeout(val);
+        self
+    }
+    pub fn cf_aig_request_timeout_with_f64(self, val: f64) -> Self {
+        self.inner.set_cf_aig_request_timeout_with_f64(val);
         self
     }
     pub fn cf_aig_request_timeout_with_str(self, val: &str) -> Self {
         self.inner.set_cf_aig_request_timeout_with_str(val);
         self
     }
-    pub fn cf_aig_request_timeout_with_f64_or_str(self, val: &F64OrStr) -> Self {
-        self.inner.set_cf_aig_request_timeout_with_f64_or_str(val);
+    pub fn cf_aig_max_attempts(self, val: &F64OrStr) -> Self {
+        self.inner.set_cf_aig_max_attempts(val);
         self
     }
-    pub fn cf_aig_max_attempts(self, val: f64) -> Self {
-        self.inner.set_cf_aig_max_attempts(val);
+    pub fn cf_aig_max_attempts_with_f64(self, val: f64) -> Self {
+        self.inner.set_cf_aig_max_attempts_with_f64(val);
         self
     }
     pub fn cf_aig_max_attempts_with_str(self, val: &str) -> Self {
         self.inner.set_cf_aig_max_attempts_with_str(val);
         self
     }
-    pub fn cf_aig_max_attempts_with_f64_or_str(self, val: &F64OrStr) -> Self {
-        self.inner.set_cf_aig_max_attempts_with_f64_or_str(val);
+    pub fn cf_aig_retry_delay(self, val: &F64OrStr) -> Self {
+        self.inner.set_cf_aig_retry_delay(val);
         self
     }
-    pub fn cf_aig_retry_delay(self, val: f64) -> Self {
-        self.inner.set_cf_aig_retry_delay(val);
+    pub fn cf_aig_retry_delay_with_f64(self, val: f64) -> Self {
+        self.inner.set_cf_aig_retry_delay_with_f64(val);
         self
     }
     pub fn cf_aig_retry_delay_with_str(self, val: &str) -> Self {
         self.inner.set_cf_aig_retry_delay_with_str(val);
         self
     }
-    pub fn cf_aig_retry_delay_with_f64_or_str(self, val: &F64OrStr) -> Self {
-        self.inner.set_cf_aig_retry_delay_with_f64_or_str(val);
-        self
-    }
     pub fn cf_aig_backoff(self, val: &str) -> Self {
         self.inner.set_cf_aig_backoff(val);
         self
     }
-    pub fn cf_aig_collect_log(self, val: bool) -> Self {
+    pub fn cf_aig_collect_log(self, val: &BoolOrStr) -> Self {
         self.inner.set_cf_aig_collect_log(val);
+        self
+    }
+    pub fn cf_aig_collect_log_with_bool(self, val: bool) -> Self {
+        self.inner.set_cf_aig_collect_log_with_bool(val);
         self
     }
     pub fn cf_aig_collect_log_with_str(self, val: &str) -> Self {
         self.inner.set_cf_aig_collect_log_with_str(val);
-        self
-    }
-    pub fn cf_aig_collect_log_with_bool_or_str(self, val: &BoolOrStr) -> Self {
-        self.inner.set_cf_aig_collect_log_with_bool_or_str(val);
         self
     }
     pub fn authorization(self, val: &str) -> Self {
@@ -68436,10 +68230,10 @@ extern "C" {
     pub type AutoRagSearchResponseDataContent;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &AutoRagSearchResponseDataContent) -> TypeText;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_text(this: &AutoRagSearchResponseDataContent, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &AutoRagSearchResponseDataContent, val: TypeText);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_text(this: &AutoRagSearchResponseDataContent, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &AutoRagSearchResponseDataContent) -> String;
     #[wasm_bindgen(method, setter)]
@@ -68596,16 +68390,16 @@ extern "C" {
         this: &RequestInitCfPropertiesImageTrim,
     ) -> Option<RequestInitCfPropertiesImageTrimBorderKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_border(this: &RequestInitCfPropertiesImageTrim, val: bool);
+    pub fn set_border(
+        this: &RequestInitCfPropertiesImageTrim,
+        val: &RequestInitCfPropertiesImageTrimBorderKind,
+    );
+    #[wasm_bindgen(method, setter, js_name = "border")]
+    pub fn set_border_with_bool(this: &RequestInitCfPropertiesImageTrim, val: bool);
     #[wasm_bindgen(method, setter, js_name = "border")]
     pub fn set_border_with_request_init_cf_properties_image_trim_border(
         this: &RequestInitCfPropertiesImageTrim,
         val: &RequestInitCfPropertiesImageTrimBorder,
-    );
-    #[wasm_bindgen(method, setter, js_name = "border")]
-    pub fn set_border_with_request_init_cf_properties_image_trim_border_kind(
-        this: &RequestInitCfPropertiesImageTrim,
-        val: &RequestInitCfPropertiesImageTrimBorderKind,
     );
 }
 impl RequestInitCfPropertiesImageTrim {
@@ -68651,8 +68445,12 @@ impl RequestInitCfPropertiesImageTrimBuilder {
         self.inner.set_height(val);
         self
     }
-    pub fn border(self, val: bool) -> Self {
+    pub fn border(self, val: &RequestInitCfPropertiesImageTrimBorderKind) -> Self {
         self.inner.set_border(val);
+        self
+    }
+    pub fn border_with_bool(self, val: bool) -> Self {
+        self.inner.set_border_with_bool(val);
         self
     }
     pub fn border_with_request_init_cf_properties_image_trim_border(
@@ -68661,14 +68459,6 @@ impl RequestInitCfPropertiesImageTrimBuilder {
     ) -> Self {
         self.inner
             .set_border_with_request_init_cf_properties_image_trim_border(val);
-        self
-    }
-    pub fn border_with_request_init_cf_properties_image_trim_border_kind(
-        self,
-        val: &RequestInitCfPropertiesImageTrimBorderKind,
-    ) -> Self {
-        self.inner
-            .set_border_with_request_init_cf_properties_image_trim_border_kind(val);
         self
     }
     pub fn build(self) -> RequestInitCfPropertiesImageTrim {
@@ -69083,16 +68873,13 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn border(this: &ImageTransformTrim) -> Option<ImageTransformTrimBorderKind>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_border(this: &ImageTransformTrim, val: bool);
+    pub fn set_border(this: &ImageTransformTrim, val: &ImageTransformTrimBorderKind);
+    #[wasm_bindgen(method, setter, js_name = "border")]
+    pub fn set_border_with_bool(this: &ImageTransformTrim, val: bool);
     #[wasm_bindgen(method, setter, js_name = "border")]
     pub fn set_border_with_image_transform_trim_border(
         this: &ImageTransformTrim,
         val: &ImageTransformTrimBorder,
-    );
-    #[wasm_bindgen(method, setter, js_name = "border")]
-    pub fn set_border_with_image_transform_trim_border_kind(
-        this: &ImageTransformTrim,
-        val: &ImageTransformTrimBorderKind,
     );
 }
 impl ImageTransformTrim {
@@ -69138,20 +68925,16 @@ impl ImageTransformTrimBuilder {
         self.inner.set_height(val);
         self
     }
-    pub fn border(self, val: bool) -> Self {
+    pub fn border(self, val: &ImageTransformTrimBorderKind) -> Self {
         self.inner.set_border(val);
+        self
+    }
+    pub fn border_with_bool(self, val: bool) -> Self {
+        self.inner.set_border_with_bool(val);
         self
     }
     pub fn border_with_image_transform_trim_border(self, val: &ImageTransformTrimBorder) -> Self {
         self.inner.set_border_with_image_transform_trim_border(val);
-        self
-    }
-    pub fn border_with_image_transform_trim_border_kind(
-        self,
-        val: &ImageTransformTrimBorderKind,
-    ) -> Self {
-        self.inner
-            .set_border_with_image_transform_trim_border_kind(val);
         self
     }
     pub fn build(self) -> ImageTransformTrim {
@@ -69363,61 +69146,49 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "$eq")]
     pub fn eq(this: &VectorizeVectorMetadataFilterOpMap) -> Option<StrOrF64OrBool>;
     #[wasm_bindgen(method, setter, js_name = "$eq")]
-    pub fn set_eq(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
+    pub fn set_eq(this: &VectorizeVectorMetadataFilterOpMap, val: &StrOrF64OrBool);
+    #[wasm_bindgen(method, setter, js_name = "$eq")]
+    pub fn set_eq_with_str(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
     #[wasm_bindgen(method, setter, js_name = "$eq")]
     pub fn set_eq_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$eq")]
     pub fn set_eq_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
     #[wasm_bindgen(method, setter, js_name = "$eq")]
-    pub fn set_eq_with_str_or_f64_or_bool(
-        this: &VectorizeVectorMetadataFilterOpMap,
-        val: &StrOrF64OrBool,
-    );
-    #[wasm_bindgen(method, setter, js_name = "$eq")]
     fn __set_eq_with_null(this: &VectorizeVectorMetadataFilterOpMap, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "$ne")]
     pub fn ne(this: &VectorizeVectorMetadataFilterOpMap) -> Option<StrOrF64OrBool>;
     #[wasm_bindgen(method, setter, js_name = "$ne")]
-    pub fn set_ne(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
+    pub fn set_ne(this: &VectorizeVectorMetadataFilterOpMap, val: &StrOrF64OrBool);
+    #[wasm_bindgen(method, setter, js_name = "$ne")]
+    pub fn set_ne_with_str(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
     #[wasm_bindgen(method, setter, js_name = "$ne")]
     pub fn set_ne_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$ne")]
     pub fn set_ne_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
     #[wasm_bindgen(method, setter, js_name = "$ne")]
-    pub fn set_ne_with_str_or_f64_or_bool(
-        this: &VectorizeVectorMetadataFilterOpMap,
-        val: &StrOrF64OrBool,
-    );
-    #[wasm_bindgen(method, setter, js_name = "$ne")]
     fn __set_ne_with_null(this: &VectorizeVectorMetadataFilterOpMap, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "$lt")]
     pub fn lt(this: &VectorizeVectorMetadataFilterOpMap) -> Option<StrOrF64OrBool>;
     #[wasm_bindgen(method, setter, js_name = "$lt")]
-    pub fn set_lt(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
+    pub fn set_lt(this: &VectorizeVectorMetadataFilterOpMap, val: &StrOrF64OrBool);
+    #[wasm_bindgen(method, setter, js_name = "$lt")]
+    pub fn set_lt_with_str(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
     #[wasm_bindgen(method, setter, js_name = "$lt")]
     pub fn set_lt_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$lt")]
     pub fn set_lt_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
     #[wasm_bindgen(method, setter, js_name = "$lt")]
-    pub fn set_lt_with_str_or_f64_or_bool(
-        this: &VectorizeVectorMetadataFilterOpMap,
-        val: &StrOrF64OrBool,
-    );
-    #[wasm_bindgen(method, setter, js_name = "$lt")]
     fn __set_lt_with_null(this: &VectorizeVectorMetadataFilterOpMap, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "$lte")]
     pub fn lte(this: &VectorizeVectorMetadataFilterOpMap) -> Option<StrOrF64OrBool>;
     #[wasm_bindgen(method, setter, js_name = "$lte")]
-    pub fn set_lte(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
+    pub fn set_lte(this: &VectorizeVectorMetadataFilterOpMap, val: &StrOrF64OrBool);
+    #[wasm_bindgen(method, setter, js_name = "$lte")]
+    pub fn set_lte_with_str(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
     #[wasm_bindgen(method, setter, js_name = "$lte")]
     pub fn set_lte_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$lte")]
     pub fn set_lte_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
-    #[wasm_bindgen(method, setter, js_name = "$lte")]
-    pub fn set_lte_with_str_or_f64_or_bool(
-        this: &VectorizeVectorMetadataFilterOpMap,
-        val: &StrOrF64OrBool,
-    );
     #[wasm_bindgen(method, setter, js_name = "$lte")]
     fn __set_lte_with_null(
         this: &VectorizeVectorMetadataFilterOpMap,
@@ -69426,31 +69197,25 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "$gt")]
     pub fn gt(this: &VectorizeVectorMetadataFilterOpMap) -> Option<StrOrF64OrBool>;
     #[wasm_bindgen(method, setter, js_name = "$gt")]
-    pub fn set_gt(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
+    pub fn set_gt(this: &VectorizeVectorMetadataFilterOpMap, val: &StrOrF64OrBool);
+    #[wasm_bindgen(method, setter, js_name = "$gt")]
+    pub fn set_gt_with_str(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
     #[wasm_bindgen(method, setter, js_name = "$gt")]
     pub fn set_gt_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$gt")]
     pub fn set_gt_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
     #[wasm_bindgen(method, setter, js_name = "$gt")]
-    pub fn set_gt_with_str_or_f64_or_bool(
-        this: &VectorizeVectorMetadataFilterOpMap,
-        val: &StrOrF64OrBool,
-    );
-    #[wasm_bindgen(method, setter, js_name = "$gt")]
     fn __set_gt_with_null(this: &VectorizeVectorMetadataFilterOpMap, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "$gte")]
     pub fn gte(this: &VectorizeVectorMetadataFilterOpMap) -> Option<StrOrF64OrBool>;
     #[wasm_bindgen(method, setter, js_name = "$gte")]
-    pub fn set_gte(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
+    pub fn set_gte(this: &VectorizeVectorMetadataFilterOpMap, val: &StrOrF64OrBool);
+    #[wasm_bindgen(method, setter, js_name = "$gte")]
+    pub fn set_gte_with_str(this: &VectorizeVectorMetadataFilterOpMap, val: &str);
     #[wasm_bindgen(method, setter, js_name = "$gte")]
     pub fn set_gte_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$gte")]
     pub fn set_gte_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
-    #[wasm_bindgen(method, setter, js_name = "$gte")]
-    pub fn set_gte_with_str_or_f64_or_bool(
-        this: &VectorizeVectorMetadataFilterOpMap,
-        val: &StrOrF64OrBool,
-    );
     #[wasm_bindgen(method, setter, js_name = "$gte")]
     fn __set_gte_with_null(
         this: &VectorizeVectorMetadataFilterOpMap,
@@ -69496,8 +69261,12 @@ pub struct VectorizeVectorMetadataFilterOpMapBuilder {
     inner: VectorizeVectorMetadataFilterOpMap,
 }
 impl VectorizeVectorMetadataFilterOpMapBuilder {
-    pub fn eq(self, val: &str) -> Self {
+    pub fn eq(self, val: &StrOrF64OrBool) -> Self {
         self.inner.set_eq(val);
+        self
+    }
+    pub fn eq_with_str(self, val: &str) -> Self {
+        self.inner.set_eq_with_str(val);
         self
     }
     pub fn eq_with_f64(self, val: f64) -> Self {
@@ -69508,16 +69277,16 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
         self.inner.set_eq_with_bool(val);
         self
     }
-    pub fn eq_with_str_or_f64_or_bool(self, val: &StrOrF64OrBool) -> Self {
-        self.inner.set_eq_with_str_or_f64_or_bool(val);
-        self
-    }
     pub fn eq_with_null(self) -> Self {
         self.inner.set_eq_with_null();
         self
     }
-    pub fn ne(self, val: &str) -> Self {
+    pub fn ne(self, val: &StrOrF64OrBool) -> Self {
         self.inner.set_ne(val);
+        self
+    }
+    pub fn ne_with_str(self, val: &str) -> Self {
+        self.inner.set_ne_with_str(val);
         self
     }
     pub fn ne_with_f64(self, val: f64) -> Self {
@@ -69528,16 +69297,16 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
         self.inner.set_ne_with_bool(val);
         self
     }
-    pub fn ne_with_str_or_f64_or_bool(self, val: &StrOrF64OrBool) -> Self {
-        self.inner.set_ne_with_str_or_f64_or_bool(val);
-        self
-    }
     pub fn ne_with_null(self) -> Self {
         self.inner.set_ne_with_null();
         self
     }
-    pub fn lt(self, val: &str) -> Self {
+    pub fn lt(self, val: &StrOrF64OrBool) -> Self {
         self.inner.set_lt(val);
+        self
+    }
+    pub fn lt_with_str(self, val: &str) -> Self {
+        self.inner.set_lt_with_str(val);
         self
     }
     pub fn lt_with_f64(self, val: f64) -> Self {
@@ -69548,16 +69317,16 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
         self.inner.set_lt_with_bool(val);
         self
     }
-    pub fn lt_with_str_or_f64_or_bool(self, val: &StrOrF64OrBool) -> Self {
-        self.inner.set_lt_with_str_or_f64_or_bool(val);
-        self
-    }
     pub fn lt_with_null(self) -> Self {
         self.inner.set_lt_with_null();
         self
     }
-    pub fn lte(self, val: &str) -> Self {
+    pub fn lte(self, val: &StrOrF64OrBool) -> Self {
         self.inner.set_lte(val);
+        self
+    }
+    pub fn lte_with_str(self, val: &str) -> Self {
+        self.inner.set_lte_with_str(val);
         self
     }
     pub fn lte_with_f64(self, val: f64) -> Self {
@@ -69568,16 +69337,16 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
         self.inner.set_lte_with_bool(val);
         self
     }
-    pub fn lte_with_str_or_f64_or_bool(self, val: &StrOrF64OrBool) -> Self {
-        self.inner.set_lte_with_str_or_f64_or_bool(val);
-        self
-    }
     pub fn lte_with_null(self) -> Self {
         self.inner.set_lte_with_null();
         self
     }
-    pub fn gt(self, val: &str) -> Self {
+    pub fn gt(self, val: &StrOrF64OrBool) -> Self {
         self.inner.set_gt(val);
+        self
+    }
+    pub fn gt_with_str(self, val: &str) -> Self {
+        self.inner.set_gt_with_str(val);
         self
     }
     pub fn gt_with_f64(self, val: f64) -> Self {
@@ -69588,16 +69357,16 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
         self.inner.set_gt_with_bool(val);
         self
     }
-    pub fn gt_with_str_or_f64_or_bool(self, val: &StrOrF64OrBool) -> Self {
-        self.inner.set_gt_with_str_or_f64_or_bool(val);
-        self
-    }
     pub fn gt_with_null(self) -> Self {
         self.inner.set_gt_with_null();
         self
     }
-    pub fn gte(self, val: &str) -> Self {
+    pub fn gte(self, val: &StrOrF64OrBool) -> Self {
         self.inner.set_gte(val);
+        self
+    }
+    pub fn gte_with_str(self, val: &str) -> Self {
+        self.inner.set_gte_with_str(val);
         self
     }
     pub fn gte_with_f64(self, val: f64) -> Self {
@@ -69606,10 +69375,6 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
     }
     pub fn gte_with_bool(self, val: bool) -> Self {
         self.inner.set_gte_with_bool(val);
-        self
-    }
-    pub fn gte_with_str_or_f64_or_bool(self, val: &StrOrF64OrBool) -> Self {
-        self.inner.set_gte_with_str_or_f64_or_bool(val);
         self
     }
     pub fn gte_with_null(self) -> Self {
@@ -69687,27 +69452,27 @@ extern "C" {
         this: &WorkflowInstanceCreateOptionsRetention,
     ) -> Option<WorkflowSleepDuration>;
     #[wasm_bindgen(method, setter, js_name = "successRetention")]
-    pub fn set_success_retention(this: &WorkflowInstanceCreateOptionsRetention, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "successRetention")]
-    pub fn set_success_retention_with_f64(this: &WorkflowInstanceCreateOptionsRetention, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "successRetention")]
-    pub fn set_success_retention_with_workflow_sleep_duration(
+    pub fn set_success_retention(
         this: &WorkflowInstanceCreateOptionsRetention,
         val: &WorkflowSleepDuration,
     );
+    #[wasm_bindgen(method, setter, js_name = "successRetention")]
+    pub fn set_success_retention_with_str(this: &WorkflowInstanceCreateOptionsRetention, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "successRetention")]
+    pub fn set_success_retention_with_f64(this: &WorkflowInstanceCreateOptionsRetention, val: f64);
     #[wasm_bindgen(method, getter, js_name = "errorRetention")]
     pub fn error_retention(
         this: &WorkflowInstanceCreateOptionsRetention,
     ) -> Option<WorkflowSleepDuration>;
     #[wasm_bindgen(method, setter, js_name = "errorRetention")]
-    pub fn set_error_retention(this: &WorkflowInstanceCreateOptionsRetention, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "errorRetention")]
-    pub fn set_error_retention_with_f64(this: &WorkflowInstanceCreateOptionsRetention, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "errorRetention")]
-    pub fn set_error_retention_with_workflow_sleep_duration(
+    pub fn set_error_retention(
         this: &WorkflowInstanceCreateOptionsRetention,
         val: &WorkflowSleepDuration,
     );
+    #[wasm_bindgen(method, setter, js_name = "errorRetention")]
+    pub fn set_error_retention_with_str(this: &WorkflowInstanceCreateOptionsRetention, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "errorRetention")]
+    pub fn set_error_retention_with_f64(this: &WorkflowInstanceCreateOptionsRetention, val: f64);
 }
 impl WorkflowInstanceCreateOptionsRetention {
     pub fn new() -> WorkflowInstanceCreateOptionsRetention {
@@ -69728,33 +69493,28 @@ pub struct WorkflowInstanceCreateOptionsRetentionBuilder {
     inner: WorkflowInstanceCreateOptionsRetention,
 }
 impl WorkflowInstanceCreateOptionsRetentionBuilder {
-    pub fn success_retention(self, val: &str) -> Self {
+    pub fn success_retention(self, val: &WorkflowSleepDuration) -> Self {
         self.inner.set_success_retention(val);
+        self
+    }
+    pub fn success_retention_with_str(self, val: &str) -> Self {
+        self.inner.set_success_retention_with_str(val);
         self
     }
     pub fn success_retention_with_f64(self, val: f64) -> Self {
         self.inner.set_success_retention_with_f64(val);
         self
     }
-    pub fn success_retention_with_workflow_sleep_duration(
-        self,
-        val: &WorkflowSleepDuration,
-    ) -> Self {
-        self.inner
-            .set_success_retention_with_workflow_sleep_duration(val);
+    pub fn error_retention(self, val: &WorkflowSleepDuration) -> Self {
+        self.inner.set_error_retention(val);
         self
     }
-    pub fn error_retention(self, val: &str) -> Self {
-        self.inner.set_error_retention(val);
+    pub fn error_retention_with_str(self, val: &str) -> Self {
+        self.inner.set_error_retention_with_str(val);
         self
     }
     pub fn error_retention_with_f64(self, val: f64) -> Self {
         self.inner.set_error_retention_with_f64(val);
-        self
-    }
-    pub fn error_retention_with_workflow_sleep_duration(self, val: &WorkflowSleepDuration) -> Self {
-        self.inner
-            .set_error_retention_with_workflow_sleep_duration(val);
         self
     }
     pub fn build(self) -> WorkflowInstanceCreateOptionsRetention {
@@ -72056,52 +71816,52 @@ impl ::core::convert::From<&::js_sys::JsString> for RequestOrStr {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum RequestInfoOrURL {
+pub enum RequestInput {
     Request(Request<Object>),
     String(String),
     Url(URL),
 }
-impl ::core::convert::From<Request<Object>> for RequestInfoOrURL {
+impl ::core::convert::From<Request<Object>> for RequestInput {
     fn from(value: Request<Object>) -> Self {
         Self::Request(value)
     }
 }
-impl ::core::convert::From<&Request<Object>> for RequestInfoOrURL {
+impl ::core::convert::From<&Request<Object>> for RequestInput {
     fn from(value: &Request<Object>) -> Self {
         Self::Request(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for RequestInfoOrURL {
+impl ::core::convert::From<&str> for RequestInput {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for RequestInfoOrURL {
+impl ::core::convert::From<::std::string::String> for RequestInput {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for RequestInfoOrURL {
+impl ::core::convert::From<&::std::string::String> for RequestInput {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for RequestInfoOrURL {
+impl ::core::convert::From<::js_sys::JsString> for RequestInput {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for RequestInfoOrURL {
+impl ::core::convert::From<&::js_sys::JsString> for RequestInput {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<URL> for RequestInfoOrURL {
+impl ::core::convert::From<URL> for RequestInput {
     fn from(value: URL) -> Self {
         Self::Url(value)
     }
 }
-impl ::core::convert::From<&URL> for RequestInfoOrURL {
+impl ::core::convert::From<&URL> for RequestInput {
     fn from(value: &URL) -> Self {
         Self::Url(::core::clone::Clone::clone(value))
     }

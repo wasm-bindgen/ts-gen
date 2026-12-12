@@ -718,16 +718,24 @@ interface Event {
   member is, and generators may use or ignore them.
   * Kotlin folds a matching get/set pair into `var`, through the setter
     that takes what the getter reads.
-* **A setter of a property takes what its getter reads.** Of a property
-  with a getter and a setter, one setter takes the getter's type, less
-  the empties a setter doesn't take ([§9](#9-nullability)), so a value
-  read is written back as it is. Others may sit beside it, as overloads
-  of a call: a typed array's copy, an enum that is an arm of the
-  getter's, a view. A property without one is a validation error. A
-  setter of a value of another kind (`set classList(value: str)` beside
-  `get classList(): DOMTokenList`), or of one without the `null` the
-  getter reads, is a setter of its own name, `@js(name = "classList")
-  set classListWithStr(value: str);`.
+* **A property is one field.** It has one getter and at most one
+  setter, and the setter takes the getter's type, less the empties a
+  setter doesn't take ([§9](#9-nullability)), so a value read is written
+  back as it is. Setters don't overload: a second setter of one property,
+  or one of another type than its getter's, is a validation error. A
+  setter without parameters (a constant's, `@js(args = ...)`) writes no
+  value of its own and may sit beside any getter.
+* **A getter or setter method** reads or writes a property that isn't one
+  field: `@js(getter) getClassList(): DOMTokenList;` and
+  `@js(setter) setClassList(value: str);`, of the property
+  `@js(name = "classList")` names, or else of the method's own name. A
+  `getter` takes no parameters and a `setter` one, with no result. Each
+  is a method, keyed as one (`Element#getClassList()`), static or not, or
+  top-level. A producer writes an accessor pair as the two methods where
+  the setter takes a value of another kind (`set classList(value: str)`
+  beside `get classList(): DOMTokenList`), or without the `null` the
+  getter reads; their names take the usual conflict numbering. A
+  language may bind them as methods or as the property.
 * `new name(...)` exists for constructors whose keys would otherwise collide
   (hidden constants, §7), and for the constructors of a discriminated
   union's branches ([§7](#object-constructors)).
@@ -838,7 +846,8 @@ class Instant {
   one value arm's type in place of `U`, keeping its `?`s. Each such key
   is a valid import, `Response.new(str?)`, `Response.new(u8[]?)`,
   `Instant#toZonedDateTime(str)` and so on, generated only when a
-  language imports it, as with mono instantiations (§13). A setter's
+  language imports it, as with mono instantiations (§13), at a generic
+  member's type arguments too (`Box#take<u32>(str)`). A setter's
   value is such a parameter. A nested type, a result and an export's
   parameter derive none. The lowered JSON says which parameters derive
   them, as each one's `"union"`.
@@ -1052,7 +1061,9 @@ and `Disc` is `type Disc = { kind: "a"; id: string } | { kind: "b" }`.
     a `get body(): Body` whose enum has a `Uint8Array` arm holds a
     `u8[]`, and a list of numbers
     holds a list of any number type, as an `Array` or as its copy:
-    `get values(): arr<f64>` holds an `arr<u8>` and an `f64[]`;
+    `get values(): arr<f64>` holds an `arr<u8>` and an `f64[]`. A
+    producer fills a field by the property's type alone, but where a
+    `{@slice}` hint says how;
   * a constant the property holds: `kind = "a"` under
     `get kind(): Kind`, `true` for a `bool`, `null` for a `T!`;
   * any other expression, a `let`, a path or a nested fill, checked as
@@ -1110,20 +1121,20 @@ The producer writes these from a dictionary's `.d.ts`:
   The enum is the parameter's type however many literals it has, written
   in place or named by an alias (`new(level: Level, name: str)`), and in
   a branch of a discriminated union too: `new a(level: LevelKind)`.
-* **A required property is a parameter of what its setters take**, a
-  constructor per setter. One of them takes what the getter reads (§6),
-  so `mode: true | "x" | "y"`, read as an enum of the boolean and the
-  two strings, is
+* **A required property is a parameter of what its setter takes**,
+  what the getter reads (§6), so `mode: true | "x" | "y"`, read as an
+  enum of the boolean and the two strings, is
 
   ```
   @js(object = { mode = mode })
   new(mode: IMode);
   ```
 
-  and `payload: string | Uint8Array` is `new(payload: PPayload)` and
-  `new(payload: u8[])`, the typed array's copy beside its enum. A required
-  property of empties alone has no setter that takes a value, and is a
-  constant: `cleared: null | undefined` is `cleared = null`.
+  and `payload: string | Uint8Array` is `new(payload: PPayload)`: a
+  language that copies a typed array's elements derives that itself
+  ([§11](#11-sequences-and-memory)). A required property of empties
+  alone has no setter that takes a value, and is a constant:
+  `cleared: null | undefined` is `cleared = null`.
 * **A required `readonly` property is a parameter with no setter.**
   `readonly` forbids assigning the property once the object is made, not
   filling it in the object that makes it. `interface AlarmInvocationInfo
@@ -1184,7 +1195,9 @@ The producer writes these from a dictionary's `.d.ts`:
 ### Other `@js` entries
 
 * `name = "..."` renames, and only renames.
-* `object` (above), and `new = ...`, `symbol = ...` and `index` (§6).
+* `object` (above), and `new = ...`, `symbol = ...`, `index`, `getter`
+  and `setter` (§6). `getter` and `setter` exclude each other, `args`,
+  `index` and `this`.
 * A literal on an enum arm ([§8](#8-enums)).
 * `instance = ...` on a class, an interface or an enum arm: the test that a
   JS value is one ([§4](#instance)).
@@ -2139,6 +2152,12 @@ rely on, which is all that lets a profile choose how to lend:
   `{@slice mut view}`, which says the callee writes into it: a hinted
   `getRandomValues(buf)` is `{@slice mut view}`, and fills the caller's
   array under every profile.
+* A typed array's class is all a producer writes for it, as a
+  parameter, a setter's value or an arm: `digest(data: Uint8Array)`
+  declares no `digest(data: u8[])` beside it. Its copy is the
+  language's: one binds the class from its own array where it copies one
+  in (Rust's `&[u8]`, through wasm-bindgen), and another boxes the array
+  first (`("tw:box", u8[])`, [§13](#boxes)).
 * `*T[]?` and `*mut T[]?` are absent as `T[]?` is (`len = u32::MAX`,
   `ref.null`, or a null `externref`), and JS sees the absent value of the
   position.

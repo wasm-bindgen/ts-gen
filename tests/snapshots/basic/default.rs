@@ -189,13 +189,13 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn headers(this: &ResponseInit) -> Option<HeadersInit>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_headers(this: &ResponseInit, val: &Headers);
+    pub fn set_headers(this: &ResponseInit, val: &HeadersInit);
+    #[wasm_bindgen(method, setter, js_name = "headers")]
+    pub fn set_headers_with_headers(this: &ResponseInit, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_slice(this: &ResponseInit, val: &[Array<JsString>]);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_record(this: &ResponseInit, val: &Object<JsString>);
-    #[wasm_bindgen(method, setter, js_name = "headers")]
-    pub fn set_headers_with_headers_init(this: &ResponseInit, val: &HeadersInit);
 }
 impl ResponseInit {
     pub fn new() -> ResponseInit {
@@ -224,8 +224,12 @@ impl ResponseInitBuilder {
         self.inner.set_status_text(val);
         self
     }
-    pub fn headers(self, val: &Headers) -> Self {
+    pub fn headers(self, val: &HeadersInit) -> Self {
         self.inner.set_headers(val);
+        self
+    }
+    pub fn headers_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_headers_with_headers(val);
         self
     }
     pub fn headers_with_slice(self, val: &[Array<JsString>]) -> Self {
@@ -234,10 +238,6 @@ impl ResponseInitBuilder {
     }
     pub fn headers_with_record(self, val: &Object<JsString>) -> Self {
         self.inner.set_headers_with_record(val);
-        self
-    }
-    pub fn headers_with_headers_init(self, val: &HeadersInit) -> Self {
-        self.inner.set_headers_with_headers_init(val);
         self
     }
     pub fn build(self) -> ResponseInit {

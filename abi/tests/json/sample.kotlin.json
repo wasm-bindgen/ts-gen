@@ -610,6 +610,8 @@
       "variant": "type",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -662,6 +664,8 @@
       "variant": "addEventListener",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -810,6 +814,8 @@
       "variant": "new",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -872,6 +878,8 @@
       "variant": "error",
       "static": true,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -913,6 +921,8 @@
       "variant": "json",
       "static": true,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -975,6 +985,8 @@
       "variant": "status",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1026,6 +1038,8 @@
       "variant": "ok",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1077,6 +1091,8 @@
       "variant": "headers",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1131,6 +1147,8 @@
       "variant": "statusText",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1183,6 +1201,8 @@
       "variant": "statusText",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -1244,6 +1264,8 @@
       "variant": "clone",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1380,6 +1402,8 @@
       "variant": "text",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1532,6 +1556,8 @@
       "variant": "bytes",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1685,6 +1711,8 @@
       "variant": "new",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1726,6 +1754,8 @@
       "variant": "get",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -1798,6 +1828,8 @@
       "variant": "set",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -1878,6 +1910,8 @@
       "variant": "entries",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -1952,6 +1986,8 @@
       "variant": "forEach",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -2095,6 +2131,8 @@
       "variant": "new",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2136,6 +2174,8 @@
       "variant": "get",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -2206,6 +2246,8 @@
       "variant": "set",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -2284,6 +2326,8 @@
       "variant": "size",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2335,6 +2379,8 @@
       "variant": "nested",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2409,6 +2455,8 @@
       "variant": "pairs",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2486,6 +2534,8 @@
       "variant": "lists",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -2558,6 +2608,8 @@
       "variant": "from",
       "static": true,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -2634,6 +2686,8 @@
       "variant": "fromWithMapStrT",
       "static": true,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [
         {
           "name": "T",
@@ -2716,6 +2770,8 @@
       "variant": "at",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -2786,6 +2842,8 @@
       "variant": "atWithI32",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -2856,6 +2914,8 @@
       "variant": "slice",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -2930,6 +2990,8 @@
       "variant": "sliceWithRange",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -3006,6 +3068,8 @@
       "variant": "one",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3066,6 +3130,8 @@
       "variant": "quad",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3133,6 +3199,122 @@
       "construct": null
     },
     {
+      "key": "Bytes#getByteLength()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "getByteLength",
+      "variant": "getByteLength",
+      "static": false,
+      "jsName": "byteLength",
+      "getter": true,
+      "setter": false,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "status": false,
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["externref"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "lib": null,
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "f64",
+              "wire": ["f64"],
+              "kind": "scalar",
+              "scalar": "f64"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["externref"],
+          "results": ["f64"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Bytes#setByteLength(str)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "setByteLength",
+      "variant": "setByteLength",
+      "static": false,
+      "jsName": "byteLength",
+      "getter": false,
+      "setter": true,
+      "tparams": [],
+      "params": [
+        {
+          "name": "value",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "status": false,
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["externref"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "lib": null,
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["externref"],
+              "kind": "str",
+              "carrier": "host",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [],
+        "throws": null,
+        "core": {
+          "params": ["externref", "externref"],
+          "results": [],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
       "key": "SliceOptions.new()",
       "role": "import",
       "module": "tw:js/global",
@@ -3144,6 +3326,8 @@
       "variant": "new",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3185,6 +3369,8 @@
       "variant": "start",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3238,6 +3424,8 @@
       "variant": "start",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -3298,6 +3486,8 @@
       "variant": "get",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -3501,6 +3691,8 @@
       "variant": "put",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -3741,6 +3933,8 @@
       "variant": "list",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -3955,6 +4149,8 @@
       "variant": "randomUUID",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -3994,6 +4190,8 @@
       "variant": "getRandomValues",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -4045,6 +4243,8 @@
       "variant": "byteLength",
       "static": true,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -4104,6 +4304,8 @@
       "variant": "atob",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -4246,6 +4448,8 @@
       "variant": "setTimeout",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -4370,6 +4574,8 @@
       "variant": "parse",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -4491,6 +4697,8 @@
       "variant": "methodOf",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -4655,6 +4863,8 @@
       "variant": "pair",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -4707,6 +4917,8 @@
       "variant": "total",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -4772,6 +4984,8 @@
       "variant": "big",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -4848,6 +5062,8 @@
       "variant": "maybe",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -4903,6 +5119,8 @@
       "variant": "new",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -4975,6 +5193,8 @@
       "variant": "increment",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -5056,6 +5276,8 @@
       "variant": "count",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -5118,6 +5340,8 @@
       "variant": "create",
       "static": true,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -5158,6 +5382,8 @@
       "variant": "fetch",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [
         {
@@ -5402,6 +5628,8 @@
       "variant": "total",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,
@@ -5540,6 +5768,8 @@
       "variant": "size",
       "static": false,
       "jsName": null,
+      "getter": false,
+      "setter": false,
       "tparams": [],
       "params": [],
       "doc": null,

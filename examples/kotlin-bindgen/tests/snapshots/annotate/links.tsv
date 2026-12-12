@@ -27,8 +27,7 @@ js_code	fixtures.annotate.flat.Storage_delete_arr_str	tw:js/global	Storage#delet
 js_code	fixtures.annotate.flat.get_u32	tw:future	get<u32>
 js_code	fixtures.annotate.flat.Console_log_arr_Any	tw:js/global	Console#log(arr<Any>)
 js_code	fixtures.annotate.flat.Bucket_put_str_BucketBodyBytes	tw:js/global	Bucket#put(str,BucketBodyBytes)
-js_code	fixtures.annotate.flat.Bucket_put_str_u8	tw:js/global	Bucket#put(str,u8[])
-js_code	fixtures.annotate.flat.Bucket_put_str_u8_2	tw:js/global	Bucket#put(str,*u8[])
+js_code	fixtures.annotate.flat.Bucket_put_str_u8	tw:js/global	Bucket#put(str,*u8[])
 js_code	fixtures.annotate.flat.Bucket_upload_str_buffer	tw:js/global	Bucket#upload(str,buffer)
 js_code	fixtures.annotate.flat.Bucket_upload_str_u8	tw:js/global	Bucket#upload(str,*u8[])
 js_code	fixtures.annotate.flat.get_console	tw:js/global	get:console()

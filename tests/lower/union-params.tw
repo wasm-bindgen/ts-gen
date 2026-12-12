@@ -114,8 +114,6 @@ hashBytes(data: buffer) throws;
 hashBytes(data: *u8[]) throws;
 /// * `data`
 hashBytes(data: Uint8Array) throws;
-/// * `data`
-hashBytes(data: u8[]) throws;
 
 interface Frame {
   @js(object = { payload = payload })

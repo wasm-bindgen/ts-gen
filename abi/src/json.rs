@@ -932,6 +932,15 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
         .set("variant", Json::opt_str(variant))
         .set("static", Json::Bool(m.is_static))
         .set("jsName", js_name(&m.meta))
+        // A method that reads or writes its JS property (§6).
+        .set(
+            "getter",
+            Json::Bool(m.meta.attrs.js.contains(&JsEntry::Getter)),
+        )
+        .set(
+            "setter",
+            Json::Bool(m.meta.attrs.js.contains(&JsEntry::Setter)),
+        )
         .set("tparams", Json::Arr(tparams))
         .set("params", Json::Arr(params))
         .set("doc", doc(&m.meta))

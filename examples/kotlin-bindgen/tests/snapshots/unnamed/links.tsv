@@ -23,7 +23,6 @@ js_code	fixtures.unnamed.flat.addEventListener_Type_fn_WebSocketEventMap_Type	tw
 js_code	fixtures.unnamed.flat.addEventListener_Type_EventListenerObject_WebSocketEventMap_Type	tw:js/global	addEventListener(Type,EventListenerObject<WebSocketEventMap[Type]>)
 js_code	fixtures.unnamed.flat.Crypto_getRandomValues_T	tw:js/global	Crypto#getRandomValues(T)
 js_code	fixtures.unnamed.flat.Crypto_digest_Uint8Array	tw:js/global	Crypto#digest(Uint8Array)
-js_code	fixtures.unnamed.flat.Crypto_digest_u8	tw:js/global	Crypto#digest(u8[])
 js_code	fixtures.unnamed.flat.SearchResponse_new_str	tw:js/global	SearchResponse.new(str)
 js_code	fixtures.unnamed.flat.SearchResponse_get_response	tw:js/global	SearchResponse#get:response()
 js_code	fixtures.unnamed.flat.SearchResponse_set_response_str	tw:js/global	SearchResponse#set:response(str)

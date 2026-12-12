@@ -274,7 +274,7 @@ fn a_slice_hint_states_how_a_list_crosses() {
         (
             "{@slice array}",
             "Uint8Array",
-            &["f(v: Uint8Array) throws;", "f(v: u8[]) throws;"],
+            &["f(v: Uint8Array) throws;"],
         ),
         ("{@slice array}", "number[]", &["f(v: arr<f64>) throws;"]),
     ];
@@ -292,7 +292,7 @@ fn a_slice_hint_states_how_a_list_crosses() {
 }
 
 #[test]
-fn a_slice_hint_on_a_property_states_how_its_setter_takes_a_list() {
+fn a_slice_hint_on_a_property_states_how_its_constructor_takes_a_list() {
     let lower = |hint: &str, ty: &str| {
         let src = format!("interface O {{\n  /** {hint} */\n  v: {ty};\n}}");
         let (module, gctx) = crate::parse_source(&src, None).unwrap();
@@ -304,37 +304,30 @@ fn a_slice_hint_on_a_property_states_how_its_setter_takes_a_list() {
         (members, lowered.diagnostics.join("\n"))
     };
     let cases: [(&str, &str, &[&str]); 4] = [
+        // A property is one field, whose setter takes what its getter
+        // reads: no `Array` beside it.
         (
             "{@slice array}",
             "Uint8Array | number[]",
-            &[
-                "new(v: OV);",
-                "new(v: arr<u8>);",
-                "set v(value: OV);",
-                "set v(value: arr<u8>);",
-            ],
+            &["new(v: OV);", "set v(value: OV);"],
         ),
+        // Its setter takes what its getter reads.
         (
             "{@slice copy}",
             "number[]",
-            &["new(v: f64[]);", "set v(value: f64[]);"],
+            &["new(v: f64[]);", "set v(value: arr<f64>);"],
         ),
         // A property keeps its value past the call, so nothing lends it a
         // view: the hint reads as a copy.
         (
             "{@slice view}",
             "number[]",
-            &["new(v: f64[]);", "set v(value: f64[]);"],
+            &["new(v: f64[]);", "set v(value: arr<f64>);"],
         ),
         (
             "{@slice mut view}",
             "Uint8Array",
-            &[
-                "new(v: Uint8Array);",
-                "new(v: u8[]);",
-                "set v(value: Uint8Array);",
-                "set v(value: u8[]);",
-            ],
+            &["new(v: Uint8Array);", "set v(value: Uint8Array);"],
         ),
     ];
     for (hint, ty, expected) in cases {
@@ -347,7 +340,7 @@ fn a_slice_hint_on_a_property_states_how_its_setter_takes_a_list() {
             "{hint} on `{ty}`: {warnings}"
         );
     }
-    for (hint, ty, expected) in &cases[..3] {
+    for (hint, ty, expected) in &cases[1..3] {
         assert_ne!(lower("", ty).0, *expected, "{hint} on `{ty}`");
     }
 }
@@ -1212,7 +1205,7 @@ interface Bag {{ field: {floats}; maybe?: {floats} | null; set only(v: {floats})
 }
 
 #[test]
-fn a_typed_array_union_is_its_enum_beside_its_copy() {
+fn a_typed_array_union_is_its_enum() {
     let alias = typed_array_ir("Float32List", "BigInt64List", "ClampedList");
     let inline = typed_array_ir(
         "Float32Array | number[]",
@@ -1222,6 +1215,7 @@ fn a_typed_array_union_is_its_enum_beside_its_copy() {
     // A write is the same either way, as a read is.
     for text in [&alias, &inline] {
         assert_lines(text, WRITTEN_OUT);
+        assert!(!text.contains("f32[]") && !text.contains("i64[]"), "{text}");
     }
     assert_lines(
         &alias,
@@ -1246,33 +1240,23 @@ fn a_typed_array_union_is_its_enum_beside_its_copy() {
 }
 
 /// The lines [`typed_array_ir`] writes however its unions are spelled: the
-/// enum a read of the union is, and beside it each typed array's copy.
+/// enum a read of the union is, and no typed array's copy, which a
+/// language derives itself (IR.md §11).
 const WRITTEN_OUT: &[&str] = &[
     "plain(v: Float32List) throws;",
-    "plain(v: f32[]) throws;",
     "nullable(v: Float32List!) throws;",
-    "nullable(v: f32[]) throws;",
     "optional() throws;",
     "optional(v: Float32List) throws;",
-    "optional(v: f32[]) throws;",
     "beside(v: BesideV) throws;",
-    "beside(v: f32[]) throws;",
     "excluded(v: Float32List) throws;",
-    "excluded(v: f32[]) throws;",
     "both(a: Float32List, b: Float32List) throws;",
-    "both(a: f32[], b: f32[]) throws;",
     "big(v: BigInt64List) throws;",
-    "big(v: i64[]) throws;",
     // An alias of classes alone is still passed whole.
     "views(v: Views) throws;",
-    // Rust has no `f16` slice to bind a copy by.
     "half(v: Float16List) throws;",
     "  set field(value: Float32List);",
-    "  set field(value: f32[]);",
     "  set maybe(value: Float32List!);",
-    "  set maybe(value: f32[]);",
     "  set only(value: Float32List);",
-    "  set only(value: f32[]);",
 ];
 
 /// A read of the union written in place is the alias's enum too.
@@ -1286,7 +1270,6 @@ declare function read(): Float32Array | number[];
         &text,
         &[
             "plain(v: Float32List) throws;",
-            "plain(v: f32[]) throws;",
             "read(): Float32List throws;",
             "enum Float32List {",
         ],
@@ -1308,7 +1291,6 @@ declare namespace N {
         &text,
         &[
             "  plain(v: PlainV) throws;",
-            "  plain(v: f32[]) throws;",
             "  read(): ReadResult throws;",
             "enum Float32List {",
         ],
@@ -2108,20 +2090,15 @@ declare class Sink {{ {sink} }}
             &[
                 "with l;",
                 "plain(v: Float32List) throws;",
-                "plain(v: f32[]) throws;",
                 "nullable(v: Float32List!) throws;",
-                "beside(v: f32[]) throws;",
                 "outer(v: Outer) throws;",
-                "outer(v: f32[]) throws;",
                 "whole(v: Views) throws;",
                 "mode(v: Mode) throws;",
-                "mode(v: f32[]) throws;",
                 "read(): Float32List throws;",
                 "  get field(): Float32List;",
                 "  set field(value: Float32List);",
-                "  set field(value: f32[]);",
-                "  set maybe(value: f32[]);",
-                "  set only(value: f32[]);",
+                "  set maybe(value: Float32List);",
+                "  set only(value: Float32List);",
             ],
         );
     }
@@ -3433,10 +3410,10 @@ interface Cost { cost: { per?: number } | { total?: number } | string; at: numbe
             "Str(str);"
         ]
     );
-    // A typed array's copy beside the enum is a constructor of its own, as
-    // an argument list's is.
+    // A typed array's copy is no constructor of its own, as it is no
+    // overload of an argument list.
     let text = ir("interface Two { a: Uint8Array | number[]; b: Uint8Array | number[] }");
-    assert_eq!(constructors(&text, "Two").len(), 4);
+    assert_eq!(constructors(&text, "Two").len(), 1);
 }
 
 #[test]
@@ -3664,17 +3641,14 @@ type Result = { readonly ok: true; readonly value: string } | { readonly ok: fal
     // It's written as a setter would write it.
     assert_eq!(
         constructors(&ir("interface D { readonly bytes: Uint8Array }"), "D"),
-        [
-            "@js(object = { bytes = bytes }) new(bytes: Uint8Array);",
-            "@js(object = { bytes = bytes }) new(bytes: u8[]);",
-        ]
+        ["@js(object = { bytes = bytes }) new(bytes: Uint8Array);"]
     );
 }
 
 #[test]
 fn a_required_property_is_built_from_what_its_setter_takes() {
-    // A typed array is written as itself and as its copy, also beside the
-    // enum it is an arm of.
+    // A typed array is written as itself, alone or as an arm of an enum:
+    // its copy is a language's own (IR.md §11).
     let text = ir("
 type Float32List = Float32Array | number[];
 type Floats = Float32Array | Float64Array;
@@ -3684,34 +3658,21 @@ interface Uniforms { weights: Float32List }
 interface Vector { values: Floats | number[] }");
     assert_eq!(
         constructors(&text, "Bytes"),
-        [
-            "@js(object = { bytes = bytes }) new(bytes: Uint8Array);",
-            "@js(object = { bytes = bytes }) new(bytes: u8[]);",
-        ]
+        ["@js(object = { bytes = bytes }) new(bytes: Uint8Array);"]
     );
     assert_eq!(
         constructors(&text, "Message"),
-        [
-            "@js(object = { payload = payload }) new(payload: MessagePayload);",
-            "@js(object = { payload = payload }) new(payload: u8[]);",
-        ]
+        ["@js(object = { payload = payload }) new(payload: MessagePayload);"]
     );
     assert_eq!(
         constructors(&text, "Uniforms"),
-        [
-            "@js(object = { weights = weights }) new(weights: Float32List);",
-            "@js(object = { weights = weights }) new(weights: f32[]);",
-        ]
+        ["@js(object = { weights = weights }) new(weights: Float32List);"]
     );
-    // An arm that is a union alias is an arm of the enum, so no typed
-    // array pairs, and a constructor of its own before it, which derives
-    // its arms.
+    // An arm that is a union alias is an arm of the enum, and a language
+    // derives its arms (IR.md §7).
     assert_eq!(
         constructors(&text, "Vector"),
-        [
-            "@js(object = { values = values }) new(values: Floats);",
-            "@js(object = { values = values }) new(values: VectorValues);",
-        ]
+        ["@js(object = { values = values }) new(values: VectorValues);"]
     );
     let text = ir(r#"
 type Code = "a" | "b";
@@ -3738,14 +3699,11 @@ interface Retries { delay: Duration | (() => void) }"#);
         constructors(&text, "Open"),
         ["@js(object = { provider = provider }) new(provider: OpenProvider);"]
     );
-    // A union alias beside a callback derives its arms in a constructor of
-    // its own.
+    // A union alias beside a callback is an arm, which derives its own
+    // arms (IR.md §7).
     assert_eq!(
         constructors(&text, "Retries"),
-        [
-            "@js(object = { delay = delay }) new(delay: Duration);",
-            "@js(object = { delay = delay }) new(delay: RetriesDelay);",
-        ]
+        ["@js(object = { delay = delay }) new(delay: RetriesDelay);",]
     );
 }
 
@@ -4680,7 +4638,7 @@ declare class D {
 }
 
 #[test]
-fn a_setter_of_another_type_than_its_getter_is_named_apart() {
+fn an_accessor_pair_that_is_no_field_is_two_methods() {
     let text = ir("
 declare class CSSStyleDeclaration {}
 declare class Styled {
@@ -4690,27 +4648,51 @@ declare class Styled {
   set wide(value: string | number);
   get maybe(): CSSStyleDeclaration | null;
   set maybe(value: CSSStyleDeclaration);
+  get same(): string | null;
+  set same(value: string | null);
+  static get level(): number;
+  static set level(value: string);
+  getTaken(): void;
+  get taken(): string;
+  set taken(value: number);
 }");
+    // A setter of another type than its getter's, wider or without its
+    // `null`, writes no field the getter reads: the pair is two methods of
+    // the property.
+    assert!(
+        text.contains(
+            "  @js(getter, name = \"style\")\n  getStyle(): CSSStyleDeclaration;\n  \
+             @js(setter, name = \"style\")\n  setStyle(value: str);"
+        ),
+        "{text}"
+    );
     assert_lines(
         &text,
         &[
-            "  get style(): CSSStyleDeclaration;",
-            r#"  @js(name = "style")"#,
-            "  set styleWithStr(value: str);",
-            "  get maybe(): CSSStyleDeclaration!;",
-            r#"  @js(name = "maybe")"#,
-            "  set maybeWithCSSStyleDeclaration(value: CSSStyleDeclaration);",
+            "  getWide(): str;",
+            "  setWide(value: StyledWide);",
+            "  getMaybe(): CSSStyleDeclaration!;",
+            "  setMaybe(value: CSSStyleDeclaration);",
+            "  static getLevel(): f64;",
+            "  static setLevel(value: str);",
+            "  setTaken(value: f64);",
         ],
     );
-    // A setter that takes what its getter reads keeps the name.
+    // A pair that is one field is a property.
     assert_eq!(
-        accessors(&text, "wide"),
-        "get wide(): str; set wide(value: StyledWide);"
+        accessors(&text, "same"),
+        "get same(): str!; set same(value: str!);"
     );
+    assert!(
+        !text.contains("get style") && !text.contains("set wide"),
+        "{text}"
+    );
+    // A method of the name is numbered as any other conflict is.
+    assert_lines(&text, &["  getTaken() throws;", "  getTaken2(): str;"]);
 }
 
 #[test]
-fn a_provided_classs_setter_of_another_type_than_its_getter_is_named_apart() {
+fn a_provided_classs_accessor_pair_that_is_no_field_is_two_methods() {
     let text = ir_providing(
         "declare class Style {}",
         "export declare class A { get style(): Style; set style(v: string); }",
@@ -4718,8 +4700,10 @@ fn a_provided_classs_setter_of_another_type_than_its_getter_is_named_apart() {
     assert_lines(
         &text,
         &[
-            r#"  @js(name = "style")"#,
-            "  set styleWithStr(value: str);",
+            r#"  @js(getter, name = "style")"#,
+            "  getStyle(): Style;",
+            r#"  @js(setter, name = "style")"#,
+            "  setStyle(value: str);",
         ],
     );
 }
@@ -5021,10 +5005,6 @@ interface Leaf {
 #[test]
 fn two_unions_at_one_path_are_named_for_their_arms() {
     let text = ir(r#"
-interface Acc {
-  get x(): string | number;
-  set x(v: string | number | boolean);
-}
 interface Over {
   m(a: string): string | number;
   m(a: number): number | boolean;
@@ -5033,8 +5013,6 @@ interface Over {
     assert_lines(
         &text,
         &[
-            "  get x(): StrOrF64;",
-            "  set x(value: StrOrF64OrBool);",
             "  m(a: str): StrOrF64 throws;",
             "  m(a: f64): F64OrBool throws;",
         ],

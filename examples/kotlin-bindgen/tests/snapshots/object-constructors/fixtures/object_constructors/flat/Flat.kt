@@ -351,10 +351,6 @@ external fun Sized_get_size(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Bytes_new_Uint8Array(p0: JsAny?): JsAny?
 
-/** tw:js/global Bytes.new(u8[]) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Bytes_new_u8(p0: JsAny?): JsAny?
-
 /** tw:js/global Bytes#set:bytes(Uint8Array) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Bytes_set_bytes_Uint8Array(p0: JsAny?, p1: JsAny?)
@@ -362,10 +358,6 @@ external fun Bytes_set_bytes_Uint8Array(p0: JsAny?, p1: JsAny?)
 /** tw:js/global Bytes#get:bytes() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Bytes_get_bytes(p0: JsAny?): JsAny?
-
-/** tw:js/global Bytes#set:bytes(u8[]) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Bytes_set_bytes_u8(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global Cleared.new(str!) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -783,13 +775,13 @@ external fun Lettered_get_c(p0: JsAny?): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Styled_new(): JsAny?
 
-/** tw:js/global Styled#get:style() */
+/** tw:js/global Styled#getStyle() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Styled_get_style(p0: JsAny?): JsAny?
+external fun Styled_getStyle(p0: JsAny?): JsAny?
 
-/** tw:js/global Styled#set:styleWithStr(str) */
+/** tw:js/global Styled#setStyle(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Styled_set_styleWithStr_str(p0: JsAny?, p1: JsAny?)
+external fun Styled_setStyle_str(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global Tagged.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")

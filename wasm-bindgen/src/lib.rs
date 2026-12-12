@@ -310,6 +310,45 @@ impl Gen<'_> {
     }
 }
 
+/// A method that reads or writes a JS property, `@js(getter, name =
+/// "classList") getClassList()`, as the getter or setter of it, which
+/// wasm-bindgen binds as one (CONVENTIONS.md, "Properties"): Rust has a
+/// getter and a setter of other types.
+fn accessors(items: &mut [Decl]) {
+    use ts_gen_abi::ir::{JsEntries, JsEntry, Member, MemberKind};
+    let member = |m: &mut Member| {
+        let js = &mut m.meta.attrs.js;
+        let kind = match js.iter().find_map(|e| match e {
+            JsEntry::Getter => Some(MemberKind::Get as fn(String) -> MemberKind),
+            JsEntry::Setter => Some(MemberKind::Set as fn(String) -> MemberKind),
+            _ => None,
+        }) {
+            Some(kind) => kind,
+            None => return,
+        };
+        let name = js.rename().map(str::to_owned);
+        let name = name.unwrap_or_else(|| m.kind.name().unwrap_or_default().to_string());
+        js.retain(|e| !matches!(e, JsEntry::Getter | JsEntry::Setter | JsEntry::Name(_)));
+        let ir = match name.as_str() {
+            "new" => "new_".to_string(),
+            _ => name.clone(),
+        };
+        if ir != name {
+            js.insert(0, JsEntry::Name(name));
+        }
+        m.kind = kind(ir);
+    };
+    for d in items {
+        match d {
+            Decl::Namespace(n) => accessors(&mut n.items),
+            Decl::Module(m) => accessors(&mut m.items),
+            Decl::Class(c) => c.members.iter_mut().for_each(member),
+            Decl::Member(m) => member(m),
+            Decl::Enum(_) | Decl::Alias(_) => {}
+        }
+    }
+}
+
 /// Generate Rust source from an IR, with the generator's warnings.
 /// `lib_name` is the specifier of the `module` block emitted at the top
 /// level, and `externals` sets up the external map.
@@ -323,6 +362,7 @@ pub fn generate_from_ir(
     generics::apart(&mut ir.items);
     let mut map = ExternalMap::new();
     externals(&mut map);
+    accessors(&mut ir.items);
     let libs = [std_ir()];
     let (externalised, partial) = names::externalised(&ir, &map, &options.roots);
     let external = |root: &&Root| matches!(root, Root::Module(m) if externalised.contains(m));
@@ -467,6 +507,27 @@ mod tests {
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }
+    }
+
+    #[test]
+    fn a_method_of_a_property_is_its_getter_or_setter() {
+        let ir = "ir 1;\nclass List {}\nclass El {\n  @js(getter, name = \"classList\") getClassList(): List;\n  \
+                  @js(setter, name = \"classList\") setClassList(value: str);\n  \
+                  @js(getter, name = \"level\") static getLevel(): f64;\n  \
+                  @js(setter, name = \"level\") static setLevel(value: str);\n}\n\
+                  @js(getter) version(): f64;\n@js(setter, name = \"version\") setVersion(value: str);";
+        let out = rust(ir, &GenerateOptions::new());
+        for item in [
+            "#[wasm_bindgen(method, getter, js_name = \"classList\")]\n    pub fn class_list(this: &El) -> List;",
+            "#[wasm_bindgen(method, setter, js_name = \"classList\")]\n    pub fn set_class_list(this: &El, val: &str);",
+            "pub fn level() -> f64;",
+            "pub fn set_level(val: &str);",
+            // A variable's, read through its static, which has no setter.
+            "pub static version: f64;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert!(!out.contains("get_class_list"), "{out}");
     }
 
     #[test]

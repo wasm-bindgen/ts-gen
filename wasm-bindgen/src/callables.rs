@@ -695,6 +695,8 @@ fn js_entry(e: &JsEntry) -> &'static str {
         JsEntry::Let(..) => "let",
         JsEntry::Cancel(_) => "cancel",
         JsEntry::New(_) => "new",
+        JsEntry::Getter => "getter",
+        JsEntry::Setter => "setter",
     }
 }
 

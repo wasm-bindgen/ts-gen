@@ -400,7 +400,8 @@ picks the copy shape instead:
   JS as an `Array` rather than a view, and `array` fits every
   non-numeric `T`, which reaches JS as a fresh `Array` anyway.
 * A typed array's copy (`u8[]`), alone or in a
-  [typed-array union](#typed-array-unions), gets `slice = "copy"`.
+  [typed-array union](#typed-array-unions), and the copy Rust derives of
+  a typed array, get `slice = "copy"`.
 
 ```rs
 pub fn set_weights(#[wasm_bindgen(slice = "array")] weights: &[f64]);
@@ -422,8 +423,8 @@ copy, and no inherited mode reaches a parameter it can't act on.
 
 ### `{@slice}` JSDoc hints
 
-A view is an overload of its own in the IR, `data: *u8[]` beside the
-copy's `data: u8[]` ([IR.md §11](IR.md#views-t-and-mut-t)), which a
+A view is an overload of its own in the IR, `data: *u8[]` beside
+`data: Uint8Array` ([IR.md §11](IR.md#views-t-and-mut-t)), which a
 `{@slice view}` hint states ([LOWERING.md](LOWERING.md#slice-jsdoc-hints)).
 So it is a binding of its own, which its parameter names apart from the
 copy (`_with_<param>_slice`). For `writeBuffer(offset: number, data:
@@ -478,14 +479,19 @@ a `cfg_attr` on a parameter.
 
 A typed array beside an array of its numbers is how wasm-bindgen
 declares a numeric slice argument, and how libraries accept either form.
-The IR states the enum of the two and, beside it, the typed array's copy
-([LOWERING.md](LOWERING.md#typed-array-unions)). Rust binds the typed
-array's handle first, then the copy as a slice of the typed array's
-element, tagged `#[wasm_bindgen(slice = "copy")]` so JS receives a fresh
-typed array it owns rather than a view of linear memory (which would
-dangle if the callee retained it or memory grew during the call). The
-enum's list of numbers is the copy's to pass, so it binds nothing of its
-own, an `arr<bigint>` beside a 64-bit array included:
+The IR states the enum of the two alone
+([LOWERING.md](LOWERING.md#typed-array-unions)), and the typed array's
+copy is Rust's to derive ([IR.md §11](IR.md#11-sequences-and-memory)):
+each typed array a parameter takes, as its type or an arm of its enum
+(or of an enum that is an arm of it, holding a list of numbers too), is
+also a slice of its element, a binding after the parameter's arms,
+unless the member is `@js(args)`, the element is `f16`, the parameter
+already takes a copy of it, or another overload takes the plain `Array`
+of it there. The slice is tagged `#[wasm_bindgen(slice = "copy")]` so JS
+receives a fresh typed array it owns rather than a view of linear memory
+(which would dangle if the callee retained it or memory grew during the
+call). The enum's list of numbers is the copy's to pass, so it binds
+nothing of its own, an `arr<bigint>` beside a 64-bit array included:
 
 ```rs
 pub fn take(values: &Uint8Array);
@@ -495,10 +501,10 @@ pub fn take64_with_slice(#[wasm_bindgen(slice = "copy")] values: &[i64]); // a f
 ```
 
 The enum itself is one more binding where the program holds one
-([Reads and writes](#reads-and-writes)), as a property's is:
-`weights: Float32List` has `set_weights(&Float32Array)`,
-`set_weights_with_slice(&[f32])` and
-`set_weights_with_float32_list(&Float32List)`.
+([Reads and writes](#reads-and-writes)), as a property's is, and takes
+the bare name: `weights: Float32List` has `set_weights(&Float32List)`,
+`set_weights_with_float32_array(&Float32Array)` and
+`set_weights_with_slice(&[f32])`.
 
 An enum of a typed array and an `arr<f64>`, as `Uint8ClampedArray |
 number[]` is, has the plain `Array` of numbers for its array:
@@ -513,10 +519,10 @@ Where `undefined` cannot be omitted the slice keeps it
 `arr<f64>` parameter in the same overload doesn't affect the typed
 slice.
 
-A bare typed array's copy binds the same way (`f(data: Uint8Array)` and
-`f(data: u8[])` are `f(&Uint8Array)` and `f_with_slice(&[u8])`), and so
-does a setter's and its builder method's (`set_bytes(&BigUint64Array)`
-and `set_bytes_with_slice(&[u64])`). An `arr<bigint>` stays `&[BigInt]`
+A bare typed array's copy binds the same way (`f(data: Uint8Array)` is
+`f(&Uint8Array)` and `f_with_slice(&[u8])`), and so does a setter's and
+its builder method's (`set_bytes(&BigUint64Array)` and
+`set_bytes_with_slice(&[u64])`). An `arr<bigint>` stays `&[BigInt]`
 / `Vec<BigInt>`, like a scalar `bigint`. A `Vec<i64>` return would
 silently wrap values beyond 64 bits, and the argument matches it so a
 getter's value can be passed back to the setter.
@@ -697,6 +703,21 @@ pub fn baz(this: &Foo) -> f64;
 #[wasm_bindgen(method, setter)]
 pub fn set_baz(this: &Foo, val: f64);
 ```
+
+A getter or setter method, an accessor pair that is no field, binds as
+the property it reads or writes, named for the property and not the
+method: `@js(getter, name = "classList") getClassList(): DOMTokenList;`
+and `@js(setter, name = "classList") setClassList(value: str);` are
+
+```rust
+#[wasm_bindgen(method, getter, js_name = "classList")]
+pub fn class_list(this: &Element) -> DOMTokenList;
+#[wasm_bindgen(method, setter, js_name = "classList")]
+pub fn set_class_list(this: &Element, val: &str);
+```
+
+A top-level getter method is the global's `static`, as a top-level
+getter is, and a top-level setter method binds nothing.
 
 ## Naming conversion
 
@@ -1276,12 +1297,12 @@ no other optional field has no builder.
 A setter is a callable like any other, and takes what the IR's setter
 does ([LOWERING.md](LOWERING.md#a-setters-union)), the enum its getter
 reads: Rust merges and widens none. A value of a payload enum is a
-setter per arm, and a builder method per arm of an optional property,
-with the standard `_with_<type>` suffix, and one more of the enum
-whole, as [any held enum](#reads-and-writes) is: `headers?: Headers |
-string[][] | Record<string, string>` has `headers`,
-`headers_with_slice`, `headers_with_record` and
-`headers_with_headers_init`. Calling more than one of them on the same
+setter of the enum whole, which takes the bare name, as [any held
+enum](#reads-and-writes) does, and one per arm with the standard
+`_with_<type>` suffix, and so are an optional property's builder
+methods: `headers?: Headers | Record<string, string>` has
+`headers(&FetchOptionsHeaders)`, `headers_with_headers` and
+`headers_with_record`. Calling more than one of them on the same
 builder overwrites earlier values.
 
 ```ts
@@ -1321,8 +1342,8 @@ pub fn set_inline(this: &Options, val: OptionsInline);
 pub fn set_level(this: &Options, val: OptionsLevel);
 pub fn digits(this: &Options) -> Option<OptionsDigits>;
 pub fn set_digits(this: &Options, val: &OptionsDigits);
-pub fn set_width(this: &Options, val: f64);
-pub fn set_width_with_options_width(this: &Options, val: &OptionsWidth);
+pub fn set_width(this: &Options, val: &OptionsWidth);
+pub fn set_width_with_f64(this: &Options, val: f64);
 pub fn set_width_auto(&self);
 pub fn set_open(this: &Options, val: &OptionsOpen);
 pub fn set_kind(this: &Options, val: OptionsKind);
@@ -1347,8 +1368,8 @@ pub fn set_kind_text(&self);
   `OptionsDigits::Auto` and `OptionsDigits::F64(2.0)`.
 * A value of a payload enum binds as [a method's parameter
   does](#signature-flattening), a string literal arm being a constant,
-  and the enum the getter reads whole: `set_width(f64)`,
-  `set_width_auto()` and `set_width_with_options_width(&OptionsWidth)`.
+  and the enum the getter reads whole: `set_width(&OptionsWidth)`,
+  `set_width_with_f64(f64)` and `set_width_auto()`.
 * Literal enums beside each other, or beside more literals, are one
   enum of them all in the IR, and one setter: `country?: Code | "T1"` has
   `set_country(OptionsCountry)`, and `unit?: DateUnit | TimeUnit` has
@@ -1811,7 +1832,7 @@ up with what callers see in the function signature:
 | `ArrayBuffer \| ArrayBufferView` (per-monomorphization) | `impl BufferSourceLike` | `_with_buffer` |
 | `Foo` (named)   | `&Foo`           | `_with_foo`     |
 | `A.X` (qualified) | `&a::X`        | `_with_a_x`     |
-| the union whole (a [held enum](#reads-and-writes)) | `&TimeZoneLike` | `_with_time_zone_like` |
+| the union whole (a [held enum](#reads-and-writes)) | `&TimeZoneLike` | the bare name; `_with_time_zone_like` under per-monomorphization |
 | `null`          | (dropped — see [Optional and nullable types](#optional-and-nullable-types)) | – |
 | `undefined`     | (dropped, same)  | – |
 | `unit` (a parameter of its own) | `Undefined` | `_with_undefined` |
@@ -3465,16 +3486,15 @@ pub enum OptionsTo {
 
 extern "C" {
     pub fn time_zone(this: &Options) -> Option<TimeZoneLike>;
-    pub fn set_time_zone(this: &Options, val: &ZonedDateTime);
+    pub fn set_time_zone(this: &Options, val: &TimeZoneLike);
+    pub fn set_time_zone_with_zoned_date_time(this: &Options, val: &ZonedDateTime);
     pub fn set_time_zone_with_str(this: &Options, val: &str);
-    pub fn set_time_zone_with_time_zone_like(this: &Options, val: &TimeZoneLike);
     pub fn to(this: &Options) -> OptionsTo;
-    pub fn set_to(this: &Options, val: &str);
+    pub fn set_to(this: &Options, val: &OptionsTo);
+    pub fn set_to_with_str(this: &Options, val: &str);
     pub fn set_to_with_slice(this: &Options, val: &[String]);
-    pub fn set_to_with_options_to(this: &Options, val: &OptionsTo);
-    pub fn compare(one: &ZonedDateTime, two: &ZonedDateTime) -> f64;
-    pub fn compare_with_str_and_zoned_date_time(one: &str, two: &ZonedDateTime) -> f64;
-    pub fn compare_with_time_zone_like_and_zoned_date_time(one: &TimeZoneLike, two: &ZonedDateTime) -> f64;
+    pub fn compare(one: &TimeZoneLike, two: &TimeZoneLike) -> f64;
+    pub fn compare_with_str_and_time_zone_like(one: &str, two: &TimeZoneLike) -> f64;
     pub fn compare_with_zoned_date_time_and_str(one: &ZonedDateTime, two: &str) -> f64;
     pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
     // … and the rest of the nine, each `&TimeZoneLike` beside the arms
@@ -3485,7 +3505,7 @@ extern "C" {
 `compare_with_zoned_date_time_and_str(&zoned, "UTC")` passes each
 argument as itself, `zones(&[(&zoned).into(), "UTC".into()])` converts
 each element, and a read is written back as it is:
-`options.set_time_zone_with_time_zone_like(&zone)`.
+`options.set_time_zone(&zone)`.
 
 ### Variants
 
@@ -3622,7 +3642,13 @@ an arm [has its arms](#variants), not the alias.
 * **A parameter of a payload enum** binds one function per arm, named
   as [signature flattening](#signature-flattening) names them: a string
   literal arm is a constant of its binding, and an arm that is itself an
-  enum is that enum, borrowed. It binds so however the `.d.ts` spelt the
+  enum is that enum, borrowed, and where it has a value arm each of its
+  own arms too, one level down, the nested enum first: `fetch(input:
+  InputKind)`, of a `RequestInfo` and a `URL`, is `fetch(&RequestInfo)`,
+  `fetch_with_request`, `fetch_with_str` and `fetch_with_url`
+  (`fetch_with_str`, `fetch_with_request_info` and `fetch_with_url`
+  under per-monomorphization, as before). It binds
+  so however the `.d.ts` spelt the
   union, a named alias or its arms in place, since the IR states the
   enum alone ([IR.md §7](IR.md#a-parameter-of-an-enum),
   [LOWERING.md](LOWERING.md#a-parameters-union)). A setter's value, a
@@ -3630,8 +3656,11 @@ an arm [has its arms](#variants), not the alias.
   bind the same way, and a `null` is a `_with_null` arm
   ([Writes](#writes)).
 * **The enum is also taken whole where the program can hold one**, as
-  one more binding named for it (`_with_time_zone_like`), so a value read
-  is written back as it is. The program holds an enum that something
+  one more binding, so a value read is written back as it is. It takes
+  the bare name, and the arms' bindings `_with_<arm>`
+  (`set_time_zone(&TimeZoneLike)`, `set_time_zone_with_str(&str)`); under
+  per-monomorphization it's the last, named for the enum
+  (`_with_time_zone_like`). The program holds an enum that something
   reads (a result, a getter, an awaited value, a callback's argument, an
   export's parameter), one in a list or a type argument, an arm of an
   enum it holds, one a `with` lib declares, and one with a literal arm

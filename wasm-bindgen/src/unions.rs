@@ -96,10 +96,23 @@ fn by_name(t: &Type) -> Type {
 impl<'a> Gen<'a> {
     /// The arms of a parameter of type `t`: one per arm of its
     /// enum, as [`Gen::arm_union`] gives them, and the one any other
-    /// type is. A string literal is a constant the binding passes.
+    /// type is. A string literal is a constant the binding passes. An arm
+    /// that is an enum with a value arm is itself, beside an arm per arm
+    /// of it, one level down: before them by default, as a held enum is,
+    /// and after them under mono.
     pub(crate) fn union_arms(
         &self,
         t: &Type,
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> Result<Vec<Arm>, Unbound> {
+        self.arms_of_union(t, true, cx, at)
+    }
+
+    fn arms_of_union(
+        &self,
+        t: &Type,
+        nests: bool,
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<Vec<Arm>, Unbound> {
@@ -114,6 +127,18 @@ impl<'a> Gen<'a> {
         for ty in normal(given) {
             if let Some(buffer) = self.buffer_arms(&ty, cx, at) {
                 arms.extend(buffer?);
+                continue;
+            }
+            let nested = self
+                .arm_union(&ty, cx)
+                .filter(|_| nests && self.valued(&ty, cx));
+            if let Some(nested) = nested {
+                let whole = self.arm(&ty, self.ty(&ty, cx, at, Pos::Arg)?, cx);
+                let each = self.arms_of_union(&nested, false, cx, at)?;
+                match self.options.experimental_generic_mono {
+                    true => arms.extend(each.into_iter().chain([whole])),
+                    false => arms.extend([whole].into_iter().chain(each)),
+                }
                 continue;
             }
             let arm = match &ty {
@@ -650,10 +675,15 @@ mod tests {
             "ir 1;\nclass Leaf {}\nenum Inner { @js(\"a\") A; Number(f64); }\nenum Outer { Inner(Inner); Leaf(Leaf); }\nenum Deep { @js(\"z\") Z; Outer(Outer); }\nnest(p: Outer, q: Deep);\nread(): Deep;",
             &GenerateOptions::new(),
             &[
-                "pub fn nest(p: &Inner, q: &Outer);",
-                "pub fn nest_with_leaf(p: &Leaf, q: &Outer);",
-                "pub fn nest_z(p: &Inner) {\n    __nest_z(p, \"z\")\n}",
+                // An enum that is an arm is itself and its own arms, one
+                // level down, its literals among them.
+                "pub fn nest(p: &Outer, q: &Deep);",
+                "pub fn nest_with_inner_and_deep(p: &Inner, q: &Deep);",
+                "pub fn nest_with_leaf_and_outer(p: &Leaf, q: &Outer);",
+                "pub fn nest_with_f64_and_inner(p: f64, q: &Inner);",
+                "pub fn nest_z(p: &Outer) {\n    __nest_z(p, \"z\")\n}",
                 "pub fn nest_z_with_leaf(p: &Leaf) {\n    __nest_z_with_leaf(p, \"z\")\n}",
+                "pub fn nest_a_z() {",
                 "pub enum Outer {\n    A = \"a\",\n    F64(f64),\n    Leaf(Leaf),\n}",
                 "pub enum Deep {\n    Z = \"z\",\n    A = \"a\",\n    F64(f64),\n    Leaf(Leaf),\n}",
             ],

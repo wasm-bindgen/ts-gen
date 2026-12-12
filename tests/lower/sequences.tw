@@ -1,11 +1,8 @@
 ir 1;
 
 digest(data: Uint8Array): Uint8Array throws;
-digest(data: u8[]): Uint8Array throws;
 fill(values: Float32List) throws;
-fill(values: f32[]) throws;
 big(values: BigInt64Array) throws;
-big(values: i64[]) throws;
 clamp(px: Uint8ClampedArray) throws;
 pairs(): arr<(str, f64)> throws;
 list(xs: arr<str>): arr<f64> throws;
@@ -20,36 +17,24 @@ tuples(): Stream<Tuple<str, f64>> throws;
 /// * `buf` - filled with random bytes
 random(buf: RandomBuf) throws;
 /// * `buf` - filled with random bytes
-random(buf: u8[]) throws;
-/// * `buf` - filled with random bytes
 random(@js(unshared) buf: *mut u8[]) throws;
 /// * `data` - copied by the callee
 write(offset: f64, data: Float32List) throws;
 /// * `data` - copied by the callee
-write(offset: f64, data: f32[]) throws;
-/// * `data` - copied by the callee
 write(offset: f64, data: *f32[]) throws;
 uniform(location: f64, values: Float32List) throws;
-uniform(location: f64, values: f32[]) throws;
 uniformMaybe(values: Float32List!) throws;
-uniformMaybe(values: f32[]) throws;
 uniformMaybe(values: Float32List!, offset: f64) throws;
-uniformMaybe(values: f32[], offset: f64) throws;
 label(value: LabelValue) throws;
-label(value: f32[]) throws;
 current(): Float32List throws;
 
 interface Uniforms {
   @js(object = { weights = weights })
   new(weights: Float32List);
-  @js(object = { weights = weights })
-  new(weights: f32[]);
   get weights(): Float32List;
   set weights(value: Float32List);
-  set weights(value: f32[]);
   get bias(): Float32List?;
   set bias(value: Float32List);
-  set bias(value: f32[]);
 }
 
 enum Float32List {

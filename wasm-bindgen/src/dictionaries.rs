@@ -860,7 +860,9 @@ impl<'d, 'a> Dictionary<'d, 'a> {
                         && matches!(arm.given, Given::Const(_))
                             == matches!(a.arm.given, Given::Const(_))
                 };
-                arms.iter().position(same)
+                // A copy Rust derives is no arm of the parameter's, and
+                // comes after them.
+                arms.iter().position(same).unwrap_or(usize::MAX)
             };
             let arms: Vec<_> = v.member.params.iter().zip(&v.args).map(arm).collect();
             (of, arms)
@@ -1685,10 +1687,10 @@ mod tests {
             &out,
             &[
                 "pub fn new(a: &V, b: &V, c: &V, d: &V) -> Wide {",
-                "inner.set_a_with_v(a);",
-                "pub fn set_a(this: &Wide, val: &str);",
+                "inner.set_a(a);",
+                "pub fn set_a(this: &Wide, val: &V);",
+                "pub fn set_a_with_str(this: &Wide, val: &str);",
                 "pub fn set_a_with_f64(this: &Wide, val: f64);",
-                "pub fn set_a_with_v(this: &Wide, val: &V);",
             ],
         );
         assert!(!out.contains("pub fn new_with"), "{out}");

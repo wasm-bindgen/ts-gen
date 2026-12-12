@@ -32,7 +32,7 @@ fn nullability_signatures_compile(
     settings.set_owner_with_null();
     settings.set_values(&[1.0]);
     settings.set_values_with_null();
-    settings.set_key("k");
+    settings.set_key_with_str("k");
     settings.set_key_with_f64(1.0);
     settings.set_key_with_null();
     settings.set_explicit("x");

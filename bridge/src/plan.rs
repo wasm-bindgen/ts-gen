@@ -217,18 +217,18 @@ impl<'a> Plan<'a> {
                 )));
             };
             let cx = Context::default();
-            let arm = || {
+            let arm = |name: &str| {
                 unions.get(&i.module)?.iter().find_map(|k| {
                     union::variants(&l.keys, k)
                         .into_iter()
-                        .find(|(key, _)| *key == i.name)
+                        .find(|(key, _)| key == name)
                         .map(|(_, tys)| (k.clone(), tys))
                 })
             };
             let (op, sig) = if let Some(k) = members.get(&(i.module.clone(), i.name.clone())) {
                 let sig = l.member(k, &[])?;
                 (Op::Member(k.clone()), sig)
-            } else if let Some((k, tys)) = arm() {
+            } else if let Some((k, tys)) = arm(&i.name) {
                 // An arm variant: the same call, the arm's payload converted.
                 let sig = l.member_as(&k, &[], Some(&tys))?;
                 (Op::Member(k), sig)
@@ -428,16 +428,23 @@ impl<'a> Plan<'a> {
             } else if let Some((base, targs)) = mono(&i.name) {
                 // A mono variant (§13): the generic member, with its type
                 // arguments substituted.
-                let Some(k) = members.get(&(i.module.clone(), base)) else {
-                    return Err(Error::Import(format!(
-                        "{}: no generic IR member has this name",
-                        what()
-                    )));
+                // Or an arm variant of one, which converts the arm's payload.
+                let (k, over) = match members.get(&(i.module.clone(), base.clone())) {
+                    Some(k) => (k.clone(), None),
+                    None => match arm(&base) {
+                        Some((k, tys)) => (k, Some(tys)),
+                        None => {
+                            return Err(Error::Import(format!(
+                                "{}: no generic IR member has this name",
+                                what()
+                            )))
+                        }
+                    },
                 };
                 let targs = mono_args(&targs, &what)?;
-                bounds(l, k, &targs, &what)?;
-                let sig = l.member(k, &targs)?;
-                (Op::Member(k.clone()), sig)
+                bounds(l, &k, &targs, &what)?;
+                let sig = l.member_as(&k, &targs, over.as_deref())?;
+                (Op::Member(k), sig)
             } else {
                 return Err(Error::Import(format!(
                     "{}: no IR member or protocol operation has this name",

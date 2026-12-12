@@ -21,9 +21,18 @@ impl Erased {
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new(content: &str, tags: &[ErasedTags]) -> Erased {
+    pub fn new(content: &ErasedContent, tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content(content);
+        inner.set_tags(tags);
+        inner
+    }
+    #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
+    #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
+    #[doc = " the union's enum as its element under per-monomorphization."]
+    pub fn new_with_str(content: &str, tags: &[ErasedTags]) -> Erased {
+        let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content_with_str(content);
         inner.set_tags(tags);
         inner
     }
@@ -57,28 +66,19 @@ impl Erased {
         inner.set_tags(tags);
         inner
     }
-    #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
-    #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new_with_erased_content(content: &ErasedContent, tags: &[ErasedTags]) -> Erased {
-        let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_content_with_erased_content(content);
-        inner.set_tags(tags);
-        inner
-    }
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(method, setter)]
-    fn set_content(this: &Erased, val: &str);
+    fn set_content(this: &Erased, val: &ErasedContent);
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    fn set_content_with_str(this: &Erased, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
     fn set_content_with_array_buffer(this: &Erased, val: &ArrayBuffer);
     #[wasm_bindgen(method, setter, js_name = "content")]
     fn set_content_with_typed_array<T: ::js_sys::TypedArray>(this: &Erased, val: &T);
     #[wasm_bindgen(method, setter, js_name = "content")]
     fn set_content_with_slice(this: &Erased, #[wasm_bindgen(slice = "copy")] val: &[u8]);
-    #[wasm_bindgen(method, setter, js_name = "content")]
-    fn set_content_with_erased_content(this: &Erased, val: &ErasedContent);
     #[wasm_bindgen(method, setter)]
     fn set_tags(this: &Erased, val: &[ErasedTags]);
 }

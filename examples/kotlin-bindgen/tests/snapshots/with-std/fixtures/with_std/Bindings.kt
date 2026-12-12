@@ -107,11 +107,6 @@ fun Entry(created: fixtures.std.Date, tags: fixtures.std.Map<out JsString, out J
     return r0!!.unsafeCast<Entry>()
 }
 
-fun Entry(created: fixtures.std.Date, tags: fixtures.std.Map<out JsString, out JsNumber>, body: ByteArray, pattern: fixtures.std.RegExp?, other: WeakRef<out Entry>): Entry {
-    val r0 = fixtures.with_std.flat.Entry_new_Date_Map_Str_F64_u8_RegExp_WeakRef_Entry(created, tags, tsgen.runtime.typedArray("Uint8Array", body), pattern, other)
-    return r0!!.unsafeCast<Entry>()
-}
-
 fun Error(code: Double): Error {
     val r0 = fixtures.with_std.flat.Error_new_f64(code)
     return r0!!.unsafeCast<Error>()

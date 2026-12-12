@@ -36,6 +36,12 @@ export extension class EventTarget<EventMap = externref | null> on externref {
     let (t1, t2, t3) = __Listener_encode(listener);
     __EventTarget_addEventListener<EventMap>((this as externref), type_, t1, t2, t3);
   }
+  addEventListener(type_: String, listener: (a0: Event) => void): void {
+    __EventTarget_addEventListener2<EventMap>((this as externref), type_, (listener as anyref));
+  }
+  addEventListener(type_: String, listener: EventListenerObject): void {
+    __EventTarget_addEventListener3<EventMap>((this as externref), type_, listener);
+  }
 }
 
 @external("tw:js/global", "Event#get:type()", "tw")
@@ -49,6 +55,12 @@ declare function __EventTarget_new<EventMap>(): externref;
 
 @external("tw:js/global", "EventTarget#addEventListener<{EventMap}>(str,Listener)", "tw")
 declare function __EventTarget_addEventListener<EventMap>(p0: externref, p1: String, p2: i32, p3: anyref | null, p4: externref | null): void;
+
+@external("tw:js/global", "EventTarget#addEventListener<{EventMap}>(str,fn(Event))", "tw")
+declare function __EventTarget_addEventListener2<EventMap>(p0: externref, p1: String, p2: anyref): void;
+
+@external("tw:js/global", "EventTarget#addEventListener<{EventMap}>(str,EventListenerObject)", "tw")
+declare function __EventTarget_addEventListener3<EventMap>(p0: externref, p1: String, p2: EventListenerObject): void;
 
 @external("tw:call", "fn(Event)", "tw")
 declare function __tw_call(p0: externref, p1: Event): void;

@@ -145,10 +145,8 @@ module "nullability" {
   numbersOptional() throws;
   numbersOptional(xs: arr<f64>) throws;
   bytes(xs: XsKind!) throws;
-  bytes(xs: u8[]) throws;
   bytesBoth() throws;
   bytesBoth(xs: XsKind) throws;
-  bytesBoth(xs: u8[]) throws;
   jsdoc(x: str!) throws;
   absent() throws;
   absentAfter(x: str) throws;

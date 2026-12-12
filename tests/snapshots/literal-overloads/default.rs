@@ -1243,10 +1243,10 @@ extern "C" {
     pub type StoreReader;
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &StoreReader) -> ModeKind;
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode_byob(this: &StoreReader, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_mode(this: &StoreReader, val: ModeKind);
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode_byob(this: &StoreReader, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn size(this: &StoreReader) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -1298,10 +1298,10 @@ extern "C" {
     pub type StoreOptions;
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &StoreOptions) -> ModeKind;
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode_byob(this: &StoreOptions, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_mode(this: &StoreOptions, val: ModeKind);
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode_byob(this: &StoreOptions, val: &str);
 }
 impl StoreOptions {
     pub fn set_mode_byob(&self) {
@@ -1328,10 +1328,10 @@ extern "C" {
     pub type StoreHow;
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &StoreHow) -> StoreHowMode;
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode_exclusive(this: &StoreHow, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_mode(this: &StoreHow, val: StoreHowMode);
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode_exclusive(this: &StoreHow, val: &str);
 }
 impl StoreHow {
     pub fn set_mode_exclusive(&self) {

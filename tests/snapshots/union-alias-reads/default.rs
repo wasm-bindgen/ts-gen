@@ -24,9 +24,13 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn day(this: &Day) -> f64;
     # [wasm_bindgen (static_method_of = Day)]
-    pub fn from(item: &Day) -> Day;
+    pub fn from(item: &DayLike) -> Day;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "from")]
-    pub fn try_from(item: &Day) -> Result<Day, JsValue>;
+    pub fn try_from(item: &DayLike) -> Result<Day, JsValue>;
+    # [wasm_bindgen (static_method_of = Day , js_name = "from")]
+    pub fn from_with_day(item: &Day) -> Day;
+    # [wasm_bindgen (static_method_of = Day , catch , js_name = "from")]
+    pub fn try_from_with_day(item: &Day) -> Result<Day, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "from")]
     pub fn from_with_zoned(item: &Zoned) -> Day;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "from")]
@@ -40,13 +44,14 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "from")]
     pub fn try_from_with_str(item: &str) -> Result<Day, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "from")]
-    pub fn from_with_day_like(item: &DayLike) -> Day;
+    pub fn from_with_options(item: &DayLike, options: &FromOptions) -> Day;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "from")]
-    pub fn try_from_with_day_like(item: &DayLike) -> Result<Day, JsValue>;
+    pub fn try_from_with_options(item: &DayLike, options: &FromOptions) -> Result<Day, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "from")]
-    pub fn from_with_options(item: &Day, options: &FromOptions) -> Day;
+    pub fn from_with_day_and_options(item: &Day, options: &FromOptions) -> Day;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "from")]
-    pub fn try_from_with_options(item: &Day, options: &FromOptions) -> Result<Day, JsValue>;
+    pub fn try_from_with_day_and_options(item: &Day, options: &FromOptions)
+        -> Result<Day, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "from")]
     pub fn from_with_zoned_and_options(item: &Zoned, options: &FromOptions) -> Day;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "from")]
@@ -66,33 +71,50 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "from")]
     pub fn try_from_with_str_and_options(item: &str, options: &FromOptions)
         -> Result<Day, JsValue>;
-    # [wasm_bindgen (static_method_of = Day , js_name = "from")]
-    pub fn from_with_day_like_and_options(item: &DayLike, options: &FromOptions) -> Day;
-    # [wasm_bindgen (static_method_of = Day , catch , js_name = "from")]
-    pub fn try_from_with_day_like_and_options(
-        item: &DayLike,
-        options: &FromOptions,
-    ) -> Result<Day, JsValue>;
     # [wasm_bindgen (static_method_of = Day)]
-    pub fn compare(one: &Day, two: &Day) -> f64;
+    pub fn compare(one: &DayLike, two: &DayLike) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare(one: &Day, two: &Day) -> Result<f64, JsValue>;
+    pub fn try_compare(one: &DayLike, two: &DayLike) -> Result<f64, JsValue>;
+    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
+    pub fn compare_with_day_and_day_like(one: &Day, two: &DayLike) -> f64;
+    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
+    pub fn try_compare_with_day_and_day_like(one: &Day, two: &DayLike) -> Result<f64, JsValue>;
+    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
+    pub fn compare_with_zoned_and_day_like(one: &Zoned, two: &DayLike) -> f64;
+    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
+    pub fn try_compare_with_zoned_and_day_like(one: &Zoned, two: &DayLike) -> Result<f64, JsValue>;
+    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
+    pub fn compare_with_one(one: &DayFields, two: &DayLike) -> f64;
+    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
+    pub fn try_compare_with_one(one: &DayFields, two: &DayLike) -> Result<f64, JsValue>;
+    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
+    pub fn compare_with_str_and_day_like(one: &str, two: &DayLike) -> f64;
+    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
+    pub fn try_compare_with_str_and_day_like(one: &str, two: &DayLike) -> Result<f64, JsValue>;
+    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
+    pub fn compare_with_day_like_and_day(one: &DayLike, two: &Day) -> f64;
+    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
+    pub fn try_compare_with_day_like_and_day(one: &DayLike, two: &Day) -> Result<f64, JsValue>;
+    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
+    pub fn compare_with_day_and_day(one: &Day, two: &Day) -> f64;
+    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
+    pub fn try_compare_with_day_and_day(one: &Day, two: &Day) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
     pub fn compare_with_zoned_and_day(one: &Zoned, two: &Day) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
     pub fn try_compare_with_zoned_and_day(one: &Zoned, two: &Day) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_one(one: &DayFields, two: &Day) -> f64;
+    pub fn compare_with_one_and_day(one: &DayFields, two: &Day) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_one(one: &DayFields, two: &Day) -> Result<f64, JsValue>;
+    pub fn try_compare_with_one_and_day(one: &DayFields, two: &Day) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
     pub fn compare_with_str_and_day(one: &str, two: &Day) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
     pub fn try_compare_with_str_and_day(one: &str, two: &Day) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_day_like_and_day(one: &DayLike, two: &Day) -> f64;
+    pub fn compare_with_day_like_and_zoned(one: &DayLike, two: &Zoned) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_day_like_and_day(one: &DayLike, two: &Day) -> Result<f64, JsValue>;
+    pub fn try_compare_with_day_like_and_zoned(one: &DayLike, two: &Zoned) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
     pub fn compare_with_day_and_zoned(one: &Day, two: &Zoned) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
@@ -110,13 +132,13 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
     pub fn try_compare_with_str_and_zoned(one: &str, two: &Zoned) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_day_like_and_zoned(one: &DayLike, two: &Zoned) -> f64;
+    pub fn compare_with_two(one: &DayLike, two: &DayFields) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_day_like_and_zoned(one: &DayLike, two: &Zoned) -> Result<f64, JsValue>;
+    pub fn try_compare_with_two(one: &DayLike, two: &DayFields) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_two(one: &Day, two: &DayFields) -> f64;
+    pub fn compare_with_day_and_two(one: &Day, two: &DayFields) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_two(one: &Day, two: &DayFields) -> Result<f64, JsValue>;
+    pub fn try_compare_with_day_and_two(one: &Day, two: &DayFields) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
     pub fn compare_with_zoned_and_two(one: &Zoned, two: &DayFields) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
@@ -130,12 +152,9 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
     pub fn try_compare_with_str_and_two(one: &str, two: &DayFields) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_day_like_and_two(one: &DayLike, two: &DayFields) -> f64;
+    pub fn compare_with_day_like_and_str(one: &DayLike, two: &str) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_day_like_and_two(
-        one: &DayLike,
-        two: &DayFields,
-    ) -> Result<f64, JsValue>;
+    pub fn try_compare_with_day_like_and_str(one: &DayLike, two: &str) -> Result<f64, JsValue>;
     # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
     pub fn compare_with_day_and_str(one: &Day, two: &str) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
@@ -152,40 +171,14 @@ extern "C" {
     pub fn compare_with_str_and_str(one: &str, two: &str) -> f64;
     # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
     pub fn try_compare_with_str_and_str(one: &str, two: &str) -> Result<f64, JsValue>;
-    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_day_like_and_str(one: &DayLike, two: &str) -> f64;
-    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_day_like_and_str(one: &DayLike, two: &str) -> Result<f64, JsValue>;
-    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_day_and_day_like(one: &Day, two: &DayLike) -> f64;
-    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_day_and_day_like(one: &Day, two: &DayLike) -> Result<f64, JsValue>;
-    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_zoned_and_day_like(one: &Zoned, two: &DayLike) -> f64;
-    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_zoned_and_day_like(one: &Zoned, two: &DayLike) -> Result<f64, JsValue>;
-    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_one_and_day_like(one: &DayFields, two: &DayLike) -> f64;
-    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_one_and_day_like(
-        one: &DayFields,
-        two: &DayLike,
-    ) -> Result<f64, JsValue>;
-    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_str_and_day_like(one: &str, two: &DayLike) -> f64;
-    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_str_and_day_like(one: &str, two: &DayLike) -> Result<f64, JsValue>;
-    # [wasm_bindgen (static_method_of = Day , js_name = "compare")]
-    pub fn compare_with_day_like_and_day_like(one: &DayLike, two: &DayLike) -> f64;
-    # [wasm_bindgen (static_method_of = Day , catch , js_name = "compare")]
-    pub fn try_compare_with_day_like_and_day_like(
-        one: &DayLike,
-        two: &DayLike,
-    ) -> Result<f64, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn equals(this: &Day, other: &Day) -> bool;
+    pub fn equals(this: &Day, other: &DayLike) -> bool;
     #[wasm_bindgen(method, catch, js_name = "equals")]
-    pub fn try_equals(this: &Day, other: &Day) -> Result<bool, JsValue>;
+    pub fn try_equals(this: &Day, other: &DayLike) -> Result<bool, JsValue>;
+    #[wasm_bindgen(method, js_name = "equals")]
+    pub fn equals_with_day(this: &Day, other: &Day) -> bool;
+    #[wasm_bindgen(method, catch, js_name = "equals")]
+    pub fn try_equals_with_day(this: &Day, other: &Day) -> Result<bool, JsValue>;
     #[wasm_bindgen(method, js_name = "equals")]
     pub fn equals_with_zoned(this: &Day, other: &Zoned) -> bool;
     #[wasm_bindgen(method, catch, js_name = "equals")]
@@ -198,14 +191,14 @@ extern "C" {
     pub fn equals_with_str(this: &Day, other: &str) -> bool;
     #[wasm_bindgen(method, catch, js_name = "equals")]
     pub fn try_equals_with_str(this: &Day, other: &str) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "equals")]
-    pub fn equals_with_day_like(this: &Day, other: &DayLike) -> bool;
-    #[wasm_bindgen(method, catch, js_name = "equals")]
-    pub fn try_equals_with_day_like(this: &Day, other: &DayLike) -> Result<bool, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn until(this: &Day, other: &Day) -> f64;
+    pub fn until(this: &Day, other: &DayLike) -> f64;
     #[wasm_bindgen(method, catch, js_name = "until")]
-    pub fn try_until(this: &Day, other: &Day) -> Result<f64, JsValue>;
+    pub fn try_until(this: &Day, other: &DayLike) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, js_name = "until")]
+    pub fn until_with_day(this: &Day, other: &Day) -> f64;
+    #[wasm_bindgen(method, catch, js_name = "until")]
+    pub fn try_until_with_day(this: &Day, other: &Day) -> Result<f64, JsValue>;
     #[wasm_bindgen(method, js_name = "until")]
     pub fn until_with_zoned(this: &Day, other: &Zoned) -> f64;
     #[wasm_bindgen(method, catch, js_name = "until")]
@@ -219,13 +212,17 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "until")]
     pub fn try_until_with_str(this: &Day, other: &str) -> Result<f64, JsValue>;
     #[wasm_bindgen(method, js_name = "until")]
-    pub fn until_with_day_like(this: &Day, other: &DayLike) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "until")]
-    pub fn try_until_with_day_like(this: &Day, other: &DayLike) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "until")]
-    pub fn until_with_options(this: &Day, other: &Day, options: &FromOptions) -> f64;
+    pub fn until_with_options(this: &Day, other: &DayLike, options: &FromOptions) -> f64;
     #[wasm_bindgen(method, catch, js_name = "until")]
     pub fn try_until_with_options(
+        this: &Day,
+        other: &DayLike,
+        options: &FromOptions,
+    ) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, js_name = "until")]
+    pub fn until_with_day_and_options(this: &Day, other: &Day, options: &FromOptions) -> f64;
+    #[wasm_bindgen(method, catch, js_name = "until")]
+    pub fn try_until_with_day_and_options(
         this: &Day,
         other: &Day,
         options: &FromOptions,
@@ -258,18 +255,6 @@ extern "C" {
         other: &str,
         options: &FromOptions,
     ) -> Result<f64, JsValue>;
-    #[wasm_bindgen(method, js_name = "until")]
-    pub fn until_with_day_like_and_options(
-        this: &Day,
-        other: &DayLike,
-        options: &FromOptions,
-    ) -> f64;
-    #[wasm_bindgen(method, catch, js_name = "until")]
-    pub fn try_until_with_day_like_and_options(
-        this: &Day,
-        other: &DayLike,
-        options: &FromOptions,
-    ) -> Result<f64, JsValue>;
     #[wasm_bindgen(method)]
     pub fn shift(this: &Day, offset: f64) -> Day;
     #[wasm_bindgen(method, catch, js_name = "shift")]
@@ -283,9 +268,21 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "shift")]
     pub fn try_shift_with_bool(this: &Day, offset: bool) -> Result<Day, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn step(this: &Day, direction: DayDirection, other: &Day) -> String;
+    pub fn step(this: &Day, direction: DayDirection, other: &DayLike) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
-    pub fn try_step(this: &Day, direction: DayDirection, other: &Day) -> Result<String, JsValue>;
+    pub fn try_step(
+        this: &Day,
+        direction: DayDirection,
+        other: &DayLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "step")]
+    pub fn step_with_day(this: &Day, direction: DayDirection, other: &Day) -> String;
+    #[wasm_bindgen(method, catch, js_name = "step")]
+    pub fn try_step_with_day(
+        this: &Day,
+        direction: DayDirection,
+        other: &Day,
+    ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "step")]
     pub fn step_with_zoned(this: &Day, direction: DayDirection, other: &Zoned) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
@@ -310,18 +307,14 @@ extern "C" {
         direction: DayDirection,
         other: &str,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "step")]
-    pub fn step_with_day_like(this: &Day, direction: DayDirection, other: &DayLike) -> String;
-    #[wasm_bindgen(method, catch, js_name = "step")]
-    pub fn try_step_with_day_like(
-        this: &Day,
-        direction: DayDirection,
-        other: &DayLike,
-    ) -> Result<String, JsValue>;
     #[wasm_bindgen(method)]
     pub fn pick(this: &Day) -> String;
     #[wasm_bindgen(method, catch, js_name = "pick")]
     pub fn try_pick(this: &Day) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "pick")]
+    pub fn pick_with_day_like(this: &Day, other: &DayLike) -> String;
+    #[wasm_bindgen(method, catch, js_name = "pick")]
+    pub fn try_pick_with_day_like(this: &Day, other: &DayLike) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "pick")]
     pub fn pick_with_day(this: &Day, other: &Day) -> String;
     #[wasm_bindgen(method, catch, js_name = "pick")]
@@ -338,14 +331,62 @@ extern "C" {
     pub fn pick_with_str(this: &Day, other: &str) -> String;
     #[wasm_bindgen(method, catch, js_name = "pick")]
     pub fn try_pick_with_str(this: &Day, other: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "pick")]
-    pub fn pick_with_day_like(this: &Day, other: &DayLike) -> String;
-    #[wasm_bindgen(method, catch, js_name = "pick")]
-    pub fn try_pick_with_day_like(this: &Day, other: &DayLike) -> Result<String, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn between(this: &Day, start: Option<&Day>, end: &Day) -> String;
+    pub fn between(this: &Day, start: Option<&DayLike>, end: &DayLike) -> String;
     #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between(this: &Day, start: Option<&Day>, end: &Day) -> Result<String, JsValue>;
+    pub fn try_between(
+        this: &Day,
+        start: Option<&DayLike>,
+        end: &DayLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "between")]
+    pub fn between_with_day_and_day_like(this: &Day, start: Option<&Day>, end: &DayLike) -> String;
+    #[wasm_bindgen(method, catch, js_name = "between")]
+    pub fn try_between_with_day_and_day_like(
+        this: &Day,
+        start: Option<&Day>,
+        end: &DayLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "between")]
+    pub fn between_with_zoned_and_day_like(this: &Day, start: &Zoned, end: &DayLike) -> String;
+    #[wasm_bindgen(method, catch, js_name = "between")]
+    pub fn try_between_with_zoned_and_day_like(
+        this: &Day,
+        start: &Zoned,
+        end: &DayLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "between")]
+    pub fn between_with_start(this: &Day, start: &DayFields, end: &DayLike) -> String;
+    #[wasm_bindgen(method, catch, js_name = "between")]
+    pub fn try_between_with_start(
+        this: &Day,
+        start: &DayFields,
+        end: &DayLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "between")]
+    pub fn between_with_str_and_day_like(this: &Day, start: &str, end: &DayLike) -> String;
+    #[wasm_bindgen(method, catch, js_name = "between")]
+    pub fn try_between_with_str_and_day_like(
+        this: &Day,
+        start: &str,
+        end: &DayLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "between")]
+    pub fn between_with_day_like_and_day(this: &Day, start: Option<&DayLike>, end: &Day) -> String;
+    #[wasm_bindgen(method, catch, js_name = "between")]
+    pub fn try_between_with_day_like_and_day(
+        this: &Day,
+        start: Option<&DayLike>,
+        end: &Day,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "between")]
+    pub fn between_with_day_and_day(this: &Day, start: Option<&Day>, end: &Day) -> String;
+    #[wasm_bindgen(method, catch, js_name = "between")]
+    pub fn try_between_with_day_and_day(
+        this: &Day,
+        start: Option<&Day>,
+        end: &Day,
+    ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "between")]
     pub fn between_with_zoned_and_day(this: &Day, start: &Zoned, end: &Day) -> String;
     #[wasm_bindgen(method, catch, js_name = "between")]
@@ -355,9 +396,9 @@ extern "C" {
         end: &Day,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_start(this: &Day, start: &DayFields, end: &Day) -> String;
+    pub fn between_with_start_and_day(this: &Day, start: &DayFields, end: &Day) -> String;
     #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_start(
+    pub fn try_between_with_start_and_day(
         this: &Day,
         start: &DayFields,
         end: &Day,
@@ -371,12 +412,16 @@ extern "C" {
         end: &Day,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_day_like_and_day(this: &Day, start: Option<&DayLike>, end: &Day) -> String;
-    #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_day_like_and_day(
+    pub fn between_with_day_like_and_zoned(
         this: &Day,
         start: Option<&DayLike>,
-        end: &Day,
+        end: &Zoned,
+    ) -> String;
+    #[wasm_bindgen(method, catch, js_name = "between")]
+    pub fn try_between_with_day_like_and_zoned(
+        this: &Day,
+        start: Option<&DayLike>,
+        end: &Zoned,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "between")]
     pub fn between_with_day_and_zoned(this: &Day, start: Option<&Day>, end: &Zoned) -> String;
@@ -411,21 +456,17 @@ extern "C" {
         end: &Zoned,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_day_like_and_zoned(
-        this: &Day,
-        start: Option<&DayLike>,
-        end: &Zoned,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_day_like_and_zoned(
-        this: &Day,
-        start: Option<&DayLike>,
-        end: &Zoned,
-    ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_end(this: &Day, start: Option<&Day>, end: &DayFields) -> String;
+    pub fn between_with_end(this: &Day, start: Option<&DayLike>, end: &DayFields) -> String;
     #[wasm_bindgen(method, catch, js_name = "between")]
     pub fn try_between_with_end(
+        this: &Day,
+        start: Option<&DayLike>,
+        end: &DayFields,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "between")]
+    pub fn between_with_day_and_end(this: &Day, start: Option<&Day>, end: &DayFields) -> String;
+    #[wasm_bindgen(method, catch, js_name = "between")]
+    pub fn try_between_with_day_and_end(
         this: &Day,
         start: Option<&Day>,
         end: &DayFields,
@@ -455,16 +496,12 @@ extern "C" {
         end: &DayFields,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_day_like_and_end(
-        this: &Day,
-        start: Option<&DayLike>,
-        end: &DayFields,
-    ) -> String;
+    pub fn between_with_day_like_and_str(this: &Day, start: Option<&DayLike>, end: &str) -> String;
     #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_day_like_and_end(
+    pub fn try_between_with_day_like_and_str(
         this: &Day,
         start: Option<&DayLike>,
-        end: &DayFields,
+        end: &str,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "between")]
     pub fn between_with_day_and_str(this: &Day, start: Option<&Day>, end: &str) -> String;
@@ -498,62 +535,14 @@ extern "C" {
         start: &str,
         end: &str,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_day_like_and_str(this: &Day, start: Option<&DayLike>, end: &str) -> String;
-    #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_day_like_and_str(
-        this: &Day,
-        start: Option<&DayLike>,
-        end: &str,
-    ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_day_and_day_like(this: &Day, start: Option<&Day>, end: &DayLike) -> String;
-    #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_day_and_day_like(
-        this: &Day,
-        start: Option<&Day>,
-        end: &DayLike,
-    ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_zoned_and_day_like(this: &Day, start: &Zoned, end: &DayLike) -> String;
-    #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_zoned_and_day_like(
-        this: &Day,
-        start: &Zoned,
-        end: &DayLike,
-    ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_start_and_day_like(this: &Day, start: &DayFields, end: &DayLike) -> String;
-    #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_start_and_day_like(
-        this: &Day,
-        start: &DayFields,
-        end: &DayLike,
-    ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_str_and_day_like(this: &Day, start: &str, end: &DayLike) -> String;
-    #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_str_and_day_like(
-        this: &Day,
-        start: &str,
-        end: &DayLike,
-    ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "between")]
-    pub fn between_with_day_like_and_day_like(
-        this: &Day,
-        start: Option<&DayLike>,
-        end: &DayLike,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "between")]
-    pub fn try_between_with_day_like_and_day_like(
-        this: &Day,
-        start: Option<&DayLike>,
-        end: &DayLike,
-    ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub async fn later(this: &Day, other: &Day) -> Result<String, JsValue>;
+    pub async fn later(this: &Day, other: &DayLike) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "later")]
-    pub fn later_promise(this: &Day, other: &Day) -> Promise<JsString>;
+    pub fn later_promise(this: &Day, other: &DayLike) -> Promise<JsString>;
+    #[wasm_bindgen(method, catch, js_name = "later")]
+    pub async fn later_with_day(this: &Day, other: &Day) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "later")]
+    pub fn later_with_day_promise(this: &Day, other: &Day) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "later")]
     pub async fn later_with_zoned(this: &Day, other: &Zoned) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "later")]
@@ -566,10 +555,6 @@ extern "C" {
     pub async fn later_with_str(this: &Day, other: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "later")]
     pub fn later_with_str_promise(this: &Day, other: &str) -> Promise<JsString>;
-    #[wasm_bindgen(method, catch, js_name = "later")]
-    pub async fn later_with_day_like(this: &Day, other: &DayLike) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "later")]
-    pub fn later_with_day_like_promise(this: &Day, other: &DayLike) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
@@ -656,71 +641,91 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "relativeTo")]
     pub fn relative_to(this: &RelativeOptions) -> Option<RelativeToKind>;
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-    pub fn set_relative_to(this: &RelativeOptions, val: &Zoned);
+    pub fn set_relative_to(this: &RelativeOptions, val: &RelativeToKind);
+    #[wasm_bindgen(method, setter, js_name = "relativeTo")]
+    pub fn set_relative_to_with_zoned_like(this: &RelativeOptions, val: &ZonedLike);
+    #[wasm_bindgen(method, setter, js_name = "relativeTo")]
+    pub fn set_relative_to_with_zoned(this: &RelativeOptions, val: &Zoned);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_zoned_fields(this: &RelativeOptions, val: &ZonedFields);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_str(this: &RelativeOptions, val: &str);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-    pub fn set_relative_to_with_zoned_like(this: &RelativeOptions, val: &ZonedLike);
+    pub fn set_relative_to_with_day_like(this: &RelativeOptions, val: &DayLike);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_day(this: &RelativeOptions, val: &Day);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_day_fields(this: &RelativeOptions, val: &DayFields);
-    #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-    pub fn set_relative_to_with_day_like(this: &RelativeOptions, val: &DayLike);
-    #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-    pub fn set_relative_to_with_relative_to_kind(this: &RelativeOptions, val: &RelativeToKind);
     #[doc = " A union alias read whole."]
     #[wasm_bindgen(method, getter)]
     pub fn zone(this: &RelativeOptions) -> Zone;
     #[wasm_bindgen(method, setter)]
-    pub fn set_zone(this: &RelativeOptions, val: &Zoned);
+    pub fn set_zone(this: &RelativeOptions, val: &Zone);
+    #[wasm_bindgen(method, setter, js_name = "zone")]
+    pub fn set_zone_with_zoned(this: &RelativeOptions, val: &Zoned);
     #[wasm_bindgen(method, setter, js_name = "zone")]
     pub fn set_zone_with_str(this: &RelativeOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "zone")]
-    pub fn set_zone_with_zone(this: &RelativeOptions, val: &Zone);
     #[doc = " Its dictionary arm is the read's fallback."]
     #[wasm_bindgen(method, getter)]
     pub fn zoned(this: &RelativeOptions) -> Option<ZonedLike>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_zoned(this: &RelativeOptions, val: &Zoned);
+    pub fn set_zoned(this: &RelativeOptions, val: &ZonedLike);
+    #[wasm_bindgen(method, setter, js_name = "zoned")]
+    pub fn set_zoned_with_zoned(this: &RelativeOptions, val: &Zoned);
     #[wasm_bindgen(method, setter, js_name = "zoned")]
     pub fn set_zoned_with_zoned_fields(this: &RelativeOptions, val: &ZonedFields);
     #[wasm_bindgen(method, setter, js_name = "zoned")]
     pub fn set_zoned_with_str(this: &RelativeOptions, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "zoned")]
-    pub fn set_zoned_with_zoned_like(this: &RelativeOptions, val: &ZonedLike);
     #[doc = " Only dictionaries."]
     #[wasm_bindgen(method, getter)]
     pub fn fields(this: &RelativeOptions) -> Object;
     #[wasm_bindgen(method, setter)]
-    pub fn set_fields(this: &RelativeOptions, val: &ZonedFields);
+    pub fn set_fields(this: &RelativeOptions, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "fields")]
+    pub fn set_fields_with_zoned_fields(this: &RelativeOptions, val: &ZonedFields);
     #[wasm_bindgen(method, setter, js_name = "fields")]
     pub fn set_fields_with_day_fields(this: &RelativeOptions, val: &DayFields);
-    #[wasm_bindgen(method, setter, js_name = "fields")]
-    pub fn set_fields_with_fields(this: &RelativeOptions, val: &Object);
 }
 impl RelativeOptions {
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn new(zone: &Zoned, fields: &ZonedFields) -> RelativeOptions {
+    pub fn new(zone: &Zone, fields: &Object) -> RelativeOptions {
         Self::builder(zone, fields).build()
     }
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn new_with_day_fields(zone: &Zoned, fields: &DayFields) -> RelativeOptions {
+    pub fn new_with_zoned_fields(zone: &Zone, fields: &ZonedFields) -> RelativeOptions {
+        Self::builder_with_zoned_fields(zone, fields).build()
+    }
+    #[doc = " * `zone` - A union alias read whole."]
+    #[doc = " * `fields` - Only dictionaries."]
+    pub fn new_with_day_fields(zone: &Zone, fields: &DayFields) -> RelativeOptions {
         Self::builder_with_day_fields(zone, fields).build()
     }
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn new_with_fields(zone: &Zoned, fields: &Object) -> RelativeOptions {
-        Self::builder_with_fields(zone, fields).build()
+    pub fn new_with_zoned(zone: &Zoned, fields: &Object) -> RelativeOptions {
+        Self::builder_with_zoned(zone, fields).build()
     }
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn new_with_str(zone: &str, fields: &ZonedFields) -> RelativeOptions {
+    pub fn new_with_zoned_and_zoned_fields(zone: &Zoned, fields: &ZonedFields) -> RelativeOptions {
+        Self::builder_with_zoned_and_zoned_fields(zone, fields).build()
+    }
+    #[doc = " * `zone` - A union alias read whole."]
+    #[doc = " * `fields` - Only dictionaries."]
+    pub fn new_with_zoned_and_day_fields(zone: &Zoned, fields: &DayFields) -> RelativeOptions {
+        Self::builder_with_zoned_and_day_fields(zone, fields).build()
+    }
+    #[doc = " * `zone` - A union alias read whole."]
+    #[doc = " * `fields` - Only dictionaries."]
+    pub fn new_with_str(zone: &str, fields: &Object) -> RelativeOptions {
         Self::builder_with_str(zone, fields).build()
+    }
+    #[doc = " * `zone` - A union alias read whole."]
+    #[doc = " * `fields` - Only dictionaries."]
+    pub fn new_with_str_and_zoned_fields(zone: &str, fields: &ZonedFields) -> RelativeOptions {
+        Self::builder_with_str_and_zoned_fields(zone, fields).build()
     }
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
@@ -729,27 +734,7 @@ impl RelativeOptions {
     }
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn new_with_str_and_fields(zone: &str, fields: &Object) -> RelativeOptions {
-        Self::builder_with_str_and_fields(zone, fields).build()
-    }
-    #[doc = " * `zone` - A union alias read whole."]
-    #[doc = " * `fields` - Only dictionaries."]
-    pub fn new_with_zone(zone: &Zone, fields: &ZonedFields) -> RelativeOptions {
-        Self::builder_with_zone(zone, fields).build()
-    }
-    #[doc = " * `zone` - A union alias read whole."]
-    #[doc = " * `fields` - Only dictionaries."]
-    pub fn new_with_zone_and_day_fields(zone: &Zone, fields: &DayFields) -> RelativeOptions {
-        Self::builder_with_zone_and_day_fields(zone, fields).build()
-    }
-    #[doc = " * `zone` - A union alias read whole."]
-    #[doc = " * `fields` - Only dictionaries."]
-    pub fn new_with_zone_and_fields(zone: &Zone, fields: &Object) -> RelativeOptions {
-        Self::builder_with_zone_and_fields(zone, fields).build()
-    }
-    #[doc = " * `zone` - A union alias read whole."]
-    #[doc = " * `fields` - Only dictionaries."]
-    pub fn builder(zone: &Zoned, fields: &ZonedFields) -> RelativeOptionsBuilder {
+    pub fn builder(zone: &Zone, fields: &Object) -> RelativeOptionsBuilder {
         let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_zone(zone);
         inner.set_fields(fields);
@@ -757,7 +742,15 @@ impl RelativeOptions {
     }
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn builder_with_day_fields(zone: &Zoned, fields: &DayFields) -> RelativeOptionsBuilder {
+    pub fn builder_with_zoned_fields(zone: &Zone, fields: &ZonedFields) -> RelativeOptionsBuilder {
+        let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_zone(zone);
+        inner.set_fields_with_zoned_fields(fields);
+        RelativeOptionsBuilder { inner }
+    }
+    #[doc = " * `zone` - A union alias read whole."]
+    #[doc = " * `fields` - Only dictionaries."]
+    pub fn builder_with_day_fields(zone: &Zone, fields: &DayFields) -> RelativeOptionsBuilder {
         let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_zone(zone);
         inner.set_fields_with_day_fields(fields);
@@ -765,18 +758,51 @@ impl RelativeOptions {
     }
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn builder_with_fields(zone: &Zoned, fields: &Object) -> RelativeOptionsBuilder {
+    pub fn builder_with_zoned(zone: &Zoned, fields: &Object) -> RelativeOptionsBuilder {
         let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_zone(zone);
-        inner.set_fields_with_fields(fields);
+        inner.set_zone_with_zoned(zone);
+        inner.set_fields(fields);
         RelativeOptionsBuilder { inner }
     }
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
-    pub fn builder_with_str(zone: &str, fields: &ZonedFields) -> RelativeOptionsBuilder {
+    pub fn builder_with_zoned_and_zoned_fields(
+        zone: &Zoned,
+        fields: &ZonedFields,
+    ) -> RelativeOptionsBuilder {
+        let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_zone_with_zoned(zone);
+        inner.set_fields_with_zoned_fields(fields);
+        RelativeOptionsBuilder { inner }
+    }
+    #[doc = " * `zone` - A union alias read whole."]
+    #[doc = " * `fields` - Only dictionaries."]
+    pub fn builder_with_zoned_and_day_fields(
+        zone: &Zoned,
+        fields: &DayFields,
+    ) -> RelativeOptionsBuilder {
+        let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_zone_with_zoned(zone);
+        inner.set_fields_with_day_fields(fields);
+        RelativeOptionsBuilder { inner }
+    }
+    #[doc = " * `zone` - A union alias read whole."]
+    #[doc = " * `fields` - Only dictionaries."]
+    pub fn builder_with_str(zone: &str, fields: &Object) -> RelativeOptionsBuilder {
         let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_zone_with_str(zone);
         inner.set_fields(fields);
+        RelativeOptionsBuilder { inner }
+    }
+    #[doc = " * `zone` - A union alias read whole."]
+    #[doc = " * `fields` - Only dictionaries."]
+    pub fn builder_with_str_and_zoned_fields(
+        zone: &str,
+        fields: &ZonedFields,
+    ) -> RelativeOptionsBuilder {
+        let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_zone_with_str(zone);
+        inner.set_fields_with_zoned_fields(fields);
         RelativeOptionsBuilder { inner }
     }
     #[doc = " * `zone` - A union alias read whole."]
@@ -790,48 +816,21 @@ impl RelativeOptions {
         inner.set_fields_with_day_fields(fields);
         RelativeOptionsBuilder { inner }
     }
-    #[doc = " * `zone` - A union alias read whole."]
-    #[doc = " * `fields` - Only dictionaries."]
-    pub fn builder_with_str_and_fields(zone: &str, fields: &Object) -> RelativeOptionsBuilder {
-        let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_zone_with_str(zone);
-        inner.set_fields_with_fields(fields);
-        RelativeOptionsBuilder { inner }
-    }
-    #[doc = " * `zone` - A union alias read whole."]
-    #[doc = " * `fields` - Only dictionaries."]
-    pub fn builder_with_zone(zone: &Zone, fields: &ZonedFields) -> RelativeOptionsBuilder {
-        let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_zone_with_zone(zone);
-        inner.set_fields(fields);
-        RelativeOptionsBuilder { inner }
-    }
-    #[doc = " * `zone` - A union alias read whole."]
-    #[doc = " * `fields` - Only dictionaries."]
-    pub fn builder_with_zone_and_day_fields(
-        zone: &Zone,
-        fields: &DayFields,
-    ) -> RelativeOptionsBuilder {
-        let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_zone_with_zone(zone);
-        inner.set_fields_with_day_fields(fields);
-        RelativeOptionsBuilder { inner }
-    }
-    #[doc = " * `zone` - A union alias read whole."]
-    #[doc = " * `fields` - Only dictionaries."]
-    pub fn builder_with_zone_and_fields(zone: &Zone, fields: &Object) -> RelativeOptionsBuilder {
-        let inner: RelativeOptions = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_zone_with_zone(zone);
-        inner.set_fields_with_fields(fields);
-        RelativeOptionsBuilder { inner }
-    }
 }
 pub struct RelativeOptionsBuilder {
     inner: RelativeOptions,
 }
 impl RelativeOptionsBuilder {
-    pub fn relative_to(self, val: &Zoned) -> Self {
+    pub fn relative_to(self, val: &RelativeToKind) -> Self {
         self.inner.set_relative_to(val);
+        self
+    }
+    pub fn relative_to_with_zoned_like(self, val: &ZonedLike) -> Self {
+        self.inner.set_relative_to_with_zoned_like(val);
+        self
+    }
+    pub fn relative_to_with_zoned(self, val: &Zoned) -> Self {
+        self.inner.set_relative_to_with_zoned(val);
         self
     }
     pub fn relative_to_with_zoned_fields(self, val: &ZonedFields) -> Self {
@@ -842,8 +841,8 @@ impl RelativeOptionsBuilder {
         self.inner.set_relative_to_with_str(val);
         self
     }
-    pub fn relative_to_with_zoned_like(self, val: &ZonedLike) -> Self {
-        self.inner.set_relative_to_with_zoned_like(val);
+    pub fn relative_to_with_day_like(self, val: &DayLike) -> Self {
+        self.inner.set_relative_to_with_day_like(val);
         self
     }
     pub fn relative_to_with_day(self, val: &Day) -> Self {
@@ -854,16 +853,12 @@ impl RelativeOptionsBuilder {
         self.inner.set_relative_to_with_day_fields(val);
         self
     }
-    pub fn relative_to_with_day_like(self, val: &DayLike) -> Self {
-        self.inner.set_relative_to_with_day_like(val);
-        self
-    }
-    pub fn relative_to_with_relative_to_kind(self, val: &RelativeToKind) -> Self {
-        self.inner.set_relative_to_with_relative_to_kind(val);
-        self
-    }
-    pub fn zoned(self, val: &Zoned) -> Self {
+    pub fn zoned(self, val: &ZonedLike) -> Self {
         self.inner.set_zoned(val);
+        self
+    }
+    pub fn zoned_with_zoned(self, val: &Zoned) -> Self {
+        self.inner.set_zoned_with_zoned(val);
         self
     }
     pub fn zoned_with_zoned_fields(self, val: &ZonedFields) -> Self {
@@ -872,10 +867,6 @@ impl RelativeOptionsBuilder {
     }
     pub fn zoned_with_str(self, val: &str) -> Self {
         self.inner.set_zoned_with_str(val);
-        self
-    }
-    pub fn zoned_with_zoned_like(self, val: &ZonedLike) -> Self {
-        self.inner.set_zoned_with_zoned_like(val);
         self
     }
     pub fn build(self) -> RelativeOptions {
@@ -895,31 +886,34 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn start(this: &Span) -> DayLike;
     #[wasm_bindgen(method, setter)]
-    pub fn set_start(this: &Span, val: &Day);
+    pub fn set_start(this: &Span, val: &DayLike);
+    #[wasm_bindgen(method, setter, js_name = "start")]
+    pub fn set_start_with_day(this: &Span, val: &Day);
     #[wasm_bindgen(method, setter, js_name = "start")]
     pub fn set_start_with_zoned(this: &Span, val: &Zoned);
     #[wasm_bindgen(method, setter, js_name = "start")]
     pub fn set_start_with_day_fields(this: &Span, val: &DayFields);
     #[wasm_bindgen(method, setter, js_name = "start")]
     pub fn set_start_with_str(this: &Span, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "start")]
-    pub fn set_start_with_day_like(this: &Span, val: &DayLike);
     #[wasm_bindgen(method, getter, js_name = "relativeTo")]
     pub fn relative_to(this: &Span) -> Option<DayLike>;
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-    pub fn set_relative_to(this: &Span, val: &Day);
+    pub fn set_relative_to(this: &Span, val: &DayLike);
+    #[wasm_bindgen(method, setter, js_name = "relativeTo")]
+    pub fn set_relative_to_with_day(this: &Span, val: &Day);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_zoned(this: &Span, val: &Zoned);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_day_fields(this: &Span, val: &DayFields);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_str(this: &Span, val: &str);
-    #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-    pub fn set_relative_to_with_day_like(this: &Span, val: &DayLike);
 }
 impl Span {
-    pub fn new(start: &Day) -> Span {
+    pub fn new(start: &DayLike) -> Span {
         Self::builder(start).build()
+    }
+    pub fn new_with_day(start: &Day) -> Span {
+        Self::builder_with_day(start).build()
     }
     pub fn new_with_zoned(start: &Zoned) -> Span {
         Self::builder_with_zoned(start).build()
@@ -930,12 +924,14 @@ impl Span {
     pub fn new_with_str(start: &str) -> Span {
         Self::builder_with_str(start).build()
     }
-    pub fn new_with_day_like(start: &DayLike) -> Span {
-        Self::builder_with_day_like(start).build()
-    }
-    pub fn builder(start: &Day) -> SpanBuilder {
+    pub fn builder(start: &DayLike) -> SpanBuilder {
         let inner: Span = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_start(start);
+        SpanBuilder { inner }
+    }
+    pub fn builder_with_day(start: &Day) -> SpanBuilder {
+        let inner: Span = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_start_with_day(start);
         SpanBuilder { inner }
     }
     pub fn builder_with_zoned(start: &Zoned) -> SpanBuilder {
@@ -953,18 +949,17 @@ impl Span {
         inner.set_start_with_str(start);
         SpanBuilder { inner }
     }
-    pub fn builder_with_day_like(start: &DayLike) -> SpanBuilder {
-        let inner: Span = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_start_with_day_like(start);
-        SpanBuilder { inner }
-    }
 }
 pub struct SpanBuilder {
     inner: Span,
 }
 impl SpanBuilder {
-    pub fn relative_to(self, val: &Day) -> Self {
+    pub fn relative_to(self, val: &DayLike) -> Self {
         self.inner.set_relative_to(val);
+        self
+    }
+    pub fn relative_to_with_day(self, val: &Day) -> Self {
+        self.inner.set_relative_to_with_day(val);
         self
     }
     pub fn relative_to_with_zoned(self, val: &Zoned) -> Self {
@@ -977,10 +972,6 @@ impl SpanBuilder {
     }
     pub fn relative_to_with_str(self, val: &str) -> Self {
         self.inner.set_relative_to_with_str(val);
-        self
-    }
-    pub fn relative_to_with_day_like(self, val: &DayLike) -> Self {
-        self.inner.set_relative_to_with_day_like(val);
         self
     }
     pub fn build(self) -> Span {
@@ -1018,13 +1009,25 @@ extern "C" {
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
     #[doc = " The arm the item reached JS as, and its day."]
-    pub fn describe(item: &Day) -> String;
+    pub fn describe(item: &DayLike) -> String;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
     #[doc = " The arm the item reached JS as, and its day."]
     #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe(item: &Day) -> Result<String, JsValue>;
+    pub fn try_describe(item: &DayLike) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "union-alias-reads")]
+extern "C" {
+    #[doc = " The arm the item reached JS as, and its day."]
+    #[wasm_bindgen(js_name = "describe")]
+    pub fn describe_with_day(item: &Day) -> String;
+}
+#[wasm_bindgen(module = "union-alias-reads")]
+extern "C" {
+    #[doc = " The arm the item reached JS as, and its day."]
+    #[wasm_bindgen(catch, js_name = "describe")]
+    pub fn try_describe_with_day(item: &Day) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
@@ -1064,18 +1067,6 @@ extern "C" {
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
-    #[doc = " The arm the item reached JS as, and its day."]
-    #[wasm_bindgen(js_name = "describe")]
-    pub fn describe_with_day_like(item: &DayLike) -> String;
-}
-#[wasm_bindgen(module = "union-alias-reads")]
-extern "C" {
-    #[doc = " The arm the item reached JS as, and its day."]
-    #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe_with_day_like(item: &DayLike) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "union-alias-reads")]
-extern "C" {
     #[doc = " [`describe`] of each item of a list, which holds the enum."]
     #[wasm_bindgen(js_name = "describeAll")]
     pub fn describe_all(items: &[DayLike]) -> String;
@@ -1099,12 +1090,22 @@ extern "C" {
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
     #[wasm_bindgen(js_name = "describeFields")]
-    pub fn describe_fields(fields: &ZonedFields) -> String;
+    pub fn describe_fields(fields: &Object) -> String;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeFields")]
-    pub fn try_describe_fields(fields: &ZonedFields) -> Result<String, JsValue>;
+    pub fn try_describe_fields(fields: &Object) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "union-alias-reads")]
+extern "C" {
+    #[wasm_bindgen(js_name = "describeFields")]
+    pub fn describe_fields_with_zoned_fields(fields: &ZonedFields) -> String;
+}
+#[wasm_bindgen(module = "union-alias-reads")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeFields")]
+    pub fn try_describe_fields_with_zoned_fields(fields: &ZonedFields) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
@@ -1115,16 +1116,6 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeFields")]
     pub fn try_describe_fields_with_day_fields(fields: &DayFields) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "union-alias-reads")]
-extern "C" {
-    #[wasm_bindgen(js_name = "describeFields")]
-    pub fn describe_fields_with_fields(fields: &Object) -> String;
-}
-#[wasm_bindgen(module = "union-alias-reads")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describeFields")]
-    pub fn try_describe_fields_with_fields(fields: &Object) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {

@@ -167,6 +167,15 @@ fun Bytes.quad(): Tuple4<UInt, Boolean, Double, String> {
     return Tuple4(r0.toUInt(), (s1 != 0), s2, s3!!.unsafeCast<JsString>().toString())
 }
 
+fun Bytes.getByteLength(): Double {
+    val r0 = fixtures.sample.flat.Bytes_getByteLength(this)
+    return r0
+}
+
+fun Bytes.setByteLength(value: String) {
+    fixtures.sample.flat.Bytes_setByteLength_str(this, value.toJsString())
+}
+
 object BytesStatic {
     fun from(items: Map<out JsString, out JsNumber>): Bytes {
         val r0 = fixtures.sample.flat.Bytes_from_Map_str_f64(items)

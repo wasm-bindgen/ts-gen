@@ -1,5 +1,4 @@
 // ts-gen-wasm-bindgen --lib-name slice-hints --export slice-hints
-// `Target.buffer`: `{@slice view}` on a property reads as a copy, as the property retains its value
 ir 1;
 with std;
 
@@ -11,15 +10,9 @@ module "slice-hints" {
   /// Retains the received array for `first()` to read.
   ///
   /// * `data` - consumed synchronously by the host
-  keepView(data: f64[]) throws;
-  /// Retains the received array for `first()` to read.
-  ///
-  /// * `data` - consumed synchronously by the host
   keepView(data: *f64[]) throws;
   /// * `data`
   keepCopy(data: Float64ArrayOrF64Array) throws;
-  /// * `data`
-  keepCopy(data: f64[]) throws;
   /// Reads element 0 of the last retained array.
   first(): f64 throws;
   /// * `values` - a plain `Array` instead of the typed copy
@@ -36,30 +29,20 @@ module "slice-hints" {
   listView(values: *f64[]): str throws;
   /// * `bytes`
   digest(bytes: DigestBytes): str throws;
-  /// * `bytes`
-  digest(bytes: u8[]): str throws;
   /// * `data`
   keepUnsharedView(data: Uint8ArrayOrF64Array) throws;
-  /// * `data`
-  keepUnsharedView(data: u8[]) throws;
   /// * `data`
   keepUnsharedView(@js(unshared) data: *u8[]) throws;
   /// * `data`
   keepSharedView(data: Uint8ArrayOrF64Array) throws;
   /// * `data`
-  keepSharedView(data: u8[]) throws;
-  /// * `data`
   keepSharedView(data: *u8[]) throws;
   /// * `buf` - filled by the host
   fillView(buf: BufKind) throws;
   /// * `buf` - filled by the host
-  fillView(buf: u8[]) throws;
-  /// * `buf` - filled by the host
   fillView(buf: *mut u8[]) throws;
   /// * `buf`
   fillUnsharedView(buf: BufKind) throws;
-  /// * `buf`
-  fillUnsharedView(buf: u8[]) throws;
   /// * `buf`
   fillUnsharedView(@js(unshared) buf: *mut u8[]) throws;
 
@@ -69,7 +52,6 @@ module "slice-hints" {
     /// The write destination.
     get buffer(): TargetBuffer?;
     set buffer(value: TargetBuffer);
-    set buffer(value: f64[]);
   }
 
   describeTarget(target: Target): str throws;
@@ -80,7 +62,7 @@ module "slice-hints" {
     get values(): WeightsValues;
     set values(value: WeightsValues);
     get samples(): arr<f64>?;
-    set samples(value: f64[]);
+    set samples(value: arr<f64>);
   }
 
   describeWeights(weights: Weights): str throws;

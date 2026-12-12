@@ -215,12 +215,17 @@ impl<'a> Gen<'a> {
             // Its arms are absolute, and named as `cx` would write them.
             let each = Param { ty, ..p.clone() };
             let mut arms = self.bound_arms(&each, cx, at)?;
-            // The enum itself, where the program can hold one, after its
-            // arms: the first keeps the bare name.
+            // The enum itself, where the program can hold one: before its
+            // arms by default, where it keeps the bare name, and after
+            // them under mono, where the first arm does.
             if self.takes_whole(&p.ty, cx) {
                 let given = |a: &Arm| matches!(a.given, Given::Param(_));
                 let held = self.bound_arms(p, cx, at)?.into_iter().filter(given);
-                arms.extend(held.map(|a| Arm { held: true, ..a }));
+                let held = held.map(|a| Arm { held: true, ..a });
+                match self.options.experimental_generic_mono {
+                    true => arms.extend(held),
+                    false => arms.splice(0..0, held).for_each(drop),
+                }
             }
             return Ok(arms);
         }
@@ -261,6 +266,7 @@ impl<'a> Gen<'a> {
             };
             out.push((name, self.arms(p, whole, cx, at)?, false));
         }
+        self.copies(m, set, &mut out, cx, at)?;
         self.fold_views(m, set, &mut out, cx);
         Ok(out)
     }
@@ -807,19 +813,22 @@ mod tests {
             "ir 1;\nclass Item {}\nenum Size { Item(Item); @js(\"auto\") Auto; }\nenum Text { @js(\"x\") X; Any(str); }\nenum Fill { @js(\"a\") A; @js(\"b\") B; Number(f64); }\ninterface I { get s(): Size; set s(value: Size); get t(): Text; set t(value: Text); get c(): Fill; set c(value: Fill); m(value: Fill); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_s(this: &I, val: &Item);");
+        // The getter reads the enum, so a program can hold one to write,
+        // under the bare name.
+        has(&out, "pub fn set_s(this: &I, val: &Size);");
+        has(&out, "pub fn set_s_with_item(this: &I, val: &Item);");
         has(&out, "pub fn set_s_auto(&self) {");
-        has(&out, "pub fn set_t(this: &I, val: &str);");
+        has(&out, "pub fn set_t(this: &I, val: &Text);");
+        has(&out, "pub fn set_t_with_str(this: &I, val: &str);");
         has(&out, "pub fn set_t_x(&self) {");
-        has(&out, "pub fn set_c(this: &I, val: f64);");
+        has(&out, "pub fn set_c(this: &I, val: &Fill);");
+        has(&out, "pub fn set_c_with_f64(this: &I, val: f64);");
         has(&out, "pub fn set_c_a(&self) {");
         has(&out, "pub fn set_c_b(&self) {");
-        has(&out, "pub fn m(this: &I, value: f64);");
+        has(&out, "pub fn m(this: &I, value: &Fill);");
+        has(&out, "pub fn m_with_f64(this: &I, value: f64);");
         has(&out, "pub fn m_a(&self) {");
         has(&out, "pub fn m_b(&self) {");
-        // The getter reads the enum, so a program can hold one to write.
-        has(&out, "pub fn set_s_with_size(this: &I, val: &Size);");
-        has(&out, "pub fn m_with_fill(this: &I, value: &Fill);");
     }
 
     #[test]
@@ -857,7 +866,8 @@ mod tests {
             "ir 1;\nenum Base { @js(\"\") Empty; @js(\"on\") On; }\nenum Fill { Base(Base); Text(str); }\ninterface I { get a(): Fill; set a(value: Fill); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_a(this: &I, val: Base);");
+        has(&out, "pub fn set_a(this: &I, val: &Fill);");
+        has(&out, "pub fn set_a_with_base(this: &I, val: Base);");
         has(&out, "pub fn set_a_with_str(this: &I, val: &str);");
     }
 

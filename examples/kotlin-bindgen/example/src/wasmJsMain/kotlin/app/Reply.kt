@@ -7,6 +7,7 @@ import std.Uint8Array
 import std.at
 import std.length
 import std.next
+import std.setAt
 import std.value
 import workers.*
 
@@ -27,6 +28,10 @@ fun text(body: String, status: UShort = 200u): Response {
 
 /** A typed array's bytes, which a `buffer` is written as. */
 fun Uint8Array.bytes(): ByteArray = ByteArray(length.toInt()) { at(it)!!.toInt().toByte() }
+
+/** The bytes in a fresh JS `Uint8Array`: a typed array's copy is no binding of its own. */
+fun ByteArray.toUint8Array(): Uint8Array =
+    Uint8Array(size.toDouble()).also { a -> forEachIndexed { i, b -> a.setAt(i.toUInt(), b.toUByte().toDouble()) } }
 
 /** The bytes of a JS `Uint8Array`, in hex. */
 fun Uint8Array.hex(): String =

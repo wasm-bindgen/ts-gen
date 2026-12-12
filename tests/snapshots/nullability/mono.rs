@@ -1025,15 +1025,15 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytes")]
-    fn __bytes_with_null(xs: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
-}
-pub fn bytes_with_null() -> Result<(), JsValue> {
-    __bytes_with_null(&::wasm_bindgen::JsValue::NULL)
+    pub fn bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
+    fn __bytes_with_null(xs: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
+}
+pub fn bytes_with_null() -> Result<(), JsValue> {
+    __bytes_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {

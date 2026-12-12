@@ -4,15 +4,10 @@ with std;
 
 module "typed-array-alias" {
   uniform(location: f64, values: Float32List) throws;
-  uniform(location: f64, values: f32[]) throws;
   uniformMaybe(values: Float32List!) throws;
-  uniformMaybe(values: f32[]) throws;
   label(value: Label) throws;
-  label(value: f32[]) throws;
   /// * `data` - copied by the callee
   write(data: Float32List) throws;
-  /// * `data` - copied by the callee
-  write(data: f32[]) throws;
   /// * `data` - copied by the callee
   write(data: *f32[]) throws;
   current(): Float32List throws;
@@ -21,21 +16,15 @@ module "typed-array-alias" {
   interface Uniforms {
     @js(object = { weights = weights })
     new(weights: Float32List);
-    @js(object = { weights = weights })
-    new(weights: f32[]);
     get weights(): Float32List;
     set weights(value: Float32List);
-    set weights(value: f32[]);
     get bias(): Float32List?;
     set bias(value: Float32List!);
-    set bias(value: f32[]);
   }
 
   class Program {
     new(values: Float32List) throws;
-    new(values: f32[]) throws;
     set values(value: Float32List);
-    set values(value: f32[]);
     get values(): Float32List;
   }
 

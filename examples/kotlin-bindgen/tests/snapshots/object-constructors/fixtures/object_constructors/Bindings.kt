@@ -364,10 +364,6 @@ var Bytes.bytes: Uint8Array
         fixtures.object_constructors.flat.Bytes_set_bytes_Uint8Array(this, value)
     }
 
-fun Bytes.setBytes(value: ByteArray) {
-    fixtures.object_constructors.flat.Bytes_set_bytes_u8(this, tsgen.runtime.typedArray("Uint8Array", value))
-}
-
 external interface Cleared : JsAny
 
 var Cleared.label: String?
@@ -869,14 +865,13 @@ var Lettered.c: String
 
 external interface Styled : JsAny
 
-val Styled.style: Address
-    get() {
-        val r0 = fixtures.object_constructors.flat.Styled_get_style(this)
-        return r0!!.unsafeCast<Address>()
-    }
+fun Styled.getStyle(): Address {
+    val r0 = fixtures.object_constructors.flat.Styled_getStyle(this)
+    return r0!!.unsafeCast<Address>()
+}
 
-fun Styled.setStyleWithStr(value: String) {
-    fixtures.object_constructors.flat.Styled_set_styleWithStr_str(this, value.toJsString())
+fun Styled.setStyle(value: String) {
+    fixtures.object_constructors.flat.Styled_setStyle_str(this, value.toJsString())
 }
 
 external interface Tagged : JsAny
@@ -1062,11 +1057,6 @@ fun Sized(size: Double): Sized = Sized(SizedSize.F64(size))
 
 fun Bytes(bytes: Uint8Array): Bytes {
     val r0 = fixtures.object_constructors.flat.Bytes_new_Uint8Array(bytes)
-    return r0!!.unsafeCast<Bytes>()
-}
-
-fun Bytes(bytes: ByteArray): Bytes {
-    val r0 = fixtures.object_constructors.flat.Bytes_new_u8(tsgen.runtime.typedArray("Uint8Array", bytes))
     return r0!!.unsafeCast<Bytes>()
 }
 

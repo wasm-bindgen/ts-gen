@@ -7,8 +7,10 @@ enum Code {
 }
 
 class Coded {
-  get code(): Code;
-  set code(value: CodedCode);
+  @js(getter, name = "code")
+  getCode(): Code;
+  @js(setter, name = "code")
+  setCode(value: CodedCode);
 }
 
 interface Repeated {

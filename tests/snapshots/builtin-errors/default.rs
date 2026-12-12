@@ -95,12 +95,17 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Formatter, JsValue>;
     #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_intl_locales_argument(
+        locales: &intl::LocalesArgument,
+    ) -> Result<Formatter, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
     pub fn new_with_str(locales: &str) -> Result<Formatter, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_slice(locales: &[String]) -> Result<Formatter, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_intl_locales_argument(
-        locales: &intl::LocalesArgument,
+    pub fn new_with_intl_locales_argument_and_options(
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Intl::DateTimeFormatOptions,
     ) -> Result<Formatter, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_str_and_options(
@@ -112,25 +117,12 @@ extern "C" {
         locales: &[String],
         options: &::js_sys::Intl::DateTimeFormatOptions,
     ) -> Result<Formatter, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_intl_locales_argument_and_options(
-        locales: Option<&intl::LocalesArgument>,
-        options: &::js_sys::Intl::DateTimeFormatOptions,
-    ) -> Result<Formatter, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn received(this: &Formatter) -> String;
     #[wasm_bindgen(method)]
     pub fn format(this: &Formatter) -> String;
     #[wasm_bindgen(method, catch, js_name = "format")]
     pub fn try_format(this: &Formatter) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "format")]
-    pub fn format_with_str(this: &Formatter, locales: &str) -> String;
-    #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format_with_str(this: &Formatter, locales: &str) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "format")]
-    pub fn format_with_slice(this: &Formatter, locales: &[String]) -> String;
-    #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format_with_slice(this: &Formatter, locales: &[String]) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "format")]
     pub fn format_with_intl_locales_argument(
         this: &Formatter,
@@ -140,6 +132,26 @@ extern "C" {
     pub fn try_format_with_intl_locales_argument(
         this: &Formatter,
         locales: &intl::LocalesArgument,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "format")]
+    pub fn format_with_str(this: &Formatter, locales: &str) -> String;
+    #[wasm_bindgen(method, catch, js_name = "format")]
+    pub fn try_format_with_str(this: &Formatter, locales: &str) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "format")]
+    pub fn format_with_slice(this: &Formatter, locales: &[String]) -> String;
+    #[wasm_bindgen(method, catch, js_name = "format")]
+    pub fn try_format_with_slice(this: &Formatter, locales: &[String]) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "format")]
+    pub fn format_with_intl_locales_argument_and_options(
+        this: &Formatter,
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Object,
+    ) -> String;
+    #[wasm_bindgen(method, catch, js_name = "format")]
+    pub fn try_format_with_intl_locales_argument_and_options(
+        this: &Formatter,
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Object,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "format")]
     pub fn format_with_str_and_options(
@@ -165,18 +177,6 @@ extern "C" {
         locales: &[String],
         options: &::js_sys::Object,
     ) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, js_name = "format")]
-    pub fn format_with_intl_locales_argument_and_options(
-        this: &Formatter,
-        locales: Option<&intl::LocalesArgument>,
-        options: &::js_sys::Object,
-    ) -> String;
-    #[wasm_bindgen(method, catch, js_name = "format")]
-    pub fn try_format_with_intl_locales_argument_and_options(
-        this: &Formatter,
-        locales: Option<&intl::LocalesArgument>,
-        options: &::js_sys::Object,
-    ) -> Result<String, JsValue>;
     #[wasm_bindgen(method)]
     pub fn locale(this: &Formatter, tag: &str) -> ::js_sys::Intl::Locale;
     #[wasm_bindgen(method, catch, js_name = "locale")]
@@ -190,6 +190,18 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describe")]
     pub fn try_describe() -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "builtin-errors")]
+extern "C" {
+    #[wasm_bindgen(js_name = "describe")]
+    pub fn describe_with_intl_locales_argument(locales: &intl::LocalesArgument) -> String;
+}
+#[wasm_bindgen(module = "builtin-errors")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describe")]
+    pub fn try_describe_with_intl_locales_argument(
+        locales: &intl::LocalesArgument,
+    ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
@@ -214,13 +226,17 @@ extern "C" {
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
     #[wasm_bindgen(js_name = "describe")]
-    pub fn describe_with_intl_locales_argument(locales: &intl::LocalesArgument) -> String;
+    pub fn describe_with_intl_locales_argument_and_options(
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Intl::DateTimeFormatOptions,
+    ) -> String;
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe_with_intl_locales_argument(
-        locales: &intl::LocalesArgument,
+    pub fn try_describe_with_intl_locales_argument_and_options(
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Intl::DateTimeFormatOptions,
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors")]
@@ -257,36 +273,17 @@ extern "C" {
 }
 #[wasm_bindgen(module = "builtin-errors")]
 extern "C" {
-    #[wasm_bindgen(js_name = "describe")]
-    pub fn describe_with_intl_locales_argument_and_options(
-        locales: Option<&intl::LocalesArgument>,
-        options: &::js_sys::Intl::DateTimeFormatOptions,
-    ) -> String;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describe")]
-    pub fn try_describe_with_intl_locales_argument_and_options(
-        locales: Option<&intl::LocalesArgument>,
-        options: &::js_sys::Intl::DateTimeFormatOptions,
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "builtin-errors")]
-extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FormatSettings;
     #[wasm_bindgen(method, getter)]
     pub fn locales(this: &FormatSettings) -> Option<intl::LocalesArgument>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_locales(this: &FormatSettings, val: &str);
+    pub fn set_locales(this: &FormatSettings, val: &intl::LocalesArgument);
+    #[wasm_bindgen(method, setter, js_name = "locales")]
+    pub fn set_locales_with_str(this: &FormatSettings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "locales")]
     pub fn set_locales_with_slice(this: &FormatSettings, val: &[String]);
-    #[wasm_bindgen(method, setter, js_name = "locales")]
-    pub fn set_locales_with_intl_locales_argument(
-        this: &FormatSettings,
-        val: &intl::LocalesArgument,
-    );
     #[wasm_bindgen(method, getter, js_name = "dateTime")]
     pub fn date_time(this: &FormatSettings) -> Option<::js_sys::Intl::DateTimeFormatOptions>;
     #[wasm_bindgen(method, setter, js_name = "dateTime")]
@@ -311,16 +308,16 @@ pub struct FormatSettingsBuilder {
     inner: FormatSettings,
 }
 impl FormatSettingsBuilder {
-    pub fn locales(self, val: &str) -> Self {
+    pub fn locales(self, val: &intl::LocalesArgument) -> Self {
         self.inner.set_locales(val);
+        self
+    }
+    pub fn locales_with_str(self, val: &str) -> Self {
+        self.inner.set_locales_with_str(val);
         self
     }
     pub fn locales_with_slice(self, val: &[String]) -> Self {
         self.inner.set_locales_with_slice(val);
-        self
-    }
-    pub fn locales_with_intl_locales_argument(self, val: &intl::LocalesArgument) -> Self {
-        self.inner.set_locales_with_intl_locales_argument(val);
         self
     }
     pub fn date_time(self, val: &::js_sys::Intl::DateTimeFormatOptions) -> Self {

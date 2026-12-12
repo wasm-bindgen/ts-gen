@@ -38,6 +38,8 @@ js_code	fixtures.sample.flat.Bytes_one	tw:js/global	Bytes#one()
 js_code	fixtures.sample.flat.Bytes_quad	tw:js/global	Bytes#quad()
 js_code	fixtures.sample.flat.ret_i32	tw:ret	i32
 js_code	fixtures.sample.flat.ret_f64	tw:ret	f64
+js_code	fixtures.sample.flat.Bytes_getByteLength	tw:js/global	Bytes#getByteLength()
+js_code	fixtures.sample.flat.Bytes_setByteLength_str	tw:js/global	Bytes#setByteLength(str)
 js_code	fixtures.sample.flat.SliceOptions_new	tw:js/global	SliceOptions.new()
 js_code	fixtures.sample.flat.SliceOptions_get_start	tw:js/global	SliceOptions#get:start()
 js_code	fixtures.sample.flat.SliceOptions_set_start_u32	tw:js/global	SliceOptions#set:start(u32)

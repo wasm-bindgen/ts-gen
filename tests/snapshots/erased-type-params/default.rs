@@ -205,10 +205,10 @@ extern "C" {
     pub fn set_indexed(this: &Nested, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn keys(this: &Nested) -> NestedKeys;
-    #[wasm_bindgen(method, setter, js_name = "keys")]
-    fn __set_keys_x(this: &Nested, val: &str);
     #[wasm_bindgen(method, setter)]
     pub fn set_keys(this: &Nested, val: NestedKeys);
+    #[wasm_bindgen(method, setter, js_name = "keys")]
+    fn __set_keys_x(this: &Nested, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn mapped(this: &Nested) -> NestedMapped;
     #[wasm_bindgen(method, setter)]

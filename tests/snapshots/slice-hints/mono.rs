@@ -333,37 +333,37 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_values(this: &Weights, val: &Float64Array);
     #[wasm_bindgen(method, setter, js_name = "values")]
-    pub fn set_values_with_slice(this: &Weights, #[wasm_bindgen(slice = "array")] val: &[f64]);
-    #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_weights_values(this: &Weights, val: &WeightsValues);
+    #[wasm_bindgen(method, setter, js_name = "values")]
+    pub fn set_values_with_slice(this: &Weights, #[wasm_bindgen(slice = "copy")] val: &[f64]);
     #[wasm_bindgen(method, getter)]
     pub fn samples(this: &Weights) -> Option<Vec<f64>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_samples(this: &Weights, #[wasm_bindgen(slice = "copy")] val: &[f64]);
+    pub fn set_samples(this: &Weights, #[wasm_bindgen(slice = "array")] val: &[f64]);
 }
 impl Weights {
     pub fn new(values: &Float64Array) -> Weights {
         Self::builder(values).build()
     }
-    pub fn new_with_slice(values: &[f64]) -> Weights {
-        Self::builder_with_slice(values).build()
-    }
     pub fn new_with_weights_values(values: &WeightsValues) -> Weights {
         Self::builder_with_weights_values(values).build()
+    }
+    pub fn new_with_slice(values: &[f64]) -> Weights {
+        Self::builder_with_slice(values).build()
     }
     pub fn builder(values: &Float64Array) -> WeightsBuilder {
         let inner: Weights = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_values(values);
         WeightsBuilder { inner }
     }
-    pub fn builder_with_slice(values: &[f64]) -> WeightsBuilder {
-        let inner: Weights = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_values_with_slice(values);
-        WeightsBuilder { inner }
-    }
     pub fn builder_with_weights_values(values: &WeightsValues) -> WeightsBuilder {
         let inner: Weights = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_values_with_weights_values(values);
+        WeightsBuilder { inner }
+    }
+    pub fn builder_with_slice(values: &[f64]) -> WeightsBuilder {
+        let inner: Weights = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_values_with_slice(values);
         WeightsBuilder { inner }
     }
 }

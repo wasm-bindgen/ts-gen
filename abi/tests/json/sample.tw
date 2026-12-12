@@ -77,6 +77,10 @@ class Bytes {
   slice(range: SliceOptions): Bytes;
   one(): (str,);
   quad(): (u32, bool, f64, str);
+  @js(getter, name = "byteLength")
+  getByteLength(): f64;
+  @js(setter, name = "byteLength")
+  setByteLength(value: str);
 }
 
 interface SliceOptions {

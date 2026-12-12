@@ -547,11 +547,7 @@ interface ServiceWorkerGlobalScope extends WorkerGlobalScope {
   structuredClone<T>(value: T, options: StructuredSerializeOptions): T throws;
   reportError(error: Any) throws;
   @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: RequestInfo): future<Response>;
-  @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
   fetch(input: InputKind): future<Response>;
-  @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: RequestInfo, init: RequestInit<RequestInitCfProperties>?): future<Response>;
   @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
   fetch(input: InputKind, init: RequestInit<RequestInitCfProperties>?): future<Response>;
   get self(): ServiceWorkerGlobalScope;
@@ -714,11 +710,7 @@ structuredClone<T>(value: T): T throws;
 structuredClone<T>(value: T, options: StructuredSerializeOptions): T throws;
 reportError(error: Any) throws;
 @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
-fetch(input: RequestInfo): future<Response>;
-@js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
 fetch(input: InputKind): future<Response>;
-@js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
-fetch(input: RequestInfo, init: RequestInit<RequestInitCfProperties>?): future<Response>;
 @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
 fetch(input: InputKind, init: RequestInit<RequestInitCfProperties>?): future<Response>;
 get self(): ServiceWorkerGlobalScope;
@@ -1854,15 +1846,10 @@ class CacheStorage {
 ///
 /// [Cloudflare Docs Reference](https://developers.cloudflare.com/workers/runtime-apis/cache/)
 class Cache {
-  delete(request: RequestInfo): future<bool>;
   delete(request: CacheRequest): future<bool>;
-  delete(request: RequestInfo, options: CacheQueryOptions): future<bool>;
   delete(request: CacheRequest, options: CacheQueryOptions): future<bool>;
-  match(request: RequestInfo): future<Response?>;
   match(request: CacheRequest): future<Response?>;
-  match(request: RequestInfo, options: CacheQueryOptions): future<Response?>;
   match(request: CacheRequest, options: CacheQueryOptions): future<Response?>;
-  put(request: RequestInfo, response: Response): future<unit>;
   put(request: CacheRequest, response: Response): future<unit>;
 }
 
@@ -2239,10 +2226,6 @@ class TextEncoder {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)
   encodeInto(input: str, buffer: Uint8Array): TextEncoderEncodeIntoResult throws;
-  /// The **`TextEncoder.encodeInto()`** method takes a string to encode and a destination Uint8Array to put resulting UTF-8 encoded text into, and returns a dictionary object indicating the progress of the encoding.
-  ///
-  /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)
-  encodeInto(input: str, buffer: u8[]): TextEncoderEncodeIntoResult throws;
   get encoding(): str;
 }
 
@@ -2666,10 +2649,8 @@ interface ResponseInit {
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Request)
 class Request<CfHostMetadata = Any, Cf = CfProperties> extends Body {
-  new(input: RequestOrStr) throws;
-  new(input: RequestInfoOrURL) throws;
-  new(input: RequestOrStr, init: RequestInit<Cf>) throws;
-  new(input: RequestInfoOrURL, init: RequestInit<Cf>) throws;
+  new(input: RequestInput) throws;
+  new(input: RequestInput, init: RequestInit<Cf>) throws;
   /// The **`clone()`** method of the Request interface creates a copy of the current `Request` object.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Request/clone)
@@ -2828,11 +2809,7 @@ namespace Rpc {
 
 interface Fetcher<T = unit> {
   @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: RequestInfo): future<Response>;
-  @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
   fetch(input: InputKind): future<Response>;
-  @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: RequestInfo, init: RequestInit<CfProperties>?): future<Response>;
   @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
   fetch(input: InputKind, init: RequestInit<CfProperties>?): future<Response>;
   connect(address: FetcherAddress): Socket throws;
@@ -10778,8 +10755,6 @@ interface EventPluginContext<Env, Data, PluginArgs> {
 interface PubSubMessage {
   @js(object = { mid = mid, broker = broker, topic = topic, clientId = clientId, receivedAt = receivedAt, contentType = contentType, payloadFormatIndicator = payloadFormatIndicator, payload = payload })
   new(mid: f64, broker: str, topic: str, clientId: str, receivedAt: f64, contentType: str, payloadFormatIndicator: f64, payload: PubSubMessagePayload);
-  @js(object = { mid = mid, broker = broker, topic = topic, clientId = clientId, receivedAt = receivedAt, contentType = contentType, payloadFormatIndicator = payloadFormatIndicator, payload = payload })
-  new(mid: f64, broker: str, topic: str, clientId: str, receivedAt: f64, contentType: str, payloadFormatIndicator: f64, payload: u8[]);
   get mid(): f64;
   get broker(): str;
   get topic(): str;
@@ -10790,7 +10765,6 @@ interface PubSubMessage {
   get payloadFormatIndicator(): f64;
   get payload(): PubSubMessagePayload;
   set payload(value: PubSubMessagePayload);
-  set payload(value: u8[]);
 }
 
 interface JsonWebKeyWithKid extends JsonWebKey {
@@ -11939,15 +11913,12 @@ interface VectorizeIndexInfo {
 /// Represents a single vector value set along with its associated metadata.
 interface VectorizeVector {
   @js(object = { id = id, values = values })
-  new(id: str, values: VectorFloatArray);
-  @js(object = { id = id, values = values })
   new(id: str, values: ValuesKind);
   /// The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents.
   get id(): str;
   set id(value: str);
   /// The vector values
   get values(): ValuesKind;
-  set values(value: VectorFloatArray);
   set values(value: ValuesKind);
   /// The namespace this vector belongs to.
   get namespace(): str?;
@@ -11966,7 +11937,6 @@ interface VectorizeMatch {
   set score(value: f64);
   /// The vector values
   get values(): ValuesKind?;
-  set values(value: VectorFloatArray);
   set values(value: ValuesKind);
   /// The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents.
   get id(): str;
@@ -12028,21 +11998,7 @@ class VectorizeIndex {
   /// * `options` - Configuration options to massage the returned data.
   ///
   /// Returns: A promise that resolves with matched and scored vectors.
-  query(vector: VectorFloatArray): future<VectorizeMatches>;
-  /// Use the provided vector to perform a similarity search across the index.
-  ///
-  /// * `vector` - Input vector that will be used to drive the similarity search.
-  /// * `options` - Configuration options to massage the returned data.
-  ///
-  /// Returns: A promise that resolves with matched and scored vectors.
   query(vector: VectorKind): future<VectorizeMatches>;
-  /// Use the provided vector to perform a similarity search across the index.
-  ///
-  /// * `vector` - Input vector that will be used to drive the similarity search.
-  /// * `options` - Configuration options to massage the returned data.
-  ///
-  /// Returns: A promise that resolves with matched and scored vectors.
-  query(vector: VectorFloatArray, options: VectorizeQueryOptions): future<VectorizeMatches>;
   /// Use the provided vector to perform a similarity search across the index.
   ///
   /// * `vector` - Input vector that will be used to drive the similarity search.
@@ -12090,21 +12046,7 @@ class Vectorize {
   /// * `options` - Configuration options to massage the returned data.
   ///
   /// Returns: A promise that resolves with matched and scored vectors.
-  query(vector: VectorFloatArray): future<VectorizeMatches>;
-  /// Use the provided vector to perform a similarity search across the index.
-  ///
-  /// * `vector` - Input vector that will be used to drive the similarity search.
-  /// * `options` - Configuration options to massage the returned data.
-  ///
-  /// Returns: A promise that resolves with matched and scored vectors.
   query(vector: VectorKind): future<VectorizeMatches>;
-  /// Use the provided vector to perform a similarity search across the index.
-  ///
-  /// * `vector` - Input vector that will be used to drive the similarity search.
-  /// * `options` - Configuration options to massage the returned data.
-  ///
-  /// Returns: A promise that resolves with matched and scored vectors.
-  query(vector: VectorFloatArray, options: VectorizeQueryOptions): future<VectorizeMatches>;
   /// Use the provided vector to perform a similarity search across the index.
   ///
   /// * `vector` - Input vector that will be used to drive the similarity search.
@@ -15282,7 +15224,7 @@ enum RequestOrStr {
   Str(str);
 }
 
-enum RequestInfoOrURL {
+enum RequestInput {
   RequestOrStr(RequestOrStr);
   URL(URL);
 }

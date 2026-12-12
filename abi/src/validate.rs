@@ -677,51 +677,76 @@ impl<'a> Validator<'a> {
         self.properties(&c.members, &ccx);
     }
 
-    /// A getter and the setters of its name are one property, whose value
-    /// a setter of it takes as the getter reads it, with a setter's empties
-    /// (§6, §9): what a read gives can be written back. A setter of a
-    /// constant takes no value.
+    /// A getter and a setter of one JS name are one field (§6): at most
+    /// one setter, which takes what the getter reads, less `undefined`
+    /// (§9). A setter of a constant takes no value.
     fn properties<'m>(
         &self,
         members: impl IntoIterator<Item = &'m Member> + Clone,
         cx: &Context<'_>,
     ) {
-        for g in members.clone() {
-            let MemberKind::Get(name) = &g.kind else {
+        let js = |m: &Member| {
+            m.meta
+                .attrs
+                .js
+                .rename()
+                .or(m.kind.name())
+                .map(str::to_owned)
+        };
+        let mut seen = HashSet::new();
+        for s in members.clone() {
+            let MemberKind::Set(_) = &s.kind else {
                 continue;
             };
-            let set = |m: &&'m Member| {
-                m.kind == MemberKind::Set(name.clone()) && m.is_static == g.is_static
-            };
-            let values: Vec<&Type> = (members.clone().into_iter().filter(set))
-                .filter_map(|m| match m.params.as_slice() {
-                    [p] => Some(&p.ty),
-                    _ => None,
-                })
-                .collect();
-            if values.is_empty() || values.iter().any(|t| self.writes(t, &g.result, cx)) {
+            let name = js(s);
+            if !seen.insert((name.clone(), s.is_static)) {
                 continue;
             }
-            self.err(
-                g.meta.span,
-                format!(
-                    "`{}` reads `{}`, which no setter of `{name}` takes: a setter of a property takes what its getter reads",
-                    member_label(g),
-                    crate::text::print_type(&g.result)
-                ),
-            );
+            let field = |m: &&'m Member| js(m) == name && m.is_static == s.is_static;
+            let of = |set: bool| {
+                (members.clone().into_iter().filter(field))
+                    .filter(move |m| matches!(m.kind, MemberKind::Set(_)) == set)
+                    .filter(|m| matches!(m.kind, MemberKind::Set(_) | MemberKind::Get(_)))
+            };
+            if of(true).count() > 1 {
+                let name = name.clone().unwrap_or_default();
+                self.err(
+                    s.meta.span,
+                    format!("the property `{name}` has two setters: a property is one field, and a setter never overloads"),
+                );
+                continue;
+            }
+            let (Some(g), [p]) = (of(false).next(), s.params.as_slice()) else {
+                continue;
+            };
+            if !self.writes(&p.ty, &g.result, cx) {
+                self.err(
+                    g.meta.span,
+                    format!(
+                        "`{}` reads `{}`, which `{}` doesn't take: a property's setter takes what its getter reads, less `undefined`",
+                        member_label(g),
+                        crate::text::print_type(&g.result),
+                        member_label(s),
+                    ),
+                );
+            }
         }
     }
 
-    /// Whether a setter of `set` writes each value a getter of `get`
-    /// reads: its type, an enum of it or, for a list of numbers, the copy
-    /// of their typed array (§11), and its `null` where it reads one, which
-    /// a `?` takes as it takes `undefined`.
+    /// Whether a setter of `set` writes what a getter of `get` reads: the
+    /// one type, with `null` where the getter reads `null`, and only where
+    /// it may (a `?` reads it in the default mode). An export's `?` takes
+    /// what `!` does.
     fn writes(&self, set: &Type, get: &Type, cx: &Context<'_>) -> bool {
         let (s, su, sn) = self.symbols.empties(set, cx);
-        let (g, _, gn) = self.symbols.empties(get, cx);
-        let copy = matches!((&s, &g), (Type::Vec(a), Type::Array(b)) if a == b);
-        (sn || su || !gn) && (copy || self.within(&s, &g, cx, 0))
+        let (g, gu, gn) = self.symbols.empties(get, cx);
+        let null = sn || su;
+        (null || !gn) && (!null || gn || gu) && self.same(&s, &g, cx)
+    }
+
+    /// Whether `a` and `b` are one type, however each is spelled.
+    fn same(&self, a: &Type, b: &Type, cx: &Context<'_>) -> bool {
+        a == b || (self.within(a, b, cx, 0) && self.within(b, a, cx, 0))
     }
 
     /// Each associated type matches on a concretely bounded parameter of
@@ -1214,6 +1239,29 @@ impl<'a> Validator<'a> {
                     }
                     "index"
                 }
+                JsEntry::Getter => {
+                    if !matches!(m.kind, MemberKind::Method(_)) || !m.params.is_empty() {
+                        self.err(
+                            span,
+                            format!(
+                                "`@js(getter)` applies to a method of no parameter, not `{label}`"
+                            ),
+                        );
+                    }
+                    "getter"
+                }
+                JsEntry::Setter => {
+                    if !matches!(m.kind, MemberKind::Method(_))
+                        || m.params.len() != 1
+                        || m.result != Type::Unit
+                    {
+                        self.err(
+                            span,
+                            format!("`@js(setter)` applies to a method of one parameter and no result, not `{label}`"),
+                        );
+                    }
+                    "setter"
+                }
                 JsEntry::Symbol(s) => {
                     if matches!(m.kind, MemberKind::New(_)) {
                         self.err(
@@ -1287,10 +1335,30 @@ impl<'a> Validator<'a> {
             };
             *kinds.entry(kind).or_default() += 1;
         }
-        for (k, n) in kinds {
-            if n > 1 {
+        for (k, n) in &kinds {
+            if *n > 1 {
                 self.err(span, format!("`{label}` has more than one `@js({k} ...)`"));
             }
+        }
+        let access = ["getter", "setter"]
+            .into_iter()
+            .filter(|k| kinds.contains_key(k));
+        match access.collect::<Vec<_>>()[..] {
+            [_, _] => self.err(
+                span,
+                format!("`{label}`: `@js(getter)` and `@js(setter)` exclude each other"),
+            ),
+            [k] => {
+                for other in ["args", "index", "this"] {
+                    if kinds.contains_key(other) {
+                        self.err(
+                            span,
+                            format!("`{label}`: `@js({k})` reads or writes the property, so it excludes `{other}`"),
+                        );
+                    }
+                }
+            }
+            _ => {}
         }
         let mut scope = Scope::new(m, cx, &lets, false);
         if let Some(t) = args {
