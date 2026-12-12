@@ -235,6 +235,10 @@ external fun Color_parse_str(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Color_get_all(): JsAny?
 
+/** tw:js/global Shade.parse(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shade_parse_str(p0: JsAny?): Int
+
 /** tw:js/global mode(Mode) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun mode_Mode(p0: Int, p1: JsAny?): Int
@@ -442,6 +446,14 @@ external fun unbox_Color(p0: JsAny?): Int
 /** tw:box Color */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Color(p0: Int): JsAny?
+
+/** tw:unbox Shade */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Shade(p0: JsAny?): Int
+
+/** tw:box Shade */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Shade(p0: Int): JsAny?
 
 /** tw:unbox More */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

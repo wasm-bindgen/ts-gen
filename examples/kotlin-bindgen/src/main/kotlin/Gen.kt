@@ -104,6 +104,9 @@ class Gen(
         }
     }
 
+    /** The enums with a static member, which their companions take. */
+    private val staticEnums by lazy { low.members.mapNotNullTo(HashSet()) { m -> m.owner?.takeIf { it !in classes } } }
+
     /** An enum's declaration: none for a `T?!` or `err`. */
     private fun declOf(l: EnumL): DeclL? = enumDecls[l.path]
 
@@ -991,6 +994,9 @@ class Gen(
         val fname = flatName(m.key)
         val flat = flatImport(fname, Import(m.module!!, m.key), sig.coreParams, sig.coreResults, kdoc("", m.doc))
         val owner = m.owner?.let { classes[it] }
+        // An enum's static member extends the enum's companion.
+        val ofEnum = m.owner?.takeIf { owner == null }?.let { enums[it] ?: libEnums[it] }
+        val recv = ofEnum?.let { "${enumKt(it)}.Companion." } ?: ""
         val names = paramNames(m)
         val ps = m.params.indices.map { i -> sig.params.first { it.role == "param" && it.index == i }.repr!! }
         // A spread parameter, last, is a vararg of its elements.
@@ -1011,7 +1017,7 @@ class Gen(
         val mtps = tparamDecl(mt)
         val static = owner == null || m.isStatic || m.kind == "new"
         val scope = m.namespace.joinToString(".")
-        fun sigKey(n: String, types: List<String> = ps.map { projected { kt(it) } }) = "${owner?.path ?: scope}|$static|${m.kind}|$n(${types.joinToString()})"
+        fun sigKey(n: String, types: List<String> = ps.map { projected { kt(it) } }) = "${owner?.path ?: ofEnum?.path ?: scope}|$static|${m.kind}|$n(${types.joinToString()})"
         val name = q(sanitize(m.name ?: "new")).let { n ->
             val variant = m.variant?.takeIf { m.kind == "method" || m.kind == "new" }?.let { q(sanitize(it)) }
             when {
@@ -1056,6 +1062,16 @@ class Gen(
             return if (out.isEmpty()) "" else "$out\n"
         }
         when {
+            ofEnum != null && m.kind == "get" ->
+                topLevel.append(doc(0)).append(property("val $recv$name$resKt", body(""), null, 0)).append('\n')
+            ofEnum != null && m.kind == "set" -> {
+                val setName = "set${upperFirst(sanitize(m.name!!))}"
+                topLevel.append(doc(0)).append(block("fun $recv$setName($psDecl)", body(""), 0)).append('\n')
+                    .append(overloads("$recv$setName", setName, emptyList(), 0))
+            }
+            ofEnum != null ->
+                topLevel.append(doc(0)).append(block("fun $mtps$recv$name($psDecl)$resKt", body(""), 0)).append('\n')
+                    .append(overloads("$mtps$recv$name", name, mt, 0))
             owner == null && (m.kind == "get" || m.kind == "set") -> {
                 val out = if (m.namespace.isEmpty()) topLevel else nsText(m.namespace)
                 val n = if (m.namespace.isEmpty()) 0 else 4
@@ -1460,6 +1476,7 @@ class Gen(
             }
             else -> {
                 out.append("sealed interface $name {\n")
+                if (l.path in staticEnums) out.append("    companion object\n")
                 // An arm of the type's own name hides it in its body.
                 val base = if (l.arms.any { q(sanitize(it.name)) == name }) "$pkg.$name" else name
                 for (a in l.arms) {

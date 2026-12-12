@@ -110,6 +110,15 @@ declare namespace Color {
   const all: Color[];
 }
 
+// The same-named static of another enum is that enum's own.
+declare enum Shade {
+  Dark = 1,
+  Light = 2,
+}
+declare namespace Shade {
+  function parse(s: string): Shade;
+}
+
 // An open literal set keeps its literals, and any other string in the
 // `Str` that ends it. A union written in place isn't the alias that holds
 // its arms.

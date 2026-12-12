@@ -188,7 +188,7 @@ class MemberL(
     /** `import` or `export`. */
     val role: String,
     val module: String?,
-    /** The owning class or interface's canonical location. */
+    /** The owning class, interface or enum's canonical location. */
     val owner: String?,
     val namespace: List<String>,
     /** `method`, `get`, `set` or `new`. */

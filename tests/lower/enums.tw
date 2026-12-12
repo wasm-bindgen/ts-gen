@@ -153,6 +153,12 @@ enum Color: i32 {
   static get all(): arr<Color>;
 }
 
+enum Shade: i32 {
+  Dark = 1;
+  Light = 2;
+  static parse(s: str): Shade throws;
+}
+
 mode(m: Mode): Mode throws;
 speed(m: Mode) throws;
 speed(m: Mode, hint: SpeedHint) throws;

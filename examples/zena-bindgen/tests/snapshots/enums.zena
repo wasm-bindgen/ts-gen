@@ -45,6 +45,11 @@ export enum Color {
   Green = 2,
 }
 
+export enum Shade {
+  Dark = 1,
+  Light = 2,
+}
+
 export enum More {
   A = 1,
   B = 2,
@@ -901,6 +906,9 @@ declare function __parse(p0: String): Color;
 @external("tw:js/global", "Color.get:all()", "tw")
 declare function __all(): array<var i32>;
 
+@external("tw:js/global", "Shade.parse(str)", "tw, throws:err")
+declare function __parse2(p0: String): Shade;
+
 @external("tw:js/global", "mode(Mode)", "tw, throws:err")
 declare function __mode(p0: i32, p1: externref | null): inline (i32, externref | null);
 
@@ -1327,6 +1335,10 @@ export function parse(s: String): Color {
 export function all(): FixedArray<Color> {
   let r0 = __all();
   return __Color_array_in(r0);
+}
+
+export function parse2(s: String): Shade {
+  return __parse2(s);
 }
 
 export function mode(m: Mode): Mode {

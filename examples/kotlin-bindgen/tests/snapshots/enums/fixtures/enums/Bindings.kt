@@ -373,16 +373,21 @@ fun marks(g: ZeroOrFiveOrN10, s: WeekOrStr) {
 
 fun marks(g: ZeroOrFiveOrN10, s: JsString) = marks(g, WeekOrStr.Other(s))
 
-fun parse(s: String): Color {
+fun Color.Companion.parse(s: String): Color {
     val r0 = try { fixtures.enums.flat.Color_parse_str(s.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return Color(r0)
 }
 
-val all: JsArray<JsAny?>
+val Color.Companion.all: JsArray<JsAny?>
     get() {
         val r0 = fixtures.enums.flat.Color_get_all()
         return r0!!.unsafeCast<JsArray<JsAny?>>()
     }
+
+fun Shade.Companion.parse(s: String): Shade {
+    val r0 = try { fixtures.enums.flat.Shade_parse_str(s.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return Shade(r0)
+}
 
 fun mode(m: Mode): Mode {
     val w0 = encodeMode(m)
@@ -612,6 +617,17 @@ fun Color.toJs(): JsAny {
 fun JsAny.toColor(): Color {
     val r0 = fixtures.enums.flat.unbox_Color(this)
     return Color(r0)
+}
+
+/** `Shade` as its box: its arm's JS value. */
+fun Shade.toJs(): JsAny {
+    return fixtures.enums.flat.box_Shade(this.value)!!
+}
+
+/** The `Shade` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toShade(): Shade {
+    val r0 = fixtures.enums.flat.unbox_Shade(this)
+    return Shade(r0)
 }
 
 /** `More` as its box: its arm's JS value. */
@@ -1232,6 +1248,13 @@ value class Color(val value: Int) {
     companion object {
         val Red = Color(1)
         val Green = Color(2)
+    }
+}
+
+value class Shade(val value: Int) {
+    companion object {
+        val Dark = Shade(1)
+        val Light = Shade(2)
     }
 }
 
