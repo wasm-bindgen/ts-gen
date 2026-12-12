@@ -3,7 +3,8 @@
 //!
 //! Language generators that aren't written in Rust read this, so the IR
 //! text, keys and layouts have one implementation. The format is versioned
-//! by [`VERSION`]; fields are only ever added within a version.
+//! by [`VERSION`]. It is unreleased, and changes under version 1 until its
+//! first release; from then, fields are only ever added within a version.
 //!
 //! ```text
 //! { "format": "ts-gen-abi/lowered", "version": 1, "profile": {..},
