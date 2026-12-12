@@ -459,20 +459,25 @@
         }
       ],
       "assoc": [],
-      "extends": ["Map"],
-      "extendsArgs": [
-        [
-          {
-            "of": "box",
-            "inner": "str",
-            "nullable": false
-          },
-          {
-            "of": "param",
-            "name": "V",
-            "nullable": false
-          }
-        ]
+      "extends": [
+        {
+          "of": "class",
+          "path": "Map",
+          "lib": null,
+          "args": [
+            {
+              "of": "box",
+              "inner": "str",
+              "nullable": false
+            },
+            {
+              "of": "param",
+              "name": "V",
+              "nullable": false
+            }
+          ],
+          "nullable": false
+        }
       ],
       "doc": null
     },

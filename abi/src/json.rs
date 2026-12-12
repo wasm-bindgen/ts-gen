@@ -10,6 +10,11 @@
 //!   "decls": [..], "members": [..] }
 //! ```
 //!
+//! `"decls"` and `"members"` are in the IR's order: a declaration before
+//! what it holds, and the members of one name in the order they're
+//! declared in. A namespace, a class and an interface say whether they're
+//! exported, under `"export"`.
+//!
 //! A module's `"exports"` are its export list's entries (§5): `"name"`
 //! and `"alias"` as written, and what the entry names of the block's
 //! declarations, by `"path"`: its `"type"` (a class, interface, enum or
@@ -63,10 +68,8 @@
 //! itself as `null`. An IR and a lib can each declare a type at one path
 //! (§5), so a path alone doesn't name one of the two.
 //!
-//! A class's `"extends"` are its bases' paths, an alias followed to the
-//! class it names. A host class reference with type arguments carries them
-//! under `"args"`, and a class its bases' under `"extendsArgs"` (one list
-//! per base), for a generator that keeps them in its surface. Each is what the argument
+//! A host class reference with type arguments carries them under
+//! `"args"`, for a generator that keeps them in its surface. Each is what the argument
 //! names, without a layout: `"of"` is `param` (a type parameter, by
 //! `"name"`), `class` or `interface` (by `"path"` and `"lib"`, with its
 //! own `"args"`),
@@ -74,16 +77,17 @@
 //! (a JS array, of the element or elements in `"args"`), `any` or `other`,
 //! with `"nullable"`.
 //!
+//! A class's `"extends"` are its bases in that form, each a `class` or an
+//! `interface`: an alias followed to the class it names, with the IR that
+//! declares it and its own arguments.
+//!
 //! An exported class, an enum and a function type the language provides
 //! carry `"box"` and `"unbox"`: the `tw:box` and `tw:unbox` imports of the
 //! type and their core types, for a generator's box helpers (§13).
 //!
-//! A union (§8) is the enum of its arms where it's used: `"kind": "enum"`,
-//! whose `"enum"` has `"origin": "union"`, the union's spelling as its
-//! `"path"`, and a `"name"` made of its arms' names. It has no declaration
-//! to carry its `"box"` and `"unbox"`, so they're beside its `"enum"`, as
-//! are its `"boxed"` and, where its `"enum"` isn't as JS gives it, its
-//! `"layout"`.
+//! An enum's layout says what it is the enum of, under `"origin"`: `decl`
+//! (a declared enum, by its `"path"`), `err` (the built-in `err`, §15) or
+//! `nested` (a `T?!`, `{ Null; Value(T?) }`, §9).
 //!
 //! Under `throws = status` (§15) an import that reports a status leads its
 //! core results with it. A member's import `"sig"`, a `"box"`/`"unbox"`,
@@ -591,36 +595,10 @@ fn walk_decls<'a>(
             Decl::Class(c) => {
                 let ccx = cx.with_class(c);
                 let tparams = c.tparams.iter().map(|p| tparam(l, p, &ccx)).collect();
-                // A base an alias names is the class the alias does.
-                let bases: Vec<TypeRef> = c
-                    .extends
-                    .iter()
-                    .map(
-                        |r| match l.keys.symbols.head(&Type::Named(r.clone()), &ccx) {
-                            Type::Named(base) => base,
-                            _ => r.clone(),
-                        },
-                    )
-                    .collect();
-                let extends = bases
-                    .iter()
-                    .map(|r| {
-                        let path = r.path.clone();
-                        let args = Vec::new();
-                        Json::str(l.keys.ty(&Type::Named(TypeRef { path, args }), &ccx))
-                    })
-                    .collect();
-                let extends_args = match bases.iter().any(|r| !r.args.is_empty()) {
-                    true => Json::Arr(
-                        bases
-                            .iter()
-                            .map(|r| match r.args.is_empty() {
-                                true => Json::Arr(Vec::new()),
-                                false => type_args(l, &l.type_args(&r.args, &ccx)),
-                            })
-                            .collect(),
-                    ),
-                    false => Json::Null,
+                let bases: Vec<Type> = c.extends.iter().cloned().map(Type::Named).collect();
+                let extends = match type_args(l, &l.type_args(&bases, &ccx)) {
+                    Json::Null => Json::Arr(Vec::new()),
+                    refs => refs,
                 };
                 let assoc = c
                     .assoc
@@ -665,8 +643,7 @@ fn walk_decls<'a>(
                         .set("export", Json::Bool(exported || c.export))
                         .set("tparams", Json::Arr(tparams))
                         .set("assoc", Json::Arr(assoc))
-                        .set("extends", Json::Arr(extends))
-                        .some("extendsArgs", extends_args)
+                        .set("extends", extends)
                         .set("doc", doc(&c.meta))
                         .some("box", box_)
                         .some("unbox", unbox)

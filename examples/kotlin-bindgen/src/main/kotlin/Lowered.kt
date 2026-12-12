@@ -102,9 +102,8 @@ class DeclL(
     val export: Boolean,
     val tparams: List<TParam>,
     val assoc: List<AssocL>,
-    val extends: List<String>,
-    /** Each base's type arguments; empty when no base has any. */
-    val extendsArgs: List<List<TArg>>,
+    /** Each base, a `class` or an `interface` with its type arguments. */
+    val extends: List<TArg>,
     val doc: String?,
     /** An enum's layout, as JS gives it. */
     val enum: EnumL?,
@@ -129,8 +128,7 @@ class DeclL(
             m.bool("export"),
             (m["tparams"] as List<*>?).orEmpty().map { TParam.from(it.obj("tparam")) },
             (m["assoc"] as List<*>?).orEmpty().map { AssocL.from(it.obj("assoc")) },
-            (m["extends"] as List<*>?).orEmpty().map { it as String },
-            (m["extendsArgs"] as List<*>?).orEmpty().map { TArg.list(it) },
+            TArg.list(m["extends"]),
             m.strOrNull("doc"),
             (m["layout"] as Map<*, *>?)?.let { EnumL.from(it.obj("layout")) },
             (m["repr"] as Map<*, *>?)?.let { Repr.from(it.obj("repr")) },

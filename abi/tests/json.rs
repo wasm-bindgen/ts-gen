@@ -1186,44 +1186,82 @@ fn at_name(m: &Json) -> &str {
     }
 }
 
-/// A base is its declaration's path, an alias followed to what it names,
-/// and its type arguments are apart, under `"extendsArgs"`.
+/// A base is a reference to its declaration, as a type argument naming a
+/// class is: its path, an alias followed to what it names, the IR that
+/// declares it and its own arguments.
 #[test]
-fn a_base_is_a_path_and_its_arguments_are_apart() {
+fn a_base_is_a_reference_to_its_declaration() {
     let ir = text::parse(
         "ir 1;\n\nnamespace ns {\n  interface Base<K> {\n    get k(): K;\n  }\n  interface Kid extends Base<f64> {}\n}\n\ninterface Plain {}\n\ninterface Top<T> extends ns.Base<T>, Plain {}\n\ntype Listed<T> = ns.Base<Plain>;\n\ninterface Via extends Listed<str> {}\n\ninterface Far extends \"m<n\".MBase<f64> {}\n\nmodule \"m<n\" {\n  class MBase<K> {\n    get k(): K;\n  }\n  class MKid extends MBase<str> {}\n  export { MBase, MKid };\n}\n",
     )
     .unwrap();
     let out = json::lower(&ir, &Profile::all_linear());
     check(&out.pretty());
-    let strs = |ss: &[&str]| Json::Arr(ss.iter().map(|s| Json::Str((*s).into())).collect());
-    assert_eq!(*at(decl(&out, "ns.Kid"), "extends"), strs(&["ns.Base"]));
-    assert_eq!(
-        *at(decl(&out, "Top"), "extends"),
-        strs(&["ns.Base", "Plain"])
-    );
-    assert_eq!(*at(decl(&out, "Via"), "extends"), strs(&["ns.Base"]));
-    assert_eq!(
-        *at(decl(&out, "\"m<n\".MKid"), "extends"),
-        strs(&["\"m<n\".MBase"])
-    );
-    assert_eq!(*at(decl(&out, "Far"), "extends"), strs(&["\"m<n\".MBase"]));
-    for d in ["ns.Kid", "Top", "Via", "Far", "\"m<n\".MKid"] {
+    let paths = |d: &str| -> Vec<String> {
         let Json::Arr(bases) = at(decl(&out, d), "extends") else {
             panic!("no bases")
         };
-        for b in bases {
-            let Json::Str(b) = b else { panic!("no path") };
-            decl(&out, b);
+        let path = |b: &Json| match at(b, "path") {
+            Json::Str(p) => p.clone(),
+            _ => panic!("no path"),
+        };
+        bases.iter().map(path).collect()
+    };
+    assert_eq!(paths("ns.Kid"), ["ns.Base"]);
+    assert_eq!(paths("Top"), ["ns.Base", "Plain"]);
+    assert_eq!(paths("Via"), ["ns.Base"]);
+    assert_eq!(paths("\"m<n\".MKid"), ["\"m<n\".MBase"]);
+    assert_eq!(paths("Far"), ["\"m<n\".MBase"]);
+    for d in ["ns.Kid", "Top", "Via", "Far", "\"m<n\".MKid"] {
+        for b in paths(d) {
+            decl(&out, &b);
         }
     }
-    let arg = |d: &str, base: usize| match at(decl(&out, d), &format!("extendsArgs[{base}]")) {
-        Json::Arr(args) => args.first().map(|a| at(a, "of").clone()),
-        _ => panic!("no arguments"),
+    assert!(!out.pretty().contains("extendsArgs"));
+    let arg = |d: &str, base: usize| match at(decl(&out, d), &format!("extends[{base}]")) {
+        Json::Obj(fs) => fs.iter().find_map(|(k, args)| match args {
+            Json::Arr(args) if k == "args" => Some(at(&args[0], "of").clone()),
+            _ => None,
+        }),
+        _ => panic!("no base"),
     };
     let of = |s: &str| Some(Json::Str(s.into()));
     assert_eq!(arg("ns.Kid", 0), of("box"));
     assert_eq!(arg("Top", 0), of("param"));
     assert_eq!(arg("Top", 1), None);
     assert_eq!(arg("Via", 0), of("interface"));
+    assert_eq!(
+        *at(decl(&out, "Top"), "extends[1].of"),
+        Json::Str("interface".into())
+    );
+    assert_eq!(
+        *at(decl(&out, "\"m<n\".MKid"), "extends[0].of"),
+        Json::Str("class".into())
+    );
+}
+
+/// A base says which IR declares it: a lib and the IR can each declare a
+/// type at one path.
+#[test]
+fn a_base_names_the_ir_that_declares_it() {
+    let lib =
+        text::parse("ir 1;\nlib std;\n\ninterface Disposable {}\n\nclass Error {}\n").unwrap();
+    let ir = text::parse(
+        "ir 1;\nwith std;\n\ninterface Disposable {}\n\ninterface Stub extends Disposable {}\n\nclass Failure extends Error {}\n",
+    )
+    .unwrap();
+    let out = json::lower_with(&ir, &[&lib], &Profile::all_linear());
+    assert_eq!(
+        *at(decl(&out, "Stub"), "extends[0].path"),
+        Json::Str("Disposable".into())
+    );
+    assert_eq!(*at(decl(&out, "Stub"), "extends[0].lib"), Json::Null);
+    assert_eq!(
+        *at(decl(&out, "Failure"), "extends[0].path"),
+        Json::Str("Error".into())
+    );
+    assert_eq!(
+        *at(decl(&out, "Failure"), "extends[0].lib"),
+        Json::Str("std".into())
+    );
 }

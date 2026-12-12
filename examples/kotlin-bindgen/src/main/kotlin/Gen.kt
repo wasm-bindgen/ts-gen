@@ -1708,9 +1708,9 @@ class Gen(
         val out = StringBuilder()
         for (d in classes.values) {
             if (d.kind == "class" && d.export || d.path in libNames) continue
-            val parents = d.extends.mapIndexedNotNull { i, base ->
-                val pd = classes[base]?.takeIf { !(it.kind == "class" && it.export) } ?: return@mapIndexedNotNull null
-                hostType(pd.path, d.extendsArgs.getOrNull(i).orEmpty())
+            val parents = d.extends.mapNotNull { base ->
+                val pd = classes[base.path]?.takeIf { !(it.kind == "class" && it.export) } ?: return@mapNotNull null
+                hostType(pd.path, base.args)
             }.ifEmpty { listOf("JsAny") }
             out.append(kdoc("", assocDoc(d)))
             out.append("external interface ${typeName(d.path)}${if (d.tparams.isEmpty()) "" else "<${d.tparams.joinToString { "${sanitize(it.name)} : JsAny?" }}>"} : ${parents.joinToString()}\n\n")
