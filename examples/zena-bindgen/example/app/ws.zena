@@ -2,7 +2,7 @@
 import { Completer, Future } from 'zena:async';
 import {
   CfPropertiesBox, DurableObjectState, Env, Event, Headers,
-  HeadersInitHeaders, MessageEvent, RequestInfoStr, RequestInit, Response, ResponseInit, WebSocket, WebSocketPair
+  HeadersInitHeaders, MessageEvent, RequestInit, RequestInfoStr, Response, ResponseInit, WebSocket, WebSocketPair
 } from '../bindings.zena';
 import { ArrayBuffer } from '../std.zena';
 import { ObjectReq, ok } from './reply.zena';
