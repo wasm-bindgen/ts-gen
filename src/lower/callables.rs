@@ -280,6 +280,7 @@ impl Lowerer<'_> {
         for m in &c.members {
             self.member(m, &cx, &mut out);
         }
+        self.name_writes_apart(&c.members, &cx, &mut out);
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let members: Vec<abi::Member> = out.into_iter().map(|o| o.member).collect();
         // An instance of a class with an imported base is constructed
@@ -2961,9 +2962,13 @@ fn is_index_record(t: &TypeRef) -> bool {
     segments.len() == 1 && segments[0] == "Record" && every
 }
 
-/// Whether a value of the leaves `written` takes every value of `read`.
+/// Whether a value of the leaves `written` takes every value of `read`,
+/// its `null` included, which a setter's `undefined` takes too (IR.md §9).
 fn holds_leaves(written: &Leaves, read: &Leaves) -> bool {
     use abi::{Scalar, Type as T};
+    if read.null && !written.null && !written.undefined {
+        return false;
+    }
     if written.top {
         return true;
     }

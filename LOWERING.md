@@ -596,7 +596,10 @@ A setter TypeScript declares of another type than its getter, which
 takes a value of another kind to write (`set classList(value: string)`
 beside `get classList(): DOMTokenList`), is no setter of the property:
 it is named for its type, `@js(name = "classList") set
-classListWithStr(value: str);`, and the property has no setter.
+classListWithStr(value: str);`, and the property has no setter. So is
+one that doesn't take the `null` its getter reads (`get p(): Foo | null`
+beside `set p(v: Foo)` is `set pWithFoo(value: Foo)`), in a provided
+class too.
 
 ## Intersections take their most specific member
 
