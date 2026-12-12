@@ -171,11 +171,11 @@ external fun Kv_ready(p0: JsAny?)
 
 /** tw:js/global AbortError#get:name() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun AbortError_get_name(p0: JsAny?): JsAny?
+external fun AbortError_get_name(p0: JsAny?): Int
 
 /** tw:js/global TimeoutError#get:code() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun TimeoutError_get_code(p0: JsAny?): Double
+external fun TimeoutError_get_code(p0: JsAny?): Int
 
 /** tw:js/global NotReadyError.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -183,7 +183,7 @@ external fun NotReadyError_new(): JsAny?
 
 /** tw:js/global NotReadyError#get:name() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun NotReadyError_get_name(p0: JsAny?): JsAny?
+external fun NotReadyError_get_name(p0: JsAny?): Int
 
 /** tw:js/global NotReadyError#get:retry() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -421,4 +421,36 @@ external fun unbox_TypeOrRangeOrDOMExceptionErr(p0: JsAny?): Int
 /** tw:box TypeOrRangeOrDOMExceptionErr */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_TypeOrRangeOrDOMExceptionErr(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox AbortErrorName */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AbortErrorName(p0: JsAny?): Int
+
+/** tw:box AbortErrorName */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AbortErrorName(p0: Int): JsAny?
+
+/** tw:unbox TimeoutErrorCode */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_TimeoutErrorCode(p0: JsAny?): Int
+
+/** tw:box TimeoutErrorCode */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_TimeoutErrorCode(p0: Int): JsAny?
+
+/** tw:unbox NotReadyErrorName */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_NotReadyErrorName(p0: JsAny?): Int
+
+/** tw:box NotReadyErrorName */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_NotReadyErrorName(p0: Int): JsAny?
+
+/** tw:unbox NotReadyErrorRetry */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_NotReadyErrorRetry(p0: JsAny?): Int
+
+/** tw:box NotReadyErrorRetry */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_NotReadyErrorRetry(p0: Int): JsAny?
 

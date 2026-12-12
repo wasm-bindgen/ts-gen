@@ -295,18 +295,34 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
+export enum TypeText {
+  Text = 1,
+}
+
+export enum TypeJson {
+  Json = 1,
+}
+
 export enum PickMode {
   Fast = 1,
   Slow = 2,
 }
 
+export enum ModeKind {
+  Byob = 1,
+}
+
+export enum StoreHowMode {
+  Exclusive = 1,
+}
+
 export extension class KV on externref {
-  getText(key: String): Future<String | null> {
-    let r0 = __KV_getText((this as externref), key);
+  get(key: String, type_: TypeText): Future<String | null> {
+    let r0 = __KV_get((this as externref), key, type_);
     return __tw_await_null_ref<String | null, String>(r0 as externref);
   }
-  getJson(key: String): Future<externref | null> {
-    let r0 = __KV_getJson((this as externref), key);
+  getTypeJson(key: String, type_: TypeJson): Future<externref | null> {
+    let r0 = __KV_get2((this as externref), key, type_);
     return __tw_any_in(__tw_await<externref>(r0 as externref));
   }
   put(key: String, value: String): Future<void> {
@@ -465,13 +481,13 @@ export extension class Store on externref {
 }
 
 export extension class StoreReader on externref {
-  mode: String {
+  mode: ModeKind {
     get {
       return __StoreReader_mode((this as externref));
     }
-  }
-  setModeByob(): void {
-    __StoreReader_modeByob((this as externref));
+    set(value) {
+      __StoreReader_mode2((this as externref), value);
+    }
   }
   size: Option<f64> {
     get {
@@ -510,25 +526,25 @@ export extension class StoreWriteOptions on externref {
 }
 
 export extension class StoreGetReaderOptions on externref {
-  mode: String {
+  mode: ModeKind {
     get {
       return __StoreGetReaderOptions_mode((this as externref));
     }
-  }
-  setModeByob(): void {
-    __StoreGetReaderOptions_modeByob((this as externref));
+    set(value) {
+      __StoreGetReaderOptions_mode2((this as externref), value);
+    }
   }
   new() : super(__StoreGetReaderOptions_new());
 }
 
 export extension class StoreHow on externref {
-  mode: String {
+  mode: StoreHowMode {
     get {
       return __StoreHow_mode((this as externref));
     }
-  }
-  setModeExclusive(): void {
-    __StoreHow_modeExclusive((this as externref));
+    set(value) {
+      __StoreHow_mode2((this as externref), value);
+    }
   }
   new() : super(__StoreHow_new());
 }
@@ -552,11 +568,11 @@ export extension class ArrayBuffer on externref {
 export extension class AbortSignal on externref {
 }
 
-@external("tw:js/global", "KV#getText(str)", "tw")
-declare function __KV_getText(p0: externref, p1: String): externref;
+@external("tw:js/global", "KV#get(str,TypeText)", "tw")
+declare function __KV_get(p0: externref, p1: String, p2: TypeText): externref;
 
-@external("tw:js/global", "KV#getJson(str)", "tw")
-declare function __KV_getJson(p0: externref, p1: String): externref;
+@external("tw:js/global", "KV#get(str,TypeJson)", "tw")
+declare function __KV_get2(p0: externref, p1: String, p2: TypeJson): externref;
 
 @external("tw:js/global", "KV#put(str,str)", "tw")
 declare function __KV_put(p0: externref, p1: String, p2: String): externref;
@@ -667,10 +683,10 @@ declare function __Store_lock(p0: externref): String;
 declare function __StoreReader_new(): externref;
 
 @external("tw:js/global", "StoreReader#get:mode()", "tw")
-declare function __StoreReader_mode(p0: externref): String;
+declare function __StoreReader_mode(p0: externref): ModeKind;
 
-@external("tw:js/global", "StoreReader#set:modeByob()", "tw")
-declare function __StoreReader_modeByob(p0: externref): void;
+@external("tw:js/global", "StoreReader#set:mode(ModeKind)", "tw")
+declare function __StoreReader_mode2(p0: externref, p1: ModeKind): void;
 
 @external("tw:js/global", "StoreReader#get:size()", "tw")
 declare function __StoreReader_size(p0: externref): inline (i32, f64);
@@ -700,19 +716,19 @@ declare function __StoreWriteOptions_ttl2(p0: externref, p1: f64): void;
 declare function __StoreGetReaderOptions_new(): externref;
 
 @external("tw:js/global", "StoreGetReaderOptions#get:mode()", "tw")
-declare function __StoreGetReaderOptions_mode(p0: externref): String;
+declare function __StoreGetReaderOptions_mode(p0: externref): ModeKind;
 
-@external("tw:js/global", "StoreGetReaderOptions#set:modeByob()", "tw")
-declare function __StoreGetReaderOptions_modeByob(p0: externref): void;
+@external("tw:js/global", "StoreGetReaderOptions#set:mode(ModeKind)", "tw")
+declare function __StoreGetReaderOptions_mode2(p0: externref, p1: ModeKind): void;
 
 @external("tw:js/global", "StoreHow.new()", "tw")
 declare function __StoreHow_new(): externref;
 
 @external("tw:js/global", "StoreHow#get:mode()", "tw")
-declare function __StoreHow_mode(p0: externref): String;
+declare function __StoreHow_mode(p0: externref): StoreHowMode;
 
-@external("tw:js/global", "StoreHow#set:modeExclusive()", "tw")
-declare function __StoreHow_modeExclusive(p0: externref): void;
+@external("tw:js/global", "StoreHow#set:mode(StoreHowMode)", "tw")
+declare function __StoreHow_mode2(p0: externref, p1: StoreHowMode): void;
 
 @external("tw:js/global", "PartialGetOptionsUndefined.new()", "tw")
 declare function __PartialGetOptionsUndefined_new(): externref;

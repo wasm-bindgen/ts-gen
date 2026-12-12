@@ -118,14 +118,15 @@ class Counter(private val ctx: DurableObjectState<JsAny?>, private val env: Env)
         })
     }
 
-    suspend fun webSocketMessage(ws: WebSocket, message: String) {
-        val sockets = ctx.getWebSockets("tour").size
-        ws.send("the counter heard \"$message\" ($sockets hibernating)")
-        ws.close(1000.0, "done")
-    }
-
-    suspend fun webSocketMessage(ws: WebSocket, message: std.ArrayBuffer) {
-        ws.send(std.Uint8Array(message).bytes())
+    suspend fun webSocketMessage(ws: WebSocket, message: MessageKind) {
+        when (message) {
+            is MessageKind.Str -> {
+                val sockets = ctx.getWebSockets("tour").size
+                ws.send("the counter heard \"${message.value}\" ($sockets hibernating)")
+                ws.close(1000.0, "done")
+            }
+            is MessageKind.ArrayBuffer -> ws.send(std.Uint8Array(message.value).bytes())
+        }
     }
 }
 

@@ -35,11 +35,11 @@ pub fn enum_path(t: &Type) -> Option<&Path> {
 /// * A number literal is a unit arm among literals alone or beside `f64`,
 ///   and an `F64` that ends a union with one is its `@fallback`: any
 ///   other number.
-/// * Literals alone are each a unit arm.
+/// * Literals alone are each a unit arm, one literal alone included.
 /// * Any other type is a payload arm.
 pub fn decl(arms: &[Type]) -> Result<Enum, String> {
-    if arms.len() < 2 {
-        return Err("a union has at least two arms".into());
+    if arms.len() < 2 && !matches!(arms, [Type::Lit(_)]) {
+        return Err("a union has at least two arms, or is one literal".into());
     }
     let strs = arms.iter().any(|t| matches!(t, Type::Lit(Literal::Str(_))));
     let nums = arms

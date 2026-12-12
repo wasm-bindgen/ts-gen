@@ -1,12 +1,4 @@
 // ts-gen-wasm-bindgen
-// `PlainDate.SymbolToStringTag`: the literal type `"Temporal.PlainDate"` widens to `str`
-// `PlainTime.SymbolToStringTag`: the literal type `"Temporal.PlainTime"` widens to `str`
-// `PlainDateTime.SymbolToStringTag`: the literal type `"Temporal.PlainDateTime"` widens to `str`
-// `ZonedDateTime.SymbolToStringTag`: the literal type `"Temporal.ZonedDateTime"` widens to `str`
-// `Duration.SymbolToStringTag`: the literal type `"Temporal.Duration"` widens to `str`
-// `Instant.SymbolToStringTag`: the literal type `"Temporal.Instant"` widens to `str`
-// `PlainYearMonth.SymbolToStringTag`: the literal type `"Temporal.PlainYearMonth"` widens to `str`
-// `PlainMonthDay.SymbolToStringTag`: the literal type `"Temporal.PlainMonthDay"` widens to `str`
 // `type PartialTemporalLike`: `mapped type` has no IR type, so the alias is not lowered
 // `Temporal.DurationRelativeToOptionsRelativeTo`: arm `ZonedDateTimeLike` is tested before `PlainDateLike` and takes values that are its, and no order reads both
 ir 1;
@@ -396,7 +388,7 @@ namespace Temporal {
     toJSON(): str throws;
     valueOf(): never throws;
     @js(symbol = toStringTag)
-    get toStringTag(): str;
+    get toStringTag(): PlainDateToStringTag;
   }
 
   interface PlainTimeToStringOptions extends ToStringRoundingOptionsWithFractionalSeconds<.MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond> {
@@ -530,7 +522,7 @@ namespace Temporal {
     toJSON(): str throws;
     valueOf(): never throws;
     @js(symbol = toStringTag)
-    get toStringTag(): str;
+    get toStringTag(): PlainTimeToStringTag;
   }
 
   interface PlainDateTimeToStringOptions extends PlainDateToStringOptions, PlainTimeToStringOptions {
@@ -717,7 +709,7 @@ namespace Temporal {
     toPlainDate(): PlainDate throws;
     toPlainTime(): PlainTime throws;
     @js(symbol = toStringTag)
-    get toStringTag(): str;
+    get toStringTag(): PlainDateTimeToStringTag;
   }
 
   interface ZonedDateTimeToStringOptions extends PlainDateTimeToStringOptions {
@@ -904,7 +896,7 @@ namespace Temporal {
     toPlainTime(): PlainTime throws;
     toPlainDateTime(): PlainDateTime throws;
     @js(symbol = toStringTag)
-    get toStringTag(): str;
+    get toStringTag(): ZonedDateTimeToStringTag;
   }
 
   interface DurationRelativeToOptions {
@@ -913,6 +905,7 @@ namespace Temporal {
     get relativeTo(): DurationRelativeToOptionsRelativeTo?;
     set relativeTo(value: ZonedDateTimeLike);
     set relativeTo(value: PlainDateLike);
+    set relativeTo(value: DurationRelativeToOptionsRelativeTo);
   }
 
   interface DurationRoundingOptions extends DurationRelativeToOptions, RoundingOptionsWithLargestUnit<.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond> {
@@ -1059,7 +1052,7 @@ namespace Temporal {
     toJSON(): str throws;
     valueOf(): never throws;
     @js(symbol = toStringTag)
-    get toStringTag(): str;
+    get toStringTag(): DurationToStringTag;
   }
 
   interface InstantToStringOptions extends PlainTimeToStringOptions {
@@ -1157,7 +1150,7 @@ namespace Temporal {
     /// * `RangeError` — if the time zone is unknown
     toZonedDateTimeISO(timeZone: TimeZoneLike): ZonedDateTime throws RangeErr;
     @js(symbol = toStringTag)
-    get toStringTag(): str;
+    get toStringTag(): InstantToStringTag;
   }
 
   interface PlainYearMonthToPlainDateOptions {
@@ -1284,7 +1277,7 @@ namespace Temporal {
     /// * `RangeError` — if the day is not finite, or the date is out of range
     toPlainDate(item: PlainYearMonthToPlainDateOptions): PlainDate throws RangeErr;
     @js(symbol = toStringTag)
-    get toStringTag(): str;
+    get toStringTag(): PlainYearMonthToStringTag;
   }
 
   interface PlainMonthDayToPlainDateOptions {
@@ -1364,7 +1357,7 @@ namespace Temporal {
     /// * `TypeError` — if the object has no year for the calendar
     toPlainDate(item: PlainMonthDayToPlainDateOptions): PlainDate throws RangeOrTypeErr;
     @js(symbol = toStringTag)
-    get toStringTag(): str;
+    get toStringTag(): PlainMonthDayToStringTag;
   }
 
   interface PartialDateLikeObject {
@@ -1722,6 +1715,10 @@ namespace Temporal {
     @js("critical") Critical;
   }
 
+  enum PlainDateToStringTag {
+    @js("Temporal.PlainDate") TemporalPlainDate;
+  }
+
   enum RoundToKind {
     @js("hour") Hour;
     @js("minute") Minute;
@@ -1735,6 +1732,14 @@ namespace Temporal {
     @js("milliseconds") Milliseconds;
     @js("microseconds") Microseconds;
     @js("nanoseconds") Nanoseconds;
+  }
+
+  enum PlainTimeToStringTag {
+    @js("Temporal.PlainTime") TemporalPlainTime;
+  }
+
+  enum PlainDateTimeToStringTag {
+    @js("Temporal.PlainDateTime") TemporalPlainDateTime;
   }
 
   enum ZonedDateTimeToStringOptionsOffset {
@@ -1755,9 +1760,29 @@ namespace Temporal {
     @js("reject") Reject;
   }
 
+  enum ZonedDateTimeToStringTag {
+    @js("Temporal.ZonedDateTime") TemporalZonedDateTime;
+  }
+
   enum DurationRelativeToOptionsRelativeTo {
     ZonedDateTimeLike(ZonedDateTimeLike);
     PlainDateLike(PlainDateLike);
+  }
+
+  enum DurationToStringTag {
+    @js("Temporal.Duration") TemporalDuration;
+  }
+
+  enum InstantToStringTag {
+    @js("Temporal.Instant") TemporalInstant;
+  }
+
+  enum PlainYearMonthToStringTag {
+    @js("Temporal.PlainYearMonth") TemporalPlainYearMonth;
+  }
+
+  enum PlainMonthDayToStringTag {
+    @js("Temporal.PlainMonthDay") TemporalPlainMonthDay;
   }
 }
 

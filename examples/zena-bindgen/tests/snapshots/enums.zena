@@ -297,9 +297,6 @@ export extension class Region on externref {
   setSame(value: Base): void {
     __Region_same2((this as externref), value);
   }
-  setSameA(): void {
-    __Region_sameA((this as externref));
-  }
   twin: Option<Tail> {
     get {
       let r0 = __Region_twin((this as externref));
@@ -308,9 +305,6 @@ export extension class Region on externref {
   }
   setTwin(value: Tail): void {
     __Region_twin2((this as externref), value);
-  }
-  setTwinY(): void {
-    __Region_twinY((this as externref));
   }
   wide: Option<More> {
     get {
@@ -589,17 +583,11 @@ declare function __Region_same(p0: externref): i32;
 @external("tw:js/global", "Region#set:same(Base)", "tw")
 declare function __Region_same2(p0: externref, p1: Base): void;
 
-@external("tw:js/global", "Region#set:sameA()", "tw")
-declare function __Region_sameA(p0: externref): void;
-
 @external("tw:js/global", "Region#get:twin()", "tw")
 declare function __Region_twin(p0: externref): i32;
 
 @external("tw:js/global", "Region#set:twin(Tail)", "tw")
 declare function __Region_twin2(p0: externref, p1: Tail): void;
-
-@external("tw:js/global", "Region#set:twinY()", "tw")
-declare function __Region_twinY(p0: externref): void;
 
 @external("tw:js/global", "Zones.get:zone()", "tw")
 declare function __Zones_zone(): ZoneKind;
@@ -859,11 +847,8 @@ declare function __retry(p0: RetryC): void;
 @external("tw:js/global", "ratio()", "tw, throws:err")
 declare function __ratio(): RatioResult;
 
-@external("tw:js/global", "region(Base)", "tw, throws:err")
-declare function __region(p0: Base): void;
-
-@external("tw:js/global", "region()", "tw, throws:err")
-declare function __region2(): void;
+@external("tw:js/global", "region(RegionCode)", "tw, throws:err")
+declare function __region(p0: RegionCode): void;
 
 @external("tw:js/global", "get:zone()", "tw")
 declare function __zone(): ZoneKind;
@@ -1267,12 +1252,8 @@ export function ratio(): RatioResult {
 }
 
 // skipped big(bigint): `bigint`, which Zena has no type for
-export function region(code: Base): void {
+export function region(code: RegionCode): void {
   __region(code);
-}
-
-export function region2(): void {
-  __region2();
 }
 
 export function zone(): ZoneKind {

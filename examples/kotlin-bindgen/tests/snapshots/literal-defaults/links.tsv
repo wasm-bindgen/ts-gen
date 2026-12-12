@@ -37,14 +37,14 @@ js_code	fixtures.literal_defaults.flat.Units_Span_get_unit	tw:js/global	Units.Sp
 js_code	fixtures.literal_defaults.flat.Units_Span_set_unit_U	tw:js/global	Units.Span#set:unit(U)
 js_code	fixtures.literal_defaults.flat.span_Units_Span_Units_Day	tw:js/global	span(Units.Span<Units.Day>)
 js_code	fixtures.literal_defaults.flat.spanDay_Units_Span_Day	tw:js/global	spanDay(Units.Span<Day>)
+js_code	fixtures.literal_defaults.flat.unbox_Low	tw:unbox	Low
+js_code	fixtures.literal_defaults.flat.box_Low	tw:box	Low
 js_code	fixtures.literal_defaults.flat.unbox_Units_Day	tw:unbox	Units.Day
 js_code	fixtures.literal_defaults.flat.box_Units_Day	tw:box	Units.Day
 js_code	fixtures.literal_defaults.flat.unbox_A	tw:unbox	A
 js_code	fixtures.literal_defaults.flat.box_A	tw:box	A
 js_code	fixtures.literal_defaults.flat.unbox_B	tw:unbox	B
 js_code	fixtures.literal_defaults.flat.box_B	tw:box	B
-js_code	fixtures.literal_defaults.flat.unbox_Low	tw:unbox	Low
-js_code	fixtures.literal_defaults.flat.box_Low	tw:box	Low
 js_code	fixtures.literal_defaults.flat.unbox_Y	tw:unbox	Y
 js_code	fixtures.literal_defaults.flat.box_Y	tw:box	Y
 js_code	fixtures.literal_defaults.flat.unbox_Day	tw:unbox	Day

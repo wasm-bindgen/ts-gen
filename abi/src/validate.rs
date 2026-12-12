@@ -14,8 +14,9 @@
 //!   aliases, carriers), plus literals on every implicit unit arm, unique
 //!   literals, and `throws` enums that end in a `@fallback` with only
 //!   `(Str)` arms;
-//! * members: the member forms, `@js` entries where they apply, and
-//!   colliding keys;
+//! * members: the member forms, `@js` entries where they apply,
+//!   colliding keys, and a setter of every property with a getter that
+//!   takes what the getter reads;
 //! * `@js(args)`, `@js(super)` and `@js(object)`: one expression, with
 //!   each parameter supplied at most once and, outside `super`, read;
 //!   known names, a trailing spread of a sequence, `p? {..}` on a
@@ -269,6 +270,11 @@ impl<'a> Validator<'a> {
                 }
             }
         }
+        let members = items.iter().filter_map(|d| match d {
+            Decl::Member(m) => Some(m),
+            _ => None,
+        });
+        self.properties(members, cx);
     }
 
     /// Declaration-level attributes: `@fallback` and `@once` belong to arms
@@ -668,6 +674,54 @@ impl<'a> Validator<'a> {
         for m in &c.members {
             self.member(m, Some(c), role, &ccx, false);
         }
+        self.properties(&c.members, &ccx);
+    }
+
+    /// A getter and the setters of its name are one property, whose value
+    /// a setter of it takes as the getter reads it, with a setter's empties
+    /// (§6, §9): what a read gives can be written back. A setter of a
+    /// constant takes no value.
+    fn properties<'m>(
+        &self,
+        members: impl IntoIterator<Item = &'m Member> + Clone,
+        cx: &Context<'_>,
+    ) {
+        for g in members.clone() {
+            let MemberKind::Get(name) = &g.kind else {
+                continue;
+            };
+            let set = |m: &&'m Member| {
+                m.kind == MemberKind::Set(name.clone()) && m.is_static == g.is_static
+            };
+            let values: Vec<&Type> = (members.clone().into_iter().filter(set))
+                .filter_map(|m| match m.params.as_slice() {
+                    [p] => Some(&p.ty),
+                    _ => None,
+                })
+                .collect();
+            if values.is_empty() || values.iter().any(|t| self.writes(t, &g.result, cx)) {
+                continue;
+            }
+            self.err(
+                g.meta.span,
+                format!(
+                    "`{}` reads `{}`, which no setter of `{name}` takes: a setter of a property takes what its getter reads",
+                    member_label(g),
+                    crate::text::print_type(&g.result)
+                ),
+            );
+        }
+    }
+
+    /// Whether a setter of `set` writes each value a getter of `get`
+    /// reads: its type, an enum of it or, for a list of numbers, the copy
+    /// of their typed array (§11), and its `null` where it reads one, which
+    /// a `?` takes as it takes `undefined`.
+    fn writes(&self, set: &Type, get: &Type, cx: &Context<'_>) -> bool {
+        let (s, su, sn) = self.symbols.empties(set, cx);
+        let (g, _, gn) = self.symbols.empties(get, cx);
+        let copy = matches!((&s, &g), (Type::Vec(a), Type::Array(b)) if a == b);
+        (sn || su || !gn) && (copy || self.within(&s, &g, cx, 0))
     }
 
     /// Each associated type matches on a concretely bounded parameter of

@@ -31,8 +31,7 @@ interface ImageOptions {
   @js(object)
   new();
   get border(): ImageOptionsBorder?;
-  set border(value: ImageOptionsBorderWidth);
-  set border(value: ImageOptionsBorderTop);
+  set border(value: ImageOptionsBorder);
 }
 
 interface CursorCostReturnTotal {

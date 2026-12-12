@@ -112,3 +112,80 @@ extern "C" {
     pub fn connect_with_storage_stub(this: &Context, target: &storage::Stub)
         -> Result<(), JsValue>;
 }
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ContextTarget {
+    String(String),
+    Object(Object),
+}
+impl ::core::convert::From<&str> for ContextTarget {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ContextTarget {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ContextTarget {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ContextTarget {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ContextTarget {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Object> for ContextTarget {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for ContextTarget {
+    fn from(value: &Object) -> Self {
+        Self::Object(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<cloudflare::Stub> for ContextTarget {
+    fn from(value: cloudflare::Stub) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&cloudflare::Stub> for ContextTarget {
+    fn from(value: &cloudflare::Stub) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<cloudflare::Socket> for ContextTarget {
+    fn from(value: cloudflare::Socket) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&cloudflare::Socket> for ContextTarget {
+    fn from(value: &cloudflare::Socket) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}
+impl ::core::convert::From<storage::Stub> for ContextTarget {
+    fn from(value: storage::Stub) -> Self {
+        Self::Object(::core::convert::Into::into(value))
+    }
+}
+impl ::core::convert::From<&storage::Stub> for ContextTarget {
+    fn from(value: &storage::Stub) -> Self {
+        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+            value,
+        )))
+    }
+}

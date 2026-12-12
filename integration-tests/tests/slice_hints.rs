@@ -50,10 +50,6 @@ fn mut_view_writes_land_in_the_slice() {
 
 #[wasm_bindgen_test]
 fn hints_select_the_wire_shape() {
-    assert_eq!(
-        entries_with_values_slice(&[js_sys::BigInt::from(-1)]),
-        "Array(-1)"
-    );
     assert_eq!(entries_with_slice(&[-1, 2]), "Array(-1,2)");
     assert_eq!(bytes_with_slice(&[7, 8]), "Array(7,8)");
     assert_eq!(list_copy(&[0.5]), "Float64Array(0.5)");

@@ -159,6 +159,14 @@ external fun span_Units_Span_Units_Day(p0: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun spanDay_Units_Span_Day(p0: JsAny?)
 
+/** tw:unbox Low */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Low(p0: JsAny?): Int
+
+/** tw:box Low */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Low(p0: Int): JsAny?
+
 /** tw:unbox Units.Day */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Units_Day(p0: JsAny?): Int
@@ -182,14 +190,6 @@ external fun unbox_B(p0: JsAny?): Int
 /** tw:box B */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_B(p0: Int): JsAny?
-
-/** tw:unbox Low */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_Low(p0: JsAny?): Int
-
-/** tw:box Low */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_Low(p0: Int): JsAny?
 
 /** tw:unbox Y */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

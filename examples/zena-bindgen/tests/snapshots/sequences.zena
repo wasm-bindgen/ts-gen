@@ -8,6 +8,11 @@ export sealed class Float32List {
   case Float32ListF64Array(value: FixedArray<f64>)
 }
 
+export sealed class LabelValue {
+  case LabelValueFloat32List(value: Float32List)
+  case LabelValueStr(value: String)
+}
+
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -28,22 +33,32 @@ export extension class Stream<T> on externref {
 }
 
 export extension class Uniforms on externref {
+  // skipped Uniforms.new(Float32List): `arr<f64>` payloads
   // skipped Uniforms#get:weights(): `arr<f64>` payloads
+  // skipped Uniforms#set:weights(Float32List): `arr<f64>` payloads
   // skipped Uniforms#get:bias(): `arr<f64>` payloads
+  // skipped Uniforms#set:bias(Float32List): `arr<f64>` payloads
   setBias(value: Float32Array): void {
     __Uniforms_bias((this as externref), value);
   }
-  setBias(value: FixedArray<f32>): void {
+  setBias(value: FixedArray<f64>): void {
     __Uniforms_bias2((this as externref), value);
+  }
+  setBias(value: FixedArray<f32>): void {
+    __Uniforms_bias3((this as externref), value);
   }
   setWeights(value: Float32Array): void {
     __Uniforms_weights((this as externref), value);
   }
-  setWeights(value: FixedArray<f32>): void {
+  setWeights(value: FixedArray<f64>): void {
     __Uniforms_weights2((this as externref), value);
   }
-  new(weights: Float32Array) : super(__Uniforms_new(weights));
-  new newWithVec(weights: FixedArray<f32>) : super(__Uniforms_new2(weights));
+  setWeights(value: FixedArray<f32>): void {
+    __Uniforms_weights3((this as externref), value);
+  }
+  new newWithFloat32Array(weights: Float32Array) : super(__Uniforms_new(weights));
+  new newWithArray(weights: FixedArray<f64>) : super(__Uniforms_new2(weights));
+  new newWithVec(weights: FixedArray<f32>) : super(__Uniforms_new3(weights));
 }
 
 export extension class Uint8Array on externref {
@@ -82,20 +97,29 @@ declare function __Stream_read<T>(p0: externref): T;
 @external("tw:js/global", "Uniforms.new(Float32Array)", "tw")
 declare function __Uniforms_new(p0: Float32Array): externref;
 
+@external("tw:js/global", "Uniforms.new(arr<f64>)", "tw")
+declare function __Uniforms_new2(p0: FixedArray<f64>): externref;
+
 @external("tw:js/global", "Uniforms.new(f32[])", "tw")
-declare function __Uniforms_new2(p0: FixedArray<f32>): externref;
+declare function __Uniforms_new3(p0: FixedArray<f32>): externref;
 
 @external("tw:js/global", "Uniforms#set:weights(Float32Array)", "tw")
 declare function __Uniforms_weights(p0: externref, p1: Float32Array): void;
 
+@external("tw:js/global", "Uniforms#set:weights(arr<f64>)", "tw")
+declare function __Uniforms_weights2(p0: externref, p1: FixedArray<f64>): void;
+
 @external("tw:js/global", "Uniforms#set:weights(f32[])", "tw")
-declare function __Uniforms_weights2(p0: externref, p1: FixedArray<f32>): void;
+declare function __Uniforms_weights3(p0: externref, p1: FixedArray<f32>): void;
 
 @external("tw:js/global", "Uniforms#set:bias(Float32Array)", "tw")
 declare function __Uniforms_bias(p0: externref, p1: Float32Array): void;
 
+@external("tw:js/global", "Uniforms#set:bias(arr<f64>)", "tw")
+declare function __Uniforms_bias2(p0: externref, p1: FixedArray<f64>): void;
+
 @external("tw:js/global", "Uniforms#set:bias(f32[])", "tw")
-declare function __Uniforms_bias2(p0: externref, p1: FixedArray<f32>): void;
+declare function __Uniforms_bias3(p0: externref, p1: FixedArray<f32>): void;
 
 @external("tw:js/global", "digest(Uint8Array)", "tw, throws:err")
 declare function __digest(p0: Uint8Array): Uint8Array;
@@ -106,8 +130,11 @@ declare function __digest2(p0: FixedArray<u8>): Uint8Array;
 @external("tw:js/global", "fill(Float32Array)", "tw, throws:err")
 declare function __fill(p0: Float32Array): void;
 
+@external("tw:js/global", "fill(arr<f64>)", "tw, throws:err")
+declare function __fill2(p0: FixedArray<f64>): void;
+
 @external("tw:js/global", "fill(f32[])", "tw, throws:err")
-declare function __fill2(p0: FixedArray<f32>): void;
+declare function __fill3(p0: FixedArray<f32>): void;
 
 @external("tw:js/global", "big(BigInt64Array)", "tw, throws:err")
 declare function __big(p0: BigInt64Array): void;
@@ -142,47 +169,59 @@ declare function __tuples(): Stream<TupleStrF64>;
 @external("tw:js/global", "random(Uint8Array)", "tw, throws:err")
 declare function __random(p0: Uint8Array): void;
 
+@external("tw:js/global", "random(arr<f64>)", "tw, throws:err")
+declare function __random2(p0: FixedArray<f64>): void;
+
 @external("tw:js/global", "random(u8[])", "tw, throws:err")
-declare function __random2(p0: FixedArray<u8>): void;
+declare function __random3(p0: FixedArray<u8>): void;
 
 @external("tw:js/global", "random(*mut:u8[])", "tw, throws:err")
-declare function __random3(p0: FixedArray<u8>): void;
+declare function __random4(p0: FixedArray<u8>): void;
 
 @external("tw:js/global", "write(f64,Float32Array)", "tw, throws:err")
 declare function __write(p0: f64, p1: Float32Array): void;
 
+@external("tw:js/global", "write(f64,arr<f64>)", "tw, throws:err")
+declare function __write2(p0: f64, p1: FixedArray<f64>): void;
+
 @external("tw:js/global", "write(f64,f32[])", "tw, throws:err")
-declare function __write2(p0: f64, p1: FixedArray<f32>): void;
+declare function __write3(p0: f64, p1: FixedArray<f32>): void;
 
 @external("tw:js/global", "write(f64,*f32[])", "tw, throws:err")
-declare function __write3(p0: f64, p1: FixedArray<f32>): void;
+declare function __write4(p0: f64, p1: FixedArray<f32>): void;
 
 @external("tw:js/global", "uniform(f64,Float32Array)", "tw, throws:err")
 declare function __uniform(p0: f64, p1: Float32Array): void;
 
+@external("tw:js/global", "uniform(f64,arr<f64>)", "tw, throws:err")
+declare function __uniform2(p0: f64, p1: FixedArray<f64>): void;
+
 @external("tw:js/global", "uniform(f64,f32[])", "tw, throws:err")
-declare function __uniform2(p0: f64, p1: FixedArray<f32>): void;
+declare function __uniform3(p0: f64, p1: FixedArray<f32>): void;
 
 @external("tw:js/global", "uniformMaybe(Float32Array!)", "tw, throws:err")
 declare function __uniformMaybe(p0: Float32Array | null): void;
 
+@external("tw:js/global", "uniformMaybe(arr<f64>!)", "tw, throws:err")
+declare function __uniformMaybe2(p0: FixedArray<f64> | null): void;
+
 @external("tw:js/global", "uniformMaybe(f32[])", "tw, throws:err")
-declare function __uniformMaybe2(p0: FixedArray<f32>): void;
+declare function __uniformMaybe3(p0: FixedArray<f32>): void;
 
 @external("tw:js/global", "uniformMaybe(Float32Array!,f64)", "tw, throws:err")
-declare function __uniformMaybe3(p0: Float32Array | null, p1: f64): void;
+declare function __uniformMaybe4(p0: Float32Array | null, p1: f64): void;
+
+@external("tw:js/global", "uniformMaybe(arr<f64>!,f64)", "tw, throws:err")
+declare function __uniformMaybe5(p0: FixedArray<f64> | null, p1: f64): void;
 
 @external("tw:js/global", "uniformMaybe(f32[],f64)", "tw, throws:err")
-declare function __uniformMaybe4(p0: FixedArray<f32>, p1: f64): void;
+declare function __uniformMaybe6(p0: FixedArray<f32>, p1: f64): void;
 
-@external("tw:js/global", "label(Float32Array)", "tw, throws:err")
-declare function __label(p0: Float32Array): void;
+@external("tw:js/global", "label(str)", "tw, throws:err")
+declare function __label(p0: String): void;
 
 @external("tw:js/global", "label(f32[])", "tw, throws:err")
 declare function __label2(p0: FixedArray<f32>): void;
-
-@external("tw:js/global", "label(str)", "tw, throws:err")
-declare function __label3(p0: String): void;
 
 export function ___str_f64__array_in(a: array<var (externref | null, f64) | null>): FixedArray<(String, f64)> {
   let out = new FixedArray<(String, f64)>(a.length, ('', 0.0));
@@ -220,12 +259,17 @@ export function digestWithVec(data: FixedArray<u8>): Uint8Array {
   return __digest2(data);
 }
 
+// skipped fill(Float32List): `arr<f64>` payloads
 export function fill(values: Float32Array): void {
   __fill(values);
 }
 
-export function fillWithVec(values: FixedArray<f32>): void {
+export function fill(values: FixedArray<f64>): void {
   __fill2(values);
+}
+
+export function fillWithVec(values: FixedArray<f32>): void {
+  __fill3(values);
 }
 
 export function big(values: BigInt64Array): void {
@@ -271,17 +315,25 @@ export function random(buf: Uint8Array): void {
 /**
  * * `buf` - filled with random bytes
  */
-export function randomWithVec(buf: FixedArray<u8>): void {
+export function random(buf: FixedArray<f64>): void {
   __random2(buf);
 }
 
 /**
  * * `buf` - filled with random bytes
  */
-export function randomWithView(buf: FixedArray<u8>): void {
+export function randomWithVec(buf: FixedArray<u8>): void {
   __random3(buf);
 }
 
+/**
+ * * `buf` - filled with random bytes
+ */
+export function randomWithView(buf: FixedArray<u8>): void {
+  __random4(buf);
+}
+
+// skipped write(f64,Float32List): `arr<f64>` payloads
 /**
  * * `data` - copied by the callee
  */
@@ -292,51 +344,71 @@ export function write(offset: f64, data: Float32Array): void {
 /**
  * * `data` - copied by the callee
  */
-export function writeWithVec(offset: f64, data: FixedArray<f32>): void {
+export function write(offset: f64, data: FixedArray<f64>): void {
   __write2(offset, data);
 }
 
 /**
  * * `data` - copied by the callee
  */
-export function writeWithView(offset: f64, data: FixedArray<f32>): void {
+export function writeWithVec(offset: f64, data: FixedArray<f32>): void {
   __write3(offset, data);
 }
 
+/**
+ * * `data` - copied by the callee
+ */
+export function writeWithView(offset: f64, data: FixedArray<f32>): void {
+  __write4(offset, data);
+}
+
+// skipped uniform(f64,Float32List): `arr<f64>` payloads
 export function uniform(location: f64, values: Float32Array): void {
   __uniform(location, values);
 }
 
-export function uniformWithVec(location: f64, values: FixedArray<f32>): void {
+export function uniform(location: f64, values: FixedArray<f64>): void {
   __uniform2(location, values);
 }
 
+export function uniformWithVec(location: f64, values: FixedArray<f32>): void {
+  __uniform3(location, values);
+}
+
+// skipped uniformMaybe(Float32List!): `arr<f64>` payloads
 export function uniformMaybe(values: Float32Array | null): void {
   __uniformMaybe(values);
 }
 
-export function uniformMaybeWithVec(values: FixedArray<f32>): void {
+export function uniformMaybe(values: FixedArray<f64> | null): void {
   __uniformMaybe2(values);
 }
 
-export function uniformMaybeWithOffset(values: Float32Array | null, offset: f64): void {
-  __uniformMaybe3(values, offset);
+export function uniformMaybeWithVec(values: FixedArray<f32>): void {
+  __uniformMaybe3(values);
 }
 
-export function uniformMaybeWithVecAndOffset(values: FixedArray<f32>, offset: f64): void {
+// skipped uniformMaybe(Float32List!,f64): `arr<f64>` payloads
+export function uniformMaybeWithOffset(values: Float32Array | null, offset: f64): void {
   __uniformMaybe4(values, offset);
 }
 
-export function label(value: Float32Array): void {
+export function uniformMaybeWithOffset(values: FixedArray<f64> | null, offset: f64): void {
+  __uniformMaybe5(values, offset);
+}
+
+export function uniformMaybeWithVecAndOffset(values: FixedArray<f32>, offset: f64): void {
+  __uniformMaybe6(values, offset);
+}
+
+// skipped label(LabelValue): `Float32List` payloads
+// skipped label(Float32List): `arr<f64>` payloads
+export function label(value: String): void {
   __label(value);
 }
 
 export function labelWithVec(value: FixedArray<f32>): void {
   __label2(value);
-}
-
-export function labelWithStr(value: String): void {
-  __label3(value);
 }
 
 // skipped current(): `arr<f64>` payloads

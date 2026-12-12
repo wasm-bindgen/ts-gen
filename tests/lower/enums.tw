@@ -71,17 +71,11 @@ interface Region {
   set wide(value: More);
   get same(): Base?;
   set same(value: Base);
-  @js(name = "same", args = ("a"))
-  set sameA();
   get twin(): Tail?;
   set twin(value: Tail);
-  @js(name = "twin", args = ("y"))
-  set twinY();
 }
 
-region(code: Base) throws;
-@js(args = ("z"))
-region() throws;
+region(code: RegionCode) throws;
 get zone(): ZoneKind;
 set zone(value: ZoneKind);
 

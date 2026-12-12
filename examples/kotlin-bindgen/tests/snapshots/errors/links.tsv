@@ -85,6 +85,14 @@ js_code	fixtures.errors.flat.unbox_StorageOrDOMExceptionErr	tw:unbox	StorageOrDO
 js_code	fixtures.errors.flat.box_StorageOrDOMExceptionErr	tw:box	StorageOrDOMExceptionErr
 js_code	fixtures.errors.flat.unbox_TypeOrRangeOrDOMExceptionErr	tw:unbox	TypeOrRangeOrDOMExceptionErr
 js_code	fixtures.errors.flat.box_TypeOrRangeOrDOMExceptionErr	tw:box	TypeOrRangeOrDOMExceptionErr
+js_code	fixtures.errors.flat.unbox_AbortErrorName	tw:unbox	AbortErrorName
+js_code	fixtures.errors.flat.box_AbortErrorName	tw:box	AbortErrorName
+js_code	fixtures.errors.flat.unbox_TimeoutErrorCode	tw:unbox	TimeoutErrorCode
+js_code	fixtures.errors.flat.box_TimeoutErrorCode	tw:box	TimeoutErrorCode
+js_code	fixtures.errors.flat.unbox_NotReadyErrorName	tw:unbox	NotReadyErrorName
+js_code	fixtures.errors.flat.box_NotReadyErrorName	tw:box	NotReadyErrorName
+js_code	fixtures.errors.flat.unbox_NotReadyErrorRetry	tw:unbox	NotReadyErrorRetry
+js_code	fixtures.errors.flat.box_NotReadyErrorRetry	tw:box	NotReadyErrorRetry
 js_code	tsgen.runtime.futureState	tw:future	state
 js_code	tsgen.runtime.futureCancel	tw:future	cancel
 js_code	tsgen.runtime.futureAddListener	tw:future	add_listener

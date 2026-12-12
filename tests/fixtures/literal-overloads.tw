@@ -1,102 +1,69 @@
 // ts-gen-wasm-bindgen --lib-name literal-overloads --export literal-overloads
-// `StoreReader.Mode`: the literal type `"byob"` widens to `str`
-// `StoreOptions.Mode`: the literal type `"byob"` widens to `str`
-// `StoreHow.Mode`: the literal type `"exclusive"` widens to `str`
 ir 1;
 with std;
 
 module "literal-overloads" {
   interface KVNamespace {
     get(key: str): future<str!>;
-    @js(name = "get", args = (key, "text"))
-    getText(key: str): future<str!>;
-    @js(name = "get", args = (key, "json"))
-    getJson(key: str): future<Any>;
-    @js(name = "get", args = (key, "arrayBuffer"))
-    getArrayBuffer(key: str): future<ArrayBuffer!>;
-    @js(name = "get", args = (key, "stream"))
-    getStream(key: str): future<Uint8Array!>;
-    @js(name = "get", args = (key, "text"))
-    getText(key: arr<str>): future<Map<Str, Str!>>;
-    @js(name = "get", args = (key, "json"))
-    getJson(key: arr<str>): future<Map<Str, Any>>;
+    get(key: str, type: TypeText): future<str!>;
+    get(key: str, type: TypeJson): future<Any>;
+    get(key: str, type: TypeArrayBuffer): future<ArrayBuffer!>;
+    get(key: str, type: TypeStream): future<Uint8Array!>;
+    get(key: arr<str>, type: TypeText): future<Map<Str, Str!>>;
+    get(key: arr<str>, type: TypeJson): future<Map<Str, Any>>;
     /// A literal union is one overload with several arms.
     mode(kind: KVNamespaceKind): bool throws;
   }
 
   interface Headers {
-    @js(args = ("Set-Cookie"))
-    getAll(): arr<str> throws;
+    getAll(name: HeadersName): arr<str> throws;
   }
 
   interface Lone {
-    @js(args = ("r", path))
-    open(path: str): str throws;
-    @js(args = ("start"))
-    seek(): str throws;
-    @js(args = ("start", offset))
-    seek(offset: f64): str throws;
-    @js(args = ("x", "y"))
-    both(): str throws;
+    open(mode: LoneMode, path: str): str throws;
+    seek(whence: LoneWhence): str throws;
+    seek(whence: LoneWhence, offset: f64): str throws;
+    both(a: LoneA, b: LoneB): str throws;
     /// The promise forms follow.
-    @js(args = ("blob"))
-    load(): future<str!>;
-    @js(args = ("all", ...items))
-    spread(items: arr<str>): str throws;
+    load(kind: KindBlob): future<str!>;
+    @js(args = (kind, ...items))
+    spread(kind: KindAll, items: arr<str>): str throws;
     close(): str throws;
-    @js(name = "close", args = ("now"))
-    closeNow(): str throws;
-    @js(args = ("a"))
-    get(): f64 throws;
+    close(how: LoneHow): str throws;
+    get(name: NameA): f64 throws;
     get(name: str): str throws;
     find(name: str): str throws;
-    @js(args = ("b"))
-    find(): f64 throws;
-    @js(name = "reset", args = ("hard"))
-    resetHard(): str throws;
-    @js(name = "reset", args = (null))
-    resetWithNull(): str throws;
+    find(name: NameB): f64 throws;
+    reset(kind: KindHard!): str throws;
     write(data: EofOrArrayBuffer): str throws;
-    @js(args = ("pdf", options))
-    act(options: str): str throws;
-    @js(args = ("png", scale))
-    act(scale: f64): str throws;
-    @js(args = ("raw", data))
-    put(data: StrOrF64): str throws;
+    act(action: ActionPdf, options: str): str throws;
+    act(action: ActionPng, scale: f64): str throws;
+    put(format: FormatKind, data: StrOrF64): str throws;
     put(format: f64, data: str, extractable: bool): str throws;
     /// A `buffer` result still reads as its bytes, beside its handle.
-    @js(args = ("all"))
-    read(): buffer throws;
+    read(kind: KindAll): buffer throws;
   }
 
   lone(): Lone throws;
 
   class LoneClass<T = Any> {
-    @js(args = ("only"))
-    new() throws;
-    @js(args = ("only"))
-    static make(): LoneClass<Any> throws;
+    new(kind: KindOnly) throws;
+    static make(kind: KindOnly): LoneClass<Any> throws;
     get kind(): str;
   }
 
-  @js(args = ("only", n))
-  loneFree(n: f64): str throws;
+  loneFree(kind: KindOnly, n: f64): str throws;
 
   class SubtleCrypto {
-    @js(args = ("jwk", key))
-    exportKey(key: str): future<Object>;
+    exportKey(format: FormatJwk, key: str): future<Object>;
     exportKey(format: SubtleCryptoFormat, key: str): future<ArrayBuffer>;
-    @js(name = "describe", args = ("jwk"))
-    static describeJwk(): str throws;
-    @js(name = "describe", args = ("raw"))
-    static describeRaw(): str throws;
+    static describe(format: FormatJwk): str throws;
+    static describe(format: FormatKind): str throws;
   }
 
   interface KVStore<Key = Any> {
-    @js(name = "get", args = (key, "text"))
-    getText(key: Key): future<str!>;
-    @js(name = "get", args = (key, "json"))
-    getJson<ExpectedValue = Any>(key: Key): future<ExpectedValue!>;
+    get(key: Key, type: TypeText): future<str!>;
+    get<ExpectedValue = Any>(key: Key, type: TypeJson): future<ExpectedValue!>;
     /// A `null` arm on a generic receiver keeps the receiver's `Key`.
     put(key: Key, kind: AOrB, value: str!) throws;
   }
@@ -169,9 +136,8 @@ module "literal-overloads" {
   interface StoreReader {
     @js(object = { mode = "byob" })
     new();
-    get mode(): str;
-    @js(name = "mode", args = ("byob"))
-    set modeByob();
+    get mode(): ModeKind;
+    set mode(value: ModeKind);
     get size(): f64?;
     set size(value: f64);
   }
@@ -180,41 +146,48 @@ module "literal-overloads" {
   interface StoreOptions {
     @js(object = { mode = "byob" })
     new();
-    get mode(): str;
-    @js(name = "mode", args = ("byob"))
-    set modeByob();
+    get mode(): ModeKind;
+    set mode(value: ModeKind);
   }
 
   @js(instance = [mode = "exclusive"])
   interface StoreHow {
     @js(object = { mode = "exclusive" })
     new();
-    get mode(): str;
-    @js(name = "mode", args = ("exclusive"))
-    set modeExclusive();
+    get mode(): StoreHowMode;
+    set mode(value: StoreHowMode);
   }
 
   store(): Store throws;
 
   interface Markup {
-    @js(name = "create", args = ("http://www.w3.org/1999/xhtml", name))
-    createHttpWwwW3Org1999Xhtml(name: str): str throws;
-    @js(name = "create", args = ("http://www.w3.org/2000/svg", name))
-    createHttpWwwW3Org2000Svg(name: str): f64 throws;
-    @js(name = "accept", args = ("text/plain"))
-    acceptTextPlain() throws;
-    @js(name = "accept", args = ("a.b:c"))
-    acceptABC() throws;
-    @js(name = "accept", args = (""))
-    acceptEmpty() throws;
-    @js(name = "accept", args = ("*"))
-    acceptStar() throws;
-    @js(name = "accept", args = ("-"))
-    acceptMinus() throws;
+    create(ns: NsHttpWwwW3Org1999Xhtml, name: str): str throws;
+    create(ns: NsHttpWwwW3Org2000Svg, name: str): f64 throws;
+    accept(type: TypeTextPlain) throws;
+    accept(type: TypeABC) throws;
+    accept(type: TypeEmpty) throws;
+    accept(type: TypeStar) throws;
+    accept(type: TypeMinus) throws;
     @js(name = "parse", args = (options? { type = "text/plain" }))
     parseTextPlain(options: GetOptions<Any>?): str throws;
     @js(name = "parse", args = (options? { type = "image/*" }))
     parseImage(options: GetOptions<Any>?): f64 throws;
+  }
+
+  enum TypeText {
+    @js("text") Text;
+  }
+
+  enum TypeJson {
+    @js("json") Json;
+  }
+
+  enum TypeArrayBuffer {
+    @js("arrayBuffer") ArrayBuffer;
+  }
+
+  enum TypeStream {
+    @js("stream") Stream;
   }
 
   enum KVNamespaceKind {
@@ -222,14 +195,78 @@ module "literal-overloads" {
     @js("safe") Safe;
   }
 
+  enum HeadersName {
+    @js("Set-Cookie") SetCookie;
+  }
+
+  enum LoneMode {
+    @js("r") R;
+  }
+
+  enum LoneWhence {
+    @js("start") Start;
+  }
+
+  enum LoneA {
+    @js("x") X;
+  }
+
+  enum LoneB {
+    @js("y") Y;
+  }
+
+  enum KindBlob {
+    @js("blob") Blob;
+  }
+
+  enum KindAll {
+    @js("all") All;
+  }
+
+  enum LoneHow {
+    @js("now") Now;
+  }
+
+  enum NameA {
+    @js("a") A;
+  }
+
+  enum NameB {
+    @js("b") B;
+  }
+
+  enum KindHard {
+    @js("hard") Hard;
+  }
+
   enum EofOrArrayBuffer {
     @js("eof") Eof;
     ArrayBuffer(ArrayBuffer);
   }
 
+  enum ActionPdf {
+    @js("pdf") Pdf;
+  }
+
+  enum ActionPng {
+    @js("png") Png;
+  }
+
+  enum FormatKind {
+    @js("raw") Raw;
+  }
+
   enum StrOrF64 {
     Str(str);
     F64(f64);
+  }
+
+  enum KindOnly {
+    @js("only") Only;
+  }
+
+  enum FormatJwk {
+    @js("jwk") Jwk;
   }
 
   enum SubtleCryptoFormat {
@@ -251,6 +288,42 @@ module "literal-overloads" {
   enum BOrC {
     @js("b") B;
     @js("c") C;
+  }
+
+  enum ModeKind {
+    @js("byob") Byob;
+  }
+
+  enum StoreHowMode {
+    @js("exclusive") Exclusive;
+  }
+
+  enum NsHttpWwwW3Org1999Xhtml {
+    @js("http://www.w3.org/1999/xhtml") HttpWwwW3Org1999Xhtml;
+  }
+
+  enum NsHttpWwwW3Org2000Svg {
+    @js("http://www.w3.org/2000/svg") HttpWwwW3Org2000Svg;
+  }
+
+  enum TypeTextPlain {
+    @js("text/plain") TextPlain;
+  }
+
+  enum TypeABC {
+    @js("a.b:c") ABC;
+  }
+
+  enum TypeEmpty {
+    @js("") Empty;
+  }
+
+  enum TypeStar {
+    @js("*") Star;
+  }
+
+  enum TypeMinus {
+    @js("-") Minus;
   }
 
   export { lone, LoneClass, loneFree, SubtleCrypto, Picker, Boxed, pickFree, Opener, store, KVNamespace, Headers, Lone, KVStore, Clash, Repeats, GetOptions, Store, Markup };

@@ -501,7 +501,7 @@ impl<'a> Gen<'a> {
     /// with a value arm: a payload that is no fallback's. A parameter of
     /// one is a binding per arm, and a set of literals, open or closed,
     /// is one type.
-    fn valued(&self, t: &Type, cx: &Context<'_>) -> bool {
+    pub(crate) fn valued(&self, t: &Type, cx: &Context<'_>) -> bool {
         union::with_flat(&self.symbols, t, cx, union::valued).flatten() == Some(true)
     }
 
@@ -517,9 +517,41 @@ impl<'a> Gen<'a> {
     }
 
     /// [`Gen::enum_union`] of an enum with a value arm: the union a
-    /// parameter of `t` binds each arm of, however the enum is named.
+    /// parameter of `t` binds each arm of, however the enum is named. An
+    /// enum of one literal is the union of it, so a parameter of one
+    /// binds its constant.
     pub(crate) fn arm_union(&self, t: &Type, cx: &Context<'_>) -> Option<Type> {
+        if let Some(l) = self.lone_literal(t, cx) {
+            let (_, undefined, null) = self.symbols.empties(t, cx);
+            let union = Type::Union(vec![Type::Lit(l)]);
+            return Some(crate::unions::under_empties(union, undefined, null));
+        }
         self.enum_union(t, cx).filter(|_| self.valued(t, cx))
+    }
+
+    /// The literal of the enum `t`, written in `cx`, names under its
+    /// empties, where it has that one arm.
+    pub(crate) fn lone_literal(&self, t: &Type, cx: &Context<'_>) -> Option<Literal> {
+        let (inner, ..) = self.symbols.empties(t, cx);
+        let Type::Named(r) = self.symbols.head(&inner, cx) else {
+            return None;
+        };
+        let (loc, TypeDecl::Enum(decl)) = self.symbols.resolve_decl(&r.path, cx)? else {
+            return None;
+        };
+        let lib = self.symbols.lib_of(&r.path, cx);
+        let this = EnumRef {
+            loc: Some(loc),
+            lib,
+            decl,
+        };
+        let flat = enums::flatten(&self.symbols, this).ok()?;
+        match (&flat.arms[..], flat.shape) {
+            ([a], _) if !a.arm.payload.is_empty() || a.is_fallback() => None,
+            ([a], Shape::Carrier(_)) => Some(Literal::Int(a.value)),
+            ([a], _) => a.arm.meta.attrs.js.literal().cloned(),
+            _ => None,
+        }
     }
 }
 
@@ -646,6 +678,8 @@ mod tests {
         assert!(!out.contains("enum Flag"), "{out}");
     }
 
+    /// A parameter binds the enum itself too where the program can hold
+    /// one: `opt` reads `E`, where nothing reads `Mixed`.
     #[test]
     fn a_parameter_binds_each_arm_of_its_enum() {
         let out = check(
@@ -658,9 +692,13 @@ mod tests {
                 "pub fn opt(x: &str, z: Option<f64>) -> Option<E>;",
                 "pub fn opt_with_foo(x: &Foo, z: Option<f64>) -> Option<E>;",
                 "pub fn opt_with_null(z: Option<f64>) -> Option<E> {",
+                "pub fn opt_with_e(x: &E, z: Option<f64>) -> Option<E>;",
             ],
         );
-        assert!(!out.contains("&E") && !out.contains("&Mixed"), "{out}");
+        assert!(
+            !out.contains("&Mixed") && !out.contains("u_with_child"),
+            "{out}"
+        );
     }
 
     /// A set of literals, closed or open, is one type: no arm of it is a
@@ -850,6 +888,21 @@ mod tests {
         assert_eq!(out.matches("pub fn over").count(), 1, "{out}");
         let said = warnings(&ir, &GenerateOptions::new());
         let limit = "`over`: its parameters' arms expand to 65 bindings (above the 64-binding limit), so each enum is taken whole";
+        assert_eq!(said, limit);
+    }
+
+    #[test]
+    fn a_callable_past_the_limit_by_its_held_enums_binds_each_arm() {
+        let classes: String = (0..4).map(|i| format!("class C{i} {{}}\n")).collect();
+        let arms: String = (0..4).map(|i| format!("V{i}(C{i}); ")).collect();
+        // 4 arms of three parameters are 64 bindings, and the enum whole
+        // beside each, read by `get`, 125.
+        let ir = format!("ir 1;\n{classes}enum E4 {{ {arms}}}\nget(): E4;\nat(a: E4, b: E4, c: E4);");
+        let out = crate::rust(&ir, &GenerateOptions::new());
+        assert_eq!(out.matches("pub fn at").count(), 64, "{out}");
+        assert!(!out.contains("a: &E4"), "{out}");
+        let said = warnings(&ir, &GenerateOptions::new());
+        let limit = "`at`: its parameters' arms and their enums expand to 125 bindings (above the 64-binding limit), so no enum is taken whole beside its arms";
         assert_eq!(said, limit);
     }
 

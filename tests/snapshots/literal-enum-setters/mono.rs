@@ -29,24 +29,11 @@ extern "C" {
     pub fn code(this: &Repeated) -> Code;
     #[wasm_bindgen(method, setter)]
     pub fn set_code(this: &Repeated, val: Code);
-    #[wasm_bindgen(method, setter, js_name = "code")]
-    fn __set_code_a(this: &Repeated, val: impl ::wasm_bindgen::JsStringLike);
-}
-impl Repeated {
-    pub fn set_code_a(&self) {
-        self.__set_code_a("a")
-    }
 }
 impl Repeated {
     pub fn new(code: Code) -> Repeated {
         let inner: Repeated = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_code(code);
-        inner
-    }
-    #[doc = " Construct with `code: \"a\"`."]
-    pub fn new_a() -> Repeated {
-        let inner: Repeated = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code_a();
         inner
     }
 }
@@ -71,24 +58,11 @@ extern "C" {
     pub fn tone(this: &Twinned) -> Tone;
     #[wasm_bindgen(method, setter)]
     pub fn set_tone(this: &Twinned, val: Tone);
-    #[wasm_bindgen(method, setter, js_name = "tone")]
-    fn __set_tone_low(this: &Twinned, val: impl ::wasm_bindgen::JsStringLike);
-}
-impl Twinned {
-    pub fn set_tone_low(&self) {
-        self.__set_tone_low("low")
-    }
 }
 impl Twinned {
     pub fn new(tone: Tone) -> Twinned {
         let inner: Twinned = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_tone(tone);
-        inner
-    }
-    #[doc = " Construct with `tone: \"low\"`."]
-    pub fn new_low() -> Twinned {
-        let inner: Twinned = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_tone_low();
         inner
     }
 }
@@ -101,24 +75,11 @@ extern "C" {
     pub fn code(this: &Aliased) -> Code;
     #[wasm_bindgen(method, setter)]
     pub fn set_code(this: &Aliased, val: Code);
-    #[wasm_bindgen(method, setter, js_name = "code")]
-    fn __set_code_a(this: &Aliased, val: impl ::wasm_bindgen::JsStringLike);
-}
-impl Aliased {
-    pub fn set_code_a(&self) {
-        self.__set_code_a("a")
-    }
 }
 impl Aliased {
     pub fn new(code: Code) -> Aliased {
         let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_code(code);
-        inner
-    }
-    #[doc = " Construct with `code: \"a\"`."]
-    pub fn new_a() -> Aliased {
-        let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code_a();
         inner
     }
 }
@@ -140,24 +101,11 @@ pub mod inner {
         pub fn code(this: &Aliased) -> Code;
         #[wasm_bindgen(method, setter)]
         pub fn set_code(this: &Aliased, val: Code);
-        #[wasm_bindgen(method, setter, js_name = "code")]
-        fn __set_code_x(this: &Aliased, val: impl ::wasm_bindgen::JsStringLike);
-    }
-    impl Aliased {
-        pub fn set_code_x(&self) {
-            self.__set_code_x("x")
-        }
     }
     impl Aliased {
         pub fn new(code: Code) -> Aliased {
             let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
-            inner
-        }
-        #[doc = " Construct with `code: \"x\"`."]
-        pub fn new_x() -> Aliased {
-            let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_x();
             inner
         }
     }
@@ -170,22 +118,10 @@ pub mod inner {
         pub fn code(this: &Kept) -> Code;
         #[wasm_bindgen(method, setter)]
         pub fn set_code(this: &Kept, val: Code);
-        #[wasm_bindgen(method, setter, js_name = "code")]
-        fn __set_code_x(this: &Kept, val: impl ::wasm_bindgen::JsStringLike);
         # [wasm_bindgen (static_method_of = Kept , js_namespace = "Inner" , getter)]
         pub fn last() -> Code;
         # [wasm_bindgen (static_method_of = Kept , js_namespace = "Inner" , setter)]
         pub fn set_last(val: Code);
-        # [wasm_bindgen (static_method_of = Kept , js_namespace = "Inner" , setter , js_name = "last")]
-        fn __set_last_y(val: impl ::wasm_bindgen::JsStringLike);
-    }
-    impl Kept {
-        pub fn set_code_x(&self) {
-            self.__set_code_x("x")
-        }
-        pub fn set_last_y() {
-            Self::__set_last_y("y")
-        }
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {

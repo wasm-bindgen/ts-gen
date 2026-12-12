@@ -230,32 +230,56 @@ pub enum Level {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "use")]
-    pub fn use_(
+    fn __use__0(
         dup: &Dup,
         first: &IfaceFirst,
         prim: &str,
         mode: Mode,
         two: &TwoClasses,
         widget: &Widget,
-        color: Color,
+        color: f64,
         later: &Later,
         t: &n::T,
     );
 }
+pub fn use__0(
+    dup: &Dup,
+    first: &IfaceFirst,
+    prim: &str,
+    mode: Mode,
+    two: &TwoClasses,
+    widget: &Widget,
+    later: &Later,
+    t: &n::T,
+) {
+    __use__0(dup, first, prim, mode, two, widget, 0.0, later, t)
+}
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "use")]
-    pub fn try_use_(
+    fn __try_use__0(
         dup: &Dup,
         first: &IfaceFirst,
         prim: &str,
         mode: Mode,
         two: &TwoClasses,
         widget: &Widget,
-        color: Color,
+        color: f64,
         later: &Later,
         t: &n::T,
     ) -> Result<(), JsValue>;
+}
+pub fn try_use__0(
+    dup: &Dup,
+    first: &IfaceFirst,
+    prim: &str,
+    mode: Mode,
+    two: &TwoClasses,
+    widget: &Widget,
+    later: &Later,
+    t: &n::T,
+) -> Result<(), JsValue> {
+    __try_use__0(dup, first, prim, mode, two, widget, 0.0, later, t)
 }
 #[wasm_bindgen]
 extern "C" {

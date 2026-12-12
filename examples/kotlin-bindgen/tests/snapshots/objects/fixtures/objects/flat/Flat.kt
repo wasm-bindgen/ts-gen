@@ -87,13 +87,13 @@ external fun Search_set_ranking_SearchRanking(p0: JsAny?, p1: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Streaming_new(): JsAny?
 
+/** tw:js/global Streaming#set:stream(StreamingStream) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Streaming_set_stream_StreamingStream(p0: JsAny?, p1: Int)
+
 /** tw:js/global Streaming#get:stream() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Streaming_get_stream(p0: JsAny?): Int
-
-/** tw:js/global Streaming#set:streamTrue() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Streaming_set_streamTrue(p0: JsAny?)
 
 /** tw:js/global Streaming#get:ranking() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -103,33 +103,17 @@ external fun Streaming_get_ranking(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Streaming_set_ranking_SearchRanking(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global Headers2.new(Headers2XCustomCostPerToken) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Headers2_new_Headers2XCustomCostPerToken(p0: JsAny?): JsAny?
+/** tw:js/global Headers2.new(XCustomCostKind) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Headers2_new_XCustomCostKind(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:js/global Headers2.new(Headers2XCustomCostTotal) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Headers2_new_Headers2XCustomCostTotal(p0: JsAny?): JsAny?
-
-/** tw:js/global Headers2.new(str) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun Headers2_new_str(p0: JsAny?): JsAny?
+/** tw:js/global Headers2#set:"x-custom-cost"(XCustomCostKind) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun Headers2_set_x_custom_cost_XCustomCostKind(p0: JsAny?, p1: Int, p2: JsAny?)
 
 /** tw:js/global Headers2#get:"x-custom-cost"() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Headers2_get_x_custom_cost(p0: JsAny?): Int
-
-/** tw:js/global Headers2#set:"x-custom-cost"(Headers2XCustomCostPerToken) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Headers2_set_x_custom_cost_Headers2XCustomCostPerToken(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global Headers2#set:"x-custom-cost"(Headers2XCustomCostTotal) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Headers2_set_x_custom_cost_Headers2XCustomCostTotal(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global Headers2#set:"x-custom-cost"(str) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Headers2_set_x_custom_cost_str(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global search(Search,Streaming,PartialHeaders2) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
@@ -407,17 +391,9 @@ external fun PartialHeaders2_new(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun PartialHeaders2_get_x_custom_cost(p0: JsAny?): Int
 
-/** tw:js/global PartialHeaders2#set:"x-custom-cost"(Headers2XCustomCostPerToken) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun PartialHeaders2_set_x_custom_cost_Headers2XCustomCostPerToken(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global PartialHeaders2#set:"x-custom-cost"(Headers2XCustomCostTotal) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun PartialHeaders2_set_x_custom_cost_Headers2XCustomCostTotal(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global PartialHeaders2#set:"x-custom-cost"(str) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun PartialHeaders2_set_x_custom_cost_str(p0: JsAny?, p1: JsAny?)
+/** tw:js/global PartialHeaders2#set:"x-custom-cost"(XCustomCostKind) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun PartialHeaders2_set_x_custom_cost_XCustomCostKind(p0: JsAny?, p1: Int, p2: JsAny?)
 
 /** tw:js/global Record#at(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -466,6 +442,14 @@ external fun unbox_Border(p0: JsAny?): Int
 /** tw:box Border */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Border(p0: Int, p1: Double, p2: JsAny?): JsAny?
+
+/** tw:unbox StreamingStream */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_StreamingStream(p0: JsAny?): Int
+
+/** tw:box StreamingStream */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_StreamingStream(p0: Int): JsAny?
 
 /** tw:unbox XCustomCostKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

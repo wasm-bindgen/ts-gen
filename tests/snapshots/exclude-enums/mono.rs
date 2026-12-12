@@ -64,6 +64,8 @@ pub mod inner {
         pub fn set_value(this: &Valued, val: impl ::wasm_bindgen::JsStringLike);
         #[wasm_bindgen(method, setter, js_name = "value")]
         pub fn set_value_with_f64(this: &Valued, val: f64);
+        #[wasm_bindgen(method, setter, js_name = "value")]
+        pub fn set_value_with_valued_value(this: &Valued, val: &ValuedValue);
     }
     impl Valued {
         pub fn new(value: impl ::wasm_bindgen::JsStringLike) -> Valued {
@@ -74,6 +76,11 @@ pub mod inner {
         pub fn new_with_f64(value: f64) -> Valued {
             let inner: Valued = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value_with_f64(value);
+            inner
+        }
+        pub fn new_with_valued_value(value: &ValuedValue) -> Valued {
+            let inner: Valued = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_value_with_valued_value(value);
             inner
         }
     }

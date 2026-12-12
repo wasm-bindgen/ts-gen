@@ -80,6 +80,8 @@ pub mod shadow {
         pub fn set_value(this: &Held, val: impl ::wasm_bindgen::JsStringLike);
         #[wasm_bindgen(method, setter, js_name = "value")]
         pub fn set_value_with_bool(this: &Held, val: bool);
+        #[wasm_bindgen(method, setter, js_name = "value")]
+        pub fn set_value_with_value(this: &Held, val: &Value);
         #[wasm_bindgen(method, getter)]
         pub fn step(this: &Held) -> Step;
         #[wasm_bindgen(method, setter)]
@@ -95,6 +97,12 @@ pub mod shadow {
         pub fn new_with_bool(value: bool, step: Step) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value_with_bool(value);
+            inner.set_step(step);
+            inner
+        }
+        pub fn new_with_value(value: &Value, step: Step) -> Held {
+            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_value_with_value(value);
             inner.set_step(step);
             inner
         }
@@ -287,6 +295,8 @@ pub mod again {
         pub fn set_kept(this: &Holder, val: &super::kept::Baz);
         #[wasm_bindgen(method, setter, js_name = "kept")]
         pub fn set_kept_with_bar(this: &Holder, val: &super::Bar);
+        #[wasm_bindgen(method, setter, js_name = "kept")]
+        pub fn set_kept_with_kept_kind(this: &Holder, val: &KeptKind);
     }
     impl Holder {
         pub fn new(kept: &super::kept::Baz) -> Holder {
@@ -297,6 +307,11 @@ pub mod again {
         pub fn new_with_bar(kept: &super::Bar) -> Holder {
             let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_kept_with_bar(kept);
+            inner
+        }
+        pub fn new_with_kept_kind(kept: &KeptKind) -> Holder {
+            let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_kept_with_kept_kind(kept);
             inner
         }
     }

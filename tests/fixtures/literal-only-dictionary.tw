@@ -1,23 +1,16 @@
 // ts-gen-wasm-bindgen
-// `Placeholder.CertPresented`: the literal type `"0"` widens to `str`
-// `Placeholder.CertVerified`: the literal type `"NONE"` widens to `str`
-// `Placeholder.CertIssuerDN`: the literal type `""` widens to `str`
-// `Attachment.Kind`: the literal type `"attachment"` widens to `str`
 ir 1;
 
 @js(instance = [certPresented = "0", certVerified = "NONE", certIssuerDN = ""])
 interface Placeholder {
   @js(object = { certPresented = "0", certVerified = "NONE", certIssuerDN = "" })
   new();
-  get certPresented(): str;
-  @js(name = "certPresented", args = ("0"))
-  set certPresented0();
-  get certVerified(): str;
-  @js(name = "certVerified", args = ("NONE"))
-  set certVerifiedNONE();
-  get certIssuerDN(): str;
-  @js(name = "certIssuerDN", args = (""))
-  set certIssuerDNEmpty();
+  get certPresented(): PlaceholderCertPresented;
+  set certPresented(value: PlaceholderCertPresented);
+  get certVerified(): PlaceholderCertVerified;
+  set certVerified(value: PlaceholderCertVerified);
+  get certIssuerDN(): PlaceholderCertIssuerDN;
+  set certIssuerDN(value: PlaceholderCertIssuerDN);
   get verified(): bool?;
   set verified(value: bool);
 }
@@ -26,9 +19,8 @@ interface Placeholder {
 interface Attachment {
   @js(object = { kind = "attachment", disposition = disposition, filename = filename })
   new(disposition: DispositionKind, filename: str);
-  get kind(): str;
-  @js(name = "kind", args = ("attachment"))
-  set kindAttachment();
+  get kind(): AttachmentKind;
+  set kind(value: AttachmentKind);
   get disposition(): DispositionKind;
   set disposition(value: DispositionKind);
   get filename(): str;
@@ -69,8 +61,24 @@ interface CappedAttachment {
   set f(value: StrOrF64);
 }
 
+enum PlaceholderCertPresented {
+  @js("0") Zero;
+}
+
+enum PlaceholderCertVerified {
+  @js("NONE") NONE;
+}
+
+enum PlaceholderCertIssuerDN {
+  @js("") Empty;
+}
+
 enum DispositionKind {
   @js("inline") Inline;
+  @js("attachment") Attachment;
+}
+
+enum AttachmentKind {
   @js("attachment") Attachment;
 }
 

@@ -45,10 +45,6 @@ fun Region.setSame(value: Base) {
     fixtures.enums.flat.Region_set_same_Base(this, value.index)
 }
 
-fun Region.setSameA() {
-    fixtures.enums.flat.Region_set_sameA(this)
-}
-
 val Region.twin: Tail?
     get() {
         val r0 = fixtures.enums.flat.Region_get_twin(this)
@@ -57,10 +53,6 @@ val Region.twin: Tail?
 
 fun Region.setTwin(value: Tail) {
     fixtures.enums.flat.Region_set_twin_Tail(this, value.index)
-}
-
-fun Region.setTwinY() {
-    fixtures.enums.flat.Region_set_twinY(this)
 }
 
 external interface Zones : JsAny
@@ -290,12 +282,8 @@ fun Region(): Region {
     return r0!!.unsafeCast<Region>()
 }
 
-fun region(code: Base) {
-    try { fixtures.enums.flat.region_Base(code.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-}
-
-fun region() {
-    try { fixtures.enums.flat.region() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun region(code: RegionCode) {
+    try { fixtures.enums.flat.region_RegionCode(code.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 var zone: ZoneKind

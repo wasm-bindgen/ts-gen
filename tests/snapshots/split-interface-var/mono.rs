@@ -124,22 +124,22 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type UnderlyingByteSource;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &UnderlyingByteSource) -> String;
-    #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type__js_string(this: &UnderlyingByteSource) -> JsString;
+    pub fn type_(this: &UnderlyingByteSource) -> UnderlyingByteSourceType;
     #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type(this: &UnderlyingByteSource, val: impl ::wasm_bindgen::JsStringLike);
+    fn __set_type_bytes(this: &UnderlyingByteSource, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter)]
+    pub fn set_type(this: &UnderlyingByteSource, val: UnderlyingByteSourceType);
 }
 impl UnderlyingByteSource {
-    pub fn set_type(&self) {
-        self.__set_type("bytes")
+    pub fn set_type_bytes(&self) {
+        self.__set_type_bytes("bytes")
     }
 }
 impl UnderlyingByteSource {
     #[doc = " Construct with `type: \"bytes\"`."]
     pub fn new() -> UnderlyingByteSource {
         let inner: UnderlyingByteSource = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_type();
+        inner.set_type_bytes();
         inner
     }
 }
@@ -337,4 +337,9 @@ pub mod streams {
         #[wasm_bindgen(method, catch)]
         pub fn more<T>(this: &Chunk<T>) -> Result<(), JsValue>;
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnderlyingByteSourceType {
+    Bytes = "bytes",
 }

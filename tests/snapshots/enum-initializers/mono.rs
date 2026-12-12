@@ -73,12 +73,20 @@ pub enum Loop {
 #[wasm_bindgen(module = "enum-initializers", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "useAll")]
-    pub fn use_all(
+    fn __use_all_1_1(
         mode: Mode,
         label: Label,
         merged: Merged,
         restart: Restart,
-        cycle: Cycle,
-        r#loop: Loop,
+        cycle: f64,
+        r#loop: f64,
     ) -> Result<(), JsValue>;
+}
+pub fn use_all_1_1(
+    mode: Mode,
+    label: Label,
+    merged: Merged,
+    restart: Restart,
+) -> Result<(), JsValue> {
+    __use_all_1_1(mode, label, merged, restart, 1.0, 1.0)
 }

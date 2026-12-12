@@ -542,6 +542,71 @@ fn member_forms() {
 }
 
 #[test]
+fn a_setter_takes_what_its_getter_reads() {
+    let e = "which no setter of `x` takes";
+    let enums = "enum E { Str(str); Foo(Foo); }\nenum L { @js(\"a\") A; }\ninterface Foo {}\n";
+    ok(&format!(
+        "{enums}class A {{ get x(): E; set x(value: E); }}"
+    ));
+    // A setter's empties: `null` where the getter reads it, and never
+    // `undefined`, which is not calling it.
+    ok(&format!(
+        "{enums}class A {{ get x(): E?; set x(value: E); }}"
+    ));
+    ok(&format!(
+        "{enums}class A {{ get x(): E?; set x(value: E!); }}"
+    ));
+    ok(&format!(
+        "{enums}class A {{ get x(): E!; set x(value: E!); }}"
+    ));
+    bad(
+        &format!("{enums}class A {{ get x(): E!; set x(value: E); }}"),
+        e,
+    );
+    ok(&format!(
+        "{enums}export class A {{ get x(): E!; set x(value: E?); }}"
+    ));
+    // A list of numbers is written by its typed array's copy too.
+    ok("class A { get x(): arr<f64>?; set x(value: f64[]); }");
+    bad("class A { get x(): arr<f64>; set x(value: f32[]); }", e);
+    // Beside the setter of the enum, others may take more.
+    ok(&format!(
+        "{enums}class A {{ get x(): E; set x(value: E); set x(value: u8[]); }}"
+    ));
+    bad(
+        &format!("{enums}class A {{ get x(): E; set x(value: str); set x(value: Foo); }}"),
+        e,
+    );
+    // A setter of a wider type, or of an enum holding the read, takes it.
+    ok(&format!(
+        "{enums}class A {{ get x(): L; set x(value: str); }}"
+    ));
+    ok(&format!(
+        "{enums}class A {{ get x(): Foo; set x(value: E); }}"
+    ));
+    // A literal's constant is no value of the enum of it.
+    bad(&format!("{enums}class A {{ get x(): L; @js(args = (\"a\")) set xA(); @js(name = \"x\") set x(value: f64); }}"), e);
+    // A setter of a constant takes no value, and a setter of another name
+    // writes another property.
+    ok(&format!(
+        "{enums}class A {{ get x(): Any?; @js(args = (null)) set x(); }}"
+    ));
+    ok(&format!(
+        "{enums}class A {{ get x(): Foo; @js(name = \"x\") set xWithStr(value: str); }}"
+    ));
+    // Top level, and static.
+    ok(&format!("{enums}get x(): E;\nset x(value: E);"));
+    bad(&format!("{enums}get x(): E;\nset x(value: Foo);"), e);
+    ok(&format!(
+        "{enums}class A {{ static get x(): E; static set x(value: E); set x(value: str); }}"
+    ));
+    bad(
+        &format!("{enums}class A {{ static get x(): E; static set x(value: str); }}"),
+        e,
+    );
+}
+
+#[test]
 fn nested_optionals() {
     ok("f(a: str?!, b: Str?!, c: arr<f64!>, d: fn(Str!)): Request?!;\nclass Request {}");
     // Each empty is written once, `?` first: of a type built, not read.

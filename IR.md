@@ -716,8 +716,14 @@ interface Event {
 * Results and `throws` are not part of the key.
 * `get`, `set` and `new` are mini-annotations: they tell generators what the
   member is, and generators may use or ignore them.
-  * Kotlin folds a matching get/set pair into `var`, and takes the first
-    setter when there are several.
+  * Kotlin folds a matching get/set pair into `var`, through the setter
+    that takes what the getter reads.
+* **A setter of a property takes what its getter reads.** Of a property
+  with a getter and a setter, one setter takes the getter's type, less
+  the empties a setter doesn't take ([§9](#9-nullability)), so a value
+  read is written back as it is. Others may sit beside it, as overloads
+  of a call: a typed array's copy, an enum that is an arm of the
+  getter's, a view. A property without one is a validation error.
 * `new name(...)` exists for constructors whose keys would otherwise collide
   (hidden constants, §7), and for the constructors of a discriminated
   union's branches ([§7](#object-constructors)).
@@ -1100,20 +1106,18 @@ The producer writes these from a dictionary's `.d.ts`:
   The enum is the parameter's type however many literals it has, written
   in place or named by an alias (`new(level: Level, name: str)`), and in
   a branch of a discriminated union too: `new a(level: LevelKind)`.
-* **A required property its setter writes by overload has a constructor
-  per overload**, each taking what that setter takes, or filling the
-  constant it passes. `mode: true | "x" | "y"`, read as an enum of a
-  `bool` and the two strings, is
+* **A required property is a parameter of what its setters take**, a
+  constructor per setter. One of them takes what the getter reads (§6),
+  so `mode: true | "x" | "y"`, read as an enum of the boolean and the
+  two strings, is
 
   ```
   @js(object = { mode = mode })
-  new(mode: XOrY);
-  @js(object = { mode = true })
-  new();
+  new(mode: IMode);
   ```
 
-  and `payload: string | Uint8Array` is `new(payload: str)`,
-  `new(payload: Uint8Array)` and `new(payload: u8[])`. A required
+  and `payload: string | Uint8Array` is `new(payload: PPayload)` and
+  `new(payload: u8[])`, the typed array's copy beside its enum. A required
   property of empties alone has no setter that takes a value, and is a
   constant: `cleared: null | undefined` is `cleared = null`.
 * **A required `readonly` property is a parameter with no setter.**
@@ -1262,7 +1266,7 @@ lowers to (LOWERING.md: Unions), each member an arm:
 |---|---|
 | a string literal type: `"auto"` | a unit arm whose JS literal is that string |
 | a number literal type among literals alone or beside `number`: `0`, `0.5` | a unit arm whose JS literal is that number |
-| a boolean literal type among literals alone of more than one kind: `true` | a unit arm whose JS literal is that boolean |
+| a boolean literal type among literals alone of more than one kind, or alone: `true` | a unit arm whose JS literal is that boolean |
 | `string`, beside string literals | the `@fallback`, `Other(Str)`: any other string |
 | `number`, beside number literals | the `@fallback`, `Other(F64)`: any other number |
 | a union alias, or an `enum` without a carrier, beside another type | a nested enum arm ([below](#flattened-payload-enums)) |
@@ -1305,6 +1309,13 @@ until(other: OtherKind): Duration;
   arm that is no literal, and a number literal beside one that is no
   literal or `number`, is its primitive (below). A carrier enum is only
   one the source declares numeric.
+* **A literal alone is the enum of it**: `"screen"` is
+  `enum C1T { @js("screen") Screen; }`, `3` `enum C2N { @js(3) Three; }`
+  and `true` `enum C2B { @js(true) True; }`, in every position a value
+  crosses, a parameter's included. A use of it reads and writes the one
+  value, and one more literal is one more arm of the same enum, so a
+  binding of it stays a binding of its arm. An alias of one declares it
+  under the alias's name (`type Lone = "only"` is `enum Lone`).
 * **`string` after string literals is every other string**, and
   **`number` after number literals every other number.**
   `"fast" | "slow" | string` is
@@ -2680,16 +2691,15 @@ class Ai {
   | an index's key | `M["message"]` |
 
   An alias of one (`type One = "message"`) is the literal wherever it's
-  named. Where a value crosses, a literal type is a validation error,
-  written out or through an alias: a parameter, a result, a getter, a
-  setter's value, a callback's parameter or result, an array's or a
-  tuple's element, a future's value, an arm's payload, and under `?` or
-  `!`. What a source types by one literal is said another way. A
-  parameter is a constant of the call (`@js(args = ("message"))`,
-  [§7](#7-overloads-and-the-js-call-dsl)), a property's write a setter of
-  that constant (`@js(name = "mode", args = ("byob")) set modeByob();`) or
-  a fill's (`mode = "byob"`), and a result or a getter is the literal's
-  primitive: `str`, `f64` or `bool`.
+  named there. Where a value crosses, a literal type is a validation
+  error, written out or through an alias: a parameter, a result, a
+  getter, a setter's value, a callback's parameter or result, an array's
+  or a tuple's element, a future's value, an arm's payload, and under `?`
+  or `!`. What a source types by one literal there is the enum of that
+  literal ([§8](#unions)), in every one of them: `c1(t: "screen")` is
+  `c1(t: C1T)` with `enum C1T { @js("screen") Screen; }`, a parameter
+  that takes one value, and `mode: "byob"` a getter and a setter of
+  `OptsMode`, which a fill gives its one value (`mode = "byob"`).
 * **A value has a literal type only through a type parameter**: a key
   parameter in a mono variant (below), or a parameter a literal
   argument instantiates (`Box<"a">`'s `get v(): T`). There the bridge

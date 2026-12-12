@@ -14,12 +14,8 @@ class Coded {
 interface Repeated {
   @js(object = { code = code })
   new(code: Code);
-  @js(object = { code = "a" })
-  new();
   get code(): Code;
   set code(value: Code);
-  @js(name = "code", args = ("a"))
-  set codeA();
 }
 
 enum Pitch {
@@ -35,23 +31,15 @@ enum Tone {
 interface Twinned {
   @js(object = { tone = tone })
   new(tone: Tone);
-  @js(object = { tone = "low" })
-  new();
   get tone(): Tone;
   set tone(value: Tone);
-  @js(name = "tone", args = ("low"))
-  set toneLow();
 }
 
 interface Aliased {
   @js(object = { code = code })
   new(code: Code);
-  @js(object = { code = "a" })
-  new();
   get code(): Code;
   set code(value: Code);
-  @js(name = "code", args = ("a"))
-  set codeA();
 }
 
 namespace Inner {
@@ -63,23 +51,15 @@ namespace Inner {
   interface Aliased {
     @js(object = { code = code })
     new(code: Code);
-    @js(object = { code = "x" })
-    new();
     get code(): Code;
     set code(value: Code);
-    @js(name = "code", args = ("x"))
-    set codeX();
   }
 
   class Kept {
     get code(): Code;
     set code(value: Code);
-    @js(name = "code", args = ("x"))
-    set codeX();
     static get last(): Code;
     static set last(value: Code);
-    @js(name = "last", args = ("y"))
-    static set lastY();
   }
 
   interface Boxed {

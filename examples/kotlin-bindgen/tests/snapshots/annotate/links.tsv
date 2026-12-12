@@ -26,7 +26,7 @@ js_code	fixtures.annotate.flat.ret_i32	tw:ret	i32
 js_code	fixtures.annotate.flat.Storage_delete_arr_str	tw:js/global	Storage#delete(arr<str>)
 js_code	fixtures.annotate.flat.get_u32	tw:future	get<u32>
 js_code	fixtures.annotate.flat.Console_log_arr_Any	tw:js/global	Console#log(arr<Any>)
-js_code	fixtures.annotate.flat.Bucket_put_str_Uint8Array	tw:js/global	Bucket#put(str,Uint8Array)
+js_code	fixtures.annotate.flat.Bucket_put_str_BucketBodyBytes	tw:js/global	Bucket#put(str,BucketBodyBytes)
 js_code	fixtures.annotate.flat.Bucket_put_str_u8	tw:js/global	Bucket#put(str,u8[])
 js_code	fixtures.annotate.flat.Bucket_put_str_u8_2	tw:js/global	Bucket#put(str,*u8[])
 js_code	fixtures.annotate.flat.Bucket_upload_str_buffer	tw:js/global	Bucket#upload(str,buffer)
@@ -53,6 +53,8 @@ js_code	fixtures.annotate.flat.unbox_TypeErr	tw:unbox	TypeErr
 js_code	fixtures.annotate.flat.box_TypeErr	tw:box	TypeErr
 js_code	fixtures.annotate.flat.unbox_CfProperties	tw:unbox	CfProperties
 js_code	fixtures.annotate.flat.box_CfProperties	tw:box	CfProperties
+js_code	fixtures.annotate.flat.unbox_BucketBodyBytes	tw:unbox	BucketBodyBytes
+js_code	fixtures.annotate.flat.box_BucketBodyBytes	tw:box	BucketBodyBytes
 js_code	fixtures.annotate.flat.unbox_RequestInfo	tw:unbox	RequestInfo
 js_code	fixtures.annotate.flat.box_RequestInfo	tw:box	RequestInfo
 js_code	fixtures.annotate.flat.box_fn	tw:box	fn()

@@ -92,6 +92,8 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "key")]
     pub fn set_key_with_f64(this: &Settings, val: f64);
     #[wasm_bindgen(method, setter, js_name = "key")]
+    pub fn set_key_with_settings_key(this: &Settings, val: &SettingsKey);
+    #[wasm_bindgen(method, setter, js_name = "key")]
     fn __set_key_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
 }
 impl Settings {
@@ -217,6 +219,10 @@ impl SettingsBuilder {
     }
     pub fn key_with_f64(self, val: f64) -> Self {
         self.inner.set_key_with_f64(val);
+        self
+    }
+    pub fn key_with_settings_key(self, val: &SettingsKey) -> Self {
+        self.inner.set_key_with_settings_key(val);
         self
     }
     pub fn key_with_null(self) -> Self {
@@ -1695,6 +1701,32 @@ impl ::core::convert::From<Vec<String>> for ChainUnionA {
 impl ::core::convert::From<&Vec<String>> for ChainUnionA {
     fn from(value: &Vec<String>) -> Self {
         Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum XsKind {
+    Uint8Array(Uint8Array),
+    VecOfF64(Vec<f64>),
+}
+impl ::core::convert::From<Uint8Array> for XsKind {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for XsKind {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for XsKind {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for XsKind {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]

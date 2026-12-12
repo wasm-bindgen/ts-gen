@@ -13,6 +13,10 @@ export enum CollectionOp {
   Nin = 2,
 }
 
+export enum StreamingStream {
+  True = 1,
+}
+
 export sealed class XCustomCostKind {
   case XCustomCostKindHeaders2XCustomCostPerToken(value: Headers2XCustomCostPerToken)
   case XCustomCostKindHeaders2XCustomCostTotal(value: Headers2XCustomCostTotal)
@@ -136,13 +140,13 @@ export extension class Streaming on externref {
   setRanking(value: SearchRanking): void {
     __Streaming_ranking2((this as externref), value);
   }
-  stream: boolean {
+  stream: StreamingStream {
     get {
       return __Streaming_stream((this as externref));
     }
-  }
-  setStreamTrue(): void {
-    __Streaming_streamTrue((this as externref));
+    set(value) {
+      __Streaming_stream2((this as externref), value);
+    }
   }
   new() : super(__Streaming_new());
 }
@@ -153,19 +157,24 @@ export extension class Headers2 on externref {
       let (r0, r1) = __Headers2_x_custom_cost((this as externref));
       return (__XCustomCostKind_decode(r0, r1) as XCustomCostKind);
     }
+    set(value) {
+      let (t3, t4) = __XCustomCostKind_encode(value);
+      __Headers2_x_custom_cost2((this as externref), t3, t4);
+    }
   }
   setX_custom_cost(value: Headers2XCustomCostPerToken): void {
-    __Headers2_x_custom_cost2((this as externref), value);
-  }
-  setX_custom_cost(value: Headers2XCustomCostTotal): void {
     __Headers2_x_custom_cost3((this as externref), value);
   }
-  setX_custom_cost(value: String): void {
+  setX_custom_cost(value: Headers2XCustomCostTotal): void {
     __Headers2_x_custom_cost4((this as externref), value);
   }
-  new(xCustomCost: Headers2XCustomCostPerToken) : super(__Headers2_new(xCustomCost));
-  new newWithHeaders2XCustomCostTotal(xCustomCost: Headers2XCustomCostTotal) : super(__Headers2_new2(xCustomCost));
-  new newWithStr(xCustomCost: String) : super(__Headers2_new3(xCustomCost));
+  setX_custom_cost(value: String): void {
+    __Headers2_x_custom_cost5((this as externref), value);
+  }
+  new(xCustomCost: XCustomCostKind) : super(__Headers2_new2(xCustomCost));
+  new newWithHeaders2XCustomCostPerToken(xCustomCost: Headers2XCustomCostPerToken) : super(__Headers2_new3(xCustomCost));
+  new newWithHeaders2XCustomCostTotal(xCustomCost: Headers2XCustomCostTotal) : super(__Headers2_new4(xCustomCost));
+  new newWithStr(xCustomCost: String) : super(__Headers2_new5(xCustomCost));
 }
 
 export extension class Outline on externref {
@@ -443,14 +452,18 @@ export extension class PartialHeaders2 on externref {
       return __XCustomCostKind_decode(r0, r1);
     }
   }
-  setX_custom_cost(value: Headers2XCustomCostPerToken): void {
-    __PartialHeaders2_x_custom_cost2((this as externref), value);
+  setX_custom_cost(value: XCustomCostKind): void {
+    let (t5, t6) = __XCustomCostKind_encode(value);
+    __PartialHeaders2_x_custom_cost2((this as externref), t5, t6);
   }
-  setX_custom_cost(value: Headers2XCustomCostTotal): void {
+  setX_custom_cost(value: Headers2XCustomCostPerToken): void {
     __PartialHeaders2_x_custom_cost3((this as externref), value);
   }
-  setX_custom_cost(value: String): void {
+  setX_custom_cost(value: Headers2XCustomCostTotal): void {
     __PartialHeaders2_x_custom_cost4((this as externref), value);
+  }
+  setX_custom_cost(value: String): void {
+    __PartialHeaders2_x_custom_cost5((this as externref), value);
   }
   new() : super(__PartialHeaders2_new());
 }
@@ -546,10 +559,10 @@ declare function __Search_ranking2(p0: externref, p1: SearchRanking): void;
 declare function __Streaming_new(): externref;
 
 @external("tw:js/global", "Streaming#get:stream()", "tw")
-declare function __Streaming_stream(p0: externref): boolean;
+declare function __Streaming_stream(p0: externref): StreamingStream;
 
-@external("tw:js/global", "Streaming#set:streamTrue()", "tw")
-declare function __Streaming_streamTrue(p0: externref): void;
+@external("tw:js/global", "Streaming#set:stream(StreamingStream)", "tw")
+declare function __Streaming_stream2(p0: externref, p1: StreamingStream): void;
 
 @external("tw:js/global", "Streaming#get:ranking()", "tw")
 declare function __Streaming_ranking(p0: externref): SearchRanking | null;
@@ -557,26 +570,32 @@ declare function __Streaming_ranking(p0: externref): SearchRanking | null;
 @external("tw:js/global", "Streaming#set:ranking(SearchRanking)", "tw")
 declare function __Streaming_ranking2(p0: externref, p1: SearchRanking): void;
 
+@external("tw:js/global", "Headers2.new(XCustomCostKind)", "tw")
+declare function __Headers2_new(p0: i32, p1: externref | null): externref;
+
 @external("tw:js/global", "Headers2.new(Headers2XCustomCostPerToken)", "tw")
-declare function __Headers2_new(p0: Headers2XCustomCostPerToken): externref;
+declare function __Headers2_new3(p0: Headers2XCustomCostPerToken): externref;
 
 @external("tw:js/global", "Headers2.new(Headers2XCustomCostTotal)", "tw")
-declare function __Headers2_new2(p0: Headers2XCustomCostTotal): externref;
+declare function __Headers2_new4(p0: Headers2XCustomCostTotal): externref;
 
 @external("tw:js/global", "Headers2.new(str)", "tw")
-declare function __Headers2_new3(p0: String): externref;
+declare function __Headers2_new5(p0: String): externref;
 
 @external("tw:js/global", "Headers2#get:\"x-custom-cost\"()", "tw")
 declare function __Headers2_x_custom_cost(p0: externref): inline (i32, externref | null);
 
+@external("tw:js/global", "Headers2#set:\"x-custom-cost\"(XCustomCostKind)", "tw")
+declare function __Headers2_x_custom_cost2(p0: externref, p1: i32, p2: externref | null): void;
+
 @external("tw:js/global", "Headers2#set:\"x-custom-cost\"(Headers2XCustomCostPerToken)", "tw")
-declare function __Headers2_x_custom_cost2(p0: externref, p1: Headers2XCustomCostPerToken): void;
+declare function __Headers2_x_custom_cost3(p0: externref, p1: Headers2XCustomCostPerToken): void;
 
 @external("tw:js/global", "Headers2#set:\"x-custom-cost\"(Headers2XCustomCostTotal)", "tw")
-declare function __Headers2_x_custom_cost3(p0: externref, p1: Headers2XCustomCostTotal): void;
+declare function __Headers2_x_custom_cost4(p0: externref, p1: Headers2XCustomCostTotal): void;
 
 @external("tw:js/global", "Headers2#set:\"x-custom-cost\"(str)", "tw")
-declare function __Headers2_x_custom_cost4(p0: externref, p1: String): void;
+declare function __Headers2_x_custom_cost5(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Outline.new(str)", "tw")
 declare function __Outline_new(p0: String): externref;
@@ -779,14 +798,17 @@ declare function __PartialHeaders2_new(): externref;
 @external("tw:js/global", "PartialHeaders2#get:\"x-custom-cost\"()", "tw")
 declare function __PartialHeaders2_x_custom_cost(p0: externref): inline (i32, externref | null);
 
+@external("tw:js/global", "PartialHeaders2#set:\"x-custom-cost\"(XCustomCostKind)", "tw")
+declare function __PartialHeaders2_x_custom_cost2(p0: externref, p1: i32, p2: externref | null): void;
+
 @external("tw:js/global", "PartialHeaders2#set:\"x-custom-cost\"(Headers2XCustomCostPerToken)", "tw")
-declare function __PartialHeaders2_x_custom_cost2(p0: externref, p1: Headers2XCustomCostPerToken): void;
+declare function __PartialHeaders2_x_custom_cost3(p0: externref, p1: Headers2XCustomCostPerToken): void;
 
 @external("tw:js/global", "PartialHeaders2#set:\"x-custom-cost\"(Headers2XCustomCostTotal)", "tw")
-declare function __PartialHeaders2_x_custom_cost3(p0: externref, p1: Headers2XCustomCostTotal): void;
+declare function __PartialHeaders2_x_custom_cost4(p0: externref, p1: Headers2XCustomCostTotal): void;
 
 @external("tw:js/global", "PartialHeaders2#set:\"x-custom-cost\"(str)", "tw")
-declare function __PartialHeaders2_x_custom_cost4(p0: externref, p1: String): void;
+declare function __PartialHeaders2_x_custom_cost5(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Record#at<{V}>(str)", "tw")
 declare function __Record_at<V>(p0: externref, p1: String): Option<V>;
@@ -796,6 +818,19 @@ declare function __Record_setAt<V>(p0: externref, p1: String, p2: V): void;
 
 @external("tw:js/global", "search(Search,Streaming,PartialHeaders2)", "tw, throws:err")
 declare function __search(p0: Search, p1: Streaming, p2: PartialHeaders2): void;
+
+export function __XCustomCostKind_encode(v: XCustomCostKind | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is XCustomCostKindHeaders2XCustomCostPerToken) { return (1, ((v as XCustomCostKindHeaders2XCustomCostPerToken).value as externref)); }
+  if (v is XCustomCostKindHeaders2XCustomCostTotal) { return (2, ((v as XCustomCostKindHeaders2XCustomCostTotal).value as externref)); }
+  if (v is XCustomCostKindStr) { return (3, (v as XCustomCostKindStr).value.handle); }
+  return (0, null);
+}
+
+export function __Headers2_new2(xCustomCost: XCustomCostKind): externref {
+  let (t1, t2) = __XCustomCostKind_encode(xCustomCost);
+  return __Headers2_new(t1, t2);
+}
 
 export function __XCustomCostKind_decode(arm: i32, s0: externref | null): XCustomCostKind | null {
   if (arm == 1) { return new XCustomCostKindHeaders2XCustomCostPerToken((s0 as Headers2XCustomCostPerToken)); }

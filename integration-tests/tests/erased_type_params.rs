@@ -1,6 +1,6 @@
 #![cfg(target_arch = "wasm32")]
 
-use ts_gen_integration_tests::erased_type_params::{Nested, NestedMapped};
+use ts_gen_integration_tests::erased_type_params::{Nested, NestedKeys, NestedMapped};
 
 // Compile-only: the fixture has no backing JavaScript module. An argument
 // given for an erased parameter is dropped inside `keyof`, an indexed
@@ -9,8 +9,8 @@ use ts_gen_integration_tests::erased_type_params::{Nested, NestedMapped};
 #[allow(dead_code)]
 fn erased_type_params_nested_compile(nested: &Nested) {
     let _: f64 = nested.indexed();
-    let _: String = nested.keys();
-    nested.set_keys();
+    let _: NestedKeys = nested.keys();
+    nested.set_keys_x();
     let mapped: NestedMapped = nested.mapped();
     let _: bool = mapped.x();
     let _: bool = mapped.y();

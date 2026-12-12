@@ -7,7 +7,7 @@ module "slice-hints" {
   /// Retains the received array for `first()` to read.
   ///
   /// * `data` - consumed synchronously by the host
-  keepView(data: Float64Array) throws;
+  keepView(data: Float64ArrayOrF64Array) throws;
   /// Retains the received array for `first()` to read.
   ///
   /// * `data` - consumed synchronously by the host
@@ -17,19 +17,17 @@ module "slice-hints" {
   /// * `data` - consumed synchronously by the host
   keepView(data: *f64[]) throws;
   /// * `data`
-  keepCopy(data: Float64Array) throws;
+  keepCopy(data: Float64ArrayOrF64Array) throws;
   /// * `data`
   keepCopy(data: f64[]) throws;
   /// Reads element 0 of the last retained array.
   first(): f64 throws;
   /// * `values` - a plain `Array` instead of the typed copy
-  entries(values: BigInt64Array): str throws;
+  entries(values: EntriesValues): str throws;
   /// * `values` - a plain `Array` instead of the typed copy
   entries(values: arr<i64>): str throws;
   /// * `values` - a plain `Array` instead of the typed copy
-  entries(values: arr<bigint>): str throws;
-  /// * `values` - a plain `Array` instead of the typed copy
-  bytes(values: Uint8Array): str throws;
+  bytes(values: BytesValues): str throws;
   /// * `values` - a plain `Array` instead of the typed copy
   bytes(values: arr<u8>): str throws;
   /// * `values`
@@ -37,29 +35,29 @@ module "slice-hints" {
   /// * `values` - read before the call returns
   listView(values: *f64[]): str throws;
   /// * `bytes`
-  digest(bytes: Uint8Array): str throws;
+  digest(bytes: DigestBytes): str throws;
   /// * `bytes`
   digest(bytes: u8[]): str throws;
   /// * `data`
-  keepUnsharedView(data: Uint8Array) throws;
+  keepUnsharedView(data: Uint8ArrayOrF64Array) throws;
   /// * `data`
   keepUnsharedView(data: u8[]) throws;
   /// * `data`
   keepUnsharedView(@js(unshared) data: *u8[]) throws;
   /// * `data`
-  keepSharedView(data: Uint8Array) throws;
+  keepSharedView(data: Uint8ArrayOrF64Array) throws;
   /// * `data`
   keepSharedView(data: u8[]) throws;
   /// * `data`
   keepSharedView(data: *u8[]) throws;
   /// * `buf` - filled by the host
-  fillView(buf: Uint8Array) throws;
+  fillView(buf: BufKind) throws;
   /// * `buf` - filled by the host
   fillView(buf: u8[]) throws;
   /// * `buf` - filled by the host
   fillView(buf: *mut u8[]) throws;
   /// * `buf`
-  fillUnsharedView(buf: Uint8Array) throws;
+  fillUnsharedView(buf: BufKind) throws;
   /// * `buf`
   fillUnsharedView(buf: u8[]) throws;
   /// * `buf`
@@ -70,7 +68,7 @@ module "slice-hints" {
     new();
     /// The write destination.
     get buffer(): TargetBuffer?;
-    set buffer(value: Float64Array);
+    set buffer(value: TargetBuffer);
     set buffer(value: f64[]);
   }
 
@@ -78,17 +76,44 @@ module "slice-hints" {
 
   interface Weights {
     @js(object = { values = values })
-    new(values: Float64Array);
-    @js(object = { values = values })
-    new(values: arr<f64>);
+    new(values: WeightsValues);
     get values(): WeightsValues;
-    set values(value: Float64Array);
-    set values(value: arr<f64>);
+    set values(value: WeightsValues);
     get samples(): arr<f64>?;
     set samples(value: f64[]);
   }
 
   describeWeights(weights: Weights): str throws;
+
+  enum Float64ArrayOrF64Array {
+    Float64Array(Float64Array);
+    F64Array(arr<f64>);
+  }
+
+  enum EntriesValues {
+    BigInt64Array(BigInt64Array);
+    BigIntArray(arr<bigint>);
+  }
+
+  enum BytesValues {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
+
+  enum DigestBytes {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
+
+  enum Uint8ArrayOrF64Array {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
+
+  enum BufKind {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
 
   enum TargetBuffer {
     Float64Array(Float64Array);
