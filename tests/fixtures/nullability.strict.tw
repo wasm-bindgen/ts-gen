@@ -94,11 +94,11 @@ module "nullability" {
   registryOptional() throws;
   registryOptional(r: Registry!) throws;
   scalar() throws;
-  scalar(x: XKind!) throws;
-  scalarNull(x: XKind!) throws;
+  scalar(x: ScalarX!) throws;
+  scalarNull(x: ScalarNullX!) throws;
   scalarOptional() throws;
-  scalarOptional(x: XKind!) throws;
-  pair(x: XKind) throws;
+  scalarOptional(x: ScalarOptionalX!) throws;
+  pair(x: PairX) throws;
   leading(a: str?, b: f64) throws;
   leadingNull(a: str?!, b: f64) throws;
   trailing(a: f64) throws;
@@ -144,9 +144,9 @@ module "nullability" {
   numbersBoth(xs: arr<f64>!): arr<f64>?! throws;
   numbersOptional() throws;
   numbersOptional(xs: arr<f64>!) throws;
-  bytes(xs: XsKind!) throws;
+  bytes(xs: BytesXs!) throws;
   bytesBoth() throws;
-  bytesBoth(xs: XsKind!) throws;
+  bytesBoth(xs: BytesBothXs!) throws;
   jsdoc(x: str!) throws;
   absent() throws;
   absentAfter(x: str) throws;
@@ -211,7 +211,22 @@ module "nullability" {
     F64(f64);
   }
 
-  enum XKind {
+  enum ScalarX {
+    Str(str);
+    F64(f64);
+  }
+
+  enum ScalarNullX {
+    Str(str);
+    F64(f64);
+  }
+
+  enum ScalarOptionalX {
+    Str(str);
+    F64(f64);
+  }
+
+  enum PairX {
     Str(str);
     F64(f64);
   }
@@ -221,7 +236,12 @@ module "nullability" {
     StrArray(arr<str>);
   }
 
-  enum XsKind {
+  enum BytesXs {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
+
+  enum BytesBothXs {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }

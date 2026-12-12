@@ -64,12 +64,12 @@ impl Scaled {
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn level() -> KeepAlive;
+    pub fn level() -> LevelResult;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "level")]
-    pub fn try_level() -> Result<KeepAlive, JsValue>;
+    pub fn try_level() -> Result<LevelResult, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
@@ -175,6 +175,14 @@ pub enum KeepAlive {
     Two = 2u32,
 }
 pub type ScaledScale = f64;
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum LevelResult {
+    Zero = 0u32,
+    One = 1u32,
+    Two = 2u32,
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]

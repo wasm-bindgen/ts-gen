@@ -43,7 +43,7 @@ on(h: Handler) throws;
 put(v: Value): arr<Value> throws;
 read(): ArrayBuffer throws;
 view(): ArrayBufferView throws;
-fields(): Record<FieldsKind> throws;
+fields(): Record<FieldsResult> throws;
 /// ## Errors
 ///
 /// * `Point`
@@ -152,7 +152,7 @@ class ArrayBuffer {}
 
 interface ArrayBufferView {}
 
-enum FieldsKind {
+enum FieldsResult {
   Str(str);
   Bool(bool);
 }
@@ -160,6 +160,11 @@ enum FieldsKind {
 enum FlagModeKind {
   @js("on") On;
   @js("off") Off;
+}
+
+enum FieldsKind {
+  Str(str);
+  Bool(bool);
 }
 
 enum ModesKind {

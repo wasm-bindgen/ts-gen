@@ -3647,7 +3647,7 @@ an arm [has its arms](#variants), not the alias.
   literal arm is a constant of its binding, and an arm that is itself an
   enum is that enum, borrowed, and where it has a value arm each of its
   own arms too, one level down, the nested enum first: `fetch(input:
-  InputKind)`, of a `RequestInfo` and a `URL`, is `fetch(&RequestInfo)`,
+  FetchInput)`, of a `RequestInfo` and a `URL`, is `fetch(&RequestInfo)`,
   `fetch_with_request`, `fetch_with_str` and `fetch_with_url`, in
   default and per-monomorphization mode alike. It binds so however the
   `.d.ts` spelt the union, a named alias or its arms in place, since the

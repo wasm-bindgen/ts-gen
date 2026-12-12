@@ -78,8 +78,8 @@ interface Store {
 interface StoreReader {
   @js(object = { mode = "byob" })
   new();
-  get mode(): ModeKind;
-  set mode(value: ModeKind);
+  get mode(): StoreReaderMode;
+  set mode(value: StoreReaderMode);
   get size(): f64?;
   set size(value: f64);
 }
@@ -102,8 +102,8 @@ interface StoreWriteOptions {
 interface StoreGetReaderOptions {
   @js(object = { mode = "byob" })
   new();
-  get mode(): ModeKind;
-  set mode(value: ModeKind);
+  get mode(): StoreGetReaderOptionsMode;
+  set mode(value: StoreGetReaderOptionsMode);
 }
 
 @js(instance = [mode = "exclusive"])
@@ -148,7 +148,11 @@ enum PickMode {
   @js("slow") Slow;
 }
 
-enum ModeKind {
+enum StoreReaderMode {
+  @js("byob") Byob;
+}
+
+enum StoreGetReaderOptionsMode {
   @js("byob") Byob;
 }
 

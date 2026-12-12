@@ -8,8 +8,9 @@ use ts_gen_integration_tests::temporal_mono::{
     temporal::{
         DayOrHourOrMinuteOrSecondOrMillisecondOr9More as PluralizeDayOrTimeUnit,
         HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More as PluralizeTimeUnit, Instant,
-        PlainDateTime, PluralizeUnit, RoundToOptions, RoundingOptions, RoundingOptionsUnits,
+        PlainDateTime, RoundToOptions, RoundingOptions, RoundingOptionsUnits,
         RoundingOptionsWithLargestUnit, TimeUnit,
+        YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More as PluralizeUnit,
     },
     HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay as DayOrTimeUnit,
     YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond as DateUnitOrTimeUnit,

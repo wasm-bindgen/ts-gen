@@ -231,9 +231,9 @@ external fun Store_lock(p0: JsAny?): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun StoreReader_new(): JsAny?
 
-/** tw:js/global StoreReader#set:mode(ModeKind) */
+/** tw:js/global StoreReader#set:mode(StoreReaderMode) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun StoreReader_set_mode_ModeKind(p0: JsAny?, p1: Int)
+external fun StoreReader_set_mode_StoreReaderMode(p0: JsAny?, p1: Int)
 
 /** tw:js/global StoreReader#get:mode() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -275,9 +275,9 @@ external fun StoreWriteOptions_get_ttl(p0: JsAny?): Double
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun StoreGetReaderOptions_new(): JsAny?
 
-/** tw:js/global StoreGetReaderOptions#set:mode(ModeKind) */
+/** tw:js/global StoreGetReaderOptions#set:mode(StoreGetReaderOptionsMode) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun StoreGetReaderOptions_set_mode_ModeKind(p0: JsAny?, p1: Int)
+external fun StoreGetReaderOptions_set_mode_StoreGetReaderOptionsMode(p0: JsAny?, p1: Int)
 
 /** tw:js/global StoreGetReaderOptions#get:mode() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -347,13 +347,21 @@ external fun unbox_PickMode(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_PickMode(p0: Int): JsAny?
 
-/** tw:unbox ModeKind */
+/** tw:unbox StoreReaderMode */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_ModeKind(p0: JsAny?): Int
+external fun unbox_StoreReaderMode(p0: JsAny?): Int
 
-/** tw:box ModeKind */
+/** tw:box StoreReaderMode */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_ModeKind(p0: Int): JsAny?
+external fun box_StoreReaderMode(p0: Int): JsAny?
+
+/** tw:unbox StoreGetReaderOptionsMode */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_StoreGetReaderOptionsMode(p0: JsAny?): Int
+
+/** tw:box StoreGetReaderOptionsMode */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_StoreGetReaderOptionsMode(p0: Int): JsAny?
 
 /** tw:unbox StoreHowMode */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

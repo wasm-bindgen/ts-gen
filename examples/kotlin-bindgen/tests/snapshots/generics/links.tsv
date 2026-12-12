@@ -132,6 +132,8 @@ js_code	fixtures.generics.flat.unbox_Hour	tw:unbox	Hour
 js_code	fixtures.generics.flat.box_Hour	tw:box	Hour
 js_code	fixtures.generics.flat.unbox_Hours	tw:unbox	Hours
 js_code	fixtures.generics.flat.box_Hours	tw:box	Hours
+js_code	fixtures.generics.flat.unbox_YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds	tw:unbox	YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds
+js_code	fixtures.generics.flat.box_YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds	tw:box	YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds
 js_code	fixtures.generics.flat.unbox_MinutesOrSeconds	tw:unbox	MinutesOrSeconds
 js_code	fixtures.generics.flat.box_MinutesOrSeconds	tw:box	MinutesOrSeconds
 js_code	fixtures.generics.flat.unbox_YearsOrMonthsOrDays	tw:unbox	YearsOrMonthsOrDays
@@ -146,6 +148,8 @@ js_code	fixtures.generics.flat.unbox_MonthsOrDays	tw:unbox	MonthsOrDays
 js_code	fixtures.generics.flat.box_MonthsOrDays	tw:box	MonthsOrDays
 js_code	fixtures.generics.flat.unbox_HoursOrMinutes	tw:unbox	HoursOrMinutes
 js_code	fixtures.generics.flat.box_HoursOrMinutes	tw:box	HoursOrMinutes
+js_code	fixtures.generics.flat.unbox_YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More	tw:unbox	YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More
+js_code	fixtures.generics.flat.box_YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More	tw:box	YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More
 js_code	fixtures.generics.flat.unbox_MinuteOrSecondOrMinutesOrSeconds	tw:unbox	MinuteOrSecondOrMinutesOrSeconds
 js_code	fixtures.generics.flat.box_MinuteOrSecondOrMinutesOrSeconds	tw:box	MinuteOrSecondOrMinutesOrSeconds
 js_code	fixtures.generics.flat.unbox_YearOrMonthOrDayOrYearsOrMonthsOrDays	tw:unbox	YearOrMonthOrDayOrYearsOrMonthsOrDays

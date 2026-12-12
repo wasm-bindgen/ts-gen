@@ -181,13 +181,13 @@ fun Store.lock(): String {
 
 external interface StoreReader : JsAny
 
-var StoreReader.mode: ModeKind
+var StoreReader.mode: StoreReaderMode
     get() {
         val r0 = fixtures.overloads.flat.StoreReader_get_mode(this)
-        return ModeKind.fromIndex(r0)
+        return StoreReaderMode.fromIndex(r0)
     }
     set(value) {
-        fixtures.overloads.flat.StoreReader_set_mode_ModeKind(this, value.index)
+        fixtures.overloads.flat.StoreReader_set_mode_StoreReaderMode(this, value.index)
     }
 
 val StoreReader.size: Double?
@@ -225,13 +225,13 @@ var StoreWriteOptions.ttl: Double
 
 external interface StoreGetReaderOptions : JsAny
 
-var StoreGetReaderOptions.mode: ModeKind
+var StoreGetReaderOptions.mode: StoreGetReaderOptionsMode
     get() {
         val r0 = fixtures.overloads.flat.StoreGetReaderOptions_get_mode(this)
-        return ModeKind.fromIndex(r0)
+        return StoreGetReaderOptionsMode.fromIndex(r0)
     }
     set(value) {
-        fixtures.overloads.flat.StoreGetReaderOptions_set_mode_ModeKind(this, value.index)
+        fixtures.overloads.flat.StoreGetReaderOptions_set_mode_StoreGetReaderOptionsMode(this, value.index)
     }
 
 external interface StoreHow : JsAny
@@ -410,15 +410,26 @@ fun JsAny.toPickMode(): PickMode {
     return PickMode.fromIndex(r0)
 }
 
-/** `ModeKind` as its box: its arm's JS value. */
-fun ModeKind.toJs(): JsAny {
-    return fixtures.overloads.flat.box_ModeKind(this.index)!!
+/** `StoreReaderMode` as its box: its arm's JS value. */
+fun StoreReaderMode.toJs(): JsAny {
+    return fixtures.overloads.flat.box_StoreReaderMode(this.index)!!
 }
 
-/** The `ModeKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toModeKind(): ModeKind {
-    val r0 = fixtures.overloads.flat.unbox_ModeKind(this)
-    return ModeKind.fromIndex(r0)
+/** The `StoreReaderMode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStoreReaderMode(): StoreReaderMode {
+    val r0 = fixtures.overloads.flat.unbox_StoreReaderMode(this)
+    return StoreReaderMode.fromIndex(r0)
+}
+
+/** `StoreGetReaderOptionsMode` as its box: its arm's JS value. */
+fun StoreGetReaderOptionsMode.toJs(): JsAny {
+    return fixtures.overloads.flat.box_StoreGetReaderOptionsMode(this.index)!!
+}
+
+/** The `StoreGetReaderOptionsMode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStoreGetReaderOptionsMode(): StoreGetReaderOptionsMode {
+    val r0 = fixtures.overloads.flat.unbox_StoreGetReaderOptionsMode(this)
+    return StoreGetReaderOptionsMode.fromIndex(r0)
 }
 
 /** `StoreHowMode` as its box: its arm's JS value. */
@@ -497,11 +508,19 @@ enum class PickMode(val index: Int) {
     }
 }
 
-enum class ModeKind(val index: Int) {
+enum class StoreReaderMode(val index: Int) {
     Byob(1);
 
     companion object {
-        fun fromIndex(index: Int): ModeKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): StoreReaderMode = entries.first { it.index == index }
+    }
+}
+
+enum class StoreGetReaderOptionsMode(val index: Int) {
+    Byob(1);
+
+    companion object {
+        fun fromIndex(index: Int): StoreGetReaderOptionsMode = entries.first { it.index == index }
     }
 }
 

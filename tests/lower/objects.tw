@@ -60,9 +60,9 @@ interface Streaming {
 
 interface Headers2 {
   @js(object = { "x-custom-cost" = xCustomCost })
-  new(xCustomCost: XCustomCostKind);
-  get "x-custom-cost"(): XCustomCostKind;
-  set "x-custom-cost"(value: XCustomCostKind);
+  new(xCustomCost: Headers2XCustomCost);
+  get "x-custom-cost"(): Headers2XCustomCost;
+  set "x-custom-cost"(value: Headers2XCustomCost);
 }
 
 search(s: Search, t: Streaming, h: PartialHeaders2) throws;
@@ -198,8 +198,8 @@ interface Headers2XCustomCostTotal {
 interface PartialHeaders2 {
   @js(object)
   new();
-  get "x-custom-cost"(): XCustomCostKind?;
-  set "x-custom-cost"(value: XCustomCostKind);
+  get "x-custom-cost"(): PartialHeaders2XCustomCost?;
+  set "x-custom-cost"(value: PartialHeaders2XCustomCost);
 }
 
 enum Filter {
@@ -234,7 +234,13 @@ enum StreamingStream {
   @js(true) True;
 }
 
-enum XCustomCostKind {
+enum Headers2XCustomCost {
+  Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
+  Headers2XCustomCostTotal(Headers2XCustomCostTotal);
+  Str(str);
+}
+
+enum PartialHeaders2XCustomCost {
   Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
   Headers2XCustomCostTotal(Headers2XCustomCostTotal);
   Str(str);

@@ -339,6 +339,15 @@ export enum Hours {
   Hours = 1,
 }
 
+export enum YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds {
+  Years = 1,
+  Months = 2,
+  Days = 3,
+  Hours = 4,
+  Minutes = 5,
+  Seconds = 6,
+}
+
 export enum MinutesOrSeconds {
   Minutes = 1,
   Seconds = 2,
@@ -376,6 +385,21 @@ export enum MonthsOrDays {
 export enum HoursOrMinutes {
   Hours = 1,
   Minutes = 2,
+}
+
+export enum YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More {
+  Year = 1,
+  Month = 2,
+  Day = 3,
+  Hour = 4,
+  Minute = 5,
+  Second = 6,
+  Years = 7,
+  Months = 8,
+  Days = 9,
+  Hours = 10,
+  Minutes = 11,
+  Seconds = 12,
 }
 
 export enum MinuteOrSecondOrMinutesOrSeconds {
@@ -678,13 +702,13 @@ export extension class RoundingOptionsYearOrMonthOrDayOrHourOrMinuteOrSecond ext
   setLargestUnit(value: AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More): void {
     __RoundingOptions_largestUnit2((this as externref), value);
   }
-  plural: Option<Plural> {
+  plural: Option<YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_plural((this as externref));
-      return (if (r0 == 0) none else some<Plural>(r0 as Plural));
+      return (if (r0 == 0) none else some<YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds>(r0 as YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds));
     }
   }
-  setPlural(value: Plural): void {
+  setPlural(value: YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds): void {
     __RoundingOptions_plural2((this as externref), value);
   }
   smallestUnit: Option<YearOrMonthOrDayOrHourOrMinuteOrSecond> {
@@ -696,13 +720,13 @@ export extension class RoundingOptionsYearOrMonthOrDayOrHourOrMinuteOrSecond ext
   setSmallestUnit(value: YearOrMonthOrDayOrHourOrMinuteOrSecond): void {
     __RoundingOptions_smallestUnit2((this as externref), value);
   }
-  unit: Option<Pluralize> {
+  unit: Option<YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More> {
     get {
       let r0 = __RoundingOptions_unit((this as externref));
-      return (if (r0 == 0) none else some<Pluralize>(r0 as Pluralize));
+      return (if (r0 == 0) none else some<YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More>(r0 as YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More));
     }
     set(value) {
-      __RoundingOptions_unit2((this as externref), (if (value is Some<Pluralize>) (value.value as i32) else 0));
+      __RoundingOptions_unit2((this as externref), (if (value is Some<YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More>) (value.value as i32) else 0));
     }
   }
   new() : super.__wrap(__RoundingOptions_new());
@@ -1564,7 +1588,7 @@ declare function __RoundingOptions_smallestUnit2(p0: externref, p1: YearOrMonthO
 declare function __RoundingOptions_plural(p0: externref): i32;
 
 @external("tw:js/global", "RoundingOptions#set:plural<YearOrMonthOrDayOrHourOrMinuteOrSecond>(PluralUnits)", "tw")
-declare function __RoundingOptions_plural2(p0: externref, p1: Plural): void;
+declare function __RoundingOptions_plural2(p0: externref, p1: YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds): void;
 
 @external("tw:js/global", "RoundingOptions#get:unit<YearOrMonthOrDayOrHourOrMinuteOrSecond>()", "tw")
 declare function __RoundingOptions_unit(p0: externref): i32;

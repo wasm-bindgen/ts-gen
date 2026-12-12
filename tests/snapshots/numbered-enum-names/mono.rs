@@ -10,24 +10,24 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Hosts;
     #[wasm_bindgen(method, getter)]
-    pub fn ipv4(this: &Hosts) -> OnOrOff;
+    pub fn ipv4(this: &Hosts) -> HostsIpv4;
     #[wasm_bindgen(method, setter)]
-    pub fn set_ipv4(this: &Hosts, val: OnOrOff);
+    pub fn set_ipv4(this: &Hosts, val: HostsIpv4);
     #[wasm_bindgen(method, getter)]
-    pub fn ipv6(this: &Hosts) -> OnOrOff;
+    pub fn ipv6(this: &Hosts) -> HostsIpv6;
     #[wasm_bindgen(method, setter)]
-    pub fn set_ipv6(this: &Hosts, val: OnOrOff);
+    pub fn set_ipv6(this: &Hosts, val: HostsIpv6);
     #[wasm_bindgen(method, getter)]
-    pub fn v1(this: &Hosts) -> ZeroOrOne;
+    pub fn v1(this: &Hosts) -> HostsV1;
     #[wasm_bindgen(method, setter)]
-    pub fn set_v1(this: &Hosts, val: ZeroOrOne);
+    pub fn set_v1(this: &Hosts, val: HostsV1);
     #[wasm_bindgen(method, getter)]
-    pub fn v2(this: &Hosts) -> ZeroOrOne;
+    pub fn v2(this: &Hosts) -> HostsV2;
     #[wasm_bindgen(method, setter)]
-    pub fn set_v2(this: &Hosts, val: ZeroOrOne);
+    pub fn set_v2(this: &Hosts, val: HostsV2);
 }
 impl Hosts {
-    pub fn new(ipv4: OnOrOff, ipv6: OnOrOff, v1: ZeroOrOne, v2: ZeroOrOne) -> Hosts {
+    pub fn new(ipv4: HostsIpv4, ipv6: HostsIpv6, v1: HostsV1, v2: HostsV2) -> Hosts {
         let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_ipv4(ipv4);
         inner.set_ipv6(ipv6);
@@ -39,7 +39,7 @@ impl Hosts {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn pair(x1: AOrB, x2: AOrB) -> Result<(), JsValue>;
+    pub fn pair(x1: PairX1, x2: PairX2) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -117,11 +117,17 @@ pub mod m {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "M")]
-        pub fn open(mode: ROrW) -> Result<ROrW, JsValue>;
+        pub fn open(mode: OpenMode) -> Result<OpenResult, JsValue>;
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum ROrW {
+    pub enum OpenMode {
+        R = "r",
+        W = "w",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum OpenResult {
         R = "r",
         W = "w",
     }
@@ -235,20 +241,39 @@ pub enum T {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OnOrOff {
+pub enum HostsIpv4 {
+    On = "on",
+    Off = "off",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostsIpv6 {
     On = "on",
     Off = "off",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum ZeroOrOne {
+pub enum HostsV1 {
     Zero = 0u32,
     One = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AOrB {
+#[repr(u32)]
+pub enum HostsV2 {
+    Zero = 0u32,
+    One = 1u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PairX1 {
+    A = "a",
+    B = "b",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PairX2 {
     A = "a",
     B = "b",
 }

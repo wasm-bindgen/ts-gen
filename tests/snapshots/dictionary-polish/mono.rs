@@ -412,7 +412,7 @@ pub mod polish {
             + ::wasm_bindgen::convert::OptionFromWasmAbi;
     }
     impl RoundingU for super::HourOrMinuteOrDay {
-        type PluralizeU = PluralizeUnit;
+        type PluralizeU = DayOrHourOrMinuteOrDaysOrHoursOrMinutes;
         type LargestUnit = AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes;
     }
     impl RoundingU for Minute {
@@ -938,7 +938,7 @@ pub mod polish {
             type LargestUnit = AutoOrHourOrHoursOrDay;
         }
         impl SpanU for Unit {
-            type LargestUnit = LargestUnitKind;
+            type LargestUnit = AutoOrHourOrHours;
         }
         impl SpanU for super::steps::Unit {
             type LargestUnit = AutoOrHoursOrDay;
@@ -974,7 +974,7 @@ pub mod polish {
             inner: HourSpan,
         }
         impl HourSpanBuilder {
-            pub fn largest_unit(self, val: LargestUnitKind) -> Self {
+            pub fn largest_unit(self, val: AutoOrHourOrHours) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1045,15 +1045,15 @@ pub mod polish {
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub type Spanned<U = Unit>;
             #[wasm_bindgen(method, getter, js_name = "largestUnit")]
-            pub fn largest_unit<U: SpanU>(this: &Spanned<U>) -> Option<U::LargestUnit>
+            pub fn largest_unit<U: SpannedU>(this: &Spanned<U>) -> Option<U::LargestUnit>
             where
                 Option<U::LargestUnit>: ::wasm_bindgen::convert::FromWasmAbi;
             #[wasm_bindgen(method, setter, js_name = "largestUnit")]
-            pub fn set_largest_unit<U: SpanU>(this: &Spanned<U>, val: U::LargestUnit)
+            pub fn set_largest_unit<U: SpannedU>(this: &Spanned<U>, val: U::LargestUnit)
             where
                 U::LargestUnit: ::wasm_bindgen::convert::IntoWasmAbi;
         }
-        impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpanU> Spanned<U> {
+        impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpannedU> Spanned<U> {
             pub fn new_typed() -> Spanned<U> {
                 Self::builder_typed().build()
             }
@@ -1071,7 +1071,7 @@ pub mod polish {
                 Self::builder_typed()
             }
         }
-        impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpanU> Default for Spanned<U> {
+        impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpannedU> Default for Spanned<U> {
             fn default() -> Self {
                 Self::new_typed()
             }
@@ -1079,7 +1079,7 @@ pub mod polish {
         pub struct SpannedBuilder<U> {
             inner: Spanned<U>,
         }
-        impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpanU> SpannedBuilder<U> {
+        impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpannedU> SpannedBuilder<U> {
             pub fn largest_unit(self, val: U::LargestUnit) -> Self {
                 self.inner.set_largest_unit(val);
                 self
@@ -1088,10 +1088,19 @@ pub mod polish {
                 self.inner
             }
         }
-        impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpanU> From<Spanned<U>> for SpannedBuilder<U> {
+        impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpannedU> From<Spanned<U>> for SpannedBuilder<U> {
             fn from(inner: Spanned<U>) -> Self {
                 Self { inner }
             }
+        }
+        pub trait SpannedU {
+            type LargestUnit: ::wasm_bindgen::convert::IntoWasmAbi
+                + ::wasm_bindgen::convert::FromWasmAbi
+                + ::wasm_bindgen::convert::OptionIntoWasmAbi
+                + ::wasm_bindgen::convert::OptionFromWasmAbi;
+        }
+        impl SpannedU for Unit {
+            type LargestUnit = SpannedLargestUnit;
         }
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1103,7 +1112,7 @@ pub mod polish {
         }
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        pub enum LargestUnitKind {
+        pub enum AutoOrHourOrHours {
             Auto = "auto",
             Hour = "hour",
             Hours = "hours",
@@ -1114,6 +1123,13 @@ pub mod polish {
             Auto = "auto",
             Hours = "hours",
             Day = "day",
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum SpannedLargestUnit {
+            Auto = "auto",
+            Hour = "hour",
+            Hours = "hours",
         }
     }
     pub mod steps {
@@ -1244,7 +1260,7 @@ pub mod polish {
             inner: AnySpan,
         }
         impl AnySpanBuilder {
-            pub fn largest_unit(self, val: super::spans::LargestUnitKind) -> Self {
+            pub fn largest_unit(self, val: super::spans::SpannedLargestUnit) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1281,7 +1297,7 @@ pub mod polish {
         type PluralizeU = HourOrHours;
     }
     impl ClockU for super::HourOrMinuteOrDay {
-        type PluralizeU = PluralizeUnit;
+        type PluralizeU = DayOrHourOrMinuteOrDaysOrHoursOrMinutes;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -1607,6 +1623,16 @@ pub mod polish {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DayOrHourOrMinuteOrDaysOrHoursOrMinutes {
+        Day = "day",
+        Hour = "hour",
+        Minute = "minute",
+        Days = "days",
+        Hours = "hours",
+        Minutes = "minutes",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum MinuteOrMinutes {
         Minute = "minute",
         Minutes = "minutes",
@@ -1719,52 +1745,52 @@ pub mod polish {
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum RoundingOrAny {
+    pub enum ApproximateFuzzyOptions {
         Rounding(Rounding<Hour>),
         JsValue(JsValue),
     }
-    impl ::core::convert::From<Rounding<Hour>> for RoundingOrAny {
+    impl ::core::convert::From<Rounding<Hour>> for ApproximateFuzzyOptions {
         fn from(value: Rounding<Hour>) -> Self {
             Self::Rounding(value)
         }
     }
-    impl ::core::convert::From<&Rounding<Hour>> for RoundingOrAny {
+    impl ::core::convert::From<&Rounding<Hour>> for ApproximateFuzzyOptions {
         fn from(value: &Rounding<Hour>) -> Self {
             Self::Rounding(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<JsValue> for RoundingOrAny {
+    impl ::core::convert::From<JsValue> for ApproximateFuzzyOptions {
         fn from(value: JsValue) -> Self {
             Self::JsValue(value)
         }
     }
-    impl ::core::convert::From<&JsValue> for RoundingOrAny {
+    impl ::core::convert::From<&JsValue> for ApproximateFuzzyOptions {
         fn from(value: &JsValue) -> Self {
             Self::JsValue(::core::clone::Clone::clone(value))
         }
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum DefaultedOrAny {
+    pub enum ApproximateDefaultedOptions {
         Defaulted(Defaulted<A>),
         JsValue(JsValue),
     }
-    impl ::core::convert::From<Defaulted<A>> for DefaultedOrAny {
+    impl ::core::convert::From<Defaulted<A>> for ApproximateDefaultedOptions {
         fn from(value: Defaulted<A>) -> Self {
             Self::Defaulted(value)
         }
     }
-    impl ::core::convert::From<&Defaulted<A>> for DefaultedOrAny {
+    impl ::core::convert::From<&Defaulted<A>> for ApproximateDefaultedOptions {
         fn from(value: &Defaulted<A>) -> Self {
             Self::Defaulted(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<JsValue> for DefaultedOrAny {
+    impl ::core::convert::From<JsValue> for ApproximateDefaultedOptions {
         fn from(value: JsValue) -> Self {
             Self::JsValue(value)
         }
     }
-    impl ::core::convert::From<&JsValue> for DefaultedOrAny {
+    impl ::core::convert::From<&JsValue> for ApproximateDefaultedOptions {
         fn from(value: &JsValue) -> Self {
             Self::JsValue(::core::clone::Clone::clone(value))
         }

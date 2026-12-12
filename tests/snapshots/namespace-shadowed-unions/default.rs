@@ -321,12 +321,12 @@ pub mod again {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Again")]
-        pub fn kept() -> KeptKind;
+        pub fn kept() -> KeptResult;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "kept", js_namespace = "Again")]
-        pub fn try_kept() -> Result<KeptKind, JsValue>;
+        pub fn try_kept() -> Result<KeptResult, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -334,16 +334,16 @@ pub mod again {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Holder;
         #[wasm_bindgen(method, getter)]
-        pub fn kept(this: &Holder) -> KeptKind;
+        pub fn kept(this: &Holder) -> HolderKept;
         #[wasm_bindgen(method, setter)]
-        pub fn set_kept(this: &Holder, val: &KeptKind);
+        pub fn set_kept(this: &Holder, val: &HolderKept);
         #[wasm_bindgen(method, setter, js_name = "kept")]
         pub fn set_kept_with_kept_baz(this: &Holder, val: &super::kept::Baz);
         #[wasm_bindgen(method, setter, js_name = "kept")]
         pub fn set_kept_with_bar(this: &Holder, val: &super::Bar);
     }
     impl Holder {
-        pub fn new(kept: &KeptKind) -> Holder {
+        pub fn new(kept: &HolderKept) -> Holder {
             let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_kept(kept);
             inner
@@ -363,26 +363,52 @@ pub mod again {
     pub type Baz = super::kept::Baz;
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
-    pub enum KeptKind {
+    pub enum KeptResult {
         Baz(super::kept::Baz),
         Bar(super::Bar),
     }
-    impl ::core::convert::From<super::kept::Baz> for KeptKind {
+    impl ::core::convert::From<super::kept::Baz> for KeptResult {
         fn from(value: super::kept::Baz) -> Self {
             Self::Baz(value)
         }
     }
-    impl ::core::convert::From<&super::kept::Baz> for KeptKind {
+    impl ::core::convert::From<&super::kept::Baz> for KeptResult {
         fn from(value: &super::kept::Baz) -> Self {
             Self::Baz(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<super::Bar> for KeptKind {
+    impl ::core::convert::From<super::Bar> for KeptResult {
         fn from(value: super::Bar) -> Self {
             Self::Bar(value)
         }
     }
-    impl ::core::convert::From<&super::Bar> for KeptKind {
+    impl ::core::convert::From<&super::Bar> for KeptResult {
+        fn from(value: &super::Bar) -> Self {
+            Self::Bar(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum HolderKept {
+        Baz(super::kept::Baz),
+        Bar(super::Bar),
+    }
+    impl ::core::convert::From<super::kept::Baz> for HolderKept {
+        fn from(value: super::kept::Baz) -> Self {
+            Self::Baz(value)
+        }
+    }
+    impl ::core::convert::From<&super::kept::Baz> for HolderKept {
+        fn from(value: &super::kept::Baz) -> Self {
+            Self::Baz(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::Bar> for HolderKept {
+        fn from(value: super::Bar) -> Self {
+            Self::Bar(value)
+        }
+    }
+    impl ::core::convert::From<&super::Bar> for HolderKept {
         fn from(value: &super::Bar) -> Self {
             Self::Bar(::core::clone::Clone::clone(value))
         }

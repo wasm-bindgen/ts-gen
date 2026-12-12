@@ -10,18 +10,18 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Reasoning;
     #[wasm_bindgen(method, getter, js_name = "generateSummary")]
-    pub fn generate_summary(this: &Reasoning) -> Option<AutoOrConcise>;
+    pub fn generate_summary(this: &Reasoning) -> Option<ReasoningGenerateSummary>;
     #[wasm_bindgen(method, setter, js_name = "generateSummary")]
-    pub fn set_generate_summary(this: &Reasoning, val: AutoOrConcise);
+    pub fn set_generate_summary(this: &Reasoning, val: ReasoningGenerateSummary);
     #[wasm_bindgen(method, getter)]
-    pub fn summary(this: &Reasoning) -> Option<AutoOrConcise>;
+    pub fn summary(this: &Reasoning) -> Option<ReasoningSummary>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_summary(this: &Reasoning, val: AutoOrConcise);
+    pub fn set_summary(this: &Reasoning, val: ReasoningSummary);
     #[doc = " The same name under the same owner shares the property's enum."]
     #[wasm_bindgen(method, catch)]
-    pub fn retry(this: &Reasoning, summary: AutoOrConcise) -> Result<(), JsValue>;
+    pub fn retry(this: &Reasoning, summary: ReasoningSummary) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn swap(this: &Reasoning, mode: FastOrSlow) -> Result<FastOrSlow, JsValue>;
+    pub fn swap(this: &Reasoning, mode: ReasoningMode) -> Result<ReasoningSwapResult, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -29,33 +29,57 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Pen;
     # [wasm_bindgen (static_method_of = Pen , getter)]
-    pub fn tip() -> FineOrBroad;
+    pub fn tip() -> PenTip;
     # [wasm_bindgen (static_method_of = Pen , setter)]
-    pub fn set_tip(val: FineOrBroad);
+    pub fn set_tip(val: PenTip);
     # [wasm_bindgen (static_method_of = Pen , getter)]
-    pub fn cap() -> FineOrBroad;
+    pub fn cap() -> PenCap;
     # [wasm_bindgen (static_method_of = Pen , setter)]
-    pub fn set_cap(val: FineOrBroad);
+    pub fn set_cap(val: PenCap);
     #[wasm_bindgen(method, getter)]
-    pub fn ink(this: &Pen) -> FineOrBroad;
+    pub fn ink(this: &Pen) -> PenInk;
     #[wasm_bindgen(method, setter)]
-    pub fn set_ink(this: &Pen, val: FineOrBroad);
+    pub fn set_ink(this: &Pen, val: PenInk);
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrConcise {
+pub enum ReasoningGenerateSummary {
     Auto = "auto",
     Concise = "concise",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FastOrSlow {
+pub enum ReasoningSummary {
+    Auto = "auto",
+    Concise = "concise",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReasoningMode {
     Fast = "fast",
     Slow = "slow",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FineOrBroad {
+pub enum ReasoningSwapResult {
+    Fast = "fast",
+    Slow = "slow",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PenTip {
+    Fine = "fine",
+    Broad = "broad",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PenCap {
+    Fine = "fine",
+    Broad = "broad",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PenInk {
     Fine = "fine",
     Broad = "broad",
 }

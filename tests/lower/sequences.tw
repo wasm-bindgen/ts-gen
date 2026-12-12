@@ -1,7 +1,7 @@
 ir 1;
 
 digest(data: Uint8Array): Uint8Array throws;
-fill(values: Float32List) throws;
+fill(values: FillValues) throws;
 big(values: BigInt64Array) throws;
 clamp(px: Uint8ClampedArray) throws;
 pairs(): arr<(str, f64)> throws;
@@ -19,7 +19,7 @@ random(buf: RandomBuf) throws;
 /// * `buf` - filled with random bytes
 random(@js(unshared) buf: *mut u8[]) throws;
 /// * `data` - copied by the callee
-write(offset: f64, data: Float32List) throws;
+write(offset: f64, data: WriteData) throws;
 /// * `data` - copied by the callee
 write(offset: f64, data: *f32[]) throws;
 uniform(location: f64, values: Float32List) throws;
@@ -50,8 +50,18 @@ class BigInt64Array {}
 
 class Uint8ClampedArray {}
 
+enum FillValues {
+  Float32Array(Float32Array);
+  F64Array(arr<f64>);
+}
+
 enum RandomBuf {
   Uint8Array(Uint8Array);
+  F64Array(arr<f64>);
+}
+
+enum WriteData {
+  Float32Array(Float32Array);
   F64Array(arr<f64>);
 }
 

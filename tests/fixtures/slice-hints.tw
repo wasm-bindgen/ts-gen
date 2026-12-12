@@ -6,13 +6,13 @@ module "slice-hints" {
   /// Retains the received array for `first()` to read.
   ///
   /// * `data` - consumed synchronously by the host
-  keepView(data: Float64ArrayOrF64Array) throws;
+  keepView(data: KeepViewData) throws;
   /// Retains the received array for `first()` to read.
   ///
   /// * `data` - consumed synchronously by the host
   keepView(data: *f64[]) throws;
   /// * `data`
-  keepCopy(data: Float64ArrayOrF64Array) throws;
+  keepCopy(data: KeepCopyData) throws;
   /// Reads element 0 of the last retained array.
   first(): f64 throws;
   /// * `values` - a plain `Array` instead of the typed copy
@@ -30,19 +30,19 @@ module "slice-hints" {
   /// * `bytes`
   digest(bytes: DigestBytes): str throws;
   /// * `data`
-  keepUnsharedView(data: Uint8ArrayOrF64Array) throws;
+  keepUnsharedView(data: KeepUnsharedViewData) throws;
   /// * `data`
   keepUnsharedView(@js(unshared) data: *u8[]) throws;
   /// * `data`
-  keepSharedView(data: Uint8ArrayOrF64Array) throws;
+  keepSharedView(data: KeepSharedViewData) throws;
   /// * `data`
   keepSharedView(data: *u8[]) throws;
   /// * `buf` - filled by the host
-  fillView(buf: BufKind) throws;
+  fillView(buf: FillViewBuf) throws;
   /// * `buf` - filled by the host
   fillView(buf: *mut u8[]) throws;
   /// * `buf`
-  fillUnsharedView(buf: BufKind) throws;
+  fillUnsharedView(buf: FillUnsharedViewBuf) throws;
   /// * `buf`
   fillUnsharedView(@js(unshared) buf: *mut u8[]) throws;
 
@@ -67,7 +67,12 @@ module "slice-hints" {
 
   describeWeights(weights: Weights): str throws;
 
-  enum Float64ArrayOrF64Array {
+  enum KeepViewData {
+    Float64Array(Float64Array);
+    F64Array(arr<f64>);
+  }
+
+  enum KeepCopyData {
     Float64Array(Float64Array);
     F64Array(arr<f64>);
   }
@@ -87,12 +92,22 @@ module "slice-hints" {
     F64Array(arr<f64>);
   }
 
-  enum Uint8ArrayOrF64Array {
+  enum KeepUnsharedViewData {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
-  enum BufKind {
+  enum KeepSharedViewData {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
+
+  enum FillViewBuf {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
+
+  enum FillUnsharedViewBuf {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }

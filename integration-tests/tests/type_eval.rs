@@ -4,9 +4,9 @@ use js_sys::JsString;
 use ts_gen_integration_tests::type_eval::scoped::PartialSettings;
 use ts_gen_integration_tests::type_eval::{
     indexed, later_promise, listed, mapped, omitted, patch, ExtendedKeys, FlagsAOrB, Holder,
-    Indexed, Leads, LooseOptions, Mixed, Named, NotMinute, OptionKey, PartialBox, PartialOptions,
-    PickOptionsNameOrSize, Plural, PluralSome, ReadonlyOptions, RequiredOptions, RoundToUnit,
-    Rounding, Sized_, Supplier, Unit,
+    HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Indexed, Leads, LooseOptions, Mixed, Named,
+    NotMinute, OptionKey, PartialBox, PartialOptions, PickOptionsNameOrSize, PluralSome,
+    ReadonlyOptions, RequiredOptions, RoundToUnit, Rounding, Sized_, Supplier, Unit,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -60,8 +60,8 @@ fn evaluated_types_compile(
     let _: String = Mixed::builder("n").size(4.0).build().name();
     let _: Option<f64> = PartialSettings::builder().depth(1.0).build().depth();
     let _: bool = frozen.fixed();
-    let _: Option<Plural> = rounding.smallest_unit();
-    rounding.set_smallest_unit(Plural::Hours);
+    let _: Option<HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds> = rounding.smallest_unit();
+    rounding.set_smallest_unit(HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds::Hours);
     let _ = (
         RoundToUnit::Minute,
         NotMinute::Hour,

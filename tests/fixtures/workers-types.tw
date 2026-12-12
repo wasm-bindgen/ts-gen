@@ -534,9 +534,9 @@ interface ServiceWorkerGlobalScope extends WorkerGlobalScope {
   structuredClone<T>(value: T, options: StructuredSerializeOptions): T throws;
   reportError(error: Any) throws;
   @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: InputKind): future<Response>;
+  fetch(input: ServiceWorkerGlobalScopeInput): future<Response>;
   @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: InputKind, init: RequestInit<RequestInitCfProperties>?): future<Response>;
+  fetch(input: ServiceWorkerGlobalScopeInput, init: RequestInit<RequestInitCfProperties>?): future<Response>;
   get self(): ServiceWorkerGlobalScope;
   set self(value: ServiceWorkerGlobalScope);
   get crypto(): Crypto;
@@ -670,12 +670,12 @@ interface ServiceWorkerGlobalScope extends WorkerGlobalScope {
 
 addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>) throws;
 addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>) throws;
-addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>, options: EventTargetAddEventListenerOptionsOrBool) throws;
-addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>, options: EventTargetAddEventListenerOptionsOrBool) throws;
+addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>, options: AddEventListenerOptions) throws;
+addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>, options: AddEventListenerOptions) throws;
 removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>) throws;
 removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>) throws;
-removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>, options: EventTargetEventListenerOptionsOrBool) throws;
-removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>, options: EventTargetEventListenerOptionsOrBool) throws;
+removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type] = Event>, options: RemoveEventListenerOptions) throws;
+removeEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type] = Event>, options: RemoveEventListenerOptions) throws;
 /// The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order.
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)
@@ -695,9 +695,9 @@ structuredClone<T>(value: T): T throws;
 structuredClone<T>(value: T, options: StructuredSerializeOptions): T throws;
 reportError(error: Any) throws;
 @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
-fetch(input: InputKind): future<Response>;
+fetch(input: FetchInput): future<Response>;
 @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
-fetch(input: InputKind, init: RequestInit<RequestInitCfProperties>?): future<Response>;
+fetch(input: FetchInput, init: RequestInit<RequestInitCfProperties>?): future<Response>;
 get self(): ServiceWorkerGlobalScope;
 /// The Web Crypto API provides a set of low-level functions for common cryptographic tasks.
 /// The Workers runtime implements the full surface of this API, but with some differences in
@@ -742,7 +742,7 @@ namespace TailStream {
   interface FetchEventInfo {
     @js(object = { type = "fetch", method = method, url = url, headers = headers })
     new(method: str, url: str, headers: arr<Header>);
-    get type(): TypeKind;
+    get type(): FetchEventInfoType;
     get method(): str;
     get url(): str;
     get cfJson(): Object?;
@@ -842,7 +842,7 @@ namespace TailStream {
   interface FetchResponseInfo {
     @js(object = { type = "fetch", statusCode = statusCode })
     new(statusCode: f64);
-    get type(): TypeKind;
+    get type(): FetchResponseInfoType;
     get statusCode(): f64;
   }
 
@@ -1037,7 +1037,7 @@ namespace TailStream {
     TailEventHandlerObject(TailEventHandlerObject);
   }
 
-  enum TypeKind {
+  enum FetchEventInfoType {
     @js("fetch") Fetch;
   }
 
@@ -1089,6 +1089,10 @@ namespace TailStream {
 
   enum CustomEventInfoType {
     @js("custom") Custom;
+  }
+
+  enum FetchResponseInfoType {
+    @js("fetch") Fetch;
   }
 
   enum OnsetInfo {
@@ -1338,8 +1342,8 @@ interface DurableObjectTransaction {
   rollback() throws;
   getAlarm(): future<f64!>;
   getAlarm(options: DurableObjectGetAlarmOptions): future<f64!>;
-  setAlarm(scheduledTime: F64OrDate): future<unit>;
-  setAlarm(scheduledTime: F64OrDate, options: DurableObjectSetAlarmOptions): future<unit>;
+  setAlarm(scheduledTime: DurableObjectTransactionScheduledTime): future<unit>;
+  setAlarm(scheduledTime: DurableObjectTransactionScheduledTime, options: DurableObjectSetAlarmOptions): future<unit>;
   deleteAlarm(): future<unit>;
   deleteAlarm(options: DurableObjectSetAlarmOptions): future<unit>;
 }
@@ -1364,8 +1368,8 @@ interface DurableObjectStorage {
   transaction<T>(closure: fn(DurableObjectTransaction) -> future<T>): future<T>;
   getAlarm(): future<f64!>;
   getAlarm(options: DurableObjectGetAlarmOptions): future<f64!>;
-  setAlarm(scheduledTime: F64OrDate): future<unit>;
-  setAlarm(scheduledTime: F64OrDate, options: DurableObjectSetAlarmOptions): future<unit>;
+  setAlarm(scheduledTime: DurableObjectStorageScheduledTime): future<unit>;
+  setAlarm(scheduledTime: DurableObjectStorageScheduledTime, options: DurableObjectSetAlarmOptions): future<unit>;
   deleteAlarm(): future<unit>;
   deleteAlarm(options: DurableObjectSetAlarmOptions): future<unit>;
   sync(): future<unit>;
@@ -1375,7 +1379,7 @@ interface DurableObjectStorage {
   set kv(value: SyncKvStorage);
   transactionSync<T>(closure: fn() -> T): T throws;
   getCurrentBookmark(): future<str>;
-  getBookmarkForTime(timestamp: F64OrDate): future<str>;
+  getBookmarkForTime(timestamp: DurableObjectStorageTimestamp): future<str>;
   onNextSessionRestoreBookmark(bookmark: str): future<str>;
 }
 
@@ -1450,12 +1454,12 @@ interface AnalyticsEngineDataset {
 interface AnalyticsEngineDataPoint {
   @js(object)
   new();
-  get indexes(): arr<ArrayBufferOrStr!>?;
-  set indexes(value: arr<ArrayBufferOrStr!>);
+  get indexes(): arr<AnalyticsEngineDataPointIndexes!>?;
+  set indexes(value: arr<AnalyticsEngineDataPointIndexes!>);
   get doubles(): arr<f64>?;
   set doubles(value: arr<f64>);
-  get blobs(): arr<ArrayBufferOrStr!>?;
-  set blobs(value: arr<ArrayBufferOrStr!>);
+  get blobs(): arr<AnalyticsEngineDataPointBlobs!>?;
+  set blobs(value: arr<AnalyticsEngineDataPointBlobs!>);
 }
 
 /// The **`Event`** interface represents an event which takes place on an `EventTarget`.
@@ -1577,11 +1581,11 @@ class EventTarget<EventMap: Record<Event> = Record<Event>> {
   /// The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)
-  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>, options: EventTargetAddEventListenerOptionsOrBool) throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>, options: EventTargetOptionsKind) throws;
   /// The **`addEventListener()`** method of the EventTarget interface sets up a function that will be called whenever the specified event is delivered to the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener)
-  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>, options: EventTargetAddEventListenerOptionsOrBool) throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>, options: EventTargetOptionsKind) throws;
   /// The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)
@@ -1593,11 +1597,11 @@ class EventTarget<EventMap: Record<Event> = Record<Event>> {
   /// The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)
-  removeEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>, options: EventTargetEventListenerOptionsOrBool) throws;
+  removeEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type] = Event>, options: EventTargetRemoveEventListenerOptions) throws;
   /// The **`removeEventListener()`** method of the EventTarget interface removes an event listener previously registered with EventTarget.addEventListener() from the target.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener)
-  removeEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>, options: EventTargetEventListenerOptionsOrBool) throws;
+  removeEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type] = Event>, options: EventTargetRemoveEventListenerOptions) throws;
   /// The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)
@@ -1878,43 +1882,43 @@ class SubtleCrypto {
   /// The **`encrypt()`** method of the SubtleCrypto interface encrypts data.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/encrypt)
-  encrypt(algorithm: StrOrSubtleCryptoEncryptAlgorithm, key: CryptoKey, plainText: buffer): future<ArrayBuffer>;
+  encrypt(algorithm: SubtleCryptoEncryptAlgorithmKind, key: CryptoKey, plainText: buffer): future<ArrayBuffer>;
   /// The **`decrypt()`** method of the SubtleCrypto interface decrypts some encrypted data.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/decrypt)
-  decrypt(algorithm: StrOrSubtleCryptoEncryptAlgorithm, key: CryptoKey, cipherText: buffer): future<ArrayBuffer>;
+  decrypt(algorithm: SubtleCryptoDecryptAlgorithm, key: CryptoKey, cipherText: buffer): future<ArrayBuffer>;
   /// The **`sign()`** method of the SubtleCrypto interface generates a digital signature.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/sign)
-  sign(algorithm: StrOrSubtleCryptoSignAlgorithm, key: CryptoKey, data: buffer): future<ArrayBuffer>;
+  sign(algorithm: SubtleCryptoSignAlgorithmKind, key: CryptoKey, data: buffer): future<ArrayBuffer>;
   /// The **`verify()`** method of the SubtleCrypto interface verifies a digital signature.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/verify)
-  verify(algorithm: StrOrSubtleCryptoSignAlgorithm, key: CryptoKey, signature: buffer, data: buffer): future<bool>;
+  verify(algorithm: SubtleCryptoVerifyAlgorithm, key: CryptoKey, signature: buffer, data: buffer): future<bool>;
   /// The **`digest()`** method of the SubtleCrypto interface generates a _digest_ of the given data, using the specified hash function.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/digest)
-  digest(algorithm: AlgorithmKind, data: buffer): future<ArrayBuffer>;
+  digest(algorithm: SubtleCryptoDigestAlgorithm, data: buffer): future<ArrayBuffer>;
   /// The **`generateKey()`** method of the SubtleCrypto interface is used to generate a new key (for symmetric algorithms) or key pair (for public-key algorithms).
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/generateKey)
-  generateKey(algorithm: StrOrSubtleCryptoGenerateKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<SubtleCryptoGenerateKeyResult>;
+  generateKey(algorithm: SubtleCryptoGenerateKeyAlgorithmKind, extractable: bool, keyUsages: arr<str>): future<SubtleCryptoGenerateKeyResult>;
   /// The **`deriveKey()`** method of the SubtleCrypto interface can be used to derive a secret key from a master key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveKey)
-  deriveKey(algorithm: StrOrSubtleCryptoDeriveKeyAlgorithm, baseKey: CryptoKey, derivedKeyAlgorithm: StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
+  deriveKey(algorithm: SubtleCryptoDeriveKeyAlgorithmKind, baseKey: CryptoKey, derivedKeyAlgorithm: SubtleCryptoDerivedKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
   /// The **`deriveBits()`** method of the key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveBits)
-  deriveBits(algorithm: StrOrSubtleCryptoDeriveKeyAlgorithm, baseKey: CryptoKey): future<ArrayBuffer>;
+  deriveBits(algorithm: SubtleCryptoDeriveBitsAlgorithm, baseKey: CryptoKey): future<ArrayBuffer>;
   /// The **`deriveBits()`** method of the key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/deriveBits)
-  deriveBits(algorithm: StrOrSubtleCryptoDeriveKeyAlgorithm, baseKey: CryptoKey, length: f64): future<ArrayBuffer>;
+  deriveBits(algorithm: SubtleCryptoDeriveBitsAlgorithm, baseKey: CryptoKey, length: f64): future<ArrayBuffer>;
   /// The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)
-  importKey(format: str, keyData: SubtleCryptoKeyData, algorithm: StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
+  importKey(format: str, keyData: SubtleCryptoKeyData, algorithm: SubtleCryptoImportKeyAlgorithmKind, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
   /// The **`exportKey()`** method of the SubtleCrypto interface exports a key: that is, it takes as input a CryptoKey object and gives you the key in an external, portable format.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/exportKey)
@@ -1922,11 +1926,11 @@ class SubtleCrypto {
   /// The **`wrapKey()`** method of the SubtleCrypto interface 'wraps' a key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/wrapKey)
-  wrapKey(format: str, key: CryptoKey, wrappingKey: CryptoKey, wrapAlgorithm: StrOrSubtleCryptoEncryptAlgorithm): future<ArrayBuffer>;
+  wrapKey(format: str, key: CryptoKey, wrappingKey: CryptoKey, wrapAlgorithm: SubtleCryptoWrapAlgorithm): future<ArrayBuffer>;
   /// The **`unwrapKey()`** method of the SubtleCrypto interface 'unwraps' a key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/unwrapKey)
-  unwrapKey(format: str, wrappedKey: buffer, unwrappingKey: CryptoKey, unwrapAlgorithm: StrOrSubtleCryptoEncryptAlgorithm, unwrappedKeyAlgorithm: StrOrSubtleCryptoImportKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
+  unwrapKey(format: str, wrappedKey: buffer, unwrappingKey: CryptoKey, unwrapAlgorithm: SubtleCryptoUnwrapAlgorithm, unwrappedKeyAlgorithm: SubtleCryptoUnwrappedKeyAlgorithm, extractable: bool, keyUsages: arr<str>): future<CryptoKey>;
   timingSafeEqual(a: buffer, b: buffer): bool throws;
 }
 
@@ -2023,8 +2027,8 @@ interface SubtleCryptoDeriveKeyAlgorithm {
   set salt(value: buffer);
   get iterations(): f64?;
   set iterations(value: f64);
-  get hash(): HashKind?;
-  set hash(value: HashKind);
+  get hash(): SubtleCryptoDeriveKeyAlgorithmHash?;
+  set hash(value: SubtleCryptoDeriveKeyAlgorithmHash);
   get $public(): CryptoKey?;
   set $public(value: CryptoKey);
   get info(): buffer?;
@@ -2055,8 +2059,8 @@ interface SubtleCryptoGenerateKeyAlgorithm {
   new(name: str);
   get name(): str;
   set name(value: str);
-  get hash(): HashKind?;
-  set hash(value: HashKind);
+  get hash(): SubtleCryptoGenerateKeyAlgorithmHash?;
+  set hash(value: SubtleCryptoGenerateKeyAlgorithmHash);
   get modulusLength(): f64?;
   set modulusLength(value: f64);
   get publicExponent(): buffer?;
@@ -2079,8 +2083,8 @@ interface SubtleCryptoImportKeyAlgorithm {
   new(name: str);
   get name(): str;
   set name(value: str);
-  get hash(): HashKind?;
-  set hash(value: HashKind);
+  get hash(): SubtleCryptoImportKeyAlgorithmHash?;
+  set hash(value: SubtleCryptoImportKeyAlgorithmHash);
   get length(): f64?;
   set length(value: f64);
   get namedCurve(): str?;
@@ -2094,8 +2098,8 @@ interface SubtleCryptoSignAlgorithm {
   new(name: str);
   get name(): str;
   set name(value: str);
-  get hash(): HashKind?;
-  set hash(value: HashKind);
+  get hash(): SubtleCryptoSignAlgorithmHash?;
+  set hash(value: SubtleCryptoSignAlgorithmHash);
   get dataLength(): f64?;
   set dataLength(value: f64);
   get saltLength(): f64?;
@@ -2165,7 +2169,7 @@ interface CryptoKeyArbitraryKeyAlgorithm {
 }
 
 class DigestStream extends WritableStream<DigestStreamKind> {
-  new(algorithm: AlgorithmKind) throws;
+  new(algorithm: DigestStreamAlgorithm) throws;
   get digest(): future<ArrayBuffer>;
   get bytesWritten(): DigestStreamBytesWritten;
 }
@@ -2350,11 +2354,11 @@ class FormData {
   /// The **`get()`** method of the FormData interface returns the first value associated with a given key from within a `FormData` object.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/get)
-  get(name: str): FileOrStr! throws;
+  get(name: str): FormDataGetResult! throws;
   /// The **`getAll()`** method of the FormData interface returns all the values associated with a given key from within a `FormData` object.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/getAll)
-  getAll(name: str): arr<FileOrStr> throws;
+  getAll(name: str): arr<FormDataGetAllResult> throws;
   /// The **`has()`** method of the FormData interface returns whether a `FormData` object contains a certain key.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/has)
@@ -2367,13 +2371,13 @@ class FormData {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FormData/set)
   set(name: str, value: Blob, filename: str) throws;
-  entries(): IterableIterator<Tuple<str, FileOrStr>> throws;
+  entries(): IterableIterator<Tuple<str, FormDataEntriesResult>> throws;
   keys(): IterableIterator<Str> throws;
-  values(): IterableIterator<FileOrStr> throws;
-  forEach<This = Any>(callback: fn(FileOrStr, str, FormData)) throws;
-  forEach<This = Any>(callback: fn(FileOrStr, str, FormData), thisArg: This) throws;
+  values(): IterableIterator<FormDataValuesResult> throws;
+  forEach<This = Any>(callback: fn(FormDataCallback, str, FormData)) throws;
+  forEach<This = Any>(callback: fn(FormDataCallback, str, FormData), thisArg: This) throws;
   @js(symbol = iterator)
-  iterator(): IterableIterator<Tuple<str, FileOrStr>> throws;
+  iterator(): IterableIterator<Tuple<str, FormDataIteratorResult>> throws;
 }
 
 interface ContentOptions {
@@ -2432,30 +2436,30 @@ interface Element {
   hasAttribute(name: str): bool throws;
   setAttribute(name: str, value: str): Element throws;
   removeAttribute(name: str): Element throws;
-  before(content: ContentKind): Element throws;
-  before(content: ContentKind, options: ContentOptions): Element throws;
-  after(content: ContentKind): Element throws;
-  after(content: ContentKind, options: ContentOptions): Element throws;
-  prepend(content: ContentKind): Element throws;
-  prepend(content: ContentKind, options: ContentOptions): Element throws;
-  append(content: ContentKind): Element throws;
-  append(content: ContentKind, options: ContentOptions): Element throws;
-  replace(content: ContentKind): Element throws;
-  replace(content: ContentKind, options: ContentOptions): Element throws;
+  before(content: ElementContent): Element throws;
+  before(content: ElementContent, options: ContentOptions): Element throws;
+  after(content: ElementContent): Element throws;
+  after(content: ElementContent, options: ContentOptions): Element throws;
+  prepend(content: ElementContent): Element throws;
+  prepend(content: ElementContent, options: ContentOptions): Element throws;
+  append(content: ElementContent): Element throws;
+  append(content: ElementContent, options: ContentOptions): Element throws;
+  replace(content: ElementContent): Element throws;
+  replace(content: ElementContent, options: ContentOptions): Element throws;
   remove(): Element throws;
   removeAndKeepContent(): Element throws;
-  setInnerContent(content: ContentKind): Element throws;
-  setInnerContent(content: ContentKind, options: ContentOptions): Element throws;
+  setInnerContent(content: ElementContent): Element throws;
+  setInnerContent(content: ElementContent, options: ContentOptions): Element throws;
   onEndTag(handler: fn(EndTag) -> future<unit>?) throws;
 }
 
 interface EndTag {
   get name(): str;
   set name(value: str);
-  before(content: ContentKind): EndTag throws;
-  before(content: ContentKind, options: ContentOptions): EndTag throws;
-  after(content: ContentKind): EndTag throws;
-  after(content: ContentKind, options: ContentOptions): EndTag throws;
+  before(content: EndTagContent): EndTag throws;
+  before(content: EndTagContent, options: ContentOptions): EndTag throws;
+  after(content: EndTagContent): EndTag throws;
+  after(content: EndTagContent, options: ContentOptions): EndTag throws;
   remove(): EndTag throws;
 }
 
@@ -2476,12 +2480,12 @@ interface Text {
   get text(): str;
   get lastInTextNode(): bool;
   get removed(): bool;
-  before(content: ContentKind): Text throws;
-  before(content: ContentKind, options: ContentOptions): Text throws;
-  after(content: ContentKind): Text throws;
-  after(content: ContentKind, options: ContentOptions): Text throws;
-  replace(content: ContentKind): Text throws;
-  replace(content: ContentKind, options: ContentOptions): Text throws;
+  before(content: TextContent): Text throws;
+  before(content: TextContent, options: ContentOptions): Text throws;
+  after(content: TextContent): Text throws;
+  after(content: TextContent, options: ContentOptions): Text throws;
+  replace(content: TextContent): Text throws;
+  replace(content: TextContent, options: ContentOptions): Text throws;
   remove(): Text throws;
 }
 
@@ -2682,8 +2686,8 @@ class Request<CfHostMetadata = Any, Cf = CfProperties> extends Body {
   /// The **`cache`** read-only property of the Request interface contains the cache mode of the request.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Request/cache)
-  get cache(): CacheKind?;
-  set cache(value: CacheKind);
+  get cache(): RequestCache?;
+  set cache(value: RequestCache);
 }
 
 interface RequestInit<Cf = CfProperties> {
@@ -2701,8 +2705,8 @@ interface RequestInit<Cf = CfProperties> {
   set fetcher(value: Fetcher<unit>!);
   get cf(): Cf?;
   set cf(value: Cf);
-  get cache(): CacheKind?;
-  set cache(value: CacheKind);
+  get cache(): RequestInitCache?;
+  set cache(value: RequestInitCache);
   get integrity(): str?;
   set integrity(value: str);
   get signal(): AbortSignal?;
@@ -2712,11 +2716,11 @@ interface RequestInit<Cf = CfProperties> {
 }
 
 namespace Rpc {
-  get __RPC_STUB_BRAND(): RPCSTUBBRANDKind;
-  get __RPC_TARGET_BRAND(): RPCTARGETBRANDKind;
-  get __WORKER_ENTRYPOINT_BRAND(): WORKERENTRYPOINTBRANDKind;
-  get __DURABLE_OBJECT_BRAND(): DURABLEOBJECTBRANDKind;
-  get __WORKFLOW_ENTRYPOINT_BRAND(): WORKFLOWENTRYPOINTBRANDKind;
+  get __RPC_STUB_BRAND(): RPCSTUBBRANDRPCSTUBBRAND;
+  get __RPC_TARGET_BRAND(): RPCTARGETBRANDRPCTARGETBRAND;
+  get __WORKER_ENTRYPOINT_BRAND(): WORKERENTRYPOINTBRANDWORKERENTRYPOINTBRAND;
+  get __DURABLE_OBJECT_BRAND(): DURABLEOBJECTBRANDDURABLEOBJECTBRAND;
+  get __WORKFLOW_ENTRYPOINT_BRAND(): WORKFLOWENTRYPOINTBRANDWORKFLOWENTRYPOINTBRAND;
 
   interface RpcTargetBranded {}
 
@@ -2766,23 +2770,23 @@ namespace Rpc {
     Headers(Headers);
   }
 
-  enum RPCSTUBBRANDKind {
+  enum RPCSTUBBRANDRPCSTUBBRAND {
     @js("__RPC_STUB_BRAND") RPCSTUBBRAND;
   }
 
-  enum RPCTARGETBRANDKind {
+  enum RPCTARGETBRANDRPCTARGETBRAND {
     @js("__RPC_TARGET_BRAND") RPCTARGETBRAND;
   }
 
-  enum WORKERENTRYPOINTBRANDKind {
+  enum WORKERENTRYPOINTBRANDWORKERENTRYPOINTBRAND {
     @js("__WORKER_ENTRYPOINT_BRAND") WORKERENTRYPOINTBRAND;
   }
 
-  enum DURABLEOBJECTBRANDKind {
+  enum DURABLEOBJECTBRANDDURABLEOBJECTBRAND {
     @js("__DURABLE_OBJECT_BRAND") DURABLEOBJECTBRAND;
   }
 
-  enum WORKFLOWENTRYPOINTBRANDKind {
+  enum WORKFLOWENTRYPOINTBRANDWORKFLOWENTRYPOINTBRAND {
     @js("__WORKFLOW_ENTRYPOINT_BRAND") WORKFLOWENTRYPOINTBRAND;
   }
 
@@ -2794,9 +2798,9 @@ namespace Rpc {
 
 interface Fetcher<T = unit> {
   @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: InputKind): future<Response>;
+  fetch(input: FetcherInput): future<Response>;
   @js(args = (input, init? { signal = AbortSignal.any([init.signal, ctl.signal]) }), let ctl = AbortController.new(), cancel = ctl.abort)
-  fetch(input: InputKind, init: RequestInit<CfProperties>?): future<Response>;
+  fetch(input: FetcherInput, init: RequestInit<CfProperties>?): future<Response>;
   connect(address: FetcherAddress): Socket throws;
   connect(address: FetcherAddress, options: SocketOptions): Socket throws;
 }
@@ -3028,9 +3032,9 @@ class R2Bucket {
   get(key: str, options: R2BucketOptions): future<R2BucketGetResult!>;
   get(key: str): future<R2ObjectBody!>;
   get(key: str, options: R2GetOptions): future<R2ObjectBody!>;
-  put(key: str, value: ValueKind!): future<R2Object!>;
-  put(key: str, value: ValueKind!, options: R2BucketPutOptions): future<R2Object!>;
-  put(key: str, value: ValueKind!, options: R2PutOptions): future<R2Object>;
+  put(key: str, value: R2BucketValue!): future<R2Object!>;
+  put(key: str, value: R2BucketValue!, options: R2BucketPutOptions): future<R2Object!>;
+  put(key: str, value: R2BucketValue!, options: R2PutOptions): future<R2Object>;
   createMultipartUpload(key: str): future<R2MultipartUpload>;
   createMultipartUpload(key: str, options: R2MultipartOptions): future<R2MultipartUpload>;
   resumeMultipartUpload(key: str, uploadId: str): R2MultipartUpload throws;
@@ -3041,23 +3045,23 @@ class R2Bucket {
 
 interface R2BucketOptions extends R2GetOptions {
   @js(object = { onlyIf = onlyIf })
-  new(onlyIf: OnlyIfKind);
-  get onlyIf(): OnlyIfKind;
-  set onlyIf(value: OnlyIfKind);
+  new(onlyIf: R2BucketOptionsOnlyIf);
+  get onlyIf(): R2BucketOptionsOnlyIf;
+  set onlyIf(value: R2BucketOptionsOnlyIf);
 }
 
 interface R2BucketPutOptions extends R2PutOptions {
   @js(object = { onlyIf = onlyIf })
-  new(onlyIf: OnlyIfKind);
-  get onlyIf(): OnlyIfKind;
-  set onlyIf(value: OnlyIfKind);
+  new(onlyIf: R2BucketPutOptionsOnlyIf);
+  get onlyIf(): R2BucketPutOptionsOnlyIf;
+  set onlyIf(value: R2BucketPutOptionsOnlyIf);
 }
 
 interface R2MultipartUpload {
   get key(): str;
   get uploadId(): str;
-  uploadPart(partNumber: f64, value: ValueKind): future<R2UploadedPart>;
-  uploadPart(partNumber: f64, value: ValueKind, options: R2UploadPartOptions): future<R2UploadedPart>;
+  uploadPart(partNumber: f64, value: R2MultipartUploadValue): future<R2UploadedPart>;
+  uploadPart(partNumber: f64, value: R2MultipartUploadValue, options: R2UploadPartOptions): future<R2UploadedPart>;
   abort(): future<unit>;
   complete(uploadedParts: arr<R2UploadedPart>): future<R2Object>;
 }
@@ -3126,50 +3130,50 @@ interface R2Conditional {
 interface R2GetOptions {
   @js(object)
   new();
-  get onlyIf(): OnlyIfKind?;
-  set onlyIf(value: OnlyIfKind);
+  get onlyIf(): R2GetOptionsOnlyIf?;
+  set onlyIf(value: R2GetOptionsOnlyIf);
   get range(): R2GetOptionsRange?;
   set range(value: R2GetOptionsRange);
-  get ssecKey(): SsecKeyKind?;
-  set ssecKey(value: SsecKeyKind);
+  get ssecKey(): R2GetOptionsSsecKey?;
+  set ssecKey(value: R2GetOptionsSsecKey);
 }
 
 interface R2PutOptions {
   @js(object)
   new();
-  get onlyIf(): OnlyIfKind?;
-  set onlyIf(value: OnlyIfKind);
-  get httpMetadata(): HttpMetadataKind?;
-  set httpMetadata(value: HttpMetadataKind);
+  get onlyIf(): R2PutOptionsOnlyIf?;
+  set onlyIf(value: R2PutOptionsOnlyIf);
+  get httpMetadata(): R2PutOptionsHttpMetadata?;
+  set httpMetadata(value: R2PutOptionsHttpMetadata);
   get customMetadata(): Record<Str>?;
   set customMetadata(value: Record<Str>);
-  get md5(): BufferOrStr?;
-  set md5(value: BufferOrStr);
-  get sha1(): BufferOrStr?;
-  set sha1(value: BufferOrStr);
-  get sha256(): BufferOrStr?;
-  set sha256(value: BufferOrStr);
-  get sha384(): BufferOrStr?;
-  set sha384(value: BufferOrStr);
-  get sha512(): BufferOrStr?;
-  set sha512(value: BufferOrStr);
+  get md5(): R2PutOptionsMd5?;
+  set md5(value: R2PutOptionsMd5);
+  get sha1(): R2PutOptionsSha1?;
+  set sha1(value: R2PutOptionsSha1);
+  get sha256(): R2PutOptionsSha256?;
+  set sha256(value: R2PutOptionsSha256);
+  get sha384(): R2PutOptionsSha384?;
+  set sha384(value: R2PutOptionsSha384);
+  get sha512(): R2PutOptionsSha512?;
+  set sha512(value: R2PutOptionsSha512);
   get storageClass(): str?;
   set storageClass(value: str);
-  get ssecKey(): SsecKeyKind?;
-  set ssecKey(value: SsecKeyKind);
+  get ssecKey(): R2PutOptionsSsecKey?;
+  set ssecKey(value: R2PutOptionsSsecKey);
 }
 
 interface R2MultipartOptions {
   @js(object)
   new();
-  get httpMetadata(): HttpMetadataKind?;
-  set httpMetadata(value: HttpMetadataKind);
+  get httpMetadata(): R2MultipartOptionsHttpMetadata?;
+  set httpMetadata(value: R2MultipartOptionsHttpMetadata);
   get customMetadata(): Record<Str>?;
   set customMetadata(value: Record<Str>);
   get storageClass(): str?;
   set storageClass(value: str);
-  get ssecKey(): SsecKeyKind?;
-  set ssecKey(value: SsecKeyKind);
+  get ssecKey(): R2MultipartOptionsSsecKey?;
+  set ssecKey(value: R2MultipartOptionsSsecKey);
 }
 
 interface R2Checksums {
@@ -3230,8 +3234,8 @@ interface R2Objects {
 interface R2UploadPartOptions {
   @js(object)
   new();
-  get ssecKey(): SsecKeyKind?;
-  set ssecKey(value: SsecKeyKind);
+  get ssecKey(): R2UploadPartOptionsSsecKey?;
+  set ssecKey(value: R2UploadPartOptionsSsecKey);
 }
 
 class ScheduledEvent extends ExtendableEvent {
@@ -3249,10 +3253,10 @@ interface ScheduledController {
 interface QueuingStrategy<T = Any> {
   @js(object)
   new();
-  get highWaterMark(): F64OrBigInt?;
-  set highWaterMark(value: F64OrBigInt);
-  get size(): (fn(T) -> F64OrBigInt)?;
-  set size(value: fn(T) -> F64OrBigInt);
+  get highWaterMark(): QueuingStrategyHighWaterMark?;
+  set highWaterMark(value: QueuingStrategyHighWaterMark);
+  get size(): (fn(T) -> QueuingStrategySize)?;
+  set size(value: fn(T) -> QueuingStrategySize);
 }
 
 interface UnderlyingSink<W = Any> {
@@ -3297,8 +3301,8 @@ interface UnderlyingSource<R = Any> {
   set pull(value: fn(ReadableStreamDefaultController<R>) -> future<unit>?);
   get cancel(): (fn(Any) -> future<unit>?)?;
   set cancel(value: fn(Any) -> future<unit>?);
-  get expectedLength(): ExpectedLengthKind?;
-  set expectedLength(value: ExpectedLengthKind);
+  get expectedLength(): UnderlyingSourceExpectedLength?;
+  set expectedLength(value: UnderlyingSourceExpectedLength);
 }
 
 interface Transformer<I = Any, O = Any> {
@@ -3695,8 +3699,8 @@ class TransformStream<I = Any, O = Any> {
 }
 
 class FixedLengthStream extends IdentityTransformStream {
-  new(expectedLength: ExpectedLengthKind) throws;
-  new(expectedLength: ExpectedLengthKind, queuingStrategy: IdentityTransformStreamQueuingStrategy) throws;
+  new(expectedLength: FixedLengthStreamExpectedLength) throws;
+  new(expectedLength: FixedLengthStreamExpectedLength, queuingStrategy: IdentityTransformStreamQueuingStrategy) throws;
 }
 
 class IdentityTransformStream extends TransformStream<IdentityTransformStreamKind, Uint8Array> {
@@ -3707,8 +3711,8 @@ class IdentityTransformStream extends TransformStream<IdentityTransformStreamKin
 interface IdentityTransformStreamQueuingStrategy {
   @js(object)
   new();
-  get highWaterMark(): F64OrBigInt?;
-  set highWaterMark(value: F64OrBigInt);
+  get highWaterMark(): IdentityTransformStreamQueuingStrategyHighWaterMark?;
+  set highWaterMark(value: IdentityTransformStreamQueuingStrategyHighWaterMark);
 }
 
 interface ReadableStreamValuesOptions {
@@ -3722,14 +3726,14 @@ interface ReadableStreamValuesOptions {
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CompressionStream)
 class CompressionStream extends TransformStream<CompressionStreamKind, Uint8Array> {
-  new(format: FormatKind) throws;
+  new(format: CompressionStreamFormat) throws;
 }
 
 /// The **`DecompressionStream`** interface of the Compression Streams API is an API for decompressing a stream of data.
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/DecompressionStream)
 class DecompressionStream extends TransformStream<DecompressionStreamKind, Uint8Array> {
-  new(format: FormatKind) throws;
+  new(format: DecompressionStreamFormat) throws;
 }
 
 /// The **`TextEncoderStream`** interface of the Encoding API converts a stream of strings into bytes in the UTF-8 encoding.
@@ -3967,8 +3971,8 @@ interface UnsafeTraceMetrics {
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL)
 class URL {
-  new(url: StrOrURL) throws;
-  new(url: StrOrURL, base: StrOrURL) throws;
+  new(url: URLUrl) throws;
+  new(url: URLUrl, base: URLBase) throws;
   /// The **`origin`** read-only property of the URL interface returns a string containing the Unicode serialization of the origin of the represented URL.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/origin)
@@ -4406,8 +4410,8 @@ interface SocketOptions {
   set secureTransport(value: str);
   get allowHalfOpen(): bool;
   set allowHalfOpen(value: bool);
-  get highWaterMark(): F64OrBigInt?;
-  set highWaterMark(value: F64OrBigInt);
+  get highWaterMark(): SocketOptionsHighWaterMark?;
+  set highWaterMark(value: SocketOptionsHighWaterMark);
 }
 
 interface SocketAddress {
@@ -4706,12 +4710,12 @@ interface AiSearchSearchResponse {
 @js(instance = [type = "r2"] | [type = "web-crawler"])
 interface AiSearchConfig {
   @js(object = { id = id, type = type, source = source })
-  new(id: str, type: R2OrWebCrawler, source: str);
+  new(id: str, type: AiSearchConfigType, source: str);
   /// Instance ID (1-32 chars, pattern: ^[a-z0-9_]+(?:-[a-z0-9_]+)*$)
   get id(): str;
   set id(value: str);
-  get type(): R2OrWebCrawler;
-  set type(value: R2OrWebCrawler);
+  get type(): AiSearchConfigType;
+  set type(value: AiSearchConfigType);
   get source(): str;
   set source(value: str);
   get source_params(): Object?;
@@ -4740,8 +4744,8 @@ interface AiSearchInstance {
   set id(value: str);
   get enable(): bool?;
   set enable(value: bool);
-  get type(): R2OrWebCrawler?;
-  set type(value: R2OrWebCrawler);
+  get type(): AiSearchInstanceType?;
+  set type(value: AiSearchInstanceType);
   get source(): str?;
   set source(value: str);
   @js(index)
@@ -5007,9 +5011,9 @@ class BaseAiTextClassification {
 
 interface AiTextEmbeddingsInput {
   @js(object = { text = text })
-  new(text: StrOrStrArray);
-  get text(): StrOrStrArray;
-  set text(value: StrOrStrArray);
+  new(text: AiTextEmbeddingsInputText);
+  get text(): AiTextEmbeddingsInputText;
+  set text(value: AiTextEmbeddingsInputText);
 }
 
 interface AiTextEmbeddingsOutput {
@@ -5127,8 +5131,8 @@ interface AiTextGenerationToolOutput {
   new(id: str, function: AiTextGenerationToolOutputFunction);
   get id(): str;
   set id(value: str);
-  get type(): TypeFunction;
-  set type(value: TypeFunction);
+  get type(): AiTextGenerationToolOutputType;
+  set type(value: AiTextGenerationToolOutputType);
   get function(): AiTextGenerationToolOutputFunction;
   set function(value: AiTextGenerationToolOutputFunction);
 }
@@ -5270,8 +5274,8 @@ interface ResponsesInput {
   set reasoning(value: Reasoning!);
   get safety_identifier(): str?;
   set safety_identifier(value: str);
-  get service_tier(): ServiceTierKind?;
-  set service_tier(value: ServiceTierKind!);
+  get service_tier(): ResponsesInputServiceTier?;
+  set service_tier(value: ResponsesInputServiceTier!);
   get stream(): bool?;
   set stream(value: bool!);
   get stream_options(): StreamOptions?;
@@ -5280,14 +5284,14 @@ interface ResponsesInput {
   set temperature(value: f64!);
   get text(): ResponseTextConfig?;
   set text(value: ResponseTextConfig);
-  get tool_choice(): ToolChoiceKind?;
-  set tool_choice(value: ToolChoiceKind);
+  get tool_choice(): ResponsesInputToolChoice?;
+  set tool_choice(value: ResponsesInputToolChoice);
   get tools(): arr<ResponsesFunctionTool>?;
   set tools(value: arr<ResponsesFunctionTool>);
   get top_p(): f64?;
   set top_p(value: f64!);
-  get truncation(): TruncationKind?;
-  set truncation(value: TruncationKind!);
+  get truncation(): ResponsesInputTruncation?;
+  set truncation(value: ResponsesInputTruncation!);
 }
 
 interface ResponsesOutput {
@@ -5313,8 +5317,8 @@ interface ResponsesOutput {
   set parallel_tool_calls(value: bool);
   get temperature(): f64?;
   set temperature(value: f64!);
-  get tool_choice(): ToolChoiceKind?;
-  set tool_choice(value: ToolChoiceKind);
+  get tool_choice(): ResponsesOutputToolChoice?;
+  set tool_choice(value: ResponsesOutputToolChoice);
   get tools(): arr<ResponsesFunctionTool>?;
   set tools(value: arr<ResponsesFunctionTool>);
   get top_p(): f64?;
@@ -5329,14 +5333,14 @@ interface ResponsesOutput {
   set reasoning(value: Reasoning!);
   get safety_identifier(): str?;
   set safety_identifier(value: str);
-  get service_tier(): ServiceTierKind?;
-  set service_tier(value: ServiceTierKind!);
+  get service_tier(): ResponsesOutputServiceTier?;
+  set service_tier(value: ResponsesOutputServiceTier!);
   get status(): ResponseStatus?;
   set status(value: ResponseStatus);
   get text(): ResponseTextConfig?;
   set text(value: ResponseTextConfig);
-  get truncation(): TruncationKind?;
-  set truncation(value: TruncationKind!);
+  get truncation(): ResponsesOutputTruncation?;
+  set truncation(value: ResponsesOutputTruncation!);
   get usage(): ResponseUsage?;
   set usage(value: ResponseUsage);
 }
@@ -5349,8 +5353,8 @@ interface EasyInputMessage {
   set content(value: EasyInputMessageContent);
   get role(): EasyInputMessageRole;
   set role(value: EasyInputMessageRole);
-  get type(): TypeMessage?;
-  set type(value: TypeMessage);
+  get type(): EasyInputMessageType?;
+  set type(value: EasyInputMessageType);
 }
 
 @js(instance = [type = "function"])
@@ -5363,8 +5367,8 @@ interface ResponsesFunctionTool {
   set parameters(value: Record<Any>!);
   get strict(): bool!;
   set strict(value: bool!);
-  get type(): TypeFunction;
-  set type(value: TypeFunction);
+  get type(): ResponsesFunctionToolType;
+  set type(value: ResponsesFunctionToolType);
   get description(): str?;
   set description(value: str!);
 }
@@ -5391,11 +5395,11 @@ interface Reasoning {
   @js(object)
   new();
   get effort(): ReasoningEffort?;
-  set effort(value: ReasoningEffort!);
-  get generate_summary(): AutoOrConciseOrDetailed?;
-  set generate_summary(value: AutoOrConciseOrDetailed!);
-  get summary(): AutoOrConciseOrDetailed?;
-  set summary(value: AutoOrConciseOrDetailed!);
+  set effort(value: ReasoningEffortKind!);
+  get generate_summary(): ReasoningGenerateSummary?;
+  set generate_summary(value: ReasoningGenerateSummary!);
+  get summary(): ReasoningSummary?;
+  set summary(value: ReasoningSummary!);
 }
 
 @js(instance = [type = "reasoning_text"])
@@ -5404,8 +5408,8 @@ interface ResponseContentReasoningText {
   new(text: str);
   get text(): str;
   set text(value: str);
-  get type(): TypeReasoningText;
-  set type(value: TypeReasoningText);
+  get type(): ResponseContentReasoningTextType;
+  set type(value: ResponseContentReasoningTextType);
 }
 
 interface ResponseConversationParam {
@@ -5430,11 +5434,11 @@ interface ResponseCreatedEvent {
 @js(instance = [type = "custom_tool_call_output"])
 interface ResponseCustomToolCallOutput {
   @js(object = { call_id = call_id, output = output, type = "custom_tool_call_output" })
-  new(call_id: str, output: OutputKind);
+  new(call_id: str, output: ResponseCustomToolCallOutputOutput);
   get call_id(): str;
   set call_id(value: str);
-  get output(): OutputKind;
-  set output(value: OutputKind);
+  get output(): ResponseCustomToolCallOutputOutput;
+  set output(value: ResponseCustomToolCallOutputOutput);
   get type(): ResponseCustomToolCallOutputType;
   set type(value: ResponseCustomToolCallOutputType);
   get id(): str?;
@@ -5482,8 +5486,8 @@ interface ResponseFailedEvent {
 interface ResponseFormatText {
   @js(object = { type = "text" })
   new();
-  get type(): TypeText;
-  set type(value: TypeText);
+  get type(): ResponseFormatTextType;
+  set type(value: ResponseFormatTextType);
 }
 
 @js(instance = [type = "json_object"])
@@ -5558,8 +5562,8 @@ interface ResponseFunctionToolCall {
   set type(value: ResponseFunctionToolCallType);
   get id(): str?;
   set id(value: str);
-  get status(): StatusKind?;
-  set status(value: StatusKind);
+  get status(): ResponseFunctionToolCallStatus?;
+  set status(value: ResponseFunctionToolCallStatus);
 }
 
 @js(instance = ResponseFunctionToolCall)
@@ -5573,17 +5577,17 @@ interface ResponseFunctionToolCallItem extends ResponseFunctionToolCall {
 @js(instance = [type = "function_call_output"])
 interface ResponseFunctionToolCallOutputItem {
   @js(object = { id = id, call_id = call_id, output = output, type = "function_call_output" })
-  new(id: str, call_id: str, output: OutputKind);
+  new(id: str, call_id: str, output: ResponseFunctionToolCallOutputItemOutput);
   get id(): str;
   set id(value: str);
   get call_id(): str;
   set call_id(value: str);
-  get output(): OutputKind;
-  set output(value: OutputKind);
-  get type(): TypeFunctionCallOutput;
-  set type(value: TypeFunctionCallOutput);
-  get status(): StatusKind?;
-  set status(value: StatusKind);
+  get output(): ResponseFunctionToolCallOutputItemOutput;
+  set output(value: ResponseFunctionToolCallOutputItemOutput);
+  get type(): ResponseFunctionToolCallOutputItemType;
+  set type(value: ResponseFunctionToolCallOutputItemType);
+  get status(): ResponseFunctionToolCallOutputItemStatus?;
+  set status(value: ResponseFunctionToolCallOutputItemStatus);
 }
 
 enum ResponseIncludable {
@@ -5606,11 +5610,11 @@ interface ResponseIncompleteEvent {
 @js(instance = [detail = "low", type = "input_image"] | [detail = "high", type = "input_image"] | [detail = "auto", type = "input_image"])
 interface ResponseInputImage {
   @js(object = { detail = detail, type = "input_image" })
-  new(detail: DetailKind);
-  get detail(): DetailKind;
-  set detail(value: DetailKind);
-  get type(): TypeInputImage;
-  set type(value: TypeInputImage);
+  new(detail: ResponseInputImageDetail);
+  get detail(): ResponseInputImageDetail;
+  set detail(value: ResponseInputImageDetail);
+  get type(): ResponseInputImageType;
+  set type(value: ResponseInputImageType);
   /// Base64 encoded image
   get image_url(): str?;
   set image_url(value: str!);
@@ -5620,10 +5624,10 @@ interface ResponseInputImage {
 interface ResponseInputImageContent {
   @js(object = { type = "input_image" })
   new();
-  get type(): TypeInputImage;
-  set type(value: TypeInputImage);
-  get detail(): DetailKind?;
-  set detail(value: DetailKind!);
+  get type(): ResponseInputImageContentType;
+  set type(value: ResponseInputImageContentType);
+  get detail(): ResponseInputImageContentDetail?;
+  set detail(value: ResponseInputImageContentDetail!);
   /// Base64 encoded image
   get image_url(): str?;
   set image_url(value: str!);
@@ -5637,42 +5641,42 @@ interface ResponseInputItemFunctionCallOutput {
   set call_id(value: str);
   get output(): ResponseInputItemFunctionCallOutputOutput;
   set output(value: ResponseInputItemFunctionCallOutputOutput);
-  get type(): TypeFunctionCallOutput;
-  set type(value: TypeFunctionCallOutput);
+  get type(): ResponseInputItemFunctionCallOutputType;
+  set type(value: ResponseInputItemFunctionCallOutputType);
   get id(): str?;
   set id(value: str!);
-  get status(): StatusKind?;
-  set status(value: StatusKind!);
+  get status(): ResponseInputItemFunctionCallOutputStatus?;
+  set status(value: ResponseInputItemFunctionCallOutputStatus!);
 }
 
 @js(instance = [role = "user"] | [role = "system"] | [role = "developer"])
 interface ResponseInputItemMessage {
   @js(object = { content = content, role = role })
-  new(content: arr<ResponseInputContent>, role: UserOrSystemOrDeveloper);
+  new(content: arr<ResponseInputContent>, role: ResponseInputItemMessageRole);
   get content(): arr<ResponseInputContent>;
   set content(value: arr<ResponseInputContent>);
-  get role(): UserOrSystemOrDeveloper;
-  set role(value: UserOrSystemOrDeveloper);
-  get status(): StatusKind?;
-  set status(value: StatusKind);
-  get type(): TypeMessage?;
-  set type(value: TypeMessage);
+  get role(): ResponseInputItemMessageRole;
+  set role(value: ResponseInputItemMessageRole);
+  get status(): ResponseInputItemMessageStatus?;
+  set status(value: ResponseInputItemMessageStatus);
+  get type(): ResponseInputItemMessageType?;
+  set type(value: ResponseInputItemMessageType);
 }
 
 @js(instance = [role = "user"] | [role = "system"] | [role = "developer"])
 interface ResponseInputMessageItem {
   @js(object = { id = id, content = content, role = role })
-  new(id: str, content: arr<ResponseInputContent>, role: UserOrSystemOrDeveloper);
+  new(id: str, content: arr<ResponseInputContent>, role: ResponseInputMessageItemRole);
   get id(): str;
   set id(value: str);
   get content(): arr<ResponseInputContent>;
   set content(value: arr<ResponseInputContent>);
-  get role(): UserOrSystemOrDeveloper;
-  set role(value: UserOrSystemOrDeveloper);
-  get status(): StatusKind?;
-  set status(value: StatusKind);
-  get type(): TypeMessage?;
-  set type(value: TypeMessage);
+  get role(): ResponseInputMessageItemRole;
+  set role(value: ResponseInputMessageItemRole);
+  get status(): ResponseInputMessageItemStatus?;
+  set status(value: ResponseInputMessageItemStatus);
+  get type(): ResponseInputMessageItemType?;
+  set type(value: ResponseInputMessageItemType);
 }
 
 @js(instance = [type = "input_text"])
@@ -5681,8 +5685,8 @@ interface ResponseInputText {
   new(text: str);
   get text(): str;
   set text(value: str);
-  get type(): TypeInputText;
-  set type(value: TypeInputText);
+  get type(): ResponseInputTextType;
+  set type(value: ResponseInputTextType);
 }
 
 @js(instance = [type = "input_text"])
@@ -5691,8 +5695,8 @@ interface ResponseInputTextContent {
   new(text: str);
   get text(): str;
   set text(value: str);
-  get type(): TypeInputText;
-  set type(value: TypeInputText);
+  get type(): ResponseInputTextContentType;
+  set type(value: ResponseInputTextContentType);
 }
 
 @js(instance = [type = "response.output_item.added"])
@@ -5726,17 +5730,17 @@ interface ResponseOutputItemDoneEvent {
 @js(instance = [role = "assistant", status = "in_progress", type = "message"] | [role = "assistant", status = "completed", type = "message"] | [role = "assistant", status = "incomplete", type = "message"])
 interface ResponseOutputMessage {
   @js(object = { id = id, content = content, role = "assistant", status = status, type = "message" })
-  new(id: str, content: arr<ResponseOutputMessageContent>, status: StatusKind);
+  new(id: str, content: arr<ResponseOutputMessageContent>, status: ResponseOutputMessageStatus);
   get id(): str;
   set id(value: str);
   get content(): arr<ResponseOutputMessageContent>;
   set content(value: arr<ResponseOutputMessageContent>);
   get role(): ResponseOutputMessageRole;
   set role(value: ResponseOutputMessageRole);
-  get status(): StatusKind;
-  set status(value: StatusKind);
-  get type(): TypeMessage;
-  set type(value: TypeMessage);
+  get status(): ResponseOutputMessageStatus;
+  set status(value: ResponseOutputMessageStatus);
+  get type(): ResponseOutputMessageType;
+  set type(value: ResponseOutputMessageType);
 }
 
 @js(instance = [type = "refusal"])
@@ -5775,8 +5779,8 @@ interface ResponseReasoningItem {
   set content(value: arr<ResponseReasoningContentItem>);
   get encrypted_content(): str?;
   set encrypted_content(value: str!);
-  get status(): StatusKind?;
-  set status(value: StatusKind);
+  get status(): ResponseReasoningItemStatus?;
+  set status(value: ResponseReasoningItemStatus);
 }
 
 @js(instance = [type = "summary_text"])
@@ -5795,8 +5799,8 @@ interface ResponseReasoningContentItem {
   new(text: str);
   get text(): str;
   set text(value: str);
-  get type(): TypeReasoningText;
-  set type(value: TypeReasoningText);
+  get type(): ResponseReasoningContentItemType;
+  set type(value: ResponseReasoningContentItemType);
 }
 
 @js(instance = [type = "response.reasoning_text.delta"])
@@ -5978,8 +5982,8 @@ interface ToolChoiceFunction {
   new(name: str);
   get name(): str;
   set name(value: str);
-  get type(): TypeFunction;
-  set type(value: TypeFunction);
+  get type(): ToolChoiceFunctionType;
+  set type(value: ToolChoiceFunctionType);
 }
 
 enum ToolChoiceOptions {
@@ -5996,11 +6000,11 @@ interface StreamOptions {
 interface Ai_Cf_Baai_Bge_Base_En_V1_5_Input {
   @js(object)
   new();
-  get text(): StrOrStrArray?;
-  set text(value: StrOrStrArray);
+  get text(): AiCfBaaiBgeBaseEnV15InputText?;
+  set text(value: AiCfBaaiBgeBaseEnV15InputText);
   /// The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy.
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  get pooling(): AiCfBaaiBgeBaseEnV15InputPooling?;
+  set pooling(value: AiCfBaaiBgeBaseEnV15InputPooling);
   /// Batch of the embeddings requests to run using async-queue
   get requests(): arr<Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests>?;
   set requests(value: arr<Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests>);
@@ -6077,11 +6081,11 @@ class Base_Ai_Cf_Meta_M2M100_1_2B {
 interface Ai_Cf_Baai_Bge_Small_En_V1_5_Input {
   @js(object)
   new();
-  get text(): StrOrStrArray?;
-  set text(value: StrOrStrArray);
+  get text(): AiCfBaaiBgeSmallEnV15InputText?;
+  set text(value: AiCfBaaiBgeSmallEnV15InputText);
   /// The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy.
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  get pooling(): AiCfBaaiBgeSmallEnV15InputPooling?;
+  set pooling(value: AiCfBaaiBgeSmallEnV15InputPooling);
   /// Batch of the embeddings requests to run using async-queue
   get requests(): arr<Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests>?;
   set requests(value: arr<Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests>);
@@ -6105,11 +6109,11 @@ class Base_Ai_Cf_Baai_Bge_Small_En_V1_5 {
 interface Ai_Cf_Baai_Bge_Large_En_V1_5_Input {
   @js(object)
   new();
-  get text(): StrOrStrArray?;
-  set text(value: StrOrStrArray);
+  get text(): AiCfBaaiBgeLargeEnV15InputText?;
+  set text(value: AiCfBaaiBgeLargeEnV15InputText);
   /// The pooling method used in the embedding process. `cls` pooling will generate more accurate embeddings on larger inputs - however, embeddings created with cls pooling are not compatible with embeddings generated with mean pooling. The default pooling method is `mean` in order for this to not be a breaking change, but we highly suggest using the new `cls` pooling for better accuracy.
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  get pooling(): AiCfBaaiBgeLargeEnV15InputPooling?;
+  set pooling(value: AiCfBaaiBgeLargeEnV15InputPooling);
   /// Batch of the embeddings requests to run using async-queue
   get requests(): arr<Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests>?;
   set requests(value: arr<Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests>);
@@ -6229,9 +6233,9 @@ interface Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts {
 
 interface Ai_Cf_Baai_Bge_M3_Input_Embedding {
   @js(object = { text = text })
-  new(text: StrOrStrArray);
-  get text(): StrOrStrArray;
-  set text(value: StrOrStrArray);
+  new(text: AiCfBaaiBgeM3InputEmbeddingText);
+  get text(): AiCfBaaiBgeM3InputEmbeddingText;
+  set text(value: AiCfBaaiBgeM3InputEmbeddingText);
   /// When provided with too long context should the model error out or truncate the context to fit?
   get truncate_inputs(): bool?;
   set truncate_inputs(value: bool);
@@ -6253,9 +6257,9 @@ interface Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts_1 {
 
 interface Ai_Cf_Baai_Bge_M3_Input_Embedding_1 {
   @js(object = { text = text })
-  new(text: StrOrStrArray);
-  get text(): StrOrStrArray;
-  set text(value: StrOrStrArray);
+  new(text: AiCfBaaiBgeM3InputEmbedding1Text);
+  get text(): AiCfBaaiBgeM3InputEmbedding1Text;
+  set text(value: AiCfBaaiBgeM3InputEmbedding1Text);
   /// When provided with too long context should the model error out or truncate the context to fit?
   get truncate_inputs(): bool?;
   set truncate_inputs(value: bool);
@@ -6276,8 +6280,8 @@ interface Ai_Cf_Baai_Bge_M3_Output_EmbeddingFor_Contexts {
   get shape(): arr<f64>?;
   set shape(value: arr<f64>);
   /// The pooling method used in the embedding process.
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  get pooling(): AiCfBaaiBgeM3OutputEmbeddingForContextsPooling?;
+  set pooling(value: AiCfBaaiBgeM3OutputEmbeddingForContextsPooling);
 }
 
 interface Ai_Cf_Baai_Bge_M3_Ouput_Embedding {
@@ -6289,8 +6293,8 @@ interface Ai_Cf_Baai_Bge_M3_Ouput_Embedding {
   get data(): arr<arr<f64>>?;
   set data(value: arr<arr<f64>>);
   /// The pooling method used in the embedding process.
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  get pooling(): AiCfBaaiBgeM3OuputEmbeddingPooling?;
+  set pooling(value: AiCfBaaiBgeM3OuputEmbeddingPooling);
 }
 
 interface Ai_Cf_Baai_Bge_M3_AsyncResponse {
@@ -6340,8 +6344,8 @@ interface Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Prompt {
   /// The input text prompt for the model to generate a response.
   get prompt(): str;
   set prompt(value: str);
-  get image(): ImageKind?;
-  set image(value: ImageKind);
+  get image(): AiCfMetaLlama3211BVisionInstructPromptImage?;
+  set image(value: AiCfMetaLlama3211BVisionInstructPromptImage);
   /// If true, a chat template is not applied and you must adhere to the specific model's expected formatting.
   get raw(): bool?;
   set raw(value: bool);
@@ -6383,8 +6387,8 @@ interface Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_Messages {
   /// An array of message objects representing the conversation history.
   get messages(): arr<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages>;
   set messages(value: arr<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages>);
-  get image(): ImageKind?;
-  set image(value: ImageKind);
+  get image(): AiCfMetaLlama3211BVisionInstructMessagesImage?;
+  set image(value: AiCfMetaLlama3211BVisionInstructMessagesImage);
   get functions(): arr<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesFunctions>?;
   set functions(value: arr<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesFunctions>);
   /// A list of tools available for the assistant to use.
@@ -6483,8 +6487,8 @@ interface Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Prompt {
 interface Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_JSON_Mode {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfMetaLlama3370BInstructFp8FastJSONModeType?;
+  set type(value: AiCfMetaLlama3370BInstructFp8FastJSONModeType);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -6537,8 +6541,8 @@ interface Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Messages {
 interface Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_JSON_Mode_1 {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfMetaLlama3370BInstructFp8FastJSONMode1Type?;
+  set type(value: AiCfMetaLlama3370BInstructFp8FastJSONMode1Type);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -6553,8 +6557,8 @@ interface Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Async_Batch {
 interface Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_JSON_Mode_2 {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfMetaLlama3370BInstructFp8FastJSONMode2Type?;
+  set type(value: AiCfMetaLlama3370BInstructFp8FastJSONMode2Type);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -6679,8 +6683,8 @@ interface Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Prompt {
 interface Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_JSON_Mode {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfQwenQwen25Coder32BInstructJSONModeType?;
+  set type(value: AiCfQwenQwen25Coder32BInstructJSONModeType);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -6733,8 +6737,8 @@ interface Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_Messages {
 interface Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_JSON_Mode_1 {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfQwenQwen25Coder32BInstructJSONMode1Type?;
+  set type(value: AiCfQwenQwen25Coder32BInstructJSONMode1Type);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -7130,8 +7134,8 @@ interface Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Prompt {
 interface Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_JSON_Mode {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfMetaLlama4Scout17B16EInstructJSONModeType?;
+  set type(value: AiCfMetaLlama4Scout17B16EInstructJSONModeType);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -7349,8 +7353,8 @@ interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt {
 interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_JSON_Mode {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfQwenQwen330BA3BFp8JSONModeType?;
+  set type(value: AiCfQwenQwen330BA3BFp8JSONModeType);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -7403,8 +7407,8 @@ interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages {
 interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_JSON_Mode_1 {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfQwenQwen330BA3BFp8JSONMode1Type?;
+  set type(value: AiCfQwenQwen330BA3BFp8JSONMode1Type);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -7462,8 +7466,8 @@ interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Prompt_1 {
 interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_JSON_Mode_2 {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfQwenQwen330BA3BFp8JSONMode2Type?;
+  set type(value: AiCfQwenQwen330BA3BFp8JSONMode2Type);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -7516,8 +7520,8 @@ interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1 {
 interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_JSON_Mode_3 {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfQwenQwen330BA3BFp8JSONMode3Type?;
+  set type(value: AiCfQwenQwen330BA3BFp8JSONMode3Type);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -7529,8 +7533,8 @@ interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response {
   get id(): str?;
   set id(value: str);
   /// Object type identifier
-  get object(): ObjectChatCompletion?;
-  set object(value: ObjectChatCompletion);
+  get object(): AiCfQwenQwen330BA3BFp8ChatCompletionResponseObject?;
+  set object(value: AiCfQwenQwen330BA3BFp8ChatCompletionResponseObject);
   /// Unix timestamp of when the completion was created
   get created(): f64?;
   set created(value: f64);
@@ -7555,8 +7559,8 @@ interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response {
   get id(): str?;
   set id(value: str);
   /// Object type identifier
-  get object(): ObjectTextCompletion?;
-  set object(value: ObjectTextCompletion);
+  get object(): AiCfQwenQwen330BA3BFp8TextCompletionResponseObject?;
+  set object(value: AiCfQwenQwen330BA3BFp8TextCompletionResponseObject);
   /// Unix timestamp of when the completion was created
   get created(): f64?;
   set created(value: f64);
@@ -7592,14 +7596,14 @@ interface Ai_Cf_Deepgram_Nova_3_Input {
   get audio(): Ai_Cf_Deepgram_Nova_3_InputAudio;
   set audio(value: Ai_Cf_Deepgram_Nova_3_InputAudio);
   /// Sets how the model will interpret strings submitted to the custom_topic param. When strict, the model will only return topics submitted using the custom_topic param. When extended, the model will return its own detected topics in addition to those submitted using the custom_topic param.
-  get custom_topic_mode(): ExtendedOrStrict?;
-  set custom_topic_mode(value: ExtendedOrStrict);
+  get custom_topic_mode(): AiCfDeepgramNova3InputCustomTopicMode?;
+  set custom_topic_mode(value: AiCfDeepgramNova3InputCustomTopicMode);
   /// Custom topics you want the model to detect within your input audio or text if present Submit up to 100
   get custom_topic(): str?;
   set custom_topic(value: str);
   /// Sets how the model will interpret intents submitted to the custom_intent param. When strict, the model will only return intents submitted using the custom_intent param. When extended, the model will return its own detected intents in addition those submitted using the custom_intents param
-  get custom_intent_mode(): ExtendedOrStrict?;
-  set custom_intent_mode(value: ExtendedOrStrict);
+  get custom_intent_mode(): AiCfDeepgramNova3InputCustomIntentMode?;
+  set custom_intent_mode(value: AiCfDeepgramNova3InputCustomIntentMode);
   /// Custom intents you want the model to detect within your input audio if present
   get custom_intent(): str?;
   set custom_intent(value: str);
@@ -7715,15 +7719,15 @@ class Base_Ai_Cf_Deepgram_Nova_3 {
 interface Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Input {
   @js(object)
   new();
-  get queries(): StrOrStrArray?;
-  set queries(value: StrOrStrArray);
+  get queries(): AiCfQwenQwen3Embedding06BInputQueries?;
+  set queries(value: AiCfQwenQwen3Embedding06BInputQueries);
   /// Optional instruction for the task
   get instruction(): str?;
   set instruction(value: str);
-  get documents(): StrOrStrArray?;
-  set documents(value: StrOrStrArray);
-  get text(): StrOrStrArray?;
-  set text(value: StrOrStrArray);
+  get documents(): AiCfQwenQwen3Embedding06BInputDocuments?;
+  set documents(value: AiCfQwenQwen3Embedding06BInputDocuments);
+  get text(): AiCfQwenQwen3Embedding06BInputText?;
+  set text(value: AiCfQwenQwen3Embedding06BInputText);
 }
 
 interface Ai_Cf_Qwen_Qwen3_Embedding_0_6B_Output {
@@ -7866,11 +7870,11 @@ interface Ai_Cf_Deepgram_Aura_1_Input {
   get speaker(): AiCfDeepgramAura1InputSpeaker?;
   set speaker(value: AiCfDeepgramAura1InputSpeaker);
   /// Encoding of the output audio.
-  get encoding(): EncodingKind?;
-  set encoding(value: EncodingKind);
+  get encoding(): AiCfDeepgramAura1InputEncoding?;
+  set encoding(value: AiCfDeepgramAura1InputEncoding);
   /// Container specifies the file format wrapper for the output audio. The available options depend on the encoding type..
-  get container(): ContainerKind?;
-  set container(value: ContainerKind);
+  get container(): AiCfDeepgramAura1InputContainer?;
+  set container(value: AiCfDeepgramAura1InputContainer);
   /// The text content to be converted to speech
   get text(): str;
   set text(value: str);
@@ -7891,10 +7895,10 @@ class Base_Ai_Cf_Deepgram_Aura_1 {
 
 interface Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
   @js(object = { text = text, target_language = target_language })
-  new(text: StrOrStrArray, target_language: AiCfAi4BharatIndictrans2EnIndic1BInputTargetLanguage);
+  new(text: AiCfAi4BharatIndictrans2EnIndic1BInputText, target_language: AiCfAi4BharatIndictrans2EnIndic1BInputTargetLanguage);
   /// Input text to translate. Can be a single string or a list of strings.
-  get text(): StrOrStrArray;
-  set text(value: StrOrStrArray);
+  get text(): AiCfAi4BharatIndictrans2EnIndic1BInputText;
+  set text(value: AiCfAi4BharatIndictrans2EnIndic1BInputText);
   /// Target language to translate to
   get target_language(): AiCfAi4BharatIndictrans2EnIndic1BInputTargetLanguage;
   set target_language(value: AiCfAi4BharatIndictrans2EnIndic1BInputTargetLanguage);
@@ -7961,8 +7965,8 @@ interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt {
 interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_JSON_Mode {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfAisingaporeGemmaSeaLionV427BItJSONModeType?;
+  set type(value: AiCfAisingaporeGemmaSeaLionV427BItJSONModeType);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -8015,8 +8019,8 @@ interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages {
 interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_JSON_Mode_1 {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfAisingaporeGemmaSeaLionV427BItJSONMode1Type?;
+  set type(value: AiCfAisingaporeGemmaSeaLionV427BItJSONMode1Type);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -8074,8 +8078,8 @@ interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Prompt_1 {
 interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_JSON_Mode_2 {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfAisingaporeGemmaSeaLionV427BItJSONMode2Type?;
+  set type(value: AiCfAisingaporeGemmaSeaLionV427BItJSONMode2Type);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -8128,8 +8132,8 @@ interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1 {
 interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_JSON_Mode_3 {
   @js(object)
   new();
-  get type(): JsonObjectOrJsonSchema?;
-  set type(value: JsonObjectOrJsonSchema);
+  get type(): AiCfAisingaporeGemmaSeaLionV427BItJSONMode3Type?;
+  set type(value: AiCfAisingaporeGemmaSeaLionV427BItJSONMode3Type);
   get json_schema(): Any?;
   set json_schema(value: Any);
 }
@@ -8141,8 +8145,8 @@ interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response {
   get id(): str?;
   set id(value: str);
   /// Object type identifier
-  get object(): ObjectChatCompletion?;
-  set object(value: ObjectChatCompletion);
+  get object(): AiCfAisingaporeGemmaSeaLionV427BItChatCompletionResponseObject?;
+  set object(value: AiCfAisingaporeGemmaSeaLionV427BItChatCompletionResponseObject);
   /// Unix timestamp of when the completion was created
   get created(): f64?;
   set created(value: f64);
@@ -8167,8 +8171,8 @@ interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response {
   get id(): str?;
   set id(value: str);
   /// Object type identifier
-  get object(): ObjectTextCompletion?;
-  set object(value: ObjectTextCompletion);
+  get object(): AiCfAisingaporeGemmaSeaLionV427BItTextCompletionResponseObject?;
+  set object(value: AiCfAisingaporeGemmaSeaLionV427BItTextCompletionResponseObject);
   /// Unix timestamp of when the completion was created
   get created(): f64?;
   set created(value: f64);
@@ -8200,10 +8204,10 @@ class Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It {
 
 interface Ai_Cf_Pfnet_Plamo_Embedding_1B_Input {
   @js(object = { text = text })
-  new(text: StrOrStrArray);
+  new(text: AiCfPfnetPlamoEmbedding1BInputText);
   /// Input text to embed. Can be a single string or a list of strings.
-  get text(): StrOrStrArray;
-  set text(value: StrOrStrArray);
+  get text(): AiCfPfnetPlamoEmbedding1BInputText;
+  set text(value: AiCfPfnetPlamoEmbedding1BInputText);
 }
 
 interface Ai_Cf_Pfnet_Plamo_Embedding_1B_Output {
@@ -8304,11 +8308,11 @@ interface Ai_Cf_Deepgram_Aura_2_En_Input {
   get speaker(): AiCfDeepgramAura2EnInputSpeaker?;
   set speaker(value: AiCfDeepgramAura2EnInputSpeaker);
   /// Encoding of the output audio.
-  get encoding(): EncodingKind?;
-  set encoding(value: EncodingKind);
+  get encoding(): AiCfDeepgramAura2EnInputEncoding?;
+  set encoding(value: AiCfDeepgramAura2EnInputEncoding);
   /// Container specifies the file format wrapper for the output audio. The available options depend on the encoding type..
-  get container(): ContainerKind?;
-  set container(value: ContainerKind);
+  get container(): AiCfDeepgramAura2EnInputContainer?;
+  set container(value: AiCfDeepgramAura2EnInputContainer);
   /// The text content to be converted to speech
   get text(): str;
   set text(value: str);
@@ -8334,11 +8338,11 @@ interface Ai_Cf_Deepgram_Aura_2_Es_Input {
   get speaker(): AiCfDeepgramAura2EsInputSpeaker?;
   set speaker(value: AiCfDeepgramAura2EsInputSpeaker);
   /// Encoding of the output audio.
-  get encoding(): EncodingKind?;
-  set encoding(value: EncodingKind);
+  get encoding(): AiCfDeepgramAura2EsInputEncoding?;
+  set encoding(value: AiCfDeepgramAura2EsInputEncoding);
   /// Container specifies the file format wrapper for the output audio. The available options depend on the encoding type..
-  get container(): ContainerKind?;
-  set container(value: ContainerKind);
+  get container(): AiCfDeepgramAura2EsInputContainer?;
+  set container(value: AiCfDeepgramAura2EsInputContainer);
   /// The text content to be converted to speech
   get text(): str;
   set text(value: str);
@@ -8681,8 +8685,8 @@ interface GatewayOptions {
   set cacheTtl(value: f64);
   get skipCache(): bool?;
   set skipCache(value: bool);
-  get metadata(): Record<MetadataKind!>?;
-  set metadata(value: Record<MetadataKind!>);
+  get metadata(): Record<GatewayOptionsMetadata!>?;
+  set metadata(value: Record<GatewayOptionsMetadata!>);
   get collectLog(): bool?;
   set collectLog(value: bool);
   get eventId(): str?;
@@ -8705,8 +8709,8 @@ interface UniversalGatewayOptions {
   set cacheTtl(value: f64);
   get skipCache(): bool?;
   set skipCache(value: bool);
-  get metadata(): Record<MetadataKind!>?;
-  set metadata(value: Record<MetadataKind!>);
+  get metadata(): Record<UniversalGatewayOptionsMetadata!>?;
+  set metadata(value: Record<UniversalGatewayOptionsMetadata!>);
   get collectLog(): bool?;
   set collectLog(value: bool);
   get eventId(): str?;
@@ -8724,8 +8728,8 @@ interface AiGatewayPatchLog {
   set score(value: f64!);
   get feedback(): AiGatewayPatchLogFeedback?;
   set feedback(value: AiGatewayPatchLogFeedback!);
-  get metadata(): Record<MetadataKind!>?;
-  set metadata(value: Record<MetadataKind!>!);
+  get metadata(): Record<AiGatewayPatchLogMetadata!>?;
+  set metadata(value: Record<AiGatewayPatchLogMetadata!>!);
 }
 
 interface AiGatewayLog {
@@ -8759,8 +8763,8 @@ interface AiGatewayLog {
   set tokens_in(value: f64);
   get tokens_out(): f64?;
   set tokens_out(value: f64);
-  get metadata(): Record<MetadataKind!>?;
-  set metadata(value: Record<MetadataKind!>);
+  get metadata(): Record<AiGatewayLogMetadata!>?;
+  set metadata(value: Record<AiGatewayLogMetadata!>);
   get step(): f64?;
   set step(value: f64);
   get cost(): f64?;
@@ -8808,44 +8812,44 @@ enum AIGatewayProviders {
 
 interface AIGatewayHeaders {
   @js(object = { "cf-aig-metadata" = cfAigMetadata, "cf-aig-custom-cost" = cfAigCustomCost, "cf-aig-cache-ttl" = cfAigCacheTtl, "cf-aig-skip-cache" = cfAigSkipCache, "cf-aig-cache-key" = cfAigCacheKey, "cf-aig-event-id" = cfAigEventId, "cf-aig-request-timeout" = cfAigRequestTimeout, "cf-aig-max-attempts" = cfAigMaxAttempts, "cf-aig-retry-delay" = cfAigRetryDelay, "cf-aig-backoff" = cfAigBackoff, "cf-aig-collect-log" = cfAigCollectLog, Authorization = Authorization, "Content-Type" = contentType })
-  new(cfAigMetadata: CfAigMetadataKind, cfAigCustomCost: CfAigCustomCostKind, cfAigCacheTtl: F64OrStr, cfAigSkipCache: BoolOrStr, cfAigCacheKey: str, cfAigEventId: str, cfAigRequestTimeout: F64OrStr, cfAigMaxAttempts: F64OrStr, cfAigRetryDelay: F64OrStr, cfAigBackoff: str, cfAigCollectLog: BoolOrStr, Authorization: str, contentType: str);
-  get "cf-aig-metadata"(): CfAigMetadataKind;
-  set "cf-aig-metadata"(value: CfAigMetadataKind);
-  get "cf-aig-custom-cost"(): CfAigCustomCostKind;
-  set "cf-aig-custom-cost"(value: CfAigCustomCostKind);
-  get "cf-aig-cache-ttl"(): F64OrStr;
-  set "cf-aig-cache-ttl"(value: F64OrStr);
-  get "cf-aig-skip-cache"(): BoolOrStr;
-  set "cf-aig-skip-cache"(value: BoolOrStr);
+  new(cfAigMetadata: AIGatewayHeadersCfAigMetadata, cfAigCustomCost: AIGatewayHeadersCfAigCustomCost, cfAigCacheTtl: AIGatewayHeadersCfAigCacheTtl, cfAigSkipCache: AIGatewayHeadersCfAigSkipCache, cfAigCacheKey: str, cfAigEventId: str, cfAigRequestTimeout: AIGatewayHeadersCfAigRequestTimeout, cfAigMaxAttempts: AIGatewayHeadersCfAigMaxAttempts, cfAigRetryDelay: AIGatewayHeadersCfAigRetryDelay, cfAigBackoff: str, cfAigCollectLog: AIGatewayHeadersCfAigCollectLog, Authorization: str, contentType: str);
+  get "cf-aig-metadata"(): AIGatewayHeadersCfAigMetadata;
+  set "cf-aig-metadata"(value: AIGatewayHeadersCfAigMetadata);
+  get "cf-aig-custom-cost"(): AIGatewayHeadersCfAigCustomCost;
+  set "cf-aig-custom-cost"(value: AIGatewayHeadersCfAigCustomCost);
+  get "cf-aig-cache-ttl"(): AIGatewayHeadersCfAigCacheTtl;
+  set "cf-aig-cache-ttl"(value: AIGatewayHeadersCfAigCacheTtl);
+  get "cf-aig-skip-cache"(): AIGatewayHeadersCfAigSkipCache;
+  set "cf-aig-skip-cache"(value: AIGatewayHeadersCfAigSkipCache);
   get "cf-aig-cache-key"(): str;
   set "cf-aig-cache-key"(value: str);
   get "cf-aig-event-id"(): str;
   set "cf-aig-event-id"(value: str);
-  get "cf-aig-request-timeout"(): F64OrStr;
-  set "cf-aig-request-timeout"(value: F64OrStr);
-  get "cf-aig-max-attempts"(): F64OrStr;
-  set "cf-aig-max-attempts"(value: F64OrStr);
-  get "cf-aig-retry-delay"(): F64OrStr;
-  set "cf-aig-retry-delay"(value: F64OrStr);
+  get "cf-aig-request-timeout"(): AIGatewayHeadersCfAigRequestTimeout;
+  set "cf-aig-request-timeout"(value: AIGatewayHeadersCfAigRequestTimeout);
+  get "cf-aig-max-attempts"(): AIGatewayHeadersCfAigMaxAttempts;
+  set "cf-aig-max-attempts"(value: AIGatewayHeadersCfAigMaxAttempts);
+  get "cf-aig-retry-delay"(): AIGatewayHeadersCfAigRetryDelay;
+  set "cf-aig-retry-delay"(value: AIGatewayHeadersCfAigRetryDelay);
   get "cf-aig-backoff"(): str;
   set "cf-aig-backoff"(value: str);
-  get "cf-aig-collect-log"(): BoolOrStr;
-  set "cf-aig-collect-log"(value: BoolOrStr);
+  get "cf-aig-collect-log"(): AIGatewayHeadersCfAigCollectLog;
+  set "cf-aig-collect-log"(value: AIGatewayHeadersCfAigCollectLog);
   get Authorization(): str;
   set Authorization(value: str);
   get "Content-Type"(): str;
   set "Content-Type"(value: str);
   @js(index)
-  at(key: str): StrOrF64OrBoolOrObject?;
+  at(key: str): AIGatewayHeadersAtResult?;
   @js(index)
-  setAt(key: str, value: StrOrF64OrBoolOrObject);
+  setAt(key: str, value: AIGatewayHeadersValue);
 }
 
 interface AIGatewayUniversalRequest {
   @js(object = { provider = provider, endpoint = endpoint, headers = headers, query = query })
-  new(provider: ProviderKind, endpoint: str, headers: PartialAiGatewayHeaders, query: Any);
-  get provider(): ProviderKind;
-  set provider(value: ProviderKind);
+  new(provider: AIGatewayUniversalRequestProvider, endpoint: str, headers: PartialAiGatewayHeaders, query: Any);
+  get provider(): AIGatewayUniversalRequestProvider;
+  set provider(value: AIGatewayUniversalRequestProvider);
   get endpoint(): str;
   set endpoint(value: str);
   get headers(): PartialAiGatewayHeaders;
@@ -8864,7 +8868,7 @@ class AiGateway {
   run(data: AiGatewayData): future<Response>;
   run(data: AiGatewayData, options: AiGatewayOptions): future<Response>;
   getUrl(): future<str>;
-  getUrl(provider: ProviderKind): future<str>;
+  getUrl(provider: AiGatewayProvider): future<str>;
 }
 
 interface AiGatewayOptions {
@@ -8920,8 +8924,8 @@ interface AutoRagSearchRequest {
   new(query: str);
   get query(): str;
   set query(value: str);
-  get filters(): FiltersKind?;
-  set filters(value: FiltersKind);
+  get filters(): AutoRagSearchRequestFilters?;
+  set filters(value: AutoRagSearchRequestFilters);
   get max_num_results(): f64?;
   set max_num_results(value: f64);
   get ranking_options(): AutoRagSearchRequestRankingOptions?;
@@ -8957,8 +8961,8 @@ interface AutoRagAiSearchRequestStreaming {
   set system_prompt(value: str);
   get query(): str;
   set query(value: str);
-  get filters(): FiltersKind?;
-  set filters(value: FiltersKind);
+  get filters(): AutoRagAiSearchRequestStreamingFilters?;
+  set filters(value: AutoRagAiSearchRequestStreamingFilters);
   get max_num_results(): f64?;
   set max_num_results(value: f64);
   get ranking_options(): AutoRagSearchRequestRankingOptions?;
@@ -9062,8 +9066,8 @@ interface BasicImageTransformations {
   /// Image segmentation using artificial intelligence models. Sets pixels not
   /// within selected segment area to transparent e.g "foreground" sets every
   /// background pixel as transparent.
-  get segment(): SegmentKind?;
-  set segment(value: SegmentKind);
+  get segment(): BasicImageTransformationsSegment?;
+  set segment(value: BasicImageTransformationsSegment);
   /// When cropping with fit: "cover", this defines the side or point that should
   /// be left uncropped. The value is either a string
   /// "left", "right", "top", "bottom", "auto", or "center" (the default),
@@ -9094,8 +9098,8 @@ interface BasicImageTransformationsGravityCoordinates {
   set x(value: f64);
   get y(): f64?;
   set y(value: f64);
-  get mode(): ModeKind?;
-  set mode(value: ModeKind);
+  get mode(): BasicImageTransformationsGravityCoordinatesMode?;
+  set mode(value: BasicImageTransformationsGravityCoordinatesMode);
 }
 
 /// In addition to the properties you can set in the RequestInit dict
@@ -9305,8 +9309,8 @@ interface RequestInitCfPropertiesImage extends BasicImageTransformations {
   /// Flips the images horizontally, vertically, or both. Flipping is applied before
   /// rotation, so if you apply flip=h,rotate=90 then the image will be flipped
   /// horizontally, then rotated by 90 degrees.
-  get flip(): FlipKind?;
-  set flip(value: FlipKind);
+  get flip(): RequestInitCfPropertiesImageFlip?;
+  set flip(value: RequestInitCfPropertiesImageFlip);
   /// Slightly reduces latency on a cache miss by selecting a
   /// quickest-to-compress file format, at a cost of increased file size and
   /// lower image quality. It will usually override the format option and choose
@@ -9339,7 +9343,7 @@ interface RequestInitCfPropertiesR2 {
 /// Request metadata provided by Cloudflare's edge.
 interface IncomingRequestCfProperties<HostMetadata = Any> extends IncomingRequestCfPropertiesBase, IncomingRequestCfPropertiesBotManagementEnterprise, IncomingRequestCfPropertiesCloudflareForSaaSEnterprise<HostMetadata>, IncomingRequestCfPropertiesGeographicInformation, IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
   @js(object = { colo = colo, edgeRequestKeepAliveStatus = edgeRequestKeepAliveStatus, httpProtocol = httpProtocol, requestPriority = requestPriority, tlsVersion = tlsVersion, tlsCipher = tlsCipher, clientTrustScore = clientTrustScore, botManagement = botManagement, tlsClientAuth = tlsClientAuth })
-  new(colo: str, edgeRequestKeepAliveStatus: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus, httpProtocol: str, requestPriority: str, tlsVersion: str, tlsCipher: str, clientTrustScore: f64, botManagement: IncomingRequestCfPropertiesBotManagementBase, tlsClientAuth: TlsClientAuthKind);
+  new(colo: str, edgeRequestKeepAliveStatus: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus, httpProtocol: str, requestPriority: str, tlsVersion: str, tlsCipher: str, clientTrustScore: f64, botManagement: IncomingRequestCfPropertiesBotManagementBase, tlsClientAuth: IncomingRequestCfPropertiesTlsClientAuth);
 }
 
 interface IncomingRequestCfPropertiesBase extends Record<Any> {
@@ -9471,7 +9475,7 @@ interface IncomingRequestCfPropertiesCloudflareForSaaSEnterprise<HostMetadata> {
 
 interface IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
   @js(object = { tlsClientAuth = tlsClientAuth })
-  new(tlsClientAuth: TlsClientAuthKind);
+  new(tlsClientAuth: IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth);
   /// Information about the client certificate presented to Cloudflare.
   ///
   /// This is populated when the incoming request is served over TLS using
@@ -9484,8 +9488,8 @@ interface IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
   ///
   /// The property `certPresented` will be set to `"1"` when
   /// the object is populated (i.e. the above conditions were met).
-  get tlsClientAuth(): TlsClientAuthKind;
-  set tlsClientAuth(value: TlsClientAuthKind);
+  get tlsClientAuth(): IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth;
+  set tlsClientAuth(value: IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth);
 }
 
 /// Metadata about the request's TLS handshake
@@ -9675,40 +9679,40 @@ interface IncomingRequestCfPropertiesTLSClientAuth {
 interface IncomingRequestCfPropertiesTLSClientAuthPlaceholder {
   @js(object = { certPresented = "0", certVerified = "NONE", certRevoked = "0", certIssuerDN = "", certSubjectDN = "", certIssuerDNRFC2253 = "", certSubjectDNRFC2253 = "", certIssuerDNLegacy = "", certSubjectDNLegacy = "", certSerial = "", certIssuerSerial = "", certSKI = "", certIssuerSKI = "", certFingerprintSHA1 = "", certFingerprintSHA256 = "", certNotBefore = "", certNotAfter = "" })
   new();
-  get certPresented(): Zero;
-  set certPresented(value: Zero);
+  get certPresented(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertPresented;
+  set certPresented(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertPresented);
   get certVerified(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertVerified;
   set certVerified(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertVerified);
-  get certRevoked(): Zero;
-  set certRevoked(value: Zero);
-  get certIssuerDN(): Empty;
-  set certIssuerDN(value: Empty);
-  get certSubjectDN(): Empty;
-  set certSubjectDN(value: Empty);
-  get certIssuerDNRFC2253(): Empty;
-  set certIssuerDNRFC2253(value: Empty);
-  get certSubjectDNRFC2253(): Empty;
-  set certSubjectDNRFC2253(value: Empty);
-  get certIssuerDNLegacy(): Empty;
-  set certIssuerDNLegacy(value: Empty);
-  get certSubjectDNLegacy(): Empty;
-  set certSubjectDNLegacy(value: Empty);
-  get certSerial(): Empty;
-  set certSerial(value: Empty);
-  get certIssuerSerial(): Empty;
-  set certIssuerSerial(value: Empty);
-  get certSKI(): Empty;
-  set certSKI(value: Empty);
-  get certIssuerSKI(): Empty;
-  set certIssuerSKI(value: Empty);
-  get certFingerprintSHA1(): Empty;
-  set certFingerprintSHA1(value: Empty);
-  get certFingerprintSHA256(): Empty;
-  set certFingerprintSHA256(value: Empty);
-  get certNotBefore(): Empty;
-  set certNotBefore(value: Empty);
-  get certNotAfter(): Empty;
-  set certNotAfter(value: Empty);
+  get certRevoked(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertRevoked;
+  set certRevoked(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertRevoked);
+  get certIssuerDN(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerDN;
+  set certIssuerDN(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerDN);
+  get certSubjectDN(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSubjectDN;
+  set certSubjectDN(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSubjectDN);
+  get certIssuerDNRFC2253(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerDNRFC2253;
+  set certIssuerDNRFC2253(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerDNRFC2253);
+  get certSubjectDNRFC2253(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSubjectDNRFC2253;
+  set certSubjectDNRFC2253(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSubjectDNRFC2253);
+  get certIssuerDNLegacy(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerDNLegacy;
+  set certIssuerDNLegacy(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerDNLegacy);
+  get certSubjectDNLegacy(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSubjectDNLegacy;
+  set certSubjectDNLegacy(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSubjectDNLegacy);
+  get certSerial(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSerial;
+  set certSerial(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSerial);
+  get certIssuerSerial(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerSerial;
+  set certIssuerSerial(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerSerial);
+  get certSKI(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSKI;
+  set certSKI(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSKI);
+  get certIssuerSKI(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerSKI;
+  set certIssuerSKI(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerSKI);
+  get certFingerprintSHA1(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertFingerprintSHA1;
+  set certFingerprintSHA1(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertFingerprintSHA1);
+  get certFingerprintSHA256(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertFingerprintSHA256;
+  set certFingerprintSHA256(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertFingerprintSHA256);
+  get certNotBefore(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertNotBefore;
+  set certNotBefore(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertNotBefore);
+  get certNotAfter(): IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertNotAfter;
+  set certNotAfter(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertNotAfter);
 }
 
 /// Possible outcomes of TLS verification
@@ -10191,19 +10195,19 @@ interface SendEmail {
 
 interface SendEmailBuilder {
   @js(object = { from = from, to = to, subject = subject })
-  new(from: StrOrEmailAddress, to: StrOrStrArray, subject: str);
-  get from(): StrOrEmailAddress;
-  set from(value: StrOrEmailAddress);
-  get to(): StrOrStrArray;
-  set to(value: StrOrStrArray);
+  new(from: SendEmailBuilderFrom, to: SendEmailBuilderTo, subject: str);
+  get from(): SendEmailBuilderFrom;
+  set from(value: SendEmailBuilderFrom);
+  get to(): SendEmailBuilderTo;
+  set to(value: SendEmailBuilderTo);
   get subject(): str;
   set subject(value: str);
-  get replyTo(): StrOrEmailAddress?;
-  set replyTo(value: StrOrEmailAddress);
-  get cc(): StrOrStrArray?;
-  set cc(value: StrOrStrArray);
-  get bcc(): StrOrStrArray?;
-  set bcc(value: StrOrStrArray);
+  get replyTo(): SendEmailBuilderReplyTo?;
+  set replyTo(value: SendEmailBuilderReplyTo);
+  get cc(): SendEmailBuilderCc?;
+  set cc(value: SendEmailBuilderCc);
+  get bcc(): SendEmailBuilderBcc?;
+  set bcc(value: SendEmailBuilderBcc);
   get headers(): Record<Str>?;
   set headers(value: Record<Str>);
   get text(): str?;
@@ -10280,12 +10284,12 @@ interface ImageTransform {
   set contrast(value: f64);
   get fit(): ImageTransformFit?;
   set fit(value: ImageTransformFit);
-  get flip(): FlipKind?;
-  set flip(value: FlipKind);
+  get flip(): ImageTransformFlip?;
+  set flip(value: ImageTransformFlip);
   get gamma(): f64?;
   set gamma(value: f64);
-  get segment(): SegmentKind?;
-  set segment(value: SegmentKind);
+  get segment(): ImageTransformSegment?;
+  set segment(value: ImageTransformSegment);
   get gravity(): ImageTransformGravityKind?;
   set gravity(value: ImageTransformGravityKind);
   get rotate(): ImageTransformRotate?;
@@ -10318,8 +10322,8 @@ interface ImageDrawOptions {
 interface ImageInputOptions {
   @js(object)
   new();
-  get encoding(): EncodingBase64?;
-  set encoding(value: EncodingBase64);
+  get encoding(): ImageInputOptionsEncoding?;
+  set encoding(value: ImageInputOptionsEncoding);
 }
 
 interface ImageOutputOptions {
@@ -10369,8 +10373,8 @@ interface ImageUploadOptions {
   set metadata(value: Record<Any>);
   get creator(): str?;
   set creator(value: str);
-  get encoding(): EncodingBase64?;
-  set encoding(value: EncodingBase64);
+  get encoding(): ImageUploadOptionsEncoding?;
+  set encoding(value: ImageUploadOptionsEncoding);
 }
 
 interface ImageUpdateOptions {
@@ -10543,8 +10547,8 @@ interface ImageTransformer {
 interface ImageTransformationOutputOptions {
   @js(object)
   new();
-  get encoding(): EncodingBase64?;
-  set encoding(value: EncodingBase64);
+  get encoding(): ImageTransformationOutputOptionsEncoding?;
+  set encoding(value: ImageTransformationOutputOptionsEncoding);
 }
 
 interface ImageTransformationResult {
@@ -10693,7 +10697,7 @@ interface MediaError extends Error {
 
 interface EventContext<Env, Data> {
   @js(object = { request = request, functionPath = functionPath, waitUntil = waitUntil, passThroughOnException = passThroughOnException, next = next, env = env, params = params, data = data })
-  new(request: Request<Any, IncomingRequestCfProperties<Any>>, functionPath: str, waitUntil: fn(future<Any>), passThroughOnException: fn(), next: fn(RequestInfo?, RequestInit<CfProperties>?) -> future<Response>, env: Env, params: Record<ParamsKind>, data: Data);
+  new(request: Request<Any, IncomingRequestCfProperties<Any>>, functionPath: str, waitUntil: fn(future<Any>), passThroughOnException: fn(), next: fn(EventContextNext?, RequestInit<CfProperties>?) -> future<Response>, env: Env, params: Record<EventContextParams>, data: Data);
   get request(): Request<Any, IncomingRequestCfProperties<Any>>;
   set request(value: Request<Any, IncomingRequestCfProperties<Any>>);
   get functionPath(): str;
@@ -10702,19 +10706,19 @@ interface EventContext<Env, Data> {
   set waitUntil(value: fn(future<Any>));
   get passThroughOnException(): fn();
   set passThroughOnException(value: fn());
-  get next(): fn(RequestInfo?, RequestInit<CfProperties>?) -> future<Response>;
-  set next(value: fn(RequestInfo?, RequestInit<CfProperties>?) -> future<Response>);
+  get next(): fn(EventContextNext?, RequestInit<CfProperties>?) -> future<Response>;
+  set next(value: fn(EventContextNext?, RequestInit<CfProperties>?) -> future<Response>);
   get env(): Env;
   set env(value: Env);
-  get params(): Record<ParamsKind>;
-  set params(value: Record<ParamsKind>);
+  get params(): Record<EventContextParams>;
+  set params(value: Record<EventContextParams>);
   get data(): Data;
   set data(value: Data);
 }
 
 interface EventPluginContext<Env, Data, PluginArgs> {
   @js(object = { request = request, functionPath = functionPath, waitUntil = waitUntil, passThroughOnException = passThroughOnException, next = next, env = env, params = params, data = data, pluginArgs = pluginArgs })
-  new(request: Request<Any, IncomingRequestCfProperties<Any>>, functionPath: str, waitUntil: fn(future<Any>), passThroughOnException: fn(), next: fn(RequestInfo?, RequestInit<CfProperties>?) -> future<Response>, env: Env, params: Record<ParamsKind>, data: Data, pluginArgs: PluginArgs);
+  new(request: Request<Any, IncomingRequestCfProperties<Any>>, functionPath: str, waitUntil: fn(future<Any>), passThroughOnException: fn(), next: fn(EventPluginContextNext?, RequestInit<CfProperties>?) -> future<Response>, env: Env, params: Record<EventPluginContextParams>, data: Data, pluginArgs: PluginArgs);
   get request(): Request<Any, IncomingRequestCfProperties<Any>>;
   set request(value: Request<Any, IncomingRequestCfProperties<Any>>);
   get functionPath(): str;
@@ -10723,12 +10727,12 @@ interface EventPluginContext<Env, Data, PluginArgs> {
   set waitUntil(value: fn(future<Any>));
   get passThroughOnException(): fn();
   set passThroughOnException(value: fn());
-  get next(): fn(RequestInfo?, RequestInit<CfProperties>?) -> future<Response>;
-  set next(value: fn(RequestInfo?, RequestInit<CfProperties>?) -> future<Response>);
+  get next(): fn(EventPluginContextNext?, RequestInit<CfProperties>?) -> future<Response>;
+  set next(value: fn(EventPluginContextNext?, RequestInit<CfProperties>?) -> future<Response>);
   get env(): Env;
   set env(value: Env);
-  get params(): Record<ParamsKind>;
-  set params(value: Record<ParamsKind>);
+  get params(): Record<EventPluginContextParams>;
+  set params(value: Record<EventPluginContextParams>);
   get data(): Data;
   set data(value: Data);
   get pluginArgs(): PluginArgs;
@@ -11434,8 +11438,8 @@ interface StreamCaption {
   get language(): str;
   set language(value: str);
   /// The status of a generated caption.
-  get status(): StreamDownloadStatus?;
-  set status(value: StreamDownloadStatus);
+  get status(): StreamCaptionStatus?;
+  set status(value: StreamCaptionStatus);
 }
 
 enum StreamDownloadStatus {
@@ -11799,9 +11803,9 @@ enum VectorizeVectorMetadataFilterCollectionOp {
 /// Filter criteria for vector metadata used to limit the retrieved query result set.
 interface VectorizeVectorMetadataFilter {
   @js(index)
-  at(key: str): StrOrF64OrBoolOr2More?;
+  at(key: str): VectorizeVectorMetadataFilterAtResult?;
   @js(index)
-  setAt(key: str, value: StrOrF64OrBoolOr2More!);
+  setAt(key: str, value: VectorizeVectorMetadataFilterValue!);
 }
 
 /// Supported distance metrics for an index.
@@ -11896,13 +11900,13 @@ interface VectorizeIndexInfo {
 /// Represents a single vector value set along with its associated metadata.
 interface VectorizeVector {
   @js(object = { id = id, values = values })
-  new(id: str, values: ValuesKind);
+  new(id: str, values: VectorizeVectorValues);
   /// The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents.
   get id(): str;
   set id(value: str);
   /// The vector values
-  get values(): ValuesKind;
-  set values(value: ValuesKind);
+  get values(): VectorizeVectorValues;
+  set values(value: VectorizeVectorValues);
   /// The namespace this vector belongs to.
   get namespace(): str?;
   set namespace(value: str);
@@ -11919,8 +11923,8 @@ interface VectorizeMatch {
   get score(): f64;
   set score(value: f64);
   /// The vector values
-  get values(): ValuesKind?;
-  set values(value: ValuesKind);
+  get values(): VectorizeMatchValues?;
+  set values(value: VectorizeMatchValues);
   /// The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents.
   get id(): str;
   set id(value: str);
@@ -11981,14 +11985,14 @@ class VectorizeIndex {
   /// * `options` - Configuration options to massage the returned data.
   ///
   /// Returns: A promise that resolves with matched and scored vectors.
-  query(vector: VectorKind): future<VectorizeMatches>;
+  query(vector: VectorizeIndexVector): future<VectorizeMatches>;
   /// Use the provided vector to perform a similarity search across the index.
   ///
   /// * `vector` - Input vector that will be used to drive the similarity search.
   /// * `options` - Configuration options to massage the returned data.
   ///
   /// Returns: A promise that resolves with matched and scored vectors.
-  query(vector: VectorKind, options: VectorizeQueryOptions): future<VectorizeMatches>;
+  query(vector: VectorizeIndexVector, options: VectorizeQueryOptions): future<VectorizeMatches>;
   /// Insert a list of vectors into the index dataset. If a provided id exists, an error will be thrown.
   ///
   /// * `vectors` - List of vectors that will be inserted.
@@ -12029,14 +12033,14 @@ class Vectorize {
   /// * `options` - Configuration options to massage the returned data.
   ///
   /// Returns: A promise that resolves with matched and scored vectors.
-  query(vector: VectorKind): future<VectorizeMatches>;
+  query(vector: VectorizeQueryVector): future<VectorizeMatches>;
   /// Use the provided vector to perform a similarity search across the index.
   ///
   /// * `vector` - Input vector that will be used to drive the similarity search.
   /// * `options` - Configuration options to massage the returned data.
   ///
   /// Returns: A promise that resolves with matched and scored vectors.
-  query(vector: VectorKind, options: VectorizeQueryOptions): future<VectorizeMatches>;
+  query(vector: VectorizeQueryVector, options: VectorizeQueryOptions): future<VectorizeMatches>;
   /// Use the provided vector-id to perform a similarity search across the index.
   ///
   /// * `vectorId` - Id for a vector in the index against which the index should be queried.
@@ -12295,8 +12299,8 @@ interface Ai_Cf_Baai_Bge_Base_En_V1_5_OutputObject {
   set shape(value: arr<f64>);
   get data(): arr<arr<f64>>?;
   set data(value: arr<arr<f64>>);
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  get pooling(): AiCfBaaiBgeBaseEnV15OutputObjectPooling?;
+  set pooling(value: AiCfBaaiBgeBaseEnV15OutputObjectPooling);
 }
 
 interface Ai_Cf_Openai_Whisper_InputObject {
@@ -12320,8 +12324,8 @@ interface Ai_Cf_Baai_Bge_Small_En_V1_5_OutputObject {
   set shape(value: arr<f64>);
   get data(): arr<arr<f64>>?;
   set data(value: arr<arr<f64>>);
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  get pooling(): AiCfBaaiBgeSmallEnV15OutputObjectPooling?;
+  set pooling(value: AiCfBaaiBgeSmallEnV15OutputObjectPooling);
 }
 
 interface Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject {
@@ -12331,13 +12335,13 @@ interface Ai_Cf_Baai_Bge_Large_En_V1_5_OutputObject {
   set shape(value: arr<f64>);
   get data(): arr<arr<f64>>?;
   set data(value: arr<arr<f64>>);
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  get pooling(): AiCfBaaiBgeLargeEnV15OutputObjectPooling?;
+  set pooling(value: AiCfBaaiBgeLargeEnV15OutputObjectPooling);
 }
 
 interface Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
   @js(object = { image = image })
-  new(image: ImageKind);
+  new(image: AiCfUnumUformGen2Qwen500MInputObjectImage);
   get prompt(): str?;
   set prompt(value: str);
   get raw(): bool?;
@@ -12354,8 +12358,8 @@ interface Ai_Cf_Unum_Uform_Gen2_Qwen_500M_InputObject {
   set frequency_penalty(value: f64);
   get presence_penalty(): f64?;
   set presence_penalty(value: f64);
-  get image(): ImageKind;
-  set image(value: ImageKind);
+  get image(): AiCfUnumUformGen2Qwen500MInputObjectImage;
+  set image(value: AiCfUnumUformGen2Qwen500MInputObjectImage);
   get max_tokens(): f64?;
   set max_tokens(value: f64);
 }
@@ -12433,18 +12437,18 @@ interface PartialKvNamespaceGetOptionsUndefined {
 
 interface AiSearchSearchRequestMessages {
   @js(object = { role = role, content = content })
-  new(role: SystemOrDeveloperOrUserOrAssistantOrTool, content: str!);
-  get role(): SystemOrDeveloperOrUserOrAssistantOrTool;
-  set role(value: SystemOrDeveloperOrUserOrAssistantOrTool);
+  new(role: AiSearchSearchRequestMessagesRole, content: str!);
+  get role(): AiSearchSearchRequestMessagesRole;
+  set role(value: AiSearchSearchRequestMessagesRole);
   get content(): str!;
   set content(value: str!);
 }
 
 interface AiSearchChatCompletionsRequestMessages {
   @js(object = { role = role, content = content })
-  new(role: SystemOrDeveloperOrUserOrAssistantOrTool, content: str!);
-  get role(): SystemOrDeveloperOrUserOrAssistantOrTool;
-  set role(value: SystemOrDeveloperOrUserOrAssistantOrTool);
+  new(role: AiSearchChatCompletionsRequestMessagesRole, content: str!);
+  get role(): AiSearchChatCompletionsRequestMessagesRole;
+  set role(value: AiSearchChatCompletionsRequestMessagesRole);
   get content(): str!;
   set content(value: str!);
 }
@@ -12508,9 +12512,9 @@ interface AiTextGenerationToolLegacyInputParametersProperties {
 
 interface AiTextGenerationToolLegacyInputParameters {
   @js(object = { type = type, properties = properties, required = required })
-  new(type: ObjectOrStr, properties: Record<AiTextGenerationToolLegacyInputParametersProperties>, required: arr<str>);
-  get type(): ObjectOrStr;
-  set type(value: ObjectOrStr);
+  new(type: AiTextGenerationToolLegacyInputParametersType, properties: Record<AiTextGenerationToolLegacyInputParametersProperties>, required: arr<str>);
+  get type(): AiTextGenerationToolLegacyInputParametersType;
+  set type(value: AiTextGenerationToolLegacyInputParametersType);
   get properties(): Record<AiTextGenerationToolLegacyInputParametersProperties>;
   set properties(value: Record<AiTextGenerationToolLegacyInputParametersProperties>);
   get required(): arr<str>;
@@ -12528,9 +12532,9 @@ interface AiTextGenerationToolInputFunctionParametersProperties {
 
 interface AiTextGenerationToolInputFunctionParameters {
   @js(object = { type = type, properties = properties, required = required })
-  new(type: ObjectOrStr, properties: Record<AiTextGenerationToolInputFunctionParametersProperties>, required: arr<str>);
-  get type(): ObjectOrStr;
-  set type(value: ObjectOrStr);
+  new(type: AiTextGenerationToolInputFunctionParametersType, properties: Record<AiTextGenerationToolInputFunctionParametersProperties>, required: arr<str>);
+  get type(): AiTextGenerationToolInputFunctionParametersType;
+  set type(value: AiTextGenerationToolInputFunctionParametersType);
   get properties(): Record<AiTextGenerationToolInputFunctionParametersProperties>;
   set properties(value: Record<AiTextGenerationToolInputFunctionParametersProperties>);
   get required(): arr<str>;
@@ -12559,11 +12563,11 @@ interface AiTextGenerationToolOutputFunction {
 
 interface Ai_Cf_Baai_Bge_Base_En_V1_5_InputRequests {
   @js(object = { text = text })
-  new(text: StrOrStrArray);
-  get text(): StrOrStrArray;
-  set text(value: StrOrStrArray);
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  new(text: AiCfBaaiBgeBaseEnV15InputRequestsText);
+  get text(): AiCfBaaiBgeBaseEnV15InputRequestsText;
+  set text(value: AiCfBaaiBgeBaseEnV15InputRequestsText);
+  get pooling(): AiCfBaaiBgeBaseEnV15InputRequestsPooling?;
+  set pooling(value: AiCfBaaiBgeBaseEnV15InputRequestsPooling);
 }
 
 interface Ai_Cf_Openai_Whisper_OutputWords {
@@ -12590,20 +12594,20 @@ interface Ai_Cf_Meta_M2M100_1_2B_InputRequests {
 
 interface Ai_Cf_Baai_Bge_Small_En_V1_5_InputRequests {
   @js(object = { text = text })
-  new(text: StrOrStrArray);
-  get text(): StrOrStrArray;
-  set text(value: StrOrStrArray);
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  new(text: AiCfBaaiBgeSmallEnV15InputRequestsText);
+  get text(): AiCfBaaiBgeSmallEnV15InputRequestsText;
+  set text(value: AiCfBaaiBgeSmallEnV15InputRequestsText);
+  get pooling(): AiCfBaaiBgeSmallEnV15InputRequestsPooling?;
+  set pooling(value: AiCfBaaiBgeSmallEnV15InputRequestsPooling);
 }
 
 interface Ai_Cf_Baai_Bge_Large_En_V1_5_InputRequests {
   @js(object = { text = text })
-  new(text: StrOrStrArray);
-  get text(): StrOrStrArray;
-  set text(value: StrOrStrArray);
-  get pooling(): PoolingKind?;
-  set pooling(value: PoolingKind);
+  new(text: AiCfBaaiBgeLargeEnV15InputRequestsText);
+  get text(): AiCfBaaiBgeLargeEnV15InputRequestsText;
+  set text(value: AiCfBaaiBgeLargeEnV15InputRequestsText);
+  get pooling(): AiCfBaaiBgeLargeEnV15InputRequestsPooling?;
+  set pooling(value: AiCfBaaiBgeLargeEnV15InputRequestsPooling);
 }
 
 interface Ai_Cf_Openai_Whisper_Tiny_En_OutputWords {
@@ -13598,8 +13602,8 @@ interface Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToo
   new(id: str, function: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCallsFunction);
   get id(): str;
   set id(value: str);
-  get type(): TypeFunction;
-  set type(value: TypeFunction);
+  get type(): AiCfQwenQwen330BA3BFp8ChatCompletionResponseChoicesMessageToolCallsType;
+  set type(value: AiCfQwenQwen330BA3BFp8ChatCompletionResponseChoicesMessageToolCallsType);
   get function(): Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCallsFunction;
   set function(value: Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCallsFunction);
 }
@@ -13904,8 +13908,8 @@ interface Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseCho
   new(id: str, function: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction);
   get id(): str;
   set id(value: str);
-  get type(): TypeFunction;
-  set type(value: TypeFunction);
+  get type(): AiCfAisingaporeGemmaSeaLionV427BItChatCompletionResponseChoicesMessageToolCallsType;
+  set type(value: AiCfAisingaporeGemmaSeaLionV427BItChatCompletionResponseChoicesMessageToolCallsType);
   get function(): Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction;
   set function(value: Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction);
 }
@@ -14025,28 +14029,28 @@ interface AIGatewayHeadersCfAigCustomCostTotalCost {
 interface PartialAiGatewayHeaders {
   @js(object)
   new();
-  get "cf-aig-metadata"(): CfAigMetadataKind?;
-  set "cf-aig-metadata"(value: CfAigMetadataKind);
-  get "cf-aig-custom-cost"(): CfAigCustomCostKind?;
-  set "cf-aig-custom-cost"(value: CfAigCustomCostKind);
-  get "cf-aig-cache-ttl"(): F64OrStr?;
-  set "cf-aig-cache-ttl"(value: F64OrStr);
-  get "cf-aig-skip-cache"(): BoolOrStr?;
-  set "cf-aig-skip-cache"(value: BoolOrStr);
+  get "cf-aig-metadata"(): PartialAiGatewayHeadersCfAigMetadata?;
+  set "cf-aig-metadata"(value: PartialAiGatewayHeadersCfAigMetadata);
+  get "cf-aig-custom-cost"(): PartialAiGatewayHeadersCfAigCustomCost?;
+  set "cf-aig-custom-cost"(value: PartialAiGatewayHeadersCfAigCustomCost);
+  get "cf-aig-cache-ttl"(): PartialAiGatewayHeadersCfAigCacheTtl?;
+  set "cf-aig-cache-ttl"(value: PartialAiGatewayHeadersCfAigCacheTtl);
+  get "cf-aig-skip-cache"(): PartialAiGatewayHeadersCfAigSkipCache?;
+  set "cf-aig-skip-cache"(value: PartialAiGatewayHeadersCfAigSkipCache);
   get "cf-aig-cache-key"(): str?;
   set "cf-aig-cache-key"(value: str);
   get "cf-aig-event-id"(): str?;
   set "cf-aig-event-id"(value: str);
-  get "cf-aig-request-timeout"(): F64OrStr?;
-  set "cf-aig-request-timeout"(value: F64OrStr);
-  get "cf-aig-max-attempts"(): F64OrStr?;
-  set "cf-aig-max-attempts"(value: F64OrStr);
-  get "cf-aig-retry-delay"(): F64OrStr?;
-  set "cf-aig-retry-delay"(value: F64OrStr);
+  get "cf-aig-request-timeout"(): PartialAiGatewayHeadersCfAigRequestTimeout?;
+  set "cf-aig-request-timeout"(value: PartialAiGatewayHeadersCfAigRequestTimeout);
+  get "cf-aig-max-attempts"(): PartialAiGatewayHeadersCfAigMaxAttempts?;
+  set "cf-aig-max-attempts"(value: PartialAiGatewayHeadersCfAigMaxAttempts);
+  get "cf-aig-retry-delay"(): PartialAiGatewayHeadersCfAigRetryDelay?;
+  set "cf-aig-retry-delay"(value: PartialAiGatewayHeadersCfAigRetryDelay);
   get "cf-aig-backoff"(): str?;
   set "cf-aig-backoff"(value: str);
-  get "cf-aig-collect-log"(): BoolOrStr?;
-  set "cf-aig-collect-log"(value: BoolOrStr);
+  get "cf-aig-collect-log"(): PartialAiGatewayHeadersCfAigCollectLog?;
+  set "cf-aig-collect-log"(value: PartialAiGatewayHeadersCfAigCollectLog);
   get Authorization(): str?;
   set Authorization(value: str);
   get "Content-Type"(): str?;
@@ -14075,8 +14079,8 @@ interface AutoRagSearchRequestReranking {
 interface AutoRagSearchResponseDataContent {
   @js(object = { type = "text", text = text })
   new(text: str);
-  get type(): TypeText;
-  set type(value: TypeText);
+  get type(): AutoRagSearchResponseDataContentType;
+  set type(value: AutoRagSearchResponseDataContentType);
   get text(): str;
   set text(value: str);
 }
@@ -14198,13 +14202,13 @@ interface ImageTransformBorderTop {
 @js(instance = [mode = "remainder"] | [mode = "box-center"])
 interface ImageTransformGravity {
   @js(object = { mode = mode })
-  new(mode: ModeKind);
+  new(mode: ImageTransformGravityMode);
   get x(): f64?;
   set x(value: f64);
   get y(): f64?;
   set y(value: f64);
-  get mode(): ModeKind;
-  set mode(value: ModeKind);
+  get mode(): ImageTransformGravityMode;
+  set mode(value: ImageTransformGravityMode);
 }
 
 interface ImageTransformTrimBorder {
@@ -14274,27 +14278,27 @@ interface ConversionOptionsPdf {
 interface VectorizeVectorMetadataFilterOpMap {
   @js(object)
   new();
-  get $eq(): StrOrF64OrBool?;
-  set $eq(value: StrOrF64OrBool!);
-  get $ne(): StrOrF64OrBool?;
-  set $ne(value: StrOrF64OrBool!);
-  get $lt(): StrOrF64OrBool?;
-  set $lt(value: StrOrF64OrBool!);
-  get $lte(): StrOrF64OrBool?;
-  set $lte(value: StrOrF64OrBool!);
-  get $gt(): StrOrF64OrBool?;
-  set $gt(value: StrOrF64OrBool!);
-  get $gte(): StrOrF64OrBool?;
-  set $gte(value: StrOrF64OrBool!);
+  get $eq(): VectorizeVectorMetadataFilterOpMapEq?;
+  set $eq(value: VectorizeVectorMetadataFilterOpMapEq!);
+  get $ne(): VectorizeVectorMetadataFilterOpMapNe?;
+  set $ne(value: VectorizeVectorMetadataFilterOpMapNe!);
+  get $lt(): VectorizeVectorMetadataFilterOpMapLt?;
+  set $lt(value: VectorizeVectorMetadataFilterOpMapLt!);
+  get $lte(): VectorizeVectorMetadataFilterOpMapLte?;
+  set $lte(value: VectorizeVectorMetadataFilterOpMapLte!);
+  get $gt(): VectorizeVectorMetadataFilterOpMapGt?;
+  set $gt(value: VectorizeVectorMetadataFilterOpMapGt!);
+  get $gte(): VectorizeVectorMetadataFilterOpMapGte?;
+  set $gte(value: VectorizeVectorMetadataFilterOpMapGte!);
 }
 
 interface VectorizeVectorMetadataFilterCollectionOpMap {
   @js(object)
   new();
-  get $in(): arr<StrOrF64OrBool>?;
-  set $in(value: arr<StrOrF64OrBool>);
-  get $nin(): arr<StrOrF64OrBool>?;
-  set $nin(value: arr<StrOrF64OrBool>);
+  get $in(): arr<VectorizeVectorMetadataFilterCollectionOpMapIn>?;
+  set $in(value: arr<VectorizeVectorMetadataFilterCollectionOpMapIn>);
+  get $nin(): arr<VectorizeVectorMetadataFilterCollectionOpMapNin>?;
+  set $nin(value: arr<VectorizeVectorMetadataFilterCollectionOpMapNin>);
 }
 
 interface WorkflowInstanceCreateOptionsRetention {
@@ -14813,7 +14817,7 @@ module "cloudflare:workers" {
     get env(): Env;
     set env(value: Env);
     email(message: ForwardableEmailMessage): future<unit>? throws;
-    fetch(request: Request<Any, CfProperties>): FetchKind throws;
+    fetch(request: Request<Any, CfProperties>): WorkerEntrypointFetchResult throws;
     queue(batch: MessageBatch<Any>): future<unit>? throws;
     scheduled(controller: ScheduledController): future<unit>? throws;
     tail(events: arr<TraceItem>): future<unit>? throws;
@@ -14829,7 +14833,7 @@ module "cloudflare:workers" {
     set env(value: Env);
     alarm(): future<unit>? throws;
     alarm(alarmInfo: AlarmInvocationInfo): future<unit>? throws;
-    fetch(request: Request<Any, CfProperties>): FetchKind throws;
+    fetch(request: Request<Any, CfProperties>): DurableObjectFetchResult throws;
     webSocketMessage(ws: WebSocket, message: DurableObjectMessage): future<unit>? throws;
     webSocketClose(ws: WebSocket, code: f64, reason: str, wasClean: bool): future<unit>? throws;
     webSocketError(ws: WebSocket, error: Any): future<unit>? throws;
@@ -14964,7 +14968,7 @@ module "cloudflare:workers" {
     RequestInitCfProperties(.RequestInitCfProperties);
   }
 
-  enum FetchKind {
+  enum WorkerEntrypointFetchResult {
     Response(Response);
     Future(future<Response>);
   }
@@ -14972,6 +14976,11 @@ module "cloudflare:workers" {
   enum WorkerEntrypointTailStreamResult {
     Future(future<TailStream.TailEventHandlerType>);
     TailEventHandlerType(TailStream.TailEventHandlerType);
+  }
+
+  enum DurableObjectFetchResult {
+    Response(Response);
+    Future(future<Response>);
   }
 
   enum DurableObjectMessage {
@@ -15027,17 +15036,17 @@ enum RequestInfo {
   Str(str);
 }
 
-enum InputKind {
+enum ServiceWorkerGlobalScopeInput {
   RequestInfo(RequestInfo);
   URL(URL);
 }
 
-enum EventTargetAddEventListenerOptionsOrBool {
+enum AddEventListenerOptions {
   EventTargetAddEventListenerOptions(EventTargetAddEventListenerOptions);
   Bool(bool);
 }
 
-enum EventTargetEventListenerOptionsOrBool {
+enum RemoveEventListenerOptions {
   EventTargetEventListenerOptions(EventTargetEventListenerOptions);
   Bool(bool);
 }
@@ -15047,6 +15056,11 @@ enum DispatchEventEvent {
   ScheduledEvent(ScheduledEvent);
   PromiseRejectionEvent(PromiseRejectionEvent);
   QueueEvent(QueueEvent<Any>);
+}
+
+enum FetchInput {
+  RequestInfo(RequestInfo);
+  URL(URL);
 }
 
 enum DurableObjectFetchResult {
@@ -15059,14 +15073,39 @@ enum DurableObjectMessage {
   ArrayBuffer(ArrayBuffer);
 }
 
-enum F64OrDate {
+enum DurableObjectTransactionScheduledTime {
   F64(f64);
   Date(Date);
 }
 
-enum ArrayBufferOrStr {
+enum DurableObjectStorageScheduledTime {
+  F64(f64);
+  Date(Date);
+}
+
+enum DurableObjectStorageTimestamp {
+  F64(f64);
+  Date(Date);
+}
+
+enum AnalyticsEngineDataPointIndexes {
   ArrayBuffer(ArrayBuffer);
   Str(str);
+}
+
+enum AnalyticsEngineDataPointBlobs {
+  ArrayBuffer(ArrayBuffer);
+  Str(str);
+}
+
+enum EventTargetOptionsKind {
+  EventTargetAddEventListenerOptions(EventTargetAddEventListenerOptions);
+  Bool(bool);
+}
+
+enum EventTargetRemoveEventListenerOptions {
+  EventTargetEventListenerOptions(EventTargetEventListenerOptions);
+  Bool(bool);
 }
 
 enum BlobType {
@@ -15086,22 +15125,32 @@ enum CacheRequest {
   URL(URL);
 }
 
-enum StrOrSubtleCryptoEncryptAlgorithm {
+enum SubtleCryptoEncryptAlgorithmKind {
   Str(str);
   SubtleCryptoEncryptAlgorithm(SubtleCryptoEncryptAlgorithm);
 }
 
-enum StrOrSubtleCryptoSignAlgorithm {
+enum SubtleCryptoDecryptAlgorithm {
+  Str(str);
+  SubtleCryptoEncryptAlgorithm(SubtleCryptoEncryptAlgorithm);
+}
+
+enum SubtleCryptoSignAlgorithmKind {
   Str(str);
   SubtleCryptoSignAlgorithm(SubtleCryptoSignAlgorithm);
 }
 
-enum AlgorithmKind {
+enum SubtleCryptoVerifyAlgorithm {
+  Str(str);
+  SubtleCryptoSignAlgorithm(SubtleCryptoSignAlgorithm);
+}
+
+enum SubtleCryptoDigestAlgorithm {
   Str(str);
   SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm);
 }
 
-enum StrOrSubtleCryptoGenerateKeyAlgorithm {
+enum SubtleCryptoGenerateKeyAlgorithmKind {
   Str(str);
   SubtleCryptoGenerateKeyAlgorithm(SubtleCryptoGenerateKeyAlgorithm);
 }
@@ -15111,14 +15160,19 @@ enum SubtleCryptoGenerateKeyResult {
   CryptoKeyPair(CryptoKeyPair);
 }
 
-enum StrOrSubtleCryptoDeriveKeyAlgorithm {
+enum SubtleCryptoDeriveKeyAlgorithmKind {
   Str(str);
   SubtleCryptoDeriveKeyAlgorithm(SubtleCryptoDeriveKeyAlgorithm);
 }
 
-enum StrOrSubtleCryptoImportKeyAlgorithm {
+enum SubtleCryptoDerivedKeyAlgorithm {
   Str(str);
   SubtleCryptoImportKeyAlgorithm(SubtleCryptoImportKeyAlgorithm);
+}
+
+enum SubtleCryptoDeriveBitsAlgorithm {
+  Str(str);
+  SubtleCryptoDeriveKeyAlgorithm(SubtleCryptoDeriveKeyAlgorithm);
 }
 
 enum SubtleCryptoKeyData {
@@ -15126,9 +15180,29 @@ enum SubtleCryptoKeyData {
   JsonWebKey(JsonWebKey);
 }
 
+enum SubtleCryptoImportKeyAlgorithmKind {
+  Str(str);
+  SubtleCryptoImportKeyAlgorithm(SubtleCryptoImportKeyAlgorithm);
+}
+
 enum SubtleCryptoExportKeyResult {
   ArrayBuffer(ArrayBuffer);
   JsonWebKey(JsonWebKey);
+}
+
+enum SubtleCryptoWrapAlgorithm {
+  Str(str);
+  SubtleCryptoEncryptAlgorithm(SubtleCryptoEncryptAlgorithm);
+}
+
+enum SubtleCryptoUnwrapAlgorithm {
+  Str(str);
+  SubtleCryptoEncryptAlgorithm(SubtleCryptoEncryptAlgorithm);
+}
+
+enum SubtleCryptoUnwrappedKeyAlgorithm {
+  Str(str);
+  SubtleCryptoImportKeyAlgorithm(SubtleCryptoImportKeyAlgorithm);
 }
 
 enum CryptoKeyAlgorithm {
@@ -15140,7 +15214,22 @@ enum CryptoKeyAlgorithm {
   CryptoKeyArbitraryKeyAlgorithm(CryptoKeyArbitraryKeyAlgorithm);
 }
 
-enum HashKind {
+enum SubtleCryptoDeriveKeyAlgorithmHash {
+  Str(str);
+  SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm);
+}
+
+enum SubtleCryptoGenerateKeyAlgorithmHash {
+  Str(str);
+  SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm);
+}
+
+enum SubtleCryptoImportKeyAlgorithmHash {
+  Str(str);
+  SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm);
+}
+
+enum SubtleCryptoSignAlgorithmHash {
   Str(str);
   SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm);
 }
@@ -15148,6 +15237,11 @@ enum HashKind {
 enum DigestStreamKind {
   ArrayBuffer(ArrayBuffer);
   ArrayBufferView(ArrayBufferView);
+}
+
+enum DigestStreamAlgorithm {
+  Str(str);
+  SubtleCryptoHashAlgorithm(SubtleCryptoHashAlgorithm);
 }
 
 enum DigestStreamBytesWritten {
@@ -15165,12 +15259,49 @@ enum FormDataValue {
   Blob(Blob);
 }
 
-enum FileOrStr {
+enum FormDataGetResult {
   File(File);
   Str(str);
 }
 
-enum ContentKind {
+enum FormDataGetAllResult {
+  File(File);
+  Str(str);
+}
+
+enum FormDataEntriesResult {
+  File(File);
+  Str(str);
+}
+
+enum FormDataValuesResult {
+  File(File);
+  Str(str);
+}
+
+enum FormDataCallback {
+  File(File);
+  Str(str);
+}
+
+enum FormDataIteratorResult {
+  File(File);
+  Str(str);
+}
+
+enum ElementContent {
+  Str(str);
+  ReadableStream(ReadableStream<Any>);
+  Response(Response);
+}
+
+enum EndTagContent {
+  Str(str);
+  ReadableStream(ReadableStream<Any>);
+  Response(Response);
+}
+
+enum TextContent {
   Str(str);
   ReadableStream(ReadableStream<Any>);
   Response(Response);
@@ -15211,7 +15342,12 @@ enum RequestInput {
   URL(URL);
 }
 
-enum CacheKind {
+enum RequestCache {
+  @js("no-store") NoStore;
+  @js("no-cache") NoCache;
+}
+
+enum RequestInitCache {
   @js("no-store") NoStore;
   @js("no-cache") NoCache;
 }
@@ -15219,6 +15355,11 @@ enum CacheKind {
 enum RequestInitEncodeResponseBody {
   @js("automatic") Automatic;
   @js("manual") Manual;
+}
+
+enum FetcherInput {
+  RequestInfo(RequestInfo);
+  URL(URL);
 }
 
 enum FetcherAddress {
@@ -15258,7 +15399,7 @@ enum R2BucketGetResult {
   R2ObjectBody(R2ObjectBody);
 }
 
-enum ValueKind {
+enum R2BucketValue {
   ReadableStream(ReadableStream<Any>);
   Blob(Blob);
   Buffer(buffer);
@@ -15270,7 +15411,24 @@ enum R2BucketKeys {
   StrArray(arr<str>);
 }
 
-enum OnlyIfKind {
+enum R2BucketOptionsOnlyIf {
+  Headers(Headers);
+  R2Conditional(R2Conditional);
+}
+
+enum R2BucketPutOptionsOnlyIf {
+  Headers(Headers);
+  R2Conditional(R2Conditional);
+}
+
+enum R2MultipartUploadValue {
+  ReadableStream(ReadableStream<Any>);
+  Blob(Blob);
+  Buffer(buffer);
+  Str(str);
+}
+
+enum R2GetOptionsOnlyIf {
   Headers(Headers);
   R2Conditional(R2Conditional);
 }
@@ -15280,22 +15438,72 @@ enum R2GetOptionsRange {
   R2Range(R2Range);
 }
 
-enum SsecKeyKind {
+enum R2GetOptionsSsecKey {
   ArrayBuffer(ArrayBuffer);
   Str(str);
 }
 
-enum HttpMetadataKind {
+enum R2PutOptionsOnlyIf {
+  Headers(Headers);
+  R2Conditional(R2Conditional);
+}
+
+enum R2PutOptionsHttpMetadata {
   Headers(Headers);
   R2HTTPMetadata(R2HTTPMetadata);
 }
 
-enum BufferOrStr {
+enum R2PutOptionsMd5 {
   Buffer(buffer);
   Str(str);
 }
 
-enum F64OrBigInt {
+enum R2PutOptionsSha1 {
+  Buffer(buffer);
+  Str(str);
+}
+
+enum R2PutOptionsSha256 {
+  Buffer(buffer);
+  Str(str);
+}
+
+enum R2PutOptionsSha384 {
+  Buffer(buffer);
+  Str(str);
+}
+
+enum R2PutOptionsSha512 {
+  Buffer(buffer);
+  Str(str);
+}
+
+enum R2PutOptionsSsecKey {
+  ArrayBuffer(ArrayBuffer);
+  Str(str);
+}
+
+enum R2MultipartOptionsHttpMetadata {
+  Headers(Headers);
+  R2HTTPMetadata(R2HTTPMetadata);
+}
+
+enum R2MultipartOptionsSsecKey {
+  ArrayBuffer(ArrayBuffer);
+  Str(str);
+}
+
+enum R2UploadPartOptionsSsecKey {
+  ArrayBuffer(ArrayBuffer);
+  Str(str);
+}
+
+enum QueuingStrategyHighWaterMark {
+  F64(f64);
+  BigInt(bigint);
+}
+
+enum QueuingStrategySize {
   F64(f64);
   BigInt(bigint);
 }
@@ -15308,7 +15516,7 @@ enum UnderlyingSourceType {
   @js("") Empty;
 }
 
-enum ExpectedLengthKind {
+enum UnderlyingSourceExpectedLength {
   F64(f64);
   BigInt(bigint);
 }
@@ -15317,9 +15525,19 @@ enum ReadableStreamGetReaderOptionsMode {
   @js("byob") Byob;
 }
 
+enum FixedLengthStreamExpectedLength {
+  F64(f64);
+  BigInt(bigint);
+}
+
 enum IdentityTransformStreamKind {
   ArrayBuffer(ArrayBuffer);
   ArrayBufferView(ArrayBufferView);
+}
+
+enum IdentityTransformStreamQueuingStrategyHighWaterMark {
+  F64(f64);
+  BigInt(bigint);
 }
 
 enum CompressionStreamKind {
@@ -15327,7 +15545,7 @@ enum CompressionStreamKind {
   ArrayBufferView(ArrayBufferView);
 }
 
-enum FormatKind {
+enum CompressionStreamFormat {
   @js("gzip") Gzip;
   @js("deflate") Deflate;
   @js("deflate-raw") DeflateRaw;
@@ -15336,6 +15554,12 @@ enum FormatKind {
 enum DecompressionStreamKind {
   ArrayBuffer(ArrayBuffer);
   ArrayBufferView(ArrayBufferView);
+}
+
+enum DecompressionStreamFormat {
+  @js("gzip") Gzip;
+  @js("deflate") Deflate;
+  @js("deflate-raw") DeflateRaw;
 }
 
 enum TextDecoderStreamKind {
@@ -15361,7 +15585,12 @@ enum TraceItemHibernatableWebSocketEventInfoGetWebSocketEvent {
   TraceItemHibernatableWebSocketEventInfoError(TraceItemHibernatableWebSocketEventInfoError);
 }
 
-enum StrOrURL {
+enum URLUrl {
+  Str(str);
+  URL(URL);
+}
+
+enum URLBase {
   Str(str);
   URL(URL);
 }
@@ -15413,6 +15642,11 @@ enum SocketSecureTransport {
   @js("starttls") Starttls;
 }
 
+enum SocketOptionsHighWaterMark {
+  F64(f64);
+  BigInt(bigint);
+}
+
 enum ContainerDurationMs {
   F64(f64);
   BigInt(bigint);
@@ -15438,7 +15672,12 @@ enum WorkerLoaderWorkerCodeModules {
   Str(str);
 }
 
-enum R2OrWebCrawler {
+enum AiSearchConfigType {
+  @js("r2") R2;
+  @js("web-crawler") WebCrawler;
+}
+
+enum AiSearchInstanceType {
   @js("r2") R2;
   @js("web-crawler") WebCrawler;
 }
@@ -15448,7 +15687,7 @@ enum AiSearchInstanceServiceChatCompletionsResult {
   Object(Object);
 }
 
-enum StrOrStrArray {
+enum AiTextEmbeddingsInputText {
   Str(str);
   StrArray(arr<str>);
 }
@@ -15472,7 +15711,7 @@ enum AiTextGenerationInputTools {
   Object(Object);
 }
 
-enum TypeFunction {
+enum AiTextGenerationToolOutputType {
   @js("function") Function;
 }
 
@@ -15486,7 +15725,7 @@ enum ResponsesInputInput {
   ResponseInputItemArray(arr<ResponseInputItem>);
 }
 
-enum ServiceTierKind {
+enum ResponsesInputServiceTier {
   @js("auto") Auto;
   @js("default") Default;
   @js("flex") Flex;
@@ -15494,12 +15733,12 @@ enum ServiceTierKind {
   @js("priority") Priority;
 }
 
-enum ToolChoiceKind {
+enum ResponsesInputToolChoice {
   ToolChoiceOptions(ToolChoiceOptions);
   ToolChoiceFunction(ToolChoiceFunction);
 }
 
-enum TruncationKind {
+enum ResponsesInputTruncation {
   @js("auto") Auto;
   @js("disabled") Disabled;
 }
@@ -15511,6 +15750,24 @@ enum ResponsesOutputInstructions {
 
 enum ResponsesOutputObject {
   @js("response") Response;
+}
+
+enum ResponsesOutputToolChoice {
+  ToolChoiceOptions(ToolChoiceOptions);
+  ToolChoiceFunction(ToolChoiceFunction);
+}
+
+enum ResponsesOutputServiceTier {
+  @js("auto") Auto;
+  @js("default") Default;
+  @js("flex") Flex;
+  @js("scale") Scale;
+  @js("priority") Priority;
+}
+
+enum ResponsesOutputTruncation {
+  @js("auto") Auto;
+  @js("disabled") Disabled;
 }
 
 enum EasyInputMessageContent {
@@ -15525,8 +15782,12 @@ enum EasyInputMessageRole {
   @js("developer") Developer;
 }
 
-enum TypeMessage {
+enum EasyInputMessageType {
   @js("message") Message;
+}
+
+enum ResponsesFunctionToolType {
+  @js("function") Function;
 }
 
 enum ResponseIncompleteDetailsReason {
@@ -15540,13 +15801,26 @@ enum ResponsePromptVariables {
   ResponseInputImage(ResponseInputImage);
 }
 
-enum AutoOrConciseOrDetailed {
+enum ReasoningEffortKind {
+  @js("minimal") Minimal;
+  @js("low") Low;
+  @js("medium") Medium;
+  @js("high") High;
+}
+
+enum ReasoningGenerateSummary {
   @js("auto") Auto;
   @js("concise") Concise;
   @js("detailed") Detailed;
 }
 
-enum TypeReasoningText {
+enum ReasoningSummary {
+  @js("auto") Auto;
+  @js("concise") Concise;
+  @js("detailed") Detailed;
+}
+
+enum ResponseContentReasoningTextType {
   @js("reasoning_text") ReasoningText;
 }
 
@@ -15554,9 +15828,14 @@ enum ResponseCreatedEventType {
   @js("response.created") ResponseCreated;
 }
 
-enum OutputKind {
+enum ResponseInputTextOrResponseInputImage {
+  ResponseInputText(ResponseInputText);
+  ResponseInputImage(ResponseInputImage);
+}
+
+enum ResponseCustomToolCallOutputOutput {
   Str(str);
-  ResponseInputContentArray(arr<ResponseInputContent>);
+  ResponseInputTextOrResponseInputImageArray(arr<ResponseInputTextOrResponseInputImage>);
 }
 
 enum ResponseCustomToolCallOutputType {
@@ -15592,6 +15871,10 @@ enum ResponseFailedEventType {
   @js("response.failed") ResponseFailed;
 }
 
+enum ResponseFormatTextType {
+  @js("text") Text;
+}
+
 enum ResponseFormatJSONObjectType {
   @js("json_object") JsonObject;
 }
@@ -15612,28 +15895,49 @@ enum ResponseFunctionToolCallType {
   @js("function_call") FunctionCall;
 }
 
-enum StatusKind {
+enum ResponseFunctionToolCallStatus {
   @js("in_progress") InProgress;
   @js("completed") Completed;
   @js("incomplete") Incomplete;
 }
 
-enum TypeFunctionCallOutput {
+enum ResponseFunctionToolCallOutputItemOutput {
+  Str(str);
+  ResponseInputTextOrResponseInputImageArray(arr<ResponseInputTextOrResponseInputImage>);
+}
+
+enum ResponseFunctionToolCallOutputItemType {
   @js("function_call_output") FunctionCallOutput;
+}
+
+enum ResponseFunctionToolCallOutputItemStatus {
+  @js("in_progress") InProgress;
+  @js("completed") Completed;
+  @js("incomplete") Incomplete;
 }
 
 enum ResponseIncompleteEventType {
   @js("response.incomplete") ResponseIncomplete;
 }
 
-enum DetailKind {
+enum ResponseInputImageDetail {
   @js("low") Low;
   @js("high") High;
   @js("auto") Auto;
 }
 
-enum TypeInputImage {
+enum ResponseInputImageType {
   @js("input_image") InputImage;
+}
+
+enum ResponseInputImageContentType {
+  @js("input_image") InputImage;
+}
+
+enum ResponseInputImageContentDetail {
+  @js("low") Low;
+  @js("high") High;
+  @js("auto") Auto;
 }
 
 enum ResponseInputItemFunctionCallOutputOutput {
@@ -15641,13 +15945,53 @@ enum ResponseInputItemFunctionCallOutputOutput {
   ResponseFunctionCallOutputItemArray(arr<ResponseFunctionCallOutputItem>);
 }
 
-enum UserOrSystemOrDeveloper {
+enum ResponseInputItemFunctionCallOutputType {
+  @js("function_call_output") FunctionCallOutput;
+}
+
+enum ResponseInputItemFunctionCallOutputStatus {
+  @js("in_progress") InProgress;
+  @js("completed") Completed;
+  @js("incomplete") Incomplete;
+}
+
+enum ResponseInputItemMessageRole {
   @js("user") User;
   @js("system") System;
   @js("developer") Developer;
 }
 
-enum TypeInputText {
+enum ResponseInputItemMessageStatus {
+  @js("in_progress") InProgress;
+  @js("completed") Completed;
+  @js("incomplete") Incomplete;
+}
+
+enum ResponseInputItemMessageType {
+  @js("message") Message;
+}
+
+enum ResponseInputMessageItemRole {
+  @js("user") User;
+  @js("system") System;
+  @js("developer") Developer;
+}
+
+enum ResponseInputMessageItemStatus {
+  @js("in_progress") InProgress;
+  @js("completed") Completed;
+  @js("incomplete") Incomplete;
+}
+
+enum ResponseInputMessageItemType {
+  @js("message") Message;
+}
+
+enum ResponseInputTextType {
+  @js("input_text") InputText;
+}
+
+enum ResponseInputTextContentType {
   @js("input_text") InputText;
 }
 
@@ -15664,8 +16008,18 @@ enum ResponseOutputMessageContent {
   ResponseOutputRefusal(ResponseOutputRefusal);
 }
 
+enum ResponseOutputMessageStatus {
+  @js("in_progress") InProgress;
+  @js("completed") Completed;
+  @js("incomplete") Incomplete;
+}
+
 enum ResponseOutputMessageRole {
   @js("assistant") Assistant;
+}
+
+enum ResponseOutputMessageType {
+  @js("message") Message;
 }
 
 enum ResponseOutputRefusalType {
@@ -15680,8 +16034,18 @@ enum ResponseReasoningItemType {
   @js("reasoning") Reasoning;
 }
 
+enum ResponseReasoningItemStatus {
+  @js("in_progress") InProgress;
+  @js("completed") Completed;
+  @js("incomplete") Incomplete;
+}
+
 enum ResponseReasoningSummaryItemType {
   @js("summary_text") SummaryText;
+}
+
+enum ResponseReasoningContentItemType {
+  @js("reasoning_text") ReasoningText;
 }
 
 enum ResponseReasoningTextDeltaEventType {
@@ -15718,12 +16082,66 @@ enum ResponseTextDoneEventType {
   @js("response.output_text.done") ResponseOutputTextDone;
 }
 
-enum PoolingKind {
+enum ToolChoiceFunctionType {
+  @js("function") Function;
+}
+
+enum AiCfBaaiBgeBaseEnV15InputText {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfBaaiBgeBaseEnV15InputPooling {
   @js("mean") Mean;
   @js("cls") Cls;
 }
 
-enum ImageKind {
+enum AiCfBaaiBgeSmallEnV15InputText {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfBaaiBgeSmallEnV15InputPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
+}
+
+enum AiCfBaaiBgeLargeEnV15InputText {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfBaaiBgeLargeEnV15InputPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
+}
+
+enum AiCfBaaiBgeM3InputEmbeddingText {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfBaaiBgeM3InputEmbedding1Text {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfBaaiBgeM3OutputEmbeddingForContextsPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
+}
+
+enum AiCfBaaiBgeM3OuputEmbeddingPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
+}
+
+enum AiCfMetaLlama3211BVisionInstructPromptImage {
+  F64Array(arr<f64>);
+  Str(str);
+}
+
+enum AiCfMetaLlama3211BVisionInstructMessagesImage {
   F64Array(arr<f64>);
   Str(str);
 }
@@ -15733,7 +16151,7 @@ enum AiCfMetaLlama3211BVisionInstructMessagesTools {
   AiCfMetaLlama3211BVisionInstructMessagesToolsType(Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesToolsType);
 }
 
-enum JsonObjectOrJsonSchema {
+enum AiCfMetaLlama3370BInstructFp8FastJSONModeType {
   @js("json_object") JsonObject;
   @js("json_schema") JsonSchema;
 }
@@ -15743,14 +16161,34 @@ enum AiCfMetaLlama3370BInstructFp8FastMessagesTools {
   AiCfMetaLlama3370BInstructFp8FastMessagesToolsType(Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_MessagesToolsType);
 }
 
+enum AiCfMetaLlama3370BInstructFp8FastJSONMode1Type {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
+enum AiCfMetaLlama3370BInstructFp8FastJSONMode2Type {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
 enum AiCfMetaLlamaGuard38BOutputResponse {
   Str(str);
   AiCfMetaLlamaGuard38BOutputResponse(Ai_Cf_Meta_Llama_Guard_3_8B_OutputResponse);
 }
 
+enum AiCfQwenQwen25Coder32BInstructJSONModeType {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
 enum AiCfQwenQwen25Coder32BInstructMessagesTools {
   AiCfQwenQwen25Coder32BInstructMessagesToolsName(Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsName);
   AiCfQwenQwen25Coder32BInstructMessagesToolsType(Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct_MessagesToolsType);
+}
+
+enum AiCfQwenQwen25Coder32BInstructJSONMode1Type {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
 }
 
 enum AiCfQwenQwq32BMessagesTools {
@@ -15768,6 +16206,11 @@ enum AiCfGoogleGemma312BItMessagesTools {
   AiCfGoogleGemma312BItMessagesToolsType(Ai_Cf_Google_Gemma_3_12B_It_MessagesToolsType);
 }
 
+enum AiCfMetaLlama4Scout17B16EInstructJSONModeType {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
 enum AiCfMetaLlama4Scout17B16EInstructMessagesTools {
   AiCfMetaLlama4Scout17B16EInstructMessagesToolsName(Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsName);
   AiCfMetaLlama4Scout17B16EInstructMessagesToolsType(Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesToolsType);
@@ -15783,9 +16226,19 @@ enum AiCfMetaLlama4Scout17B16EInstructMessagesInnerTools {
   AiCfMetaLlama4Scout17B16EInstructMessagesInnerToolsType(Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerToolsType);
 }
 
+enum AiCfQwenQwen330BA3BFp8JSONModeType {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
 enum AiCfQwenQwen330BA3BFp8MessagesTools {
   AiCfQwenQwen330BA3BFp8MessagesToolsName(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsName);
   AiCfQwenQwen330BA3BFp8MessagesToolsType(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_MessagesToolsType);
+}
+
+enum AiCfQwenQwen330BA3BFp8JSONMode1Type {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
 }
 
 enum AiCfQwenQwen330BA3BFp8AsyncBatchRequests {
@@ -15793,20 +16246,35 @@ enum AiCfQwenQwen330BA3BFp8AsyncBatchRequests {
   AiCfQwenQwen330BA3BFp8Messages1(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1);
 }
 
+enum AiCfQwenQwen330BA3BFp8JSONMode2Type {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
 enum AiCfQwenQwen330BA3BFp8Messages1Tools {
   AiCfQwenQwen330BA3BFp8Messages1ToolsName(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsName);
   AiCfQwenQwen330BA3BFp8Messages1ToolsType(Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Messages_1ToolsType);
 }
 
-enum ObjectChatCompletion {
+enum AiCfQwenQwen330BA3BFp8JSONMode3Type {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
+enum AiCfQwenQwen330BA3BFp8ChatCompletionResponseObject {
   @js("chat.completion") ChatCompletion;
 }
 
-enum ObjectTextCompletion {
+enum AiCfQwenQwen330BA3BFp8TextCompletionResponseObject {
   @js("text_completion") TextCompletion;
 }
 
-enum ExtendedOrStrict {
+enum AiCfDeepgramNova3InputCustomTopicMode {
+  @js("extended") Extended;
+  @js("strict") Strict;
+}
+
+enum AiCfDeepgramNova3InputCustomIntentMode {
   @js("extended") Extended;
   @js("strict") Strict;
 }
@@ -15826,6 +16294,21 @@ enum AiCfDeepgramNova3InputMode {
   @js("general") General;
   @js("medical") Medical;
   @js("finance") Finance;
+}
+
+enum AiCfQwenQwen3Embedding06BInputQueries {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfQwenQwen3Embedding06BInputDocuments {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfQwenQwen3Embedding06BInputText {
+  Str(str);
+  StrArray(arr<str>);
 }
 
 enum AiCfPipecatAiSmartTurnV2InputAudio {
@@ -15854,7 +16337,7 @@ enum AiCfDeepgramAura1InputSpeaker {
   @js("stella") Stella;
 }
 
-enum EncodingKind {
+enum AiCfDeepgramAura1InputEncoding {
   @js("linear16") Linear16;
   @js("flac") Flac;
   @js("mulaw") Mulaw;
@@ -15864,10 +16347,15 @@ enum EncodingKind {
   @js("aac") Aac;
 }
 
-enum ContainerKind {
+enum AiCfDeepgramAura1InputContainer {
   @js("none") None;
   @js("wav") Wav;
   @js("ogg") Ogg;
+}
+
+enum AiCfAi4BharatIndictrans2EnIndic1BInputText {
+  Str(str);
+  StrArray(arr<str>);
 }
 
 enum AiCfAi4BharatIndictrans2EnIndic1BInputTargetLanguage {
@@ -15907,9 +16395,19 @@ enum AiCfAi4BharatIndictrans2EnIndic1BInputTargetLanguage {
   @js("unr_Deva") UnrDeva;
 }
 
+enum AiCfAisingaporeGemmaSeaLionV427BItJSONModeType {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
 enum AiCfAisingaporeGemmaSeaLionV427BItMessagesTools {
   AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsName(Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsName);
   AiCfAisingaporeGemmaSeaLionV427BItMessagesToolsType(Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_MessagesToolsType);
+}
+
+enum AiCfAisingaporeGemmaSeaLionV427BItJSONMode1Type {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
 }
 
 enum AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequests {
@@ -15917,9 +16415,32 @@ enum AiCfAisingaporeGemmaSeaLionV427BItAsyncBatchRequests {
   AiCfAisingaporeGemmaSeaLionV427BItMessages1(Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1);
 }
 
+enum AiCfAisingaporeGemmaSeaLionV427BItJSONMode2Type {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
 enum AiCfAisingaporeGemmaSeaLionV427BItMessages1Tools {
   AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsName(Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsName);
   AiCfAisingaporeGemmaSeaLionV427BItMessages1ToolsType(Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Messages_1ToolsType);
+}
+
+enum AiCfAisingaporeGemmaSeaLionV427BItJSONMode3Type {
+  @js("json_object") JsonObject;
+  @js("json_schema") JsonSchema;
+}
+
+enum AiCfAisingaporeGemmaSeaLionV427BItChatCompletionResponseObject {
+  @js("chat.completion") ChatCompletion;
+}
+
+enum AiCfAisingaporeGemmaSeaLionV427BItTextCompletionResponseObject {
+  @js("text_completion") TextCompletion;
+}
+
+enum AiCfPfnetPlamoEmbedding1BInputText {
+  Str(str);
+  StrArray(arr<str>);
 }
 
 enum AiCfDeepgramFluxInputEncoding {
@@ -15982,6 +16503,22 @@ enum AiCfDeepgramAura2EnInputSpeaker {
   @js("zeus") Zeus;
 }
 
+enum AiCfDeepgramAura2EnInputEncoding {
+  @js("linear16") Linear16;
+  @js("flac") Flac;
+  @js("mulaw") Mulaw;
+  @js("alaw") Alaw;
+  @js("mp3") Mp3;
+  @js("opus") Opus;
+  @js("aac") Aac;
+}
+
+enum AiCfDeepgramAura2EnInputContainer {
+  @js("none") None;
+  @js("wav") Wav;
+  @js("ogg") Ogg;
+}
+
 enum AiCfDeepgramAura2EsInputSpeaker {
   @js("sirio") Sirio;
   @js("nestor") Nestor;
@@ -15993,6 +16530,22 @@ enum AiCfDeepgramAura2EsInputSpeaker {
   @js("selena") Selena;
   @js("estrella") Estrella;
   @js("javier") Javier;
+}
+
+enum AiCfDeepgramAura2EsInputEncoding {
+  @js("linear16") Linear16;
+  @js("flac") Flac;
+  @js("mulaw") Mulaw;
+  @js("alaw") Alaw;
+  @js("mp3") Mp3;
+  @js("opus") Opus;
+  @js("aac") Aac;
+}
+
+enum AiCfDeepgramAura2EsInputContainer {
+  @js("none") None;
+  @js("wav") Wav;
+  @js("ogg") Ogg;
 }
 
 enum GatewayRetriesMaxAttempts {
@@ -16009,7 +16562,14 @@ enum GatewayRetriesBackoff {
   @js("exponential") Exponential;
 }
 
-enum MetadataKind {
+enum GatewayOptionsMetadata {
+  F64(f64);
+  Str(str);
+  Bool(bool);
+  BigInt(bigint);
+}
+
+enum UniversalGatewayOptionsMetadata {
   F64(f64);
   Str(str);
   Bool(bool);
@@ -16021,6 +16581,20 @@ enum AiGatewayPatchLogFeedback {
   @js(1) One;
 }
 
+enum AiGatewayPatchLogMetadata {
+  F64(f64);
+  Str(str);
+  Bool(bool);
+  BigInt(bigint);
+}
+
+enum AiGatewayLogMetadata {
+  F64(f64);
+  Str(str);
+  Bool(bool);
+  BigInt(bigint);
+}
+
 enum F64OrStrOrBoolOrBigInt {
   F64(f64);
   Str(str);
@@ -16028,35 +16602,62 @@ enum F64OrStrOrBoolOrBigInt {
   BigInt(bigint);
 }
 
-enum CfAigMetadataKind {
+enum AIGatewayHeadersCfAigMetadata {
   Record(Record<F64OrStrOrBoolOrBigInt!>);
   Str(str);
 }
 
-enum CfAigCustomCostKind {
+enum AIGatewayHeadersCfAigCustomCost {
   AIGatewayHeadersCfAigCustomCostPerTokenIn(AIGatewayHeadersCfAigCustomCostPerTokenIn);
   AIGatewayHeadersCfAigCustomCostTotalCost(AIGatewayHeadersCfAigCustomCostTotalCost);
   Str(str);
 }
 
-enum F64OrStr {
+enum AIGatewayHeadersCfAigCacheTtl {
   F64(f64);
   Str(str);
 }
 
-enum BoolOrStr {
+enum AIGatewayHeadersCfAigSkipCache {
   Bool(bool);
   Str(str);
 }
 
-enum StrOrF64OrBoolOrObject {
+enum AIGatewayHeadersCfAigRequestTimeout {
+  F64(f64);
+  Str(str);
+}
+
+enum AIGatewayHeadersCfAigMaxAttempts {
+  F64(f64);
+  Str(str);
+}
+
+enum AIGatewayHeadersCfAigRetryDelay {
+  F64(f64);
+  Str(str);
+}
+
+enum AIGatewayHeadersCfAigCollectLog {
+  Bool(bool);
+  Str(str);
+}
+
+enum AIGatewayHeadersAtResult {
   Str(str);
   F64(f64);
   Bool(bool);
   Object(Object);
 }
 
-enum ProviderKind {
+enum AIGatewayHeadersValue {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+  Object(Object);
+}
+
+enum AIGatewayUniversalRequestProvider {
   AIGatewayProviders(AIGatewayProviders);
   Str(str);
 }
@@ -16064,6 +16665,11 @@ enum ProviderKind {
 enum AiGatewayData {
   AIGatewayUniversalRequestArray(arr<AIGatewayUniversalRequest>);
   AIGatewayUniversalRequest(AIGatewayUniversalRequest);
+}
+
+enum AiGatewayProvider {
+  AIGatewayProviders(AIGatewayProviders);
+  Str(str);
 }
 
 enum ComparisonFilterType {
@@ -16086,13 +16692,18 @@ enum CompoundFilterType {
   @js("or") Or;
 }
 
-enum FiltersKind {
+enum AutoRagSearchRequestFilters {
   CompoundFilter(CompoundFilter);
   ComparisonFilter(ComparisonFilter);
 }
 
 enum AutoRagAiSearchRequestStreamingStream {
   @js(true) True;
+}
+
+enum AutoRagAiSearchRequestStreamingFilters {
+  CompoundFilter(CompoundFilter);
+  ComparisonFilter(ComparisonFilter);
 }
 
 enum AutoRagSearchResponseObject {
@@ -16108,7 +16719,7 @@ enum BasicImageTransformationsFit {
   @js("squeeze") Squeeze;
 }
 
-enum SegmentKind {
+enum BasicImageTransformationsSegment {
   @js("foreground") Foreground;
 }
 
@@ -16132,7 +16743,7 @@ enum BasicImageTransformationsRotate {
   @js(360) N360;
 }
 
-enum ModeKind {
+enum BasicImageTransformationsGravityCoordinatesMode {
   @js("remainder") Remainder;
   @js("box-center") BoxCenter;
 }
@@ -16188,7 +16799,7 @@ enum RequestInitCfPropertiesImageBorder {
   RequestInitCfPropertiesImageBorderTop(RequestInitCfPropertiesImageBorderTop);
 }
 
-enum FlipKind {
+enum RequestInitCfPropertiesImageFlip {
   @js("h") H;
   @js("v") V;
   @js("hv") Hv;
@@ -16198,7 +16809,12 @@ enum RequestInitCfPropertiesImageCompression {
   @js("fast") Fast;
 }
 
-enum TlsClientAuthKind {
+enum IncomingRequestCfPropertiesTlsClientAuth {
+  IncomingRequestCfPropertiesTLSClientAuth(IncomingRequestCfPropertiesTLSClientAuth);
+  IncomingRequestCfPropertiesTLSClientAuthPlaceholder(IncomingRequestCfPropertiesTLSClientAuthPlaceholder);
+}
+
+enum IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth {
   IncomingRequestCfPropertiesTLSClientAuth(IncomingRequestCfPropertiesTLSClientAuth);
   IncomingRequestCfPropertiesTLSClientAuthPlaceholder(IncomingRequestCfPropertiesTLSClientAuthPlaceholder);
 }
@@ -16478,7 +17094,7 @@ enum IncomingRequestCfPropertiesTLSClientAuthCertPresented {
   @js("1") One;
 }
 
-enum Zero {
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertPresented {
   @js("0") Zero;
 }
 
@@ -16486,7 +17102,63 @@ enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertVerified {
   @js("NONE") NONE;
 }
 
-enum Empty {
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertRevoked {
+  @js("0") Zero;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerDN {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSubjectDN {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerDNRFC2253 {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSubjectDNRFC2253 {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerDNLegacy {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSubjectDNLegacy {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSerial {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerSerial {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertSKI {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertIssuerSKI {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertFingerprintSHA1 {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertFingerprintSHA256 {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertNotBefore {
+  @js("") Empty;
+}
+
+enum IncomingRequestCfPropertiesTLSClientAuthPlaceholderCertNotAfter {
   @js("") Empty;
 }
 
@@ -16517,9 +17189,29 @@ enum EmailAttachmentDisposition {
   @js("attachment") Attachment;
 }
 
-enum StrOrEmailAddress {
+enum SendEmailBuilderFrom {
   Str(str);
   EmailAddress(EmailAddress);
+}
+
+enum SendEmailBuilderTo {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum SendEmailBuilderReplyTo {
+  Str(str);
+  EmailAddress(EmailAddress);
+}
+
+enum SendEmailBuilderCc {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum SendEmailBuilderBcc {
+  Str(str);
+  StrArray(arr<str>);
 }
 
 enum ImageInfoResponseFormat {
@@ -16539,6 +17231,16 @@ enum ImageTransformFit {
   @js("squeeze") Squeeze;
   @js("cover") Cover;
   @js("crop") Crop;
+}
+
+enum ImageTransformFlip {
+  @js("h") H;
+  @js("v") V;
+  @js("hv") Hv;
+}
+
+enum ImageTransformSegment {
+  @js("foreground") Foreground;
 }
 
 enum ImageTransformGravityKind {
@@ -16570,7 +17272,7 @@ enum ImageDrawOptionsRepeat {
   Str(str);
 }
 
-enum EncodingBase64 {
+enum ImageInputOptionsEncoding {
   @js("base64") Base64;
 }
 
@@ -16582,6 +17284,10 @@ enum ImageOutputOptionsFormat {
   @js("image/avif") ImageAvif;
   @js("rgb") Rgb;
   @js("rgba") Rgba;
+}
+
+enum ImageUploadOptionsEncoding {
+  @js("base64") Base64;
 }
 
 enum ImageListOptionsSortOrder {
@@ -16597,6 +17303,10 @@ enum HostedImagesBindingImage {
 enum ImageTransformerImage {
   ReadableStream(ReadableStream<Uint8Array>);
   ImageTransformer(ImageTransformer);
+}
+
+enum ImageTransformationOutputOptionsEncoding {
+  @js("base64") Base64;
 }
 
 enum MediaTransformationInputOptionsFit {
@@ -16618,7 +17328,22 @@ enum MediaTransformationOutputOptionsFormat {
   @js("m4a") M4a;
 }
 
-enum ParamsKind {
+enum EventContextNext {
+  Request(Request<Any, CfProperties>);
+  Str(str);
+}
+
+enum EventContextParams {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum EventPluginContextNext {
+  Request(Request<Any, CfProperties>);
+  Str(str);
+}
+
+enum EventPluginContextParams {
   Str(str);
   StrArray(arr<str>);
 }
@@ -16626,6 +17351,12 @@ enum ParamsKind {
 enum PubSubMessagePayload {
   Str(str);
   Uint8Array(Uint8Array);
+}
+
+enum StreamCaptionStatus {
+  @js("ready") Ready;
+  @js("inprogress") Inprogress;
+  @js("error") Error;
 }
 
 enum InternalErrorName {
@@ -16682,7 +17413,15 @@ enum ImageConversionOptionsDescriptionLanguage {
   @js("de") De;
 }
 
-enum StrOrF64OrBoolOr2More {
+enum VectorizeVectorMetadataFilterAtResult {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+  VectorizeVectorMetadataFilterOpMap(VectorizeVectorMetadataFilterOpMap);
+  VectorizeVectorMetadataFilterCollectionOpMap(VectorizeVectorMetadataFilterCollectionOpMap);
+}
+
+enum VectorizeVectorMetadataFilterValue {
   Str(str);
   F64(f64);
   Bool(bool);
@@ -16695,12 +17434,22 @@ enum VectorizeQueryOptionsReturnMetadata {
   VectorizeMetadataRetrievalLevel(VectorizeMetadataRetrievalLevel);
 }
 
-enum ValuesKind {
+enum VectorizeVectorValues {
   VectorFloatArray(VectorFloatArray);
   F64Array(arr<f64>);
 }
 
-enum VectorKind {
+enum VectorizeMatchValues {
+  VectorFloatArray(VectorFloatArray);
+  F64Array(arr<f64>);
+}
+
+enum VectorizeIndexVector {
+  VectorFloatArray(VectorFloatArray);
+  F64Array(arr<f64>);
+}
+
+enum VectorizeQueryVector {
   VectorFloatArray(VectorFloatArray);
   F64Array(arr<f64>);
 }
@@ -16717,12 +17466,32 @@ enum InstanceStatusStatus {
   @js("unknown") Unknown;
 }
 
+enum AiCfBaaiBgeBaseEnV15OutputObjectPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
+}
+
+enum AiCfBaaiBgeSmallEnV15OutputObjectPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
+}
+
+enum AiCfBaaiBgeLargeEnV15OutputObjectPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
+}
+
+enum AiCfUnumUformGen2Qwen500MInputObjectImage {
+  F64Array(arr<f64>);
+  Str(str);
+}
+
 enum AiCfBaaiBgeM3InputObjectRequests {
   AiCfBaaiBgeM3InputQueryAndContexts1(Ai_Cf_Baai_Bge_M3_Input_QueryAnd_Contexts_1);
   AiCfBaaiBgeM3InputEmbedding1(Ai_Cf_Baai_Bge_M3_Input_Embedding_1);
 }
 
-enum SystemOrDeveloperOrUserOrAssistantOrTool {
+enum AiSearchSearchRequestMessagesRole {
   @js("system") System;
   @js("developer") Developer;
   @js("user") User;
@@ -16730,9 +17499,52 @@ enum SystemOrDeveloperOrUserOrAssistantOrTool {
   @js("tool") Tool;
 }
 
-enum ObjectOrStr {
+enum AiSearchChatCompletionsRequestMessagesRole {
+  @js("system") System;
+  @js("developer") Developer;
+  @js("user") User;
+  @js("assistant") Assistant;
+  @js("tool") Tool;
+}
+
+enum AiTextGenerationToolLegacyInputParametersType {
   @js("object") Object;
   @fallback Other(Str);
+}
+
+enum AiTextGenerationToolInputFunctionParametersType {
+  @js("object") Object;
+  @fallback Other(Str);
+}
+
+enum AiCfBaaiBgeBaseEnV15InputRequestsText {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfBaaiBgeBaseEnV15InputRequestsPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
+}
+
+enum AiCfBaaiBgeSmallEnV15InputRequestsText {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfBaaiBgeSmallEnV15InputRequestsPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
+}
+
+enum AiCfBaaiBgeLargeEnV15InputRequestsText {
+  Str(str);
+  StrArray(arr<str>);
+}
+
+enum AiCfBaaiBgeLargeEnV15InputRequestsPooling {
+  @js("mean") Mean;
+  @js("cls") Cls;
 }
 
 enum AiCfMetaLlama3211BVisionInstructMessagesMessagesContent {
@@ -16775,6 +17587,59 @@ enum AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent {
   AiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent);
 }
 
+enum AiCfQwenQwen330BA3BFp8ChatCompletionResponseChoicesMessageToolCallsType {
+  @js("function") Function;
+}
+
+enum AiCfAisingaporeGemmaSeaLionV427BItChatCompletionResponseChoicesMessageToolCallsType {
+  @js("function") Function;
+}
+
+enum PartialAiGatewayHeadersCfAigMetadata {
+  Record(Record<F64OrStrOrBoolOrBigInt!>);
+  Str(str);
+}
+
+enum PartialAiGatewayHeadersCfAigCustomCost {
+  AIGatewayHeadersCfAigCustomCostPerTokenIn(AIGatewayHeadersCfAigCustomCostPerTokenIn);
+  AIGatewayHeadersCfAigCustomCostTotalCost(AIGatewayHeadersCfAigCustomCostTotalCost);
+  Str(str);
+}
+
+enum PartialAiGatewayHeadersCfAigCacheTtl {
+  F64(f64);
+  Str(str);
+}
+
+enum PartialAiGatewayHeadersCfAigSkipCache {
+  Bool(bool);
+  Str(str);
+}
+
+enum PartialAiGatewayHeadersCfAigRequestTimeout {
+  F64(f64);
+  Str(str);
+}
+
+enum PartialAiGatewayHeadersCfAigMaxAttempts {
+  F64(f64);
+  Str(str);
+}
+
+enum PartialAiGatewayHeadersCfAigRetryDelay {
+  F64(f64);
+  Str(str);
+}
+
+enum PartialAiGatewayHeadersCfAigCollectLog {
+  Bool(bool);
+  Str(str);
+}
+
+enum AutoRagSearchResponseDataContentType {
+  @js("text") Text;
+}
+
 enum AutoRagSearchResponseDataAttributes {
   Str(str);
   F64(f64);
@@ -16786,12 +17651,59 @@ enum RequestInitCfPropertiesImageTrimBorderKind {
   RequestInitCfPropertiesImageTrimBorder(RequestInitCfPropertiesImageTrimBorder);
 }
 
+enum ImageTransformGravityMode {
+  @js("remainder") Remainder;
+  @js("box-center") BoxCenter;
+}
+
 enum ImageTransformTrimBorderKind {
   Bool(bool);
   ImageTransformTrimBorder(ImageTransformTrimBorder);
 }
 
-enum StrOrF64OrBool {
+enum VectorizeVectorMetadataFilterOpMapEq {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum VectorizeVectorMetadataFilterOpMapNe {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum VectorizeVectorMetadataFilterOpMapLt {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum VectorizeVectorMetadataFilterOpMapLte {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum VectorizeVectorMetadataFilterOpMapGt {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum VectorizeVectorMetadataFilterOpMapGte {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum VectorizeVectorMetadataFilterCollectionOpMapIn {
+  Str(str);
+  F64(f64);
+  Bool(bool);
+}
+
+enum VectorizeVectorMetadataFilterCollectionOpMapNin {
   Str(str);
   F64(f64);
   Bool(bool);
@@ -16815,6 +17727,11 @@ enum BodyInitKind {
 enum PagesFunctionKind {
   Response(Response);
   Future(future<Response>);
+}
+
+enum ParamsKind {
+  Str(str);
+  StrArray(arr<str>);
 }
 
 enum PagesPluginFunctionKind {

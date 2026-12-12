@@ -18,11 +18,11 @@ interface Placeholder {
 @js(instance = [kind = "attachment", disposition = "inline"] | [kind = "attachment", disposition = "attachment"])
 interface Attachment {
   @js(object = { kind = "attachment", disposition = disposition, filename = filename })
-  new(disposition: DispositionKind, filename: str);
+  new(disposition: AttachmentDisposition, filename: str);
   get kind(): AttachmentKind;
   set kind(value: AttachmentKind);
-  get disposition(): DispositionKind;
-  set disposition(value: DispositionKind);
+  get disposition(): AttachmentDisposition;
+  set disposition(value: AttachmentDisposition);
   get filename(): str;
   set filename(value: str);
 }
@@ -33,8 +33,8 @@ interface Part {
   new inline(contentId: str, filename: str);
   @js(object = { disposition = "attachment", filename = filename })
   new attachment(filename: str);
-  get disposition(): DispositionKind;
-  set disposition(value: DispositionKind);
+  get disposition(): PartDisposition;
+  set disposition(value: PartDisposition);
   get contentId(): str?;
   set contentId(value: str);
   get filename(): str;
@@ -44,21 +44,21 @@ interface Part {
 @js(instance = [disposition = "inline"] | [disposition = "attachment"])
 interface CappedAttachment {
   @js(object = { disposition = disposition, a = a, b = b, c = c, d = d, e = e, f = f })
-  new(disposition: DispositionKind, a: StrOrF64, b: StrOrF64, c: StrOrF64, d: StrOrF64, e: StrOrF64, f: StrOrF64);
-  get disposition(): DispositionKind;
-  set disposition(value: DispositionKind);
-  get a(): StrOrF64;
-  set a(value: StrOrF64);
-  get b(): StrOrF64;
-  set b(value: StrOrF64);
-  get c(): StrOrF64;
-  set c(value: StrOrF64);
-  get d(): StrOrF64;
-  set d(value: StrOrF64);
-  get e(): StrOrF64;
-  set e(value: StrOrF64);
-  get f(): StrOrF64;
-  set f(value: StrOrF64);
+  new(disposition: CappedAttachmentDisposition, a: CappedAttachmentA, b: CappedAttachmentB, c: CappedAttachmentC, d: CappedAttachmentD, e: CappedAttachmentE, f: CappedAttachmentF);
+  get disposition(): CappedAttachmentDisposition;
+  set disposition(value: CappedAttachmentDisposition);
+  get a(): CappedAttachmentA;
+  set a(value: CappedAttachmentA);
+  get b(): CappedAttachmentB;
+  set b(value: CappedAttachmentB);
+  get c(): CappedAttachmentC;
+  set c(value: CappedAttachmentC);
+  get d(): CappedAttachmentD;
+  set d(value: CappedAttachmentD);
+  get e(): CappedAttachmentE;
+  set e(value: CappedAttachmentE);
+  get f(): CappedAttachmentF;
+  set f(value: CappedAttachmentF);
 }
 
 enum PlaceholderCertPresented {
@@ -73,7 +73,7 @@ enum PlaceholderCertIssuerDN {
   @js("") Empty;
 }
 
-enum DispositionKind {
+enum AttachmentDisposition {
   @js("inline") Inline;
   @js("attachment") Attachment;
 }
@@ -82,7 +82,42 @@ enum AttachmentKind {
   @js("attachment") Attachment;
 }
 
-enum StrOrF64 {
+enum PartDisposition {
+  @js("inline") Inline;
+  @js("attachment") Attachment;
+}
+
+enum CappedAttachmentDisposition {
+  @js("inline") Inline;
+  @js("attachment") Attachment;
+}
+
+enum CappedAttachmentA {
+  Str(str);
+  F64(f64);
+}
+
+enum CappedAttachmentB {
+  Str(str);
+  F64(f64);
+}
+
+enum CappedAttachmentC {
+  Str(str);
+  F64(f64);
+}
+
+enum CappedAttachmentD {
+  Str(str);
+  F64(f64);
+}
+
+enum CappedAttachmentE {
+  Str(str);
+  F64(f64);
+}
+
+enum CappedAttachmentF {
   Str(str);
   F64(f64);
 }

@@ -23,9 +23,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "a")]
     fn __set_a_with_null(this: &O, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn c(this: &O) -> Option<L>;
+    pub fn c(this: &O) -> Option<OC>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_c(this: &O, val: L);
+    pub fn set_c(this: &O, val: OC);
     #[wasm_bindgen(method, setter, js_name = "c")]
     fn __set_c_with_null(this: &O, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -47,14 +47,14 @@ impl O {
     }
 }
 impl O {
-    pub fn new(a: L, c: L, d: OD) -> O {
+    pub fn new(a: L, c: OC, d: OD) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
         inner.set_c(c);
         inner.set_d(d);
         inner
     }
-    pub fn new_with_d_null(a: L, c: L) -> O {
+    pub fn new_with_d_null(a: L, c: OC) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
         inner.set_c(c);
@@ -75,14 +75,14 @@ impl O {
         inner.set_d_with_null();
         inner
     }
-    pub fn new_with_a_null(c: L, d: OD) -> O {
+    pub fn new_with_a_null(c: OC, d: OD) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a_with_null();
         inner.set_c(c);
         inner.set_d(d);
         inner
     }
-    pub fn new_with_a_null_and_d_null(c: L) -> O {
+    pub fn new_with_a_null_and_d_null(c: OC) -> O {
         let inner: O = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a_with_null();
         inner.set_c(c);
@@ -103,6 +103,13 @@ impl O {
         inner.set_d_with_null();
         inner
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OC {
+    Low = "low",
+    Medium = "medium",
+    High = "high",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
