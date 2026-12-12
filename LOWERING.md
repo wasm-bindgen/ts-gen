@@ -356,12 +356,18 @@ two interfaces are two enums, and a union written in place is no alias's
 enum for having its arms: what the source writes once, through an alias,
 is what changes together.
 
-So an enum is renamed only by its own owner, and by a declaration of
-exactly its name. Adding `Cache.remove(keys: string | string[])` leaves
-`KvKeys` as it is, and so does a `type Keys = string | string[]`. Adding
+So an enum is renamed only by its own owner, and by what spells exactly
+its name. Adding `Cache.remove(keys: string | string[])` leaves `KvKeys`
+as it is, and so does a `type Keys = string | string[]`. Adding
 `Kv.list(keys: string | number)` makes `KvKeys` the `KvDeleteKeys` and
 `KvListKeys` of its two methods, and adding an `interface KvKeys` renames
 the enum `KvDeleteKeys`.
+
+Another owner's use spells a name too, since a name is the words of its
+path joined: `Foo.barBaz` and `FooBar.baz` both ask for `FooBarBaz`. They
+are one enum while their arms agree, and a use of other arms under that
+name in either owner, `FooBar.qux(baz: boolean | number)`, leaves it to
+none of them: both are then `FooBarBazKind`.
 
 A use names the one union its type is, or is of: `keys: (string |
 number)[]` in `Kv` is `arr<KvKeys>`. A union inside another's arm is the
