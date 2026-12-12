@@ -293,7 +293,9 @@ impl<'a> Gen<'a> {
                  (above the {LIMIT}-binding limit), so no enum is taken whole beside its arms",
                 name()
             ));
-            positions.iter_mut().for_each(|(_, arms, _)| arms.retain(|a| !a.held));
+            positions
+                .iter_mut()
+                .for_each(|(_, arms, _)| arms.retain(|a| !a.held));
         } else if product > LIMIT && !whole {
             let name = name();
             self.warn(format!(

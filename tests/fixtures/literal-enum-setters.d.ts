@@ -7,9 +7,8 @@ declare class Coded {
   set code(value: Code | "z");
 }
 
-// A literal the enum already holds adds nothing to it: the setter keeps
-// the enum beside the literal. The getter is skipped, as it was before
-// the setter took the merged enum.
+// A literal the enum already holds adds nothing to it: the setter and the
+// constructor take the enum alone.
 interface Repeated {
   code: Code | "a";
 }

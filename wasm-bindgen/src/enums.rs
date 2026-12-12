@@ -530,7 +530,8 @@ impl<'a> Gen<'a> {
     }
 
     /// The literal of the enum `t`, written in `cx`, names under its
-    /// empties, where it has that one arm.
+    /// empties, where it has that one arm. A carrier enum's one value is
+    /// no literal: it is the type its source declares.
     pub(crate) fn lone_literal(&self, t: &Type, cx: &Context<'_>) -> Option<Literal> {
         let (inner, ..) = self.symbols.empties(t, cx);
         let Type::Named(r) = self.symbols.head(&inner, cx) else {
@@ -548,7 +549,7 @@ impl<'a> Gen<'a> {
         let flat = enums::flatten(&self.symbols, this).ok()?;
         match (&flat.arms[..], flat.shape) {
             ([a], _) if !a.arm.payload.is_empty() || a.is_fallback() => None,
-            ([a], Shape::Carrier(_)) => Some(Literal::Int(a.value)),
+            (_, Shape::Carrier(_)) => None,
             ([a], _) => a.arm.meta.attrs.js.literal().cloned(),
             _ => None,
         }
@@ -892,12 +893,21 @@ mod tests {
     }
 
     #[test]
+    fn a_carrier_enum_of_one_member_is_its_type() {
+        let ir =
+            "ir 1;\nenum Color: i32 { Red = 0; }\nenum One { @js(\"a\") A; }\nf(c: Color, o: One);";
+        let out = crate::rust(ir, &GenerateOptions::new());
+        assert!(out.contains("pub fn f_a(c: Color)"), "{out}");
+    }
+
+    #[test]
     fn a_callable_past_the_limit_by_its_held_enums_binds_each_arm() {
         let classes: String = (0..4).map(|i| format!("class C{i} {{}}\n")).collect();
         let arms: String = (0..4).map(|i| format!("V{i}(C{i}); ")).collect();
         // 4 arms of three parameters are 64 bindings, and the enum whole
         // beside each, read by `get`, 125.
-        let ir = format!("ir 1;\n{classes}enum E4 {{ {arms}}}\nget(): E4;\nat(a: E4, b: E4, c: E4);");
+        let ir =
+            format!("ir 1;\n{classes}enum E4 {{ {arms}}}\nget(): E4;\nat(a: E4, b: E4, c: E4);");
         let out = crate::rust(&ir, &GenerateOptions::new());
         assert_eq!(out.matches("pub fn at").count(), 64, "{out}");
         assert!(!out.contains("a: &E4"), "{out}");

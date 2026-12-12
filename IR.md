@@ -723,7 +723,10 @@ interface Event {
   the empties a setter doesn't take ([§9](#9-nullability)), so a value
   read is written back as it is. Others may sit beside it, as overloads
   of a call: a typed array's copy, an enum that is an arm of the
-  getter's, a view. A property without one is a validation error.
+  getter's, a view. A property without one is a validation error. A
+  setter of a value of another kind (`set classList(value: str)` beside
+  `get classList(): DOMTokenList`) is a setter of its own name,
+  `@js(name = "classList") set classListWithStr(value: str);`.
 * `new name(...)` exists for constructors whose keys would otherwise collide
   (hidden constants, §7), and for the constructors of a discriminated
   union's branches ([§7](#object-constructors)).
