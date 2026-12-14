@@ -356,8 +356,20 @@ fn lower_scalar(s: Scalar, v: &str, m: Mode, numbers: Numbers) -> String {
         },
         Numbers::Trap if big => ranged("$bigTrap"),
         Numbers::Trap => ranged("$intTrap"),
-        Numbers::Saturate if big => ranged("$bigSat"),
-        Numbers::Saturate => ranged("$intSat"),
+        Numbers::Saturate | Numbers::SaturateWrap if big => ranged("$bigSat"),
+        // Kotlin and Zena saturate a narrow type to `i32`, then narrow it.
+        Numbers::SaturateWrap
+            if matches!(s, Scalar::I8 | Scalar::U8 | Scalar::I16 | Scalar::U16) =>
+        {
+            let n = format!("$intSat({v}, {}, {}, {what})", i32::MIN, i32::MAX);
+            match s {
+                Scalar::I8 => format!("({n} << 24 >> 24)"),
+                Scalar::U8 => format!("({n} & 255)"),
+                Scalar::I16 => format!("({n} << 16 >> 16)"),
+                _ => format!("({n} & 65535)"),
+            }
+        }
+        Numbers::Saturate | Numbers::SaturateWrap => ranged("$intSat"),
         Numbers::Wrap => {
             // `ToInt32` truncates and wraps modulo 2^32, which every
             // narrower width divides.

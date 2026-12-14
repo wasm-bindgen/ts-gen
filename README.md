@@ -89,7 +89,7 @@ to per-member wire layouts for generators that don't link it:
 
 ```sh
 ts-gen --input worker.d.ts --provides ExportedHandler.fetch --ir -o worker.tw
-ts-gen --input worker.tw --json --profile "all-host, results = single, throws = js" > worker.json
+ts-gen --input worker.tw --json --profile "all-host, results = single, throws = js, numbers = saturate-wrap" > worker.json
 ```
 
 `.d.ts` input takes the producer options, for every output: `--lib-name`,
@@ -122,9 +122,9 @@ real compilers.
 | language | profile | generator | status |
 |---|---|---|---|
 | Rust | wasm-bindgen | [`ts-gen-wasm-bindgen`](wasm-bindgen) | the flags below; every type read from the IR |
-| Kotlin/Wasm | `all-host, results = single, throws = js` | [examples/kotlin-bindgen](examples/kotlin-bindgen) | imports, exports and async, through the bridge |
-| Zena | `all-gc` with host strings | [examples/zena-bindgen](examples/zena-bindgen) | imports, monomorphized generics |
-| Rust, on the bridge | `all-linear, refs = index, results = single, throws = status` | [examples/rust-bridge-experiment](examples/rust-bridge-experiment) | an experiment: imports and exported functions over scalars, strings and classes |
+| Kotlin/Wasm | `all-host, results = single, throws = js, numbers = saturate-wrap` | [examples/kotlin-bindgen](examples/kotlin-bindgen) | imports, exports and async, through the bridge |
+| Zena | `all-gc, str = host, numbers = saturate-wrap` | [examples/zena-bindgen](examples/zena-bindgen) | imports, monomorphized generics |
+| Rust, on the bridge | `all-linear, refs = index, results = single, throws = status, numbers = saturate` | [examples/rust-bridge-experiment](examples/rust-bridge-experiment) | an experiment: imports and exported functions over scalars, strings and classes |
 
 **Kotlin**: `kotlin-bindgen <lowered.json> <out-dir> [--package <pkg>]
 [--runtime]` writes Kotlin externals from `ts-gen --json`'s output. Kotlin

@@ -1872,6 +1872,7 @@ converts as the language's own cast would:
 | `trap` | 1 | `TypeError` | `TypeError` | Swift `Int32(x)`, Zig `@intFromFloat` |
 | `saturate` | 1 | the nearest bound | NaN 0, ±Infinity the bound | Rust `x as i32`, Kotlin `toInt()` |
 | `wrap` | 1 | modulo 2ⁿ | 0 | JS `ToInt32` |
+| `saturate-wrap` | 1 | `i8` … `u16`: saturated to `i32`, then modulo 2ⁿ; the rest as `saturate` | NaN 0, ±Infinity as out of range | Kotlin `toInt().toByte()`, Zena `x as u8`, Java `(byte) x` |
 
 * Every mode but `exact` truncates toward zero.
 * `wrap` takes the value modulo the type's width, two's complement:
@@ -2219,7 +2220,7 @@ generator. The IR is unchanged by it.
 | externref table | defined by the bridge and imported by the language, with its allocator (§14) |
 | exception handling | `modern` (default) \| `legacy` |
 | validation | on (default) \| untrusted \| off: which values from JS are validated (§10) |
-| `numbers` | `exact` (default) \| `trap` \| `saturate` \| `wrap`: how a validated number becomes an integer type (§10) |
+| `numbers` | `exact` (default) \| `trap` \| `saturate` \| `wrap` \| `saturate-wrap`: how a validated number becomes an integer type (§10) |
 | `box-none` | `null` (default) \| `unit`: an optional box's none in Wasm (§13) |
 | termination flag | off (default) \| on |
 | exported-class finalizers | on \| off |
@@ -2238,6 +2239,11 @@ Presets:
 
 Kotlin also needs `box-none = null`: it reads `undefined` as null, so it
 can't hold the unit box.
+
+No preset sets `numbers`; a language picks the one its cast has. Rust takes
+`saturate` (`as`), and Kotlin and Zena take `saturate-wrap`: `toInt()` and
+`as i32` saturate, and a `Byte` or `u8` is the low bits of the saturated
+`i32`.
 
 GC doesn't preclude a linear memory: a language may be GC for every category
 and still configure a memory, or turn GC off per category. A view is into

@@ -7,7 +7,7 @@ const val USAGE = """usage: kotlin-bindgen <lowered.json> <out-dir> [--package <
        kotlin-bindgen link <in.wasm> <links.tsv>... -o <out.wasm>
 
 Writes Kotlin/Wasm bindings for a lowered IR (`ts-gen --json --profile
-"all-host, results = single, throws = js"`):
+"all-host, results = single, throws = js, numbers = saturate-wrap"`):
   <out-dir>/<pkg>/flat/Flat.kt  one external or export per member, by wire
   <out-dir>/<pkg>/Bindings.kt   the typed API (default package: workers)
   <out-dir>/<pkg>/Tuples.kt     the tuples other than pairs and triples

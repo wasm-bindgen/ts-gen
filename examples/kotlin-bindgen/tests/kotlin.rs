@@ -1,7 +1,7 @@
 //! The Kotlin generator (`examples/kotlin-bindgen`), end to end.
 //!
 //! Every fixture IR is lowered under Kotlin's profile (`all-host`, with
-//! `results = single` and `throws = js`), generated, and
+//! `results = single`, `throws = js` and `numbers = saturate-wrap`), generated, and
 //! compared against `examples/kotlin-bindgen/tests/snapshots/<fixture>/`. Then each
 //! compiles as its own Kotlin/Wasm program (one Gradle build, a project per
 //! fixture), and each module's interop surface is checked against the
@@ -223,11 +223,13 @@ fn runtime(out: &mut Surface) {
 
 /// The profile Kotlin generates for: host carriers, with multi-value
 /// results spilled and errors read and set without tags, since Kotlin
-/// functions return one value and Kotlin can't declare Wasm tags.
+/// functions return one value and Kotlin can't declare Wasm tags. Numbers
+/// convert as Kotlin's `toInt()`, and `toInt().toByte()`, would.
 fn kotlin_profile() -> Profile {
     let mut p = Profile::all_host();
     p.results = ts_gen_abi::profile::Results::Single;
     p.throws = ts_gen_abi::profile::Throws::Js;
+    p.numbers = ts_gen_abi::profile::Numbers::SaturateWrap;
     p
 }
 

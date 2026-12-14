@@ -21,7 +21,8 @@ use ts_gen_abi::protocol;
 
 /// The profile the bindings are written for, which `ts-gen --bridge` takes
 /// as its `--profile`.
-pub const PROFILE: &str = "all-linear, refs = index, results = single, throws = status";
+pub const PROFILE: &str =
+    "all-linear, refs = index, results = single, throws = status, numbers = saturate";
 
 const RUNTIME: &str = include_str!("rt.rs");
 

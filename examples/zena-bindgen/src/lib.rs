@@ -98,17 +98,20 @@ use ts_gen_abi::layout::{
     ScalarNull, Shape, Storage, ValType,
 };
 use ts_gen_abi::naming::Slot;
-use ts_gen_abi::profile::{Profile, StrCarrier};
+use ts_gen_abi::profile::{Numbers, Profile, StrCarrier};
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 
 mod overloads;
 
 /// The profile the bindings are generated for: every category GC, with
 /// strings on the host carrier, which is what a Zena `String` is on `-t js`,
-/// and a box's none `ref.null`, Zena's `null`.
+/// and a box's none `ref.null`, Zena's `null`. A number converts to an
+/// integer as Zena's `as` does: saturating, and a narrow type saturates to
+/// `i32` and keeps its low bits.
 pub fn profile() -> Profile {
     Profile {
         str: StrCarrier::Host,
+        numbers: Numbers::SaturateWrap,
         ..Profile::all_gc()
     }
 }

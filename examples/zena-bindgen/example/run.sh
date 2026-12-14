@@ -14,7 +14,7 @@ B="$EX/build"
 OUT="$EX/out"
 BIN="$ROOT/target/debug"
 STD="$ROOT/abi/std.tw"
-PROFILE="all-gc, str = host"
+PROFILE="all-gc, str = host, numbers = saturate-wrap"
 
 (cd "$ROOT" && cargo build --quiet --bins -p ts-gen -p zena-bindgen)
 rm -rf "$B" "$OUT"

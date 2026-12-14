@@ -12,7 +12,7 @@ B="$DIR/build"
 OUT="$DIR/out"
 KOUT="$B/compileSync/wasmJs/main/productionExecutable/kotlin"
 BIN="$ROOT/target/debug"
-PROFILE="all-host, results = single, throws = js"
+PROFILE="all-host, results = single, throws = js, numbers = saturate-wrap"
 KOTLIN="$ROOT/examples/kotlin-bindgen/build/install/kotlin-bindgen/bin/kotlin-bindgen"
 
 (cd "$ROOT" && cargo build --quiet --bins -p ts-gen)

@@ -2,7 +2,7 @@
 
 An example language generator over the ts-gen IR, written in Kotlin. It
 reads `ts-gen --json`'s output under the profile `all-host, results =
-single, throws = js` and writes Kotlin/Wasm externals. Kotlin/Wasm names
+single, throws = js, numbers = saturate-wrap` and writes Kotlin/Wasm externals. Kotlin/Wasm names
 its own imports, so it also writes a `links.tsv`, and its `link` command
 renames the compiled module's imports to the keys the bridge reads.
 

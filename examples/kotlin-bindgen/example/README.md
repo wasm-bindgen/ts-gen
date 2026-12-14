@@ -3,7 +3,7 @@
 A tour of the Workers API from Kotlin/Wasm: a Cloudflare Worker over
 `tests/fixtures/workers-types.d.ts` and the JS standard library
 (`abi/std.tw`), bound through the v2 IR under the profile
-`all-host, results = single, throws = js`. Each route does one thing and
+`all-host, results = single, throws = js, numbers = saturate-wrap`. Each route does one thing and
 replies in plain text; `/` lists them.
 
 ```sh
@@ -63,7 +63,7 @@ The declarations beside the app:
 
 1. `ts-gen --ir`, with `--annotate annotate.d.ts`, `--with std.tw` and
    `--provides provides.d.ts`: the IR.
-2. `ts-gen --json --profile "all-host, results = single, throws = js"`,
+2. `ts-gen --json --profile "all-host, results = single, throws = js, numbers = saturate-wrap"`,
    then `kotlin-bindgen`, for `std.tw` and for the worker: the bindings
    (`build/std/` with `tsgen.runtime`, and `build/bindings/` over them
    with `--lib std=std`), each with a `links.tsv`.
@@ -87,6 +87,9 @@ the profile:
 * `results = single`: a call returns slot 0, and slots 1.. go through the
   bridge's `tw:ret` spill, popped right after an import returns and pushed
   before an export or trampoline returns, in slot order.
+* `numbers = saturate-wrap`: a JS number converts to an integer as Kotlin's
+  `toInt()` / `toLong()` would, and to `Byte` or `Short` as `toInt().toByte()`
+  would.
 * `throws = js`: a JS exception reaches Kotlin as a `JsException`; the
   bindings read its arm and message through `("tw:err", E)` and throw `E`'s
   typed exception (`ErrException` for `err`). An export that throws reports

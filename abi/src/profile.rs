@@ -95,6 +95,10 @@ pub enum Numbers {
     Trap,
     /// Truncated toward zero and clamped to the range; NaN is 0.
     Saturate,
+    /// As `Saturate`, except that `i8`, `u8`, `i16` and `u16` saturate to
+    /// `i32` and then keep its low bits: Kotlin's `toInt().toByte()`,
+    /// Zena's `as u8`.
+    SaturateWrap,
     /// Truncated toward zero and reduced modulo the type's width; NaN and
     /// ±Infinity are 0.
     Wrap,
@@ -365,6 +369,7 @@ impl Profile {
                         "exact" => Numbers::Exact,
                         "trap" => Numbers::Trap,
                         "saturate" => Numbers::Saturate,
+                        "saturate-wrap" => Numbers::SaturateWrap,
                         "wrap" => Numbers::Wrap,
                         _ => return Err(bad()),
                     }
@@ -455,6 +460,7 @@ impl fmt::Display for Profile {
             Numbers::Exact => "exact",
             Numbers::Trap => "trap",
             Numbers::Saturate => "saturate",
+            Numbers::SaturateWrap => "saturate-wrap",
             Numbers::Wrap => "wrap",
         };
         writeln!(f, "numbers = {numbers}")?;

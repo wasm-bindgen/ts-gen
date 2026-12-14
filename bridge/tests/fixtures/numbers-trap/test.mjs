@@ -26,24 +26,28 @@ const TE = Symbol("TypeError");
 const MAX53 = 2n ** 53n - 1n;
 const I64_MIN = -(2n ** 63n);
 const I64_MAX = 2n ** 63n - 1n;
-//   key            value          trap      saturate     wrap
+// Columns: probe, value, then trap, saturate, wrap and saturate-wrap.
+// saturate-wrap differs from saturate only for `i8` … `u16`, which saturate
+// to `i32` and keep its low bits; a row without it reads saturate's.
 const cases = [
-  ["i8", 1.5, 1, 1, 1],
-  ["i8", -1.5, -1, -1, -1],
-  ["i8", 127.9, 127, 127, 127],
-  ["i8", 128, TE, 127, -128],
-  ["i8", -129, TE, -128, 127],
-  ["i8", 300, TE, 127, 44],
-  ["i8", NaN, TE, 0, 0],
-  ["i8", Infinity, TE, 127, 0],
-  ["i8", -Infinity, TE, -128, 0],
-  ["u8", 300, TE, 255, 44],
-  ["u8", -1, TE, 0, 255],
-  ["u8", -0.5, 0, 0, 0],
-  ["u8", 255.5, 255, 255, 255],
-  ["i16", 32768, TE, 32767, -32768],
-  ["u16", 70000, TE, 65535, 4464],
-  ["u16", -1, TE, 0, 65535],
+  ["i8", 1.5, 1, 1, 1, 1],
+  ["i8", -1.5, -1, -1, -1, -1],
+  ["i8", 127.9, 127, 127, 127, 127],
+  ["i8", 128, TE, 127, -128, -128],
+  ["i8", -129, TE, -128, 127, 127],
+  ["i8", 300, TE, 127, 44, 44],
+  ["i8", NaN, TE, 0, 0, 0],
+  ["i8", Infinity, TE, 127, 0, -1],
+  ["i8", -Infinity, TE, -128, 0, 0],
+  ["i8", 1e10, TE, 127, 0, -1],
+  ["u8", 1e10, TE, 255, 0, 255],
+  ["u8", 300, TE, 255, 44, 44],
+  ["u8", -1, TE, 0, 255, 255],
+  ["u8", -0.5, 0, 0, 0, 0],
+  ["u8", 255.5, 255, 255, 255, 255],
+  ["i16", 32768, TE, 32767, -32768, -32768],
+  ["u16", 70000, TE, 65535, 4464, 4464],
+  ["u16", -1, TE, 0, 65535, 65535],
   ["i32", -2.5, -2, -2, -2],
   ["i32", 2 ** 31, TE, 2 ** 31 - 1, -(2 ** 31)],
   ["i32", 1e10, TE, 2 ** 31 - 1, 1410065408],
@@ -70,8 +74,8 @@ const cases = [
   ["u64", -1, TE, 0n, -1n],
   ["u64", -1n, TE, 0n, -1n],
   ["u64", 2n ** 64n, TE, -1n, 0n],
-  ["optU8", null, -(2 ** 31), -(2 ** 31), -(2 ** 31)],
-  ["optU8", 300, TE, 255, 44],
+  ["optU8", null, -(2 ** 31), -(2 ** 31), -(2 ** 31), -(2 ** 31)],
+  ["optU8", 300, TE, 255, 44, 44],
   ["optI53", undefined, I64_MIN, I64_MIN, I64_MIN],
   ["optI53", 2 ** 53, TE, MAX53, 0n],
   // A presence pair: the wire is `[present, value]`.
@@ -80,12 +84,12 @@ const cases = [
   ["optI64", 2 ** 63, TE, [1, I64_MAX], [1, I64_MIN]],
   ["optI64", -1.5, [1, -1n], [1, -1n], [1, -1n]],
   // A carrier enum converts as its carrier, `i8`.
-  ["small", 300, TE, 127, 44],
-  ["small", -1.5, -1, -1, -1],
-  ["optSmall", 128, TE, [1, 127], [1, -128]],
-  ["optSmall", undefined, [0, 0], [0, 0], [0, 0]],
+  ["small", 300, TE, 127, 44, 44],
+  ["small", -1.5, -1, -1, -1, -1],
+  ["optSmall", 128, TE, [1, 127], [1, -128], [1, -128]],
+  ["optSmall", undefined, [0, 0], [0, 0], [0, 0], [0, 0]],
 ];
-const column = { trap: 2, saturate: 3, wrap: 4 }[mode];
+const column = { trap: 2, saturate: 3, wrap: 4, "saturate-wrap": 5 }[mode];
 // Each probe's key, the type its values are named as in a TypeError, and
 // the zero wire arguments it takes.
 const probe = {
@@ -106,7 +110,7 @@ function got(m, value) {
 
 for (const c of cases) {
   const [m, value] = c;
-  const want = c[column];
+  const want = column === 5 && c.length < 6 ? c[3] : c[column];
   const label = `${mode}: ${m} ${typeof value === "bigint" ? `${value}n` : value}`;
   if (want === TE) L.throwsType(() => got(m, value), new RegExp(`expected ${of(m)[1]}`));
   else assert.deepEqual(got(m, value), want, label);

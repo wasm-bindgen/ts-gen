@@ -29,19 +29,20 @@ Stable Rust can't hold an `externref`, catch a Wasm exception or return
 several values, so the profile is fixed:
 
 ```text
-all-linear, refs = index, results = single, throws = status
+all-linear, refs = index, results = single, throws = status, numbers = saturate
 ```
 
 A reference is a slot of the bridge's table (`rt::Ref`, freed on drop), an
 import leads its results with a status, and results past the first are
-popped from the spill (IR.md §12, §13, §15).
+popped from the spill (IR.md §12, §13, §15). A JS number converts to an
+integer as Rust's `as` does (§10).
 
 ```sh
 ts-gen --input app.d.ts --ir -o app.tw
 rust-bridge-experiment app.tw -o src/bindings.rs
 cargo build --release --target wasm32-unknown-unknown
 ts-gen --input app.tw --bridge app.wasm -o out \
-  --profile "all-linear, refs = index, results = single, throws = status"
+  --profile "all-linear, refs = index, results = single, throws = status, numbers = saturate"
 ```
 
 The output is one file, declared as a module (`mod bindings;`). It holds

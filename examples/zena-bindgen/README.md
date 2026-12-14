@@ -2,7 +2,7 @@
 
 An example language generator over the ts-gen IR. It reads an `.tw` file and
 writes Zena `@external` declarations, one per generic instantiation, under
-the GC profile with host strings (`all-gc, str = host`).
+the GC profile with host strings (`all-gc, str = host, numbers = saturate-wrap`).
 
 It is an example of a language project built on ts-gen, not a language
 target of ts-gen: the generator depends only on the `ts-gen-abi` crate, for

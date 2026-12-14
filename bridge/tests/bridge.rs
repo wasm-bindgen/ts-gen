@@ -870,6 +870,7 @@ fixtures! {
     numbers_trap => "numbers-trap",
     numbers_saturate => "numbers-saturate",
     numbers_wrap => "numbers-wrap",
+    numbers_saturate_wrap => "numbers-saturate-wrap",
     sequences => "sequences",
     enums => "enums",
     classes => "classes",
