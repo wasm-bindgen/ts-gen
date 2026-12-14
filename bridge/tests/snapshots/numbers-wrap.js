@@ -487,10 +487,29 @@ function $f19(w0_0, w1_0, w1_1) {
   return t2;
 }
 
+// ("tw:js/global", "Probe#small(Small)")
+function $f20(w0_0, w1_0) {
+  const t1 = (w1_0 << 24 >> 24);
+  const r = w0_0.small(t1);
+  const t2 = ($num(r, "i8") << 24 >> 24);
+  return t2;
+}
+
+// ("tw:js/global", "Probe#optSmall(Small?)")
+function $f21(w0_0, w1_0, w1_1) {
+  const t1 = (w1_0 !== 0 ? (w1_1 << 24 >> 24) : undefined);
+  const r = w0_0.optSmall(t1);
+  const t2 = (r == null ? 0 : 1);
+  const t3 = (r == null ? 0 : ($num(r, "i8") << 24 >> 24));
+  const ra = $ret();
+  ra.i32[0] = t3;
+  return t2;
+}
+
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r16: $f16, r18: $f18, r19: $f19, throw_value: $throwValue },
+    "tw:glue": { r16: $f16, r18: $f18, r19: $f19, r21: $f21, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -518,6 +537,8 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#optI53(i53?)": $f17,
       "Probe#optF64(f64?)": $B.f18,
       "Probe#optI64(i64?)": $B.f19,
+      "Probe#small(Small)": $f20,
+      "Probe#optSmall(Small?)": $B.f21,
     },
   });
   $X = instance.exports;

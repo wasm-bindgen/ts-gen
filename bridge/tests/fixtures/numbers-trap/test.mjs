@@ -2,7 +2,11 @@ import { assert, lang, bridge } from "./harness.mjs";
 import mode from "./mode.mjs";
 
 class Probe {}
-for (const m of ["i8", "u8", "i16", "u16", "i32", "u32", "i53", "u53", "i64", "u64", "optU8", "optI53"]) {
+const probes = [
+  "i8", "u8", "i16", "u16", "i32", "u32", "i53", "u53", "i64", "u64",
+  "optU8", "optI53", "optU32", "optI64", "small", "optSmall",
+];
+for (const m of probes) {
   Probe.prototype[m] = function () {
     return this.next;
   };
@@ -70,25 +74,42 @@ const cases = [
   ["optU8", 300, TE, 255, 44],
   ["optI53", undefined, I64_MIN, I64_MIN, I64_MIN],
   ["optI53", 2 ** 53, TE, MAX53, 0n],
+  // A presence pair: the wire is `[present, value]`.
+  ["optU32", null, [0, 0], [0, 0], [0, 0]],
+  ["optU32", 2 ** 32, TE, [1, -1], [1, 0]],
+  ["optI64", 2 ** 63, TE, [1, I64_MAX], [1, I64_MIN]],
+  ["optI64", -1.5, [1, -1n], [1, -1n], [1, -1n]],
+  // A carrier enum converts as its carrier, `i8`.
+  ["small", 300, TE, 127, 44],
+  ["small", -1.5, -1, -1, -1],
+  ["optSmall", 128, TE, [1, 127], [1, -128]],
+  ["optSmall", undefined, [0, 0], [0, 0], [0, 0]],
 ];
 const column = { trap: 2, saturate: 3, wrap: 4 }[mode];
-const keys = {
-  optU8: "Probe#optU8(u8?)",
-  optI53: "Probe#optI53(i53?)",
+// Each probe's key, the type its values are named as in a TypeError, and
+// the zero wire arguments it takes.
+const probe = {
+  optU8: ["Probe#optU8(u8?)", "u8", [0]],
+  optI53: ["Probe#optI53(i53?)", "i53", [0n]],
+  optU32: ["Probe#optU32(u32?)", "u32", [0, 0]],
+  optI64: ["Probe#optI64(i64?)", "i64", [0, 0n]],
+  small: ["Probe#small(Small)", "i8", [0]],
+  optSmall: ["Probe#optSmall(Small?)", "i8", [0, 0]],
 };
-const big = (m) => /53|64/.test(m);
+const of = (m) => probe[m] ?? [`Probe#${m}(${m})`, m, [/53|64/.test(m) ? 0n : 0]];
 
 function got(m, value) {
   p.next = value;
-  return L.call(keys[m] ?? `Probe#${m}(${m})`, p, big(m) ? 0n : 0);
+  const [key, , wire] = of(m);
+  return L.call(key, p, ...wire);
 }
 
 for (const c of cases) {
   const [m, value] = c;
   const want = c[column];
   const label = `${mode}: ${m} ${typeof value === "bigint" ? `${value}n` : value}`;
-  if (want === TE) L.throwsType(() => got(m, value), new RegExp(`expected ${m.replace("opt", "")}`, "i"));
-  else assert.equal(got(m, value), want, label);
+  if (want === TE) L.throwsType(() => got(m, value), new RegExp(`expected ${of(m)[1]}`));
+  else assert.deepEqual(got(m, value), want, label);
 }
 
 // A value that isn't a number is a TypeError in every mode: the setting is
