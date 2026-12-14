@@ -9,6 +9,7 @@
     "memory": "32",
     "eh": "modern",
     "validation": "on",
+    "numbers": "exact",
     "box-none": "null",
     "termination": "off",
     "finalizers": "on",

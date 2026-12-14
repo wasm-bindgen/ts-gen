@@ -19,7 +19,9 @@ use ts_gen_abi::layout::{
     ArmLayout, EnumLayout, Host, Kind, Layouts, Lend, Origin, Pos, Position, Repr, ScalarNull,
     Shape, Signature,
 };
-use ts_gen_abi::profile::{BoxNone, Carrier, Encoding, Refs, StrCarrier, Throws, Validation};
+use ts_gen_abi::profile::{
+    BoxNone, Carrier, Encoding, Numbers, Refs, StrCarrier, Throws, Validation,
+};
 use ts_gen_abi::resolve::{Context, Location, Symbols, Target, TypeDecl};
 use ts_gen_abi::text;
 
@@ -299,7 +301,7 @@ fn lift_scalar(s: Scalar, w: &str) -> String {
     }
 }
 
-fn lower_scalar(s: Scalar, v: &str, m: Mode) -> String {
+fn lower_scalar(s: Scalar, v: &str, m: Mode, numbers: Numbers) -> String {
     // Trusted, a narrow carrier still narrows, so the language reads it in
     // range whatever the value. The rest is Wasm's own conversion.
     if !m.checked {
@@ -313,20 +315,66 @@ fn lower_scalar(s: Scalar, v: &str, m: Mode) -> String {
             Scalar::I32 | Scalar::U32 | Scalar::F16 | Scalar::F32 | Scalar::F64 => v.to_string(),
         };
     }
-    let int = |lo: i64, hi: i64| format!("$int({v}, {lo}, {hi}, {})", js_str(s.name()));
-    match s {
-        Scalar::Bool => format!("$bool({v})"),
-        Scalar::I8 => int(-128, 127),
-        Scalar::U8 => int(0, 255),
-        Scalar::I16 => int(-32768, 32767),
-        Scalar::U16 => int(0, 65535),
-        Scalar::I32 => int(i32::MIN as i64, i32::MAX as i64),
-        Scalar::U32 => int(0, u32::MAX as i64),
-        Scalar::I53 => format!("$i53({v})"),
-        Scalar::U53 => format!("$u53({v})"),
-        Scalar::I64 => format!("$i64({v})"),
-        Scalar::U64 => format!("$u64({v})"),
-        Scalar::F16 | Scalar::F32 | Scalar::F64 => format!("$num({v}, {})", js_str(s.name())),
+    let what = js_str(s.name());
+    // The range of an integer type, `None` for the rest.
+    let range: Option<(i128, i128)> = match s {
+        Scalar::I8 => Some((-128, 127)),
+        Scalar::U8 => Some((0, 255)),
+        Scalar::I16 => Some((-32768, 32767)),
+        Scalar::U16 => Some((0, 65535)),
+        Scalar::I32 => Some((i32::MIN.into(), i32::MAX.into())),
+        Scalar::U32 => Some((0, u32::MAX.into())),
+        Scalar::I53 => Some((-(1 << 53) + 1, (1 << 53) - 1)),
+        Scalar::U53 => Some((0, (1 << 53) - 1)),
+        Scalar::I64 => Some((i64::MIN.into(), i64::MAX.into())),
+        Scalar::U64 => Some((0, u64::MAX.into())),
+        Scalar::Bool | Scalar::F16 | Scalar::F32 | Scalar::F64 => None,
+    };
+    let Some((lo, hi)) = range else {
+        return match s {
+            Scalar::Bool => format!("$bool({v})"),
+            _ => format!("$num({v}, {what})"),
+        };
+    };
+    let big = matches!(s, Scalar::I64 | Scalar::U64);
+    let wide = matches!(s, Scalar::I53 | Scalar::U53);
+    // `i53` and `u53` are clamped and tested as numbers, and cross as
+    // bigints. `i64` and `u64` take a bigint too, so they're bigints
+    // throughout.
+    let ranged = |f: &str| match (big, wide) {
+        (true, _) => format!("{f}({v}, {lo}n, {hi}n, {what})"),
+        (_, true) => format!("BigInt({f}({v}, {lo}, {hi}, {what}))"),
+        _ => format!("{f}({v}, {lo}, {hi}, {what})"),
+    };
+    match numbers {
+        Numbers::Exact => match s {
+            Scalar::I53 => format!("$i53({v})"),
+            Scalar::U53 => format!("$u53({v})"),
+            Scalar::I64 => format!("$i64({v})"),
+            Scalar::U64 => format!("$u64({v})"),
+            _ => format!("$int({v}, {lo}, {hi}, {what})"),
+        },
+        Numbers::Trap if big => ranged("$bigTrap"),
+        Numbers::Trap => ranged("$intTrap"),
+        Numbers::Saturate if big => ranged("$bigSat"),
+        Numbers::Saturate => ranged("$intSat"),
+        Numbers::Wrap => {
+            // `ToInt32` truncates and wraps modulo 2^32, which every
+            // narrower width divides.
+            let n = format!("$num({v}, {what})");
+            match s {
+                Scalar::I8 => format!("({n} << 24 >> 24)"),
+                Scalar::U8 => format!("({n} & 255)"),
+                Scalar::I16 => format!("({n} << 16 >> 16)"),
+                Scalar::U16 => format!("({n} & 65535)"),
+                Scalar::I32 => format!("({n} | 0)"),
+                Scalar::U32 => format!("({n} >>> 0)"),
+                Scalar::I53 => format!("$wrapI53({v})"),
+                Scalar::U53 => format!("$wrapU53({v})"),
+                Scalar::I64 => format!("BigInt.asIntN(64, $bigWrap({v}, {what}))"),
+                _ => format!("BigInt.asUintN(64, $bigWrap({v}, {what}))"),
+            }
+        }
     }
 }
 
@@ -1210,11 +1258,11 @@ impl<'a, 'b> Glue<'a, 'b> {
                 }
                 Vec::new()
             }
-            Kind::Scalar(s) => vec![b.bind(lower_scalar(*s, v, m))],
+            Kind::Scalar(s) => vec![b.bind(lower_scalar(*s, v, m, self.l.profile.numbers))],
             Kind::NullScalar(s, ScalarNull::Niche(n)) => vec![b.bind(format!(
                 "({v} == null ? {} : {})",
                 niche(*s, *n),
-                lower_scalar(*s, v, m)
+                lower_scalar(*s, v, m, self.l.profile.numbers)
             ))],
             Kind::NullScalar(s, ScalarNull::Present) => {
                 let zero = scalar_jv(*s).zero();
@@ -1222,7 +1270,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     b.bind(format!("({v} == null ? 0 : 1)")),
                     b.bind(format!(
                         "({v} == null ? {zero} : {})",
-                        lower_scalar(*s, v, m)
+                        lower_scalar(*s, v, m, self.l.profile.numbers)
                     )),
                 ]
             }
@@ -1357,11 +1405,11 @@ impl<'a, 'b> Glue<'a, 'b> {
                         b.bind(format!("({v} == null ? 0 : 1)")),
                         b.bind(format!(
                             "({v} == null ? {zero} : {})",
-                            lower_scalar(*c, v, m)
+                            lower_scalar(*c, v, m, self.l.profile.numbers)
                         )),
                     ]
                 }
-                Shape::Carrier(c) => vec![b.bind(lower_scalar(*c, v, m))],
+                Shape::Carrier(c) => vec![b.bind(lower_scalar(*c, v, m, self.l.profile.numbers))],
                 Shape::Index => {
                     let h = self.enum_lower(layout, m)?;
                     vec![b.bind(if *nullable {
@@ -1563,7 +1611,8 @@ impl<'a, 'b> Glue<'a, 'b> {
             false => e,
         };
         // Scalars and strings normalize as they validate.
-        let norm = |s: Scalar| lift_scalar(s, &lower_scalar(s, v, m));
+        let numbers = self.l.profile.numbers;
+        let norm = |s: Scalar| lift_scalar(s, &lower_scalar(s, v, m, numbers));
         Ok(match &r.kind {
             Kind::Lit(l) => {
                 if m.checked || !m.trusted {

@@ -94,6 +94,55 @@ function $u64(v) {
   $fail("u64", v);
 }
 
+// `numbers = trap | saturate | wrap` (IR.md §10): a number's fraction is
+// truncated, and what's out of range is the setting's.
+function $intTrap(v, lo, hi, what) {
+  const t = Math.trunc($num(v, what));
+  if (!(t >= lo && t <= hi)) $fail(what, v);
+  return t;
+}
+
+function $intSat(v, lo, hi, what) {
+  const t = Math.trunc($num(v, what));
+  return t < lo ? lo : t > hi ? hi : t || 0;
+}
+
+// `i53`'s range is symmetric, so its wrap keeps the sign and takes the
+// magnitude modulo 2^53. `%` is exact on doubles.
+function $wrapI53(v) {
+  const r = Math.trunc($num(v, "i53")) % 2 ** 53;
+  return BigInt(r || 0);
+}
+
+function $wrapU53(v) {
+  const r = Math.trunc($num(v, "u53")) % 2 ** 53;
+  return BigInt(r < 0 ? r + 2 ** 53 : r || 0);
+}
+
+// An `i64` or `u64` from a bigint or a number, truncated; null for NaN and
+// ±Infinity, which have no integer.
+function $big(v, what) {
+  if (typeof v === "bigint") return v;
+  if (typeof v !== "number") $fail(what, v);
+  return Number.isFinite(v) ? BigInt(Math.trunc(v)) : null;
+}
+
+function $bigTrap(v, lo, hi, what) {
+  const t = $big(v, what);
+  if (t === null || t < lo || t > hi) $fail(what, v);
+  return t;
+}
+
+function $bigSat(v, lo, hi, what) {
+  const t = $big(v, what);
+  if (t === null) return v > 0 ? hi : v < 0 ? lo : 0n;
+  return t < lo ? lo : t > hi ? hi : t;
+}
+
+function $bigWrap(v, what) {
+  return $big(v, what) ?? 0n;
+}
+
 // A trusted string that's encoded (IR.md §10): its length sizes the
 // allocation, so it's made a string first.
 function $ustr(v) {

@@ -867,6 +867,9 @@ macro_rules! fixtures {
 
 fixtures! {
     scalars => "scalars",
+    numbers_trap => "numbers-trap",
+    numbers_saturate => "numbers-saturate",
+    numbers_wrap => "numbers-wrap",
     sequences => "sequences",
     enums => "enums",
     classes => "classes",

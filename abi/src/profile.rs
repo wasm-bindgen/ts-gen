@@ -86,6 +86,20 @@ pub enum Validation {
     Off,
 }
 
+/// How a validated JS number becomes an integer type (§10).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Numbers {
+    /// An integer in range, else a `TypeError`.
+    Exact,
+    /// Truncated toward zero; out of range or not finite, a `TypeError`.
+    Trap,
+    /// Truncated toward zero and clamped to the range; NaN is 0.
+    Saturate,
+    /// Truncated toward zero and reduced modulo the type's width; NaN and
+    /// ±Infinity are 0.
+    Wrap,
+}
+
 /// How a JS reference crosses between the language and the bridge (§13).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refs {
@@ -123,6 +137,7 @@ pub struct Profile {
     pub memory: Option<MemoryWidth>,
     pub eh: Eh,
     pub validation: Validation,
+    pub numbers: Numbers,
     pub box_none: BoxNone,
     /// `tw:terminated`, checked on every entry.
     pub termination_flag: bool,
@@ -173,6 +188,7 @@ impl Profile {
             memory: Some(MemoryWidth::M32),
             eh: Eh::Modern,
             validation: Validation::On,
+            numbers: Numbers::Exact,
             box_none: BoxNone::Null,
             termination_flag: false,
             finalizers: true,
@@ -344,6 +360,15 @@ impl Profile {
                         _ => return Err(bad()),
                     }
                 }
+                "numbers" => {
+                    p.numbers = match value {
+                        "exact" => Numbers::Exact,
+                        "trap" => Numbers::Trap,
+                        "saturate" => Numbers::Saturate,
+                        "wrap" => Numbers::Wrap,
+                        _ => return Err(bad()),
+                    }
+                }
                 "box-none" => {
                     p.box_none = match value {
                         "null" => BoxNone::Null,
@@ -426,6 +451,13 @@ impl fmt::Display for Profile {
             Validation::Off => "off",
         };
         writeln!(f, "validation = {validation}")?;
+        let numbers = match self.numbers {
+            Numbers::Exact => "exact",
+            Numbers::Trap => "trap",
+            Numbers::Saturate => "saturate",
+            Numbers::Wrap => "wrap",
+        };
+        writeln!(f, "numbers = {numbers}")?;
         let box_none = match self.box_none {
             BoxNone::Null => "null",
             BoxNone::Unit => "unit",

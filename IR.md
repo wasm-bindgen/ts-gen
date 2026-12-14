@@ -1854,12 +1854,37 @@ Validated:
 * **Every validation failure throws `TypeError`**: a wrong `typeof`, a
   non-integer, or an out-of-range value alike.
 * There are no implicit Wasm conversions (no wrapping, no `ToInt32`), and no
-  `bool` coercion.
+  `bool` coercion. A number becomes an integer type as `numbers` says (see
+  below).
 * At a `T!`, `undefined` is a `TypeError`, at any depth the bridge
   validates (a box position included), unless it's a `T`: an `Any!`, an
   erased `T!` (which `box-none = null` folds into `ref.null` all the same),
   or an enum with an arm that takes it. Where the value is
   trusted instead, it reads as the absence.
+
+`numbers` (a profile option, §12) is how a validated JS number becomes an
+integer type (`i8` … `u64`, and a carrier enum's carrier), so that it
+converts as the language's own cast would:
+
+| `numbers` | `1.5` | out of range | NaN, ±Infinity | as in |
+|---|---|---|---|---|
+| `exact` (the default) | `TypeError` | `TypeError` | `TypeError` | |
+| `trap` | 1 | `TypeError` | `TypeError` | Swift `Int32(x)`, Zig `@intFromFloat` |
+| `saturate` | 1 | the nearest bound | NaN 0, ±Infinity the bound | Rust `x as i32`, Kotlin `toInt()` |
+| `wrap` | 1 | modulo 2ⁿ | 0 | JS `ToInt32` |
+
+* Every mode but `exact` truncates toward zero.
+* `wrap` takes the value modulo the type's width, two's complement:
+  `u8` 300 is 44, `i8` 128 is -128. `i53`'s range is symmetric, so its wrap
+  keeps the sign and takes the magnitude modulo 2⁵³; `u53`'s is modulo
+  2⁵³.
+* An `i64` or `u64` from a bigint is in range or not as from a number:
+  `trap` throws, `saturate` clamps, `wrap` is `BigInt.asIntN(64, v)` /
+  `asUintN`.
+* The type test runs in every mode: `"404"`, `true`, or a bigint for a
+  number type is a `TypeError`.
+* It doesn't apply to a trusted value, the floats, dispatch (an arm's
+  number literal is still compared exactly), or a value from the language.
 
 Trusted, a value converts as a valid one does, with no test of its type:
 
@@ -1907,8 +1932,8 @@ Example: `setStatus(code: u16)` exported to JS.
 | JS call | result |
 |---|---|
 | `setStatus(404)` | the language receives `i32` 404 |
-| `setStatus(70000)` | `TypeError` |
-| `setStatus(4.5)` | `TypeError` |
+| `setStatus(70000)` | `TypeError`; 65535 under `numbers = saturate`, 4464 under `wrap` |
+| `setStatus(4.5)` | `TypeError`; 4 under `trap`, `saturate` and `wrap` |
 | `setStatus("404")` | `TypeError` |
 
 For `size(): u53`, a JS result of `2 ** 53` is a `TypeError`. For
@@ -2194,6 +2219,7 @@ generator. The IR is unchanged by it.
 | externref table | defined by the bridge and imported by the language, with its allocator (§14) |
 | exception handling | `modern` (default) \| `legacy` |
 | validation | on (default) \| untrusted \| off: which values from JS are validated (§10) |
+| `numbers` | `exact` (default) \| `trap` \| `saturate` \| `wrap`: how a validated number becomes an integer type (§10) |
 | `box-none` | `null` (default) \| `unit`: an optional box's none in Wasm (§13) |
 | termination flag | off (default) \| on |
 | exported-class finalizers | on \| off |
