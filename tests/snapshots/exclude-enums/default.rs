@@ -78,14 +78,21 @@ pub mod inner {
         #[wasm_bindgen(method, getter)]
         pub fn value(this: &Valued) -> ValuedValue;
         #[wasm_bindgen(method, setter)]
-        pub fn set_value(this: &Valued, val: &str);
+        pub fn set_value(this: &Valued, val: &ValuedValue);
+        #[wasm_bindgen(method, setter, js_name = "value")]
+        pub fn set_value_with_str(this: &Valued, val: &str);
         #[wasm_bindgen(method, setter, js_name = "value")]
         pub fn set_value_with_f64(this: &Valued, val: f64);
     }
     impl Valued {
-        pub fn new(value: &str) -> Valued {
+        pub fn new(value: &ValuedValue) -> Valued {
             let inner: Valued = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value(value);
+            inner
+        }
+        pub fn new_with_str(value: &str) -> Valued {
+            let inner: Valued = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_value_with_str(value);
             inner
         }
         pub fn new_with_f64(value: f64) -> Valued {

@@ -10,31 +10,37 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Placeholder;
     #[wasm_bindgen(method, getter, js_name = "certPresented")]
-    pub fn cert_presented(this: &Placeholder) -> String;
+    pub fn cert_presented(this: &Placeholder) -> PlaceholderCertPresented;
     #[wasm_bindgen(method, setter, js_name = "certPresented")]
-    fn __set_cert_presented(this: &Placeholder, val: &str);
+    pub fn set_cert_presented(this: &Placeholder, val: PlaceholderCertPresented);
+    #[wasm_bindgen(method, setter, js_name = "certPresented")]
+    fn __set_cert_presented_0(this: &Placeholder, val: &str);
     #[wasm_bindgen(method, getter, js_name = "certVerified")]
-    pub fn cert_verified(this: &Placeholder) -> String;
+    pub fn cert_verified(this: &Placeholder) -> PlaceholderCertVerified;
     #[wasm_bindgen(method, setter, js_name = "certVerified")]
-    fn __set_cert_verified(this: &Placeholder, val: &str);
+    pub fn set_cert_verified(this: &Placeholder, val: PlaceholderCertVerified);
+    #[wasm_bindgen(method, setter, js_name = "certVerified")]
+    fn __set_cert_verified_none(this: &Placeholder, val: &str);
     #[wasm_bindgen(method, getter, js_name = "certIssuerDN")]
-    pub fn cert_issuer_dn(this: &Placeholder) -> String;
+    pub fn cert_issuer_dn(this: &Placeholder) -> PlaceholderCertIssuerDN;
     #[wasm_bindgen(method, setter, js_name = "certIssuerDN")]
-    fn __set_cert_issuer_dn(this: &Placeholder, val: &str);
+    pub fn set_cert_issuer_dn(this: &Placeholder, val: PlaceholderCertIssuerDN);
+    #[wasm_bindgen(method, setter, js_name = "certIssuerDN")]
+    fn __set_cert_issuer_dn_empty(this: &Placeholder, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn verified(this: &Placeholder) -> Option<bool>;
     #[wasm_bindgen(method, setter)]
     pub fn set_verified(this: &Placeholder, val: bool);
 }
 impl Placeholder {
-    pub fn set_cert_presented(&self) {
-        self.__set_cert_presented("0")
+    pub fn set_cert_presented_0(&self) {
+        self.__set_cert_presented_0("0")
     }
-    pub fn set_cert_verified(&self) {
-        self.__set_cert_verified("NONE")
+    pub fn set_cert_verified_none(&self) {
+        self.__set_cert_verified_none("NONE")
     }
-    pub fn set_cert_issuer_dn(&self) {
-        self.__set_cert_issuer_dn("")
+    pub fn set_cert_issuer_dn_empty(&self) {
+        self.__set_cert_issuer_dn_empty("")
     }
 }
 impl Placeholder {
@@ -45,9 +51,9 @@ impl Placeholder {
     #[doc = " Start a builder with `certPresented: \"0\"`, `certVerified: \"NONE\"` and `certIssuerDN: \"\"`."]
     pub fn builder() -> PlaceholderBuilder {
         let inner: Placeholder = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_cert_presented();
-        inner.set_cert_verified();
-        inner.set_cert_issuer_dn();
+        inner.set_cert_presented_0();
+        inner.set_cert_verified_none();
+        inner.set_cert_issuer_dn_empty();
         PlaceholderBuilder { inner }
     }
 }
@@ -79,9 +85,11 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Attachment) -> String;
+    pub fn kind(this: &Attachment) -> AttachmentKind;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_kind(this: &Attachment, val: AttachmentKind);
     #[wasm_bindgen(method, setter, js_name = "kind")]
-    fn __set_kind(this: &Attachment, val: &str);
+    fn __set_kind_attachment(this: &Attachment, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn disposition(this: &Attachment) -> DispositionKind;
     #[wasm_bindgen(method, setter)]
@@ -92,15 +100,15 @@ extern "C" {
     pub fn set_filename(this: &Attachment, val: &str);
 }
 impl Attachment {
-    pub fn set_kind(&self) {
-        self.__set_kind("attachment")
+    pub fn set_kind_attachment(&self) {
+        self.__set_kind_attachment("attachment")
     }
 }
 impl Attachment {
     #[doc = " Construct with `kind: \"attachment\"`."]
     pub fn new(disposition: DispositionKind, filename: &str) -> Attachment {
         let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind();
+        inner.set_kind_attachment();
         inner.set_disposition(disposition);
         inner.set_filename(filename);
         inner
@@ -183,37 +191,49 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn a(this: &CappedAttachment) -> StrOrF64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_a(this: &CappedAttachment, val: &str);
+    pub fn set_a(this: &CappedAttachment, val: &StrOrF64);
+    #[wasm_bindgen(method, setter, js_name = "a")]
+    pub fn set_a_with_str(this: &CappedAttachment, val: &str);
     #[wasm_bindgen(method, setter, js_name = "a")]
     pub fn set_a_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn b(this: &CappedAttachment) -> StrOrF64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_b(this: &CappedAttachment, val: &str);
+    pub fn set_b(this: &CappedAttachment, val: &StrOrF64);
+    #[wasm_bindgen(method, setter, js_name = "b")]
+    pub fn set_b_with_str(this: &CappedAttachment, val: &str);
     #[wasm_bindgen(method, setter, js_name = "b")]
     pub fn set_b_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn c(this: &CappedAttachment) -> StrOrF64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_c(this: &CappedAttachment, val: &str);
+    pub fn set_c(this: &CappedAttachment, val: &StrOrF64);
+    #[wasm_bindgen(method, setter, js_name = "c")]
+    pub fn set_c_with_str(this: &CappedAttachment, val: &str);
     #[wasm_bindgen(method, setter, js_name = "c")]
     pub fn set_c_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn d(this: &CappedAttachment) -> StrOrF64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_d(this: &CappedAttachment, val: &str);
+    pub fn set_d(this: &CappedAttachment, val: &StrOrF64);
+    #[wasm_bindgen(method, setter, js_name = "d")]
+    pub fn set_d_with_str(this: &CappedAttachment, val: &str);
     #[wasm_bindgen(method, setter, js_name = "d")]
     pub fn set_d_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn e(this: &CappedAttachment) -> StrOrF64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_e(this: &CappedAttachment, val: &str);
+    pub fn set_e(this: &CappedAttachment, val: &StrOrF64);
+    #[wasm_bindgen(method, setter, js_name = "e")]
+    pub fn set_e_with_str(this: &CappedAttachment, val: &str);
     #[wasm_bindgen(method, setter, js_name = "e")]
     pub fn set_e_with_f64(this: &CappedAttachment, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn f(this: &CappedAttachment) -> StrOrF64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_f(this: &CappedAttachment, val: &str);
+    pub fn set_f(this: &CappedAttachment, val: &StrOrF64);
+    #[wasm_bindgen(method, setter, js_name = "f")]
+    pub fn set_f_with_str(this: &CappedAttachment, val: &str);
     #[wasm_bindgen(method, setter, js_name = "f")]
     pub fn set_f_with_f64(this: &CappedAttachment, val: f64);
 }
@@ -229,12 +249,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
-        inner.set_c(c);
-        inner.set_d(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_str_and_str_and_str_and_str_and_f64(
@@ -248,11 +268,11 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
-        inner.set_c(c);
-        inner.set_d(d);
-        inner.set_e(e);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -267,12 +287,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
-        inner.set_c(c);
-        inner.set_d(d);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_str_and_str_and_str_and_f64_and_f64(
@@ -286,10 +306,10 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
-        inner.set_c(c);
-        inner.set_d(d);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
         inner
@@ -305,12 +325,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
-        inner.set_c(c);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_str_and_f64(
@@ -324,11 +344,11 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
-        inner.set_c(c);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -343,12 +363,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
-        inner.set_c(c);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_str_and_str_and_f64_and_f64_and_f64(
@@ -362,9 +382,9 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
-        inner.set_c(c);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
@@ -381,12 +401,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_str_and_f64(
@@ -400,11 +420,11 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
-        inner.set_e(e);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -419,12 +439,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_str_and_f64_and_f64(
@@ -438,10 +458,10 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
         inner
@@ -457,12 +477,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_str_and_f64(
@@ -476,11 +496,11 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -495,12 +515,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_str_and_f64_and_f64_and_f64_and_f64(
@@ -514,8 +534,8 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
-        inner.set_b(b);
+        inner.set_a_with_str(a);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
@@ -533,12 +553,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
-        inner.set_d(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_str_and_f64(
@@ -552,11 +572,11 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
-        inner.set_d(d);
-        inner.set_e(e);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -571,12 +591,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
-        inner.set_d(d);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_str_and_f64_and_f64(
@@ -590,10 +610,10 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
-        inner.set_d(d);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
         inner
@@ -609,12 +629,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_str_and_f64(
@@ -628,11 +648,11 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -647,12 +667,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_f64_and_str_and_f64_and_f64_and_f64(
@@ -666,9 +686,9 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
@@ -685,12 +705,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_str_and_f64(
@@ -704,11 +724,11 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
-        inner.set_e(e);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -723,12 +743,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_str_and_f64_and_f64(
@@ -742,10 +762,10 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
         inner
@@ -761,12 +781,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_str_and_f64(
@@ -780,11 +800,11 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -799,12 +819,12 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_str_and_f64_and_f64_and_f64_and_f64_and_f64(
@@ -818,7 +838,7 @@ impl CappedAttachment {
     ) -> CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
-        inner.set_a(a);
+        inner.set_a_with_str(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
@@ -838,11 +858,11 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
-        inner.set_c(c);
-        inner.set_d(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_str_and_f64(
@@ -857,10 +877,10 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
-        inner.set_c(c);
-        inner.set_d(d);
-        inner.set_e(e);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -876,11 +896,11 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
-        inner.set_c(c);
-        inner.set_d(d);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_str_and_f64_and_f64(
@@ -895,9 +915,9 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
-        inner.set_c(c);
-        inner.set_d(d);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
         inner
@@ -914,11 +934,11 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
-        inner.set_c(c);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_str_and_f64(
@@ -933,10 +953,10 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
-        inner.set_c(c);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -952,11 +972,11 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
-        inner.set_c(c);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_str_and_str_and_f64_and_f64_and_f64(
@@ -971,8 +991,8 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
-        inner.set_c(c);
+        inner.set_b_with_str(b);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
@@ -990,11 +1010,11 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_str_and_f64(
@@ -1009,10 +1029,10 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
-        inner.set_e(e);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -1028,11 +1048,11 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_str_and_f64_and_f64(
@@ -1047,9 +1067,9 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
         inner
@@ -1066,11 +1086,11 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_str_and_f64(
@@ -1085,10 +1105,10 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -1104,11 +1124,11 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_str_and_f64_and_f64_and_f64_and_f64(
@@ -1123,7 +1143,7 @@ impl CappedAttachment {
         let inner: CappedAttachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
-        inner.set_b(b);
+        inner.set_b_with_str(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
@@ -1143,10 +1163,10 @@ impl CappedAttachment {
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
-        inner.set_d(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_str_and_f64(
@@ -1162,9 +1182,9 @@ impl CappedAttachment {
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
-        inner.set_d(d);
-        inner.set_e(e);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -1181,10 +1201,10 @@ impl CappedAttachment {
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
-        inner.set_d(d);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_str_and_f64_and_f64(
@@ -1200,8 +1220,8 @@ impl CappedAttachment {
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
-        inner.set_d(d);
+        inner.set_c_with_str(c);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
         inner
@@ -1219,10 +1239,10 @@ impl CappedAttachment {
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_str_and_f64(
@@ -1238,9 +1258,9 @@ impl CappedAttachment {
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -1257,10 +1277,10 @@ impl CappedAttachment {
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_f64_and_str_and_f64_and_f64_and_f64(
@@ -1276,7 +1296,7 @@ impl CappedAttachment {
         inner.set_disposition(disposition);
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
-        inner.set_c(c);
+        inner.set_c_with_str(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
@@ -1296,9 +1316,9 @@ impl CappedAttachment {
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_str_and_f64(
@@ -1315,8 +1335,8 @@ impl CappedAttachment {
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
-        inner.set_e(e);
+        inner.set_d_with_str(d);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -1334,9 +1354,9 @@ impl CappedAttachment {
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_str_and_f64_and_f64(
@@ -1353,7 +1373,7 @@ impl CappedAttachment {
         inner.set_a_with_f64(a);
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
-        inner.set_d(d);
+        inner.set_d_with_str(d);
         inner.set_e_with_f64(e);
         inner.set_f_with_f64(f);
         inner
@@ -1373,8 +1393,8 @@ impl CappedAttachment {
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
-        inner.set_f(f);
+        inner.set_e_with_str(e);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_str_and_f64(
@@ -1392,7 +1412,7 @@ impl CappedAttachment {
         inner.set_b_with_f64(b);
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
-        inner.set_e(e);
+        inner.set_e_with_str(e);
         inner.set_f_with_f64(f);
         inner
     }
@@ -1412,7 +1432,7 @@ impl CappedAttachment {
         inner.set_c_with_f64(c);
         inner.set_d_with_f64(d);
         inner.set_e_with_f64(e);
-        inner.set_f(f);
+        inner.set_f_with_str(f);
         inner
     }
     pub fn new_with_f64_and_f64_and_f64_and_f64_and_f64_and_f64(
@@ -1437,8 +1457,28 @@ impl CappedAttachment {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlaceholderCertPresented {
+    Zero = "0",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlaceholderCertVerified {
+    NONE = "NONE",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlaceholderCertIssuerDN {
+    Empty = "",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DispositionKind {
     Inline = "inline",
+    Attachment = "attachment",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AttachmentKind {
     Attachment = "attachment",
 }
 #[wasm_bindgen(private)]

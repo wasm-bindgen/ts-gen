@@ -68,8 +68,10 @@
 //! `str?`: a `Record<Str?>` is a `Record<StrOpt>`.
 //!
 //! The standard library's `Iterator<T>` gains `step()`, which reads one
-//! `next()` result through `IteratorYieldResult<T>` as `(true, value)` or
-//! `(false, _)`, the form a `while (let (true, x) = it.step())` loop takes.
+//! `next()` result as `(false, _)` where the bridge read it as the
+//! `IteratorReturnResult<T>` arm, and otherwise through
+//! `IteratorYieldResult<T>` as `(true, value)`, the form a
+//! `while (let (true, x) = it.step())` loop takes.
 //!
 //! A lib's bindings carry the runtime: the `err` tag class, those of the
 //! lib's own `throws` enums, and the tw loop. The bindings over a lib
@@ -712,6 +714,7 @@ impl<'a> Gen<'a> {
             tmp: 0,
             uses_promise: false,
             skipped_enums: HashSet::new(),
+            int_enums: HashSet::new(),
             in_export: false,
             exports: String::new(),
             export_uses: BTreeSet::new(),
@@ -791,6 +794,8 @@ struct Gen<'a> {
     in_export: bool,
     /// Enums left out, by canonical location: what names one is left out too.
     skipped_enums: HashSet<String>,
+    /// The Zena `enum`s, by name, which Zena's overloads can't tell apart.
+    int_enums: HashSet<String>,
     /// The IR's enum declarations, which [`Gen::types`] takes at their
     /// offsets once the bindings are written ([`Gen::declare_enums`]).
     enum_decls: Vec<EnumDecl>,
@@ -826,8 +831,9 @@ struct Gen<'a> {
     /// it.
     nulls: HashMap<(String, String), String>,
     /// The class of a JS iterator's results, where the IR declares the
-    /// iterator protocol ([`Gen::iterator_protocol`]).
-    iter_result: Option<String>,
+    /// iterator protocol ([`Gen::iterator_protocol`]), and the arm of
+    /// `next()`'s enum that is done.
+    iter_result: Option<(String, usize)>,
     /// The IR is a lib: its bindings carry the runtime and the tag classes
     /// of its `throws` enums, for the bindings over it.
     lib: bool,
@@ -1629,6 +1635,7 @@ impl<'a> Gen<'a> {
         let mut s = String::new();
         match &layout.shape {
             Shape::Index => {
+                self.int_enums.insert(name.to_string());
                 let _ = writeln!(s, "export enum {name} {{");
                 for a in &layout.arms {
                     let _ = writeln!(s, "  {} = {},", ident(&a.name), a.index);
@@ -1640,6 +1647,7 @@ impl<'a> Gen<'a> {
                     let _ = writeln!(s, "export distinct type {name} = {};\n", scalar(*c));
                     return Ok(s);
                 }
+                self.int_enums.insert(name.to_string());
                 let _ = writeln!(s, "export enum {name} {{");
                 for a in &layout.arms {
                     let _ = writeln!(s, "  {} = {},", ident(&a.name), a.index as i32);
@@ -1730,7 +1738,7 @@ impl<'a> Gen<'a> {
         }
         if let Some(result) = self.iterator_protocol() {
             // `step` views `next()`'s result as one.
-            self.parents.insert(result.clone());
+            self.parents.insert(result.0.clone());
             self.iter_result = Some(result);
         }
         for (i, parent) in parents.into_iter().enumerate() {
@@ -1766,9 +1774,11 @@ impl<'a> Gen<'a> {
 
     /// The JS iterator protocol as std declares it: a global
     /// `Iterator<T>` whose `next()` returns an enum of the result types,
-    /// and `IteratorYieldResult<T>`, one of them, with `done` and `value`.
-    /// Returns the result class's Zena name.
-    fn iterator_protocol(&self) -> Option<String> {
+    /// `IteratorYieldResult<T>`, one of them, with a `value`, and
+    /// `IteratorReturnResult<T>`, the one that is done. Returns the
+    /// yielding class's Zena name and the done arm's index on the wire,
+    /// which counts arms from 1.
+    fn iterator_protocol(&self) -> Option<(String, usize)> {
         let class = |name: &str| {
             self.decls.iter().find_map(|d| match d.decl {
                 TypeDecl::Class(c)
@@ -1786,22 +1796,25 @@ impl<'a> Gen<'a> {
             .find(|m| named(m, "next"))?;
         let rest = next.params.iter().all(|p| matches!(p.ty, Type::Array(_)));
         let result = class("IteratorYieldResult")?;
+        let returned = class("IteratorReturnResult")?;
         let symbols = &self.layouts.keys.symbols;
         let cx = Context::default().with_tparams(&class("Iterator")?.tparams);
-        let yields = |a: &Type| match a {
-            Type::Named(r) => matches!(
+        let of = |a: &ts_gen_abi::ir::Arm, class: &Class| match &a.payload[..] {
+            [Type::Named(r)] => matches!(
                 symbols.resolve_decl(&r.path, &cx),
-                Some((_, TypeDecl::Class(c))) if std::ptr::eq(c, result)
+                Some((_, TypeDecl::Class(c))) if std::ptr::eq(c, class)
             ),
             _ => false,
         };
-        let yields = match symbols.head(&next.result, &cx) {
-            Type::Named(r) => matches!(
-                symbols.resolve_decl(&r.path, &cx),
-                Some((_, TypeDecl::Enum(e))) if e.arms.iter().any(|a| a.payload.iter().any(yields))
-            ),
-            _ => false,
+        let arms = match symbols.head(&next.result, &cx) {
+            Type::Named(r) => match symbols.resolve_decl(&r.path, &cx) {
+                Some((_, TypeDecl::Enum(e))) if e.extends.is_empty() => &e.arms,
+                _ => return None,
+            },
+            _ => return None,
         };
+        let yields = arms.iter().any(|a| of(a, result));
+        let done = arms.iter().position(|a| of(a, returned))?;
         if !matches!(next.kind, MemberKind::Method(_)) || !yields || !rest {
             return None;
         }
@@ -1811,15 +1824,12 @@ impl<'a> Gen<'a> {
                 .iter()
                 .find(|m| named(m, name) && matches!(m.kind, MemberKind::Get(_)))
         };
-        let done = getter("done")?;
         let value = getter("value")?;
         let tparam = Type::named([result.tparams[0].name.as_str()]);
-        let nullable_bool =
-            matches!(&done.result, Type::Nullable(t, _) if **t == Type::Scalar(Scalar::Bool));
-        if !nullable_bool || value.result != tparam {
+        if value.result != tparam {
             return None;
         }
-        self.names.get("IteratorYieldResult").cloned()
+        Some((self.names.get("IteratorYieldResult").cloned()?, done + 1))
     }
 
     /// A generic class's type parameters, each with its default where Zena
@@ -1943,7 +1953,7 @@ impl<'a> Gen<'a> {
             })
             .collect();
         let own = match spec {
-            None if c.tparams.is_empty() => self.with_arms(&own),
+            None => self.with_arms(&own),
             _ => own.into_iter().map(|k| (k, None)).collect(),
         };
         let ctor_names = self.ctor_names(&own);
@@ -2051,8 +2061,14 @@ impl<'a> Gen<'a> {
                     }
                 }
                 MemberKind::Method(n) => {
-                    let mname =
-                        overload_name(&mut sigs, &reserved, m.is_static, &ident(n), &call.params);
+                    let mname = overload_name(
+                        &mut sigs,
+                        &reserved,
+                        &self.int_enums,
+                        m.is_static,
+                        &ident(n),
+                        &call.params,
+                    );
                     // A static's are all its own, the class's among them.
                     let own: Vec<String> = match m.is_static {
                         true => c.tparams.iter().chain(&m.tparams),
@@ -2106,7 +2122,7 @@ impl<'a> Gen<'a> {
                     );
                     // The enum's arms are objects, so its value is one slot:
                     // the result, whichever arm the bridge read it as.
-                    if let (Some(result), "Iterator", "next", [_, _]) = (
+                    if let (Some((result, done)), "Iterator", "next", [_, _]) = (
                         &self.iter_result,
                         canonical.as_str(),
                         n.as_str(),
@@ -2122,7 +2138,7 @@ impl<'a> Gen<'a> {
                         }
                         let _ = writeln!(
                             methods,
-                            "  /** The next value, or `(false, _)` once the iterator is done: `next()` through the iterator protocol. */\n  step(): inline (true, {t}) | inline (false, _) {{\n{step}    let (_, value) = {invoke};\n    let result = new {result}<{t}>.__wrap(value as externref);\n    let done = result.done;\n    if (done is Some<boolean> && done.value) {{\n      return (false, _);\n    }}\n    return (true, result.value);\n  }}"
+                            "  /** The next value, or `(false, _)` once the iterator is done: `next()` through the iterator protocol. */\n  step(): inline (true, {t}) | inline (false, _) {{\n{step}    let (arm, value) = {invoke};\n    if (arm == {done}) {{\n      return (false, _);\n    }}\n    let result = new {result}<{t}>.__wrap(value as externref);\n    return (true, result.value);\n  }}"
                         );
                     }
                 }
@@ -2135,7 +2151,7 @@ impl<'a> Gen<'a> {
             let is_static = a.is_static;
             let zname = unique(&mut accessor_names[usize::from(is_static)], ident(&n));
             for (params, result, access) in
-                emit_accessor(&mut body, &zname, a, &mut sigs, &reserved)
+                emit_accessor(&mut body, &zname, a, &mut sigs, &reserved, &self.int_enums)
             {
                 if c.tparams.is_empty() || spec.is_some() {
                     let (recv, on) = if is_static {
@@ -2171,7 +2187,9 @@ impl<'a> Gen<'a> {
     }
 
     /// Each member, then the arm variants of its enum parameters, which no
-    /// member's key already is: a function's and a method's overload its
+    /// member's key, nor an earlier member's variant, already is: two
+    /// overloads whose enums share an arm derive it once. A function's
+    /// and a method's overload its
     /// name, and a constructor's are named ([`Gen::ctor_names`]). A member
     /// is left to its variants where a parameter's enum needn't be taken
     /// whole ([`Gen::takes_whole`]), and so is each variant taking it
@@ -2179,6 +2197,7 @@ impl<'a> Gen<'a> {
     fn with_arms<'k>(&self, members: &[&'k Keyed<'a>]) -> Vec<(&'k Keyed<'a>, Option<Arm>)> {
         let keys = &self.layouts.keys;
         let mut out = Vec::new();
+        let mut derived: HashSet<String> = HashSet::new();
         for &k in members {
             if !k.member.tparams.is_empty() || k.role == Role::Export {
                 out.push((k, None));
@@ -2202,6 +2221,7 @@ impl<'a> Gen<'a> {
             let arms: Vec<Arm> = ts_gen_abi::union::variants(keys, k)
                 .into_iter()
                 .filter(|(key, tys)| !members.iter().any(|m| m.key == *key) && named(tys))
+                .filter(|(key, _)| derived.insert(key.clone()))
                 .collect();
             if arms.is_empty() || whole.iter().all(|w| *w) || self.whole.contains(&k.key) {
                 out.push((k, None));
@@ -2529,7 +2549,14 @@ impl<'a> Gen<'a> {
             let raw = self.external(k, &call, generic, None);
             let m = k.member;
             let base = names[k.key.as_str()].clone();
-            let fname = overload_name(&mut sigs, &self.used, false, &base, &call.params);
+            let fname = overload_name(
+                &mut sigs,
+                &self.used,
+                &self.int_enums,
+                false,
+                &base,
+                &call.params,
+            );
             self.used.insert(fname.clone());
             let targs = if generic {
                 raw_targs_member(m)
@@ -2578,7 +2605,14 @@ impl<'a> Gen<'a> {
         let (name, tparams) = match arg {
             Some(a) if generic => (partial_key(k, a, &self.member_keys), raw_targs_member(m)),
             Some(a) => (brace_escape(&instance_key(k, &[a])), String::new()),
-            None if generic => (templated_key(k, &self.member_keys), raw_tparams(k)),
+            None if generic => (
+                templated_key(
+                    k,
+                    self.arm.as_ref().map_or(&k.key, |(key, _)| key),
+                    &self.member_keys,
+                ),
+                raw_tparams(k),
+            ),
             None => (
                 brace_escape(self.arm.as_ref().map_or(&k.key, |(key, _)| key)),
                 String::new(),
@@ -2855,7 +2889,13 @@ impl<'a> Gen<'a> {
             call.args.push("(this as externref)".into());
         }
         let mut used: HashSet<String> = HashSet::new();
-        for p in &m.params {
+        // An arm variant's parameters are of its types.
+        let over = self.arm.as_ref().map(|(_, tys)| tys.clone());
+        for (i, p) in m.params.iter().enumerate() {
+            let p = &Param {
+                ty: over.as_ref().map_or(&p.ty, |o| &o[i]).clone(),
+                ..p.clone()
+            };
             let pname = unique(&mut used, ident(&p.name));
             if let (Type::Tuple(elems), true) = (&p.ty, mentions_tparam(&p.ty, &k.cx)) {
                 let tv = self.fresh();
@@ -4653,12 +4693,23 @@ impl<'a> Gen<'a> {
                     format!("({} as {name})", vals[0])
                 }
             }
+            Kind::Enum { layout, nullable } if matches!(layout.shape, Shape::Payload { .. }) => {
+                let f = self.enum_decoder(layout)?;
+                let name = self.enum_name(layout)?;
+                let decoded = format!("{f}({})", vals.join(", "));
+                if *nullable {
+                    decoded
+                } else {
+                    format!("({decoded} as {name})")
+                }
+            }
             _ => return skip(format!("`{}` payloads", p.ty)),
         })
     }
 
-    /// The slot values of one payload value `v`.
-    fn slot_values(&mut self, p: &Repr, v: &str) -> R<Vec<String>> {
+    /// The slot values of one payload value `v`, after the statements it
+    /// pushes to `pre`.
+    fn slot_values(&mut self, p: &Repr, v: &str, pre: &mut Vec<String>) -> R<Vec<String>> {
         Ok(match &p.kind {
             Kind::Scalar(Scalar::Bool) => vec![format!("(if ({v}) 1 else 0)")],
             Kind::Scalar(s) => {
@@ -4713,7 +4764,7 @@ impl<'a> Gen<'a> {
             } => {
                 let mut out = Vec::new();
                 for (i, e) in elems.iter().enumerate() {
-                    out.extend(self.slot_values(e, &tuple_at(v, i, elems.len()))?);
+                    out.extend(self.slot_values(e, &tuple_at(v, i, elems.len()), pre)?);
                 }
                 out
             }
@@ -4734,6 +4785,16 @@ impl<'a> Gen<'a> {
                 } else {
                     vec![format!("({v} as i32)")]
                 }
+            }
+            // A payload enum's slots are its arm and its own slots.
+            Kind::Enum { layout, .. } if matches!(layout.shape, Shape::Payload { .. }) => {
+                let f = self.enum_encoder(layout)?;
+                let Shape::Payload { slots } = &layout.shape else {
+                    unreachable!()
+                };
+                let names: Vec<String> = (0..=slots.len()).map(|_| self.fresh()).collect();
+                pre.push(format!("let ({}) = {f}({v});", names.join(", ")));
+                names
             }
             _ => return skip(format!("`{}` payloads", p.ty)),
         })
@@ -4858,6 +4919,7 @@ impl<'a> Gen<'a> {
         }
         for a in &layout.arms {
             let mut vals = Vec::new();
+            let mut pre = Vec::new();
             let mut at = 0;
             let (test, bind) = match &enum_name {
                 None if a.payload.is_empty() => ("v is None".to_string(), None),
@@ -4877,15 +4939,16 @@ impl<'a> Gen<'a> {
                     (Some(_), Some(b)) => format!("{b}.{}", field_name(i, a.payload.len())),
                     _ => unreachable!(),
                 };
-                let encoded = self.slot_values(p, &pv)?;
+                let encoded = self.slot_values(p, &pv, &mut pre)?;
                 for (j, e) in encoded.into_iter().enumerate() {
                     vals.push((a.slots[at + j], e));
                 }
                 at += n;
             }
+            let pre: String = pre.iter().map(|p| format!(" {p}")).collect();
             let _ = writeln!(
                 body,
-                "  if ({test}) {{ return {}; }}",
+                "  if ({test}) {{{pre} return {}; }}",
                 tuple(a.index, &vals)
             );
         }
@@ -5023,7 +5086,11 @@ impl<'a> Gen<'a> {
                             parts.push(format!("e[{i}]"));
                             continue;
                         }
-                        let [v] = &self.slot_values(e, &format!("e[{i}]"))?[..] else {
+                        let mut pre = Vec::new();
+                        let ([v], true) = (
+                            &self.slot_values(e, &format!("e[{i}]"), &mut pre)?[..],
+                            pre.is_empty(),
+                        ) else {
                             return skip(format!("`{}` elements of an `arr<T>`", elem.ty));
                         };
                         parts.push(v.clone());
@@ -5075,6 +5142,7 @@ fn emit_accessor(
     a: Accessor,
     sigs: &mut HashSet<String>,
     reserved: &HashSet<String>,
+    ints: &HashSet<String>,
 ) -> Vec<Reach> {
     let mut reach = Vec::new();
     let stat = if a.is_static { "static " } else { "" };
@@ -5115,6 +5183,7 @@ fn emit_accessor(
         let m = overload_name(
             sigs,
             reserved,
+            ints,
             a.is_static,
             &ident(&format!("set{}", upper_first(name))),
             &params,
@@ -5145,24 +5214,49 @@ fn left_to_arms<'k>(entries: &[(&'k Keyed<'_>, Option<Arm>)]) -> HashSet<&'k str
 }
 
 /// `base`, or where an overload of it already has `params`' types, the
-/// first numbered name that hasn't and isn't `reserved`.
+/// first numbered name that hasn't and isn't `reserved`. Zena tells no two
+/// of its `enum`s (`ints`) apart in an overload, so they are one type
+/// there, and an overload taken apart by them alone is named for them
+/// first (`toPrimitiveHintString`).
 fn overload_name(
     sigs: &mut HashSet<String>,
     reserved: &HashSet<String>,
+    ints: &HashSet<String>,
     is_static: bool,
     base: &str,
     params: &[(String, String)],
 ) -> String {
-    let types: Vec<&str> = params.iter().map(|(_, t)| t.as_str()).collect();
-    let mut name = base.to_string();
+    let types: Vec<&str> = params
+        .iter()
+        .map(|(_, t)| match ints.contains(t) {
+            true => "enum",
+            false => t.as_str(),
+        })
+        .collect();
+    let enums: String = params
+        .iter()
+        .filter(|(_, t)| ints.contains(t))
+        .map(|(_, t)| upper_first(t))
+        .collect();
+    let mut taken = |name: &str| {
+        name != base && reserved.contains(name)
+            || !sigs.insert(format!("{is_static}|{name}|{}", types.join(",")))
+    };
+    if !taken(base) {
+        return base.to_string();
+    }
+    let named = format!("{base}{enums}");
+    if !enums.is_empty() && !taken(&named) {
+        return named;
+    }
     let mut n = 2;
-    while name != base && reserved.contains(&name)
-        || !sigs.insert(format!("{is_static}|{name}|{}", types.join(",")))
-    {
-        name = format!("{base}{n}");
+    loop {
+        let name = format!("{base}{n}");
+        if !taken(&name) {
+            return name;
+        }
         n += 1;
     }
-    name
 }
 
 fn indent(s: &str) -> String {
@@ -5407,7 +5501,7 @@ fn brace_escape(s: &str) -> String {
 
 /// A generic member's import name: its key with a placeholder per type
 /// parameter, which the Zena compiler fills in per instantiation.
-fn templated_key(k: &Keyed<'_>, keys: &HashMap<String, Vec<(String, bool)>>) -> String {
+fn templated_key(k: &Keyed<'_>, key: &str, keys: &HashMap<String, Vec<(String, bool)>>) -> String {
     let mut all: Vec<String> = k
         .owner
         .iter()
@@ -5415,7 +5509,7 @@ fn templated_key(k: &Keyed<'_>, keys: &HashMap<String, Vec<(String, bool)>>) -> 
         .map(|p| format!("{{{}}}", p.name))
         .collect();
     all.extend(member_targs(k, keys));
-    let (head, tail) = split_params(&k.key);
+    let (head, tail) = split_params(key);
     format!(
         "{}<{}>{}",
         brace_escape(head),

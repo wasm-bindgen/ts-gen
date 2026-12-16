@@ -7,12 +7,22 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(js_name = "setValue")]
-    pub fn set_value(value: &str);
+    pub fn set_value(value: &Id);
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setValue")]
-    pub fn try_set_value(value: &str) -> Result<(), JsValue>;
+    pub fn try_set_value(value: &Id) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "primitive-unions-mono")]
+extern "C" {
+    #[wasm_bindgen(js_name = "setValue")]
+    pub fn set_value_with_str(value: &str);
+}
+#[wasm_bindgen(module = "primitive-unions-mono")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "setValue")]
+    pub fn try_set_value_with_str(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
@@ -127,12 +137,22 @@ extern "C" {
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(js_name = "setNullable")]
-    pub fn set_nullable(value: &str);
+    pub fn set_nullable(value: &Id);
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setNullable")]
-    pub fn try_set_nullable(value: &str) -> Result<(), JsValue>;
+    pub fn try_set_nullable(value: &Id) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "primitive-unions-mono")]
+extern "C" {
+    #[wasm_bindgen(js_name = "setNullable")]
+    pub fn set_nullable_with_str(value: &str);
+}
+#[wasm_bindgen(module = "primitive-unions-mono")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "setNullable")]
+    pub fn try_set_nullable_with_str(value: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
@@ -173,6 +193,16 @@ extern "C" {
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(js_name = "setMaybe")]
+    pub fn set_maybe_with_id(value: &Id);
+}
+#[wasm_bindgen(module = "primitive-unions-mono")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "setMaybe")]
+    pub fn try_set_maybe_with_id(value: &Id) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "primitive-unions-mono")]
+extern "C" {
+    #[wasm_bindgen(js_name = "setMaybe")]
     pub fn set_maybe_with_str(value: &str);
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
@@ -192,12 +222,22 @@ extern "C" {
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
-    pub fn lookup(id: &str);
+    pub fn lookup(id: &Id);
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "lookup")]
-    pub fn try_lookup(id: &str) -> Result<(), JsValue>;
+    pub fn try_lookup(id: &Id) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "primitive-unions-mono")]
+extern "C" {
+    #[wasm_bindgen(js_name = "lookup")]
+    pub fn lookup_with_str(id: &str);
+}
+#[wasm_bindgen(module = "primitive-unions-mono")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "lookup")]
+    pub fn try_lookup_with_str(id: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
@@ -346,9 +386,13 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_symbol(key: &Symbol) -> Result<Store, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn get(this: &Store, key: &str) -> String;
+    pub fn get(this: &Store, key: &Id) -> String;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn try_get(this: &Store, key: &str) -> Result<String, JsValue>;
+    pub fn try_get(this: &Store, key: &Id) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    pub fn get_with_str(this: &Store, key: &str) -> String;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    pub fn try_get_with_str(this: &Store, key: &str) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "get")]
     pub fn get_with_f64(this: &Store, key: f64) -> String;
     #[wasm_bindgen(method, catch, js_name = "get")]
@@ -369,28 +413,36 @@ extern "C" {
     pub type Settings;
     #[wasm_bindgen(method, getter)]
     pub fn level(this: &Settings) -> SettingsLevel;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_level(this: &Settings, val: &SettingsLevel);
+    #[wasm_bindgen(method, setter, js_name = "level")]
+    pub fn set_level_with_f64(this: &Settings, val: f64);
     #[wasm_bindgen(method, setter, js_name = "level")]
     fn __set_level_low(this: &Settings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "level")]
     fn __set_level_high(this: &Settings, val: &str);
-    #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Settings, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &Settings) -> Id;
     #[wasm_bindgen(method, setter)]
-    pub fn set_id(this: &Settings, val: &str);
+    pub fn set_id(this: &Settings, val: &Id);
+    #[wasm_bindgen(method, setter, js_name = "id")]
+    pub fn set_id_with_str(this: &Settings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "id")]
     pub fn set_id_with_f64(this: &Settings, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn label(this: &Settings) -> Option<SettingsLabel>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_label(this: &Settings, val: &str);
+    pub fn set_label(this: &Settings, val: &SettingsLabel);
+    #[wasm_bindgen(method, setter, js_name = "label")]
+    pub fn set_label_with_str(this: &Settings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "label")]
     pub fn set_label_with_bool(this: &Settings, val: bool);
     #[wasm_bindgen(method, getter)]
     pub fn from(this: &Settings) -> SettingsFrom;
     #[wasm_bindgen(method, setter)]
-    pub fn set_from(this: &Settings, val: &Target);
+    pub fn set_from(this: &Settings, val: &SettingsFrom);
+    #[wasm_bindgen(method, setter, js_name = "from")]
+    pub fn set_from_with_target(this: &Settings, val: &Target);
     #[wasm_bindgen(method, setter, js_name = "from")]
     pub fn set_from_with_str(this: &Settings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "from")]
@@ -405,17 +457,95 @@ impl Settings {
     }
 }
 impl Settings {
-    pub fn new_low(id: &str, from: &Target) -> Settings {
+    pub fn new(level: &SettingsLevel, id: &Id, from: &SettingsFrom) -> Settings {
+        Self::builder(level, id, from).build()
+    }
+    pub fn new_with_target(level: &SettingsLevel, id: &Id, from: &Target) -> Settings {
+        Self::builder_with_target(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_id_and_str(
+        level: &SettingsLevel,
+        id: &Id,
+        from: &str,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_id_and_str(level, id, from).build()
+    }
+    pub fn new_with_bool(level: &SettingsLevel, id: &Id, from: bool) -> Settings {
+        Self::builder_with_bool(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_str_and_settings_from(
+        level: &SettingsLevel,
+        id: &str,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_str_and_settings_from(level, id, from).build()
+    }
+    pub fn new_with_str_and_target(level: &SettingsLevel, id: &str, from: &Target) -> Settings {
+        Self::builder_with_str_and_target(level, id, from).build()
+    }
+    pub fn new_with_str_and_str(level: &SettingsLevel, id: &str, from: &str) -> Settings {
+        Self::builder_with_str_and_str(level, id, from).build()
+    }
+    pub fn new_with_str_and_bool(level: &SettingsLevel, id: &str, from: bool) -> Settings {
+        Self::builder_with_str_and_bool(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_f64_and_settings_from(
+        level: &SettingsLevel,
+        id: f64,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_f64_and_settings_from(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_f64_and_target(
+        level: &SettingsLevel,
+        id: f64,
+        from: &Target,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_f64_and_target(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_f64_and_str(
+        level: &SettingsLevel,
+        id: f64,
+        from: &str,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_f64_and_str(level, id, from).build()
+    }
+    pub fn new_with_settings_level_and_f64_and_bool(
+        level: &SettingsLevel,
+        id: f64,
+        from: bool,
+    ) -> Settings {
+        Self::builder_with_settings_level_and_f64_and_bool(level, id, from).build()
+    }
+    pub fn new_low(id: &Id, from: &SettingsFrom) -> Settings {
         Self::builder_low(id, from).build()
     }
-    pub fn new_low_with_str(id: &str, from: &str) -> Settings {
-        Self::builder_low_with_str(id, from).build()
+    pub fn new_low_with_target(id: &Id, from: &Target) -> Settings {
+        Self::builder_low_with_target(id, from).build()
     }
-    pub fn new_low_with_bool(id: &str, from: bool) -> Settings {
+    pub fn new_low_with_id_and_str(id: &Id, from: &str) -> Settings {
+        Self::builder_low_with_id_and_str(id, from).build()
+    }
+    pub fn new_low_with_bool(id: &Id, from: bool) -> Settings {
         Self::builder_low_with_bool(id, from).build()
     }
-    pub fn new_low_with_f64(id: f64, from: &Target) -> Settings {
+    pub fn new_low_with_str_and_settings_from(id: &str, from: &SettingsFrom) -> Settings {
+        Self::builder_low_with_str_and_settings_from(id, from).build()
+    }
+    pub fn new_low_with_str_and_target(id: &str, from: &Target) -> Settings {
+        Self::builder_low_with_str_and_target(id, from).build()
+    }
+    pub fn new_low_with_str_and_str(id: &str, from: &str) -> Settings {
+        Self::builder_low_with_str_and_str(id, from).build()
+    }
+    pub fn new_low_with_str_and_bool(id: &str, from: bool) -> Settings {
+        Self::builder_low_with_str_and_bool(id, from).build()
+    }
+    pub fn new_low_with_f64(id: f64, from: &SettingsFrom) -> Settings {
         Self::builder_low_with_f64(id, from).build()
+    }
+    pub fn new_low_with_f64_and_target(id: f64, from: &Target) -> Settings {
+        Self::builder_low_with_f64_and_target(id, from).build()
     }
     pub fn new_low_with_f64_and_str(id: f64, from: &str) -> Settings {
         Self::builder_low_with_f64_and_str(id, from).build()
@@ -423,17 +553,35 @@ impl Settings {
     pub fn new_low_with_f64_and_bool(id: f64, from: bool) -> Settings {
         Self::builder_low_with_f64_and_bool(id, from).build()
     }
-    pub fn new_high(id: &str, from: &Target) -> Settings {
+    pub fn new_high(id: &Id, from: &SettingsFrom) -> Settings {
         Self::builder_high(id, from).build()
     }
-    pub fn new_high_with_str(id: &str, from: &str) -> Settings {
-        Self::builder_high_with_str(id, from).build()
+    pub fn new_high_with_target(id: &Id, from: &Target) -> Settings {
+        Self::builder_high_with_target(id, from).build()
     }
-    pub fn new_high_with_bool(id: &str, from: bool) -> Settings {
+    pub fn new_high_with_id_and_str(id: &Id, from: &str) -> Settings {
+        Self::builder_high_with_id_and_str(id, from).build()
+    }
+    pub fn new_high_with_bool(id: &Id, from: bool) -> Settings {
         Self::builder_high_with_bool(id, from).build()
     }
-    pub fn new_high_with_f64(id: f64, from: &Target) -> Settings {
+    pub fn new_high_with_str_and_settings_from(id: &str, from: &SettingsFrom) -> Settings {
+        Self::builder_high_with_str_and_settings_from(id, from).build()
+    }
+    pub fn new_high_with_str_and_target(id: &str, from: &Target) -> Settings {
+        Self::builder_high_with_str_and_target(id, from).build()
+    }
+    pub fn new_high_with_str_and_str(id: &str, from: &str) -> Settings {
+        Self::builder_high_with_str_and_str(id, from).build()
+    }
+    pub fn new_high_with_str_and_bool(id: &str, from: bool) -> Settings {
+        Self::builder_high_with_str_and_bool(id, from).build()
+    }
+    pub fn new_high_with_f64(id: f64, from: &SettingsFrom) -> Settings {
         Self::builder_high_with_f64(id, from).build()
+    }
+    pub fn new_high_with_f64_and_target(id: f64, from: &Target) -> Settings {
+        Self::builder_high_with_f64_and_target(id, from).build()
     }
     pub fn new_high_with_f64_and_str(id: f64, from: &str) -> Settings {
         Self::builder_high_with_f64_and_str(id, from).build()
@@ -441,50 +589,241 @@ impl Settings {
     pub fn new_high_with_f64_and_bool(id: f64, from: bool) -> Settings {
         Self::builder_high_with_f64_and_bool(id, from).build()
     }
-    pub fn new(level: f64, id: &str, from: &Target) -> Settings {
-        Self::builder(level, id, from).build()
+    pub fn new_with_f64_and_id_and_settings_from(
+        level: f64,
+        id: &Id,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_with_f64_and_id_and_settings_from(level, id, from).build()
     }
-    pub fn new_with_str(level: f64, id: &str, from: &str) -> Settings {
-        Self::builder_with_str(level, id, from).build()
+    pub fn new_with_f64_and_id_and_target(level: f64, id: &Id, from: &Target) -> Settings {
+        Self::builder_with_f64_and_id_and_target(level, id, from).build()
     }
-    pub fn new_with_bool(level: f64, id: &str, from: bool) -> Settings {
-        Self::builder_with_bool(level, id, from).build()
+    pub fn new_with_f64_and_id_and_str(level: f64, id: &Id, from: &str) -> Settings {
+        Self::builder_with_f64_and_id_and_str(level, id, from).build()
     }
-    pub fn new_with_f64(level: f64, id: f64, from: &Target) -> Settings {
-        Self::builder_with_f64(level, id, from).build()
+    pub fn new_with_f64_and_id_and_bool(level: f64, id: &Id, from: bool) -> Settings {
+        Self::builder_with_f64_and_id_and_bool(level, id, from).build()
     }
-    pub fn new_with_f64_and_str(level: f64, id: f64, from: &str) -> Settings {
-        Self::builder_with_f64_and_str(level, id, from).build()
+    pub fn new_with_f64_and_str_and_settings_from(
+        level: f64,
+        id: &str,
+        from: &SettingsFrom,
+    ) -> Settings {
+        Self::builder_with_f64_and_str_and_settings_from(level, id, from).build()
     }
-    pub fn new_with_f64_and_bool(level: f64, id: f64, from: bool) -> Settings {
-        Self::builder_with_f64_and_bool(level, id, from).build()
+    pub fn new_with_f64_and_str_and_target(level: f64, id: &str, from: &Target) -> Settings {
+        Self::builder_with_f64_and_str_and_target(level, id, from).build()
     }
-    pub fn builder_low(id: &str, from: &Target) -> SettingsBuilder {
+    pub fn new_with_f64_and_str_and_str(level: f64, id: &str, from: &str) -> Settings {
+        Self::builder_with_f64_and_str_and_str(level, id, from).build()
+    }
+    pub fn new_with_f64_and_str_and_bool(level: f64, id: &str, from: bool) -> Settings {
+        Self::builder_with_f64_and_str_and_bool(level, id, from).build()
+    }
+    pub fn new_with_f64_and_f64(level: f64, id: f64, from: &SettingsFrom) -> Settings {
+        Self::builder_with_f64_and_f64(level, id, from).build()
+    }
+    pub fn new_with_f64_and_f64_and_target(level: f64, id: f64, from: &Target) -> Settings {
+        Self::builder_with_f64_and_f64_and_target(level, id, from).build()
+    }
+    pub fn new_with_f64_and_f64_and_str(level: f64, id: f64, from: &str) -> Settings {
+        Self::builder_with_f64_and_f64_and_str(level, id, from).build()
+    }
+    pub fn new_with_f64_and_f64_and_bool(level: f64, id: f64, from: bool) -> Settings {
+        Self::builder_with_f64_and_f64_and_bool(level, id, from).build()
+    }
+    pub fn builder(level: &SettingsLevel, id: &Id, from: &SettingsFrom) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_target(level: &SettingsLevel, id: &Id, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_id_and_str(
+        level: &SettingsLevel,
+        id: &Id,
+        from: &str,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_bool(level: &SettingsLevel, id: &Id, from: bool) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_str_and_settings_from(
+        level: &SettingsLevel,
+        id: &str,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_str(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_str_and_target(
+        level: &SettingsLevel,
+        id: &str,
+        from: &Target,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_str(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_str_and_str(
+        level: &SettingsLevel,
+        id: &str,
+        from: &str,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_str(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_str_and_bool(
+        level: &SettingsLevel,
+        id: &str,
+        from: bool,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_str(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_f64_and_settings_from(
+        level: &SettingsLevel,
+        id: f64,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_f64(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_f64_and_target(
+        level: &SettingsLevel,
+        id: f64,
+        from: &Target,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_f64(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_f64_and_str(
+        level: &SettingsLevel,
+        id: f64,
+        from: &str,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_f64(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_settings_level_and_f64_and_bool(
+        level: &SettingsLevel,
+        id: f64,
+        from: bool,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level(level);
+        inner.set_id_with_f64(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low(id: &Id, from: &SettingsFrom) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_low();
         inner.set_id(id);
         inner.set_from(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_low_with_str(id: &str, from: &str) -> SettingsBuilder {
+    pub fn builder_low_with_target(id: &Id, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_id_and_str(id: &Id, from: &str) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_low();
         inner.set_id(id);
         inner.set_from_with_str(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_low_with_bool(id: &str, from: bool) -> SettingsBuilder {
+    pub fn builder_low_with_bool(id: &Id, from: bool) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_low();
         inner.set_id(id);
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_low_with_f64(id: f64, from: &Target) -> SettingsBuilder {
+    pub fn builder_low_with_str_and_settings_from(
+        id: &str,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_str(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_str_and_target(id: &str, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_str(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_str_and_str(id: &str, from: &str) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_str(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_str_and_bool(id: &str, from: bool) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_str(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_f64(id: f64, from: &SettingsFrom) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_low();
         inner.set_id_with_f64(id);
         inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_low_with_f64_and_target(id: f64, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_low();
+        inner.set_id_with_f64(id);
+        inner.set_from_with_target(from);
         SettingsBuilder { inner }
     }
     pub fn builder_low_with_f64_and_str(id: f64, from: &str) -> SettingsBuilder {
@@ -501,32 +840,77 @@ impl Settings {
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_high(id: &str, from: &Target) -> SettingsBuilder {
+    pub fn builder_high(id: &Id, from: &SettingsFrom) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_high();
         inner.set_id(id);
         inner.set_from(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_high_with_str(id: &str, from: &str) -> SettingsBuilder {
+    pub fn builder_high_with_target(id: &Id, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_id_and_str(id: &Id, from: &str) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_high();
         inner.set_id(id);
         inner.set_from_with_str(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_high_with_bool(id: &str, from: bool) -> SettingsBuilder {
+    pub fn builder_high_with_bool(id: &Id, from: bool) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_high();
         inner.set_id(id);
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_high_with_f64(id: f64, from: &Target) -> SettingsBuilder {
+    pub fn builder_high_with_str_and_settings_from(
+        id: &str,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_str(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_str_and_target(id: &str, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_str(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_str_and_str(id: &str, from: &str) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_str(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_str_and_bool(id: &str, from: bool) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_str(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_f64(id: f64, from: &SettingsFrom) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level_high();
         inner.set_id_with_f64(id);
         inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_high_with_f64_and_target(id: f64, from: &Target) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_high();
+        inner.set_id_with_f64(id);
+        inner.set_from_with_target(from);
         SettingsBuilder { inner }
     }
     pub fn builder_high_with_f64_and_str(id: f64, from: &str) -> SettingsBuilder {
@@ -543,44 +927,106 @@ impl Settings {
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
-    pub fn builder(level: f64, id: &str, from: &Target) -> SettingsBuilder {
+    pub fn builder_with_f64_and_id_and_settings_from(
+        level: f64,
+        id: &Id,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(level);
+        inner.set_level_with_f64(level);
         inner.set_id(id);
         inner.set_from(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_str(level: f64, id: &str, from: &str) -> SettingsBuilder {
+    pub fn builder_with_f64_and_id_and_target(
+        level: f64,
+        id: &Id,
+        from: &Target,
+    ) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(level);
+        inner.set_level_with_f64(level);
+        inner.set_id(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_f64_and_id_and_str(level: f64, id: &Id, from: &str) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_f64(level);
         inner.set_id(id);
         inner.set_from_with_str(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_bool(level: f64, id: &str, from: bool) -> SettingsBuilder {
+    pub fn builder_with_f64_and_id_and_bool(level: f64, id: &Id, from: bool) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(level);
+        inner.set_level_with_f64(level);
         inner.set_id(id);
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_f64(level: f64, id: f64, from: &Target) -> SettingsBuilder {
+    pub fn builder_with_f64_and_str_and_settings_from(
+        level: f64,
+        id: &str,
+        from: &SettingsFrom,
+    ) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(level);
+        inner.set_level_with_f64(level);
+        inner.set_id_with_str(id);
+        inner.set_from(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_f64_and_str_and_target(
+        level: f64,
+        id: &str,
+        from: &Target,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_f64(level);
+        inner.set_id_with_str(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_f64_and_str_and_str(level: f64, id: &str, from: &str) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_f64(level);
+        inner.set_id_with_str(id);
+        inner.set_from_with_str(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_f64_and_str_and_bool(level: f64, id: &str, from: bool) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_f64(level);
+        inner.set_id_with_str(id);
+        inner.set_from_with_bool(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_f64_and_f64(level: f64, id: f64, from: &SettingsFrom) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_f64(level);
         inner.set_id_with_f64(id);
         inner.set_from(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_f64_and_str(level: f64, id: f64, from: &str) -> SettingsBuilder {
+    pub fn builder_with_f64_and_f64_and_target(
+        level: f64,
+        id: f64,
+        from: &Target,
+    ) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(level);
+        inner.set_level_with_f64(level);
+        inner.set_id_with_f64(id);
+        inner.set_from_with_target(from);
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_f64_and_f64_and_str(level: f64, id: f64, from: &str) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_level_with_f64(level);
         inner.set_id_with_f64(id);
         inner.set_from_with_str(from);
         SettingsBuilder { inner }
     }
-    pub fn builder_with_f64_and_bool(level: f64, id: f64, from: bool) -> SettingsBuilder {
+    pub fn builder_with_f64_and_f64_and_bool(level: f64, id: f64, from: bool) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(level);
+        inner.set_level_with_f64(level);
         inner.set_id_with_f64(id);
         inner.set_from_with_bool(from);
         SettingsBuilder { inner }
@@ -590,8 +1036,12 @@ pub struct SettingsBuilder {
     inner: Settings,
 }
 impl SettingsBuilder {
-    pub fn label(self, val: &str) -> Self {
+    pub fn label(self, val: &SettingsLabel) -> Self {
         self.inner.set_label(val);
+        self
+    }
+    pub fn label_with_str(self, val: &str) -> Self {
+        self.inner.set_label_with_str(val);
         self
     }
     pub fn label_with_bool(self, val: bool) -> Self {

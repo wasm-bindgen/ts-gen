@@ -31,8 +31,9 @@ export declare function listCopy(values: number[]): string;
 /** @param values {@slice view} read before the call returns */
 export declare function listView(values: number[]): string;
 
-// On a bare typed array, `copy` / `view` lowers to the element slice —
-// "Rust callers hold native bytes here" — keeping the handle overload.
+// A bare typed array's copy is the language's own; `view` adds the
+// element slice — "Rust callers hold native bytes here" — beside the
+// handle.
 /** @param bytes {@slice copy} */
 export declare function digest(bytes: Uint8Array): string;
 
@@ -60,9 +61,10 @@ export interface Target {
 
 export declare function describeTarget(target: Target): string;
 
-// On a property the hint states how its setter, and the constructor
-// parameter that fills it, take a list. A property keeps its value, so a
-// `view` there reads as a copy (`Target.buffer`).
+// On a property the hint states how the constructor parameter that fills
+// it takes a list, while its setter takes what its getter reads: a
+// property is one field. A property keeps its value, so a `view` there
+// reads as a copy.
 export interface Weights {
   /** {@slice array} */
   values: Float64Array | number[];

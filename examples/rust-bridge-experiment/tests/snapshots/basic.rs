@@ -62,15 +62,15 @@ impl Point {
         }
     }
 
-    pub fn set_label(&self, v: Option<&str>) {
+    pub fn set_label(&self, v: &str) {
         #[link(wasm_import_module = "tw:js/global")]
         unsafe extern "C" {
-            #[link_name = "Point#set:label(str?)"]
+            #[link_name = "Point#set:label(str)"]
             fn __import(a0: i32, a1: i32, a2: i32) -> i32;
         }
         unsafe {
-            let __st = __import(self.0.raw(), rt::opt_ptr(v), rt::opt_len(v));
-            rt::check(__st, "Point#set:label(str?)");
+            let __st = __import(self.0.raw(), v.as_ptr() as i32, v.len() as i32);
+            rt::check(__st, "Point#set:label(str)");
         }
     }
 

@@ -1061,7 +1061,12 @@ fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failu
         if owner.is_some_and(|name| gaps::owner_unlooked(name, declared(name))) {
             continue;
         }
+        // A getter or setter method is bound as the property it reads or
+        // writes.
+        let js = &m.meta.attrs.js;
         let form = match m.kind {
+            MemberKind::Method(_) if js.contains(&JsEntry::Getter) => Form::Get,
+            MemberKind::Method(_) if js.contains(&JsEntry::Setter) => Form::Set,
             MemberKind::Method(_) => Form::Method,
             MemberKind::Get(_) => Form::Get,
             MemberKind::Set(_) => Form::Set,

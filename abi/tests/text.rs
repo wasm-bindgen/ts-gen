@@ -53,6 +53,14 @@ fn sample_reads_as_written() {
     let ir = parse(&sample());
     let request = class(&ir, "Request");
     assert_eq!(
+        method(request, "getClassList").meta.attrs.js,
+        [JsEntry::Getter, JsEntry::Name("classList".into())]
+    );
+    assert_eq!(
+        method(request, "setClassList").meta.attrs.js,
+        [JsEntry::Setter, JsEntry::Name("classList".into())]
+    );
+    assert_eq!(
         request.meta.doc.as_deref(),
         Some("An HTTP request.\n\n  Indented, and \"quoted\" \\ text.")
     );

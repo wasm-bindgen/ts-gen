@@ -8,7 +8,7 @@ use bindings::{host, Point};
 
 fn describe(p: Point) -> String {
     let twice = p.scale(2.0);
-    twice.set_label(Some(&host::greet(&p.label(), true)));
+    twice.set_label(&host::greet(&p.label(), true));
     host::log(&bindings::rt::Any(twice.0.clone()));
     let next = match p.next() {
         Some(n) => n.label(),

@@ -683,6 +683,12 @@ pub enum JsEntry {
     /// makes; `object` alone is `object = {}` (§7).
     Object(Expr),
     Index,
+    /// `getter`: a method of no parameter that reads the JS property of
+    /// its name, for a TypeScript accessor that is no field (§6).
+    Getter,
+    /// `setter`: a method of one parameter that writes the JS property of
+    /// its name.
+    Setter,
     /// `symbol = iterator`: a well-known symbol.
     Symbol(String),
     /// `this = p`.

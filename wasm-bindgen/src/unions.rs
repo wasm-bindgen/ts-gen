@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 
 use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
-use ts_gen_abi::ir::{ClassKind, Decl, Literal, Path, Scalar, Type, TypeRef};
+use ts_gen_abi::ir::{Bound, ClassKind, Decl, Ir, Literal, Path, Scalar, Type, TypeParam, TypeRef};
 use ts_gen_abi::naming as shared;
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 use ts_gen_abi::text::print_type;
@@ -96,10 +96,22 @@ fn by_name(t: &Type) -> Type {
 impl<'a> Gen<'a> {
     /// The arms of a parameter of type `t`: one per arm of its
     /// enum, as [`Gen::arm_union`] gives them, and the one any other
-    /// type is. A string literal is a constant the binding passes.
+    /// type is. A string literal is a constant the binding passes. An arm
+    /// that is an enum with a value arm is itself, beside an arm per arm
+    /// of it, one level down: before them, as a held enum is.
     pub(crate) fn union_arms(
         &self,
         t: &Type,
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> Result<Vec<Arm>, Unbound> {
+        self.arms_of_union(t, true, cx, at)
+    }
+
+    fn arms_of_union(
+        &self,
+        t: &Type,
+        nests: bool,
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<Vec<Arm>, Unbound> {
@@ -116,11 +128,22 @@ impl<'a> Gen<'a> {
                 arms.extend(buffer?);
                 continue;
             }
+            let nested = self
+                .arm_union(&ty, cx)
+                .filter(|_| nests && self.valued(&ty, cx));
+            if let Some(nested) = nested {
+                let whole = self.arm(&ty, self.ty(&ty, cx, at, Pos::Arg)?, cx);
+                let each = self.arms_of_union(&nested, false, cx, at)?;
+                arms.extend([whole].into_iter().chain(each));
+                continue;
+            }
             let arm = match &ty {
-                Type::Lit(l @ Literal::Str(_)) => Arm {
+                Type::Lit(l) => Arm {
                     ty: ty.clone(),
                     word: String::new(),
                     given: Given::Const(l.clone()),
+                    literal: true,
+                    held: false,
                 },
                 _ => self.arm(&ty, self.ty(&ty, cx, at, Pos::Arg)?, cx),
             };
@@ -300,6 +323,146 @@ impl<'a> Gen<'a> {
         let item = table.buffer.as_ref().map(|(_, item)| item);
         quote! { #item }
     }
+
+    /// The enums the program can hold a value of: one something reads,
+    /// as a result, a getter or a callback's argument, one an export
+    /// takes, one in an element or a type argument, a class's parameter,
+    /// parent or row, and an arm of one it holds. A parameter of an
+    /// import that binds each arm holds only its arms' enums, as the
+    /// caller gives the arm.
+    pub(crate) fn held_enums(&self, ir: &'a Ir, libs: &[&'a Ir]) -> HashSet<Location> {
+        let keys = ts_gen_abi::key::Keys::with_libs(ir, libs);
+        let mut walk = Held {
+            symbols: &self.symbols,
+            found: Vec::new(),
+            aliases: HashSet::new(),
+        };
+        self.held_in(&ir.items, &At::default(), &mut walk);
+        for k in keys.members() {
+            walk.tparams(&k.member.tparams, &k.cx);
+            walk.ty(&k.member.result, &k.cx);
+            let import = matches!(k.role, ts_gen_abi::key::Role::Import(_));
+            for p in &k.member.params {
+                let each = self.valued(&p.ty, &k.cx) || self.lone_literal(&p.ty, &k.cx).is_some();
+                match import && each {
+                    true => {
+                        let arms = self.arms_given(&p.ty, &k.cx);
+                        arms.iter().for_each(|a| walk.ty(a, &Context::default()));
+                    }
+                    false => walk.ty(&p.ty, &k.cx),
+                }
+            }
+        }
+        let mut held = HashSet::new();
+        while let Some((loc, t)) = walk.found.pop() {
+            if held.insert(loc) {
+                let arms = self.arms_given(&t, &Context::default());
+                arms.iter().for_each(|a| walk.ty(a, &Context::default()));
+            }
+        }
+        held
+    }
+
+    /// The payload arms of the enum `t` names, absolute.
+    fn arms_given(&self, t: &Type, cx: &Context<'_>) -> Vec<Type> {
+        let symbols = &self.symbols;
+        let arms = ts_gen_abi::union::with_flat(symbols, t, cx, |flat| {
+            ts_gen_abi::union::payloads(symbols, flat)
+        });
+        arms.flatten().unwrap_or_default()
+    }
+
+    /// [`Gen::held_enums`] of the classes of `items`: their parameters,
+    /// parents and rows.
+    fn held_in(&self, items: &'a [Decl], at: &At<'a>, walk: &mut Held<'_, 'a>) {
+        for d in items {
+            match d {
+                Decl::Class(c) => {
+                    let cx = at.cx().with_class(c);
+                    walk.tparams(&c.tparams, &cx);
+                    for r in &c.extends {
+                        walk.ty(&Type::Named(r.clone()), &cx);
+                    }
+                    for (_, t) in c.assoc.iter().flat_map(|a| &a.rows) {
+                        walk.ty(t, &cx);
+                    }
+                }
+                Decl::Namespace(n) => self.held_in(&n.items, &at.inside(&n.name), walk),
+                Decl::Module(m) => {
+                    let at = At {
+                        module: Some(&m.spec),
+                        ns: Vec::new(),
+                    };
+                    self.held_in(&m.items, &at, walk);
+                }
+                Decl::Enum(_) | Decl::Alias(_) | Decl::Member(_) => {}
+            }
+        }
+    }
+
+    /// Whether a parameter of the enum `t`, which binds each arm, is also
+    /// taken whole: where the program can hold one
+    /// ([`Gen::held_enums`]), and where a lib declares it, since a
+    /// program over the lib can read one the lib's own members never do.
+    /// Every literal arm is a constant or a value of its primitive, so
+    /// none lacks a binding of its own.
+    pub(crate) fn takes_whole(&self, t: &Type, cx: &Context<'_>) -> bool {
+        let (inner, ..) = self.symbols.empties(t, cx);
+        let Type::Named(r) = self.symbols.head(&inner, cx) else {
+            return false;
+        };
+        let Some((loc, TypeDecl::Enum(_))) = self.symbols.resolve_decl(&r.path, cx) else {
+            return false;
+        };
+        self.lib || self.symbols.lib_of(&r.path, cx).is_some() || self.held.contains(&loc)
+    }
+}
+
+/// The enums a walk of types finds, each with its type, absolute.
+struct Held<'s, 'a> {
+    symbols: &'s ts_gen_abi::resolve::Symbols<'a>,
+    found: Vec<(Location, Type)>,
+    /// The aliases walked, so one that reaches itself ends.
+    aliases: HashSet<Location>,
+}
+
+impl Held<'_, '_> {
+    /// Every enum `t`, written in `cx`, names, through its aliases.
+    fn ty(&mut self, t: &Type, cx: &Context<'_>) {
+        let mut named = Vec::new();
+        t.walk(&mut |t| {
+            if let Type::Named(_) = t {
+                named.push(t.clone());
+            }
+        });
+        for t in named {
+            let Type::Named(r) = &t else { continue };
+            match self.symbols.resolve_decl(&r.path, cx) {
+                Some((loc, TypeDecl::Enum(_))) => {
+                    let t = self.symbols.absolute(&t, cx, &HashMap::new());
+                    self.found.push((loc, t));
+                }
+                Some((loc, TypeDecl::Alias(_))) if self.aliases.insert(loc.clone()) => {
+                    let head = self.symbols.head(&t, cx);
+                    self.ty(&head, cx);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn tparams(&mut self, ps: &[TypeParam], cx: &Context<'_>) {
+        for p in ps {
+            let bound = match &p.bound {
+                Some(Bound::In(rows)) => rows.iter().collect(),
+                Some(Bound::Subtype(t)) => vec![t],
+                _ => Vec::new(),
+            };
+            for t in bound.into_iter().chain(&p.default) {
+                self.ty(t, cx);
+            }
+        }
+    }
 }
 
 /// The variants of the arms `kept`, each named for its literal or its
@@ -356,12 +519,14 @@ fn variants(
 /// number, and a boolean literal a boolean.
 fn normal(arms: Vec<Type>) -> Vec<Type> {
     let ints = arms.iter().all(|a| matches!(a, Type::Lit(Literal::Int(_))));
+    let lone = arms.len() == 1;
     let mut out: Vec<Type> = Vec::new();
     for a in arms {
         let a = match a {
             Type::Lit(Literal::Int(_)) if !ints => Type::Scalar(Scalar::F64),
-            Type::Lit(Literal::Float(_)) => Type::Scalar(Scalar::F64),
-            Type::Lit(Literal::Bool(_)) => Type::Scalar(Scalar::Bool),
+            // A literal alone is the constant of an enum of it.
+            Type::Lit(Literal::Float(_)) if !lone => Type::Scalar(Scalar::F64),
+            Type::Lit(Literal::Bool(_)) if !lone => Type::Scalar(Scalar::Bool),
             Type::StrBox => Type::Str,
             a => a,
         };
@@ -506,10 +671,15 @@ mod tests {
             "ir 1;\nclass Leaf {}\nenum Inner { @js(\"a\") A; Number(f64); }\nenum Outer { Inner(Inner); Leaf(Leaf); }\nenum Deep { @js(\"z\") Z; Outer(Outer); }\nnest(p: Outer, q: Deep);\nread(): Deep;",
             &GenerateOptions::new(),
             &[
-                "pub fn nest(p: &Inner, q: &Outer);",
-                "pub fn nest_with_leaf(p: &Leaf, q: &Outer);",
-                "pub fn nest_z(p: &Inner) {\n    __nest_z(p, \"z\")\n}",
+                // An enum that is an arm is itself and its own arms, one
+                // level down, its literals among them.
+                "pub fn nest(p: &Outer, q: &Deep);",
+                "pub fn nest_with_inner_and_deep(p: &Inner, q: &Deep);",
+                "pub fn nest_with_leaf_and_outer(p: &Leaf, q: &Outer);",
+                "pub fn nest_with_f64_and_inner(p: f64, q: &Inner);",
+                "pub fn nest_z(p: &Outer) {\n    __nest_z(p, \"z\")\n}",
                 "pub fn nest_z_with_leaf(p: &Leaf) {\n    __nest_z_with_leaf(p, \"z\")\n}",
+                "pub fn nest_a_z() {",
                 "pub enum Outer {\n    A = \"a\",\n    F64(f64),\n    Leaf(Leaf),\n}",
                 "pub enum Deep {\n    Z = \"z\",\n    A = \"a\",\n    F64(f64),\n    Leaf(Leaf),\n}",
             ],
@@ -694,7 +864,7 @@ mod tests {
         let items = [
             "pub enum V {\n    ArrayBuffer(ArrayBuffer),\n    Uint8Array(Uint8Array),\n    String(String),\n    Buffer(Buffer),\n}",
             "pub fn v(this: &O) -> V;",
-            "pub fn take_with_buffer(p: &Buffer);",
+            "pub fn take(p: &V);",
             // The enum of a buffer read alone is numbered beside the class.
             "pub fn other_js_buffer() -> Buffer2;",
             "pub enum Buffer2 {\n    ArrayBuffer(ArrayBuffer),\n    Uint8Array(Uint8Array),\n}",
@@ -705,11 +875,21 @@ mod tests {
             ir,
             &GenerateOptions::new(),
             &[
+                "pub fn take_with_buffer(p: &Buffer);",
                 "pub fn take_with_str(p: &str);",
                 "VecOfJsValue(Vec<JsValue>),",
             ],
         );
         check(ir, &mono(), &items);
-        check(ir, &mono(), &["VecOfJsValue(Vec<Buffer2>),"]);
+        // The buffer's arm is named `Buffer` too, so the class is named by
+        // its parameter.
+        check(
+            ir,
+            &mono(),
+            &[
+                "pub fn take_with_p_buffer(p: &Buffer);",
+                "VecOfJsValue(Vec<Buffer2>),",
+            ],
+        );
     }
 }

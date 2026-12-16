@@ -4,8 +4,6 @@ with std;
 interface Entry {
   @js(object = { created = created, tags = tags, body = body, pattern = pattern, other = other })
   new(created: Date, tags: Map<Str, F64>, body: Uint8Array, pattern: RegExp!, other: WeakRef<Entry>);
-  @js(object = { created = created, tags = tags, body = body, pattern = pattern, other = other })
-  new(created: Date, tags: Map<Str, F64>, body: u8[], pattern: RegExp!, other: WeakRef<Entry>);
   get created(): Date;
   get tags(): Map<Str, F64>;
   get body(): Uint8Array;

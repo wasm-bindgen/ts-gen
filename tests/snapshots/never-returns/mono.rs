@@ -57,7 +57,7 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "raise")]
     fn __raise_type(
-        arg0: impl ::wasm_bindgen::JsStringLike,
+        kind: impl ::wasm_bindgen::JsStringLike,
         message: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
 }
@@ -69,7 +69,7 @@ pub fn raise_type(message: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsVa
 extern "C" {
     #[wasm_bindgen(catch, js_name = "raise")]
     fn __raise_range(
-        arg0: impl ::wasm_bindgen::JsStringLike,
+        kind: impl ::wasm_bindgen::JsStringLike,
         message: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
 }
@@ -79,7 +79,7 @@ pub fn raise_range(message: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsV
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    fn __read_text(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+    fn __read_text(kind: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
 }
 #[doc = " The `\"text\"` arm returns; the `\"fail\"` arm throws."]
 pub fn read_text() -> Result<String, JsValue> {
@@ -88,7 +88,7 @@ pub fn read_text() -> Result<String, JsValue> {
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    fn __read_text_js_string(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<JsString, JsValue>;
+    fn __read_text_js_string(kind: impl ::wasm_bindgen::JsStringLike) -> Result<JsString, JsValue>;
 }
 #[doc = " The `\"text\"` arm returns; the `\"fail\"` arm throws."]
 pub fn read_text_js_string() -> Result<JsString, JsValue> {
@@ -97,7 +97,7 @@ pub fn read_text_js_string() -> Result<JsString, JsValue> {
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    fn __read_fail(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+    fn __read_fail(kind: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
 }
 pub fn read_fail() -> Result<(), JsValue> {
     __read_fail("fail")
@@ -127,9 +127,9 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Guard , catch)]
     pub fn unreachable(reason: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "reject")]
-    fn __reject_soft(this: &Guard, arg0: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+    fn __reject_soft(this: &Guard, kind: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "reject")]
-    fn __reject_hard(this: &Guard, arg0: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+    fn __reject_hard(this: &Guard, kind: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
 }
 impl Guard {
     #[doc = " Every literal arm throws."]
@@ -151,4 +151,34 @@ extern "C" {
     pub fn stop(code: f64) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
     pub fn ok(this: &Halt) -> Result<bool, JsValue>;
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KindType {
+    Type = "type",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KindRange {
+    Range = "range",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KindText {
+    Text = "text",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KindFail {
+    Fail = "fail",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KindSoft {
+    Soft = "soft",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KindHard {
+    Hard = "hard",
 }

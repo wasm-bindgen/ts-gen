@@ -142,7 +142,12 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn send(content: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+    pub fn send(content: &ContentKind) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "send")]
+    pub fn send_with_str(content: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -209,7 +214,12 @@ impl Connection {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn attach(
+    pub fn attach(part: &MessagePart) -> Result<MessagePart, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "attach")]
+    pub fn attach_with_workers_ai_text_generation_messages_content_part_image_url(
         part: &WorkersAiTextGenerationMessagesContentPartImageUrl,
     ) -> Result<MessagePart, JsValue>;
 }

@@ -458,12 +458,19 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
                 ts_gen_abi::ir::Type::Named(r) => r.args,
                 _ => unreachable!(),
             };
-            let k = keys
+            // The generic member, or an arm variant of one.
+            let (k, over) = keys
                 .members()
                 .into_iter()
-                .find(|k| k.key == base)
+                .find_map(|k| match k.key == base {
+                    true => Some((k, None)),
+                    false => ts_gen_abi::union::variants(&keys, &k)
+                        .into_iter()
+                        .find(|(v, _)| *v == base)
+                        .map(|(_, tys)| (k, Some(tys))),
+                })
                 .unwrap_or_else(|| panic!("no member {base}"));
-            let f = l.status(&l.member(&k, &targs).unwrap().core());
+            let f = l.status(&l.member_as(&k, &targs, over.as_deref()).unwrap().core());
             add(module, key, key, &f, &mut imports, &mut funcs);
             continue;
         }
@@ -956,6 +963,7 @@ fixtures! {
     shared_views => "shared-views",
     nullability => "nullability",
     symbols => "symbols",
+    accessors => "accessors",
     recursive_callbacks => "recursive-callbacks",
     unions => "unions",
     status => "status",

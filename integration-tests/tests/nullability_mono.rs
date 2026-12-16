@@ -34,7 +34,7 @@ fn nullability_mono_signatures_compile(
         .required_with_null()
         .optional_with_null()
         .build();
-    settings.set_key("k");
+    settings.set_key_with_str("k");
     settings.set_key_with_f64(1.0);
     settings.set_key_with_null();
     let _: Settings = Settings::builder("x").required("r").build();

@@ -100,6 +100,15 @@ impl Tcx {
         }
     }
 
+    /// A position inside the use's type, an element, a result or a
+    /// parameter, which a type argument's is not.
+    pub fn within(&self) -> Tcx {
+        Tcx {
+            arg: false,
+            ..self.clone()
+        }
+    }
+
     /// A use in the class or interface `owner`, named `decl` in the IR.
     pub fn owned(scope: ScopeId, place: &Place, owner: &str, decl: &str) -> Tcx {
         Tcx {
@@ -350,6 +359,22 @@ impl Leaves {
         }
     }
 
+    /// The union of the one literal the leaves are beside their empties,
+    /// which reads and is written as the enum of it (IR.md §8): another
+    /// literal only adds an arm.
+    pub(crate) fn lone(&self) -> Option<abi::Type> {
+        if self.top || self.open || self.open_nums || !self.values.is_empty() {
+            return None;
+        }
+        let lit = match (&self.strs[..], &self.nums[..], &self.bools[..]) {
+            ([s], [], []) => abi::Literal::Str(s.clone()),
+            ([], [n], []) => num_literal(*n),
+            ([], [], [b]) => abi::Literal::Bool(*b),
+            _ => return None,
+        };
+        Some(abi::Type::Union(vec![abi::Type::Lit(lit)]))
+    }
+
     /// Whether the union is a `buffer` and nothing else.
     fn buffer_only(&self) -> bool {
         self.values == [abi::Type::Buffer]
@@ -412,6 +437,11 @@ impl Lowerer<'_> {
             TypeRef::Boolean => T::Scalar(abi::Scalar::Bool),
             TypeRef::Number => T::Scalar(abi::Scalar::F64),
             TypeRef::String => T::Str,
+            TypeRef::StringLiteral(_) | TypeRef::NumberLiteral(_) | TypeRef::BooleanLiteral(_)
+                if !cx.arg && self.leaves_of(t, cx).lone().is_some() =>
+            {
+                self.leaves_of(t, cx).lone().unwrap()
+            }
             TypeRef::BooleanLiteral(_) => self.widened(t, T::Scalar(abi::Scalar::Bool), cx),
             TypeRef::NumberLiteral(_) => self.widened(t, T::Scalar(abi::Scalar::F64), cx),
             TypeRef::StringLiteral(_) | TypeRef::Template { .. } => self.widened(t, T::Str, cx),
@@ -443,7 +473,7 @@ impl Lowerer<'_> {
             TypeRef::ArrayBufferView => {
                 self.stub("ArrayBufferView", Vec::new(), abi::ClassKind::Interface, cx)
             }
-            TypeRef::Array(e) => T::Array(Box::new(self.inner(e, cx))),
+            TypeRef::Array(e) => T::Array(Box::new(self.inner(e, &cx.within()))),
             TypeRef::Tuple(items) if items.is_empty() => {
                 self.warn(format!(
                     "{}: an empty tuple type reads as `Any`",
@@ -451,10 +481,12 @@ impl Lowerer<'_> {
                 ));
                 T::Any
             }
-            TypeRef::Tuple(items) => T::Tuple(items.iter().map(|i| self.inner(i, cx)).collect()),
+            TypeRef::Tuple(items) => {
+                T::Tuple(items.iter().map(|i| self.inner(i, &cx.within())).collect())
+            }
             TypeRef::Union(_) | TypeRef::PropertyKey => self.join_type(t, cx, Read::Inner).0,
             TypeRef::Intersection(items) => self.intersection(items, cx),
-            TypeRef::Function(sig) => T::Fn(Box::new(self.fn_type(sig, cx))),
+            TypeRef::Function(sig) => T::Fn(Box::new(self.fn_type(sig, &cx.within()))),
             TypeRef::Reference { .. } if self.assoc_type(t, cx).is_some() => {
                 self.assoc_type(t, cx).unwrap()
             }
@@ -1030,6 +1062,11 @@ impl Lowerer<'_> {
             l.unfold_buffer();
         }
         if let Some(value) = self.literal_arms(&l, cx) {
+            return self.absent(value, &l, read);
+        }
+        // A type argument's literal is a value of its primitive, but where
+        // its parameter takes literals alone (IR.md §13).
+        if let Some(value) = l.lone().filter(|_| !cx.arg) {
             return self.absent(value, &l, read);
         }
         if !l.nums.is_empty() && !l.kept_nums {
@@ -1960,7 +1997,6 @@ impl Lowerer<'_> {
             return None;
         };
         match &self.gctx.get_type(id).kind {
-            // One literal alone declares nothing to rename (IR.md §13).
             TypeKind::StringEnum(e) if undeclared(e) => None,
             TypeKind::Class(_)
             | TypeKind::Interface(_)
@@ -2136,6 +2172,10 @@ impl Lowerer<'_> {
                     args.clone_from(generic_args);
                 }
                 TypeRef::Union(u) if u.values().len() > 1 => return Some((id, args, cx)),
+                // A lone literal is the enum of it, so its alias is too.
+                TypeRef::StringLiteral(_)
+                | TypeRef::NumberLiteral(_)
+                | TypeRef::BooleanLiteral(_) => return Some((id, args, cx)),
                 _ => return None,
             }
         }
@@ -2412,7 +2452,7 @@ impl Lowerer<'_> {
             "Promise" | "PromiseLike" => {
                 let inner = match args.first() {
                     Some(TypeRef::Never) => abi::Type::Never,
-                    Some(a) => self.nulled(a, cx),
+                    Some(a) => self.nulled(a, &cx.within()),
                     None => abi::Type::Unit,
                 };
                 abi::Type::Future(Box::new(inner), abi::Path::err())
@@ -2424,7 +2464,7 @@ impl Lowerer<'_> {
             "ReadonlySet" => self.reference(&["Set".to_string()], args, cx),
             "ReadonlyMap" => self.reference(&["Map".to_string()], args, cx),
             "Array" | "ReadonlyArray" => match args.first() {
-                Some(a) => abi::Type::Array(Box::new(self.inner(a, cx))),
+                Some(a) => abi::Type::Array(Box::new(self.inner(a, &cx.within()))),
                 None => abi::Type::Array(Box::new(abi::Type::Any)),
             },
             // The buffer type parameter is the TS lib's, with nothing to cross.
@@ -2677,7 +2717,7 @@ impl Lowerer<'_> {
     }
 
     /// Whether `t`, read at `from`, names a `with` lib's enum.
-    fn is_lib_enum(&self, t: &abi::Type, from: &Place) -> bool {
+    pub(crate) fn is_lib_enum(&self, t: &abi::Type, from: &Place) -> bool {
         let abi::Type::Named(r) = t else {
             return false;
         };
@@ -2846,13 +2886,9 @@ pub(crate) fn pairs_beside_array(values: &[abi::Type]) -> bool {
 }
 
 /// Whether `e` declares nothing, and a reference to it is its literals:
-/// a set an evaluated type left, or one literal alone that isn't an `enum`.
+/// a set an evaluated type left.
 pub(crate) fn undeclared(e: &StringEnumDecl) -> bool {
-    match literals(e).len() {
-        0 => false,
-        1 => e.source != EnumSource::Enum,
-        _ => e.source == EnumSource::Evaluated,
-    }
+    !literals(e).is_empty() && e.source == EnumSource::Evaluated
 }
 
 /// The string literals of `e`, each once.

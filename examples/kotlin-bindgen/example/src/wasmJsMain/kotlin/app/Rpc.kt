@@ -34,8 +34,8 @@ class Greeter(private val ctx: ExecutionContext<JsAny?>, private val env: Env) {
 /** `/rpc`: each `Greeter` method, called over RPC through the `GREETER` binding. */
 suspend fun rpc(env: Env): Response {
     val greeter = env.GREETER
-    // A `u8[]` parameter takes a ByteArray, copied into a fresh Uint8Array.
-    val checksum = greeter.checksum(byteArrayOf(1, 2, 3, -6)).await()
+    // A `Uint8Array` parameter takes the typed array, here made from a ByteArray.
+    val checksum = greeter.checksum(byteArrayOf(1, 2, 3, -6).toUint8Array()).await()
     val (quotient, remainder) = greeter.divide(17u, 5u).await()
     val byZero = try {
         greeter.divide(1u, 0u).await()

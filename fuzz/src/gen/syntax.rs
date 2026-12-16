@@ -475,7 +475,7 @@ impl Syntax<'_, '_> {
     }
 
     fn js_entry(&mut self) -> JsEntry {
-        match self.src.below(12) {
+        match self.src.below(14) {
             0 => JsEntry::Name(string(self.src)),
             1 => JsEntry::Literal(match self.src.below(5) {
                 0 => Literal::Bool(self.src.flip()),
@@ -492,6 +492,8 @@ impl Syntax<'_, '_> {
             8 => JsEntry::Let(ident(self.src), self.expr(2)),
             9 => JsEntry::Cancel(self.expr(2)),
             10 => JsEntry::New(self.path()),
+            11 => JsEntry::Getter,
+            12 => JsEntry::Setter,
             _ => JsEntry::Instance(self.instance()),
         }
     }

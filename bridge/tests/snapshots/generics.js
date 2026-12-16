@@ -450,7 +450,19 @@ function $h1(x0, len) {
   return out;
 }
 
-function $h2(v, cx) {
+function $h2(arm, s0, s1) {
+  switch (arm) {
+    case 1: {
+      return $liftUtf8($L, s0, s1);
+    }
+    case 2: {
+      return (s0 >>> 0);
+    }
+  }
+  throw new TypeError("an invalid `Label` arm");
+}
+
+function $h3(v, cx) {
   if (typeof v === "number") {
     const t1 = $int(v, 0, 4294967295, "u32");
     return [1, t1, 0];
@@ -464,7 +476,7 @@ function $h2(v, cx) {
   $fail("SizesKind", v);
 }
 
-function $h3(p, len) {
+function $h4(p, len) {
   const base = p;
   const n = len;
   const out = new Array(n);
@@ -527,15 +539,78 @@ function $f5(w0_0, w1_0) {
   w0_0.put(t1);
 }
 
+// ("tw:js/global", "Bag#label(Label)")
+function $f6(w0_0, w1_0, w1_1, w1_2) {
+  const t1 = $h2(w1_0, w1_1, w1_2);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.label(t1);
+    const t2 = $lowerUtf8($L, $str(r), cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Bag#label(str)")
+function $f7(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.label(t1);
+    const t2 = $lowerUtf8($L, $str(r), cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Bag#label(u32)")
+function $f8(w0_0, w1_0) {
+  const t1 = (w1_0 >>> 0);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.label(t1);
+    const t2 = $lowerUtf8($L, $str(r), cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Sizes#get:width()")
-function $f6(w0_0) {
+function $f9(w0_0) {
   const r = w0_0.width;
   const t1 = $int(r, 0, 4294967295, "u32");
   return t1;
 }
 
 // ("tw:js/global", "Sizes#get:label()")
-function $f7(w0_0) {
+function $f10(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -555,13 +630,13 @@ function $f7(w0_0) {
 }
 
 // ("tw:js/global", "Shape.read(K)")
-function $f8(w0_0, w0_1) {
+function $f11(w0_0, w0_1) {
   const t1 = $liftUtf8($L, w0_0, w0_1);
   const cx = $cx;
   const cxm = cx.n;
   try {
     const r = globalThis.Shape.read(t1);
-    const t2 = $h2(r, cx);
+    const t2 = $h3(r, cx);
     const t3 = t2[0];
     const t4 = t2[1];
     const t5 = t2[2];
@@ -578,13 +653,13 @@ function $f8(w0_0, w0_1) {
 }
 
 // ("tw:js/global", "Map.new<str,u32>()")
-function $f9() {
+function $f12() {
   const r = new globalThis.Map();
   return r;
 }
 
 // ("tw:js/global", "Map#get<str,u32>(K)")
-function $f10(w0_0, w1_0, w1_1) {
+function $f13(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const r = w0_0.get(t1);
   const t2 = (r == null ? 0 : 1);
@@ -595,7 +670,7 @@ function $f10(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Map#set<str,u32>(K,V)")
-function $f11(w0_0, w1_0, w1_1, w2_0) {
+function $f14(w0_0, w1_0, w1_1, w2_0) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const t2 = (w2_0 >>> 0);
   const r = w0_0.set(t1, t2);
@@ -604,7 +679,7 @@ function $f11(w0_0, w1_0, w1_1, w2_0) {
 }
 
 // ("tw:js/global", "Map#get<str,str?>(K)")
-function $f12(w0_0, w1_0, w1_1) {
+function $f15(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const cx = $cx;
   const cxm = cx.n;
@@ -625,7 +700,7 @@ function $f12(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Map#get<str,str!>(K)")
-function $f13(w0_0, w1_0, w1_1) {
+function $f16(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const cx = $cx;
   const cxm = cx.n;
@@ -646,8 +721,8 @@ function $f13(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Util.first<u32>(arr<T>)")
-function $f14(w0_0, w0_1) {
-  const t1 = $h3(w0_0, w0_1);
+function $f17(w0_0, w0_1) {
+  const t1 = $h4(w0_0, w0_1);
   const r = globalThis.Util.first(t1);
   const t2 = (r == null ? 0 : 1);
   const t3 = (r == null ? 0 : $int(r, 0, 4294967295, "u32"));
@@ -657,7 +732,7 @@ function $f14(w0_0, w0_1) {
 }
 
 // ("tw:js/global", "Util.pair<str,bool>(A,B)")
-function $f15(w0_0, w0_1, w1_0) {
+function $f18(w0_0, w0_1, w1_0) {
   const t1 = $liftUtf8($L, w0_0, w0_1);
   const t2 = (w1_0 !== 0);
   const cx = $cx;
@@ -684,13 +759,34 @@ function $f15(w0_0, w0_1, w1_0) {
 }
 
 // ("tw:js/global", "Bag#put<str>(T)")
-function $f16(w0_0, w1_0, w1_1) {
+function $f19(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   w0_0.put(t1);
 }
 
+// ("tw:js/global", "Bag#label<str>(u32)")
+function $f20(w0_0, w1_0) {
+  const t1 = (w1_0 >>> 0);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.label(t1);
+    const t2 = $lowerUtf8($L, $str(r), cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Shape.read<"width">(K)")
-function $f17() {
+function $f21() {
   const t1 = "width";
   const r = globalThis.Shape.read(t1);
   const t2 = $int(r, 0, 4294967295, "u32");
@@ -698,7 +794,7 @@ function $f17() {
 }
 
 // ("tw:js/global", "Shape.read<"label">(K)")
-function $f18() {
+function $f22() {
   const t1 = "label";
   const cx = $cx;
   const cxm = cx.n;
@@ -719,13 +815,13 @@ function $f18() {
 }
 
 // ("tw:js/global", "Shape.read<str>(K)")
-function $f19(w0_0, w0_1) {
+function $f23(w0_0, w0_1) {
   const t1 = $liftUtf8($L, w0_0, w0_1);
   const cx = $cx;
   const cxm = cx.n;
   try {
     const r = globalThis.Shape.read(t1);
-    const t2 = $h2(r, cx);
+    const t2 = $h3(r, cx);
     const t3 = t2[0];
     const t4 = t2[1];
     const t5 = t2[2];
@@ -745,7 +841,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Map);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r7: $f7, r8: $f8, r10: $f10, r12: $f12, r13: $f13, r14: $f14, r15: $f15, r18: $f18, r19: $f19, throw_value: $throwValue },
+    "tw:glue": { r6: $f6, r7: $f7, r8: $f8, r10: $f10, r11: $f11, r13: $f13, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r20: $f20, r22: $f22, r23: $f23, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -759,20 +855,24 @@ export function instantiate(language, bridge, imports = {}) {
       "Util.first(arr<T>)": $f3,
       "Util.pair(A,B)": $f4,
       "Bag#put(T)": $f5,
-      "Sizes#get:width()": $f6,
-      "Sizes#get:label()": $B.f7,
-      "Shape.read(K)": $B.f8,
-      "Map.new<str,u32>()": $f9,
-      "Map#get<str,u32>(K)": $B.f10,
-      "Map#set<str,u32>(K,V)": $f11,
-      "Map#get<str,str?>(K)": $B.f12,
-      "Map#get<str,str!>(K)": $B.f13,
-      "Util.first<u32>(arr<T>)": $B.f14,
-      "Util.pair<str,bool>(A,B)": $B.f15,
-      "Bag#put<str>(T)": $f16,
-      "Shape.read<\"width\">(K)": $f17,
-      "Shape.read<\"label\">(K)": $B.f18,
-      "Shape.read<str>(K)": $B.f19,
+      "Bag#label(Label)": $B.f6,
+      "Bag#label(str)": $B.f7,
+      "Bag#label(u32)": $B.f8,
+      "Sizes#get:width()": $f9,
+      "Sizes#get:label()": $B.f10,
+      "Shape.read(K)": $B.f11,
+      "Map.new<str,u32>()": $f12,
+      "Map#get<str,u32>(K)": $B.f13,
+      "Map#set<str,u32>(K,V)": $f14,
+      "Map#get<str,str?>(K)": $B.f15,
+      "Map#get<str,str!>(K)": $B.f16,
+      "Util.first<u32>(arr<T>)": $B.f17,
+      "Util.pair<str,bool>(A,B)": $B.f18,
+      "Bag#put<str>(T)": $f19,
+      "Bag#label<str>(u32)": $B.f20,
+      "Shape.read<\"width\">(K)": $f21,
+      "Shape.read<\"label\">(K)": $B.f22,
+      "Shape.read<str>(K)": $B.f23,
     },
   });
   $X = instance.exports;

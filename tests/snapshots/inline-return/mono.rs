@@ -112,7 +112,12 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn border(this: &ImageOptions) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_border(this: &ImageOptions, val: &ImageOptionsBorderWidth);
+    pub fn set_border(this: &ImageOptions, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "border")]
+    pub fn set_border_with_image_options_border_width(
+        this: &ImageOptions,
+        val: &ImageOptionsBorderWidth,
+    );
     #[wasm_bindgen(method, setter, js_name = "border")]
     pub fn set_border_with_image_options_border_top(
         this: &ImageOptions,
@@ -138,8 +143,12 @@ pub struct ImageOptionsBuilder {
     inner: ImageOptions,
 }
 impl ImageOptionsBuilder {
-    pub fn border(self, val: &ImageOptionsBorderWidth) -> Self {
+    pub fn border(self, val: &Object) -> Self {
         self.inner.set_border(val);
+        self
+    }
+    pub fn border_with_image_options_border_width(self, val: &ImageOptionsBorderWidth) -> Self {
+        self.inner.set_border_with_image_options_border_width(val);
         self
     }
     pub fn border_with_image_options_border_top(self, val: &ImageOptionsBorderTop) -> Self {

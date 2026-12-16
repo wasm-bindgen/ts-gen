@@ -1040,18 +1040,26 @@ class Gen(
                         out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
                     }
                 }
-                if (r.kind != "enum" || r.enum.shape != "payload" || r.enum.origin != "decl") return@forEachIndexed
-                for (a in r.enum.arms) {
-                    val p = a.payload.singleOrNull()?.takeIf { it.kind != "erased" } ?: continue
-                    val arm = heldArm(r.enum, a) ?: a
-                    val held = arm.payload.singleOrNull() ?: p
-                    val t = try { projected { kt(p).takeIf { passes(held, p) } } } catch (e: Unsupported) { null } ?: continue
-                    val ts = types.toMutableList().also { it[i] = t }
-                    if (t == "JsAny?" || !declared.add(sigKey(name, ts))) continue
-                    val decl = names.indices.joinToString { j -> decl(j, ts[j]) }
-                    val args = names.mapIndexed { j, pn -> if (j == i) "${types[i].removeSuffix("?")}.${q(sanitize(arm.name))}($pn)" else if (restElem != null && j == names.lastIndex) "*$pn" else pn }
-                    out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
+                fun payloadEnum(r: Repr) = r.kind == "enum" && r.enum.shape == "payload" && r.enum.origin == "decl"
+                if (!payloadEnum(r)) return@forEachIndexed
+                // An arm that is an enum also takes each of its own arms' values.
+                fun arms(r: Repr, type: String, wrap: (String) -> String, depth: Int) {
+                    for (a in r.enum.arms) {
+                        val p = a.payload.singleOrNull()?.takeIf { it.kind != "erased" } ?: continue
+                        val arm = heldArm(r.enum, a) ?: a
+                        val held = arm.payload.singleOrNull() ?: p
+                        val t = try { projected { kt(p).takeIf { passes(held, p) } } } catch (e: Unsupported) { null } ?: continue
+                        val wrapped = { pn: String -> wrap("${type.removeSuffix("?")}.${q(sanitize(arm.name))}($pn)") }
+                        val ts = types.toMutableList().also { it[i] = t }
+                        if (t != "JsAny?" && declared.add(sigKey(name, ts))) {
+                            val decl = names.indices.joinToString { j -> decl(j, ts[j]) }
+                            val args = names.mapIndexed { j, pn -> if (j == i) wrapped(pn) else if (restElem != null && j == names.lastIndex) "*$pn" else pn }
+                            out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
+                        }
+                        if (payloadEnum(p) && depth < 4) arms(p, t, wrapped, depth + 1)
+                    }
                 }
+                arms(r, types[i], { it }, 0)
             }
             return if (out.isEmpty()) "" else "$out\n"
         }

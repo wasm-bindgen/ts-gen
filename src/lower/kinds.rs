@@ -299,7 +299,8 @@ struct Pass<'a> {
     rewriting: bool,
     /// Each union each site of the container writes, with the name its
     /// arms spell.
-    uses: IndexMap<(Site, String), String>,
+    /// The name of each use's arms, and whether they are one literal.
+    uses: IndexMap<(Site, String), (String, bool)>,
     named: HashMap<(Site, String), String>,
     /// The aliases of the container that are each the enum of its own
     /// union, by the union's arms.
@@ -451,7 +452,7 @@ impl<'a> Pass<'a> {
     /// alone takes it, and otherwise the name of its arms, which every
     /// enum of those arms so named shares.
     fn assign(&mut self) -> HashMap<(Site, String), String> {
-        let uses: Vec<(&Site, &String, &String)> =
+        let uses: Vec<(&Site, &String, &(String, bool))> =
             self.uses.iter().map(|((s, k), c)| (s, k, c)).collect();
         let mut group: Vec<usize> = (0..uses.len()).collect();
         fn root(group: &mut [usize], mut i: usize) -> usize {
@@ -478,6 +479,8 @@ impl<'a> Pass<'a> {
         struct Group<'s> {
             key: &'s str,
             contents: &'s str,
+            lone: bool,
+            anchors: Vec<&'s str>,
             labels: Vec<String>,
             owners: Vec<Option<&'s str>>,
             owned: Vec<String>,
@@ -486,7 +489,9 @@ impl<'a> Pass<'a> {
         for (i, (site, key, contents)) in uses.iter().enumerate() {
             let g = groups.entry(root(&mut group, i)).or_insert(Group {
                 key,
-                contents,
+                contents: &contents.0,
+                lone: contents.1,
+                anchors: Vec::new(),
                 labels: Vec::new(),
                 owners: Vec::new(),
                 owned: Vec::new(),
@@ -500,6 +505,10 @@ impl<'a> Pass<'a> {
             }
             if let Some(owned) = site.owned().filter(|o| !g.owned.contains(o)) {
                 g.owned.push(owned);
+            }
+            let value = site.role == Role::Value && !site.nested && !site.alias;
+            if value && !g.anchors.contains(&site.anchor.as_str()) {
+                g.anchors.push(&site.anchor);
             }
         }
         let mut names: Vec<Option<String>> = vec![None; groups.len()];
@@ -540,8 +549,9 @@ impl<'a> Pass<'a> {
             ([Some(_)], [one]) => Some(one.clone()),
             _ => None,
         };
-        // Beside a declaration of that name it is the kind of it.
-        let kinded = |g: &Group<'_>| owned(g).map(|name| kind(&name));
+        // Beside a declaration of that name it is the kind of it. A
+        // literal alone is named for itself instead.
+        let kinded = |g: &Group<'_>| owned(g).filter(|_| !g.lone).map(|name| kind(&name));
         // Several owners share the name of the use alone: a part of their
         // names would be a guess at what they share.
         let shared = |g: &Group<'_>| match &g.owners[..] {
@@ -553,16 +563,21 @@ impl<'a> Pass<'a> {
             &kinded,
             &shared,
         ] {
-            let mut claims: HashMap<String, usize> = HashMap::new();
+            // A literal alone yields the name to an enum of more: the use's
+            // other values name the use.
+            let mut claims: HashMap<String, (usize, usize)> = HashMap::new();
             for (g, name) in groups.values().zip(&names) {
                 if let (None, Some(wanted)) = (name, tier(g)) {
-                    *claims.entry(wanted).or_default() += 1;
+                    let c = claims.entry(wanted).or_default();
+                    *(if g.lone { &mut c.1 } else { &mut c.0 }) += 1;
                 }
             }
             let mut taking = Vec::new();
             for (i, g) in groups.values().enumerate() {
                 if let (None, Some(wanted)) = (&names[i], tier(g)) {
-                    if claims[&wanted] == 1 && free(&wanted, &given) {
+                    let only =
+                        matches!((g.lone, claims[&wanted]), (false, (1, _)) | (true, (0, 1)));
+                    if only && free(&wanted, &given) {
                         taking.push((i, wanted));
                     }
                 }
@@ -572,18 +587,24 @@ impl<'a> Pass<'a> {
                 names[i] = Some(name);
             }
         }
-        // The enum of each arms named for them.
+        // The enum of each arms named for them. A literal alone is named
+        // for the value it is of too, since the literal alone is a word of
+        // any meaning (`ModeByob`).
         let mut spelled: HashMap<&str, String> = HashMap::new();
         for (i, g) in groups.values().enumerate() {
             if names[i].is_some() {
                 continue;
             }
             if !spelled.contains_key(g.key) {
+                let contents = match (&g.anchors[..], g.lone) {
+                    ([one], true) => format!("{one}{}", g.contents),
+                    _ => g.contents.to_string(),
+                };
                 let mut n = 1;
                 let name = loop {
                     let name = match n {
-                        1 => g.contents.to_string(),
-                        _ => format!("{}{n}", g.contents),
+                        1 => contents.clone(),
+                        _ => format!("{contents}{n}"),
                     };
                     if free(&name, &given) {
                         break name;
@@ -921,14 +942,20 @@ impl<'a> Pass<'a> {
         }
         let mut seen = Vec::new();
         arms.retain(|a| !seen.contains(a) && (seen.push(a.clone()), true).1);
+        // A literal alone is the enum of it.
         if let [one] = &arms[..] {
-            return self.fix(one, cx, site);
+            if !matches!(one, abi::Type::Lit(_)) {
+                return self.fix(one, cx, site);
+            }
         }
         let key = self.key(&arms, cx);
         let name = match self.rewriting {
             false => {
                 let at = (site.clone(), key.clone());
-                self.uses.entry(at).or_insert_with(|| spelled(&arms));
+                let lone = matches!(&arms[..], [abi::Type::Lit(_)]);
+                self.uses
+                    .entry(at)
+                    .or_insert_with(|| (spelled(&arms), lone));
                 String::new()
             }
             true => self.named[&(site.clone(), key.clone())].clone(),

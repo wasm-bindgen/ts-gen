@@ -92,15 +92,23 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn either(this: &Held) -> EitherKind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_either(this: &Held, val: &Foo);
+    pub fn set_either(this: &Held, val: &EitherKind);
+    #[wasm_bindgen(method, setter, js_name = "either")]
+    pub fn set_either_with_foo(this: &Held, val: &Foo);
     #[wasm_bindgen(method, setter, js_name = "either")]
     pub fn set_either_with_bar(this: &Held, val: &Bar);
 }
 impl Held {
-    pub fn new(grade: GradeKind, either: &Foo) -> Held {
+    pub fn new(grade: GradeKind, either: &EitherKind) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner.set_either(either);
+        inner
+    }
+    pub fn new_with_foo(grade: GradeKind, either: &Foo) -> Held {
+        let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_grade(grade);
+        inner.set_either_with_foo(either);
         inner
     }
     pub fn new_with_bar(grade: GradeKind, either: &Bar) -> Held {

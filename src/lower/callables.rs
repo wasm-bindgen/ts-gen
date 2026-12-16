@@ -16,8 +16,8 @@ use ts_gen_abi::resolve::Location;
 use ts_gen_abi::text::print_type;
 
 use super::types::{
-    boxed, int_carrier, num_literal, pair_typed_arrays, pairs_beside_array, split_empties,
-    with_empties, Leaf, Leaves, Read, Site, Tcx,
+    boxed, int_carrier, num_literal, pair_typed_arrays, split_empties, with_empties, Leaf, Leaves,
+    Read, Site, Tcx,
 };
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
@@ -871,7 +871,6 @@ impl Lowerer<'_> {
             Member::Setter(s) => out.extend(self.setter(
                 &s.js_name,
                 &s.type_ref,
-                s.slice_mode,
                 names::doc(&s.doc),
                 false,
                 &cx.at(s.scope),
@@ -879,7 +878,6 @@ impl Lowerer<'_> {
             Member::StaticSetter(s) => out.extend(self.setter(
                 &s.js_name,
                 &s.type_ref,
-                None,
                 names::doc(&s.doc),
                 true,
                 &cx.at(s.scope),
@@ -1035,8 +1033,9 @@ impl Lowerer<'_> {
         })
     }
 
-    /// The arms a property `js` is written by: its type's, a list among
-    /// them crossing as a `{@slice}` hint on the property states.
+    /// The arms a constructor fills the property `js` by: its type's, a
+    /// list among them crossing as a `{@slice}` hint on the property
+    /// states.
     fn written(
         &mut self,
         js: &str,
@@ -1069,7 +1068,7 @@ impl Lowerer<'_> {
                 _ => None,
             })
             .collect();
-        hinted(arms, hint, &listed)
+        hinted(arms, hint, &listed, &[])
     }
 
     /// A setter per value arm. `undefined` is expressed by not setting,
@@ -1079,13 +1078,14 @@ impl Lowerer<'_> {
         &mut self,
         js: &str,
         ty: &TypeRef,
-        hint: Option<SliceModeHint>,
         doc: Option<String>,
         is_static: bool,
         cx: &Tcx,
     ) -> Vec<Overload> {
         let cx = cx.anchored(js).set();
-        let mut arms = self.written(js, ty, hint, &cx);
+        // A property is one field, its setter taking what its getter reads
+        // (IR.md §6): a `{@slice}` hint states how a constructor fills it.
+        let mut arms = self.arms(ty, &cx);
         if cx.export {
             arms = fold_absent(arms, true);
         } else {
@@ -1126,12 +1126,6 @@ impl Lowerer<'_> {
                 ty.format_ts()
             );
             self.unlowered(&cx, Some(js), message);
-        }
-        // A setter of a constant is named for it, conflict or not: a bare
-        // `set p()` would read as the property's own setter.
-        if out.iter().any(|o| o.member.params.is_empty()) {
-            let all: Vec<usize> = (0..out.len()).collect();
-            rename_group(&mut out, &all);
         }
         out
     }
@@ -1218,7 +1212,7 @@ impl Lowerer<'_> {
             .into_iter()
             .collect();
         if !v.is_const {
-            out.extend(self.setter(&v.js_name, &v.type_ref, None, None, is_static, &cx));
+            out.extend(self.setter(&v.js_name, &v.type_ref, None, is_static, &cx));
         }
         out
     }
@@ -1324,15 +1318,18 @@ impl Lowerer<'_> {
         Some(out)
     }
 
-    /// The union a parameter of values (not only literals) is written as,
-    /// when one type can hold every member. A union `alias` is one type,
-    /// an export's when told apart, since it comes from JS, and an
-    /// import's unless its parameter is written out
-    /// ([`pairs_beside_array`]). An import's union no alias names is when
-    /// told apart and its typed arrays don't pair with copies, but not in
-    /// a lib, whose inputs name its types.
-    fn union_enum(&mut self, l: &Leaves, alias: Option<&TypeRef>, cx: &Tcx) -> Option<abi::Type> {
-        // A union over a key is an overload per arm (IR.md §13).
+    /// The enum a written union of values (not only literals) is: the one
+    /// a read of it is, a union `alias`'s where one names it. A union over
+    /// a key is an overload per arm (IR.md §13), and so is a `{@slice
+    /// view}` parameter's `buffer`, beside its view. An export's value
+    /// comes from JS, so its union is an enum only when told apart.
+    fn union_enum(
+        &mut self,
+        ty: &TypeRef,
+        l: &Leaves,
+        alias: Option<&TypeRef>,
+        cx: &Tcx,
+    ) -> Option<abi::Type> {
         let keyed = |t: &abi::Type| {
             let mut keyed = false;
             t.walk(&mut |t| {
@@ -1359,24 +1356,14 @@ impl Lowerer<'_> {
         if cx.view && l.values.contains(&abi::Type::Buffer) {
             return None;
         }
-        let fits = match alias {
-            Some(_) if cx.export => self.discriminable(l, cx),
-            Some(_) => !(cx.written_out() && pairs_beside_array(&l.values)),
-            None => {
-                !cx.export
-                    && self.opts.lib.is_none()
-                    && pair_typed_arrays(l.values.clone()) == l.values
-                    && self.discriminable(l, cx)
-            }
-        };
-        if !fits {
+        if cx.export && !self.discriminable(l, cx) {
             return None;
         }
         let t = match alias.and_then(|m| self.alias_ref(m, cx)) {
             Some((t, _)) => t,
-            None => self.join(l.value(), cx, Read::Inner).0,
+            None => split_empties(self.join_type(ty, cx, Read::Inner).0).0,
         };
-        self.is_enum(&t, &cx.place).then_some(t)
+        (self.is_enum(&t, &cx.place) || self.is_lib_enum(&t, &cx.place)).then_some(t)
     }
 
     /// The arms of a written value: each value type, `null` as a constant,
@@ -1396,18 +1383,17 @@ impl Lowerer<'_> {
         }
         // The alias a read names it by.
         let alias = self.alias_named(ty, cx).map(|(m, ..)| m);
+        if let Some(value) = l.lone() {
+            let value = self.alias_of_value(alias.as_ref(), value, cx);
+            return whole(value, l.null, l.undefined, self.opts.strict_nullable);
+        }
         // Literals of more than one kind are written as the one enum they
         // read as.
         if let Some(value) = self.literal_arms(&l, cx) {
             let value = self.alias_of_value(alias.as_ref(), value, cx);
             return whole(value, l.null, l.undefined, self.opts.strict_nullable);
         }
-        // One a write reads through is still declared, for a read to name
-        // and for an input against a lib of it.
-        if alias.is_some() && cx.written_out() && pairs_beside_array(&l.values) {
-            self.join_type(ty, cx, Read::Inner);
-        }
-        if let Some(t) = self.union_enum(&l, alias.as_ref(), cx) {
+        if let Some(t) = self.union_enum(ty, &l, alias.as_ref(), cx) {
             return whole(t, l.null, l.undefined, self.opts.strict_nullable);
         }
         // An alias beside `null` names a union with a value arm only: its
@@ -1498,10 +1484,7 @@ impl Lowerer<'_> {
         for b in &l.bools {
             arms.push(Arm::Const(abi::Literal::Bool(*b)));
         }
-        let values: Vec<Arm> = pair_typed_arrays(l.values)
-            .into_iter()
-            .map(Arm::Value)
-            .collect();
+        let values: Vec<Arm> = l.values.into_iter().map(Arm::Value).collect();
         // Values first, so the plain arm keeps the plain name.
         let mut out = values;
         out.extend(arms);
@@ -2113,7 +2096,17 @@ impl Lowerer<'_> {
                             _ => None,
                         })
                         .collect();
-                    arms = hinted(arms, hint, &listed);
+                    let values: Vec<abi::Type> = (raw.iter())
+                        .filter_map(|(l, _)| match l {
+                            Leaf::Ty(t) => Some(t.clone()),
+                            _ => None,
+                        })
+                        .collect();
+                    let copies: Vec<abi::Type> = pair_typed_arrays(values.clone())
+                        .into_iter()
+                        .filter(|c| !values.contains(c))
+                        .collect();
+                    arms = hinted(arms, hint, &listed, &copies);
                 }
                 let admits_undefined = arms.iter().any(|a| matches!(a, Arm::Undefined));
                 (arms, admits_undefined)
@@ -2498,17 +2491,25 @@ fn fold_absent(arms: Vec<Arm>, undefined: bool) -> Vec<Arm> {
         .collect()
 }
 
-/// A parameter's arms under its `{@slice …}` hint (IR.md §11).
+/// A parameter's arms under its `{@slice …}` hint (IR.md §11). `copies`
+/// are the copies, `T[]`, its typed arrays stand for, which no arm is: a
+/// language derives a typed array's copy itself.
 ///
-/// * `view`: a `*T[]` view beside each `T[]` copy, and a `*u8[]` beside a
-///   `buffer`, zero-copy over a memory. `mut view` says the callee writes
-///   into it too, as `*mut T[]`. A list of numbers is lent as its view.
+/// * `view`: a `*T[]` view beside each typed array and `T[]` copy, and a
+///   `*u8[]` beside a `buffer`, zero-copy over a memory. `mut view` says
+///   the callee writes into it too, as `*mut T[]`. A list of numbers is
+///   lent as its view.
 /// * `copy`: a list of numbers is passed as its typed array, `T[]`.
 /// * `array`: the copy standing for a list, where one is `listed` beside
 ///   the typed array, is passed as the `Array` the list declares, `arr<T>`:
 ///   a list of numbers, or of `bigint` for a 64-bit copy. A typed array
 ///   alone takes none.
-fn hinted(arms: Vec<Arm>, hint: SliceModeHint, listed: &[&abi::Type]) -> Vec<Arm> {
+fn hinted(
+    arms: Vec<Arm>,
+    hint: SliceModeHint,
+    listed: &[&abi::Type],
+    copies: &[abi::Type],
+) -> Vec<Arm> {
     use abi::Type as T;
     fn under_empties(t: T, f: &dyn Fn(T) -> T) -> T {
         match t {
@@ -2544,6 +2545,12 @@ fn hinted(arms: Vec<Arm>, hint: SliceModeHint, listed: &[&abi::Type]) -> Vec<Arm
         Some(T::View { mutable, elem })
     };
     let mut out: Vec<Arm> = Vec::new();
+    let mut push = |a: Arm| {
+        // A list beside its typed array is the one copy, or the one view.
+        if !out.contains(&a) {
+            out.push(a);
+        }
+    };
     for a in arms {
         let a = match a {
             Arm::Value(t) => Arm::Value(under_empties(t, &stated)),
@@ -2553,15 +2560,22 @@ fn hinted(arms: Vec<Arm>, hint: SliceModeHint, listed: &[&abi::Type]) -> Vec<Arm
             Arm::Value(t) => view(t),
             _ => None,
         };
-        // A list beside its typed array is the one copy, or the one view.
-        if !out.contains(&a) {
-            out.push(a);
-        }
+        push(a);
         // A `buffer` and a `u8[]` arm share the one view of bytes.
-        if let Some(v) = view.map(Arm::Value) {
-            if !out.contains(&v) {
-                out.push(v);
-            }
+        if let Some(v) = view {
+            push(Arm::Value(v));
+        }
+    }
+    // A typed array's copy is no arm, but a hint states the view of it, or
+    // the list it stands for.
+    for c in copies {
+        let stated = match hint {
+            SliceModeHint::View { .. } => view(c),
+            SliceModeHint::Array => Some(stated(c.clone())).filter(|t| t != c),
+            SliceModeHint::Copy => None,
+        };
+        if let Some(t) = stated {
+            push(Arm::Value(t));
         }
     }
     out
@@ -2893,6 +2907,36 @@ fn is_index_record(t: &TypeRef) -> bool {
     segments.len() == 1 && segments[0] == "Record" && every
 }
 
+/// Whether a setter of `set` writes what a getter of `get` reads (IR.md
+/// §9): the one type, with `null` where the getter reads `null`, and only
+/// where it may.
+fn writes(set: &abi::Type, get: &abi::Type) -> bool {
+    let (s, su, sn) = split_empties(set.clone());
+    let (g, gu, gn) = split_empties(get.clone());
+    let null = sn || su;
+    (null || !gn) && (!null || gn || gu) && s == g
+}
+
+/// A field's arm as an object constructor fills it: the enum of one
+/// literal (IR.md §8) is that literal, and its `null` another.
+fn filled(a: Arm) -> Vec<Arm> {
+    let Arm::Value(t) = &a else {
+        return vec![a];
+    };
+    let (v, _, null) = split_empties(t.clone());
+    match v {
+        abi::Type::Union(arms) => match arms.as_slice() {
+            [abi::Type::Lit(l)] => {
+                let mut out = vec![Arm::Const(l.clone())];
+                out.extend(null.then_some(Arm::Const(abi::Literal::Null)));
+                out
+            }
+            _ => vec![a],
+        },
+        _ => vec![a],
+    }
+}
+
 /// Whether a property read as `p`, a union of `arms`, holds a `v` of the
 /// arms `vs` (IR.md §7): `p` itself, `p` less its empties, or arms of its
 /// union.
@@ -3069,6 +3113,9 @@ impl<'a> Lowerer<'a> {
             }
             let hint = f.set.and_then(|s| s.slice_mode);
             let mut arms = self.written(js, ty, hint, &cx);
+            // A field of one literal is no choice: the object is made with
+            // it.
+            arms = arms.into_iter().flat_map(filled).collect();
             let undefined = arms.contains(&Arm::Undefined);
             arms.retain(|a| *a != Arm::Undefined);
             if arms.is_empty() {
@@ -3220,6 +3267,98 @@ fn build(
     Overload { member, slots }
 }
 
+/// A TypeScript accessor pair that is no one field (IR.md §6): a setter
+/// of a type other than its getter's less `undefined`, or more than one
+/// setter. Its getter and setters are methods that read and write the JS
+/// property, `@js(getter, name = "style") getStyle()` and `@js(setter,
+/// name = "style") setStyle(value: str)`, numbered where a member has the
+/// name. It runs once unions are named, when two of one name are one type.
+/// `one` says where a setter writes what a getter reads however each
+/// spells its type, as the validator does.
+pub(crate) fn accessors_apart(
+    members: &mut [abi::Member],
+    one: &dyn Fn(&abi::Member, &abi::Member) -> bool,
+    diagnostics: &mut Vec<String>,
+) {
+    let js = |m: &abi::Member| match &m.kind {
+        abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => {
+            Some((js_name(m).unwrap_or_else(|| n.clone()), m.is_static))
+        }
+        _ => None,
+    };
+    let mut seen = Vec::new();
+    for i in 0..members.len() {
+        let m = &members[i];
+        let Some(field) = js(m).filter(|_| matches!(m.kind, abi::MemberKind::Set(_))) else {
+            continue;
+        };
+        if seen.contains(&field) || m.meta.attrs.js.symbol().is_some() {
+            continue;
+        }
+        seen.push(field.clone());
+        // A setter of a constant writes no value of its own (IR.md §6):
+        // it stays a setter, beside the field or the two methods.
+        let of = |set: bool| -> Vec<usize> {
+            (0..members.len())
+                .filter(|&j| js(&members[j]).as_ref() == Some(&field))
+                .filter(|&j| matches!(members[j].kind, abi::MemberKind::Set(_)) == set)
+                .filter(|&j| !set || !members[j].params.is_empty())
+                .collect()
+        };
+        let (sets, gets) = (of(true), of(false));
+        let one = match (&sets[..], gets.first()) {
+            ([s], Some(&g)) => match members[*s].params.as_slice() {
+                [p] => writes(&p.ty, &members[g].result) || one(&members[*s], &members[g]),
+                _ => true,
+            },
+            ([] | [_], _) => true,
+            _ => false,
+        };
+        if one {
+            continue;
+        }
+        let (name, _) = field;
+        let cap = |prefix: &str| {
+            let mut c = name.chars();
+            let first: String = c
+                .next()
+                .map(|f| f.to_uppercase().collect())
+                .unwrap_or_default();
+            names::escape_member(&format!("{prefix}{first}{}", c.as_str()))
+        };
+        for (at, flag) in gets
+            .iter()
+            .map(|&g| (g, abi::JsEntry::Getter))
+            .chain(sets.iter().map(|&s| (s, abi::JsEntry::Setter)))
+        {
+            let base = cap(if flag == abi::JsEntry::Getter {
+                "get"
+            } else {
+                "set"
+            });
+            let mut m = members[at].clone();
+            // The method's other entries stay: it is the accessor still.
+            let js = &mut m.meta.attrs.js;
+            js.retain(|e| !matches!(e, abi::JsEntry::Name(_)));
+            js.splice(0..0, [flag, abi::JsEntry::Name(name.clone())]);
+            let taken = |n: &str| {
+                let mut probe = m.clone();
+                probe.kind = abi::MemberKind::Method(n.to_string());
+                let key = local_key(&probe);
+                (members.iter().enumerate()).any(|(j, o)| j != at && local_key(o) == key)
+            };
+            let to = names::unique(&base, taken);
+            if to != base {
+                diagnostics.push(format!(
+                    "overloads of `{base}` collide; one is renamed `{to}`"
+                ));
+            }
+            m.kind = abi::MemberKind::Method(to);
+            members[at] = m;
+        }
+    }
+}
+
 /// The member's key, less the declaration path: what must be unique
 /// within one declaration.
 fn local_key(m: &abi::Member) -> String {
@@ -3237,7 +3376,12 @@ fn local_key(m: &abi::Member) -> String {
     )
 }
 
+/// The JS name of `m`, where it's other than its IR name. A method that
+/// reads or writes a property names the property, not the method.
 fn js_name(m: &abi::Member) -> Option<String> {
+    if accesses(m) {
+        return None;
+    }
     m.meta.attrs.js.iter().find_map(|e| match e {
         abi::JsEntry::Name(n) => Some(n.clone()),
         _ => None,
@@ -3255,9 +3399,17 @@ fn base_name(m: &abi::Member) -> String {
     }
 }
 
+/// Whether `m` is a method that reads or writes the property its `@js`
+/// names.
+fn accesses(m: &abi::Member) -> bool {
+    (m.meta.attrs.js.iter()).any(|e| matches!(e, abi::JsEntry::Getter | abi::JsEntry::Setter))
+}
+
 pub(crate) fn rename_member(m: &mut abi::Member, to: &str) {
     let original = base_name(m);
+    let access = accesses(m);
     match &mut m.kind {
+        abi::MemberKind::Method(n) if access => *n = names::escape_member(to),
         abi::MemberKind::Method(n) | abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => {
             *n = names::escape_member(to);
             m.meta
@@ -3447,6 +3599,7 @@ fn same_call(a: &Overload, b: &Overload) -> bool {
         && symbol(&a.member) == symbol(&b.member)
         && args(&a.member) == args(&b.member)
         && tags(a) == tags(b)
+        && accesses(&a.member) == accesses(&b.member)
 }
 
 /// `t` with its type arguments at `args` left open, as `any`.

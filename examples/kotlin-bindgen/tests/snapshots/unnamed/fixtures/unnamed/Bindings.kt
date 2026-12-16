@@ -115,11 +115,6 @@ fun Crypto.digest(data: Uint8Array): Uint8Array {
     return r0!!.unsafeCast<Uint8Array>()
 }
 
-fun Crypto.digest(data: ByteArray): Uint8Array {
-    val r0 = try { fixtures.unnamed.flat.Crypto_digest_u8(this, tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return r0!!.unsafeCast<Uint8Array>()
-}
-
 external interface SearchResponse : JsAny
 
 var SearchResponse.response: String

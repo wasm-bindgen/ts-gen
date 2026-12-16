@@ -121,10 +121,19 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Formatter, JsValue>;
     #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_intl_locales_argument(
+        locales: &intl::LocalesArgument,
+    ) -> Result<Formatter, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
     pub fn new_with_str(locales: impl ::wasm_bindgen::JsStringLike) -> Result<Formatter, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_slice(
         locales: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Result<Formatter, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_intl_locales_argument_and_options(
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Intl::DateTimeFormatOptions,
     ) -> Result<Formatter, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_str_and_options(
@@ -145,6 +154,16 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "format")]
     pub fn format_js_string(this: &Formatter) -> Result<JsString, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "format")]
+    pub fn format_with_intl_locales_argument(
+        this: &Formatter,
+        locales: &intl::LocalesArgument,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "format")]
+    pub fn format_with_intl_locales_argument_js_string(
+        this: &Formatter,
+        locales: &intl::LocalesArgument,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "format")]
     pub fn format_with_str(
         this: &Formatter,
         locales: impl ::wasm_bindgen::JsStringLike,
@@ -163,6 +182,18 @@ extern "C" {
     pub fn format_with_slice_js_string(
         this: &Formatter,
         locales: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "format")]
+    pub fn format_with_intl_locales_argument_and_options(
+        this: &Formatter,
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Object,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "format")]
+    pub fn format_with_intl_locales_argument_and_options_js_string(
+        this: &Formatter,
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Object,
     ) -> Result<JsString, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "format")]
     pub fn format_with_str_and_options(
@@ -207,6 +238,20 @@ extern "C" {
 #[wasm_bindgen(module = "builtin-errors", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describe")]
+    pub fn describe_with_intl_locales_argument(
+        locales: &intl::LocalesArgument,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "builtin-errors", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describe")]
+    pub fn describe_with_intl_locales_argument_js_string(
+        locales: &intl::LocalesArgument,
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "builtin-errors", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describe")]
     pub fn describe_with_str(locales: impl ::wasm_bindgen::JsStringLike)
         -> Result<String, JsValue>;
 }
@@ -229,6 +274,22 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "describe")]
     pub fn describe_with_slice_js_string(
         locales: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "builtin-errors", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describe")]
+    pub fn describe_with_intl_locales_argument_and_options(
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Intl::DateTimeFormatOptions,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "builtin-errors", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describe")]
+    pub fn describe_with_intl_locales_argument_and_options_js_string(
+        locales: Option<&intl::LocalesArgument>,
+        options: &::js_sys::Intl::DateTimeFormatOptions,
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "builtin-errors", experimental_generic_mono)]
@@ -271,7 +332,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn locales(this: &FormatSettings) -> Option<intl::LocalesArgument>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_locales(this: &FormatSettings, val: impl ::wasm_bindgen::JsStringLike);
+    pub fn set_locales(this: &FormatSettings, val: &intl::LocalesArgument);
+    #[wasm_bindgen(method, setter, js_name = "locales")]
+    pub fn set_locales_with_str(this: &FormatSettings, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "locales")]
     pub fn set_locales_with_slice(this: &FormatSettings, val: &[impl ::wasm_bindgen::JsStringLike]);
     #[wasm_bindgen(method, getter, js_name = "dateTime")]
@@ -298,8 +361,12 @@ pub struct FormatSettingsBuilder {
     inner: FormatSettings,
 }
 impl FormatSettingsBuilder {
-    pub fn locales(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+    pub fn locales(self, val: &intl::LocalesArgument) -> Self {
         self.inner.set_locales(val);
+        self
+    }
+    pub fn locales_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_locales_with_str(val);
         self
     }
     pub fn locales_with_slice(self, val: &[impl ::wasm_bindgen::JsStringLike]) -> Self {

@@ -9,7 +9,7 @@ declare function use(o: Opts): void;
 declare function useA(o: Opts<"a">): void;
 declare function useB(o: Opts<"b">): void;
 
-// An alias of one literal is the literal.
+// An alias of one literal is the enum of it.
 type Low = "low";
 interface Level<L extends "low" | "high" = Low> {
   level: L;

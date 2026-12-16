@@ -16,6 +16,10 @@ class Request extends Body, "content-source" {
   iterator(): Any;
   @js(index)
   at(i: u32): Str?;
+  @js(getter, name = "classList")
+  getClassList(): Any;
+  @js(setter, name = "classList")
+  setClassList(value: str);
 }
 
 interface RequestInit {

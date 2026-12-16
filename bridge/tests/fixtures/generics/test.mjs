@@ -12,6 +12,9 @@ class Bag {
   put(v) {
     this.got = v;
   }
+  label(by) {
+    return `${typeof by} ${by}`;
+  }
 }
 class Shape {
   static read(key) {
@@ -64,6 +67,9 @@ assert.equal(L.call("Util.first(arr<T>)", xb, 2), "e0");
 const b = new Bag();
 L.call("Bag#put<str>(T)", b, ...L.str("x"));
 assert.equal(b.got, "x");
+// A generic class's arm variant, at its type arguments: the arm's value
+// crosses as itself.
+assert.equal(L.takeStr(...L.call("Bag#label<str>(u32)", b, 3)), "number 3");
 console.log("done");
 
 // A key's variant supplies it, and reads its own property's type.

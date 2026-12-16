@@ -16,6 +16,18 @@ pub(super) fn retain_members(items: &mut Vec<abi::Decl>, f: &mut impl FnMut(&abi
     }
 }
 
+/// Each class and interface, in every namespace and module.
+pub(super) fn classes(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::Class)) {
+    for d in items {
+        match d {
+            abi::Decl::Namespace(n) => classes(&mut n.items, f),
+            abi::Decl::Module(m) => classes(&mut m.items, f),
+            abi::Decl::Class(c) => f(c),
+            abi::Decl::Enum(_) | abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
+        }
+    }
+}
+
 /// Each reference, innermost arguments first.
 pub(super) fn decls(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::TypeRef)) {
     for d in items {

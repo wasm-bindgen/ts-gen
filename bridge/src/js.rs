@@ -2931,6 +2931,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             .or_else(|| m.kind.name().map(String::from));
         let symbol = js.symbol().map(String::from);
         let index = js.iter().any(|j| matches!(j, JsEntry::Index));
+        let (getter, setter) = (js.contains(&JsEntry::Getter), js.contains(&JsEntry::Setter));
         // The constructor of a type a separate value constructs, which may
         // have no JS value of its own (§6).
         if let (MemberKind::New(_), Some(value)) = (&m.kind, js.new_value()) {
@@ -3004,9 +3005,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                     )))
                 }
             },
-            MemberKind::Method(_) => format!("{}({list})", access(&base, self)?),
+            // A method of a TypeScript accessor that is no field (§6).
+            MemberKind::Method(_) if !getter && !setter => {
+                format!("{}({list})", access(&base, self)?)
+            }
             MemberKind::Get(_) => access(&base, self)?,
-            MemberKind::Set(_) => {
+            MemberKind::Method(_) if getter => access(&base, self)?,
+            MemberKind::Method(_) | MemberKind::Set(_) => {
                 let v = argv.first().cloned().unwrap_or_else(|| "undefined".into());
                 let target = access(&base, self)?;
                 b.line(format!("{target} = {v};"));

@@ -11,6 +11,10 @@ use(o: Opts<A>) throws;
 useA(o: Opts<A>) throws;
 useB(o: Opts<B>) throws;
 
+enum Low {
+  @js("low") Low;
+}
+
 interface Level<L in (LowOrHigh, Low) = Low> {
   @js(object = { level = level })
   new(level: L);
@@ -92,10 +96,6 @@ enum A {
 
 enum B {
   @js("b") B;
-}
-
-enum Low {
-  @js("low") Low;
 }
 
 enum Y {

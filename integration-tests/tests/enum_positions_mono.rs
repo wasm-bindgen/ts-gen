@@ -45,7 +45,7 @@ async fn enum_positions_mono_compile(
     let _: Array<JsString> = probe.mode_array(modes);
     probe.on_mode(callback);
 
-    match probe.mode_or_number_arg(Mode::Fast) {
+    match probe.mode_or_number_arg_with_mode(Mode::Fast) {
         ModeOrF64::Mode(mode) => probe.alias(mode),
         ModeOrF64::F64(_) => {}
     }

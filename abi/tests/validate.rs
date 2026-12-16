@@ -542,6 +542,119 @@ fn member_forms() {
 }
 
 #[test]
+fn a_property_is_one_field() {
+    let e = "a property's setter takes what its getter reads";
+    let two = "has two setters";
+    let enums = "enum E { Str(str); Foo(Foo); }\nenum L { @js(\"a\") A; }\ninterface Foo {}\n";
+    ok(&format!(
+        "{enums}class A {{ get x(): E; set x(value: E); }}"
+    ));
+    // A setter's empties (IR.md §9): its type less `undefined`, and `null`
+    // where the getter reads it.
+    ok(&format!(
+        "{enums}class A {{ get x(): E?; set x(value: E); }}"
+    ));
+    ok(&format!(
+        "{enums}class A {{ get x(): E?; set x(value: E!); }}"
+    ));
+    ok(&format!(
+        "{enums}class A {{ get x(): E!; set x(value: E!); }}"
+    ));
+    bad(
+        &format!("{enums}class A {{ get x(): E!; set x(value: E); }}"),
+        e,
+    );
+    bad(
+        &format!("{enums}class A {{ get x(): E; set x(value: E!); }}"),
+        e,
+    );
+    ok(&format!(
+        "{enums}export class A {{ get x(): E!; set x(value: E?); }}"
+    ));
+    // Not a wider type, an enum holding the read, or a typed array's copy.
+    bad(
+        &format!("{enums}class A {{ get x(): L; set x(value: str); }}"),
+        e,
+    );
+    bad(
+        &format!("{enums}class A {{ get x(): Foo; set x(value: E); }}"),
+        e,
+    );
+    bad("class A { get x(): arr<f64>?; set x(value: f64[]); }", e);
+    // A setter never overloads.
+    bad(
+        &format!("{enums}class A {{ get x(): E; set x(value: E); set x(value: u8[]); }}"),
+        two,
+    );
+    bad("class A { set x(value: str); set x(value: f64); }", two);
+    // A setter of a constant takes no value.
+    ok(&format!(
+        "{enums}class A {{ get x(): Any?; @js(args = (null)) set x(); }}"
+    ));
+    // Nor is it the field's setter, beside one or beside setter methods.
+    ok(&format!(
+        "{enums}class A {{ get x(): E; @js(args = (\"a\")) set x(); set x(value: E); }}"
+    ));
+    ok(&format!(
+        "{enums}class A {{ @js(getter, name = \"x\") getX(): E; @js(setter, name = \"x\") setX(value: Foo); @js(args = (\"a\")) set x(); }}"
+    ));
+    bad(
+        &format!(
+            "{enums}class A {{ get x(): Foo; @js(args = (\"a\")) set x(); set x(value: E); }}"
+        ),
+        e,
+    );
+    // The JS name is the property: a setter renamed onto it is its setter.
+    bad(
+        &format!("{enums}class A {{ get x(): Foo; @js(name = \"x\") set xWithStr(value: str); }}"),
+        e,
+    );
+    // Top level, and static.
+    ok(&format!("{enums}get x(): E;\nset x(value: E);"));
+    bad(&format!("{enums}get x(): E;\nset x(value: Foo);"), e);
+    ok(&format!(
+        "{enums}class A {{ static get x(): E; static set x(value: E); set x(value: str); }}"
+    ));
+    bad(
+        &format!("{enums}class A {{ static get x(): E; static set x(value: str); }}"),
+        e,
+    );
+}
+
+#[test]
+fn a_getter_or_setter_method_reads_or_writes_a_property() {
+    ok(
+        r#"class A { @js(getter, name = "x") getX(): str; @js(setter, name = "x") setX(value: f64); }"#,
+    );
+    ok(r#"class A { @js(getter) static now(): f64; @js(setter) static level(value: f64); }"#);
+    ok("@js(getter) version(): str;\n@js(setter) setVersion(value: str);");
+    bad(
+        "class A { @js(getter) getX(v: str): str; }",
+        "`@js(getter)` applies to a method of no parameter",
+    );
+    bad(
+        "class A { @js(setter) setX(): unit; }",
+        "`@js(setter)` applies to a method of one parameter",
+    );
+    bad(
+        "class A { @js(setter) setX(value: str): str; }",
+        "`@js(setter)` applies to a method of one parameter",
+    );
+    bad(
+        "class A { @js(getter) get x(): str; }",
+        "`@js(getter)` applies to a method",
+    );
+    bad(
+        "class A { @js(getter, setter) x(): str; }",
+        "`@js(getter)` and `@js(setter)` exclude each other",
+    );
+    bad(
+        r#"class A { @js(getter, args = ("a")) x(): str; }"#,
+        "excludes `args`",
+    );
+}
+
+#[test]
 fn nested_optionals() {
     ok("f(a: str?!, b: Str?!, c: arr<f64!>, d: fn(Str!)): Request?!;\nclass Request {}");
     // Each empty is written once, `?` first: of a type built, not read.

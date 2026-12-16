@@ -439,21 +439,15 @@ function $f3() {
   return r;
 }
 
-// ("tw:js/global", "Options#set:mode(str)")
+// ("tw:js/global", "Options#set:mode(str!)")
 function $f4(w0_0, w1_0, w1_1) {
-  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const t1 = (w1_1 === -1 ? null : $liftUtf8($L, w1_0, w1_1));
   w0_0.mode = t1;
   undefined;
 }
 
-// ("tw:js/global", "Options#set:modeWithNull()")
-function $f5(w0_0) {
-  w0_0.mode = null;
-  undefined;
-}
-
 // ("tw:js/global", "Options#get:mode()")
-function $f6(w0_0) {
+function $f5(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -473,7 +467,7 @@ function $f6(w0_0) {
 }
 
 // ("tw:js/global", "Options#get:missing()")
-function $f7(w0_0) {
+function $f6(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -493,33 +487,33 @@ function $f7(w0_0) {
 }
 
 // ("tw:js/global", "Bag.new(str)")
-function $f8(w0_0, w0_1) {
+function $f7(w0_0, w0_1) {
   const t1 = $liftUtf8($L, w0_0, w0_1);
   const r = new globalThis.Bag(t1);
   return r;
 }
 
 // ("tw:js/global", "Bag.get:count()")
-function $f9() {
+function $f8() {
   const r = globalThis.Bag.count;
   return r;
 }
 
 // ("tw:js/global", "Bag.set:count(u32)")
-function $f10(w0_0) {
+function $f9(w0_0) {
   const t1 = (w0_0 >>> 0);
   globalThis.Bag.count = t1;
   undefined;
 }
 
 // ("tw:js/global", "Bag.make()")
-function $f11() {
+function $f10() {
   const r = globalThis.Bag.make();
   return r;
 }
 
 // ("tw:js/global", "Bag#get:name()")
-function $f12(w0_0) {
+function $f11(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -539,14 +533,14 @@ function $f12(w0_0) {
 }
 
 // ("tw:js/global", "Bag#set:name(str)")
-function $f13(w0_0, w1_0, w1_1) {
+function $f12(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   w0_0.name = t1;
   undefined;
 }
 
 // ("tw:js/global", "Bag#label()")
-function $f14(w0_0) {
+function $f13(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -566,7 +560,7 @@ function $f14(w0_0) {
 }
 
 // ("tw:js/global", "Bag#shout()")
-function $f15(w0_0) {
+function $f14(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -586,7 +580,7 @@ function $f15(w0_0) {
 }
 
 // ("tw:js/global", "Bag#swap(i32,i32)")
-function $f16(w0_0, w1_0, w2_0) {
+function $f15(w0_0, w1_0, w2_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -606,7 +600,7 @@ function $f16(w0_0, w1_0, w2_0) {
 }
 
 // ("tw:js/global", "Bag#gather(str,arr<f64>)")
-function $f17(w0_0, w1_0, w1_1, w2_0, w2_1) {
+function $f16(w0_0, w1_0, w1_1, w2_0, w2_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const t2 = $h1(w2_0, w2_1);
   const cx = $cx;
@@ -628,7 +622,7 @@ function $f17(w0_0, w1_0, w1_1, w2_0, w2_1) {
 }
 
 // ("tw:js/global", "Bag#withOpts(u8,Options?)")
-function $f18(w0_0, w1_0, w2_0) {
+function $f17(w0_0, w1_0, w2_0) {
   const t1 = (w1_0 & 255);
   const t2 = (w2_0 ?? undefined);
   const t3 = { ...t2 };
@@ -652,7 +646,7 @@ function $f18(w0_0, w1_0, w2_0) {
 }
 
 // ("tw:js/global", "Bag#fieldKeys(Options?,str,str?)")
-function $f19(w0_0, w1_0, w2_0, w2_1, w3_0, w3_1) {
+function $f18(w0_0, w1_0, w2_0, w2_1, w3_0, w3_1) {
   const t1 = (w1_0 ?? undefined);
   const t2 = $liftUtf8($L, w2_0, w2_1);
   const t3 = (w3_1 === -1 ? undefined : $liftUtf8($L, w3_0, w3_1));
@@ -678,14 +672,14 @@ function $f19(w0_0, w1_0, w2_0, w2_1, w3_0, w3_1) {
 }
 
 // ("tw:js/global", "Bag#signal()")
-function $f20(w0_0) {
+function $f19(w0_0) {
   const t1 = new globalThis.AbortController();
   const r = w0_0.signal(t1.signal);
   return r;
 }
 
 // ("tw:js/global", "Bag#at(u32)")
-function $f21(w0_0, w1_0) {
+function $f20(w0_0, w1_0) {
   const t1 = (w1_0 >>> 0);
   const cx = $cx;
   const cxm = cx.n;
@@ -706,47 +700,47 @@ function $f21(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Bag#setAt(u32,str)")
-function $f22(w0_0, w1_0, w2_0, w2_1) {
+function $f21(w0_0, w1_0, w2_0, w2_1) {
   const t1 = (w1_0 >>> 0);
   const t2 = $liftUtf8($L, w2_0, w2_1);
   (w0_0[t1] = t2, undefined);
 }
 
 // ("tw:js/global", "Bag#iterator()")
-function $f23(w0_0) {
+function $f22(w0_0) {
   const r = w0_0[Symbol.iterator]();
   return r;
 }
 
 // ("tw:js/global", "Bag#isBag(Any)")
-function $f24(w0_0, w1_0) {
+function $f23(w0_0, w1_0) {
   const r = w0_0.isBag(w1_0);
   const t1 = (r ? 1 : 0);
   return t1;
 }
 
 // ("tw:js/global", "Bag#fill(*mut:u8[])")
-function $f25(w0_0, w1_0, w1_1) {
+function $f24(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, w1_0, w1_1, false);
   w0_0.fill(t1);
 }
 
 // ("tw:js/global", "Bag#sum(*f64[])")
-function $f26(w0_0, w1_0, w1_1) {
+function $f25(w0_0, w1_0, w1_1) {
   const t1 = $view(Float64Array, w1_0, w1_1, false);
   const r = w0_0.sum(t1);
   return r;
 }
 
 // ("tw:js/global", "Bag#fillUnshared(*mut:u8[])")
-function $f27(w0_0, w1_0, w1_1) {
+function $f26(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, w1_0, w1_1, true);
   w0_0.fillUnshared(t1);
   if ($L.shared) $writeback($L, w1_0, w1_1, t1);
 }
 
 // ("tw:js/global", "Bag#echo(str!)")
-function $f28(w0_0, w1_0, w1_1) {
+function $f27(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? null : $liftUtf8($L, w1_0, w1_1));
   const cx = $cx;
   const cxm = cx.n;
@@ -767,7 +761,7 @@ function $f28(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Bag#echoMissing(str?)")
-function $f29(w0_0, w1_0, w1_1) {
+function $f28(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? undefined : $liftUtf8($L, w1_0, w1_1));
   const cx = $cx;
   const cxm = cx.n;
@@ -788,7 +782,7 @@ function $f29(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "get:version()")
-function $f30() {
+function $f29() {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -808,50 +802,50 @@ function $f30() {
 }
 
 // ("tw:js/global", "set:version(str)")
-function $f31(w0_0, w0_1) {
+function $f30(w0_0, w0_1) {
   const t1 = $liftUtf8($L, w0_0, w0_1);
   globalThis.version = t1;
   undefined;
 }
 
 // ("tw:js/global", "add(i32,i32)")
-function $f32(w0_0, w1_0) {
+function $f31(w0_0, w1_0) {
   const r = globalThis.add(w0_0, w1_0);
   return r;
 }
 
 // ("tw:js/global", "math.biggest(f64,f64)")
-function $f33(w0_0, w1_0) {
+function $f32(w0_0, w1_0) {
   const r = globalThis.math.max(w0_0, w1_0);
   return r;
 }
 
 // ("./host.mjs", "Point.new(f64,f64)")
-function $f34(w0_0, w1_0) {
+function $f33(w0_0, w1_0) {
   const r = new $m0.Point(w0_0, w1_0);
   return r;
 }
 
 // ("./host.mjs", "Point#get:x()")
-function $f35(w0_0) {
+function $f34(w0_0) {
   const r = w0_0.x;
   return r;
 }
 
 // ("./host.mjs", "Point.origin()")
-function $f36() {
+function $f35() {
   const r = $m0.Point.origin();
   return r;
 }
 
 // ("./host.mjs", "Point#norm()")
-function $f37(w0_0) {
+function $f36(w0_0) {
   const r = w0_0.norm();
   return r;
 }
 
 // ("./host.mjs", "Hidden#get:secret()")
-function $f38(w0_0) {
+function $f37(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -871,7 +865,7 @@ function $f38(w0_0) {
 }
 
 // ("./host.mjs", "hidden()")
-function $f39() {
+function $f38() {
   const r = $m0.makeHidden();
   return r;
 }
@@ -879,7 +873,7 @@ function $f39() {
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { ig0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, r6: $f6, r7: $f7, ig8: $f8, ig11: $f11, r12: $f12, ig13: $f13, r14: $f14, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, ig20: $f20, r21: $f21, ig22: $f22, ig23: $f23, ig24: $f24, ig25: $f25, ig26: $f26, ig27: $f27, r28: $f28, r29: $f29, r30: $f30, ig34: $f34, ig35: $f35, ig36: $f36, ig37: $f37, r38: $f38, ig39: $f39, throw_value: $throwValue },
+    "tw:glue": { ig0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, r5: $f5, r6: $f6, ig7: $f7, ig10: $f10, r11: $f11, ig12: $f12, r13: $f13, r14: $f14, r15: $f15, r16: $f16, r17: $f17, r18: $f18, ig19: $f19, r20: $f20, ig21: $f21, ig22: $f22, ig23: $f23, ig24: $f24, ig25: $f25, ig26: $f26, r27: $f27, r28: $f28, r29: $f29, ig33: $f33, ig34: $f34, ig35: $f35, ig36: $f36, r37: $f37, ig38: $f38, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -891,44 +885,43 @@ export function instantiate(language, bridge, imports = {}) {
       "AbortController.new()": $B.ix1,
       "AbortController#get:signal()": $B.ix2,
       "Options.new()": $B.ix3,
-      "Options#set:mode(str)": $B.ix4,
-      "Options#set:modeWithNull()": $B.ix5,
-      "Options#get:mode()": $B.ix6,
-      "Options#get:missing()": $B.ix7,
-      "Bag.new(str)": $B.ix8,
-      "Bag.get:count()": $f9,
-      "Bag.set:count(u32)": $f10,
-      "Bag.make()": $B.ix11,
-      "Bag#get:name()": $B.ix12,
-      "Bag#set:name(str)": $B.ix13,
-      "Bag#label()": $B.ix14,
-      "Bag#shout()": $B.ix15,
-      "Bag#swap(i32,i32)": $B.ix16,
-      "Bag#gather(str,arr<f64>)": $B.ix17,
-      "Bag#withOpts(u8,Options?)": $B.ix18,
-      "Bag#fieldKeys(Options?,str,str?)": $B.ix19,
-      "Bag#signal()": $B.ix20,
-      "Bag#at(u32)": $B.ix21,
-      "Bag#setAt(u32,str)": $B.ix22,
-      "Bag#iterator()": $B.ix23,
-      "Bag#isBag(Any)": $B.ix24,
-      "Bag#fill(*mut:u8[])": $B.ix25,
-      "Bag#sum(*f64[])": $B.ix26,
-      "Bag#fillUnshared(*mut:u8[])": $B.ix27,
-      "Bag#echo(str!)": $B.ix28,
-      "Bag#echoMissing(str?)": $B.ix29,
-      "get:version()": $B.f30,
-      "set:version(str)": $f31,
-      "add(i32,i32)": $f32,
-      "math.biggest(f64,f64)": $f33,
+      "Options#set:mode(str!)": $B.ix4,
+      "Options#get:mode()": $B.ix5,
+      "Options#get:missing()": $B.ix6,
+      "Bag.new(str)": $B.ix7,
+      "Bag.get:count()": $f8,
+      "Bag.set:count(u32)": $f9,
+      "Bag.make()": $B.ix10,
+      "Bag#get:name()": $B.ix11,
+      "Bag#set:name(str)": $B.ix12,
+      "Bag#label()": $B.ix13,
+      "Bag#shout()": $B.ix14,
+      "Bag#swap(i32,i32)": $B.ix15,
+      "Bag#gather(str,arr<f64>)": $B.ix16,
+      "Bag#withOpts(u8,Options?)": $B.ix17,
+      "Bag#fieldKeys(Options?,str,str?)": $B.ix18,
+      "Bag#signal()": $B.ix19,
+      "Bag#at(u32)": $B.ix20,
+      "Bag#setAt(u32,str)": $B.ix21,
+      "Bag#iterator()": $B.ix22,
+      "Bag#isBag(Any)": $B.ix23,
+      "Bag#fill(*mut:u8[])": $B.ix24,
+      "Bag#sum(*f64[])": $B.ix25,
+      "Bag#fillUnshared(*mut:u8[])": $B.ix26,
+      "Bag#echo(str!)": $B.ix27,
+      "Bag#echoMissing(str?)": $B.ix28,
+      "get:version()": $B.f29,
+      "set:version(str)": $f30,
+      "add(i32,i32)": $f31,
+      "math.biggest(f64,f64)": $f32,
     },
     "./host.mjs": {
-      "Point.new(f64,f64)": $B.ix34,
-      "Point#get:x()": $B.ix35,
-      "Point.origin()": $B.ix36,
-      "Point#norm()": $B.ix37,
-      "Hidden#get:secret()": $B.ix38,
-      "hidden()": $B.ix39,
+      "Point.new(f64,f64)": $B.ix33,
+      "Point#get:x()": $B.ix34,
+      "Point.origin()": $B.ix35,
+      "Point#norm()": $B.ix36,
+      "Hidden#get:secret()": $B.ix37,
+      "hidden()": $B.ix38,
     },
   });
   $X = instance.exports;

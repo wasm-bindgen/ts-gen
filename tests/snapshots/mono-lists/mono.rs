@@ -445,7 +445,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn to(this: &MarkRoute) -> Option<MarkRouteTo>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_to(this: &MarkRoute, val: &Mark);
+    pub fn set_to(this: &MarkRoute, val: &MarkRouteTo);
+    #[wasm_bindgen(method, setter, js_name = "to")]
+    pub fn set_to_with_mark(this: &MarkRoute, val: &Mark);
     #[wasm_bindgen(method, setter, js_name = "to")]
     pub fn set_to_with_str(this: &MarkRoute, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "to")]
@@ -470,8 +472,12 @@ pub struct MarkRouteBuilder {
     inner: MarkRoute,
 }
 impl MarkRouteBuilder {
-    pub fn to(self, val: &Mark) -> Self {
+    pub fn to(self, val: &MarkRouteTo) -> Self {
         self.inner.set_to(val);
+        self
+    }
+    pub fn to_with_mark(self, val: &Mark) -> Self {
+        self.inner.set_to_with_mark(val);
         self
     }
     pub fn to_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {

@@ -501,7 +501,7 @@ impl<'a> Gen<'a> {
     /// with a value arm: a payload that is no fallback's. A parameter of
     /// one is a binding per arm, and a set of literals, open or closed,
     /// is one type.
-    fn valued(&self, t: &Type, cx: &Context<'_>) -> bool {
+    pub(crate) fn valued(&self, t: &Type, cx: &Context<'_>) -> bool {
         union::with_flat(&self.symbols, t, cx, union::valued).flatten() == Some(true)
     }
 
@@ -517,9 +517,42 @@ impl<'a> Gen<'a> {
     }
 
     /// [`Gen::enum_union`] of an enum with a value arm: the union a
-    /// parameter of `t` binds each arm of, however the enum is named.
+    /// parameter of `t` binds each arm of, however the enum is named. An
+    /// enum of one literal is the union of it, so a parameter of one
+    /// binds its constant.
     pub(crate) fn arm_union(&self, t: &Type, cx: &Context<'_>) -> Option<Type> {
+        if let Some(l) = self.lone_literal(t, cx) {
+            let (_, undefined, null) = self.symbols.empties(t, cx);
+            let union = Type::Union(vec![Type::Lit(l)]);
+            return Some(crate::unions::under_empties(union, undefined, null));
+        }
         self.enum_union(t, cx).filter(|_| self.valued(t, cx))
+    }
+
+    /// The literal of the enum `t`, written in `cx`, names under its
+    /// empties, where it has that one arm. A carrier enum's one value is
+    /// no literal: it is the type its source declares.
+    pub(crate) fn lone_literal(&self, t: &Type, cx: &Context<'_>) -> Option<Literal> {
+        let (inner, ..) = self.symbols.empties(t, cx);
+        let Type::Named(r) = self.symbols.head(&inner, cx) else {
+            return None;
+        };
+        let (loc, TypeDecl::Enum(decl)) = self.symbols.resolve_decl(&r.path, cx)? else {
+            return None;
+        };
+        let lib = self.symbols.lib_of(&r.path, cx);
+        let this = EnumRef {
+            loc: Some(loc),
+            lib,
+            decl,
+        };
+        let flat = enums::flatten(&self.symbols, this).ok()?;
+        match (&flat.arms[..], flat.shape) {
+            ([a], _) if !a.arm.payload.is_empty() || a.is_fallback() => None,
+            (_, Shape::Carrier(_)) => None,
+            ([a], _) => a.arm.meta.attrs.js.literal().cloned(),
+            _ => None,
+        }
     }
 }
 
@@ -646,6 +679,8 @@ mod tests {
         assert!(!out.contains("enum Flag"), "{out}");
     }
 
+    /// A parameter binds the enum itself too where the program can hold
+    /// one: `opt` reads `E`, where nothing reads `Mixed`.
     #[test]
     fn a_parameter_binds_each_arm_of_its_enum() {
         let out = check(
@@ -655,12 +690,17 @@ mod tests {
                 "pub fn u_with_foo(x: &Foo, y: f64);",
                 "pub fn u_with_bar(x: &Bar, y: f64);",
                 "pub fn u_a(x: &str) {\n    __u_a(x, \"a\")\n}",
-                "pub fn opt(x: &str, z: Option<f64>) -> Option<E>;",
+                // The enum a program holds keeps the bare name.
+                "pub fn opt(x: &E, z: Option<f64>) -> Option<E>;",
+                "pub fn opt_with_str(x: &str, z: Option<f64>) -> Option<E>;",
                 "pub fn opt_with_foo(x: &Foo, z: Option<f64>) -> Option<E>;",
                 "pub fn opt_with_null(z: Option<f64>) -> Option<E> {",
             ],
         );
-        assert!(!out.contains("&E") && !out.contains("&Mixed"), "{out}");
+        assert!(
+            !out.contains("&Mixed") && !out.contains("u_with_child"),
+            "{out}"
+        );
     }
 
     /// A set of literals, closed or open, is one type: no arm of it is a
@@ -730,8 +770,15 @@ mod tests {
             ir,
             &[
                 "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Rel {\n    Zoned(Zoned),\n    String(String),\n    Day(Day),\n    Mode(Mode),\n    Object(Object),\n}",
-                "pub fn rel(x: &ZL) -> Rel;",
+                // A parameter of it binds each arm, and each arm of an
+                // enum that is an arm, after that enum.
+                "pub fn rel(x: &Rel) -> Rel;",
+                "pub fn rel_with_zl(x: &ZL) -> Rel;",
+                "pub fn rel_with_zoned(x: &Zoned) -> Rel;",
+                "pub fn rel_with_str(x: &str) -> Rel;",
                 "pub fn rel_with_dl(x: &DL) -> Rel;",
+                "pub fn rel_with_day(x: &Day) -> Rel;",
+                "pub fn rel_with_mode(x: Mode) -> Rel;",
             ],
         );
         assert!(!out.contains("ZL(ZL)"), "{out}");
@@ -770,7 +817,8 @@ mod tests {
                 "pub type Either = Object;",
                 "pub fn read() -> Option<Object>;",
                 "pub fn write(x: &[Object]);",
-                "pub fn each(x: &S);",
+                "pub fn each(x: &Object);",
+                "pub fn each_with_s(x: &S);",
                 "pub fn each_with_t(x: &T);",
                 "pub fn list() -> Vec<Object>;",
                 "pub fn held() -> Hd<Object>;",
@@ -785,7 +833,8 @@ mod tests {
         check(
             &format!("{PAYLOADS}enum Tree {{ Leaf(str); Fork(arr<Tree>); }}\nenum Loop {{ A(Loop); }}\ngrow(x: Tree): Tree?;\nturn(x: Loop?): Loop;"),
             &[
-                "pub fn grow(x: &str) -> Option<Tree>;",
+                "pub fn grow(x: &Tree) -> Option<Tree>;",
+                "pub fn grow_with_str(x: &str) -> Option<Tree>;",
                 "pub fn grow_with_slice(x: &[Tree]) -> Option<Tree>;",
                 "pub enum Tree {\n    String(String),\n    VecOfTree(Vec<JsValue>),\n}",
                 "pub fn turn(x: Option<&JsValue>) -> JsValue;",
@@ -800,9 +849,11 @@ mod tests {
         let out = check(
             &format!("{PAYLOADS}{ir}"),
             &[
-                "pub fn al(x: &str);",
+                "pub fn al(x: &E);",
+                "pub fn al_with_str(x: &str);",
                 "pub fn al_with_foo(x: &Foo);",
-                "pub fn opt(x: Option<&str>);",
+                "pub fn opt(x: Option<&E>);",
+                "pub fn opt_with_str(x: Option<&str>);",
                 "pub fn opt_with_foo(x: &Foo);",
             ],
         );
@@ -826,7 +877,8 @@ mod tests {
         check(
             &format!("{PAYLOADS}export class Ex {{ f(x: E); }}"),
             &[
-                "pub fn f(this: &Ex, x: &str);",
+                "pub fn f(this: &Ex, x: &E);",
+                "pub fn f_with_str(this: &Ex, x: &str);",
                 "pub fn f_with_foo(this: &Ex, x: &Foo);",
             ],
         );
@@ -850,6 +902,30 @@ mod tests {
         assert_eq!(out.matches("pub fn over").count(), 1, "{out}");
         let said = warnings(&ir, &GenerateOptions::new());
         let limit = "`over`: its parameters' arms expand to 65 bindings (above the 64-binding limit), so each enum is taken whole";
+        assert_eq!(said, limit);
+    }
+
+    #[test]
+    fn a_carrier_enum_of_one_member_is_its_type() {
+        let ir =
+            "ir 1;\nenum Color: i32 { Red = 0; }\nenum One { @js(\"a\") A; }\nf(c: Color, o: One);";
+        let out = crate::rust(ir, &GenerateOptions::new());
+        assert!(out.contains("pub fn f_a(c: Color)"), "{out}");
+    }
+
+    #[test]
+    fn a_callable_past_the_limit_by_its_held_enums_binds_each_arm() {
+        let classes: String = (0..4).map(|i| format!("class C{i} {{}}\n")).collect();
+        let arms: String = (0..4).map(|i| format!("V{i}(C{i}); ")).collect();
+        // 4 arms of three parameters are 64 bindings, and the enum whole
+        // beside each, read by `get`, 125.
+        let ir =
+            format!("ir 1;\n{classes}enum E4 {{ {arms}}}\nget(): E4;\nat(a: E4, b: E4, c: E4);");
+        let out = crate::rust(&ir, &GenerateOptions::new());
+        assert_eq!(out.matches("pub fn at").count(), 64, "{out}");
+        assert!(!out.contains("a: &E4"), "{out}");
+        let said = warnings(&ir, &GenerateOptions::new());
+        let limit = "`at`: its parameters' arms and their enums expand to 125 bindings (above the 64-binding limit), so no enum is taken whole beside its arms";
         assert_eq!(said, limit);
     }
 
@@ -919,7 +995,8 @@ mod tests {
                 "pub fn style(this: &C, s: NumberFormatOptionsStyle) -> Option<NumberFormatOptionsStyle>;",
                 "pub fn digits(this: &C, d: DurationFormatOptionsFractionalDigits);",
                 "pub fn prim(this: &C) -> DateToPrimitiveResult;",
-                "pub fn take(this: &C, p: &str, c: &[CompareFnKind]);",
+                "pub fn take(this: &C, p: &DateToPrimitiveResult, c: &[CompareFnKind]);",
+                "pub fn take_with_str(this: &C, p: &str, c: &[CompareFnKind]);",
                 "pub fn take_with_f64(this: &C, p: f64, c: &[CompareFnKind]);",
                 "pub fn again(s: NumberFormatOptionsStyle);",
                 "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",

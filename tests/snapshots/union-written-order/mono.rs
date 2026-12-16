@@ -51,10 +51,10 @@ impl Layout {
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
-        inner.set_swapped(swapped);
-        inner.set_again(again);
-        inner.set_count(count);
-        inner.set_counted(counted);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count_with_f64(count);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -72,9 +72,9 @@ impl Layout {
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
-        inner.set_swapped(swapped);
-        inner.set_again(again);
-        inner.set_count(count);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count_with_f64(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
         inner
@@ -93,10 +93,10 @@ impl Layout {
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
-        inner.set_swapped(swapped);
-        inner.set_again(again);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
         inner.set_count_with_item(count);
-        inner.set_counted(counted);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -114,8 +114,8 @@ impl Layout {
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
-        inner.set_swapped(swapped);
-        inner.set_again(again);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
         inner.set_count_with_item(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
@@ -133,10 +133,10 @@ impl Layout {
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
-        inner.set_swapped(swapped);
+        inner.set_swapped_with_item(swapped);
         inner.set_again_auto();
-        inner.set_count(count);
-        inner.set_counted(counted);
+        inner.set_count_with_f64(count);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -152,9 +152,9 @@ impl Layout {
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
-        inner.set_swapped(swapped);
+        inner.set_swapped_with_item(swapped);
         inner.set_again_auto();
-        inner.set_count(count);
+        inner.set_count_with_f64(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
         inner
@@ -171,10 +171,10 @@ impl Layout {
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
-        inner.set_swapped(swapped);
+        inner.set_swapped_with_item(swapped);
         inner.set_again_auto();
         inner.set_count_with_item(count);
-        inner.set_counted(counted);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -190,7 +190,7 @@ impl Layout {
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
-        inner.set_swapped(swapped);
+        inner.set_swapped_with_item(swapped);
         inner.set_again_auto();
         inner.set_count_with_item(count);
         inner.set_counted_with_item(counted);
@@ -205,9 +205,9 @@ impl Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
         inner.set_swapped_auto();
-        inner.set_again(again);
-        inner.set_count(count);
-        inner.set_counted(counted);
+        inner.set_again_with_item(again);
+        inner.set_count_with_f64(count);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -224,8 +224,8 @@ impl Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
         inner.set_swapped_auto();
-        inner.set_again(again);
-        inner.set_count(count);
+        inner.set_again_with_item(again);
+        inner.set_count_with_f64(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
         inner
@@ -243,9 +243,9 @@ impl Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
         inner.set_swapped_auto();
-        inner.set_again(again);
+        inner.set_again_with_item(again);
         inner.set_count_with_item(count);
-        inner.set_counted(counted);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -262,7 +262,7 @@ impl Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
         inner.set_swapped_auto();
-        inner.set_again(again);
+        inner.set_again_with_item(again);
         inner.set_count_with_item(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
@@ -276,8 +276,8 @@ impl Layout {
         inner.set_size_auto();
         inner.set_swapped_auto();
         inner.set_again_auto();
-        inner.set_count(count);
-        inner.set_counted(counted);
+        inner.set_count_with_f64(count);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -293,7 +293,7 @@ impl Layout {
         inner.set_size_auto();
         inner.set_swapped_auto();
         inner.set_again_auto();
-        inner.set_count(count);
+        inner.set_count_with_f64(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
         inner
@@ -311,7 +311,7 @@ impl Layout {
         inner.set_swapped_auto();
         inner.set_again_auto();
         inner.set_count_with_item(count);
-        inner.set_counted(counted);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -347,11 +347,11 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
-        inner.set_swapped(swapped);
-        inner.set_again(again);
-        inner.set_count(count);
-        inner.set_counted(counted);
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count_with_f64(count);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -370,10 +370,10 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
-        inner.set_swapped(swapped);
-        inner.set_again(again);
-        inner.set_count(count);
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count_with_f64(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
         inner
@@ -393,11 +393,11 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
-        inner.set_swapped(swapped);
-        inner.set_again(again);
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
         inner.set_count_with_item(count);
-        inner.set_counted(counted);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -416,9 +416,9 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
-        inner.set_swapped(swapped);
-        inner.set_again(again);
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
         inner.set_count_with_item(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
@@ -437,11 +437,11 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
-        inner.set_swapped(swapped);
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
         inner.set_again_auto();
-        inner.set_count(count);
-        inner.set_counted(counted);
+        inner.set_count_with_f64(count);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -458,10 +458,10 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
-        inner.set_swapped(swapped);
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
         inner.set_again_auto();
-        inner.set_count(count);
+        inner.set_count_with_f64(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
         inner
@@ -479,11 +479,11 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
-        inner.set_swapped(swapped);
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
         inner.set_again_auto();
         inner.set_count_with_item(count);
-        inner.set_counted(counted);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -500,8 +500,8 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
-        inner.set_swapped(swapped);
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
         inner.set_again_auto();
         inner.set_count_with_item(count);
         inner.set_counted_with_item(counted);
@@ -521,11 +521,11 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
+        inner.set_size_with_item(size);
         inner.set_swapped_auto();
-        inner.set_again(again);
-        inner.set_count(count);
-        inner.set_counted(counted);
+        inner.set_again_with_item(again);
+        inner.set_count_with_f64(count);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -542,10 +542,10 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
+        inner.set_size_with_item(size);
         inner.set_swapped_auto();
-        inner.set_again(again);
-        inner.set_count(count);
+        inner.set_again_with_item(again);
+        inner.set_count_with_f64(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
         inner
@@ -563,11 +563,11 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
+        inner.set_size_with_item(size);
         inner.set_swapped_auto();
-        inner.set_again(again);
+        inner.set_again_with_item(again);
         inner.set_count_with_item(count);
-        inner.set_counted(counted);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -584,9 +584,9 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
+        inner.set_size_with_item(size);
         inner.set_swapped_auto();
-        inner.set_again(again);
+        inner.set_again_with_item(again);
         inner.set_count_with_item(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
@@ -603,11 +603,11 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
+        inner.set_size_with_item(size);
         inner.set_swapped_auto();
         inner.set_again_auto();
-        inner.set_count(count);
-        inner.set_counted(counted);
+        inner.set_count_with_f64(count);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -622,10 +622,10 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
+        inner.set_size_with_item(size);
         inner.set_swapped_auto();
         inner.set_again_auto();
-        inner.set_count(count);
+        inner.set_count_with_f64(count);
         inner.set_counted_with_item(counted);
         inner.set_width(width);
         inner
@@ -641,11 +641,11 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
+        inner.set_size_with_item(size);
         inner.set_swapped_auto();
         inner.set_again_auto();
         inner.set_count_with_item(count);
-        inner.set_counted(counted);
+        inner.set_counted_with_f64(counted);
         inner.set_width(width);
         inner
     }
@@ -660,7 +660,7 @@ impl Layout {
         width: &LayoutWidth,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_size(size);
+        inner.set_size_with_item(size);
         inner.set_swapped_auto();
         inner.set_again_auto();
         inner.set_count_with_item(count);
@@ -671,24 +671,34 @@ impl Layout {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_size(this: &Layout, val: &Size);
+    #[wasm_bindgen(method, setter, js_name = "size")]
+    fn set_size_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter, js_name = "size")]
     fn __set_size_auto(this: &Layout, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter)]
-    fn set_size(this: &Layout, val: &Item);
-    #[wasm_bindgen(method, setter)]
-    fn set_swapped(this: &Layout, val: &Item);
+    fn set_swapped(this: &Layout, val: &ItemOrAuto);
+    #[wasm_bindgen(method, setter, js_name = "swapped")]
+    fn set_swapped_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter, js_name = "swapped")]
     fn __set_swapped_auto(this: &Layout, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter)]
-    fn set_again(this: &Layout, val: &Item);
+    fn set_again(this: &Layout, val: &ItemOrAuto);
+    #[wasm_bindgen(method, setter, js_name = "again")]
+    fn set_again_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter, js_name = "again")]
     fn __set_again_auto(this: &Layout, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter)]
-    fn set_count(this: &Layout, val: f64);
+    fn set_count(this: &Layout, val: &Count);
+    #[wasm_bindgen(method, setter, js_name = "count")]
+    fn set_count_with_f64(this: &Layout, val: f64);
     #[wasm_bindgen(method, setter, js_name = "count")]
     fn set_count_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter)]
-    fn set_counted(this: &Layout, val: f64);
+    fn set_counted(this: &Layout, val: &LayoutCounted);
+    #[wasm_bindgen(method, setter, js_name = "counted")]
+    fn set_counted_with_f64(this: &Layout, val: f64);
     #[wasm_bindgen(method, setter, js_name = "counted")]
     fn set_counted_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter)]

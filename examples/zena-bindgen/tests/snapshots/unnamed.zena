@@ -428,9 +428,6 @@ export extension class Crypto on externref {
   digest(data: Uint8Array): Uint8Array {
     return __Crypto_digest((this as externref), data);
   }
-  digest(data: FixedArray<u8>): Uint8Array {
-    return __Crypto_digest2((this as externref), data);
-  }
 }
 
 export extension class SearchResponse on externref {
@@ -524,9 +521,6 @@ declare function __Crypto_getRandomValues<T>(p0: externref, p1: T): T;
 
 @external("tw:js/global", "Crypto#digest(Uint8Array)", "tw, throws:err")
 declare function __Crypto_digest(p0: externref, p1: Uint8Array): Uint8Array;
-
-@external("tw:js/global", "Crypto#digest(u8[])", "tw, throws:err")
-declare function __Crypto_digest2(p0: externref, p1: FixedArray<u8>): Uint8Array;
 
 @external("tw:js/global", "SearchResponse.new(str)", "tw")
 declare function __SearchResponse_new(p0: String): externref;

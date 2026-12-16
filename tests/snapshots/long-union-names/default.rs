@@ -146,12 +146,22 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn send(content: &str);
+    pub fn send(content: &ContentKind);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "send")]
-    pub fn try_send(content: &str) -> Result<(), JsValue>;
+    pub fn try_send(content: &ContentKind) -> Result<(), JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "send")]
+    pub fn send_with_str(content: &str);
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "send")]
+    pub fn try_send_with_str(content: &str) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -231,12 +241,24 @@ impl Connection {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn attach(part: &WorkersAiTextGenerationMessagesContentPartImageUrl) -> MessagePart;
+    pub fn attach(part: &MessagePart) -> MessagePart;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "attach")]
-    pub fn try_attach(
+    pub fn try_attach(part: &MessagePart) -> Result<MessagePart, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "attach")]
+    pub fn attach_with_workers_ai_text_generation_messages_content_part_image_url(
+        part: &WorkersAiTextGenerationMessagesContentPartImageUrl,
+    ) -> MessagePart;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "attach")]
+    pub fn try_attach_with_workers_ai_text_generation_messages_content_part_image_url(
         part: &WorkersAiTextGenerationMessagesContentPartImageUrl,
     ) -> Result<MessagePart, JsValue>;
 }

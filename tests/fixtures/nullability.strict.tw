@@ -144,11 +144,9 @@ module "nullability" {
   numbersBoth(xs: arr<f64>!): arr<f64>?! throws;
   numbersOptional() throws;
   numbersOptional(xs: arr<f64>!) throws;
-  bytes(xs: Uint8Array!) throws;
-  bytes(xs: u8[]) throws;
+  bytes(xs: XsKind!) throws;
   bytesBoth() throws;
-  bytesBoth(xs: Uint8Array!) throws;
-  bytesBoth(xs: u8[]) throws;
+  bytesBoth(xs: XsKind!) throws;
   jsdoc(x: str!) throws;
   absent() throws;
   absentAfter(x: str) throws;
@@ -221,6 +219,11 @@ module "nullability" {
   enum ChainUnionA {
     Str(str);
     StrArray(arr<str>);
+  }
+
+  enum XsKind {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
   }
 
   enum AttachmentDisposition {

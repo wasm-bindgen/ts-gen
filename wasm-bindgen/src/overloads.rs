@@ -38,6 +38,13 @@ pub(crate) struct Arm {
     /// PascalCase chunk in Rust's vocabulary (`Str`, `Slice`, `JsValue`).
     pub word: String,
     pub given: Given,
+    /// A literal arm of a parameter's enum, whose constant names its
+    /// binding as any literal arm's does, even where every binding passes
+    /// it.
+    pub literal: bool,
+    /// The enum whole beside its arms, which an overload drops before
+    /// taking every enum whole past [`LIMIT`].
+    pub held: bool,
 }
 
 /// What the caller of a variant gives for an argument.
@@ -167,6 +174,8 @@ impl<'a> Gen<'a> {
             word: self.type_word(ty, cx),
             ty: ty.clone(),
             given: Given::Param(rust),
+            literal: false,
+            held: false,
         }
     }
 
@@ -204,8 +213,17 @@ impl<'a> Gen<'a> {
         }
         if let Some(ty) = self.arm_union(&p.ty, cx).filter(|_| !whole) {
             // Its arms are absolute, and named as `cx` would write them.
-            let p = Param { ty, ..p.clone() };
-            return self.bound_arms(&p, cx, at);
+            let each = Param { ty, ..p.clone() };
+            let mut arms = self.bound_arms(&each, cx, at)?;
+            // The enum itself, where the program can hold one: before its
+            // arms, where it keeps the bare name.
+            if self.takes_whole(&p.ty, cx) {
+                let given = |a: &Arm| matches!(a.given, Given::Param(_));
+                let held = self.bound_arms(p, cx, at)?.into_iter().filter(given);
+                let held = held.map(|a| Arm { held: true, ..a });
+                arms.splice(0..0, held).for_each(drop);
+            }
+            return Ok(arms);
         }
         if matches!(self.symbols.empties(&p.ty, cx).0, Type::Union(_)) {
             return Err(crate::types::UNDECLARED.into());
@@ -234,7 +252,9 @@ impl<'a> Gen<'a> {
         let setter = matches!(m.kind, MemberKind::Set(_));
         if let Some(template) = m.meta.attrs.js.args() {
             let name = setter.then_some(SETTER_PARAM);
-            return self.template(m, template, name, whole, cx, at);
+            let (mut out, passed) = self.template(m, template, name, whole, cx, at)?;
+            self.copies(m, set, &mut out, &passed, cx, at)?;
+            return Ok(out);
         }
         let mut out = Vec::new();
         for p in &m.params {
@@ -244,6 +264,8 @@ impl<'a> Gen<'a> {
             };
             out.push((name, self.arms(p, whole, cx, at)?, false));
         }
+        let passed: crate::calls::Passed = (0..out.len()).map(|i| (i, i)).collect();
+        self.copies(m, set, &mut out, &passed, cx, at)?;
         self.fold_views(m, set, &mut out, cx);
         Ok(out)
     }
@@ -261,12 +283,26 @@ impl<'a> Gen<'a> {
         at: &At<'_>,
     ) -> Result<(Vec<Vec<Arg>>, bool), Unbound> {
         let mut positions = self.positions(m, set, whole, cx, at)?;
-        let product = positions
-            .iter()
-            .fold(1usize, |n, (_, arms, _)| n.saturating_mul(arms.len()));
-        if product > LIMIT && !whole {
+        let product = |positions: &[Position], held: bool| {
+            let count = |arms: &Vec<Arm>| arms.iter().filter(|a| held || !a.held).count();
+            (positions.iter()).fold(1usize, |n, (_, arms, _)| n.saturating_mul(count(arms)))
+        };
+        let name = || {
             let name = self.site.borrow().clone();
-            let name = name.unwrap_or_else(|| m.kind.name().unwrap_or("new").to_string());
+            name.unwrap_or_else(|| m.kind.name().unwrap_or("new").to_string())
+        };
+        let (product, arms) = (product(&positions, true), product(&positions, false));
+        if product > LIMIT && arms <= LIMIT && !whole {
+            self.warn(format!(
+                "`{}`: its parameters' arms and their enums expand to {product} bindings \
+                 (above the {LIMIT}-binding limit), so no enum is taken whole beside its arms",
+                name()
+            ));
+            positions
+                .iter_mut()
+                .for_each(|(_, arms, _)| arms.retain(|a| !a.held));
+        } else if product > LIMIT && !whole {
+            let name = name();
             self.warn(format!(
                 "`{name}`: its parameters' arms expand to {product} bindings (above the \
                  {LIMIT}-binding limit), so each enum is taken whole"
@@ -403,8 +439,11 @@ impl<'a> Gen<'a> {
         }
         let tag =
             |args: &[Arg]| -> Vec<Literal> { args.iter().filter_map(Arg::tag).cloned().collect() };
-        // A literal every binding passes names nothing.
-        let tagged = bindings.iter().any(|b| tag(&b.2) != tag(&bindings[0].2));
+        // A literal every binding passes names nothing, but for a literal
+        // arm of a parameter's enum.
+        let literal = |b: &(usize, &Member, Vec<Arg>)| b.2.iter().any(|a| a.arm.literal);
+        let tagged = bindings.iter().any(|b| tag(&b.2) != tag(&bindings[0].2))
+            || bindings.iter().any(literal);
         let mut groups: Vec<Vec<usize>> = Vec::new();
         for (i, b) in bindings.iter().enumerate() {
             let same = |g: &&mut Vec<usize>| !tagged || tag(&bindings[g[0]].2) == tag(&b.2);
@@ -773,20 +812,22 @@ mod tests {
             "ir 1;\nclass Item {}\nenum Size { Item(Item); @js(\"auto\") Auto; }\nenum Text { @js(\"x\") X; Any(str); }\nenum Fill { @js(\"a\") A; @js(\"b\") B; Number(f64); }\ninterface I { get s(): Size; set s(value: Size); get t(): Text; set t(value: Text); get c(): Fill; set c(value: Fill); m(value: Fill); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_s(this: &I, val: &Item);");
+        // The getter reads the enum, so a program can hold one to write,
+        // under the bare name.
+        has(&out, "pub fn set_s(this: &I, val: &Size);");
+        has(&out, "pub fn set_s_with_item(this: &I, val: &Item);");
         has(&out, "pub fn set_s_auto(&self) {");
-        has(&out, "pub fn set_t(this: &I, val: &str);");
+        has(&out, "pub fn set_t(this: &I, val: &Text);");
+        has(&out, "pub fn set_t_with_str(this: &I, val: &str);");
         has(&out, "pub fn set_t_x(&self) {");
-        has(&out, "pub fn set_c(this: &I, val: f64);");
+        has(&out, "pub fn set_c(this: &I, val: &Fill);");
+        has(&out, "pub fn set_c_with_f64(this: &I, val: f64);");
         has(&out, "pub fn set_c_a(&self) {");
         has(&out, "pub fn set_c_b(&self) {");
-        has(&out, "pub fn m(this: &I, value: f64);");
+        has(&out, "pub fn m(this: &I, value: &Fill);");
+        has(&out, "pub fn m_with_f64(this: &I, value: f64);");
         has(&out, "pub fn m_a(&self) {");
         has(&out, "pub fn m_b(&self) {");
-        assert!(
-            !out.contains("val: &Size") && !out.contains("&Fill"),
-            "{out}"
-        );
     }
 
     #[test]
@@ -824,7 +865,8 @@ mod tests {
             "ir 1;\nenum Base { @js(\"\") Empty; @js(\"on\") On; }\nenum Fill { Base(Base); Text(str); }\ninterface I { get a(): Fill; set a(value: Fill); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_a(this: &I, val: Base);");
+        has(&out, "pub fn set_a(this: &I, val: &Fill);");
+        has(&out, "pub fn set_a_with_base(this: &I, val: Base);");
         has(&out, "pub fn set_a_with_str(this: &I, val: &str);");
     }
 
@@ -864,6 +906,28 @@ mod tests {
         );
         has(&out, "pub fn record_with_exc(this: &Span, e: &Exc);");
         has(&out, "pub fn record_with_exc2(this: &Span, e: &Exc2);");
+    }
+
+    #[test]
+    fn a_held_enum_takes_the_bare_name_in_both_configurations() {
+        let ir = "ir 1;\nclass Req {}\nclass Url {}\nenum Info { Req(Req); Str(str); }\nenum Input { Info(Info); Url(Url); }\nclass O { get i(): Input; set i(value: Input); }\nfetch(input: Input);";
+        let mono = GenerateOptions::new().experimental_generic_mono(true);
+        for options in [GenerateOptions::new(), mono] {
+            let out = rust(ir, &options);
+            for name in [
+                "pub fn set_i(this: &O, val: &Input);",
+                "pub fn set_i_with_info(this: &O, val: &Info);",
+                "pub fn set_i_with_req(this: &O, val: &Req);",
+                "pub fn set_i_with_url(this: &O, val: &Url);",
+                "pub fn fetch(input: &Input);",
+                "pub fn fetch_with_info(input: &Info);",
+                "pub fn fetch_with_req(input: &Req);",
+                "pub fn fetch_with_url(input: &Url);",
+            ] {
+                has(&out, name);
+            }
+            assert!(out.contains("pub fn fetch_with_str("), "{out}");
+        }
     }
 
     #[test]

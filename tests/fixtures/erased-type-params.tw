@@ -1,6 +1,5 @@
 // ts-gen-wasm-bindgen
 // `Target.Handler`: `EventMap[Type]` has no IR type and reads as `Any`
-// `Nested.Keys`: the literal type `"x"` widens to `str`
 ir 1;
 with std;
 
@@ -63,9 +62,8 @@ interface Nested {
   new(indexed: f64, mapped: NestedMapped, literal: arr<str>);
   get indexed(): f64;
   set indexed(value: f64);
-  get keys(): str;
-  @js(name = "keys", args = ("x"))
-  set keysX();
+  get keys(): NestedKeys;
+  set keys(value: NestedKeys);
   get mapped(): NestedMapped;
   set mapped(value: NestedMapped);
   get literal(): arr<str>;
@@ -79,4 +77,8 @@ interface NestedMapped {
   set x(value: bool);
   get y(): bool;
   set y(value: bool);
+}
+
+enum NestedKeys {
+  @js("x") X;
 }

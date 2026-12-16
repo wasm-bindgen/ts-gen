@@ -5,13 +5,13 @@ package fixtures.overloads
 
 external interface KV : JsAny
 
-fun KV.getText(key: String): tsgen.runtime.Future<String?> {
-    val r0 = fixtures.overloads.flat.KV_getText_str(this, key.toJsString())
+fun KV.get(key: String, type: TypeText): tsgen.runtime.Future<String?> {
+    val r0 = fixtures.overloads.flat.KV_get_str_TypeText(this, key.toJsString(), type.index)
     return tsgen.runtime.Future<String?>(r0!!, { f -> val r3 = try { fixtures.overloads.flat.get_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s4 = fixtures.overloads.flat.ret_externref(); if (r3 == 0) null else tsgen.runtime.Fulfilled(s4?.unsafeCast<JsString>()?.toString()) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.getJson(key: String): tsgen.runtime.Future<JsAny?> {
-    val r0 = fixtures.overloads.flat.KV_getJson_str(this, key.toJsString())
+fun KV.get(key: String, type: TypeJson): tsgen.runtime.Future<JsAny?> {
+    val r0 = fixtures.overloads.flat.KV_get_str_TypeJson(this, key.toJsString(), type.index)
     return tsgen.runtime.Future<JsAny?>(r0!!, { f -> val r1 = try { fixtures.overloads.flat.get_Any(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.overloads.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2) }, { f -> futureErrorErr(f) })
 }
 
@@ -181,15 +181,14 @@ fun Store.lock(): String {
 
 external interface StoreReader : JsAny
 
-val StoreReader.mode: String
+var StoreReader.mode: ModeKind
     get() {
         val r0 = fixtures.overloads.flat.StoreReader_get_mode(this)
-        return r0!!.unsafeCast<JsString>().toString()
+        return ModeKind.fromIndex(r0)
     }
-
-fun StoreReader.setModeByob() {
-    fixtures.overloads.flat.StoreReader_set_modeByob(this)
-}
+    set(value) {
+        fixtures.overloads.flat.StoreReader_set_mode_ModeKind(this, value.index)
+    }
 
 val StoreReader.size: Double?
     get() {
@@ -226,27 +225,25 @@ var StoreWriteOptions.ttl: Double
 
 external interface StoreGetReaderOptions : JsAny
 
-val StoreGetReaderOptions.mode: String
+var StoreGetReaderOptions.mode: ModeKind
     get() {
         val r0 = fixtures.overloads.flat.StoreGetReaderOptions_get_mode(this)
-        return r0!!.unsafeCast<JsString>().toString()
+        return ModeKind.fromIndex(r0)
     }
-
-fun StoreGetReaderOptions.setModeByob() {
-    fixtures.overloads.flat.StoreGetReaderOptions_set_modeByob(this)
-}
+    set(value) {
+        fixtures.overloads.flat.StoreGetReaderOptions_set_mode_ModeKind(this, value.index)
+    }
 
 external interface StoreHow : JsAny
 
-val StoreHow.mode: String
+var StoreHow.mode: StoreHowMode
     get() {
         val r0 = fixtures.overloads.flat.StoreHow_get_mode(this)
-        return r0!!.unsafeCast<JsString>().toString()
+        return StoreHowMode.fromIndex(r0)
     }
-
-fun StoreHow.setModeExclusive() {
-    fixtures.overloads.flat.StoreHow_set_modeExclusive(this)
-}
+    set(value) {
+        fixtures.overloads.flat.StoreHow_set_mode_StoreHowMode(this, value.index)
+    }
 
 external interface PartialGetOptionsUndefined : JsAny
 
@@ -354,6 +351,28 @@ fun PartialGetOptionsUndefined(): PartialGetOptionsUndefined {
     return r0!!.unsafeCast<PartialGetOptionsUndefined>()
 }
 
+/** `TypeText` as its box: its arm's JS value. */
+fun TypeText.toJs(): JsAny {
+    return fixtures.overloads.flat.box_TypeText(this.index)!!
+}
+
+/** The `TypeText` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTypeText(): TypeText {
+    val r0 = fixtures.overloads.flat.unbox_TypeText(this)
+    return TypeText.fromIndex(r0)
+}
+
+/** `TypeJson` as its box: its arm's JS value. */
+fun TypeJson.toJs(): JsAny {
+    return fixtures.overloads.flat.box_TypeJson(this.index)!!
+}
+
+/** The `TypeJson` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTypeJson(): TypeJson {
+    val r0 = fixtures.overloads.flat.unbox_TypeJson(this)
+    return TypeJson.fromIndex(r0)
+}
+
 /** `KVValue` as its box: its arm's JS value. */
 fun KVValue.toJs(): JsAny {
     val w0 = encodeKVValue(this)
@@ -389,6 +408,44 @@ fun PickMode.toJs(): JsAny {
 fun JsAny.toPickMode(): PickMode {
     val r0 = fixtures.overloads.flat.unbox_PickMode(this)
     return PickMode.fromIndex(r0)
+}
+
+/** `ModeKind` as its box: its arm's JS value. */
+fun ModeKind.toJs(): JsAny {
+    return fixtures.overloads.flat.box_ModeKind(this.index)!!
+}
+
+/** The `ModeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toModeKind(): ModeKind {
+    val r0 = fixtures.overloads.flat.unbox_ModeKind(this)
+    return ModeKind.fromIndex(r0)
+}
+
+/** `StoreHowMode` as its box: its arm's JS value. */
+fun StoreHowMode.toJs(): JsAny {
+    return fixtures.overloads.flat.box_StoreHowMode(this.index)!!
+}
+
+/** The `StoreHowMode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStoreHowMode(): StoreHowMode {
+    val r0 = fixtures.overloads.flat.unbox_StoreHowMode(this)
+    return StoreHowMode.fromIndex(r0)
+}
+
+enum class TypeText(val index: Int) {
+    Text(1);
+
+    companion object {
+        fun fromIndex(index: Int): TypeText = entries.first { it.index == index }
+    }
+}
+
+enum class TypeJson(val index: Int) {
+    Json(1);
+
+    companion object {
+        fun fromIndex(index: Int): TypeJson = entries.first { it.index == index }
+    }
 }
 
 sealed interface KVValue {
@@ -437,6 +494,22 @@ enum class PickMode(val index: Int) {
 
     companion object {
         fun fromIndex(index: Int): PickMode = entries.first { it.index == index }
+    }
+}
+
+enum class ModeKind(val index: Int) {
+    Byob(1);
+
+    companion object {
+        fun fromIndex(index: Int): ModeKind = entries.first { it.index == index }
+    }
+}
+
+enum class StoreHowMode(val index: Int) {
+    Exclusive(1);
+
+    companion object {
+        fun fromIndex(index: Int): StoreHowMode = entries.first { it.index == index }
     }
 }
 

@@ -5,10 +5,10 @@ package fixtures.instances
 
 external interface Ok : JsAny
 
-val Ok.kind: String
+val Ok.kind: OkKind
     get() {
         val r0 = fixtures.instances.flat.Ok_get_kind(this)
-        return r0!!.unsafeCast<JsString>().toString()
+        return OkKind.fromIndex(r0)
     }
 
 var Ok.value: String
@@ -22,10 +22,10 @@ var Ok.value: String
 
 external interface Fail : JsAny
 
-val Fail.kind: String
+val Fail.kind: FailKind
     get() {
         val r0 = fixtures.instances.flat.Fail_get_kind(this)
-        return r0!!.unsafeCast<JsString>().toString()
+        return FailKind.fromIndex(r0)
     }
 
 var Fail.reason: String
@@ -45,10 +45,10 @@ val Pending.kind: PendingKind
         return PendingKind.fromIndex(r0)
     }
 
-val Pending.done: Boolean
+val Pending.done: PendingDone
     get() {
         val r0 = fixtures.instances.flat.Pending_get_done(this)
-        return (r0 != 0)
+        return PendingDone.fromIndex(r0)
     }
 
 /**
@@ -70,14 +70,14 @@ var Fatal.code: Double
  */
 external interface Plain : JsAny
 
-val Plain.kind: String?
+val Plain.kind: PlainKind?
     get() {
         val r0 = fixtures.instances.flat.Plain_get_kind(this)
-        return r0?.unsafeCast<JsString>()?.toString()
+        return (if (r0 == 0) null else PlainKind.fromIndex(r0))
     }
 
-fun Plain.setKindPlain() {
-    fixtures.instances.flat.Plain_set_kindPlain(this)
+fun Plain.setKind(value: PlainKind) {
+    fixtures.instances.flat.Plain_set_kind_PlainKind(this, value.index)
 }
 
 var Plain.label: String
@@ -99,10 +99,10 @@ val Shape.sides: Double
 
 external interface Square : Shape
 
-val Square.sides: Double
+val Square.sides: SquareSides
     get() {
         val r0 = fixtures.instances.flat.Square_get_sides(this)
-        return r0
+        return SquareSides.fromIndex(r0)
     }
 
 /**
@@ -213,6 +213,28 @@ fun send(outcome: SendOutcome) {
 fun send(outcome: Ok) = send(SendOutcome.Ok(outcome))
 fun send(outcome: Fail) = send(SendOutcome.Fail(outcome))
 
+/** `OkKind` as its box: its arm's JS value. */
+fun OkKind.toJs(): JsAny {
+    return fixtures.instances.flat.box_OkKind(this.index)!!
+}
+
+/** The `OkKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOkKind(): OkKind {
+    val r0 = fixtures.instances.flat.unbox_OkKind(this)
+    return OkKind.fromIndex(r0)
+}
+
+/** `FailKind` as its box: its arm's JS value. */
+fun FailKind.toJs(): JsAny {
+    return fixtures.instances.flat.box_FailKind(this.index)!!
+}
+
+/** The `FailKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFailKind(): FailKind {
+    val r0 = fixtures.instances.flat.unbox_FailKind(this)
+    return FailKind.fromIndex(r0)
+}
+
 /** `PendingKind` as its box: its arm's JS value. */
 fun PendingKind.toJs(): JsAny {
     return fixtures.instances.flat.box_PendingKind(this.index)!!
@@ -222,6 +244,39 @@ fun PendingKind.toJs(): JsAny {
 fun JsAny.toPendingKind(): PendingKind {
     val r0 = fixtures.instances.flat.unbox_PendingKind(this)
     return PendingKind.fromIndex(r0)
+}
+
+/** `PendingDone` as its box: its arm's JS value. */
+fun PendingDone.toJs(): JsAny {
+    return fixtures.instances.flat.box_PendingDone(this.index)!!
+}
+
+/** The `PendingDone` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPendingDone(): PendingDone {
+    val r0 = fixtures.instances.flat.unbox_PendingDone(this)
+    return PendingDone.fromIndex(r0)
+}
+
+/** `PlainKind` as its box: its arm's JS value. */
+fun PlainKind.toJs(): JsAny {
+    return fixtures.instances.flat.box_PlainKind(this.index)!!
+}
+
+/** The `PlainKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPlainKind(): PlainKind {
+    val r0 = fixtures.instances.flat.unbox_PlainKind(this)
+    return PlainKind.fromIndex(r0)
+}
+
+/** `SquareSides` as its box: its arm's JS value. */
+fun SquareSides.toJs(): JsAny {
+    return fixtures.instances.flat.box_SquareSides(this.index)!!
+}
+
+/** The `SquareSides` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSquareSides(): SquareSides {
+    val r0 = fixtures.instances.flat.unbox_SquareSides(this)
+    return SquareSides.fromIndex(r0)
 }
 
 /** `ResultKind` as its box: its arm's JS value. */
@@ -289,12 +344,52 @@ fun JsAny.toSendOutcome(): SendOutcome {
     return decodeSendOutcome(r1, s2)!!
 }
 
+enum class OkKind(val index: Int) {
+    Ok(1);
+
+    companion object {
+        fun fromIndex(index: Int): OkKind = entries.first { it.index == index }
+    }
+}
+
+enum class FailKind(val index: Int) {
+    Fail(1);
+
+    companion object {
+        fun fromIndex(index: Int): FailKind = entries.first { it.index == index }
+    }
+}
+
 enum class PendingKind(val index: Int) {
     Queued(1),
     Running(2);
 
     companion object {
         fun fromIndex(index: Int): PendingKind = entries.first { it.index == index }
+    }
+}
+
+enum class PendingDone(val index: Int) {
+    False(1);
+
+    companion object {
+        fun fromIndex(index: Int): PendingDone = entries.first { it.index == index }
+    }
+}
+
+enum class PlainKind(val index: Int) {
+    Plain(1);
+
+    companion object {
+        fun fromIndex(index: Int): PlainKind = entries.first { it.index == index }
+    }
+}
+
+enum class SquareSides(val index: Int) {
+    Four(1);
+
+    companion object {
+        fun fromIndex(index: Int): SquareSides = entries.first { it.index == index }
     }
 }
 

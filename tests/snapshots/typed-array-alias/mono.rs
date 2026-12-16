@@ -7,7 +7,12 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn uniform(location: f64, values: &Float32Array) -> Result<(), JsValue>;
+    pub fn uniform(location: f64, values: &Float32List) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "uniform")]
+    pub fn uniform_with_float32_array(location: f64, values: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
@@ -20,7 +25,19 @@ extern "C" {
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "uniformMaybe")]
-    pub fn uniform_maybe(values: &Float32Array) -> Result<(), JsValue>;
+    pub fn uniform_maybe(values: &Float32List) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
+    pub fn uniform_maybe_with_float32_array(values: &Float32Array) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
+    pub fn uniform_maybe_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[f32],
+    ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
@@ -32,20 +49,13 @@ pub fn uniform_maybe_with_null() -> Result<(), JsValue> {
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
-    pub fn uniform_maybe_with_slice(
-        #[wasm_bindgen(slice = "copy")] values: &[f32],
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
-extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn label(value: &Float32Array) -> Result<(), JsValue>;
+    pub fn label(value: &Float32List) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "label")]
-    pub fn label_with_slice(#[wasm_bindgen(slice = "copy")] value: &[f32]) -> Result<(), JsValue>;
+    pub fn label_with_float32_array(value: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
@@ -54,9 +64,20 @@ extern "C" {
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "label")]
+    pub fn label_with_slice(#[wasm_bindgen(slice = "copy")] value: &[f32]) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
+extern "C" {
     #[doc = " * `data` - copied by the callee"]
     #[wasm_bindgen(catch)]
-    pub fn write(data: &Float32Array) -> Result<(), JsValue>;
+    pub fn write(data: &Float32List) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - copied by the callee"]
+    #[wasm_bindgen(catch, js_name = "write")]
+    pub fn write_with_float32_array(data: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
@@ -95,17 +116,21 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn weights(this: &Uniforms) -> Float32List;
     #[wasm_bindgen(method, setter)]
-    pub fn set_weights(this: &Uniforms, val: &Float32Array);
+    pub fn set_weights(this: &Uniforms, val: &Float32List);
+    #[wasm_bindgen(method, setter, js_name = "weights")]
+    pub fn set_weights_with_float32_array(this: &Uniforms, val: &Float32Array);
     #[wasm_bindgen(method, setter, js_name = "weights")]
     pub fn set_weights_with_slice(this: &Uniforms, #[wasm_bindgen(slice = "copy")] val: &[f32]);
     #[wasm_bindgen(method, getter)]
     pub fn bias(this: &Uniforms) -> Option<Float32List>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_bias(this: &Uniforms, val: &Float32Array);
+    pub fn set_bias(this: &Uniforms, val: &Float32List);
     #[wasm_bindgen(method, setter, js_name = "bias")]
-    fn __set_bias_with_null(this: &Uniforms, val: &::wasm_bindgen::JsValue);
+    pub fn set_bias_with_float32_array(this: &Uniforms, val: &Float32Array);
     #[wasm_bindgen(method, setter, js_name = "bias")]
     pub fn set_bias_with_slice(this: &Uniforms, #[wasm_bindgen(slice = "copy")] val: &[f32]);
+    #[wasm_bindgen(method, setter, js_name = "bias")]
+    fn __set_bias_with_null(this: &Uniforms, val: &::wasm_bindgen::JsValue);
 }
 impl Uniforms {
     pub fn set_bias_with_null(&self) {
@@ -113,15 +138,23 @@ impl Uniforms {
     }
 }
 impl Uniforms {
-    pub fn new(weights: &Float32Array) -> Uniforms {
+    pub fn new(weights: &Float32List) -> Uniforms {
         Self::builder(weights).build()
+    }
+    pub fn new_with_float32_array(weights: &Float32Array) -> Uniforms {
+        Self::builder_with_float32_array(weights).build()
     }
     pub fn new_with_slice(weights: &[f32]) -> Uniforms {
         Self::builder_with_slice(weights).build()
     }
-    pub fn builder(weights: &Float32Array) -> UniformsBuilder {
+    pub fn builder(weights: &Float32List) -> UniformsBuilder {
         let inner: Uniforms = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_weights(weights);
+        UniformsBuilder { inner }
+    }
+    pub fn builder_with_float32_array(weights: &Float32Array) -> UniformsBuilder {
+        let inner: Uniforms = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_weights_with_float32_array(weights);
         UniformsBuilder { inner }
     }
     pub fn builder_with_slice(weights: &[f32]) -> UniformsBuilder {
@@ -134,16 +167,20 @@ pub struct UniformsBuilder {
     inner: Uniforms,
 }
 impl UniformsBuilder {
-    pub fn bias(self, val: &Float32Array) -> Self {
+    pub fn bias(self, val: &Float32List) -> Self {
         self.inner.set_bias(val);
         self
     }
-    pub fn bias_with_null(self) -> Self {
-        self.inner.set_bias_with_null();
+    pub fn bias_with_float32_array(self, val: &Float32Array) -> Self {
+        self.inner.set_bias_with_float32_array(val);
         self
     }
     pub fn bias_with_slice(self, val: &[f32]) -> Self {
         self.inner.set_bias_with_slice(val);
+        self
+    }
+    pub fn bias_with_null(self) -> Self {
+        self.inner.set_bias_with_null();
         self
     }
     pub fn build(self) -> Uniforms {
@@ -161,13 +198,17 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Program;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(values: &Float32Array) -> Result<Program, JsValue>;
+    pub fn new(values: &Float32List) -> Result<Program, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_float32_array(values: &Float32Array) -> Result<Program, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_slice(
         #[wasm_bindgen(slice = "copy")] values: &[f32],
     ) -> Result<Program, JsValue>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_values(this: &Program, val: &Float32Array);
+    pub fn set_values(this: &Program, val: &Float32List);
+    #[wasm_bindgen(method, setter, js_name = "values")]
+    pub fn set_values_with_float32_array(this: &Program, val: &Float32Array);
     #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_slice(this: &Program, #[wasm_bindgen(slice = "copy")] val: &[f32]);
     #[wasm_bindgen(method, getter)]

@@ -28,7 +28,9 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "colorMode")]
     pub fn color_mode(this: &ConsoleOptions) -> Option<ConsoleOptionsColorMode>;
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
-    pub fn set_color_mode(this: &ConsoleOptions, val: bool);
+    pub fn set_color_mode(this: &ConsoleOptions, val: &ConsoleOptionsColorMode);
+    #[wasm_bindgen(method, setter, js_name = "colorMode")]
+    pub fn set_color_mode_with_bool(this: &ConsoleOptions, val: bool);
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
     pub fn set_color_mode_with_str(this: &ConsoleOptions, val: &str);
     #[doc = " Set group indentation."]
@@ -60,8 +62,12 @@ impl ConsoleOptionsBuilder {
         self.inner.set_ignore_errors(val);
         self
     }
-    pub fn color_mode(self, val: bool) -> Self {
+    pub fn color_mode(self, val: &ConsoleOptionsColorMode) -> Self {
         self.inner.set_color_mode(val);
+        self
+    }
+    pub fn color_mode_with_bool(self, val: bool) -> Self {
+        self.inner.set_color_mode_with_bool(val);
         self
     }
     pub fn color_mode_with_str(self, val: &str) -> Self {

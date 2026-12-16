@@ -37,12 +37,16 @@ class Context {
   get exports(): Any;
   get stub(): Cloudflare.Stub;
   open(kind: Cloudflare.Kind) throws;
-  connect(target: str) throws;
-  connect(target: Cloudflare.Stub) throws;
-  connect(target: Cloudflare.Socket) throws;
-  connect(target: Storage.Stub) throws;
+  connect(target: ContextTarget) throws;
 }
 
 class Unrelated {
   get n(): f64;
+}
+
+enum ContextTarget {
+  Str(str);
+  Stub(Cloudflare.Stub);
+  Socket(Cloudflare.Socket);
+  Stub2(Storage.Stub);
 }

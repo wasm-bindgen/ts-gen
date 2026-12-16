@@ -3,17 +3,11 @@ ir 1;
 with std;
 
 module "typed-array-alias" {
-  uniform(location: f64, values: Float32Array) throws;
-  uniform(location: f64, values: f32[]) throws;
-  uniformMaybe(values: Float32Array!) throws;
-  uniformMaybe(values: f32[]) throws;
-  label(value: Float32Array) throws;
-  label(value: f32[]) throws;
-  label(value: str) throws;
+  uniform(location: f64, values: Float32List) throws;
+  uniformMaybe(values: Float32List!) throws;
+  label(value: Label) throws;
   /// * `data` - copied by the callee
-  write(data: Float32Array) throws;
-  /// * `data` - copied by the callee
-  write(data: f32[]) throws;
+  write(data: Float32List) throws;
   /// * `data` - copied by the callee
   write(data: *f32[]) throws;
   current(): Float32List throws;
@@ -21,22 +15,16 @@ module "typed-array-alias" {
 
   interface Uniforms {
     @js(object = { weights = weights })
-    new(weights: Float32Array);
-    @js(object = { weights = weights })
-    new(weights: f32[]);
+    new(weights: Float32List);
     get weights(): Float32List;
-    set weights(value: Float32Array);
-    set weights(value: f32[]);
+    set weights(value: Float32List);
     get bias(): Float32List?;
-    set bias(value: Float32Array!);
-    set bias(value: f32[]);
+    set bias(value: Float32List!);
   }
 
   class Program {
-    new(values: Float32Array) throws;
-    new(values: f32[]) throws;
-    set values(value: Float32Array);
-    set values(value: f32[]);
+    new(values: Float32List) throws;
+    set values(value: Float32List);
     get values(): Float32List;
   }
 

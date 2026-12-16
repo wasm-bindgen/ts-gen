@@ -83,7 +83,7 @@ fn methods_take_intl_options_and_return_intl_types() {
 #[wasm_bindgen_test]
 fn dictionaries_set_locales_either_way() {
     let single = FormatSettings::builder()
-        .locales("pt")
+        .locales_with_str("pt")
         .date_time(&date_options())
         .build();
     assert_eq!(settings(&single), format!("string(pt) {DATE_OPTIONS}"));

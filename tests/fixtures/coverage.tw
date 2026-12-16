@@ -1,6 +1,5 @@
 // ts-gen-wasm-bindgen --export .GlobalMixin .globalHelper .GLOBAL_VERSION .StringMap .NumberIndexed .MixedWithIndex .StreamingRequest .WithRecordParent .HasName .HasAge .Person .Serializable .SerializablePerson .Direction .HttpStatus .TreeNode .LinkedList .Iterable .AsyncIterable .parse .stringify .SignedValues .MultiExtend .EventTarget .EventEmitter .Storage .Cache .FetchOptions .SimpleConfig .NotificationOptions .MutableWidget .DefaultProcessor .createProcessor --export my-module
 // parse (x2) warning: Found export declaration without --lib-name; treating as global
-// `StreamingRequest.Stream`: the literal type `true` widens to `bool`
 ir 1;
 with std;
 
@@ -37,9 +36,8 @@ interface MixedWithIndex {
 interface StreamingRequest extends MixedWithIndex {
   @js(object = { name = name, stream = true })
   new(name: str);
-  get stream(): bool;
-  @js(name = "stream", args = (true))
-  set streamTrue();
+  get stream(): StreamingRequestStream;
+  set stream(value: StreamingRequestStream);
   get model(): str?;
   set model(value: str);
 }
@@ -258,6 +256,10 @@ interface Record<V> {
 class Headers {}
 
 class AbortSignal {}
+
+enum StreamingRequestStream {
+  @js(true) True;
+}
 
 enum FetchOptionsHeaders {
   Headers(Headers);

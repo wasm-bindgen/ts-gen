@@ -9,8 +9,7 @@ class AbortController {
 }
 class Options {
   @js(object) new();
-  set mode(v: str);
-  @js(name = "mode", args = (null)) set modeWithNull();
+  set mode(v: str!);
   get mode(): str?;
   get missing(): str!;
 }

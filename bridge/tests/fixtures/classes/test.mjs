@@ -150,10 +150,10 @@ assert.equal(str(L.call("Bag#echoMissing(str?)", bag, 0, -1)), "undefined");
 {
   const o = L.call("Options.new()");
   assert.deepEqual(Object.getPrototypeOf(o), Object.prototype);
-  L.call("Options#set:mode(str)", o, ...L.str("cors"));
+  L.call("Options#set:mode(str!)", o, ...L.str("cors"));
   assert.equal(o.mode, "cors");
   assert.equal(str(L.call("Options#get:mode()", o)), "cors");
-  L.call("Options#set:modeWithNull()", o);
+  L.call("Options#set:mode(str!)", o, 0, -1);
   assert.equal(o.mode, null);
   assert.deepEqual(L.call("Options#get:mode()", o), [0, -1]);
 }

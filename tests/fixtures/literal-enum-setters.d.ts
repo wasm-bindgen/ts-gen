@@ -1,5 +1,6 @@
-// A setter over a literal enum and more literals takes the one enum of
-// them all, which is what the IR reads such a property as.
+// A setter over a literal enum and more literals writes values its getter
+// doesn't read, so the pair is no field: two methods, the setter's taking
+// the one enum of them all.
 type Code = "a" | "b";
 
 declare class Coded {
@@ -7,9 +8,8 @@ declare class Coded {
   set code(value: Code | "z");
 }
 
-// A literal the enum already holds adds nothing to it: the setter keeps
-// the enum beside the literal. The getter is skipped, as it was before
-// the setter took the merged enum.
+// A literal the enum already holds adds nothing to it: the setter and the
+// constructor take the enum alone.
 interface Repeated {
   code: Code | "a";
 }

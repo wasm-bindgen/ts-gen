@@ -160,7 +160,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn data(this: &Payload) -> PayloadData;
     #[wasm_bindgen(method, setter)]
-    pub fn set_data(this: &Payload, val: impl ::wasm_bindgen::JsStringLike);
+    pub fn set_data(this: &Payload, val: &PayloadData);
+    #[wasm_bindgen(method, setter, js_name = "data")]
+    pub fn set_data_with_str(this: &Payload, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "data")]
     pub fn set_data_with_array_buffer(this: &Payload, val: &ArrayBuffer);
 }
@@ -169,7 +171,7 @@ impl Payload {
     pub fn new_text(data: impl ::wasm_bindgen::JsStringLike) -> Payload {
         let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
         inner.__set_kind_str("text");
-        inner.set_data(data);
+        inner.set_data_with_str(data);
         inner
     }
     #[doc = " Construct with `kind: \"binary\"`."]

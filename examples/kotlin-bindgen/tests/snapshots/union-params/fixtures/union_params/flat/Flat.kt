@@ -291,13 +291,6 @@ external fun hashBytes_u8(p0: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun hashBytes_Uint8Array(p0: JsAny?)
 
-/**
- * * `data`
- */
-/** tw:js/global hashBytes(u8[]) */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun hashBytes_u8_2(p0: JsAny?)
-
 /** tw:js/global Frame.new(buffer) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Frame_new_buffer(p0: JsAny?): JsAny?

@@ -101,7 +101,7 @@ fun probe_bytes(): UInt = probe.ext.bytes(byteArrayOf(1, 2, -6)).sumOf { it.toUB
 /** A `{@slice view}` parameter is the caller's array: what the callee wrote is in it. */
 fun probe_hinted(): UInt {
     val buf = ByteArray(4)
-    probe.randomWithView(buf)
+    probe.random(buf)
     return buf.sumOf { it.toUByte().toUInt() }
 }
 

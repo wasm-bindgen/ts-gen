@@ -14,8 +14,9 @@
 //!   aliases, carriers), plus literals on every implicit unit arm, unique
 //!   literals, and `throws` enums that end in a `@fallback` with only
 //!   `(Str)` arms;
-//! * members: the member forms, `@js` entries where they apply, and
-//!   colliding keys;
+//! * members: the member forms, `@js` entries where they apply,
+//!   colliding keys, and a setter of every property with a getter that
+//!   takes what the getter reads;
 //! * `@js(args)`, `@js(super)` and `@js(object)`: one expression, with
 //!   each parameter supplied at most once and, outside `super`, read;
 //!   known names, a trailing spread of a sequence, `p? {..}` on a
@@ -269,6 +270,11 @@ impl<'a> Validator<'a> {
                 }
             }
         }
+        let members = items.iter().filter_map(|d| match d {
+            Decl::Member(m) => Some(m),
+            _ => None,
+        });
+        self.properties(members, cx);
     }
 
     /// Declaration-level attributes: `@fallback` and `@once` belong to arms
@@ -668,6 +674,75 @@ impl<'a> Validator<'a> {
         for m in &c.members {
             self.member(m, Some(c), role, &ccx, false);
         }
+        self.properties(&c.members, &ccx);
+    }
+
+    /// A getter and a setter of one JS name are one field (§6): at most
+    /// one setter, which takes what the getter reads, less `undefined`
+    /// (§9). A setter of a constant takes no value, and is no field's.
+    fn properties<'m>(
+        &self,
+        members: impl IntoIterator<Item = &'m Member> + Clone,
+        cx: &Context<'_>,
+    ) {
+        let js = |m: &Member| {
+            m.meta
+                .attrs
+                .js
+                .rename()
+                .or(m.kind.name())
+                .map(str::to_owned)
+        };
+        let mut seen = HashSet::new();
+        for s in members.clone() {
+            let MemberKind::Set(_) = &s.kind else {
+                continue;
+            };
+            let name = js(s);
+            if !seen.insert((name.clone(), s.is_static)) {
+                continue;
+            }
+            let field = |m: &&'m Member| js(m) == name && m.is_static == s.is_static;
+            let of = |set: bool| {
+                (members.clone().into_iter().filter(field))
+                    .filter(move |m| matches!(m.kind, MemberKind::Set(_)) == set)
+                    .filter(|m| matches!(m.kind, MemberKind::Set(_) | MemberKind::Get(_)))
+                    .filter(move |m| !set || !m.params.is_empty())
+            };
+            if of(true).count() > 1 {
+                let name = name.clone().unwrap_or_default();
+                self.err(
+                    s.meta.span,
+                    format!("the property `{name}` has two setters: a property is one field, and a setter never overloads"),
+                );
+                continue;
+            }
+            let (Some(g), Some(s)) = (of(false).next(), of(true).next()) else {
+                continue;
+            };
+            let [p] = s.params.as_slice() else {
+                continue;
+            };
+            if !self.writes(&p.ty, &g.result, cx) {
+                self.err(
+                    g.meta.span,
+                    format!(
+                        "`{}` reads `{}`, which `{}` doesn't take: a property's setter takes what its getter reads, less `undefined`",
+                        member_label(g),
+                        crate::text::print_type(&g.result),
+                        member_label(s),
+                    ),
+                );
+            }
+        }
+    }
+
+    /// Whether a setter of `set` writes what a getter of `get` reads: the
+    /// one type, with `null` where the getter reads `null`, and only where
+    /// it may (a `?` reads it in the default mode). An export's `?` takes
+    /// what `!` does.
+    fn writes(&self, set: &Type, get: &Type, cx: &Context<'_>) -> bool {
+        writes(&self.keys, set, get, cx)
     }
 
     /// Each associated type matches on a concretely bounded parameter of
@@ -1160,6 +1235,29 @@ impl<'a> Validator<'a> {
                     }
                     "index"
                 }
+                JsEntry::Getter => {
+                    if !matches!(m.kind, MemberKind::Method(_)) || !m.params.is_empty() {
+                        self.err(
+                            span,
+                            format!(
+                                "`@js(getter)` applies to a method of no parameter, not `{label}`"
+                            ),
+                        );
+                    }
+                    "getter"
+                }
+                JsEntry::Setter => {
+                    if !matches!(m.kind, MemberKind::Method(_))
+                        || m.params.len() != 1
+                        || m.result != Type::Unit
+                    {
+                        self.err(
+                            span,
+                            format!("`@js(setter)` applies to a method of one parameter and no result, not `{label}`"),
+                        );
+                    }
+                    "setter"
+                }
                 JsEntry::Symbol(s) => {
                     if matches!(m.kind, MemberKind::New(_)) {
                         self.err(
@@ -1233,10 +1331,30 @@ impl<'a> Validator<'a> {
             };
             *kinds.entry(kind).or_default() += 1;
         }
-        for (k, n) in kinds {
-            if n > 1 {
+        for (k, n) in &kinds {
+            if *n > 1 {
                 self.err(span, format!("`{label}` has more than one `@js({k} ...)`"));
             }
+        }
+        let access = ["getter", "setter"]
+            .into_iter()
+            .filter(|k| kinds.contains_key(k));
+        match access.collect::<Vec<_>>()[..] {
+            [_, _] => self.err(
+                span,
+                format!("`{label}`: `@js(getter)` and `@js(setter)` exclude each other"),
+            ),
+            [k] => {
+                for other in ["args", "index", "this"] {
+                    if kinds.contains_key(other) {
+                        self.err(
+                            span,
+                            format!("`{label}`: `@js({k})` reads or writes the property, so it excludes `{other}`"),
+                        );
+                    }
+                }
+            }
+            _ => {}
         }
         let mut scope = Scope::new(m, cx, &lets, false);
         if let Some(t) = args {
@@ -1531,71 +1649,8 @@ impl<'a> Validator<'a> {
         (pu || !vu) && (pn || !vn) && self.within(&p, &v, cx, 0)
     }
 
-    /// Whether a `v` is a `p`, each less its empties: `p` itself, the
-    /// copy of the typed array it is (§11), or arms of the union it is,
-    /// one or the union of several, a nested union's as its own.
     fn within(&self, p: &Type, v: &Type, cx: &Context<'_>, depth: usize) -> bool {
-        let same = match (self.symbols.head(p, cx), v) {
-            (Type::Any | Type::Index(..), _) => true,
-            // A type parameter, or a name a fragment leaves opaque.
-            (Type::Named(r), _)
-                if !matches!(
-                    self.symbols.resolve(&r.path, cx),
-                    Some(Target::Decl(..) | Target::Err)
-                ) =>
-            {
-                true
-            }
-            (Type::Str | Type::StrBox, Type::Lit(Literal::Str(_))) => true,
-            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Bool(_))) => {
-                s == Scalar::Bool
-            }
-            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Int(_))) => s != Scalar::Bool,
-            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Float(_))) => {
-                matches!(s, Scalar::F32 | Scalar::F64)
-            }
-            (Type::Named(r), Type::Vec(e)) if r.args.is_empty() => {
-                let class = r.path.segments.last().map(String::as_str);
-                matches!(**e, Type::Scalar(s) if s.typed_array() == class)
-            }
-            // A list of a number type is a list of numbers, as a typed
-            // array or an `Array` of them.
-            (Type::Array(of), Type::Array(elem) | Type::Vec(elem))
-                if matches!(**elem, Type::Scalar(_)) =>
-            {
-                match (&*of, &**elem) {
-                    (Type::BigInt, Type::Scalar(Scalar::I64 | Scalar::U64)) => true,
-                    (Type::Scalar(Scalar::F64), Type::Scalar(s)) => {
-                        !matches!(s, Scalar::Bool | Scalar::I64 | Scalar::U64)
-                    }
-                    (of, elem) => of == elem,
-                }
-            }
-            // As written: a recursive alias spells its own back edge.
-            _ => self.keys.ty(p, cx) == self.keys.ty(v, cx),
-        };
-        // A recursive union reaches itself.
-        if same || depth > 8 {
-            return same;
-        }
-        // The arms of the enum `t` names, or of the one its union reads as.
-        let arms = |t: &Type| {
-            let arms = crate::union::with_flat(&self.symbols, t, cx, |f| {
-                let carrier = match f.shape {
-                    Shape::Carrier(s) => Some(Type::Scalar(s)),
-                    _ => None,
-                };
-                let unit = |a: &enums::FlatArm<'_>| a.arm.meta.attrs.js.literal().cloned();
-                let units = f.arms.iter().filter_map(unit).map(Type::Lit);
-                let payloads = crate::union::payloads(&self.symbols, f);
-                let arms = payloads.into_iter().chain(units).chain(carrier);
-                arms.collect::<Vec<Type>>()
-            });
-            arms.flatten().unwrap_or_default()
-        };
-        let vs = arms(v);
-        arms(p).iter().any(|a| self.within(a, v, cx, depth + 1))
-            || !vs.is_empty() && vs.iter().all(|v| self.within(p, v, cx, depth + 1))
+        within(&self.keys, p, v, cx, depth)
     }
 
     /// An expression in an incoming template matches by `===`, so it's a
@@ -2210,4 +2265,81 @@ fn member_label(m: &Member) -> String {
 
 fn param_type<'a>(m: &'a Member, name: &str) -> Option<&'a Type> {
     m.params.iter().find(|p| p.name == name).map(|p| &p.ty)
+}
+
+/// Whether a setter of `set` writes what a getter of `get` reads (§6):
+/// the one type however each is spelled, with `null` where the getter
+/// reads `null`, and only where it may (a `?` reads it in the default
+/// mode). An export's `?` takes what `!` does.
+pub fn writes(keys: &Keys<'_>, set: &Type, get: &Type, cx: &Context<'_>) -> bool {
+    let (s, su, sn) = keys.symbols.empties(set, cx);
+    let (g, gu, gn) = keys.symbols.empties(get, cx);
+    let null = sn || su;
+    let same = s == g || (within(keys, &s, &g, cx, 0) && within(keys, &g, &s, cx, 0));
+    (null || !gn) && (!null || gn || gu) && same
+}
+
+/// Whether a `v` is a `p`, each less its empties: `p` itself, the
+/// copy of the typed array it is (§11), or arms of the union it is,
+/// one or the union of several, a nested union's as its own.
+fn within(keys: &Keys<'_>, p: &Type, v: &Type, cx: &Context<'_>, depth: usize) -> bool {
+    let same = match (keys.symbols.head(p, cx), v) {
+        (Type::Any | Type::Index(..), _) => true,
+        // A type parameter, or a name a fragment leaves opaque.
+        (Type::Named(r), _)
+            if !matches!(
+                keys.symbols.resolve(&r.path, cx),
+                Some(Target::Decl(..) | Target::Err)
+            ) =>
+        {
+            true
+        }
+        (Type::Str | Type::StrBox, Type::Lit(Literal::Str(_))) => true,
+        (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Bool(_))) => s == Scalar::Bool,
+        (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Int(_))) => s != Scalar::Bool,
+        (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Float(_))) => {
+            matches!(s, Scalar::F32 | Scalar::F64)
+        }
+        (Type::Named(r), Type::Vec(e)) if r.args.is_empty() => {
+            let class = r.path.segments.last().map(String::as_str);
+            matches!(**e, Type::Scalar(s) if s.typed_array() == class)
+        }
+        // A list of a number type is a list of numbers, as a typed
+        // array or an `Array` of them.
+        (Type::Array(of), Type::Array(elem) | Type::Vec(elem))
+            if matches!(**elem, Type::Scalar(_)) =>
+        {
+            match (&*of, &**elem) {
+                (Type::BigInt, Type::Scalar(Scalar::I64 | Scalar::U64)) => true,
+                (Type::Scalar(Scalar::F64), Type::Scalar(s)) => {
+                    !matches!(s, Scalar::Bool | Scalar::I64 | Scalar::U64)
+                }
+                (of, elem) => of == elem,
+            }
+        }
+        // As written: a recursive alias spells its own back edge.
+        _ => keys.ty(p, cx) == keys.ty(v, cx),
+    };
+    // A recursive union reaches itself.
+    if same || depth > 8 {
+        return same;
+    }
+    // The arms of the enum `t` names, or of the one its union reads as.
+    let arms = |t: &Type| {
+        let arms = crate::union::with_flat(&keys.symbols, t, cx, |f| {
+            let carrier = match f.shape {
+                Shape::Carrier(s) => Some(Type::Scalar(s)),
+                _ => None,
+            };
+            let unit = |a: &enums::FlatArm<'_>| a.arm.meta.attrs.js.literal().cloned();
+            let units = f.arms.iter().filter_map(unit).map(Type::Lit);
+            let payloads = crate::union::payloads(&keys.symbols, f);
+            let arms = payloads.into_iter().chain(units).chain(carrier);
+            arms.collect::<Vec<Type>>()
+        });
+        arms.flatten().unwrap_or_default()
+    };
+    let vs = arms(v);
+    arms(p).iter().any(|a| within(keys, a, v, cx, depth + 1))
+        || !vs.is_empty() && vs.iter().all(|v| within(keys, p, v, cx, depth + 1))
 }

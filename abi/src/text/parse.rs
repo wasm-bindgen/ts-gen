@@ -986,6 +986,14 @@ impl<'a> Parser<'a> {
                 self.bump();
                 Ok(JsEntry::Index)
             }
+            "getter" if bare => {
+                self.bump();
+                Ok(JsEntry::Getter)
+            }
+            "setter" if bare => {
+                self.bump();
+                Ok(JsEntry::Setter)
+            }
             "instance" if keyed => {
                 self.bump();
                 self.bump();

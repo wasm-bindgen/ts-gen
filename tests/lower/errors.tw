@@ -1,7 +1,3 @@
-// `AbortError.Name`: the literal type `"AbortError"` widens to `str`
-// `TimeoutError.Code`: the literal type `23` widens to `f64`
-// `NotReadyError.Name`: the literal type `"NotReadyError"` widens to `str`
-// `NotReadyError.Retry`: the literal type `true` widens to `bool`
 ir 1;
 
 class DOMException extends Error {
@@ -60,13 +56,13 @@ interface Kv {
 /// A `DOMException` named `AbortError`.
 @js(instance = DOMException[name = "AbortError"])
 interface AbortError extends DOMException {
-  get name(): str;
+  get name(): AbortErrorName;
 }
 
 /// An `AbortError` of one code, through the interface it extends.
 @js(instance = AbortError[code = 23])
 interface TimeoutError extends AbortError {
-  get code(): f64;
+  get code(): TimeoutErrorCode;
 }
 
 /// A standard error told by its properties, which its constructor doesn't take.
@@ -74,8 +70,8 @@ interface TimeoutError extends AbortError {
 interface NotReadyError extends Error {
   @js(object = { name = "NotReadyError", retry = true })
   new();
-  get name(): str;
-  get retry(): bool;
+  get name(): NotReadyErrorName;
+  get retry(): NotReadyErrorRetry;
 }
 
 class StorageError extends DOMException {}
@@ -186,3 +182,19 @@ enum TypeOrRangeOrDOMExceptionErr {
 }
 
 class Error {}
+
+enum AbortErrorName {
+  @js("AbortError") AbortError;
+}
+
+enum TimeoutErrorCode {
+  @js(23) N23;
+}
+
+enum NotReadyErrorName {
+  @js("NotReadyError") NotReadyError;
+}
+
+enum NotReadyErrorRetry {
+  @js(true) True;
+}

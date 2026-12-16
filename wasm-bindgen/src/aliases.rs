@@ -287,7 +287,7 @@ mod tests {
 
     #[test]
     fn an_alias_of_an_enum_is_a_rust_alias_of_it() {
-        check("ir 1;\nclass Day {}\nenum Mode { @js(\"fast\") Fast; @js(\"slow\") Slow; }\nenum DayLike { Day(Day); Text(str); }\ntype Same = Mode;\ntype Like = DayLike;\ntype One = \"only\";\nset(m: Same, d: Like, e: Like?): Like;", &GenerateOptions::new(), &["pub type Same = Mode;", "pub type Like = DayLike;", "pub type One = JsString;", "pub fn set(m: Mode, d: &Day, e: Option<&Day>) -> DayLike;", "pub fn set_with_str_and_str(m: Mode, d: &str, e: &str) -> DayLike;"]);
+        check("ir 1;\nclass Day {}\nenum Mode { @js(\"fast\") Fast; @js(\"slow\") Slow; }\nenum DayLike { Day(Day); Text(str); }\ntype Same = Mode;\ntype Like = DayLike;\ntype One = \"only\";\nset(m: Same, d: Like, e: Like?): Like;", &GenerateOptions::new(), &["pub type Same = Mode;", "pub type Like = DayLike;", "pub type One = JsString;", "pub fn set(m: Mode, d: &DayLike, e: Option<&DayLike>) -> DayLike;", "pub fn set_with_day_and_day(m: Mode, d: &Day, e: Option<&Day>) -> DayLike;", "pub fn set_with_str_and_str(m: Mode, d: &str, e: &str) -> DayLike;"]);
     }
 
     #[test]
