@@ -91,7 +91,7 @@ external fun pick_PickMode(p0: Int): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun pick_PickMode_f64(p0: Int, p1: Double): JsAny?
 
-/** tw:js/global rest(str,arr<f64>) */
+/** tw:js/global rest(str,...arr<f64>) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun rest_str_arr_f64(p0: JsAny?, p1: JsAny?)
 
@@ -99,7 +99,7 @@ external fun rest_str_arr_f64(p0: JsAny?, p1: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun optionalRest()
 
-/** tw:js/global optionalRest(str?,arr<Any>) */
+/** tw:js/global optionalRest(str?,...arr<Any>) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun optionalRest_str_arr_Any(p0: JsAny?, p1: JsAny?)
 
@@ -107,7 +107,7 @@ external fun optionalRest_str_arr_Any(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun tupleRest_fn_arr_Any(p0: JsAny?): Double
 
-/** tw:js/global tupleRest(fn(...arr<Any>),f64?,arr<Any>) */
+/** tw:js/global tupleRest(fn(...arr<Any>),f64?,...arr<Any>) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
 external fun tupleRest_fn_arr_Any_f64_arr_Any(p0: JsAny?, p1: Int, p2: Double, p3: JsAny?): Double
 

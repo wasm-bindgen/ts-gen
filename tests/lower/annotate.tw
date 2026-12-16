@@ -42,8 +42,7 @@ interface Storage {
 }
 
 interface Console {
-  @js(args = (...data))
-  log(data: arr<Any>);
+  log(...data: arr<Any>);
 }
 
 interface Bucket {

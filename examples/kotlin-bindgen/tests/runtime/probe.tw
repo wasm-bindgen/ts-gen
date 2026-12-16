@@ -82,8 +82,7 @@ namespace ext {
   settle(p: future<str>): future<str>;
   bytes(v: u8[]): u8[];
   words(xs: arr<str>): arr<str>;
-  @js(args = (sep, ...parts))
-  join(sep: str, parts: arr<str>): str;
+  join(sep: str, ...parts: arr<str>): str;
   pick<This = Any?>(x: u32): u32;
   soon(f: fn());
   listen(l: Listener, x: str): str;

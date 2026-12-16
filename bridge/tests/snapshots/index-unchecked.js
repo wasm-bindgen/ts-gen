@@ -599,7 +599,7 @@ function $f15(w0_0, w1_0, w2_0) {
   }
 }
 
-// ("tw:js/global", "Bag#gather(str,arr<f64>)")
+// ("tw:js/global", "Bag#gather(str,...arr<f64>)")
 function $f16(w0_0, w1_0, w1_1, w2_0, w2_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const t2 = $h1(w2_0, w2_1);
@@ -897,7 +897,7 @@ export function instantiate(language, bridge, imports = {}) {
       "Bag#label()": $B.ix13,
       "Bag#shout()": $B.ix14,
       "Bag#swap(i32,i32)": $B.ix15,
-      "Bag#gather(str,arr<f64>)": $B.ix16,
+      "Bag#gather(str,...arr<f64>)": $B.ix16,
       "Bag#withOpts(u8,Options?)": $B.ix17,
       "Bag#fieldKeys(Options?,str,str?)": $B.ix18,
       "Bag#signal()": $B.ix19,

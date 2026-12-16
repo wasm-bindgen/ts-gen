@@ -78,13 +78,39 @@ pub struct Keyed<'a> {
     pub trust: Trust,
     pub key: String,
     pub member: &'a Member,
-    /// The enclosing class or interface; `None` for a top-level function.
-    pub owner: Option<&'a Class>,
+    /// What the member is declared in; `None` for a top-level function.
+    pub owner: Option<Owner<'a>>,
     /// Where the member's types resolve, with its type parameters in scope.
     pub cx: Context<'a>,
 }
 
+/// The declaration a member belongs to.
+#[derive(Clone, Copy, Debug)]
+pub enum Owner<'a> {
+    /// A class or an interface.
+    Class(&'a Class),
+    /// An enum, of a static member.
+    Enum(&'a Enum),
+}
+
+impl<'a> Owner<'a> {
+    pub fn name(self) -> &'a str {
+        match self {
+            Owner::Class(c) => &c.name,
+            Owner::Enum(e) => &e.name,
+        }
+    }
+}
+
 impl<'a> Keyed<'a> {
+    /// The enclosing class or interface.
+    pub fn class(&self) -> Option<&'a Class> {
+        match self.owner {
+            Some(Owner::Class(c)) => Some(c),
+            _ => None,
+        }
+    }
+
     /// Where the owner's name resolves: the member's context without the
     /// type parameters in scope, one of which may have the class's name.
     pub fn owner_cx(&self) -> Context<'a> {
@@ -421,9 +447,23 @@ impl<'a> Keys<'a> {
         if !targs.is_empty() {
             let _ = write!(s, "<{}>", self.list(targs, cx));
         }
-        let params: Vec<String> = m.params.iter().map(|p| self.ty(&p.ty, cx)).collect();
-        let _ = write!(s, "({})", params.join(","));
+        s.push_str(&self.params(m, m.params.iter().map(|p| &p.ty), cx));
         s
+    }
+
+    /// The parameter list of `m`'s key with `tys` as its parameters' types:
+    /// a rest parameter is spelled as a function type's is (`...arr<T>`).
+    pub fn params<'t>(
+        &self,
+        m: &Member,
+        tys: impl IntoIterator<Item = &'t Type>,
+        cx: &Context<'_>,
+    ) -> String {
+        let rest = |p: &Param| if p.rest { "..." } else { "" };
+        let params: Vec<String> = (m.params.iter().zip(tys))
+            .map(|(p, t)| format!("{}{}", rest(p), self.ty(t, cx)))
+            .collect();
+        format!("({})", params.join(","))
     }
 
     /// Every declared member with its key and role, in declaration order.
@@ -510,7 +550,7 @@ impl<'a> Keys<'a> {
                             role,
                             key: self.member(&owner, true, m, &[], &mcx),
                             member: m,
-                            owner: Some(c),
+                            owner: Some(Owner::Class(c)),
                             cx: mcx,
                         });
                     }
@@ -561,7 +601,7 @@ impl<'a> Keys<'a> {
                             role,
                             key: self.member(&owner, true, m, &[], &mcx),
                             member: m,
-                            owner: None,
+                            owner: Some(Owner::Enum(e)),
                             cx: mcx,
                         });
                     }

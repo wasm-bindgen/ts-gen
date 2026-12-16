@@ -301,6 +301,29 @@ fn an_aliased_fn_result_keeps_its_parens_before_throws() {
     );
 }
 
+/// A rest parameter is spelled in a member's key as a function type's
+/// is, so it is another member than the one that takes the list.
+#[test]
+fn a_rest_parameter_is_in_the_key() {
+    let ir = text::parse(
+        "ir 1;\nlog(xs: arr<Any>);\nlog(...xs: arr<Any>);\nclass C {\n  join(sep: str, ...parts: arr<str>): str;\n}\n",
+    )
+    .unwrap();
+    let keys: Vec<String> = Keys::new(&ir)
+        .members()
+        .into_iter()
+        .map(|k| k.key)
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "log(arr<Any>)",
+            "log(...arr<Any>)",
+            "C#join(str,...arr<str>)"
+        ]
+    );
+}
+
 #[test]
 fn canonical_spelling() {
     let cases = [
@@ -863,7 +886,7 @@ fn a_libs_paths_name_the_libs_declarations() {
             k.key
         );
     }
-    assert!(std::ptr::eq(lib[1].owner.unwrap(), of_std));
+    assert!(std::ptr::eq(lib[1].class().unwrap(), of_std));
     // A rooted path of the lib's is the lib's too.
     let rooted = keys
         .symbols

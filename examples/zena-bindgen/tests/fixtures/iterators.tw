@@ -16,8 +16,7 @@ enum IteratorResult {
 }
 
 interface Iterator<T> {
-  @js(args = (...rest))
-  next(rest: arr<Any?>): IteratorResult throws;
+  next(...rest: arr<Any?>): IteratorResult throws;
 }
 
 interface IterableIterator<T> extends Iterator<T> {

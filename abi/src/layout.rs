@@ -1757,7 +1757,7 @@ impl<'a> Layouts<'a> {
             (Flow::ToLang, Flow::ToJs)
         };
         let tparams: Vec<&str> = k
-            .owner
+            .class()
             .iter()
             .flat_map(|c| &c.tparams)
             .chain(&m.tparams)
@@ -1785,7 +1785,7 @@ impl<'a> Layouts<'a> {
                 self.lower(&t, &k.cx, flow)
             }
         };
-        let owner = match k.owner {
+        let owner = match k.class() {
             Some(c) => {
                 let p = Path::new([c.name.as_str()]);
                 match self.keys.symbols.resolve(&p, &k.owner_cx()) {
@@ -1807,7 +1807,7 @@ impl<'a> Layouts<'a> {
             nullable: false,
         };
         let exported = k
-            .owner
+            .class()
             .is_some_and(|c| self.is_exported(&Path::new([c.name.as_str()]), &k.owner_cx()));
         let exported_owner = owner.as_ref().filter(|_| exported);
         let mut params = Vec::new();
@@ -2049,7 +2049,7 @@ impl<'a> Layouts<'a> {
     /// imported base read as an import, `(W(args)) -> externref` returning
     /// the wrapper (§17).
     pub fn construct(&self, k: &Keyed<'_>) -> Result<Signature> {
-        let owner = k.owner.and_then(|c| {
+        let owner = k.class().and_then(|c| {
             match self
                 .keys
                 .symbols

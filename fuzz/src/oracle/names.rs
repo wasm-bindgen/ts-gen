@@ -810,6 +810,7 @@ impl Shapes<'_, '_> {
                 ty: self.shape(2),
                 once: false,
                 unshared: false,
+                rest: false,
                 span: Span::default(),
             })
             .collect();

@@ -67,7 +67,7 @@ js_code	fixtures.nullability.flat.absentVoid	tw:js/global	absentVoid()
 js_code	fixtures.nullability.flat.absentAfter_str	tw:js/global	absentAfter(str)
 js_code	fixtures.nullability.flat.absentLead_str	tw:js/global	absentLead(str)
 js_code	fixtures.nullability.flat.absentRest	tw:js/global	absentRest()
-js_code	fixtures.nullability.flat.absentRest_arr_str	tw:js/global	absentRest(arr<str>)
+js_code	fixtures.nullability.flat.absentRest_arr_str	tw:js/global	absentRest(...arr<str>)
 js_code	fixtures.nullability.flat.Record_at_str	tw:js/global	Record#at(str)
 js_code	fixtures.nullability.flat.Record_setAt_str_V	tw:js/global	Record#setAt(str,V)
 js_code	fixtures.nullability.flat.unbox_SignalOrOther	tw:unbox	SignalOrOther

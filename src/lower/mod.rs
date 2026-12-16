@@ -259,7 +259,7 @@ fn one_fields(ir: &abi::Ir, libs: &[abi::Ir]) -> HashSet<(usize, usize)> {
     let mut out = HashSet::new();
     for k in keys.members() {
         let s = k.member;
-        let (Some(c), abi::MemberKind::Set(_), [p]) = (k.owner, &s.kind, s.params.as_slice())
+        let (Some(c), abi::MemberKind::Set(_), [p]) = (k.class(), &s.kind, s.params.as_slice())
         else {
             continue;
         };

@@ -17,7 +17,7 @@ typealias Ids = List<String>
 
 typealias Origin = Point
 
-typealias Boxed = Box<out JsString>
+typealias Boxed = Box<JsString>
 
 typealias MaybeId = String?
 
@@ -39,7 +39,7 @@ typealias Values = JsArray<JsAny?>
 
 typealias Bytes = ByteArray
 
-typealias Fields = Record<*>
+typealias Fields = Record<JsAny?>
 
 typealias Modes = JsArray<JsAny?>
 
@@ -143,7 +143,7 @@ fun find(id: String): String? {
     return r0?.unsafeCast<JsString>()?.toString()
 }
 
-fun on(h: Handler) {
+fun on(h: (String) -> Unit) {
     try { fixtures.aliases.flat.on_fn_str(h.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 

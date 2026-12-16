@@ -250,9 +250,11 @@ impl<'a> Gen<'a> {
         at: &At<'_>,
     ) -> Result<Vec<Position>, Unbound> {
         let setter = matches!(m.kind, MemberKind::Set(_));
-        if let Some(template) = m.meta.attrs.js.args() {
+        // A rest parameter is spread, as a template spreads it.
+        let rest = m.params.last().is_some_and(|p| p.rest);
+        if rest || m.meta.attrs.js.args().is_some() {
             let name = setter.then_some(SETTER_PARAM);
-            let (mut out, passed) = self.template(m, template, name, whole, cx, at)?;
+            let (mut out, passed) = self.template(m, &m.args(), name, whole, cx, at)?;
             self.copies(m, set, &mut out, &passed, cx, at)?;
             return Ok(out);
         }

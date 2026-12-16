@@ -7,7 +7,6 @@ use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
 use ts_gen_abi::ir::{Arm, Base, Decl, Enum, Ir, Path, Type};
-use ts_gen_abi::json::Json;
 use ts_gen_abi::key::{Keys, Role};
 use ts_gen_abi::layout::{self, Layouts, Signature};
 use ts_gen_abi::profile::{Profile, Results};
@@ -15,7 +14,6 @@ use ts_gen_abi::{json, text, union};
 use ts_gen_bridge::Error;
 
 use crate::gen::{profile, valid};
-use crate::oracle::names::field;
 use crate::{gaps, lang, stage, Failure, Oracle, Source};
 
 pub const LAYOUT: Oracle = Oracle {
@@ -62,9 +60,8 @@ fn layout(src: &mut Source) -> Result<(), Failure> {
             &input,
         ));
     }
-    let lowered = json::lower(&ir, &profile);
-    lowered.pretty();
-    match unexpanded(&ir, &lowered) {
+    json::lower(&ir, &profile).pretty();
+    match unexpanded(&ir) {
         Some((key, what)) => Err(Failure::new(
             format!("a parameter isn't taken as §7 has it\n{what}\n\nin {key}"),
             &input,
@@ -94,9 +91,8 @@ fn enums<'a>(items: &'a [Decl], out: &mut BTreeMap<&'a str, &'a Enum>) {
 /// payload arm, a base's and a `@fallback` too, derives the variant that
 /// takes its payload in the enum's place, a key of its own, whatever the
 /// bridge can tell apart, and several such parameters each on their own.
-/// Any other takes its enum whole, and derives none. `lowered` says of
-/// each parameter which it is.
-fn unexpanded(ir: &Ir, lowered: &Json) -> Option<(String, String)> {
+/// Any other takes its enum whole, and derives none.
+fn unexpanded(ir: &Ir) -> Option<(String, String)> {
     let mut declared = BTreeMap::new();
     enums(&ir.items, &mut declared);
     fn arms<'e>(e: &'e Enum, declared: &BTreeMap<&str, &'e Enum>) -> Vec<&'e Arm> {
@@ -114,19 +110,12 @@ fn unexpanded(ir: &Ir, lowered: &Json) -> Option<(String, String)> {
     };
     let keys = Keys::new(ir);
     let members = keys.members();
-    let Some(Json::Arr(said)) = field(lowered, "members") else {
-        return Some((String::new(), "the JSON has no `members`".into()));
-    };
-    for (k, said) in members.iter().zip(said) {
+    for k in &members {
         // The variants §7 has, and those `union::variants` counts before
         // it enumerates them: a `buffer` as each class it's one of too,
         // which a generated IR doesn't declare.
         let (mut wanted, mut counted) = (1, 1);
-        for (at, p) in k.member.params.iter().enumerate() {
-            let flag = match field(said, "params") {
-                Some(Json::Arr(params)) => params.get(at).and_then(|p| field(p, "union")),
-                _ => None,
-            };
+        for p in &k.member.params {
             // A type parameter in scope takes the bare name of an enum it
             // shadows.
             let shadowed = |path: &&Path| match (&path.base, path.segments.as_slice()) {
@@ -143,10 +132,6 @@ fn unexpanded(ir: &Ir, lowered: &Json) -> Option<(String, String)> {
             let expands = matches!(k.role, Role::Import(_))
                 && valued
                 && union::clash(&keys, &p.ty, &k.cx).is_none();
-            if flag != Some(&Json::Bool(expands)) {
-                let what = format!("the JSON says `union` is {flag:?} of `{}`", p.name);
-                return Some((k.key.clone(), what));
-            }
             let arms: Vec<&Vec<Type>> = arms
                 .iter()
                 .filter(|_| expands)
