@@ -724,7 +724,8 @@ interface Event {
   back as it is. Setters don't overload: a second setter of one property,
   or one of another type than its getter's, is a validation error. A
   setter without parameters (a constant's, `@js(args = ...)`) writes no
-  value of its own and may sit beside any getter.
+  value of its own and is no field's: it may sit beside any getter, or
+  beside a getter and setter method of its property.
 * **A getter or setter method** reads or writes a property that isn't one
   field: `@js(getter) getClassList(): DOMTokenList;` and
   `@js(setter) setClassList(value: str);`, of the property

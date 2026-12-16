@@ -679,7 +679,7 @@ impl<'a> Validator<'a> {
 
     /// A getter and a setter of one JS name are one field (§6): at most
     /// one setter, which takes what the getter reads, less `undefined`
-    /// (§9). A setter of a constant takes no value.
+    /// (§9). A setter of a constant takes no value, and is no field's.
     fn properties<'m>(
         &self,
         members: impl IntoIterator<Item = &'m Member> + Clone,
@@ -707,6 +707,7 @@ impl<'a> Validator<'a> {
                 (members.clone().into_iter().filter(field))
                     .filter(move |m| matches!(m.kind, MemberKind::Set(_)) == set)
                     .filter(|m| matches!(m.kind, MemberKind::Set(_) | MemberKind::Get(_)))
+                    .filter(move |m| !set || !m.params.is_empty())
             };
             if of(true).count() > 1 {
                 let name = name.clone().unwrap_or_default();
@@ -716,7 +717,10 @@ impl<'a> Validator<'a> {
                 );
                 continue;
             }
-            let (Some(g), [p]) = (of(false).next(), s.params.as_slice()) else {
+            let (Some(g), Some(s)) = (of(false).next(), of(true).next()) else {
+                continue;
+            };
+            let [p] = s.params.as_slice() else {
                 continue;
             };
             if !self.writes(&p.ty, &g.result, cx) {

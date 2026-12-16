@@ -4709,6 +4709,28 @@ fn a_provided_classs_accessor_pair_that_is_no_field_is_two_methods() {
 }
 
 #[test]
+fn a_constant_setter_stays_a_setter_beside_a_pair_that_is_no_field() {
+    let text = ir_providing(
+        "interface Foo { a: string; } interface Bar { b: string; }",
+        r#"export declare class A { get p(): Foo | Bar | "auto"; set p(v: Foo | Bar | "auto"); }"#,
+    );
+    // A setter of a constant writes no value of the field's: it is no
+    // part of the pair the two methods are.
+    assert_lines(
+        &text,
+        &[
+            r#"  @js(getter, name = "p")"#,
+            "  getP(): AP;",
+            "  setP(value: Foo);",
+            "  setP(value: Bar);",
+            r#"  @js(args = ("auto"))"#,
+            "  set p();",
+        ],
+    );
+    assert!(!text.contains("setP()"), "{text}");
+}
+
+#[test]
 fn a_construct_signatures_instance_reads_its_type_parameter_as_the_constructor_does() {
     let out = ir("interface Stub<T> { value: T; }
          interface Shape { a: string; }

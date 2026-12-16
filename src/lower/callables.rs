@@ -3290,20 +3290,22 @@ pub(crate) fn accessors_apart(members: &mut [abi::Member], diagnostics: &mut Vec
             continue;
         }
         seen.push(field.clone());
+        // A setter of a constant writes no value of its own (IR.md §6):
+        // it stays a setter, beside the field or the two methods.
         let of = |set: bool| -> Vec<usize> {
             (0..members.len())
                 .filter(|&j| js(&members[j]).as_ref() == Some(&field))
                 .filter(|&j| matches!(members[j].kind, abi::MemberKind::Set(_)) == set)
+                .filter(|&j| !set || !members[j].params.is_empty())
                 .collect()
         };
         let (sets, gets) = (of(true), of(false));
-        // A setter of a constant writes what it is named for.
         let one = match (&sets[..], gets.first()) {
             ([s], Some(&g)) => match members[*s].params.as_slice() {
                 [p] => writes(&p.ty, &members[g].result),
                 _ => true,
             },
-            ([_], None) => true,
+            ([] | [_], _) => true,
             _ => false,
         };
         if one {

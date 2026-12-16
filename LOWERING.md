@@ -591,9 +591,12 @@ setClassList(value: str);
 ```
 
 They're named `get` and `set` and the property's name, numbered where a
-member already has the name (`getTitle2`), static or not. A setter's value is still what TypeScript declares less
-`undefined`: `set title(v: string | number)` beside `get title(): string`
-is `setTitle(value: ElementTitle)`.
+member already has the name (`getTitle2`), static or not. A setter of a
+constant arm (`@js(args = ("auto")) set p();`) writes no value of the
+field's, so it stays a setter beside them. A setter's value is still
+what TypeScript declares less `undefined`: `set title(v: string |
+number)` beside `get title(): string` is `setTitle(value:
+ElementTitle)`.
 
 ## Intersections take their most specific member
 

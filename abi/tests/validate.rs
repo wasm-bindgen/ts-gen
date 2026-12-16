@@ -591,6 +591,19 @@ fn a_property_is_one_field() {
     ok(&format!(
         "{enums}class A {{ get x(): Any?; @js(args = (null)) set x(); }}"
     ));
+    // Nor is it the field's setter, beside one or beside setter methods.
+    ok(&format!(
+        "{enums}class A {{ get x(): E; @js(args = (\"a\")) set x(); set x(value: E); }}"
+    ));
+    ok(&format!(
+        "{enums}class A {{ @js(getter, name = \"x\") getX(): E; @js(setter, name = \"x\") setX(value: Foo); @js(args = (\"a\")) set x(); }}"
+    ));
+    bad(
+        &format!(
+            "{enums}class A {{ get x(): Foo; @js(args = (\"a\")) set x(); set x(value: E); }}"
+        ),
+        e,
+    );
     // The JS name is the property: a setter renamed onto it is its setter.
     bad(
         &format!("{enums}class A {{ get x(): Foo; @js(name = \"x\") set xWithStr(value: str); }}"),
