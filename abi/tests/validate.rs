@@ -792,10 +792,29 @@ fn rest_parameters() {
         "@js(args = (...rest)) log(rest: arr<Any>);",
         "spreads a rest parameter",
     );
-    bad(
-        "@js(args = (a, rest)) log(a: str, ...rest: arr<Any>);",
-        "is a rest parameter, which `@js(args)` spreads",
-    );
+    for template in [
+        "args = (a, rest)",
+        "args = (a, [rest])",
+        "args = (a, { v = rest })",
+        "args = (a, rest.length)",
+        "let x = rest, args = (a, x)",
+    ] {
+        bad(
+            &format!("@js({template}) log(a: str, ...rest: arr<Any>);"),
+            "is a rest parameter, which a template reads as `...rest` alone",
+        );
+    }
+    // A method that writes or indexes a JS property makes no call.
+    for member in [
+        "@js(setter) setItems(...xs: arr<str>);",
+        "@js(index) get(...k: arr<str>): Any;",
+        "@js(index) set(k: str, ...v: arr<str>);",
+    ] {
+        bad(
+            &format!("class C {{ {member} }}"),
+            "has no JS call to take a rest parameter",
+        );
+    }
     bad(
         "class C { @js(object = { xs = xs }) new(...xs: arr<str>); set xs(v: arr<str>); get xs(): arr<str>; }",
         "has no JS call to take a rest parameter",

@@ -1179,12 +1179,17 @@ impl<'a> Validator<'a> {
                 format!("setter `{label}` takes one value, and not a rest parameter"),
             );
         }
-        if m.meta.attrs.js.object().is_some() {
-            self.err(
-                p.span,
-                format!("`{label}` builds an object, and has no JS call to take a rest parameter"),
-            );
-        }
+        let js = &m.meta.attrs.js;
+        let what = match () {
+            () if js.object().is_some() => "builds an object",
+            () if js.contains(&JsEntry::Setter) => "writes a property",
+            () if js.contains(&JsEntry::Index) => "indexes its receiver",
+            () => return,
+        };
+        self.err(
+            p.span,
+            format!("`{label}` {what}, and has no JS call to take a rest parameter"),
+        );
     }
 
     /// `incoming`: an export, whose templates are patterns (§7).
@@ -1475,16 +1480,6 @@ impl<'a> Validator<'a> {
                     fields,
                 } => self.fill(Some(p), fields, None, scope, span, incoming),
                 e => {
-                    let rest = |p: &&Param| p.rest && e.as_name() == Some(&p.name);
-                    if let Some(p) = scope.member.params.iter().find(rest) {
-                        self.err(
-                            span,
-                            format!(
-                                "`{}` is a rest parameter, which `@js({which})` spreads: `...{}`",
-                                p.name, p.name
-                            ),
-                        );
-                    }
                     let binds = e.as_name().and_then(|n| param_type(scope.member, n));
                     if incoming && binds.is_none() {
                         self.pattern(e, scope, span);
@@ -1747,6 +1742,14 @@ impl<'a> Validator<'a> {
             Expr::Ref { path, call } => (path.as_slice(), call.as_deref()),
         };
         let head = segs[0].as_str();
+        if scope.member.params.iter().any(|p| p.rest && p.name == head) {
+            self.err(
+                span,
+                format!(
+                    "`{head}` is a rest parameter, which a template reads as `...{head}` alone"
+                ),
+            );
+        }
         let (mut value, rest) = if head == "$result" {
             if !scope.result {
                 self.err(span, "`$result` is only in scope in `@js(cancel = ...)`");

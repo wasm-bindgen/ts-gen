@@ -83,6 +83,11 @@ namespace ext {
   bytes(v: u8[]): u8[];
   words(xs: arr<str>): arr<str>;
   join(sep: str, ...parts: arr<str>): str;
+  tally(a: u8[], b: i32): u32;
+  tally(a: *u8[]): u32;
+  tally(a: u8[]): u32;
+  count(xs: arr<u32>): u32;
+  count(...xs: arr<u32>): u32;
   pick<This = Any?>(x: u32): u32;
   soon(f: fn());
   listen(l: Listener, x: str): str;

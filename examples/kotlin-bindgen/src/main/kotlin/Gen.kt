@@ -1019,16 +1019,22 @@ class Gen(
         val scope = m.namespace.joinToString(".")
         fun sigKey(n: String, types: List<String> = ps.map { projected { kt(it) } }) = "${owner?.path ?: ofEnum?.path ?: scope}|$static|${m.kind}|$n(${types.joinToString()})"
         val name = q(sanitize(m.name ?: "new")).let { n ->
-            // An overload Kotlin's types don't tell apart from the first of its name is named by
-            // the IR types it differs from that one in.
-            val first = firstOverload.getOrPut(sigKey(n, emptyList())) { ps.map { it.ty } }
-            val variant = sanitize(m.name ?: "new").takeIf { m.kind == "method" || m.kind == "new" }?.let { base ->
-                val words = ps.filterIndexed { i, p -> first.getOrNull(i) != p.ty }.joinToString("") { typeWord(it.ty) }
-                q(sanitize(base + "With" + words))
+            // An overload Kotlin's types don't tell apart from another is named by the IR types it
+            // differs from that one in, or by whether it takes a rest parameter.
+            val mine = ps.mapIndexed { i, p -> p.ty to m.params[i].rest }
+            val other = claimed.getOrPut(sigKey(n)) { mine }
+            val words = mine.indices.joinToString("") { i ->
+                when {
+                    other[i] == mine[i] -> ""
+                    other[i].first == mine[i].first -> if (mine[i].second) "Rest" else "List"
+                    else -> typeWord(mine[i].first)
+                }
             }
+            val variant = q(sanitize(sanitize(m.name ?: "new") + "With" + words))
+                .takeIf { words.isNotEmpty() && (m.kind == "method" || m.kind == "new") }
             when {
                 declared.add(sigKey(n)) -> n
-                variant != null && variant != n && declared.add(sigKey(variant)) -> variant
+                variant != null && declared.add(sigKey(variant)) -> variant
                 else -> unsupported("a duplicate Kotlin declaration of `$n`")
             }
         }
@@ -1172,8 +1178,8 @@ class Gen(
 
     private val pendingSetters = HashMap<Pair<String, String?>, MemberL>()
     private val declared = HashSet<String>()
-    /** The IR types of the first overload of each name. */
-    private val firstOverload = HashMap<String, List<String>>()
+    /** The IR type of each parameter, and whether it is a rest parameter, of the member that has each Kotlin signature. */
+    private val claimed = HashMap<String, List<Pair<String, Boolean>>>()
     private val usedSetters = HashSet<String>()
 
     private fun exportMember(m: MemberL) {

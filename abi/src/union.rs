@@ -401,8 +401,9 @@ pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
     out
 }
 
-/// Whether `a` and `b` make the same JS call: the same kind, name and
-/// `@js`, with parameters matched by position.
+/// Whether `a` and `b` make the same JS call: the same kind, name,
+/// arguments ([`Member::args`]) and other `@js`, with parameters matched by
+/// position.
 pub fn same_call(a: &Member, b: &Member) -> bool {
     let norm = |m: &Member| {
         let names: Vec<&str> = m.params.iter().map(|p| p.name.as_str()).collect();
@@ -415,16 +416,16 @@ pub fn same_call(a: &Member, b: &Member) -> bool {
             .attrs
             .js
             .iter()
+            .filter(|j| !matches!(j, JsEntry::Args(_)))
             .map(|j| match j {
                 JsEntry::Object(e) => JsEntry::Object(expr(e, &at)),
-                JsEntry::Args(t) => JsEntry::Args(exprs(t, &at)),
                 JsEntry::Super(t) => JsEntry::Super(exprs(t, &at)),
                 JsEntry::Let(x, e) => JsEntry::Let(x.clone(), expr(e, &at)),
                 JsEntry::Cancel(e) => JsEntry::Cancel(expr(e, &at)),
                 j => j.clone(),
             })
             .collect();
-        (m.kind.clone(), m.is_static, js)
+        (m.kind.clone(), m.is_static, js, exprs(&m.args(), &at))
     };
     norm(a) == norm(b)
 }

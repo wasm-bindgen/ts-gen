@@ -533,3 +533,21 @@ fn a_parameter_of_an_alias_of_an_enum_derives_its_variants() {
     assert_eq!(all("C#g(AB?)"), ["C#g(str?)", "C#g(f64?)"]);
     assert_eq!(all("C#h(AB?)"), ["C#h(str?)", "C#h(f64?)"]);
 }
+
+/// A rest parameter's call spreads it, which a list's doesn't, whether or
+/// not a template says so.
+#[test]
+fn a_rest_parameter_makes_another_call() {
+    let ir = text::parse(
+        "ir 1;\n\nf(xs: arr<str>);\nf(...xs: arr<str>);\n@js(args = (...ys))\nf(...ys: arr<str>);\n",
+    )
+    .unwrap();
+    let ms: Vec<&Member> = (ir.items.iter())
+        .filter_map(|d| match d {
+            Decl::Member(m) => Some(m),
+            _ => None,
+        })
+        .collect();
+    assert!(!union::same_call(ms[0], ms[1]));
+    assert!(union::same_call(ms[1], ms[2]));
+}
