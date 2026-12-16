@@ -3273,7 +3273,13 @@ fn build(
 /// property, `@js(getter, name = "style") getStyle()` and `@js(setter,
 /// name = "style") setStyle(value: str)`, numbered where a member has the
 /// name. It runs once unions are named, when two of one name are one type.
-pub(crate) fn accessors_apart(members: &mut [abi::Member], diagnostics: &mut Vec<String>) {
+/// `one` says where a setter writes what a getter reads however each
+/// spells its type, as the validator does.
+pub(crate) fn accessors_apart(
+    members: &mut [abi::Member],
+    one: &dyn Fn(&abi::Member, &abi::Member) -> bool,
+    diagnostics: &mut Vec<String>,
+) {
     let js = |m: &abi::Member| match &m.kind {
         abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => {
             Some((js_name(m).unwrap_or_else(|| n.clone()), m.is_static))
@@ -3302,7 +3308,7 @@ pub(crate) fn accessors_apart(members: &mut [abi::Member], diagnostics: &mut Vec
         let (sets, gets) = (of(true), of(false));
         let one = match (&sets[..], gets.first()) {
             ([s], Some(&g)) => match members[*s].params.as_slice() {
-                [p] => writes(&p.ty, &members[g].result),
+                [p] => writes(&p.ty, &members[g].result) || one(&members[*s], &members[g]),
                 _ => true,
             },
             ([] | [_], _) => true,
@@ -3331,7 +3337,10 @@ pub(crate) fn accessors_apart(members: &mut [abi::Member], diagnostics: &mut Vec
                 "set"
             });
             let mut m = members[at].clone();
-            m.meta.attrs.js = vec![flag, abi::JsEntry::Name(name.clone())];
+            // The method's other entries stay: it is the accessor still.
+            let js = &mut m.meta.attrs.js;
+            js.retain(|e| !matches!(e, abi::JsEntry::Name(_)));
+            js.splice(0..0, [flag, abi::JsEntry::Name(name.clone())]);
             let taken = |n: &str| {
                 let mut probe = m.clone();
                 probe.kind = abi::MemberKind::Method(n.to_string());

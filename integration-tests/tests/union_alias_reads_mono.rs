@@ -49,18 +49,18 @@ fn alias_reads_its_own_enum() {
 fn read_writes_back_by_its_arm() {
     let target = options("string");
     match options("zoned").zone() {
-        Zone::Zoned(zoned) => target.set_zone(&zoned),
+        Zone::Zoned(zoned) => target.set_zone_with_zoned(&zoned),
         Zone::String(s) => target.set_zone_with_str(&s),
     }
     assert!(matches!(target.zone(), Zone::Zoned(z) if z.zone() == "UTC"));
     match options("zonedFields").zoned().unwrap() {
-        ZonedLike::Zoned(zoned) => target.set_zoned(&zoned),
+        ZonedLike::Zoned(zoned) => target.set_zoned_with_zoned(&zoned),
         ZonedLike::String(s) => target.set_zoned_with_str(&s),
         ZonedLike::ZonedFields(fields) => target.set_zoned_with_zoned_fields(&fields),
     }
     assert!(matches!(target.zoned(), Some(ZonedLike::ZonedFields(_))));
 
-    let span = Span::new(&Day::new(10.0).unwrap());
+    let span = Span::new_with_day(&Day::new(10.0).unwrap());
     assert!(matches!(span.start(), DayLike::Day(d) if d.day() == 10.0));
     span.set_relative_to_with_str("1");
     assert!(matches!(span.relative_to(), Some(DayLike::String(s)) if s == "1"));
@@ -82,7 +82,7 @@ fn compare_binds_every_pair_of_arms() {
     let day = Day::new(10.0).unwrap();
     let zoned = Zoned::new("UTC").unwrap();
     let fields = DayFields::new(5.0);
-    assert_eq!(Day::compare(&day, &day), 0.0);
+    assert_eq!(Day::compare_with_day_and_day(&day, &day), 0.0);
     assert_eq!(Day::compare_with_day_and_str(&day, "10"), 0.0);
     assert_eq!(Day::compare_with_day_and_zoned(&day, &zoned), 1.0);
     assert_eq!(Day::compare_with_zoned_and_two(&zoned, &fields), -1.0);
@@ -98,20 +98,23 @@ fn compare_binds_every_pair_of_arms() {
         Day::compare_with_str_and_day(JsString::from("9"), &day),
         -1.0
     );
-    assert_eq!(Day::try_compare_with_one(&fields, &day).unwrap(), -1.0);
+    assert_eq!(
+        Day::try_compare_with_one_and_day(&fields, &day).unwrap(),
+        -1.0
+    );
 }
 
 #[wasm_bindgen_test]
 fn from_and_equals_bind_every_arm() {
     let day = Day::new(10.0).unwrap();
     let fields = DayFields::new(10.0);
-    let from_day = Day::from(&day);
+    let from_day = Day::from_with_day(&day);
     let from_str = Day::from_with_str("10");
     let from_fields = Day::from_with_item(&fields);
     for d in [&from_day, &from_str, &from_fields] {
         assert_eq!(d.day(), 10.0);
     }
-    assert!(day.equals(&from_day));
+    assert!(day.equals_with_day(&from_day));
     assert!(day.equals_with_str("10"));
     assert!(day.equals_with_other(&fields));
     assert!(!day.equals_with_zoned(&Zoned::new("UTC").unwrap()));
@@ -137,13 +140,16 @@ fn primitive_arms_take_their_rust_values() {
 fn arms_compose_with_literals_nulls_and_options() {
     let day = Day::new(10.0).unwrap();
     assert_eq!(day.step_with_str(DayDirection::Next, "1"), "next:string");
-    assert_eq!(day.step(DayDirection::Previous, &day), "previous:day");
+    assert_eq!(
+        day.step_with_day(DayDirection::Previous, &day),
+        "previous:day"
+    );
     assert_eq!(day.pick(), "none");
     assert_eq!(day.pick_with_day(&day), "day");
     // `undefined` that can't be omitted is the first arm's `Option`.
     assert_eq!(day.between_with_day_and_str(None, "1"), "undefined..string");
     assert_eq!(
-        day.between_with_end(Some(&day), &DayFields::new(1.0)),
+        day.between_with_day_and_end(Some(&day), &DayFields::new(1.0)),
         "day..fields"
     );
 }
@@ -152,20 +158,20 @@ fn arms_compose_with_literals_nulls_and_options() {
 async fn async_binding_has_each_arm() {
     let day = Day::new(10.0).unwrap();
     assert_eq!(day.later_with_str("1").await.unwrap(), "later:string");
-    assert_eq!(day.later(&day).await.unwrap(), "later:day");
+    assert_eq!(day.later_with_day(&day).await.unwrap(), "later:day");
 }
 
 #[wasm_bindgen_test]
 fn free_functions_and_dictionary_fields_bind_each_arm() {
     let day = Day::new(10.0).unwrap();
-    assert_eq!(describe(&day), "day:10");
+    assert_eq!(describe_with_day(&day), "day:10");
     assert_eq!(describe_with_str("2"), "string:2");
     assert_eq!(describe_with_item(&DayFields::new(3.0)), "fields:3");
     assert_eq!(describe_with_zoned(&Zoned::new("UTC").unwrap()), "zoned:0");
 
     let span = Span::new_with_str("1");
     assert_eq!(describe_span(&span), "string->none");
-    let span = Span::builder(&day)
+    let span = Span::builder_with_day(&day)
         .relative_to_with_day_fields(&DayFields::new(1.0))
         .build();
     assert_eq!(describe_span(&span), "day->fields");

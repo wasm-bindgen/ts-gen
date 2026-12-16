@@ -125,10 +125,10 @@ extern "C" {
     pub type UnderlyingByteSource;
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &UnderlyingByteSource) -> UnderlyingByteSourceType;
-    #[wasm_bindgen(method, setter, js_name = "type")]
-    fn __set_type_bytes(this: &UnderlyingByteSource, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter)]
     pub fn set_type(this: &UnderlyingByteSource, val: UnderlyingByteSourceType);
+    #[wasm_bindgen(method, setter, js_name = "type")]
+    fn __set_type_bytes(this: &UnderlyingByteSource, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl UnderlyingByteSource {
     pub fn set_type_bytes(&self) {

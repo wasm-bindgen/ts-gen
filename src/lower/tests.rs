@@ -4638,6 +4638,18 @@ declare class D {
 }
 
 #[test]
+fn an_overload_past_the_variant_limit_is_no_variant_of_another() {
+    // 2^13 variants, past `MAX_VARIANTS`: none are enumerated, which
+    // makes them no subset of another overload's.
+    let text = ir("
+declare class D {
+  f(p0: number | string, p1: number | string, p2: number | string, p3: number | string, p4: number | string, p5: number | string, p6: number | string, p7: number | string, p8: number | string, p9: number | string, p10: number | string, p11: number | string, p12: number | string): void;
+  f(p0: number | boolean): void;
+}");
+    assert_eq!(text.matches("  f(").count(), 2, "{text}");
+}
+
+#[test]
 fn an_accessor_pair_that_is_no_field_is_two_methods() {
     let text = ir("
 declare class CSSStyleDeclaration {}
@@ -4704,6 +4716,39 @@ fn a_provided_classs_accessor_pair_that_is_no_field_is_two_methods() {
             "  getStyle(): Style;",
             r#"  @js(setter, name = "style")"#,
             "  setStyle(value: str);",
+        ],
+    );
+}
+
+#[test]
+fn a_pair_whose_types_are_one_however_spelled_is_one_field() {
+    let text = ir("
+type Cb = (x: number) => void;
+declare class A {
+  get cb(): Cb;
+  set cb(v: (x: number) => void);
+}");
+    // The getter keeps the alias, and the setter its expansion.
+    assert_eq!(
+        accessors(&text, "cb"),
+        "get cb(): Cb; set cb(value: fn(f64));"
+    );
+}
+
+#[test]
+fn an_accessor_pair_apart_keeps_its_other_js_entries() {
+    let src = "ir 1;\nclass A {\n  @js(let ctl = AbortController.new(), cancel = ctl.abort)\n  get p(): future<str>;\n  set p(value: f64);\n}";
+    let mut ir = ts_gen_abi::text::parse(src).unwrap();
+    let ts_gen_abi::ir::Decl::Class(c) = &mut ir.items[0] else {
+        panic!("no class in {src}");
+    };
+    super::callables::accessors_apart(&mut c.members, &|_, _| false, &mut Vec::new());
+    let text = ts_gen_abi::text::print(&ir);
+    assert_lines(
+        &text,
+        &[
+            r#"  @js(getter, name = "p", let ctl = AbortController.new(), cancel = ctl.abort)"#,
+            "  getP(): future<str>;",
         ],
     );
 }

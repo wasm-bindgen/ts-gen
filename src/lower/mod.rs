@@ -227,8 +227,9 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
         calls.push((k, set));
     }
     // An overload whose every variant is another's is one of its variants
-    // too: `new(value: F64OrStr)` beside `new(value: F64OrStrOrDate)`.
-    for (o, within) in &calls {
+    // too: `new(value: F64OrStr)` beside `new(value: F64OrStrOrDate)`. One
+    // past `MAX_VARIANTS` enumerates none, which is no subset.
+    for (o, within) in calls.iter().filter(|(_, within)| !within.is_empty()) {
         let wider = |(m, set): &(&Keyed<'_>, HashSet<_>)| {
             !std::ptr::eq(m.member, o.member) && set.len() > within.len() && within.is_subset(set)
         };
@@ -237,6 +238,39 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
         }
     }
     walk::retain_members(&mut ir.items, &mut |m| !derived.contains(&(m as *const _)));
+}
+
+fn addr(m: &abi::Member) -> usize {
+    m as *const abi::Member as usize
+}
+
+/// Each setter and getter of one property of a class whose setter writes
+/// what the getter reads however each spells its type (IR.md §6), as the
+/// validator compares them: `get x(): Alias` beside `set x(v: Expanded)`.
+/// By address, for [`callables::accessors_apart`].
+fn one_fields(ir: &abi::Ir, libs: &[abi::Ir]) -> HashSet<(usize, usize)> {
+    use ts_gen_abi::ir::JsEntries;
+    let libs: Vec<&abi::Ir> = libs.iter().collect();
+    let keys = ts_gen_abi::key::Keys::with_libs(ir, &libs);
+    let name = |m: &abi::Member| {
+        let js = m.meta.attrs.js.rename().or(m.kind.name());
+        (js.map(str::to_owned), m.is_static)
+    };
+    let mut out = HashSet::new();
+    for k in keys.members() {
+        let s = k.member;
+        let (Some(c), abi::MemberKind::Set(_), [p]) = (k.owner, &s.kind, s.params.as_slice())
+        else {
+            continue;
+        };
+        let getter = |g: &&abi::Member| matches!(g.kind, abi::MemberKind::Get(_));
+        for g in c.members.iter().filter(getter) {
+            if name(g) == name(s) && ts_gen_abi::validate::writes(&keys, &p.ty, &g.result, &k.cx) {
+                out.insert((addr(s), addr(g)));
+            }
+        }
+    }
+    out
 }
 
 /// A warning for each member that reads a union with arms the bridge
@@ -1515,9 +1549,11 @@ impl<'a> Lowerer<'a> {
         for warning in kinds::name_unions(&mut ir, &self.opts.with) {
             self.warn(warning);
         }
+        let fields = one_fields(&ir, &self.opts.with);
+        let one = |s: &abi::Member, g: &abi::Member| fields.contains(&(addr(s), addr(g)));
         let diagnostics = &mut self.diagnostics;
         walk::classes(&mut ir.items, &mut |c| {
-            callables::accessors_apart(&mut c.members, diagnostics)
+            callables::accessors_apart(&mut c.members, &one, diagnostics)
         });
         for warning in order::arms(&mut ir, &self.opts.with) {
             self.warn(warning);

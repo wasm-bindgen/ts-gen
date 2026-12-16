@@ -742,15 +742,7 @@ impl<'a> Validator<'a> {
     /// it may (a `?` reads it in the default mode). An export's `?` takes
     /// what `!` does.
     fn writes(&self, set: &Type, get: &Type, cx: &Context<'_>) -> bool {
-        let (s, su, sn) = self.symbols.empties(set, cx);
-        let (g, gu, gn) = self.symbols.empties(get, cx);
-        let null = sn || su;
-        (null || !gn) && (!null || gn || gu) && self.same(&s, &g, cx)
-    }
-
-    /// Whether `a` and `b` are one type, however each is spelled.
-    fn same(&self, a: &Type, b: &Type, cx: &Context<'_>) -> bool {
-        a == b || (self.within(a, b, cx, 0) && self.within(b, a, cx, 0))
+        writes(&self.keys, set, get, cx)
     }
 
     /// Each associated type matches on a concretely bounded parameter of
@@ -1657,71 +1649,8 @@ impl<'a> Validator<'a> {
         (pu || !vu) && (pn || !vn) && self.within(&p, &v, cx, 0)
     }
 
-    /// Whether a `v` is a `p`, each less its empties: `p` itself, the
-    /// copy of the typed array it is (§11), or arms of the union it is,
-    /// one or the union of several, a nested union's as its own.
     fn within(&self, p: &Type, v: &Type, cx: &Context<'_>, depth: usize) -> bool {
-        let same = match (self.symbols.head(p, cx), v) {
-            (Type::Any | Type::Index(..), _) => true,
-            // A type parameter, or a name a fragment leaves opaque.
-            (Type::Named(r), _)
-                if !matches!(
-                    self.symbols.resolve(&r.path, cx),
-                    Some(Target::Decl(..) | Target::Err)
-                ) =>
-            {
-                true
-            }
-            (Type::Str | Type::StrBox, Type::Lit(Literal::Str(_))) => true,
-            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Bool(_))) => {
-                s == Scalar::Bool
-            }
-            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Int(_))) => s != Scalar::Bool,
-            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Float(_))) => {
-                matches!(s, Scalar::F32 | Scalar::F64)
-            }
-            (Type::Named(r), Type::Vec(e)) if r.args.is_empty() => {
-                let class = r.path.segments.last().map(String::as_str);
-                matches!(**e, Type::Scalar(s) if s.typed_array() == class)
-            }
-            // A list of a number type is a list of numbers, as a typed
-            // array or an `Array` of them.
-            (Type::Array(of), Type::Array(elem) | Type::Vec(elem))
-                if matches!(**elem, Type::Scalar(_)) =>
-            {
-                match (&*of, &**elem) {
-                    (Type::BigInt, Type::Scalar(Scalar::I64 | Scalar::U64)) => true,
-                    (Type::Scalar(Scalar::F64), Type::Scalar(s)) => {
-                        !matches!(s, Scalar::Bool | Scalar::I64 | Scalar::U64)
-                    }
-                    (of, elem) => of == elem,
-                }
-            }
-            // As written: a recursive alias spells its own back edge.
-            _ => self.keys.ty(p, cx) == self.keys.ty(v, cx),
-        };
-        // A recursive union reaches itself.
-        if same || depth > 8 {
-            return same;
-        }
-        // The arms of the enum `t` names, or of the one its union reads as.
-        let arms = |t: &Type| {
-            let arms = crate::union::with_flat(&self.symbols, t, cx, |f| {
-                let carrier = match f.shape {
-                    Shape::Carrier(s) => Some(Type::Scalar(s)),
-                    _ => None,
-                };
-                let unit = |a: &enums::FlatArm<'_>| a.arm.meta.attrs.js.literal().cloned();
-                let units = f.arms.iter().filter_map(unit).map(Type::Lit);
-                let payloads = crate::union::payloads(&self.symbols, f);
-                let arms = payloads.into_iter().chain(units).chain(carrier);
-                arms.collect::<Vec<Type>>()
-            });
-            arms.flatten().unwrap_or_default()
-        };
-        let vs = arms(v);
-        arms(p).iter().any(|a| self.within(a, v, cx, depth + 1))
-            || !vs.is_empty() && vs.iter().all(|v| self.within(p, v, cx, depth + 1))
+        within(&self.keys, p, v, cx, depth)
     }
 
     /// An expression in an incoming template matches by `===`, so it's a
@@ -2336,4 +2265,81 @@ fn member_label(m: &Member) -> String {
 
 fn param_type<'a>(m: &'a Member, name: &str) -> Option<&'a Type> {
     m.params.iter().find(|p| p.name == name).map(|p| &p.ty)
+}
+
+/// Whether a setter of `set` writes what a getter of `get` reads (§6):
+/// the one type however each is spelled, with `null` where the getter
+/// reads `null`, and only where it may (a `?` reads it in the default
+/// mode). An export's `?` takes what `!` does.
+pub fn writes(keys: &Keys<'_>, set: &Type, get: &Type, cx: &Context<'_>) -> bool {
+    let (s, su, sn) = keys.symbols.empties(set, cx);
+    let (g, gu, gn) = keys.symbols.empties(get, cx);
+    let null = sn || su;
+    let same = s == g || (within(keys, &s, &g, cx, 0) && within(keys, &g, &s, cx, 0));
+    (null || !gn) && (!null || gn || gu) && same
+}
+
+/// Whether a `v` is a `p`, each less its empties: `p` itself, the
+/// copy of the typed array it is (§11), or arms of the union it is,
+/// one or the union of several, a nested union's as its own.
+fn within(keys: &Keys<'_>, p: &Type, v: &Type, cx: &Context<'_>, depth: usize) -> bool {
+    let same = match (keys.symbols.head(p, cx), v) {
+        (Type::Any | Type::Index(..), _) => true,
+        // A type parameter, or a name a fragment leaves opaque.
+        (Type::Named(r), _)
+            if !matches!(
+                keys.symbols.resolve(&r.path, cx),
+                Some(Target::Decl(..) | Target::Err)
+            ) =>
+        {
+            true
+        }
+        (Type::Str | Type::StrBox, Type::Lit(Literal::Str(_))) => true,
+        (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Bool(_))) => s == Scalar::Bool,
+        (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Int(_))) => s != Scalar::Bool,
+        (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Float(_))) => {
+            matches!(s, Scalar::F32 | Scalar::F64)
+        }
+        (Type::Named(r), Type::Vec(e)) if r.args.is_empty() => {
+            let class = r.path.segments.last().map(String::as_str);
+            matches!(**e, Type::Scalar(s) if s.typed_array() == class)
+        }
+        // A list of a number type is a list of numbers, as a typed
+        // array or an `Array` of them.
+        (Type::Array(of), Type::Array(elem) | Type::Vec(elem))
+            if matches!(**elem, Type::Scalar(_)) =>
+        {
+            match (&*of, &**elem) {
+                (Type::BigInt, Type::Scalar(Scalar::I64 | Scalar::U64)) => true,
+                (Type::Scalar(Scalar::F64), Type::Scalar(s)) => {
+                    !matches!(s, Scalar::Bool | Scalar::I64 | Scalar::U64)
+                }
+                (of, elem) => of == elem,
+            }
+        }
+        // As written: a recursive alias spells its own back edge.
+        _ => keys.ty(p, cx) == keys.ty(v, cx),
+    };
+    // A recursive union reaches itself.
+    if same || depth > 8 {
+        return same;
+    }
+    // The arms of the enum `t` names, or of the one its union reads as.
+    let arms = |t: &Type| {
+        let arms = crate::union::with_flat(&keys.symbols, t, cx, |f| {
+            let carrier = match f.shape {
+                Shape::Carrier(s) => Some(Type::Scalar(s)),
+                _ => None,
+            };
+            let unit = |a: &enums::FlatArm<'_>| a.arm.meta.attrs.js.literal().cloned();
+            let units = f.arms.iter().filter_map(unit).map(Type::Lit);
+            let payloads = crate::union::payloads(&keys.symbols, f);
+            let arms = payloads.into_iter().chain(units).chain(carrier);
+            arms.collect::<Vec<Type>>()
+        });
+        arms.flatten().unwrap_or_default()
+    };
+    let vs = arms(v);
+    arms(p).iter().any(|a| within(keys, a, v, cx, depth + 1))
+        || !vs.is_empty() && vs.iter().all(|v| within(keys, p, v, cx, depth + 1))
 }

@@ -28,14 +28,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "colorMode")]
     pub fn color_mode(this: &ConsoleOptions) -> Option<ConsoleOptionsColorMode>;
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
-    pub fn set_color_mode(this: &ConsoleOptions, val: bool);
+    pub fn set_color_mode(this: &ConsoleOptions, val: &ConsoleOptionsColorMode);
+    #[wasm_bindgen(method, setter, js_name = "colorMode")]
+    pub fn set_color_mode_with_bool(this: &ConsoleOptions, val: bool);
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
     pub fn set_color_mode_with_str(this: &ConsoleOptions, val: impl ::wasm_bindgen::JsStringLike);
-    #[wasm_bindgen(method, setter, js_name = "colorMode")]
-    pub fn set_color_mode_with_console_options_color_mode(
-        this: &ConsoleOptions,
-        val: &ConsoleOptionsColorMode,
-    );
     #[doc = " Set group indentation."]
     #[doc = " @default 2"]
     #[wasm_bindgen(method, getter, js_name = "groupIndentation")]
@@ -65,17 +62,16 @@ impl ConsoleOptionsBuilder {
         self.inner.set_ignore_errors(val);
         self
     }
-    pub fn color_mode(self, val: bool) -> Self {
+    pub fn color_mode(self, val: &ConsoleOptionsColorMode) -> Self {
         self.inner.set_color_mode(val);
+        self
+    }
+    pub fn color_mode_with_bool(self, val: bool) -> Self {
+        self.inner.set_color_mode_with_bool(val);
         self
     }
     pub fn color_mode_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_color_mode_with_str(val);
-        self
-    }
-    pub fn color_mode_with_console_options_color_mode(self, val: &ConsoleOptionsColorMode) -> Self {
-        self.inner
-            .set_color_mode_with_console_options_color_mode(val);
         self
     }
     pub fn group_indentation(self, val: f64) -> Self {

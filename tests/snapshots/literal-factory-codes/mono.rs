@@ -11,10 +11,10 @@ extern "C" {
     pub type Ok_;
     #[wasm_bindgen(method, getter)]
     pub fn code(this: &Ok_) -> OkCode;
-    #[wasm_bindgen(method, setter, js_name = "code")]
-    fn __set_code_200(this: &Ok_, val: f64);
     #[wasm_bindgen(method, setter)]
     pub fn set_code(this: &Ok_, val: OkCode);
+    #[wasm_bindgen(method, setter, js_name = "code")]
+    fn __set_code_200(this: &Ok_, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &Ok_) -> String;
     #[wasm_bindgen(method, getter, js_name = "body")]
@@ -43,10 +43,10 @@ extern "C" {
     pub type Missing;
     #[wasm_bindgen(method, getter)]
     pub fn code(this: &Missing) -> MissingCode;
-    #[wasm_bindgen(method, setter, js_name = "code")]
-    fn __set_code_404(this: &Missing, val: f64);
     #[wasm_bindgen(method, setter)]
     pub fn set_code(this: &Missing, val: MissingCode);
+    #[wasm_bindgen(method, setter, js_name = "code")]
+    fn __set_code_404(this: &Missing, val: f64);
     #[wasm_bindgen(method, getter)]
     pub fn path(this: &Missing) -> String;
     #[wasm_bindgen(method, getter, js_name = "path")]

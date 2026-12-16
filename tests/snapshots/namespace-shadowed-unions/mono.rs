@@ -77,32 +77,32 @@ pub mod shadow {
         #[wasm_bindgen(method, getter)]
         pub fn value(this: &Held) -> Value;
         #[wasm_bindgen(method, setter)]
-        pub fn set_value(this: &Held, val: impl ::wasm_bindgen::JsStringLike);
+        pub fn set_value(this: &Held, val: &Value);
+        #[wasm_bindgen(method, setter, js_name = "value")]
+        pub fn set_value_with_str(this: &Held, val: impl ::wasm_bindgen::JsStringLike);
         #[wasm_bindgen(method, setter, js_name = "value")]
         pub fn set_value_with_bool(this: &Held, val: bool);
-        #[wasm_bindgen(method, setter, js_name = "value")]
-        pub fn set_value_with_value(this: &Held, val: &Value);
         #[wasm_bindgen(method, getter)]
         pub fn step(this: &Held) -> Step;
         #[wasm_bindgen(method, setter)]
         pub fn set_step(this: &Held, val: Step);
     }
     impl Held {
-        pub fn new(value: impl ::wasm_bindgen::JsStringLike, step: Step) -> Held {
+        pub fn new(value: &Value, step: Step) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value(value);
+            inner.set_step(step);
+            inner
+        }
+        pub fn new_with_str(value: impl ::wasm_bindgen::JsStringLike, step: Step) -> Held {
+            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_value_with_str(value);
             inner.set_step(step);
             inner
         }
         pub fn new_with_bool(value: bool, step: Step) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value_with_bool(value);
-            inner.set_step(step);
-            inner
-        }
-        pub fn new_with_value(value: &Value, step: Step) -> Held {
-            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_value_with_value(value);
             inner.set_step(step);
             inner
         }
@@ -292,26 +292,26 @@ pub mod again {
         #[wasm_bindgen(method, getter)]
         pub fn kept(this: &Holder) -> KeptKind;
         #[wasm_bindgen(method, setter)]
-        pub fn set_kept(this: &Holder, val: &super::kept::Baz);
+        pub fn set_kept(this: &Holder, val: &KeptKind);
+        #[wasm_bindgen(method, setter, js_name = "kept")]
+        pub fn set_kept_with_kept_baz(this: &Holder, val: &super::kept::Baz);
         #[wasm_bindgen(method, setter, js_name = "kept")]
         pub fn set_kept_with_bar(this: &Holder, val: &super::Bar);
-        #[wasm_bindgen(method, setter, js_name = "kept")]
-        pub fn set_kept_with_kept_kind(this: &Holder, val: &KeptKind);
     }
     impl Holder {
-        pub fn new(kept: &super::kept::Baz) -> Holder {
+        pub fn new(kept: &KeptKind) -> Holder {
             let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_kept(kept);
+            inner
+        }
+        pub fn new_with_kept_baz(kept: &super::kept::Baz) -> Holder {
+            let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_kept_with_kept_baz(kept);
             inner
         }
         pub fn new_with_bar(kept: &super::Bar) -> Holder {
             let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_kept_with_bar(kept);
-            inner
-        }
-        pub fn new_with_kept_kind(kept: &KeptKind) -> Holder {
-            let inner: Holder = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_kept_with_kept_kind(kept);
             inner
         }
     }

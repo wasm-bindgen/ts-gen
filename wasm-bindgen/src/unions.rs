@@ -98,8 +98,7 @@ impl<'a> Gen<'a> {
     /// enum, as [`Gen::arm_union`] gives them, and the one any other
     /// type is. A string literal is a constant the binding passes. An arm
     /// that is an enum with a value arm is itself, beside an arm per arm
-    /// of it, one level down: before them by default, as a held enum is,
-    /// and after them under mono.
+    /// of it, one level down: before them, as a held enum is.
     pub(crate) fn union_arms(
         &self,
         t: &Type,
@@ -135,10 +134,7 @@ impl<'a> Gen<'a> {
             if let Some(nested) = nested {
                 let whole = self.arm(&ty, self.ty(&ty, cx, at, Pos::Arg)?, cx);
                 let each = self.arms_of_union(&nested, false, cx, at)?;
-                match self.options.experimental_generic_mono {
-                    true => arms.extend(each.into_iter().chain([whole])),
-                    false => arms.extend([whole].into_iter().chain(each)),
-                }
+                arms.extend([whole].into_iter().chain(each));
                 continue;
             }
             let arm = match &ty {
@@ -868,7 +864,7 @@ mod tests {
         let items = [
             "pub enum V {\n    ArrayBuffer(ArrayBuffer),\n    Uint8Array(Uint8Array),\n    String(String),\n    Buffer(Buffer),\n}",
             "pub fn v(this: &O) -> V;",
-            "pub fn take_with_buffer(p: &Buffer);",
+            "pub fn take(p: &V);",
             // The enum of a buffer read alone is numbered beside the class.
             "pub fn other_js_buffer() -> Buffer2;",
             "pub enum Buffer2 {\n    ArrayBuffer(ArrayBuffer),\n    Uint8Array(Uint8Array),\n}",
@@ -879,11 +875,21 @@ mod tests {
             ir,
             &GenerateOptions::new(),
             &[
+                "pub fn take_with_buffer(p: &Buffer);",
                 "pub fn take_with_str(p: &str);",
                 "VecOfJsValue(Vec<JsValue>),",
             ],
         );
         check(ir, &mono(), &items);
-        check(ir, &mono(), &["VecOfJsValue(Vec<Buffer2>),"]);
+        // The buffer's arm is named `Buffer` too, so the class is named by
+        // its parameter.
+        check(
+            ir,
+            &mono(),
+            &[
+                "pub fn take_with_p_buffer(p: &Buffer);",
+                "VecOfJsValue(Vec<Buffer2>),",
+            ],
+        );
     }
 }

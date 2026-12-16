@@ -248,10 +248,10 @@ pub mod polish {
         pub type Outcome<T = JsValue>;
         #[wasm_bindgen(method, getter)]
         pub fn done<T>(this: &Outcome<T>) -> bool;
-        #[wasm_bindgen(method, setter, js_name = "done")]
-        fn __set_done_true<T>(this: &Outcome<T>, val: bool);
         #[wasm_bindgen(method, setter)]
         pub fn set_done<T>(this: &Outcome<T>, val: bool);
+        #[wasm_bindgen(method, setter, js_name = "done")]
+        fn __set_done_true<T>(this: &Outcome<T>, val: bool);
         #[wasm_bindgen(method, getter)]
         pub fn value<T>(this: &Outcome<T>) -> Option<T>
         where
@@ -274,7 +274,7 @@ pub mod polish {
         #[doc = " Start a builder with `done: true`."]
         pub fn builder_typed() -> OutcomeBuilder<T> {
             let inner: Outcome<T> = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_done_true();
+            inner.set_done(true);
             OutcomeBuilder { inner }
         }
     }

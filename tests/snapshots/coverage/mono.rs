@@ -57,10 +57,10 @@ extern "C" {
     pub type StreamingRequest;
     #[wasm_bindgen(method, getter)]
     pub fn stream(this: &StreamingRequest) -> bool;
-    #[wasm_bindgen(method, setter, js_name = "stream")]
-    fn __set_stream_true(this: &StreamingRequest, val: bool);
     #[wasm_bindgen(method, setter)]
     pub fn set_stream(this: &StreamingRequest, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "stream")]
+    fn __set_stream_true(this: &StreamingRequest, val: bool);
     #[wasm_bindgen(method, getter)]
     pub fn model(this: &StreamingRequest) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "model")]
@@ -82,7 +82,7 @@ impl StreamingRequest {
     pub fn builder(name: impl ::wasm_bindgen::JsStringLike) -> StreamingRequestBuilder {
         let inner: StreamingRequest = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
-        inner.set_stream_true();
+        inner.set_stream(true);
         StreamingRequestBuilder { inner }
     }
 }
@@ -621,19 +621,19 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn headers(this: &FetchOptions) -> Option<FetchOptionsHeaders>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_headers(this: &FetchOptions, val: &Headers);
+    pub fn set_headers(this: &FetchOptions, val: &FetchOptionsHeaders);
+    #[wasm_bindgen(method, setter, js_name = "headers")]
+    pub fn set_headers_with_headers(this: &FetchOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_record(this: &FetchOptions, val: &Object<JsString>);
-    #[wasm_bindgen(method, setter, js_name = "headers")]
-    pub fn set_headers_with_fetch_options_headers(this: &FetchOptions, val: &FetchOptionsHeaders);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &FetchOptions) -> Option<FetchOptionsBody>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_body(this: &FetchOptions, val: impl ::wasm_bindgen::JsStringLike);
+    pub fn set_body(this: &FetchOptions, val: &FetchOptionsBody);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    pub fn set_body_with_str(this: &FetchOptions, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_array_buffer(this: &FetchOptions, val: &ArrayBuffer);
-    #[wasm_bindgen(method, setter, js_name = "body")]
-    pub fn set_body_with_fetch_options_body(this: &FetchOptions, val: &FetchOptionsBody);
     #[wasm_bindgen(method, setter, js_name = "body")]
     fn __set_body_with_null(this: &FetchOptions, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -675,28 +675,28 @@ impl FetchOptionsBuilder {
         self.inner.set_method(val);
         self
     }
-    pub fn headers(self, val: &Headers) -> Self {
+    pub fn headers(self, val: &FetchOptionsHeaders) -> Self {
         self.inner.set_headers(val);
+        self
+    }
+    pub fn headers_with_headers(self, val: &Headers) -> Self {
+        self.inner.set_headers_with_headers(val);
         self
     }
     pub fn headers_with_record(self, val: &Object<JsString>) -> Self {
         self.inner.set_headers_with_record(val);
         self
     }
-    pub fn headers_with_fetch_options_headers(self, val: &FetchOptionsHeaders) -> Self {
-        self.inner.set_headers_with_fetch_options_headers(val);
+    pub fn body(self, val: &FetchOptionsBody) -> Self {
+        self.inner.set_body(val);
         self
     }
-    pub fn body(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_body(val);
+    pub fn body_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_body_with_str(val);
         self
     }
     pub fn body_with_array_buffer(self, val: &ArrayBuffer) -> Self {
         self.inner.set_body_with_array_buffer(val);
-        self
-    }
-    pub fn body_with_fetch_options_body(self, val: &FetchOptionsBody) -> Self {
-        self.inner.set_body_with_fetch_options_body(val);
         self
     }
     pub fn body_with_null(self) -> Self {
@@ -842,11 +842,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn label(this: &MutableWidget) -> MutableWidgetLabel;
     #[wasm_bindgen(method, setter)]
-    pub fn set_label(this: &MutableWidget, val: impl ::wasm_bindgen::JsStringLike);
+    pub fn set_label(this: &MutableWidget, val: &MutableWidgetLabel);
+    #[wasm_bindgen(method, setter, js_name = "label")]
+    pub fn set_label_with_str(this: &MutableWidget, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "label")]
     pub fn set_label_with_f64(this: &MutableWidget, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "label")]
-    pub fn set_label_with_mutable_widget_label(this: &MutableWidget, val: &MutableWidgetLabel);
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &MutableWidget) -> String;
     #[wasm_bindgen(method, getter, js_name = "id")]
@@ -858,12 +858,23 @@ extern "C" {
 }
 impl MutableWidget {
     pub fn new(
-        label: impl ::wasm_bindgen::JsStringLike,
+        label: &MutableWidgetLabel,
         id: impl ::wasm_bindgen::JsStringLike,
         callback: &Function,
     ) -> MutableWidget {
         let inner: MutableWidget = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_label(label);
+        inner.set_id(id);
+        inner.set_callback(callback);
+        inner
+    }
+    pub fn new_with_str(
+        label: impl ::wasm_bindgen::JsStringLike,
+        id: impl ::wasm_bindgen::JsStringLike,
+        callback: &Function,
+    ) -> MutableWidget {
+        let inner: MutableWidget = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_label_with_str(label);
         inner.set_id(id);
         inner.set_callback(callback);
         inner
@@ -875,17 +886,6 @@ impl MutableWidget {
     ) -> MutableWidget {
         let inner: MutableWidget = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_label_with_f64(label);
-        inner.set_id(id);
-        inner.set_callback(callback);
-        inner
-    }
-    pub fn new_with_mutable_widget_label(
-        label: &MutableWidgetLabel,
-        id: impl ::wasm_bindgen::JsStringLike,
-        callback: &Function,
-    ) -> MutableWidget {
-        let inner: MutableWidget = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_label_with_mutable_widget_label(label);
         inner.set_id(id);
         inner.set_callback(callback);
         inner

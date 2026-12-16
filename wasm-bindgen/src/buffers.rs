@@ -190,24 +190,22 @@ impl<'a> Gen<'a> {
     /// a list (`Float32Array | number[]`), and is otherwise passed whole
     /// as an alias of classes alone is. A list an overload of `set` takes
     /// at that position as `arr<T>` (a `{@slice array}` hint) stands for
-    /// the copy, and `f16` has no slice.
+    /// the copy, and `f16` has no slice. `passed` pairs each position
+    /// that passes a parameter as itself with the parameter's index: one a
+    /// `@js(args)` template computes from it has no copy.
     pub(crate) fn copies(
         &self,
         m: &Member,
         set: &[&Member],
         positions: &mut [Position],
+        passed: &[(usize, usize)],
         cx: &Context<'_>,
         at: &At<'_>,
     ) -> Result<(), Unbound> {
-        if m.meta
-            .attrs
-            .js
-            .iter()
-            .any(|e| matches!(e, ts_gen_abi::ir::JsEntry::Args(_)))
-        {
-            return Ok(());
-        }
-        for (j, ((_, arms, _), p)) in positions.iter_mut().zip(&m.params).enumerate() {
+        for &(i, j) in passed {
+            let (Some((_, arms, _)), Some(p)) = (positions.get_mut(i), m.params.get(j)) else {
+                continue;
+            };
             let listed = |s: Scalar| {
                 let list = Type::Array(Box::new(Type::Scalar(s)));
                 set.iter().any(|o| {
@@ -626,6 +624,22 @@ mod tests {
             &out,
             "pub fn peek_with_data_slice(#[wasm_bindgen(slice = \"view\")] data: &[u8]);",
         );
+    }
+
+    #[test]
+    fn a_parameter_a_template_passes_through_keeps_its_copy() {
+        let ir = "ir 1;\ninterface Opts {\n  @js(object)\n  new();\n  get signal(): AbortSignal?;\n  set signal(value: AbortSignal);\n}\n\
+                  @js(args = (data, opts? { signal = ctl.signal }), let opts = Opts.new(), let ctl = AbortController.new(), cancel = ctl.abort)\n\
+                  send(data: Uint8Array): future<unit>;\n\
+                  @js(args = (\"fixed\"))\n\
+                  label(): unit;";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "fn send(data: &Uint8Array)");
+        has(
+            &out,
+            "fn send_with_slice(\n        #[wasm_bindgen(slice = \"copy\")] data: &[u8],\n    )",
+        );
+        assert!(!out.contains("fn label_with"), "{out}");
     }
 
     #[test]

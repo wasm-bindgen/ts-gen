@@ -593,7 +593,10 @@ setClassList(value: str);
 They're named `get` and `set` and the property's name, numbered where a
 member already has the name (`getTitle2`), static or not. A setter of a
 constant arm (`@js(args = ("auto")) set p();`) writes no value of the
-field's, so it stays a setter beside them. A setter's value is still
+field's, so it stays a setter beside them. Types are compared as the
+validator compares them, so an alias and its expansion are one type:
+`get cb(): Cb` beside `set cb(v: (x: number) => void)` is one field.
+A setter's value is still
 what TypeScript declares less `undefined`: `set title(v: string |
 number)` beside `get title(): string` is `setTitle(value:
 ElementTitle)`.

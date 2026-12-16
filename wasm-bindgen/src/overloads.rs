@@ -216,16 +216,12 @@ impl<'a> Gen<'a> {
             let each = Param { ty, ..p.clone() };
             let mut arms = self.bound_arms(&each, cx, at)?;
             // The enum itself, where the program can hold one: before its
-            // arms by default, where it keeps the bare name, and after
-            // them under mono, where the first arm does.
+            // arms, where it keeps the bare name.
             if self.takes_whole(&p.ty, cx) {
                 let given = |a: &Arm| matches!(a.given, Given::Param(_));
                 let held = self.bound_arms(p, cx, at)?.into_iter().filter(given);
                 let held = held.map(|a| Arm { held: true, ..a });
-                match self.options.experimental_generic_mono {
-                    true => arms.extend(held),
-                    false => arms.splice(0..0, held).for_each(drop),
-                }
+                arms.splice(0..0, held).for_each(drop);
             }
             return Ok(arms);
         }
@@ -256,7 +252,9 @@ impl<'a> Gen<'a> {
         let setter = matches!(m.kind, MemberKind::Set(_));
         if let Some(template) = m.meta.attrs.js.args() {
             let name = setter.then_some(SETTER_PARAM);
-            return self.template(m, template, name, whole, cx, at);
+            let (mut out, passed) = self.template(m, template, name, whole, cx, at)?;
+            self.copies(m, set, &mut out, &passed, cx, at)?;
+            return Ok(out);
         }
         let mut out = Vec::new();
         for p in &m.params {
@@ -266,7 +264,8 @@ impl<'a> Gen<'a> {
             };
             out.push((name, self.arms(p, whole, cx, at)?, false));
         }
-        self.copies(m, set, &mut out, cx, at)?;
+        let passed: crate::calls::Passed = (0..out.len()).map(|i| (i, i)).collect();
+        self.copies(m, set, &mut out, &passed, cx, at)?;
         self.fold_views(m, set, &mut out, cx);
         Ok(out)
     }
@@ -907,6 +906,28 @@ mod tests {
         );
         has(&out, "pub fn record_with_exc(this: &Span, e: &Exc);");
         has(&out, "pub fn record_with_exc2(this: &Span, e: &Exc2);");
+    }
+
+    #[test]
+    fn a_held_enum_takes_the_bare_name_in_both_configurations() {
+        let ir = "ir 1;\nclass Req {}\nclass Url {}\nenum Info { Req(Req); Str(str); }\nenum Input { Info(Info); Url(Url); }\nclass O { get i(): Input; set i(value: Input); }\nfetch(input: Input);";
+        let mono = GenerateOptions::new().experimental_generic_mono(true);
+        for options in [GenerateOptions::new(), mono] {
+            let out = rust(ir, &options);
+            for name in [
+                "pub fn set_i(this: &O, val: &Input);",
+                "pub fn set_i_with_info(this: &O, val: &Info);",
+                "pub fn set_i_with_req(this: &O, val: &Req);",
+                "pub fn set_i_with_url(this: &O, val: &Url);",
+                "pub fn fetch(input: &Input);",
+                "pub fn fetch_with_info(input: &Info);",
+                "pub fn fetch_with_req(input: &Req);",
+                "pub fn fetch_with_url(input: &Url);",
+            ] {
+                has(&out, name);
+            }
+            assert!(out.contains("pub fn fetch_with_str("), "{out}");
+        }
     }
 
     #[test]

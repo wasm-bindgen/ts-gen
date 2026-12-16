@@ -485,9 +485,12 @@ copy is Rust's to derive ([IR.md §11](IR.md#11-sequences-and-memory)):
 each typed array a parameter takes, as its type or an arm of its enum
 (or of an enum that is an arm of it, holding a list of numbers too), is
 also a slice of its element, a binding after the parameter's arms,
-unless the member is `@js(args)`, the element is `f16`, the parameter
-already takes a copy of it, or another overload takes the plain `Array`
-of it there. The slice is tagged `#[wasm_bindgen(slice = "copy")]` so JS
+unless a `@js(args)` template passes something computed from the
+parameter rather than the parameter itself, the element is `f16`, the
+parameter already takes a copy of it, or another overload takes the
+plain `Array` of it there. A cancellable call's data
+(`@js(args = (data, init? { signal = ctl.signal }), ...)`) keeps its
+copy. The slice is tagged `#[wasm_bindgen(slice = "copy")]` so JS
 receives a fresh typed array it owns rather than a view of linear memory
 (which would dangle if the callee retained it or memory grew during the
 call). The enum's list of numbers is the copy's to pass, so it binds
@@ -1832,7 +1835,7 @@ up with what callers see in the function signature:
 | `ArrayBuffer \| ArrayBufferView` (per-monomorphization) | `impl BufferSourceLike` | `_with_buffer` |
 | `Foo` (named)   | `&Foo`           | `_with_foo`     |
 | `A.X` (qualified) | `&a::X`        | `_with_a_x`     |
-| the union whole (a [held enum](#reads-and-writes)) | `&TimeZoneLike` | the bare name; `_with_time_zone_like` under per-monomorphization |
+| the union whole (a [held enum](#reads-and-writes)) | `&TimeZoneLike` | the bare name |
 | `null`          | (dropped — see [Optional and nullable types](#optional-and-nullable-types)) | – |
 | `undefined`     | (dropped, same)  | – |
 | `unit` (a parameter of its own) | `Undefined` | `_with_undefined` |
@@ -3645,12 +3648,10 @@ an arm [has its arms](#variants), not the alias.
   enum is that enum, borrowed, and where it has a value arm each of its
   own arms too, one level down, the nested enum first: `fetch(input:
   InputKind)`, of a `RequestInfo` and a `URL`, is `fetch(&RequestInfo)`,
-  `fetch_with_request`, `fetch_with_str` and `fetch_with_url`
-  (`fetch_with_str`, `fetch_with_request_info` and `fetch_with_url`
-  under per-monomorphization, as before). It binds
-  so however the `.d.ts` spelt the
-  union, a named alias or its arms in place, since the IR states the
-  enum alone ([IR.md §7](IR.md#a-parameter-of-an-enum),
+  `fetch_with_request`, `fetch_with_str` and `fetch_with_url`, in
+  default and per-monomorphization mode alike. It binds so however the
+  `.d.ts` spelt the union, a named alias or its arms in place, since the
+  IR states the enum alone ([IR.md §7](IR.md#a-parameter-of-an-enum),
   [LOWERING.md](LOWERING.md#a-parameters-union)). A setter's value, a
   factory's parameter and a builder's method are parameters too, and
   bind the same way, and a `null` is a `_with_null` arm
@@ -3658,12 +3659,11 @@ an arm [has its arms](#variants), not the alias.
 * **The enum is also taken whole where the program can hold one**, as
   one more binding, so a value read is written back as it is. It takes
   the bare name, and the arms' bindings `_with_<arm>`
-  (`set_time_zone(&TimeZoneLike)`, `set_time_zone_with_str(&str)`); under
-  per-monomorphization it's the last, named for the enum
-  (`_with_time_zone_like`). The program holds an enum that something
-  reads (a result, a getter, an awaited value, a callback's argument, an
-  export's parameter), one in a list or a type argument, an arm of an
-  enum it holds, one a `with` lib declares, and one with a literal arm
+  (`set_time_zone(&TimeZoneLike)`, `set_time_zone_with_str(&str)`), in
+  default and per-monomorphization mode alike. The program holds an
+  enum that something reads (a result, a getter, an awaited value, a
+  callback's argument, an export's parameter), one in a list or a type
+  argument, an arm of an enum it holds, one a `with` lib declares, and one with a literal arm
   that binds no function of its own. An import's parameter that binds
   each arm holds only its arms. It is borrowed, `&E`, and `Option<&E>`
   where `undefined` can't be omitted, in default and

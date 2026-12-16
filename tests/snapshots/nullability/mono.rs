@@ -88,11 +88,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn key(this: &Settings) -> Option<SettingsKey>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_key(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
+    pub fn set_key(this: &Settings, val: &SettingsKey);
+    #[wasm_bindgen(method, setter, js_name = "key")]
+    pub fn set_key_with_str(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "key")]
     pub fn set_key_with_f64(this: &Settings, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "key")]
-    pub fn set_key_with_settings_key(this: &Settings, val: &SettingsKey);
     #[wasm_bindgen(method, setter, js_name = "key")]
     fn __set_key_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
 }
@@ -213,16 +213,16 @@ impl SettingsBuilder {
         self.inner.set_values_with_null();
         self
     }
-    pub fn key(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+    pub fn key(self, val: &SettingsKey) -> Self {
         self.inner.set_key(val);
+        self
+    }
+    pub fn key_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_key_with_str(val);
         self
     }
     pub fn key_with_f64(self, val: f64) -> Self {
         self.inner.set_key_with_f64(val);
-        self
-    }
-    pub fn key_with_settings_key(self, val: &SettingsKey) -> Self {
-        self.inner.set_key_with_settings_key(val);
         self
     }
     pub fn key_with_null(self) -> Self {

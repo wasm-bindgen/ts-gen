@@ -267,9 +267,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn buffer(this: &Target) -> Option<TargetBuffer>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_buffer(this: &Target, val: &Float64Array);
+    pub fn set_buffer(this: &Target, val: &TargetBuffer);
     #[wasm_bindgen(method, setter, js_name = "buffer")]
-    pub fn set_buffer_with_target_buffer(this: &Target, val: &TargetBuffer);
+    pub fn set_buffer_with_float64_array(this: &Target, val: &Float64Array);
     #[wasm_bindgen(method, setter, js_name = "buffer")]
     pub fn set_buffer_with_slice(this: &Target, #[wasm_bindgen(slice = "copy")] val: &[f64]);
 }
@@ -292,12 +292,12 @@ pub struct TargetBuilder {
     inner: Target,
 }
 impl TargetBuilder {
-    pub fn buffer(self, val: &Float64Array) -> Self {
+    pub fn buffer(self, val: &TargetBuffer) -> Self {
         self.inner.set_buffer(val);
         self
     }
-    pub fn buffer_with_target_buffer(self, val: &TargetBuffer) -> Self {
-        self.inner.set_buffer_with_target_buffer(val);
+    pub fn buffer_with_float64_array(self, val: &Float64Array) -> Self {
+        self.inner.set_buffer_with_float64_array(val);
         self
     }
     pub fn buffer_with_slice(self, val: &[f64]) -> Self {
@@ -331,9 +331,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn values(this: &Weights) -> WeightsValues;
     #[wasm_bindgen(method, setter)]
-    pub fn set_values(this: &Weights, val: &Float64Array);
+    pub fn set_values(this: &Weights, val: &WeightsValues);
     #[wasm_bindgen(method, setter, js_name = "values")]
-    pub fn set_values_with_weights_values(this: &Weights, val: &WeightsValues);
+    pub fn set_values_with_float64_array(this: &Weights, val: &Float64Array);
     #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_slice(this: &Weights, #[wasm_bindgen(slice = "copy")] val: &[f64]);
     #[wasm_bindgen(method, getter)]
@@ -342,23 +342,23 @@ extern "C" {
     pub fn set_samples(this: &Weights, #[wasm_bindgen(slice = "array")] val: &[f64]);
 }
 impl Weights {
-    pub fn new(values: &Float64Array) -> Weights {
+    pub fn new(values: &WeightsValues) -> Weights {
         Self::builder(values).build()
     }
-    pub fn new_with_weights_values(values: &WeightsValues) -> Weights {
-        Self::builder_with_weights_values(values).build()
+    pub fn new_with_float64_array(values: &Float64Array) -> Weights {
+        Self::builder_with_float64_array(values).build()
     }
     pub fn new_with_slice(values: &[f64]) -> Weights {
         Self::builder_with_slice(values).build()
     }
-    pub fn builder(values: &Float64Array) -> WeightsBuilder {
+    pub fn builder(values: &WeightsValues) -> WeightsBuilder {
         let inner: Weights = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_values(values);
         WeightsBuilder { inner }
     }
-    pub fn builder_with_weights_values(values: &WeightsValues) -> WeightsBuilder {
+    pub fn builder_with_float64_array(values: &Float64Array) -> WeightsBuilder {
         let inner: Weights = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_values_with_weights_values(values);
+        inner.set_values_with_float64_array(values);
         WeightsBuilder { inner }
     }
     pub fn builder_with_slice(values: &[f64]) -> WeightsBuilder {

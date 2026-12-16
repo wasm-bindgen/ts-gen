@@ -25,6 +25,10 @@ use crate::Gen;
 /// spread.
 pub(crate) type Position = (String, Vec<Arm>, bool);
 
+/// Each position that passes a parameter as itself, with the parameter's
+/// index.
+pub(crate) type Passed = Vec<(usize, usize)>;
+
 /// Whether the bindings state the entry `e`. A `let` and a `cancel` are
 /// the bridge's own, which a call through wasm-bindgen does without.
 pub(crate) fn bound(e: &JsEntry) -> bool {
@@ -340,9 +344,11 @@ impl<'a> Gen<'a> {
         whole: bool,
         cx: &Context<'_>,
         at: &At<'_>,
-    ) -> Result<Vec<Position>, Unbound> {
+    ) -> Result<(Vec<Position>, Passed), Unbound> {
         let mono = self.options.experimental_generic_mono;
         let param = |name: &str| m.params.iter().find(|p| p.name == name);
+        // Each position that passes a parameter as itself, by its index.
+        let mut passed = Vec::new();
         let computed = || "an argument the bridge computes".to_string();
         let mut out = Vec::new();
         for (i, e) in template.iter().enumerate() {
@@ -386,11 +392,13 @@ impl<'a> Gen<'a> {
                 },
                 e => {
                     let p = e.as_name().and_then(param).ok_or_else(computed)?;
+                    let j = m.params.iter().position(|o| std::ptr::eq(o, p));
+                    passed.extend(j.map(|j| (out.len(), j)));
                     (named(p), self.arms(p, whole, cx, at)?, false)
                 }
             });
         }
-        Ok(out)
+        Ok((out, passed))
     }
 }
 
