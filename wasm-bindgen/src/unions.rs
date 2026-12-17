@@ -95,6 +95,54 @@ fn js_ident(name: &str) -> Option<proc_macro2::Ident> {
     plain.then(|| proc_macro2::Ident::new(name, proc_macro2::Span::call_site()))
 }
 
+/// Whether `is_type_of` takes `name` as the first of a class's path:
+/// `move` starts a closure there, and a JS keyword that is no value
+/// names no class (`default` is a module's).
+fn js_class_head(name: &str) -> bool {
+    const NO_VALUE: &[&str] = &[
+        "arguments",
+        "break",
+        "case",
+        "catch",
+        "class",
+        "const",
+        "continue",
+        "debugger",
+        "delete",
+        "do",
+        "else",
+        "enum",
+        "export",
+        "extends",
+        "finally",
+        "for",
+        "function",
+        "if",
+        "implements",
+        "in",
+        "instanceof",
+        "interface",
+        "let",
+        "null",
+        "package",
+        "private",
+        "protected",
+        "public",
+        "return",
+        "static",
+        "switch",
+        "throw",
+        "try",
+        "typeof",
+        "var",
+        "void",
+        "while",
+        "with",
+        "yield",
+    ];
+    name != "move" && !NO_VALUE.contains(&name)
+}
+
 /// The literal a test in JS holds a property `===` to.
 fn test_literal(l: &Literal) -> TokenStream {
     let signed = |negative: bool, n: proc_macro2::Literal| match negative {
@@ -212,7 +260,8 @@ impl<'a> Gen<'a> {
     /// takes a test in JS: alternatives joined by `|`, each a JS class, properties
     /// in brackets, or both. `None` when it has no `instance`, or one that
     /// names a class its `extern` block can't: a class of another module,
-    /// or a name that is no identifier in Rust.
+    /// a name that is no identifier in Rust, or one the macro reads as
+    /// no class ([`js_class_head`]).
     pub(crate) fn type_test(&self, loc: &Location) -> Option<TokenStream> {
         let alts = instance::of_type(&self.symbols, &loc.absolute(), &Context::default())?;
         let lone = alts.len() == 1;
@@ -228,6 +277,7 @@ impl<'a> Gen<'a> {
                 Some(_) => return None,
             };
             let class = match class {
+                Some(c) if c.first().is_some_and(|s| !js_class_head(s)) => return None,
                 Some(c) => Some(c.iter().map(|s| js_ident(s)).collect::<Option<Vec<_>>>()?),
                 None => None,
             };
@@ -861,6 +911,22 @@ mod tests {
             ir,
             &GenerateOptions::new(),
             &["is_type_of = [\"true\" , \"false\" = 1 , null , self , type = \"x\"])]"],
+        );
+    }
+
+    #[test]
+    fn a_test_that_names_a_class_the_macro_cant_take_is_any_object() {
+        // `move` starts a closure in Rust, and a keyword that is no value
+        // in JS names no class. Either is a name after the first.
+        let ir = "ir 1;\n@js(instance = move[kind = \"a\"]) interface Moved { get kind(): str; }\n@js(instance = [kind = \"b\"] | class[kind = \"c\"]) interface Classed { get kind(): str; }\n@js(instance = ns.class.move[kind = \"d\"] | this[kind = \"e\"]) interface Deep { get kind(): str; }\nclass C { a(): Moved; b(): Classed; c(): Deep; }";
+        let out = rust(ir, &GenerateOptions::new());
+        all(
+            &out,
+            &[
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Moved;",
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Classed;",
+                "is_type_of = ns . class . move [kind = \"d\"] | this [kind = \"e\"])]",
+            ],
         );
     }
 

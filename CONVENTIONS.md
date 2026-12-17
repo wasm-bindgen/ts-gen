@@ -961,7 +961,10 @@ pub type Square;
   bare are literals.
 * A test that names a class of another module than the type's, or one
   whose name is no Rust identifier, can't be written there: the type
-  stays a [shape](#shapes-have-no-runtime-class), any object.
+  stays a [shape](#shapes-have-no-runtime-class), any object. So does
+  one whose class's path starts with `move`, a closure's to
+  `is_type_of`, or with a JS keyword that is no value (`class`,
+  `null`), which the macro takes for no class.
 * An alternative with no class takes `typeof value === "object"` that
   isn't `null`. A function isn't one, where the IR's test of any object
   takes a function too ([IR.md §8](IR.md#8-enums)): a function with the
