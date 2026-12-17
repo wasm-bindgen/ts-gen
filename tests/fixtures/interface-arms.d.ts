@@ -105,7 +105,7 @@ declare abstract class Depot {
   peek(key: string): Pallet | PalletBody;
   note(key: string): ParcelNote | Parcel;
   track(key: string): Sent | Lost;
-  // A class beside interfaces that are tested is tested ahead of them.
+  // Interfaces told by a literal stay ahead of a class beside them, as written.
   trace(key: string): Sent | Lost | Parcel | number;
   // The interface is written first, and tested after the other arm.
   reply(key: string): ParcelBody | Reply;
