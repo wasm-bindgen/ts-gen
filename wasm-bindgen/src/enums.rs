@@ -88,17 +88,25 @@ fn numbers(flat: &Flat<'_>) -> Option<Vec<i64>> {
     }
 }
 
-/// The variant of each arm of `flat`: its name as an identifier, and two
-/// spelt as one numbered.
-fn variant_names(flat: &Flat<'_>) -> Vec<syn::Ident> {
+/// The variant of each arm of `flat` and the constant of each alias: its
+/// name as an identifier, and two spelt as one numbered. A raw name is
+/// the name it escapes, so `r#type` numbered is `type2`.
+fn variant_names(flat: &Flat<'_>) -> (Vec<syn::Ident>, Vec<syn::Ident>) {
     let mut used = std::collections::HashSet::new();
-    let arms = flat.arms.iter().map(|a| {
-        let name = ident(&a.arm.name);
-        let numbered = (2..).map(|n| quote::format_ident!("{name}{n}"));
-        let mut names = std::iter::once(name.clone()).chain(numbered);
-        names.find(|n| used.insert(n.clone())).unwrap()
-    });
-    arms.collect()
+    let mut name = |name: &str| {
+        let name = ident(name);
+        let bare = syn::ext::IdentExt::unraw(&name).to_string();
+        if used.insert(bare.clone()) {
+            return name;
+        }
+        let mut numbered = (2..).map(|n| format!("{bare}{n}"));
+        ident(&numbered.find(|n| used.insert(n.clone())).unwrap())
+    };
+    let arms = flat.arms.iter().map(|a| name(&a.arm.name)).collect();
+    (
+        arms,
+        flat.aliases.iter().map(|(a, _)| name(&a.name)).collect(),
+    )
 }
 
 /// The value of a variant of the literal `l`.
@@ -216,7 +224,7 @@ impl<'a> Gen<'a> {
         if numbers {
             attrs.extend(js_namespace_attr(js));
         }
-        let names = variant_names(&flat);
+        let (names, aliases) = variant_names(&flat);
         let arms = flat.arms.iter().enumerate().filter_map(|(i, a)| {
             let name = &names[i];
             let doc = doc(&a.arm.meta.doc);
@@ -231,15 +239,19 @@ impl<'a> Gen<'a> {
             };
             Some(quote! { #doc #name = #value })
         });
-        let consts = flat.aliases.iter().map(|(alias, of)| {
-            let (name, of) = (ident(&alias.name), &names[*of]);
-            let doc = doc(&alias.meta.doc);
-            quote! {
-                #doc
-                #[allow(non_upper_case_globals)]
-                pub const #name: #id = #id::#of;
-            }
-        });
+        let consts = flat
+            .aliases
+            .iter()
+            .zip(&aliases)
+            .map(|((alias, of), name)| {
+                let of = &names[*of];
+                let doc = doc(&alias.meta.doc);
+                quote! {
+                    #doc
+                    #[allow(non_upper_case_globals)]
+                    pub const #name: #id = #id::#of;
+                }
+            });
         let consts: Vec<TokenStream> = consts.collect();
         let consts = (!consts.is_empty()).then(|| quote! { impl #id { #(#consts)* } });
         let repr = match (numbers, signed) {
@@ -542,7 +554,8 @@ impl<'a> Gen<'a> {
             matches!(literal, Some(Literal::Int(_) | Literal::Float(_)))
         };
         flat.is_ok_and(|f| {
-            numbers(&f).is_some() || f.shape == Shape::Unit && f.arms.iter().all(number)
+            let unit = f.shape == Shape::Unit && !f.arms.is_empty();
+            numbers(&f).is_some() || unit && f.arms.iter().all(number)
         }) && self.unit_enum(loc, lib, e).is_none()
     }
 
@@ -1207,6 +1220,23 @@ mod tests {
                 "pub const Two: Level = Level::_12;",
             ],
         );
+    }
+
+    /// A numbered name is told apart as Rust reads it, raw or not, and an
+    /// alias is numbered after the variants, so it names none of them.
+    #[test]
+    fn a_numbered_name_is_no_other_variants_or_aliass() {
+        let out = check(
+            "enum Kw { @js(\"a\") \"type\"; @js(\"b\") \"type!\"; @js(\"c\") type2; }\n\
+             enum Level { 1; @js(2) _1; _12 = .1; }\n\
+             use(k: Kw, l: Level);",
+            &[
+                "pub enum Kw {\n    r#type = \"a\",\n    type2 = \"b\",\n    type22 = \"c\",\n}",
+                "#[repr(u32)]\npub enum Level {\n    _1 = 1u32,\n    _12 = 2u32,\n}",
+                "pub const _122: Level = Level::_1;",
+            ],
+        );
+        assert!(!out.contains("r#type2"), "{out}");
     }
 
     #[test]
