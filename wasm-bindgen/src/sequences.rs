@@ -395,7 +395,8 @@ impl<'a> Gen<'a> {
                             // Under mono the numbers an enum holds are
                             // its type, and ones none holds are numbers.
                             self.wide_enum(loc, lib, e)
-                                || !mono && self.numeric(loc, lib, e) == Some(true)
+                                || !mono
+                                    && self.carried(loc, lib, e) == Some(Type::Scalar(Scalar::F64))
                         }
                         _ => false,
                     },

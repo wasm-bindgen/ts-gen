@@ -1163,7 +1163,7 @@ pub mod temporal {
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
         pub fn set_fractional_second_digits<Units: ::wasm_bindgen::JsGeneric>(
             this: &ToStringRoundingOptionsWithFractionalSeconds<Units>,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> ToStringRoundingOptionsWithFractionalSeconds<Units> {
@@ -1208,7 +1208,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -3647,7 +3647,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -5268,7 +5268,7 @@ pub mod temporal {
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
         pub fn set_fractional_second_digits(
             this: &PlainDateTimeToStringOptions,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         );
     }
     impl PlainDateTimeToStringOptions {
@@ -5307,7 +5307,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -7226,7 +7226,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -9066,7 +9066,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -9941,7 +9941,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -13125,17 +13125,19 @@ pub mod temporal {
         HalfEven = "halfEven",
     }
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits {
         Auto = "auto",
-        F64(f64),
-    }
-    impl ::core::convert::From<f64>
-        for ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits
-    {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
+        Zero = 0,
+        One = 1,
+        Two = 2,
+        Three = 3,
+        Four = 4,
+        Five = 5,
+        Six = 6,
+        Seven = 7,
+        Eight = 8,
+        Nine = 9,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]

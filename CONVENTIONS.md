@@ -1235,13 +1235,13 @@ EmailAttachment::new(disposition: &EmailAttachmentDisposition, content, filename
 ```
 
 Literals of more than one kind are one enum in the IR, which the
-factory borrows whole [as its setter does](#union-setters): an `Options`
-of `digits: "auto" | 0 | 1 | 2` has `new(digits: &OptionsDigits)`
+factory takes whole [as its setter does](#union-setters): an `Options`
+of `digits: "auto" | 0 | 1 | 2` has `new(digits: OptionsDigits)`
 alone, and one of `mode: true | "x" | "y"` has `new(mode:
-&OptionsMode)`. One of a `readonly count: 1 | 2 | "auto"` beside
+OptionsMode)`. One of a `readonly count: 1 | 2 | "auto"` beside
 `width: number | "auto"`, whose `width` is a parameter of
 `enum OptionsWidth { F64(f64); @js("auto") Auto; }`, has `new(count:
-&OptionsCount, width: f64)` and `new_auto(count: &OptionsCount)`, which
+OptionsCount, width: f64)` and `new_auto(count: OptionsCount)`, which
 fills `width`: a factory that fills a literal where `new` is taken is
 named for the literals it fills.
 
@@ -1364,11 +1364,11 @@ pub fn set_kind_text(&self);
   an open set of them borrowed (`set_open(&OptionsOpen)`), which is the
   [enum](#unions) the getter reads, so its value can be passed straight
   back.
-* An enum of literals of more than one kind is borrowed whole too,
-  [a literal that is no string its primitive's
-  variant](#a-literal-that-is-no-string): `set_mode(&OptionsMode)` takes
-  `OptionsMode::X` and `OptionsMode::Bool(true)`, and `set_digits(&OptionsDigits)`
-  `OptionsDigits::Auto` and `OptionsDigits::F64(2.0)`.
+* An enum of literals of more than one kind is taken whole and by value
+  too, [each literal a variant](#a-literal-that-is-no-string):
+  `set_mode(OptionsMode)` takes `OptionsMode::X` and
+  `OptionsMode::True`, and `set_digits(OptionsDigits)`
+  `OptionsDigits::Auto` and `OptionsDigits::Two`.
 * A value of a payload enum binds as [a method's parameter
   does](#signature-flattening), a string literal arm being a constant,
   and the enum the getter reads whole: `set_width(&OptionsWidth)`,
@@ -4282,7 +4282,8 @@ under its alias's name or the one the producer gives it (`type Kind =
 }`; [IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#enums),
 [Unions](#unions)). An enum of string literals alone is a
 wasm-bindgen string enum, whose variant discriminants are the JS
-string values and whose variants are the IR's arms. One literal is an
+string values and whose variants are the IR's arms, and so is one of
+[literals of more than one kind](#a-literal-that-is-no-string). One literal is an
 enum of one arm (`type WakeLockType = "screen"` is `enum WakeLockType {
 Screen = "screen" }`), which a parameter passes as a constant of its
 binding ([Inline wrappers](#inline-wrappers)), and a TypeScript `enum`
@@ -4416,30 +4417,34 @@ pub mod timing {
 
 ### A literal that is no string
 
-A wasm-bindgen enum has a variant of a string literal alone, so a unit
-arm whose literal is a boolean or a number is a variant of its
-primitive, and its enum a [dynamic union](#unions) and no string enum,
-but for integers alone that fit 32 bits, which are a [numeric
-enum](#string-and-numeric-enums). The number arms of one enum are its
-one `F64(f64)`, where the first is declared, and so is the `@fallback
-Other(F64)` that ends them, so an open set of numbers, or numbers that
-are no integers alone, is [one variant](#one-variant), `f64`:
+A wasm-bindgen enum of literals has a variant of a string, a boolean or
+a number, where a boolean or a number stands beside a literal of
+another kind. So an enum of literals of more than one kind is declared
+as a string enum is, each arm a variant of its own literal, and is read
+and written whole and by value: both are exact, as JS gives and takes
+no value but the enum's.
+
+Literals of one primitive that are no strings are that primitive.
+Integers alone that fit 32 bits are a [numeric
+enum](#string-and-numeric-enums). The number arms of an enum that has a
+payload are its one `F64(f64)`, where the first is declared, and so is
+the `@fallback Other(F64)` that ends them, so an open set of numbers,
+or numbers that are no integers alone, is [one variant](#one-variant),
+`f64`:
 
 | IR                                                                      | Rust                                           |
 |-------------------------------------------------------------------------|------------------------------------------------|
-| `enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }`             | `enum ModeKind { Bool(bool), X = "x", Y = "y" }` |
-| `enum DigitsKind { @js("auto") Auto; @js(0) Zero; @js(1) One; }`        | `enum DigitsKind { Auto = "auto", F64(f64) }`  |
+| `enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }`             | `enum ModeKind { True = true, X = "x", Y = "y" }` |
+| `enum DigitsKind { @js("auto") Auto; @js(0) Zero; @js(1) One; }`        | `enum DigitsKind { Auto = "auto", Zero = 0, One = 1 }` |
+| `enum RatioKind { @js(false) False; @js(0.5) N0Dot5; }`                 | `enum RatioKind { False = false, N0Dot5 = 0.5 }` |
 | `enum Flag { @js(true) True; @js(false) False; }`, `flag(x: Flag): Flag` | `fn flag(x: bool) -> bool`                     |
 | `enum Status { @js(200) N200; @js(404) N404; @fallback Other(F64); }`   | `pub type Status = f64;`                       |
 | `enum Ratio { @js(0.5) N0Dot5; @js(1) One; }`                           | `pub type Ratio = f64;`                        |
 
-It is read and written whole, borrowed, with a `From` of each
-primitive (`true.into()`, `2.0.into()`). A read is exact: JS gives no
-value but the enum's. A write is not, until wasm-bindgen's enums have
-boolean and number discriminants: `ModeKind::Bool(false)` and
-`DigitsKind::F64(7.5)` are written as they are, though the enum holds
-neither. `a_literal_that_is_no_string_is_a_variant_of_its_primitive_until_wasm_bindgen_has_it`
-in `wasm-bindgen/src/enums.rs` pins this.
+No one primitive carries literals of more than one kind, so a list
+holds the enum in both modes (`&[ModeKind]`, `Vec<ModeKind>`), and a
+`JsGeneric` position that would take a string enum's `JsString` takes
+`JsValue`, which `ModeKind::from_js_value` reads.
 
 ### Enums Rust declares no type for
 

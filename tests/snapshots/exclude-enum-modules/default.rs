@@ -23,40 +23,30 @@ extern "C" {
     pub fn try_level() -> Result<LevelResult, JsValue>;
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Grade {
-    F64(f64),
+    Zero = 0,
+    One = 1,
+    Two = 2,
     Auto = "auto",
 }
-impl ::core::convert::From<f64> for Grade {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
-    F64(f64),
+    Zero = 0,
+    One = 1,
     Top = "top",
-}
-impl ::core::convert::From<f64> for Level {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
 }
 pub mod scale {
     #[allow(unused_imports)]
     use super::*;
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Grade {
-        F64(f64),
+        Zero = 0,
+        Five = 5,
+        N10 = 10,
         Auto = "auto",
-    }
-    impl ::core::convert::From<f64> for Grade {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
     }
 }
 #[wasm_bindgen(module = "grades")]
@@ -76,15 +66,11 @@ pub mod inner {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            F64(f64),
+            Zero = 0,
+            Seven = 7,
             Auto = "auto",
-        }
-        impl ::core::convert::From<f64> for Grade {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen(module = "grades")]
@@ -144,15 +130,11 @@ pub mod slow {
     #[allow(unused_imports)]
     use super::*;
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Rate {
-        F64(f64),
+        Zero = 0,
+        Three = 3,
         Max = "max",
-    }
-    impl ::core::convert::From<f64> for Rate {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
     }
 }
 #[wasm_bindgen(module = "grades")]
@@ -186,15 +168,11 @@ pub mod other {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            F64(f64),
+            Zero = 0,
+            Nine = 9,
             Auto = "auto",
-        }
-        impl ::core::convert::From<f64> for Grade {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen(module = "other")]
@@ -219,15 +197,11 @@ pub mod other {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Level {
-            F64(f64),
+            Zero = 0,
+            Three = 3,
             Top = "top",
-        }
-        impl ::core::convert::From<f64> for Level {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen(module = "other")]
@@ -270,15 +244,11 @@ pub mod other {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Rate {
-            F64(f64),
+            Zero = 0,
+            Four = 4,
             Max = "max",
-        }
-        impl ::core::convert::From<f64> for Rate {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen(module = "other")]

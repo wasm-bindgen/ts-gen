@@ -171,27 +171,17 @@ pub enum FeedbackValue {
 pub type RatioResult = f64;
 pub type CountResult = f64;
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SizeResult {
     Auto = "auto",
-    F64(f64),
-}
-impl ::core::convert::From<f64> for SizeResult {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
+    Zero = 0,
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RepeatResult {
-    Bool(bool),
+    True = true,
     X = "x",
     Y = "y",
-}
-impl ::core::convert::From<bool> for RepeatResult {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

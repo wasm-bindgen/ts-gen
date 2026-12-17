@@ -62,7 +62,7 @@ extern "C" {
 #[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setLevel")]
-    pub fn set_level(level: &SetLevelLevel) -> Result<(), JsValue>;
+    pub fn set_level(level: SetLevelLevel) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "primitive-unions-mono", experimental_generic_mono)]
 extern "C" {
@@ -1186,15 +1186,11 @@ impl ::core::convert::From<&Symbol> for SetKeyedValue {
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SetLevelLevel {
-    F64(f64),
+    One = 1,
+    Two = 2,
     Auto = "auto",
-}
-impl ::core::convert::From<f64> for SetLevelLevel {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

@@ -16,7 +16,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
     pub fn set_fractional_second_digits(
         this: &DigitsOptions,
-        val: &DigitsOptionsFractionalSecondDigits,
+        val: DigitsOptionsFractionalSecondDigits,
     );
     #[wasm_bindgen(method, getter, js_name = "roundingMode")]
     pub fn rounding_mode(this: &DigitsOptions) -> Option<DigitsOptionsRoundingMode>;
@@ -42,7 +42,7 @@ pub struct DigitsOptionsBuilder {
     inner: DigitsOptions,
 }
 impl DigitsOptionsBuilder {
-    pub fn fractional_second_digits(self, val: &DigitsOptionsFractionalSecondDigits) -> Self {
+    pub fn fractional_second_digits(self, val: DigitsOptionsFractionalSecondDigits) -> Self {
         self.inner.set_fractional_second_digits(val);
         self
     }
@@ -67,10 +67,10 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn digits(this: &RequiredDigits) -> RequiredDigitsDigits;
     #[wasm_bindgen(method, setter)]
-    pub fn set_digits(this: &RequiredDigits, val: &RequiredDigitsDigits);
+    pub fn set_digits(this: &RequiredDigits, val: RequiredDigitsDigits);
 }
 impl RequiredDigits {
-    pub fn new(digits: &RequiredDigitsDigits) -> RequiredDigits {
+    pub fn new(digits: RequiredDigitsDigits) -> RequiredDigits {
         let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_digits(digits);
         inner
@@ -84,10 +84,10 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &Toggle) -> ToggleMode;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Toggle, val: &ToggleMode);
+    pub fn set_mode(this: &Toggle, val: ToggleMode);
 }
 impl Toggle {
-    pub fn new(mode: &ToggleMode) -> Toggle {
+    pub fn new(mode: ToggleMode) -> Toggle {
         let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
         inner
@@ -172,15 +172,19 @@ pub enum ReasoningEffort {
     High = "high",
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DigitsOptionsFractionalSecondDigits {
     Auto = "auto",
-    F64(f64),
-}
-impl ::core::convert::From<f64> for DigitsOptionsFractionalSecondDigits {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
+    Zero = 0,
+    One = 1,
+    Two = 2,
+    Three = 3,
+    Four = 4,
+    Five = 5,
+    Six = 6,
+    Seven = 7,
+    Eight = 8,
+    Nine = 9,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -189,27 +193,19 @@ pub enum DigitsOptionsRoundingMode {
     Floor = "floor",
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RequiredDigitsDigits {
     Auto = "auto",
-    F64(f64),
-}
-impl ::core::convert::From<f64> for RequiredDigitsDigits {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
+    Zero = 0,
+    One = 1,
+    Two = 2,
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToggleMode {
-    Bool(bool),
+    True = true,
     X = "x",
     Y = "y",
-}
-impl ::core::convert::From<bool> for ToggleMode {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,13 +1,14 @@
 //! Declared enums: the Rust enum of each, and the functions its statics
 //! are.
 //!
-//! wasm-bindgen has an enum of string values, one of 32-bit numbers and
+//! wasm-bindgen has an enum of literal values, one of 32-bit numbers and
 //! one of payloads, told apart as a value is read. An enum whose arms,
-//! its bases' among them, are all literals or all numbers that fit is
-//! the first or the second, and one with a payload the third, where each
-//! arm is one type Rust binds. Any other is no Rust type: numbers that
-//! don't fit are a number, and the rest any value, a throws enum among
-//! them.
+//! its bases' among them, are all strings or literals of more than one
+//! kind, or all numbers that fit, is the first or the second, and one
+//! with a payload the third, where each arm is one type Rust binds.
+//! Literals of one primitive that are no strings are that primitive:
+//! numbers that don't fit a number, and booleans a boolean. Any other
+//! is any value, a throws enum among them.
 //!
 //! An enum of payloads is read as itself, borrowed as an argument, held
 //! by a list, and converts `From` each Rust type that gives a payload.
@@ -15,7 +16,7 @@
 use std::collections::HashMap;
 
 use proc_macro2::TokenStream;
-use quote::quote;
+use quote::{quote, ToTokens};
 use ts_gen_abi::enums::{self, EnumRef, Flat, FlatArm, Shape};
 use ts_gen_abi::ir::{Decl, Enum, JsEntries, Literal, Scalar, Type, TypeRef};
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
@@ -43,12 +44,32 @@ pub(crate) struct Readings {
 /// no binding, or none for an arm that isn't one type.
 type Unread = Option<Unbound>;
 
-/// Whether each literal of `flat`'s arms is a string: wasm-bindgen has
-/// no variant of another literal.
+/// Whether `flat`'s arms have a string, a number and a boolean among
+/// their literals.
+fn kinds(flat: &Flat<'_>) -> [bool; 3] {
+    let literals = || {
+        flat.arms
+            .iter()
+            .filter_map(|a| a.arm.meta.attrs.js.literal())
+    };
+    let has = |kind: fn(&Literal) -> bool| literals().any(kind);
+    [
+        has(|l| matches!(l, Literal::Str(_))),
+        has(|l| matches!(l, Literal::Int(_) | Literal::Float(_))),
+        has(|l| matches!(l, Literal::Bool(_))),
+    ]
+}
+
+/// Whether each literal of `flat`'s arms is a string.
 fn strings(flat: &Flat<'_>) -> bool {
-    let string =
-        |a: &FlatArm<'_>| matches!(a.arm.meta.attrs.js.literal(), None | Some(Literal::Str(_)));
-    flat.arms.iter().all(string)
+    matches!(kinds(flat), [_, false, false])
+}
+
+/// Whether wasm-bindgen has an enum of the literals of `flat`'s arms:
+/// strings alone, or literals of more than one kind, where a boolean or
+/// a number stands beside another.
+fn literals(flat: &Flat<'_>) -> bool {
+    strings(flat) || kinds(flat).iter().filter(|k| **k).count() > 1
 }
 
 /// The number each arm of `flat` crosses as, where each is one: a
@@ -91,17 +112,22 @@ impl<'a> Gen<'a> {
         };
         let flat = enums::flatten(&self.symbols, this).ok()?;
         match flat.shape {
-            Shape::Unit if strings(&flat) => Some(flat),
+            Shape::Unit if literals(&flat) => Some(flat),
             Shape::Payload => None,
             Shape::Unit | Shape::Carrier(_) => numbers(&flat).filter(|n| fit(n)).map(|_| flat),
         }
     }
 
-    /// Whether Rust declares the enum `e` of `loc`, and then whether it
-    /// is one of numbers.
-    pub(crate) fn numeric(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> Option<bool> {
+    /// The primitive that carries each value of the enum `e` of `loc`,
+    /// where Rust declares it: a number, a string, or any value for
+    /// literals of more than one kind.
+    pub(crate) fn carried(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> Option<Type> {
         let flat = self.unit_enum(loc, lib, e)?;
-        Some(numbers(&flat).is_some())
+        Some(match (numbers(&flat), strings(&flat)) {
+            (Some(_), _) => Type::Scalar(Scalar::F64),
+            (None, true) => Type::Str,
+            (None, false) => Type::Any,
+        })
     }
 
     /// The statics of the enum `e` of `at`, which are the functions of a
@@ -171,12 +197,19 @@ impl<'a> Gen<'a> {
             let doc = doc(&a.arm.meta.doc);
             let value = values.as_ref().map(|v| v[i]);
             let value = match (value, signed) {
-                (Some(n), true) => proc_macro2::Literal::i32_suffixed(n as i32),
-                (Some(n), false) => proc_macro2::Literal::u32_suffixed(n as u32),
+                (Some(n), true) => proc_macro2::Literal::i32_suffixed(n as i32).into_token_stream(),
+                (Some(n), false) => {
+                    proc_macro2::Literal::u32_suffixed(n as u32).into_token_stream()
+                }
                 // A unit `@fallback` has no value to be a variant of.
                 (None, _) => match a.arm.meta.attrs.js.literal()? {
-                    Literal::Str(s) => proc_macro2::Literal::string(s),
-                    _ => return None,
+                    Literal::Str(s) => quote! { #s },
+                    Literal::Bool(b) => quote! { #b },
+                    Literal::Int(n) => proc_macro2::Literal::i64_unsuffixed(*n).into_token_stream(),
+                    Literal::Float(n) => {
+                        proc_macro2::Literal::f64_unsuffixed(n.0).into_token_stream()
+                    }
+                    Literal::Null => return None,
                 },
             };
             Some(quote! { #doc #name = #value })
@@ -331,12 +364,12 @@ impl<'a> Gen<'a> {
     }
 
     /// A unit enum named `path` at `pos`: itself where it crosses as its
-    /// value, and elsewhere the primitive it carries, a number for one of
-    /// `ints` and a string for any other.
+    /// value, and elsewhere the primitive `carried` that carries it, any
+    /// value for literals of more than one kind.
     pub(crate) fn enum_at(
         &self,
         path: TokenStream,
-        ints: bool,
+        carried: &Type,
         cx: &Context<'_>,
         at: &At<'_>,
         pos: Pos,
@@ -344,17 +377,16 @@ impl<'a> Gen<'a> {
         let mono = self.options.experimental_generic_mono;
         let held = match pos {
             Pos::Ret | Pos::RetJs | Pos::Arg | Pos::Opt => true,
-            Pos::Elem | Pos::ElemArg | Pos::Param | Pos::ParamJs => mono,
+            // Literals of more than one kind have no primitive a list
+            // of them is one of.
+            Pos::Elem | Pos::ElemArg => mono || *carried == Type::Any,
+            Pos::Param | Pos::ParamJs => mono,
             Pos::Inner | Pos::InnerArg => false,
         };
         if held {
             return Ok(path);
         }
-        let carried = match ints {
-            true => Type::Scalar(Scalar::F64),
-            false => Type::Str,
-        };
-        self.ty(&carried, cx, at, pos)
+        self.ty(carried, cx, at, pos)
     }
 
     /// The enum `r` names in `cx`, where it is no unit enum.
@@ -456,7 +488,7 @@ impl<'a> Gen<'a> {
         match flat.shape {
             Shape::Payload => self.arms_of(loc, this).ok().filter(|a| !a.is_empty()),
             // Numbers that don't fit are a number, as a carrier's are.
-            Shape::Unit if !strings(&flat) && numbers(&flat).is_none() => {
+            Shape::Unit if !literals(&flat) && numbers(&flat).is_none() => {
                 self.arms_of(loc, this).ok()
             }
             Shape::Unit | Shape::Carrier(_) => None,
@@ -646,37 +678,50 @@ mod tests {
         assert!(!out.contains("enum Wide"), "{out}");
     }
 
-    /// wasm-bindgen's enums have a variant of a string literal alone, so
-    /// an arm of `true` or of a number is a variant of its primitive, and
-    /// `ModeKind::Bool(false)` can be written. This fails first when a
-    /// variant has a boolean or a number as its discriminant, and the
-    /// enum is then `True = true`.
+    /// Literals of more than one kind are an enum of them, each arm a
+    /// variant of its own literal, so neither `false` nor `7.5` can be
+    /// written where the enum holds neither. Literals of one primitive
+    /// that are no strings are that primitive.
     #[test]
-    fn a_literal_that_is_no_string_is_a_variant_of_its_primitive_until_wasm_bindgen_has_it() {
+    fn a_literal_that_is_no_string_is_a_variant_of_its_literal_beside_another_kind() {
         let ir = "interface Toggle {\n  @js(object = { mode = mode }) new(mode: ModeKind);\n  \
                   get mode(): ModeKind;\n  set mode(value: ModeKind);\n  \
-                  get digits(): DigitsKind?;\n  set digits(value: DigitsKind);\n}\n\
+                  get digits(): DigitsKind?;\n  set digits(value: DigitsKind);\n  \
+                  get ratio(): RatioKind;\n  get each(): arr<ModeKind>;\n}\n\
                   enum ModeKind { @js(true) True; @js(\"x\") X; @js(\"y\") Y; }\n\
                   enum DigitsKind { @js(\"auto\") Auto; @js(0) Zero; @js(1) One; @js(-1) NegOne; }\n\
-                  enum Flag { @js(true) True; @js(false) False; }\nflag(x: Flag): Flag;";
+                  enum RatioKind { @js(false) False; @js(0.5) N0Dot5; @js(2) Two; }\n\
+                  enum Flag { @js(true) True; @js(false) False; }\nflag(x: Flag): Flag;\n\
+                  enum Ratio { @js(0.5) N0Dot5; @js(1) One; }\nratio(x: Ratio): Ratio;";
         let out = check(
             ir,
             &[
-                "pub enum ModeKind {\n    Bool(bool),\n    X = \"x\",\n    Y = \"y\",\n}",
-                "pub enum DigitsKind {\n    Auto = \"auto\",\n    F64(f64),\n}",
+                "#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum ModeKind {\n    True = true,\n    X = \"x\",\n    Y = \"y\",\n}",
+                "pub enum DigitsKind {\n    Auto = \"auto\",\n    Zero = 0,\n    One = 1,\n    NegOne = -1,\n}",
+                "pub enum RatioKind {\n    False = false,\n    N0Dot5 = 0.5,\n    Two = 2,\n}",
                 "pub fn mode(this: &Toggle) -> ModeKind;",
-                "pub fn set_mode(this: &Toggle, val: &ModeKind);",
+                "pub fn set_mode(this: &Toggle, val: ModeKind);",
                 "pub fn digits(this: &Toggle) -> Option<DigitsKind>;",
-                "pub fn set_digits(this: &Toggle, val: &DigitsKind);",
-                "pub fn new(mode: &ModeKind) -> Toggle {",
-                "impl ::core::convert::From<bool> for ModeKind {",
-                "impl ::core::convert::From<f64> for DigitsKind {",
+                "pub fn set_digits(this: &Toggle, val: DigitsKind);",
+                "pub fn new(mode: ModeKind) -> Toggle {",
+                // No one primitive carries it, so a list holds the enum.
+                "pub fn each(this: &Toggle) -> Vec<ModeKind>;",
                 // Literals of one primitive are that primitive.
                 "pub fn flag(x: bool) -> bool;",
+                "pub fn ratio(x: f64) -> f64;",
             ],
         );
-        assert!(!out.contains("set_mode_true"), "{out}");
-        assert!(!out.contains("enum Flag"), "{out}");
+        for absent in [
+            "set_mode_true",
+            "enum Flag",
+            "enum Ratio ",
+            "Bool(bool)",
+            "F64(f64)",
+            "From<bool>",
+            "From<f64>",
+        ] {
+            assert!(!out.contains(absent), "{absent}: {out}");
+        }
     }
 
     /// A parameter binds the enum itself too where the program can hold
@@ -721,9 +766,8 @@ mod tests {
         assert!(!out.contains("_with_") && !out.contains("fn m_"), "{out}");
     }
 
-    /// Literals of more than one kind are a unit enum in the IR, which
-    /// Rust declares with a variant per primitive: no arm of it is bound
-    /// apart, as none of a payload enum's would be.
+    /// Literals of more than one kind are a unit enum in the IR, and one
+    /// in Rust: no arm of it is bound apart.
     #[test]
     fn a_parameter_of_literals_of_more_than_one_kind_is_its_enum() {
         let ir = "enum ModeKind { @js(true) True; @js(\"x\") X; }\n\
@@ -735,12 +779,12 @@ mod tests {
         let out = check(
             ir,
             &[
-                "pub enum ModeKind {\n    Bool(bool),\n    X = \"x\",\n}",
-                "pub fn m(this: &I, mode: &ModeKind, digits: &Digits);",
-                "pub fn set_mode(this: &I, val: &ModeKind);",
-                "pub fn set_digits(this: &I, val: &Digits);",
-                "pub fn new(mode: &ModeKind) -> I {",
-                "pub fn digits(self, val: &Digits) -> Self {",
+                "pub enum ModeKind {\n    True = true,\n    X = \"x\",\n}",
+                "pub fn m(this: &I, mode: ModeKind, digits: Digits);",
+                "pub fn set_mode(this: &I, val: ModeKind);",
+                "pub fn set_digits(this: &I, val: Digits);",
+                "pub fn new(mode: ModeKind) -> I {",
+                "pub fn digits(self, val: Digits) -> Self {",
             ],
         );
         for bound in [

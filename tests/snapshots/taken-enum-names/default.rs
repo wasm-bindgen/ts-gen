@@ -145,15 +145,12 @@ impl Levels {
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Grade {
-    F64(f64),
+    Zero = 0,
+    One = 1,
+    Two = 2,
     Auto = "auto",
-}
-impl ::core::convert::From<f64> for Grade {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

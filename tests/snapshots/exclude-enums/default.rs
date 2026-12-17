@@ -313,15 +313,12 @@ pub mod fine {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            F64(f64),
+            Zero = 0,
+            Five = 5,
+            N10 = 10,
             Auto = "auto",
-        }
-        impl ::core::convert::From<f64> for Grade {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen]
@@ -433,15 +430,11 @@ pub mod steep {
         }
     }
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Level {
-        F64(f64),
+        Zero = 0,
+        Seven = 7,
         Top = "top",
-    }
-    impl ::core::convert::From<f64> for Level {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
     }
     #[wasm_bindgen(private, js_namespace = "Steep")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -472,30 +465,22 @@ pub mod coarse {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            F64(f64),
+            Zero = 0,
+            N50 = 50,
             Auto = "auto",
-        }
-        impl ::core::convert::From<f64> for Grade {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     pub mod wide {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            F64(f64),
+            Zero = 0,
+            N100 = 100,
             Auto = "auto",
-        }
-        impl ::core::convert::From<f64> for Grade {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen]
@@ -540,15 +525,11 @@ pub mod mixed {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            F64(f64),
+            Zero = 0,
+            Nine = 9,
             Auto = "auto",
-        }
-        impl ::core::convert::From<f64> for Grade {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen]
@@ -626,15 +607,11 @@ pub mod near {
         pub fn try_range(r: RangeR) -> Result<RangeResult, JsValue>;
     }
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Range {
-        F64(f64),
+        Zero = 0,
+        One = 1,
         Any = "any",
-    }
-    impl ::core::convert::From<f64> for Range {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
     }
     #[wasm_bindgen(private, js_namespace = "Near")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -682,15 +659,11 @@ pub mod far {
         }
     }
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Range {
-        F64(f64),
+        Zero = 0,
+        Nine = 9,
         Any = "any",
-    }
-    impl ::core::convert::From<f64> for Range {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
     }
     #[wasm_bindgen(private, js_namespace = "Far")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -724,15 +697,11 @@ pub mod fi {
             #[allow(unused_imports)]
             use super::*;
             #[wasm_bindgen(private)]
-            #[derive(Clone, Debug)]
+            #[derive(Debug, Clone, Copy, PartialEq, Eq)]
             pub enum Grade {
-                F64(f64),
+                Zero = 0,
+                Three = 3,
                 Auto = "auto",
-            }
-            impl ::core::convert::From<f64> for Grade {
-                fn from(value: f64) -> Self {
-                    Self::F64(value)
-                }
             }
         }
         #[wasm_bindgen]
@@ -802,15 +771,11 @@ pub mod deep {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            F64(f64),
+            Zero = 0,
+            Four = 4,
             Auto = "auto",
-        }
-        impl ::core::convert::From<f64> for Grade {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen]
@@ -991,12 +956,12 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn tone(t: &ToneT);
+    pub fn tone(t: ToneT);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "tone")]
-    pub fn try_tone(t: &ToneT) -> Result<(), JsValue>;
+    pub fn try_tone(t: ToneT) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -1008,61 +973,41 @@ extern "C" {
     pub fn try_toned() -> Result<TonedResult, JsValue>;
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Grade {
-    F64(f64),
+    Zero = 0,
+    One = 1,
+    Two = 2,
     Auto = "auto",
 }
-impl ::core::convert::From<f64> for Grade {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
-    F64(f64),
+    Zero = 0,
+    One = 1,
     Top = "top",
 }
-impl ::core::convert::From<f64> for Level {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Speed {
-    F64(f64),
+    Zero = 0,
+    One = 1,
     Max = "max",
 }
-impl ::core::convert::From<f64> for Speed {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pace {
-    F64(f64),
+    Zero = 0,
+    Two = 2,
     Max = "max",
 }
-impl ::core::convert::From<f64> for Pace {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
     Soft = "soft",
     Loud = "loud",
-    Bool(bool),
+    True = true,
     Off = "off",
-}
-impl ::core::convert::From<bool> for Tone {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1182,26 +1127,16 @@ impl ::core::convert::From<bool> for OtherV {
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToneT {
     Soft = "soft",
     Loud = "loud",
-    Bool(bool),
-}
-impl ::core::convert::From<bool> for ToneT {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
+    True = true,
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TonedResult {
     Soft = "soft",
     Loud = "loud",
-    Bool(bool),
-}
-impl ::core::convert::From<bool> for TonedResult {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
+    True = true,
 }

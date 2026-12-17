@@ -109,7 +109,7 @@ impl<'a> Gen<'a> {
         match self.symbols.resolve_decl(&r.path, cx) {
             Some((loc, TypeDecl::Enum(e))) => {
                 let lib = self.symbols.lib_of(&r.path, cx);
-                self.numeric(&loc, lib, e).is_some()
+                self.carried(&loc, lib, e).is_some()
             }
             Some((loc, TypeDecl::Alias(_))) if self.symbols.lib_of(&r.path, cx).is_none() => {
                 match self.symbols.unfold(r, cx) {

@@ -44383,7 +44383,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_repeat(
         this: &RequestInitCfPropertiesImageDraw,
-        val: &RequestInitCfPropertiesImageDrawRepeat,
+        val: RequestInitCfPropertiesImageDrawRepeat,
     );
     #[doc = " Position of the overlay image relative to a given edge. Each property is"]
     #[doc = " an offset in pixels. 0 aligns exactly to the edge. For example, left: 10"]
@@ -44509,7 +44509,7 @@ impl RequestInitCfPropertiesImageDrawBuilder {
         self.inner.set_opacity(val);
         self
     }
-    pub fn repeat(self, val: &RequestInitCfPropertiesImageDrawRepeat) -> Self {
+    pub fn repeat(self, val: RequestInitCfPropertiesImageDrawRepeat) -> Self {
         self.inner.set_repeat(val);
         self
     }
@@ -77803,16 +77803,11 @@ pub enum RequestInitCfPropertiesPolish {
     Off = "off",
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RequestInitCfPropertiesImageDrawRepeat {
-    Bool(bool),
+    True = true,
     X = "x",
     Y = "y",
-}
-impl ::core::convert::From<bool> for RequestInitCfPropertiesImageDrawRepeat {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]

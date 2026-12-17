@@ -23,8 +23,9 @@ export interface Feedback {
   readonly value: -1 | 1 | null;
 }
 
-// Any other number literal widens to `number`, and boolean literals to
-// `boolean`, since wasm-bindgen cannot mix them with other discriminants.
+// Number literals alone that are no 32-bit integers widen to `number`, and a
+// boolean literal beside a type to `boolean`. Literals of more than one kind
+// are an enum of them.
 export declare function ratio(): 0.5 | 1;
 export declare function count(): number | 0;
 export declare function wide(): 0 | 4294967296;

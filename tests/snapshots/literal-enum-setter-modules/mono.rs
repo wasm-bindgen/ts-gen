@@ -25,7 +25,7 @@ pub mod uses {
         #[wasm_bindgen(method, getter)]
         pub fn code(this: &Held) -> Option<HeldCode>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_code(this: &Held, val: &HeldCode);
+        pub fn set_code(this: &Held, val: HeldCode);
         #[wasm_bindgen(method, setter, js_name = "code")]
         fn __set_code_with_null(this: &Held, val: &::wasm_bindgen::JsValue);
     }
@@ -35,7 +35,7 @@ pub mod uses {
         }
     }
     impl Held {
-        pub fn new(code: &HeldCode) -> Held {
+        pub fn new(code: HeldCode) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
             inner
@@ -49,15 +49,10 @@ pub mod uses {
     #[allow(dead_code)]
     pub type Maybe<T> = JsNullable<T>;
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HeldCode {
         X = "x",
         Y = "y",
-        F64(f64),
-    }
-    impl ::core::convert::From<f64> for HeldCode {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
+        One = 1,
     }
 }

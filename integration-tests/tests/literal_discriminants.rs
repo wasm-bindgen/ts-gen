@@ -27,12 +27,13 @@ fn literal_discriminants_compile(feedback: &Feedback) {
     let _: f64 = ratio();
     let _: f64 = count();
     let _: f64 = wide();
-    match size() {
-        SizeResult::Auto | SizeResult::F64(_) => {}
-    }
-    match repeat() {
-        RepeatResult::Bool(_) | RepeatResult::X | RepeatResult::Y => {}
-    }
+    let _: [SizeResult; 3] = [size(), SizeResult::Auto, SizeResult::Zero];
+    let _: [RepeatResult; 4] = [
+        repeat(),
+        RepeatResult::True,
+        RepeatResult::X,
+        RepeatResult::Y,
+    ];
     match flag() {
         FlagResult::Bool(_) | FlagResult::ArrayBuffer(_) => {}
     }
