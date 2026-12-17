@@ -1235,13 +1235,13 @@ EmailAttachment::new(disposition: &EmailAttachmentDisposition, content, filename
 ```
 
 Literals of more than one kind are one enum in the IR, which the
-factory borrows whole [as its setter does](#union-setters): an `Options`
-of `digits: "auto" | 0 | 1 | 2` has `new(digits: &OptionsDigits)`
+factory takes whole [as its setter does](#union-setters): an `Options`
+of `digits: "auto" | 0 | 1 | 2` has `new(digits: OptionsDigits)`
 alone, and one of `mode: true | "x" | "y"` has `new(mode:
-&OptionsMode)`. One of a `readonly count: 1 | 2 | "auto"` beside
+OptionsMode)`. One of a `readonly count: 1 | 2 | "auto"` beside
 `width: number | "auto"`, whose `width` is a parameter of
 `enum OptionsWidth { F64(f64); @js("auto") Auto; }`, has `new(count:
-&OptionsCount, width: f64)` and `new_auto(count: &OptionsCount)`, which
+OptionsCount, width: f64)` and `new_auto(count: OptionsCount)`, which
 fills `width`: a factory that fills a literal where `new` is taken is
 named for the literals it fills.
 
@@ -1333,7 +1333,7 @@ get kind(): OptionsKind?;
 set kind(value: OptionsKind);
 
 enum OptionsMode { @js(true) True; @js("x") X; @js("y") Y; }
-enum OptionsDigits { @js("auto") Auto; @js(0) Zero; @js(1) One; @js(2) Two; @js(3) Three; }
+enum OptionsDigits { @js("auto") Auto; 0; 1; 2; 3; }
 enum OptionsWidth { F64(f64); @js("auto") Auto; }
 enum OptionsKind { @js("text") Text; }
 ```
@@ -1364,11 +1364,11 @@ pub fn set_kind_text(&self);
   an open set of them borrowed (`set_open(&OptionsOpen)`), which is the
   [enum](#unions) the getter reads, so its value can be passed straight
   back.
-* An enum of literals of more than one kind is borrowed whole too,
-  [a literal that is no string its primitive's
-  variant](#a-literal-that-is-no-string): `set_mode(&OptionsMode)` takes
-  `OptionsMode::X` and `OptionsMode::Bool(true)`, and `set_digits(&OptionsDigits)`
-  `OptionsDigits::Auto` and `OptionsDigits::F64(2.0)`.
+* An enum of literals of more than one kind is taken whole and by value
+  too, [each literal a variant](#a-literal-that-is-no-string):
+  `set_mode(OptionsMode)` takes `OptionsMode::X` and
+  `OptionsMode::True`, and `set_digits(OptionsDigits)`
+  `OptionsDigits::Auto` and `OptionsDigits::_2`.
 * A value of a payload enum binds as [a method's parameter
   does](#signature-flattening), a string literal arm being a constant,
   and the enum the getter reads whole: `set_width(&OptionsWidth)`,
@@ -3196,7 +3196,7 @@ impl KVNamespace {
   overload's literal union is the IR's enum, one parameter of it
   (`CompressionStream::new(format: CompressionStreamFormat)`), a
   number literal union a C-style one (`f(v: 0 | 1)` takes
-  `enum FV { Zero = 0, One = 1 }`),
+  `enum FV { _0 = 0, _1 = 1 }`),
   and it stays whole beside another overload's lone literal:
   `SubtleCrypto`'s `exportKey(format: "jwk", …)` beside
   `exportKey(format: "raw" | "pkcs8" | "spki", …)` is
@@ -3514,9 +3514,12 @@ each element, and a read is written back as it is:
 
 A variant is an arm a read can tell from the others, in the IR's order.
 
-* A string literal arm is a unit variant whose discriminant is the
-  literal (`Auto = "auto"`), which wasm-bindgen routes as that value. It
-  is named for its value in PascalCase: two of one name are numbered
+* A literal arm is a unit variant whose discriminant is the literal
+  (`Auto = "auto"`, `_0 = 0`), which wasm-bindgen routes as that
+  value. It is named for its value, a string's in PascalCase and a
+  number's after `_`, with `Neg` for its sign and `_` for its point
+  (`_200`, `_Neg1`, `_0_5`): two of
+  one name are numbered
   (`"a b"` and `"A_B"` are `AB` and `AB2`), a literal without a word is
   its symbols spelled out (`"*"` is `Star`), and the empty string is
   `Empty`. A string enum's variant of the same literal has the same
@@ -4282,7 +4285,8 @@ under its alias's name or the one the producer gives it (`type Kind =
 }`; [IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#enums),
 [Unions](#unions)). An enum of string literals alone is a
 wasm-bindgen string enum, whose variant discriminants are the JS
-string values and whose variants are the IR's arms. One literal is an
+string values and whose variants are the IR's arms, and so is one of
+[literals of more than one kind](#a-literal-that-is-no-string). One literal is an
 enum of one arm (`type WakeLockType = "screen"` is `enum WakeLockType {
 Screen = "screen" }`), which a parameter passes as a constant of its
 binding ([Inline wrappers](#inline-wrappers)), and a TypeScript `enum`
@@ -4305,9 +4309,9 @@ pub enum Color {
 Numeric enums lower similarly with explicit discriminant values and a
 `#[repr(u32)]` / `#[repr(i32)]` chosen from the value range: a carrier
 enum, by its values, and an enum of integer literals alone, by its
-literals (`enum KeepAlive { @js(0) Zero; @js(1) One; }`, which `type
-KeepAlive = 0 | 1;` lowers to, and `enum Step { @js(-1) NegOne; @js(0)
-Zero; @js(1) One; }`), its variants the IR's arms. wasm-bindgen reads
+literals (`enum KeepAlive { 0; 1; }`, which `type KeepAlive = 0 | 1;`
+lowers to, and `enum Step { -1; 0; 1; }`), its variants the IR's arms,
+two spelt as one name numbered (`_0`, `_02`). wasm-bindgen reads
 one as closed, a number with no variant a thrown error, as the IR reads
 an index enum with no `@fallback`
 ([IR.md §8](IR.md#extensibility)):
@@ -4316,11 +4320,11 @@ an index enum with no `@fallback`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum KeepAlive {
-    Zero = 0u32,
-    One = 1u32,
+    _0 = 0u32,
+    _1 = 1u32,
 }
 #[repr(i32)]
-pub enum Step { NegOne = -1i32, Zero = 0i32, One = 1i32 }
+pub enum Step { _Neg1 = -1i32, _0 = 0i32, _1 = 1i32 }
 ```
 
 ### Member aliases and constant initialisers
@@ -4416,30 +4420,36 @@ pub mod timing {
 
 ### A literal that is no string
 
-A wasm-bindgen enum has a variant of a string literal alone, so a unit
-arm whose literal is a boolean or a number is a variant of its
-primitive, and its enum a [dynamic union](#unions) and no string enum,
-but for integers alone that fit 32 bits, which are a [numeric
-enum](#string-and-numeric-enums). The number arms of one enum are its
-one `F64(f64)`, where the first is declared, and so is the `@fallback
-Other(F64)` that ends them, so an open set of numbers, or numbers that
-are no integers alone, is [one variant](#one-variant), `f64`:
+A wasm-bindgen enum of literals has a variant of a string, a boolean or
+a number, where a boolean or a number stands beside a literal of
+another kind. So an enum of literals of more than one kind is declared
+as a string enum is, each arm a variant of its own literal, and is read
+and written whole and by value: both are exact, as JS gives and takes
+no value but the enum's.
+
+Literals of one primitive that are no strings are that primitive, so
+numbers that are no integers alone are `f64`, in a list `&[f64]` under
+`slice = "array"`. Integers alone that fit
+32 bits are a [numeric enum](#string-and-numeric-enums). In an enum
+with a payload each literal arm is a [variant of its
+literal](#variants) too, so number literals beside the `@fallback
+Other(F64)` that ends them are an open set of numbers, as string
+literals beside `Other(Str)` are one of strings: borrowed, with a
+`From<f64>`.
 
 | IR                                                                      | Rust                                           |
 |-------------------------------------------------------------------------|------------------------------------------------|
-| `enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }`             | `enum ModeKind { Bool(bool), X = "x", Y = "y" }` |
-| `enum DigitsKind { @js("auto") Auto; @js(0) Zero; @js(1) One; }`        | `enum DigitsKind { Auto = "auto", F64(f64) }`  |
+| `enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }`             | `enum ModeKind { True = true, X = "x", Y = "y" }` |
+| `enum DigitsKind { @js("auto") Auto; 0; 1; }`                           | `enum DigitsKind { Auto = "auto", _0 = 0, _1 = 1 }` |
+| `enum RatioKind { @js(false) False; 0.5; }`                             | `enum RatioKind { False = false, _0_5 = 0.5 }` |
 | `enum Flag { @js(true) True; @js(false) False; }`, `flag(x: Flag): Flag` | `fn flag(x: bool) -> bool`                     |
-| `enum Status { @js(200) N200; @js(404) N404; @fallback Other(F64); }`   | `pub type Status = f64;`                       |
-| `enum Ratio { @js(0.5) N0Dot5; @js(1) One; }`                           | `pub type Ratio = f64;`                        |
+| `enum Status { 200; 404; @fallback Other(F64); }`                       | `enum Status { _200 = 200, _404 = 404, F64(f64) }` |
+| `enum Ratio { 0.5; 1; }`                                                | `pub type Ratio = f64;`                        |
 
-It is read and written whole, borrowed, with a `From` of each
-primitive (`true.into()`, `2.0.into()`). A read is exact: JS gives no
-value but the enum's. A write is not, until wasm-bindgen's enums have
-boolean and number discriminants: `ModeKind::Bool(false)` and
-`DigitsKind::F64(7.5)` are written as they are, though the enum holds
-neither. `a_literal_that_is_no_string_is_a_variant_of_its_primitive_until_wasm_bindgen_has_it`
-in `wasm-bindgen/src/enums.rs` pins this.
+No one primitive carries literals of more than one kind, so a list
+holds the enum in both modes (`&[ModeKind]`, `Vec<ModeKind>`), and a
+`JsGeneric` position that would take a string enum's `JsString` takes
+`JsValue`, which `ModeKind::from_js_value` reads.
 
 ### Enums Rust declares no type for
 
@@ -4457,7 +4467,7 @@ its arms are:
 | IR                                                           | Rust                                           |
 |--------------------------------------------------------------|------------------------------------------------|
 | `enum Wide: i64 { Big = 9223372036854775807; }`, `get wide(): Wide` | `fn wide() -> f64`                      |
-| `enum Far { @js(0) Zero; @js(4294967296) N4294967296; }`, `far(): Far` | `fn far() -> f64`                     |
+| `enum Far { 0; 4294967296; }`, `far(): Far`                  | `fn far() -> f64`                              |
 | `enum Any2 { Pair(str, f64); }`, `get pair(): Any2?`         | `fn pair() -> JsValue`                         |
 | `take(p: Any2, q: arr<Any2>)`                                | `fn take(p: &JsValue, q: &[JsValue])`          |
 

@@ -5460,16 +5460,16 @@ namespace Intl {
   }
 
   enum DurationFormatOptionsFractionalDigits {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
-    @js(3) Three;
-    @js(4) Four;
-    @js(5) Five;
-    @js(6) Six;
-    @js(7) Seven;
-    @js(8) Eight;
-    @js(9) Nine;
+    0;
+    1;
+    2;
+    3;
+    4;
+    5;
+    6;
+    7;
+    8;
+    9;
   }
 }
 

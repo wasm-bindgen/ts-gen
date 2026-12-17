@@ -386,7 +386,7 @@ enum class PlainKind(val index: Int) {
 }
 
 enum class SquareSides(val index: Int) {
-    Four(1);
+    _4(1);
 
     companion object {
         fun fromIndex(index: Int): SquareSides = entries.first { it.index == index }

@@ -461,8 +461,8 @@ enum AgentMemoryMessageRole {
 }
 
 enum ScaleBy {
-  @js(-1) NegOne;
-  @js(2) Two;
+  -1;
+  2;
 }
 
 enum DigitDigit {
@@ -531,8 +531,8 @@ enum AttachmentDisposition {
 }
 
 enum StatusCode {
-  @js(200) N200;
-  @js(404) N404;
+  200;
+  404;
 }
 
 enum PartType {

@@ -35,8 +35,8 @@ export enum AgentMemoryMessageRole {
 }
 
 export enum ScaleBy {
-  NegOne = 1,
-  Two = 2,
+  _Neg1 = 1,
+  _2 = 2,
 }
 
 export enum DigitDigit {
@@ -105,8 +105,8 @@ export enum AttachmentDisposition {
 }
 
 export enum StatusCode {
-  N200 = 1,
-  N404 = 2,
+  _200 = 1,
+  _404 = 2,
 }
 
 export enum PartType {

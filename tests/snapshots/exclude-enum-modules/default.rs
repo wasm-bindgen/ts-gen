@@ -23,40 +23,30 @@ extern "C" {
     pub fn try_level() -> Result<LevelResult, JsValue>;
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Grade {
-    F64(f64),
+    _0 = 0,
+    _1 = 1,
+    _2 = 2,
     Auto = "auto",
 }
-impl ::core::convert::From<f64> for Grade {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
-    F64(f64),
+    _0 = 0,
+    _1 = 1,
     Top = "top",
-}
-impl ::core::convert::From<f64> for Level {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
 }
 pub mod scale {
     #[allow(unused_imports)]
     use super::*;
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Grade {
-        F64(f64),
+        _0 = 0,
+        _5 = 5,
+        _10 = 10,
         Auto = "auto",
-    }
-    impl ::core::convert::From<f64> for Grade {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
     }
 }
 #[wasm_bindgen(module = "grades")]
@@ -76,15 +66,11 @@ pub mod inner {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            F64(f64),
+            _0 = 0,
+            _7 = 7,
             Auto = "auto",
-        }
-        impl ::core::convert::From<f64> for Grade {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen(module = "grades")]
@@ -111,16 +97,16 @@ pub mod inner {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeResult {
-        Zero = 0u32,
-        Seven = 7u32,
+        _0 = 0u32,
+        _7 = 7u32,
     }
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum OuterResult {
-        Zero = 0u32,
-        Five = 5u32,
-        N10 = 10u32,
+        _0 = 0u32,
+        _5 = 5u32,
+        _10 = 10u32,
     }
 }
 #[wasm_bindgen(module = "grades")]
@@ -144,15 +130,11 @@ pub mod slow {
     #[allow(unused_imports)]
     use super::*;
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Rate {
-        F64(f64),
+        _0 = 0,
+        _3 = 3,
         Max = "max",
-    }
-    impl ::core::convert::From<f64> for Rate {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
     }
 }
 #[wasm_bindgen(module = "grades")]
@@ -168,16 +150,16 @@ extern "C" {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum GradeResult {
-    Zero = 0u32,
-    Five = 5u32,
-    N10 = 10u32,
+    _0 = 0u32,
+    _5 = 5u32,
+    _10 = 10u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum RateResult {
-    Zero = 0u32,
-    Three = 3u32,
+    _0 = 0u32,
+    _3 = 3u32,
 }
 pub mod other {
     #[allow(unused_imports)]
@@ -186,15 +168,11 @@ pub mod other {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            F64(f64),
+            _0 = 0,
+            _9 = 9,
             Auto = "auto",
-        }
-        impl ::core::convert::From<f64> for Grade {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen(module = "other")]
@@ -219,15 +197,11 @@ pub mod other {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Level {
-            F64(f64),
+            _0 = 0,
+            _3 = 3,
             Top = "top",
-        }
-        impl ::core::convert::From<f64> for Level {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen(module = "other")]
@@ -270,15 +244,11 @@ pub mod other {
         #[allow(unused_imports)]
         use super::*;
         #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Rate {
-            F64(f64),
+            _0 = 0,
+            _4 = 4,
             Max = "max",
-        }
-        impl ::core::convert::From<f64> for Rate {
-            fn from(value: f64) -> Self {
-                Self::F64(value)
-            }
         }
     }
     #[wasm_bindgen(module = "other")]
@@ -294,51 +264,51 @@ pub mod other {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeResult {
-        Zero = 0u32,
-        Nine = 9u32,
+        _0 = 0u32,
+        _9 = 9u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GlobalResult {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+        _0 = 0u32,
+        _1 = 1u32,
+        _2 = 2u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum LevelResult {
-        Zero = 0u32,
-        Three = 3u32,
+        _0 = 0u32,
+        _3 = 3u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RootLevelResult {
-        Zero = 0u32,
-        One = 1u32,
+        _0 = 0u32,
+        _1 = 1u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RateResult {
-        Zero = 0u32,
-        Four = 4u32,
+        _0 = 0u32,
+        _4 = 4u32,
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum GradeResult {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelResult {
-    Zero = 0u32,
-    One = 1u32,
+    _0 = 0u32,
+    _1 = 1u32,
 }

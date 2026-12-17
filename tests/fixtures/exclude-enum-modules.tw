@@ -5,24 +5,24 @@ grade(): GradeResult throws;
 level(): LevelResult throws;
 
 enum Grade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
   @js("auto") Auto;
 }
 
 enum Level {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
   @js("top") Top;
 }
 
 module "grades" {
   namespace Scale {
     enum Grade {
-      @js(0) Zero;
-      @js(5) Five;
-      @js(10) N10;
+      0;
+      5;
+      10;
       @js("auto") Auto;
     }
   }
@@ -32,8 +32,8 @@ module "grades" {
   namespace Inner {
     namespace Fine {
       enum Grade {
-        @js(0) Zero;
-        @js(7) Seven;
+        0;
+        7;
         @js("auto") Auto;
       }
     }
@@ -42,14 +42,14 @@ module "grades" {
     outer(): OuterResult throws;
 
     enum GradeResult {
-      @js(0) Zero;
-      @js(7) Seven;
+      0;
+      7;
     }
 
     enum OuterResult {
-      @js(0) Zero;
-      @js(5) Five;
-      @js(10) N10;
+      0;
+      5;
+      10;
     }
   }
 
@@ -62,8 +62,8 @@ module "grades" {
 
   namespace Slow {
     enum Rate {
-      @js(0) Zero;
-      @js(3) Three;
+      0;
+      3;
       @js("max") Max;
     }
   }
@@ -71,14 +71,14 @@ module "grades" {
   rate(): RateResult throws;
 
   enum GradeResult {
-    @js(0) Zero;
-    @js(5) Five;
-    @js(10) N10;
+    0;
+    5;
+    10;
   }
 
   enum RateResult {
-    @js(0) Zero;
-    @js(3) Three;
+    0;
+    3;
   }
 
   export { grade, Inner, rate, ExcludeRateMax, Scale, Slow };
@@ -87,8 +87,8 @@ module "grades" {
 module "other" {
   namespace Scale {
     enum Grade {
-      @js(0) Zero;
-      @js(9) Nine;
+      0;
+      9;
       @js("auto") Auto;
     }
   }
@@ -98,8 +98,8 @@ module "other" {
 
   namespace Tier {
     enum Level {
-      @js(0) Zero;
-      @js(3) Three;
+      0;
+      3;
       @js("top") Top;
     }
   }
@@ -116,8 +116,8 @@ module "other" {
 
   namespace Fast {
     enum Rate {
-      @js(0) Zero;
-      @js(4) Four;
+      0;
+      4;
       @js("max") Max;
     }
   }
@@ -125,41 +125,41 @@ module "other" {
   rate(): RateResult throws;
 
   enum GradeResult {
-    @js(0) Zero;
-    @js(9) Nine;
+    0;
+    9;
   }
 
   enum GlobalResult {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 
   enum LevelResult {
-    @js(0) Zero;
-    @js(3) Three;
+    0;
+    3;
   }
 
   enum RootLevelResult {
-    @js(0) Zero;
-    @js(1) One;
+    0;
+    1;
   }
 
   enum RateResult {
-    @js(0) Zero;
-    @js(4) Four;
+    0;
+    4;
   }
 
   export { grade, global, level, rootLevel, rate, ExcludeRateMax, Scale, Tier, Fast };
 }
 
 enum GradeResult {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum LevelResult {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
 }

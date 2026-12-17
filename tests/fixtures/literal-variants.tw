@@ -1,0 +1,48 @@
+// ts-gen-wasm-bindgen --lib-name literal-variants --export literal-variants
+ir 1;
+
+module "literal-variants" {
+  describeRepeat(repeat: Repeat): str throws;
+  describeDigits(digits: Digits): str throws;
+  repeatOf(source: str): Repeat throws;
+  digitsOf(source: str): Digits throws;
+  maybeDigits(source: str): Digits? throws;
+  everyDigit(): arr<Digits> throws;
+  describeAll(digits: arr<Digits>): str throws;
+  laterRepeat(source: str): future<Repeat>;
+
+  interface Options {
+    @js(object = { repeat = repeat })
+    new(repeat: Repeat);
+    get repeat(): Repeat;
+    set repeat(value: Repeat);
+    get digits(): Digits?;
+    set digits(value: Digits);
+  }
+
+  describeOptions(options: Options): str throws;
+  statusOf(source: str): Status throws;
+  describeStatus(status: Status): str throws;
+
+  enum Repeat {
+    @js(true) True;
+    @js("x") X;
+    @js("y") Y;
+  }
+
+  enum Digits {
+    @js("auto") Auto;
+    0;
+    1;
+    -1;
+    0.5;
+  }
+
+  enum Status {
+    200;
+    404;
+    @fallback Other(F64);
+  }
+
+  export { describeRepeat, describeDigits, repeatOf, digitsOf, maybeDigits, everyDigit, describeAll, laterRepeat, describeOptions, statusOf, describeStatus, Repeat, Digits, Options, Status };
+}

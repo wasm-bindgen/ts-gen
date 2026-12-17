@@ -59,6 +59,7 @@ js_code	fixtures.enums.flat.speed_SpeedM	tw:js/global	speed(SpeedM)
 js_code	fixtures.enums.flat.speed_SpeedM_SpeedHint	tw:js/global	speed(SpeedM,SpeedHint)
 js_code	fixtures.enums.flat.tier	tw:js/global	tier()
 js_code	fixtures.enums.flat.ret_f64	tw:ret	f64
+js_code	fixtures.enums.flat.openStatus	tw:js/global	openStatus()
 js_code	fixtures.enums.flat.CompressionStream_new_CompressionStreamFormat	tw:js/global	CompressionStream.new(CompressionStreamFormat)
 js_code	fixtures.enums.flat.DecompressionStream_new_DecompressionStreamFormat	tw:js/global	DecompressionStream.new(DecompressionStreamFormat)
 js_code	fixtures.enums.flat.DecompressionStream_get_format	tw:js/global	DecompressionStream#get:format()
@@ -176,6 +177,8 @@ js_code	fixtures.enums.flat.unbox_SpeedHint	tw:unbox	SpeedHint
 js_code	fixtures.enums.flat.box_SpeedHint	tw:box	SpeedHint
 js_code	fixtures.enums.flat.unbox_TierResult	tw:unbox	TierResult
 js_code	fixtures.enums.flat.box_TierResult	tw:box	TierResult
+js_code	fixtures.enums.flat.unbox_OpenStatusResult	tw:unbox	OpenStatusResult
+js_code	fixtures.enums.flat.box_OpenStatusResult	tw:box	OpenStatusResult
 js_code	fixtures.enums.flat.unbox_CompressionStreamFormat	tw:unbox	CompressionStreamFormat
 js_code	fixtures.enums.flat.box_CompressionStreamFormat	tw:box	CompressionStreamFormat
 js_code	fixtures.enums.flat.unbox_DecompressionStreamFormat	tw:unbox	DecompressionStreamFormat

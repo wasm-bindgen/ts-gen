@@ -25,7 +25,7 @@ export enum PlainKind {
 }
 
 export enum SquareSides {
-  Four = 1,
+  _4 = 1,
 }
 
 export sealed class ResultKind {

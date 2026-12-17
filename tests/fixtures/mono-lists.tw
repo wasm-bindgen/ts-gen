@@ -160,13 +160,13 @@ module "mono-lists" {
   }
 
   enum LevelsValues {
-    @js(1) One;
-    @js(2) Two;
+    1;
+    2;
   }
 
   enum LevelsResult {
-    @js(1) One;
-    @js(2) Two;
+    1;
+    2;
   }
 
   enum MaybeKindsValues {
@@ -185,8 +185,8 @@ module "mono-lists" {
   }
 
   enum ModeOptionsLevels {
-    @js(1) One;
-    @js(2) Two;
+    1;
+    2;
   }
 
   export { tags, tagged, tagsLike, flags, join, sum, bagOf, Bag, rows, unique, lookup, joinTags, awaitTag, firstTag, nextTag, getTags, getMaybeTags, getFlags, fetchTags, fetchMaybeTags, Labels, describeOptions, getValue, Total, Mark, marks, maybeMarks, describeMarks, describeMaybeMarks, describeMarkOptions, route, describeRoute, parts, describeParts, modes, levels, maybeKinds, describeModeOptions, Tag, Tags, LabelOptions, MarkOptions, MarkRoute, Part, Mode, ModeOptions };

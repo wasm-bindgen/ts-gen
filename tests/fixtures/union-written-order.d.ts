@@ -21,6 +21,6 @@ interface Layout {
    * `1`, `Item` and every other number, and not `Count`.
    */
   readonly counted: 1 | Item | number;
-  /** A literal that widens is its primitive's variant, where it's written. */
+  /** Literals of more than one kind are each a variant of their literal, in the order written. */
   readonly width: 2 | 4 | "auto";
 }

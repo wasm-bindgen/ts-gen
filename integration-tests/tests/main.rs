@@ -50,6 +50,7 @@ mod iterables_mono;
 mod literal_discriminants;
 mod literal_overloads;
 mod literal_overloads_mono;
+mod literal_variants;
 mod mixed_literal_factory;
 mod module_export_assignment;
 mod module_file_locals;

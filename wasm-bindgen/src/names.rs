@@ -92,9 +92,16 @@ impl<'a> At<'a> {
 }
 
 /// A Rust identifier for `name`: invalid characters dropped, a leading
-/// digit prefixed, a keyword raw or, where it can't be, suffixed.
+/// digit prefixed, a keyword raw or, where it can't be, suffixed. A name
+/// that is a number, as an arm of a number literal has, keeps its sign
+/// and its point: `-1` is `_Neg1` and `0.5` `_0_5`.
 pub(crate) fn ident(name: &str) -> syn::Ident {
-    let kept: String = name
+    let number = ts_gen_abi::text::is_number(name);
+    let spelled = match number {
+        true => name.replace('-', "Neg").replace('.', "_"),
+        false => name.to_string(),
+    };
+    let kept: String = spelled
         .chars()
         .filter(|c| c.is_alphanumeric() || *c == '_')
         .collect();
@@ -103,7 +110,7 @@ pub(crate) fn ident(name: &str) -> syn::Ident {
             Some(_) => naming::to_pascal_case(name),
             None => "__unknown__".to_string(),
         }
-    } else if kept.starts_with(|c: char| c.is_ascii_digit()) {
+    } else if number || kept.starts_with(|c: char| c.is_ascii_digit()) {
         format!("_{kept}")
     } else {
         kept
@@ -402,6 +409,17 @@ impl<'a> Gen<'a> {
 #[cfg(test)]
 mod tests {
     use crate::GenerateOptions;
+
+    /// Only a number as the IR writes one is spelt as a number.
+    #[test]
+    fn a_name_is_a_number_only_as_the_ir_writes_one() {
+        let spelt = |name: &str| super::ident(name).to_string();
+        assert_eq!(["-1", "0.5", "200"].map(spelt), ["_Neg1", "_0_5", "_200"]);
+        assert_eq!(
+            ["+1", ".5", "1.", "01", "-"].map(spelt),
+            ["_1", "_5", "_1", "_01", "Minus"]
+        );
+    }
 
     #[test]
     fn an_external_type_is_named_bare_under_a_use() {

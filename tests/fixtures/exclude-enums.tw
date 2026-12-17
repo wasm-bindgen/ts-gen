@@ -34,33 +34,33 @@ namespace Inner {
   }
 
   enum GradeG {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 
   enum GradeResult {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 
   enum DialG {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 
   enum DialStart {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 
   enum GradedGrade {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 
   enum ValueV {
@@ -88,9 +88,9 @@ value(v: ValueV) throws;
 namespace Fine {
   namespace Scale {
     enum Grade {
-      @js(0) Zero;
-      @js(5) Five;
-      @js(10) N10;
+      0;
+      5;
+      10;
       @js("auto") Auto;
     }
   }
@@ -105,21 +105,21 @@ namespace Fine {
   }
 
   enum GradeG {
-    @js(0) Zero;
-    @js(5) Five;
-    @js(10) N10;
+    0;
+    5;
+    10;
   }
 
   enum GradeResult {
-    @js(0) Zero;
-    @js(5) Five;
-    @js(10) N10;
+    0;
+    5;
+    10;
   }
 
   enum GradedGrade {
-    @js(0) Zero;
-    @js(5) Five;
-    @js(10) N10;
+    0;
+    5;
+    10;
   }
 }
 
@@ -143,40 +143,40 @@ namespace Steep {
   }
 
   enum Level {
-    @js(0) Zero;
-    @js(7) Seven;
+    0;
+    7;
     @js("top") Top;
   }
 
   enum LevelL {
-    @js(0) Zero;
-    @js(7) Seven;
+    0;
+    7;
   }
 
   enum LevelResult {
-    @js(0) Zero;
-    @js(7) Seven;
+    0;
+    7;
   }
 
   enum LevelledLevel {
-    @js(0) Zero;
-    @js(7) Seven;
+    0;
+    7;
   }
 }
 
 namespace Coarse {
   namespace Scale {
     enum Grade {
-      @js(0) Zero;
-      @js(50) N50;
+      0;
+      50;
       @js("auto") Auto;
     }
   }
 
   namespace Wide {
     enum Grade {
-      @js(0) Zero;
-      @js(100) N100;
+      0;
+      100;
       @js("auto") Auto;
     }
   }
@@ -185,21 +185,21 @@ namespace Coarse {
   wide(): WideResult throws;
 
   enum GradeResult {
-    @js(0) Zero;
-    @js(50) N50;
+    0;
+    50;
   }
 
   enum WideResult {
-    @js(0) Zero;
-    @js(100) N100;
+    0;
+    100;
   }
 }
 
 namespace Mixed {
   namespace Scale {
     enum Grade {
-      @js(0) Zero;
-      @js(9) Nine;
+      0;
+      9;
       @js("auto") Auto;
     }
   }
@@ -215,20 +215,20 @@ namespace Mixed {
   }
 
   enum GradeResult {
-    @js(0) Zero;
-    @js(9) Nine;
+    0;
+    9;
   }
 
   enum RootResult {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 
   enum GradedGrade {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 }
 
@@ -236,19 +236,19 @@ namespace Near {
   range(r: RangeR): RangeResult throws;
 
   enum Range {
-    @js(0) Zero;
-    @js(1) One;
+    0;
+    1;
     @js("any") Any;
   }
 
   enum RangeR {
-    @js(0) Zero;
-    @js(1) One;
+    0;
+    1;
   }
 
   enum RangeResult {
-    @js(0) Zero;
-    @js(1) One;
+    0;
+    1;
   }
 }
 
@@ -263,24 +263,24 @@ namespace Far {
   }
 
   enum Range {
-    @js(0) Zero;
-    @js(9) Nine;
+    0;
+    9;
     @js("any") Any;
   }
 
   enum RangeR {
-    @js(0) Zero;
-    @js(9) Nine;
+    0;
+    9;
   }
 
   enum RangeResult {
-    @js(0) Zero;
-    @js(9) Nine;
+    0;
+    9;
   }
 
   enum RangedRange {
-    @js(0) Zero;
-    @js(9) Nine;
+    0;
+    9;
   }
 }
 
@@ -288,8 +288,8 @@ namespace Fi {
   namespace ne {
     namespace Scale {
       enum Grade {
-        @js(0) Zero;
-        @js(3) Three;
+        0;
+        3;
         @js("auto") Auto;
       }
     }
@@ -304,13 +304,13 @@ namespace Fi {
     }
 
     enum GradeResult {
-      @js(0) Zero;
-      @js(3) Three;
+      0;
+      3;
     }
 
     enum GradedGrade {
-      @js(0) Zero;
-      @js(3) Three;
+      0;
+      3;
     }
   }
 }
@@ -325,8 +325,8 @@ interface DeepExcludeGradeAuto {
 namespace Deep {
   namespace Scale {
     enum Grade {
-      @js(0) Zero;
-      @js(4) Four;
+      0;
+      4;
       @js("auto") Auto;
     }
   }
@@ -334,8 +334,8 @@ namespace Deep {
   grade(): GradeResult throws;
 
   enum GradeResult {
-    @js(0) Zero;
-    @js(4) Four;
+    0;
+    4;
   }
 }
 
@@ -355,8 +355,8 @@ namespace Engine {
   }
 
   enum GearedGear {
-    @js(0) Zero;
-    @js(1) One;
+    0;
+    1;
   }
 }
 
@@ -376,8 +376,8 @@ namespace Runner {
   }
 
   enum PacedPace {
-    @js(0) Zero;
-    @js(2) Two;
+    0;
+    2;
   }
 }
 
@@ -394,27 +394,27 @@ tone(t: ToneT) throws;
 toned(): TonedResult throws;
 
 enum Grade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
   @js("auto") Auto;
 }
 
 enum Level {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
   @js("top") Top;
 }
 
 enum Speed {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
   @js("max") Max;
 }
 
 enum Pace {
-  @js(0) Zero;
-  @js(2) Two;
+  0;
+  2;
   @js("max") Max;
 }
 
@@ -426,21 +426,21 @@ enum Tone {
 }
 
 enum GradeG {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum GradeResult {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum GradedGrade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum ValueV {
@@ -449,18 +449,18 @@ enum ValueV {
 }
 
 enum LevelL {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
 }
 
 enum LevelResult {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
 }
 
 enum LevelledLevel {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
 }
 
 enum OtherV {

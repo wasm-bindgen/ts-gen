@@ -88,18 +88,18 @@ impl Either {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Code {
-    N200 = 200u32,
-    N404 = 404u32,
+    _200 = 200u32,
+    _404 = 404u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum OkCode {
-    N200 = 200u32,
+    _200 = 200u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum MissingCode {
-    N404 = 404u32,
+    _404 = 404u32,
 }

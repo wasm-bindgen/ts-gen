@@ -1010,15 +1010,15 @@ impl ::core::convert::From<&Vec<MarkOrStr>> for MarkRouteTo {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelsValues {
-    One = 1u32,
-    Two = 2u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelsResult {
-    One = 1u32,
-    Two = 2u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1042,6 +1042,6 @@ pub enum ModeOptionsKinds {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ModeOptionsLevels {
-    One = 1u32,
-    Two = 2u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }

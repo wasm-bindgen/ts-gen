@@ -114,7 +114,7 @@ extern "C" {
 #[wasm_bindgen(module = "literal-discriminants", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn count() -> Result<f64, JsValue>;
+    pub fn count() -> Result<CountResult, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants", experimental_generic_mono)]
 extern "C" {
@@ -140,58 +140,58 @@ extern "C" {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum KeepAlive {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 pub type ScaledScale = f64;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelResult {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
 pub enum DirectionResult {
-    NegOne = -1i32,
-    Zero = 0i32,
-    One = 1i32,
+    _Neg1 = -1i32,
+    _0 = 0i32,
+    _1 = 1i32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
 pub enum FeedbackValue {
-    NegOne = -1i32,
-    One = 1i32,
+    _Neg1 = -1i32,
+    _1 = 1i32,
 }
 pub type RatioResult = f64;
-pub type CountResult = f64;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum SizeResult {
-    Auto = "auto",
+pub enum CountResult {
+    _0 = 0,
     F64(f64),
 }
-impl ::core::convert::From<f64> for SizeResult {
+impl ::core::convert::From<f64> for CountResult {
     fn from(value: f64) -> Self {
         Self::F64(value)
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SizeResult {
+    Auto = "auto",
+    _0 = 0,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RepeatResult {
-    Bool(bool),
+    True = true,
     X = "x",
     Y = "y",
-}
-impl ::core::convert::From<bool> for RepeatResult {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

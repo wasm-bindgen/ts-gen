@@ -98,7 +98,7 @@ enum PlainKind {
 }
 
 enum SquareSides {
-  @js(4) Four;
+  4;
 }
 
 enum ResultKind {

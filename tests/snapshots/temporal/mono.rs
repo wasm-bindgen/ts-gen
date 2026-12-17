@@ -1215,7 +1215,7 @@ pub mod temporal {
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
         pub fn set_fractional_second_digits<Units: RoundingOptionsUnits>(
             this: &ToStringRoundingOptionsWithFractionalSeconds<Units>,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         );
     }
     impl<Units> ::core::ops::Deref for ToStringRoundingOptionsWithFractionalSeconds<Units> {
@@ -1260,7 +1260,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -2776,7 +2776,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -3767,7 +3767,7 @@ pub mod temporal {
         #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
         pub fn set_fractional_second_digits(
             this: &PlainDateTimeToStringOptions,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         );
     }
     impl PlainDateTimeToStringOptions {
@@ -3803,7 +3803,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -4991,7 +4991,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -6262,7 +6262,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -6922,7 +6922,7 @@ pub mod temporal {
         }
         pub fn fractional_second_digits(
             self,
-            val: &ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
+            val: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits,
         ) -> Self {
             self.inner.set_fractional_second_digits(val);
             self
@@ -9557,17 +9557,19 @@ pub mod temporal {
         HalfEven = "halfEven",
     }
     #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits {
         Auto = "auto",
-        F64(f64),
-    }
-    impl ::core::convert::From<f64>
-        for ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits
-    {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
-        }
+        _0 = 0,
+        _1 = 1,
+        _2 = 2,
+        _3 = 3,
+        _4 = 4,
+        _5 = 5,
+        _6 = 6,
+        _7 = 7,
+        _8 = 8,
+        _9 = 9,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]

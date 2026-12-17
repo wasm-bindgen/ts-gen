@@ -91,6 +91,17 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// A number, where one names an enum's arm.
+    fn number(&mut self) -> Option<Literal> {
+        let n = match self.peek() {
+            Tok::Int(n) => Literal::Int(*n),
+            Tok::Float(n) => Literal::Float(*n),
+            _ => return None,
+        };
+        self.bump();
+        Some(n)
+    }
+
     /// An identifier or a string.
     fn name(&mut self, what: &str) -> Res<String> {
         match self.peek() {
@@ -470,7 +481,22 @@ impl<'a> Parser<'a> {
                 members.push(self.member(meta)?);
                 continue;
             }
-            let name = self.name("an arm name")?;
+            let at_name = self.here();
+            let mut meta = meta;
+            let name = match self.number() {
+                Some(n) => {
+                    if meta.attrs.js.literal().is_some() {
+                        return self.err_at(
+                            at_name,
+                            "an arm named by a number has that number as its literal",
+                        );
+                    }
+                    let name = super::print::literal(&n);
+                    meta.attrs.js.push(JsEntry::Literal(n));
+                    name
+                }
+                None => self.name("an arm name")?,
+            };
             let mut payload = Vec::new();
             let at = self.here();
             if self.eat("(") {
@@ -482,7 +508,10 @@ impl<'a> Parser<'a> {
             }
             let value = if self.eat("=") {
                 if self.eat(".") {
-                    Some(ArmValue::Alias(self.name("an arm name")?))
+                    Some(ArmValue::Alias(match self.number() {
+                        Some(n) => super::print::literal(&n),
+                        None => self.name("an arm name")?,
+                    }))
                 } else if let Tok::Int(n) = self.peek() {
                     self.bump();
                     Some(ArmValue::Int(*n))

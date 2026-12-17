@@ -1,0 +1,6 @@
+{
+  "name": "literal-variants",
+  "private": true,
+  "type": "module",
+  "main": "index.js"
+}

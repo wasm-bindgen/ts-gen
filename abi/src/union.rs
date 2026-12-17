@@ -51,6 +51,10 @@ pub fn decl(arms: &[Type]) -> Result<Enum, String> {
         .iter()
         .any(|t| matches!(t, Type::Scalar(Scalar::F64) | Type::ScalarBox(Scalar::F64)));
     let mut used = naming::Used::default();
+    // An enum's name is an identifier, so it has an arm's word where the
+    // arm is named by a number.
+    let mut worded = naming::Used::default();
+    let mut words: Vec<(String, bool)> = Vec::new();
     let mut out: Vec<Arm> = Vec::new();
     for (i, t) in arms.iter().enumerate() {
         let mut arm = Arm {
@@ -84,19 +88,17 @@ pub fn decl(arms: &[Type]) -> Result<Enum, String> {
             }
             t => arm.payload = vec![t.clone()],
         }
-        arm.name = used.declare(&match arm.meta.attrs.fallback {
-            true => "Other".into(),
-            false => naming::arm_name(t),
-        });
+        let (name, word) = match arm.meta.attrs.fallback {
+            true => ("Other".into(), (naming::type_word(t), true)),
+            false => (
+                naming::arm_name(t),
+                (worded.declare(&naming::arm_word(t)), false),
+            ),
+        };
+        arm.name = used.declare(&name);
+        words.push(word);
         out.push(arm);
     }
-    let words: Vec<(String, bool)> = out
-        .iter()
-        .map(|a| match (a.meta.attrs.fallback, a.payload.as_slice()) {
-            (true, [t]) => (naming::type_word(t), true),
-            _ => (a.name.clone(), false),
-        })
-        .collect();
     Ok(Enum {
         meta: Meta::default(),
         name: naming::enum_name(words.iter().map(|(n, f)| (n.as_str(), *f))),

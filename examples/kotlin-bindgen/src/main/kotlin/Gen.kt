@@ -283,6 +283,17 @@ class Gen(
 
     private fun erasedName(r: Repr) = sanitize(r.bare)
 
+    private val armNames = java.util.IdentityHashMap<EnumL, Map<String, String>>()
+
+    /** The Kotlin name of an arm of `e`: two arms spelt as one name are numbered. */
+    private fun armKt(e: EnumL, a: ArmL): String = armNames.getOrPut(e) {
+        val used = HashSet<String>()
+        e.arms.associate { arm ->
+            val base = sanitize(arm.name)
+            arm.name to q(sequenceOf(base).plus(generateSequence(2) { it + 1 }.map { "$base$it" }).first { used.add(it) })
+        }
+    }[a.name] ?: q(sanitize(a.name))
+
     private fun enumKt(e: EnumL): String {
         if (e.path in libNames) return if (e.origin == "nested") kt(nestedValue(e)).removeSuffix("?") + "?" else typeName(e.path)
         enums.putIfAbsent(e.path, declOf(e)?.enum ?: e)
@@ -881,13 +892,13 @@ class Gen(
             val name = enumKt(l)
             val fallback = l.arms.firstOrNull { it.fallback && it.payload.size == 1 && it.payload[0].kind == "host" && it.payload[0].of == "box" }
             val message = if (l.arms.all { it.payload.size == 1 && it.payload[0].kind == "host" && it.payload[0].of == "box" }) {
-                "when (error) {\n" + l.arms.joinToString("") { "    is $name.${q(sanitize(it.name))} -> error.value.toString()\n" } + "}"
+                "when (error) {\n" + l.arms.joinToString("") { "    is $name.${armKt(l, it)} -> error.value.toString()\n" } + "}"
             } else "error.toString()"
             text.append("/** `${l.path}`, thrown across the boundary. */\n")
             text.append("class $exception(val error: $name) : kotlin.Exception(${base.replaceFirstChar { it.lowercase() }}Message(error))\n\n")
             text.append("private fun ${base.replaceFirstChar { it.lowercase() }}Message(error: $name): String = $message\n\n")
             text.append("/** `e` as `${l.path}`: its own error, or the fallback arm with its message. */\n")
-            val other = if (fallback == null) "throw e" else "$name.${q(sanitize(fallback.name))}((e.message ?: e.toString()).toJsString())"
+            val other = if (fallback == null) "throw e" else "$name.${armKt(l, fallback)}((e.message ?: e.toString()).toJsString())"
             text.append("fun to$base(e: kotlin.Throwable): $name = if (e is $exception) e.error else $other\n\n")
         }
 
@@ -1067,7 +1078,7 @@ class Gen(
                         val arm = heldArm(r.enum, a) ?: a
                         val held = arm.payload.singleOrNull() ?: p
                         val t = try { projected { kt(p).takeIf { passes(held, p) } } } catch (e: Unsupported) { null } ?: continue
-                        val wrapped = { pn: String -> wrap("${type.removeSuffix("?")}.${q(sanitize(arm.name))}($pn)") }
+                        val wrapped = { pn: String -> wrap("${type.removeSuffix("?")}.${armKt(r.enum, arm)}($pn)") }
                         val ts = types.toMutableList().also { it[i] = t }
                         if (t != "JsAny?" && declared.add(sigKey(name, ts))) {
                             val decl = names.indices.joinToString { j -> decl(j, ts[j]) }
@@ -1487,22 +1498,22 @@ class Gen(
             }
             l.shape == "index" -> {
                 out.append("enum class $name(val index: Int) {\n")
-                out.append(l.arms.joinToString(",\n") { "    ${q(sanitize(it.name))}(${it.index})" }).append(";\n\n")
+                out.append(l.arms.joinToString(",\n") { "    ${armKt(l, it)}(${it.index})" }).append(";\n\n")
                 out.append("    companion object {\n        fun fromIndex(index: Int): $name = entries.first { it.index == index }\n    }\n}\n\n")
             }
             l.shape == "carrier" -> {
                 val c = l.carrierScalar!!
                 out.append("value class $name(val value: ${scalarKt(c)}) {\n    companion object {\n")
-                for (a in l.arms) out.append("        val ${q(sanitize(a.name))} = $name(${sLit(c, a.index)})\n")
+                for (a in l.arms) out.append("        val ${armKt(l, a)} = $name(${sLit(c, a.index)})\n")
                 out.append("    }\n}\n\n")
             }
             else -> {
                 out.append("sealed interface $name {\n")
                 if (l.path in staticEnums) out.append("    companion object\n")
                 // An arm of the type's own name hides it in its body.
-                val base = if (l.arms.any { q(sanitize(it.name)) == name }) "$pkg.$name" else name
+                val base = if (l.arms.any { armKt(l, it) == name }) "$pkg.$name" else name
                 for (a in l.arms) {
-                    val an = q(sanitize(a.name))
+                    val an = armKt(l, a)
                     if (a.payload.isEmpty()) out.append("    data object $an : $base\n")
                     else {
                         qual = "$pkg."
@@ -1526,7 +1537,7 @@ class Gen(
                 out.append("fun ${encoder(l)}(v: $name?): $wireClass = when (v) {\n")
                 out.append("    null -> $wireClass(${(listOf("0") + zeros()).joinToString()})\n")
                 for (a in l.arms) {
-                    val an = "$name.${q(sanitize(a.name))}"
+                    val an = "$name.${armKt(l, a)}"
                     val vs = a.payload.indices.map { if (a.payload.size == 1) "v.value" else "v.v$it" }
                     val w = try {
                         // The arm holds its values as JS gives them, so one Kotlin gives as another type can't be passed.
@@ -1542,7 +1553,7 @@ class Gen(
                 out.append("}\n\n")
                 out.append("fun ${decoder(l)}(${wireDecls().replace("val ", "")}): $name? = when (arm) {\n    0 -> null\n")
                 for (a in l.arms) {
-                    val an = "$name.${q(sanitize(a.name))}"
+                    val an = "$name.${armKt(l, a)}"
                     val to = givenArm(a)
                     val pre = mutableListOf<String>()
                     val reads = armRead(a).mapIndexed { i, e ->

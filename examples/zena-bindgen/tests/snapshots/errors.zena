@@ -296,7 +296,7 @@ export enum AbortErrorName {
 }
 
 export enum TimeoutErrorCode {
-  N23 = 1,
+  _23 = 1,
 }
 
 export enum NotReadyErrorName {

@@ -107,44 +107,44 @@ namespace Inner {
   enum BoxedCode {
     @js("x") X;
     @js("y") Y;
-    @js(1) One;
+    1;
   }
 
   enum BoxedMaybe {
     @js("x") X;
     @js("y") Y;
-    @js(1) One;
+    1;
   }
 
   enum BoxedLast {
     @js("x") X;
     @js("y") Y;
-    @js(1) One;
+    1;
   }
 
   enum BoxedMore {
     @js("x") X;
     @js("y") Y;
     @js("z") Z;
-    @js(1) One;
+    1;
   }
 
   enum HeldCode {
     @js("x") X;
     @js("y") Y;
-    @js(1) One;
+    1;
   }
 
   enum HeldLast {
     @js("x") X;
     @js("y") Y;
-    @js(2) Two;
+    2;
   }
 
   enum NestedCode {
     @js("r") R;
     @js("s") S;
-    @js(1) One;
+    1;
   }
 }
 

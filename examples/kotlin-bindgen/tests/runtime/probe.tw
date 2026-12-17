@@ -13,8 +13,8 @@ enum Mode {
 enum Digits {
   @js("auto") Auto;
   @js(true) True;
-  @js(0) Zero;
-  @js(-1) NegOne;
+  0;
+  -1;
 }
 
 enum Listener {

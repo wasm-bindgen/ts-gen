@@ -14522,12 +14522,12 @@ enum Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Output {
 
 /// An upstream endpoint's response to a TCP `keepalive` message from Cloudflare.
 enum IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
-  @js(3) Three;
-  @js(4) Four;
-  @js(5) Five;
+  0;
+  1;
+  2;
+  3;
+  4;
+  5;
 }
 
 enum ImagesErr extends err {
@@ -16549,11 +16549,11 @@ enum AiCfDeepgramAura2EsInputContainer {
 }
 
 enum GatewayRetriesMaxAttempts {
-  @js(1) One;
-  @js(2) Two;
-  @js(3) Three;
-  @js(4) Four;
-  @js(5) Five;
+  1;
+  2;
+  3;
+  4;
+  5;
 }
 
 enum GatewayRetriesBackoff {
@@ -16577,8 +16577,8 @@ enum UniversalGatewayOptionsMetadata {
 }
 
 enum AiGatewayPatchLogFeedback {
-  @js(-1) NegOne;
-  @js(1) One;
+  -1;
+  1;
 }
 
 enum AiGatewayPatchLogMetadata {
@@ -16736,11 +16736,11 @@ enum BasicImageTransformationsGravity {
 }
 
 enum BasicImageTransformationsRotate {
-  @js(0) Zero;
-  @js(90) N90;
-  @js(180) N180;
-  @js(270) N270;
-  @js(360) N360;
+  0;
+  90;
+  180;
+  270;
+  360;
 }
 
 enum BasicImageTransformationsGravityCoordinatesMode {
@@ -17256,10 +17256,10 @@ enum ImageTransformGravityKind {
 }
 
 enum ImageTransformRotate {
-  @js(0) Zero;
-  @js(90) N90;
-  @js(180) N180;
-  @js(270) N270;
+  0;
+  90;
+  180;
+  270;
 }
 
 enum ImageTransformTrimKind {

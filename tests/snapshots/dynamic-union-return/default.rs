@@ -200,15 +200,10 @@ impl ::core::convert::From<&Uint8Array> for ErasedContent {
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErasedTags {
-    F64(f64),
+    _32 = 32,
     Foo = "foo",
-}
-impl ::core::convert::From<f64> for ErasedTags {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -217,15 +212,10 @@ pub enum NoErasureVariant {
     B = "b",
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FetchValueResult {
-    F64(f64),
+    _32 = 32,
     Foo = "foo",
-}
-impl ::core::convert::From<f64> for FetchValueResult {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -269,13 +259,8 @@ impl ::core::convert::From<&ArrayBuffer> for LookupFindResult {
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FetchMaybeResult {
-    F64(f64),
+    _32 = 32,
     Foo = "foo",
-}
-impl ::core::convert::From<f64> for FetchMaybeResult {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
 }

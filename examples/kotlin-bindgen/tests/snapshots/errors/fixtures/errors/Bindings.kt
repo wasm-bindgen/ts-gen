@@ -739,7 +739,7 @@ enum class AbortErrorName(val index: Int) {
 }
 
 enum class TimeoutErrorCode(val index: Int) {
-    N23(1);
+    _23(1);
 
     companion object {
         fun fromIndex(index: Int): TimeoutErrorCode = entries.first { it.index == index }

@@ -394,8 +394,9 @@ impl<'a> Gen<'a> {
                             let lib = self.symbols.lib_of(&r.path, cx);
                             // Under mono the numbers an enum holds are
                             // its type, and ones none holds are numbers.
-                            self.wide_enum(loc, lib, e)
-                                || !mono && self.numeric(loc, lib, e) == Some(true)
+                            self.number_enum(loc, lib, e)
+                                || !mono
+                                    && self.carried(loc, lib, e) == Some(Type::Scalar(Scalar::F64))
                         }
                         _ => false,
                     },
@@ -617,6 +618,26 @@ mod tests {
             has(&out, "#[wasm_bindgen(slice = \"array\")] b: Option<&[f64]>");
         }
         has(&rust(ir, &mono()), "c: &[Small]");
+    }
+
+    #[test]
+    fn numbers_that_are_no_integers_reach_js_as_an_array_under_mono() {
+        let ir = "ir 1;\nenum Ratio { 0.5; -0.5; }\nf(a: arr<Ratio>, b: arr<Ratio>?);";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            has(&out, "#[wasm_bindgen(slice = \"array\")] a: &[f64]");
+            has(&out, "#[wasm_bindgen(slice = \"array\")] b: Option<&[f64]>");
+        }
+    }
+
+    #[test]
+    fn a_list_of_number_arms_beside_any_other_is_no_array_of_numbers() {
+        let ir = "ir 1;\nenum Open { 0.5; @fallback Unknown; }\nenum Odd { 0.5; Plain; }\n\
+                  f(a: arr<Open>, b: arr<Odd>);";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            assert!(!out.contains("slice = \"array\""), "{out}");
+        }
     }
 
     #[test]

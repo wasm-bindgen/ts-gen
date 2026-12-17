@@ -216,13 +216,13 @@ pub enum ModesResult {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum CountsValues {
-    One = 1u32,
-    Two = 2u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum CountsResult {
-    One = 1u32,
-    Two = 2u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }

@@ -262,7 +262,7 @@ fn optional(mut t: abi::Type, undefined: bool, null: bool) -> abi::Type {
 /// over [`NAME_LIMIT`] characters keeps its leading arms, the first two
 /// whatever their length, and counts the rest.
 fn spelled(arms: &[abi::Type]) -> String {
-    use ts_gen_abi::naming::{arm_name, enum_name};
+    use ts_gen_abi::naming::{arm_word, enum_name};
     let strings = arms
         .iter()
         .any(|a| matches!(a, abi::Type::Lit(abi::Literal::Str(_))));
@@ -276,7 +276,7 @@ fn spelled(arms: &[abi::Type]) -> String {
     for a in arms {
         let other = strings && matches!(a, abi::Type::Str | abi::Type::StrBox)
             || numbers && *a == abi::Type::ScalarBox(abi::Scalar::F64);
-        let name = (arm_name(a), other);
+        let name = (arm_word(a), other);
         if !names.contains(&name) {
             names.push(name);
         }

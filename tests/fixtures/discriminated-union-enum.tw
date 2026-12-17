@@ -51,8 +51,8 @@ module "discriminated-union-enum" {
   }
 
   enum ReplyCode {
-    @js(200) N200;
-    @js(404) N404;
+    200;
+    404;
   }
 
   enum PayloadKind {

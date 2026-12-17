@@ -9,7 +9,7 @@ function named(d: Digits): String {
   if (d == Digits.True) {
     return "True";
   }
-  if (d == Digits.Zero) {
+  if (d == Digits._0) {
     return "Zero";
   }
   return "NegOne";
@@ -17,7 +17,7 @@ function named(d: Digits): String {
 
 // An arm is written as its literal: a string, a boolean or a number.
 export function written(): String {
-  return `${shown(Digits.Auto)} ${shown(Digits.True)} ${shown(Digits.Zero)} ${shown(Digits.NegOne)}`;
+  return `${shown(Digits.Auto)} ${shown(Digits.True)} ${shown(Digits._0)} ${shown(Digits._Neg1)}`;
 }
 
 // A literal is read as its arm.

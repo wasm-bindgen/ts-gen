@@ -41,13 +41,13 @@ module "nested-arrays" {
   }
 
   enum CountsValues {
-    @js(1) One;
-    @js(2) Two;
+    1;
+    2;
   }
 
   enum CountsResult {
-    @js(1) One;
-    @js(2) Two;
+    1;
+    2;
   }
 
   export { Grid, deep, putDeep, readonlyRows, genericRows, aliasRows, maybeRows, forEachRow, nullableStrings, nullableRows, flags, ids, modes, counts, bigints, grids, Row, Id };

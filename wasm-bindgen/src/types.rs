@@ -245,8 +245,8 @@ impl<'a> Gen<'a> {
                         let args = self.type_args(r, &c.tparams, cx, at, inside, None)?;
                         Ok(handle(quote! { #path #args }, pos))
                     }
-                    TypeDecl::Enum(e) => match self.numeric(loc, lib, e) {
-                        Some(numbers) => self.enum_at(path, numbers, cx, at, pos),
+                    TypeDecl::Enum(e) => match self.carried(loc, lib, e) {
+                        Some(carried) => self.enum_at(path, &carried, cx, at, pos),
                         None => self.payload_enum_at(path, loc, lib, e, cx, at, pos),
                     },
                     TypeDecl::Alias(_) => unreachable!("an alias is read before its path"),

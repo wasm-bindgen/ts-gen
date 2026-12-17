@@ -6,8 +6,8 @@ import { Option, Some, None, none, some } from 'zena:core';
 export enum Digits {
   Auto = 1,
   True = 2,
-  Zero = 3,
-  NegOne = 4,
+  _0 = 3,
+  _Neg1 = 4,
 }
 
 @external("tw:js/global", "shown(Digits)", "tw")

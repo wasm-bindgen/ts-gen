@@ -24,7 +24,7 @@ module "uses" {
   enum HeldCode {
     @js("x") X;
     @js("y") Y;
-    @js(1) One;
+    1;
   }
 
   export { Held, Maybe };

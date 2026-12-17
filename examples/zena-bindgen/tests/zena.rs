@@ -189,6 +189,33 @@ fn fn_payloads() {
         .contains("case ListenerFunction(value: (a0: Event) => void)"));
 }
 
+/// An arm named by a number keeps its sign and its point in its variant
+/// class, and two arms spelt as one identifier are numbered.
+#[test]
+fn number_arms_are_told_apart() {
+    let ir = "ir 1;\nenum Open { 200; -1; 1; 0.5; 1e-7; @fallback Other(F64); }\n\
+              enum Alike { @js(\"a\") _0; 0; @js(\"b\") _Neg1; -1; }\n\
+              open(): Open;\nalike(): Alike;\n";
+    let ir = ts_gen_abi::text::parse(ir).unwrap();
+    let out = generate(&ir, &[], &zena_bindgen::Options::default());
+    assert_eq!(out.skipped, [], "skips members");
+    for line in [
+        "  case Open_200\n",
+        "  case Open_Neg1\n",
+        "  case Open_1\n",
+        "  case Open_0_5\n",
+        "  case Open_1eNeg7\n",
+        "export enum Alike {\n  _0 = 1,\n  _02 = 2,\n  _Neg1 = 3,\n  _Neg12 = 4,\n}",
+    ] {
+        assert!(
+            out.zena.contains(line),
+            "no `{}` in:\n{}",
+            line.trim(),
+            out.zena
+        );
+    }
+}
+
 /// A type argument stays typed: an enum, a future or a box over type
 /// parameters is its handle class, never the `externref` of `Any`.
 #[test]

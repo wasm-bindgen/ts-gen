@@ -409,6 +409,12 @@ fun tier(): TierResult? {
     return decodeTierResult(r0, s1, s2)
 }
 
+fun openStatus(): OpenStatusResult {
+    val r0 = try { fixtures.enums.flat.openStatus() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val s1 = fixtures.enums.flat.ret_externref()
+    return decodeOpenStatusResult(r0, s1)!!
+}
+
 fun CompressionStream(format: CompressionStreamFormat): CompressionStream {
     val r0 = try { fixtures.enums.flat.CompressionStream_new_CompressionStreamFormat(format.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<CompressionStream>()
@@ -1022,6 +1028,19 @@ fun JsAny.toTierResult(): TierResult {
     return decodeTierResult(r1, s2, s3)!!
 }
 
+/** `OpenStatusResult` as its box: its arm's JS value. */
+fun OpenStatusResult.toJs(): JsAny {
+    val w0 = encodeOpenStatusResult(this)
+    return fixtures.enums.flat.box_OpenStatusResult(w0.arm, w0.s0)!!
+}
+
+/** The `OpenStatusResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOpenStatusResult(): OpenStatusResult {
+    val r1 = fixtures.enums.flat.unbox_OpenStatusResult(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeOpenStatusResult(r1, s2)!!
+}
+
 /** `CompressionStreamFormat` as its box: its arm's JS value. */
 fun CompressionStreamFormat.toJs(): JsAny {
     return fixtures.enums.flat.box_CompressionStreamFormat(this.index)!!
@@ -1326,9 +1345,9 @@ enum class Last(val index: Int) {
 }
 
 enum class Fine_Grade(val index: Int) {
-    Zero(1),
-    Five(2),
-    N10(3),
+    _0(1),
+    _5(2),
+    _10(3),
     Auto(4);
 
     companion object {
@@ -1384,9 +1403,9 @@ enum class More(val index: Int) {
 }
 
 enum class Code(val index: Int) {
-    N200(1),
-    N404(2),
-    NegOne(3);
+    _200(1),
+    _404(2),
+    _Neg1(3);
 
     companion object {
         fun fromIndex(index: Int): Code = entries.first { it.index == index }
@@ -1417,9 +1436,9 @@ fun decodeMode(arm: Int, s0: JsAny?): Mode? = when (arm) {
 }
 
 enum class Grade(val index: Int) {
-    Zero(1),
-    One(2),
-    Two(3),
+    _0(1),
+    _1(2),
+    _2(3),
     Auto(4);
 
     companion object {
@@ -1462,8 +1481,8 @@ enum class Tone(val index: Int) {
 }
 
 enum class Rank(val index: Int) {
-    One(1),
-    Two(2),
+    _1(1),
+    _2(2),
     True(3),
     Off(4);
 
@@ -1511,9 +1530,9 @@ enum class AlignWhere(val index: Int) {
 }
 
 enum class RetryC(val index: Int) {
-    One(1),
-    Two(2),
-    Three(3);
+    _1(1),
+    _2(2),
+    _3(3);
 
     companion object {
         fun fromIndex(index: Int): RetryC = entries.first { it.index == index }
@@ -1521,8 +1540,8 @@ enum class RetryC(val index: Int) {
 }
 
 enum class RatioResult(val index: Int) {
-    N0Dot5(1),
-    One(2);
+    _0_5(1),
+    _1(2);
 
     companion object {
         fun fromIndex(index: Int): RatioResult = entries.first { it.index == index }
@@ -1571,9 +1590,9 @@ enum class ZonesZone(val index: Int) {
 }
 
 enum class ScaleGrade(val index: Int) {
-    Zero(1),
-    One(2),
-    Two(3);
+    _0(1),
+    _1(2),
+    _2(3);
 
     companion object {
         fun fromIndex(index: Int): ScaleGrade = entries.first { it.index == index }
@@ -1581,9 +1600,9 @@ enum class ScaleGrade(val index: Int) {
 }
 
 enum class ScaleMaybe(val index: Int) {
-    Zero(1),
-    One(2),
-    Two(3);
+    _0(1),
+    _1(2),
+    _2(3);
 
     companion object {
         fun fromIndex(index: Int): ScaleMaybe = entries.first { it.index == index }
@@ -1611,9 +1630,9 @@ fun decodeTimerSpan(arm: Int, s0: JsAny?): TimerSpan? = when (arm) {
 }
 
 enum class GradeG(val index: Int) {
-    Zero(1),
-    One(2),
-    Two(3);
+    _0(1),
+    _1(2),
+    _2(3);
 
     companion object {
         fun fromIndex(index: Int): GradeG = entries.first { it.index == index }
@@ -1621,9 +1640,9 @@ enum class GradeG(val index: Int) {
 }
 
 enum class GradeResult(val index: Int) {
-    Zero(1),
-    One(2),
-    Two(3);
+    _0(1),
+    _1(2),
+    _2(3);
 
     companion object {
         fun fromIndex(index: Int): GradeResult = entries.first { it.index == index }
@@ -1681,8 +1700,8 @@ enum class MixTone(val index: Int) {
 }
 
 enum class RankR(val index: Int) {
-    One(1),
-    Two(2),
+    _1(1),
+    _2(2),
     True(3);
 
     companion object {
@@ -1691,8 +1710,8 @@ enum class RankR(val index: Int) {
 }
 
 enum class RankedResult(val index: Int) {
-    One(1),
-    Two(2),
+    _1(1),
+    _2(2),
     True(3);
 
     companion object {
@@ -1750,9 +1769,9 @@ fun decodeTintedResult(arm: Int, s0: Int, s1: JsAny?): TintedResult? = when (arm
 }
 
 enum class MarksGrade(val index: Int) {
-    Zero(1),
-    Five(2),
-    N10(3);
+    _0(1),
+    _5(2),
+    _10(3);
 
     companion object {
         fun fromIndex(index: Int): MarksGrade = entries.first { it.index == index }
@@ -1780,9 +1799,9 @@ fun decodeMarksSpan(arm: Int, s0: JsAny?): MarksSpan? = when (arm) {
 }
 
 enum class MarksG(val index: Int) {
-    Zero(1),
-    Five(2),
-    N10(3);
+    _0(1),
+    _5(2),
+    _10(3);
 
     companion object {
         fun fromIndex(index: Int): MarksG = entries.first { it.index == index }
@@ -1878,6 +1897,35 @@ fun decodeTierResult(arm: Int, s0: Double, s1: JsAny?): TierResult? = when (arm)
     else -> throw IllegalStateException("TierResult: arm $arm")
 }
 
+sealed interface OpenStatusResult {
+    data object _200 : OpenStatusResult
+    data object _Neg1 : OpenStatusResult
+    data object _0_5 : OpenStatusResult
+    data object _1eNeg7 : OpenStatusResult
+    data class Other(val value: JsNumber) : OpenStatusResult
+}
+
+class OpenStatusResultWire(val arm: Int, val s0: JsAny?)
+
+fun encodeOpenStatusResult(v: OpenStatusResult?): OpenStatusResultWire = when (v) {
+    null -> OpenStatusResultWire(0, null)
+    OpenStatusResult._200 -> OpenStatusResultWire(1, null)
+    OpenStatusResult._Neg1 -> OpenStatusResultWire(2, null)
+    OpenStatusResult._0_5 -> OpenStatusResultWire(3, null)
+    OpenStatusResult._1eNeg7 -> OpenStatusResultWire(4, null)
+    is OpenStatusResult.Other -> OpenStatusResultWire(-1, v.value)
+}
+
+fun decodeOpenStatusResult(arm: Int, s0: JsAny?): OpenStatusResult? = when (arm) {
+    0 -> null
+    1 -> OpenStatusResult._200
+    2 -> OpenStatusResult._Neg1
+    3 -> OpenStatusResult._0_5
+    4 -> OpenStatusResult._1eNeg7
+    -1 -> OpenStatusResult.Other(s0!!.unsafeCast<JsNumber>())
+    else -> throw IllegalStateException("OpenStatusResult: arm $arm")
+}
+
 enum class CompressionStreamFormat(val index: Int) {
     Gzip(1),
     Deflate(2),
@@ -1917,9 +1965,9 @@ enum class CanvasCrop(val index: Int) {
 }
 
 enum class CanvasQuality(val index: Int) {
-    One(1),
-    Two(2),
-    Three(3);
+    _1(1),
+    _2(2),
+    _3(3);
 
     companion object {
         fun fromIndex(index: Int): CanvasQuality = entries.first { it.index == index }

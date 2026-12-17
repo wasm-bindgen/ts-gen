@@ -117,15 +117,12 @@ impl Levels {
     }
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Grade {
-    F64(f64),
+    _0 = 0,
+    _1 = 1,
+    _2 = 2,
     Auto = "auto",
-}
-impl ::core::convert::From<f64> for Grade {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -549,9 +546,9 @@ impl ::core::convert::From<&Bar> for ReadResult {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum GradeResult {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -593,9 +590,9 @@ impl ::core::convert::From<f64> for ValueV {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum HeldGrade {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -653,7 +650,7 @@ impl ::core::convert::From<&Bar> for EitherResult {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelsLevel {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }

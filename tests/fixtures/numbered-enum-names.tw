@@ -78,22 +78,22 @@ namespace Fourth {
   }
 
   enum T {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
-    @js(4) Four;
+    0;
+    1;
+    2;
+    4;
   }
 
   enum T4Result {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 
   enum HeldT {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 }
 
@@ -103,22 +103,22 @@ class Query {
 }
 
 enum Grade {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
   @js("auto") Auto;
 }
 
 enum Grade2 {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
   @js("auto") Auto;
 }
 
 enum T {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
-  @js(3) Three;
+  0;
+  1;
+  2;
+  3;
 }
 
 enum HostsIpv4 {
@@ -132,13 +132,13 @@ enum HostsIpv6 {
 }
 
 enum HostsV1 {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
 }
 
 enum HostsV2 {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
 }
 
 enum PairX1 {
@@ -172,19 +172,19 @@ enum OptsLevel {
 }
 
 enum GradeResult {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
 }
 
 enum Grade2Result {
-  @js(0) Zero;
-  @js(1) One;
+  0;
+  1;
 }
 
 enum T3Result {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum QueryBuilder {

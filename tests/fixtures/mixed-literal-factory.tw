@@ -54,7 +54,7 @@ module "mixed-literal-factory" {
   }
 
   enum NumberOrStringsMode {
-    @js(0) Zero;
+    0;
     @js("x") X;
     @js("y") Y;
   }
@@ -62,15 +62,15 @@ module "mixed-literal-factory" {
   enum MixedMode {
     @js("x") X;
     @js("y") Y;
-    @js(1) One;
-    @js(2) Two;
+    1;
+    2;
     @js(false) False;
   }
 
   enum LevelLevel {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+    0;
+    1;
+    2;
   }
 
   enum OpenMode {

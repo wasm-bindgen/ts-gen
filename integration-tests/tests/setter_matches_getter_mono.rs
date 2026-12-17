@@ -9,56 +9,56 @@ use ts_gen_integration_tests::setter_matches_getter_mono::{
     RequiredDigitsDigits, Toggle, ToggleMode,
 };
 
-fn is_f64(kind: Option<DigitsOptionsFractionalSecondDigits>, expected: f64) -> bool {
-    matches!(kind, Some(DigitsOptionsFractionalSecondDigits::F64(n)) if n == expected)
-}
-
 // Dictionaries need no backing module, so this writes each value of the
 // mixed string/number field through wasm-bindgen and reads its enum back.
 #[wasm_bindgen_test]
 fn mixed_literal_enum_round_trips() {
     let options = DigitsOptions::builder()
-        .fractional_second_digits(&3.0.into())
+        .fractional_second_digits(DigitsOptionsFractionalSecondDigits::_3)
         .build();
-    assert!(is_f64(options.fractional_second_digits(), 3.0));
+    assert_eq!(
+        options.fractional_second_digits(),
+        Some(DigitsOptionsFractionalSecondDigits::_3)
+    );
 
-    options.set_fractional_second_digits(&DigitsOptionsFractionalSecondDigits::Auto);
-    assert!(matches!(
+    options.set_fractional_second_digits(DigitsOptionsFractionalSecondDigits::Auto);
+    assert_eq!(
         options.fractional_second_digits(),
         Some(DigitsOptionsFractionalSecondDigits::Auto)
-    ));
+    );
 
-    options.set_fractional_second_digits(&9.0.into());
-    assert!(is_f64(options.fractional_second_digits(), 9.0));
+    options.set_fractional_second_digits(DigitsOptionsFractionalSecondDigits::_9);
+    assert_eq!(
+        options.fractional_second_digits(),
+        Some(DigitsOptionsFractionalSecondDigits::_9)
+    );
 
-    assert!(matches!(
-        RequiredDigits::new(&RequiredDigitsDigits::Auto).digits(),
+    assert_eq!(
+        RequiredDigits::new(RequiredDigitsDigits::Auto).digits(),
         RequiredDigitsDigits::Auto
-    ));
-    assert!(matches!(
-        RequiredDigits::new(&2.0.into()).digits(),
-        RequiredDigitsDigits::F64(n) if n == 2.0
-    ));
+    );
+    assert_eq!(
+        RequiredDigits::new(RequiredDigitsDigits::_2).digits(),
+        RequiredDigitsDigits::_2
+    );
 }
 
-// A literal that is no string is written as its primitive's variant, and
-// what a getter reads is what its setter takes.
+// A literal that is no string is written as the variant of it, and what a
+// getter reads is what its setter takes.
 #[wasm_bindgen_test]
 fn an_enum_of_literals_of_more_than_one_kind_is_written_whole() {
-    let toggle = Toggle::new(&ToggleMode::X);
-    assert!(matches!(toggle.mode(), ToggleMode::X));
-    toggle.set_mode(&ToggleMode::Bool(true));
-    assert!(matches!(toggle.mode(), ToggleMode::Bool(true)));
-    toggle.set_mode(&true.into());
-    assert!(matches!(toggle.mode(), ToggleMode::Bool(true)));
-    toggle.set_mode(&ToggleMode::Y);
-    assert!(matches!(toggle.mode(), ToggleMode::Y));
+    let toggle = Toggle::new(ToggleMode::X);
+    assert_eq!(toggle.mode(), ToggleMode::X);
+    toggle.set_mode(ToggleMode::True);
+    assert_eq!(toggle.mode(), ToggleMode::True);
+    toggle.set_mode(ToggleMode::Y);
+    assert_eq!(toggle.mode(), ToggleMode::Y);
 
-    let other = Toggle::new(&true.into());
-    other.set_mode(&toggle.mode());
-    assert!(matches!(other.mode(), ToggleMode::Y));
-    toggle.set_mode(&Toggle::new(&true.into()).mode());
-    assert!(matches!(toggle.mode(), ToggleMode::Bool(true)));
+    let other = Toggle::new(ToggleMode::True);
+    other.set_mode(toggle.mode());
+    assert_eq!(other.mode(), ToggleMode::Y);
+    toggle.set_mode(Toggle::new(ToggleMode::True).mode());
+    assert_eq!(toggle.mode(), ToggleMode::True);
 }
 
 // A synthesised enum is a value like any declared one: a literal-only read
@@ -76,8 +76,9 @@ fn synthesised_enum_derives() {
     options.set_rounding_mode(mode);
     assert_eq!(options.rounding_mode(), Some(mode));
 
-    let toggle = Toggle::new(&ToggleMode::X);
+    let toggle = Toggle::new(ToggleMode::X);
     let mode = toggle.mode();
     assert_eq!(format!("{mode:?}"), "X");
-    assert_eq!(format!("{:?}", mode.clone()), "X");
+    let copied = mode;
+    assert_eq!(copied, mode);
 }
