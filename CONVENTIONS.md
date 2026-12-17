@@ -742,6 +742,14 @@ getter is, and a top-level setter method binds nothing.
   doc comment. The same name under different `module = "..."` specifiers
   or `js_namespace`s (`Ns.x` and `ns.x`, which share `mod ns`) is a
   distinct binding.
+* Namespaces whose names differ only in case share one Rust module, as
+  an interface `Connect` and a function `connect` do for their enums.
+  Types of one name there are numbered: the name is the type's of the
+  namespace spelled as the module, then of the first declared, so
+  `connect.Address` is `connect::Address` and `Connect.Address` is
+  `connect::Address2`. A module spelled as a type beside it is numbered,
+  both being types' names in Rust: the enums of an `interface listen`
+  are in `mod listen_2`.
 * Distinct JS names that collide after conversion and sanitisation are
   numbered. The name goes to the JS name spelled the same in Rust, then
   to one that only changes case, then to one that loses or spells out

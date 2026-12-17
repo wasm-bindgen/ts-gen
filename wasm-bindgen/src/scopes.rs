@@ -299,12 +299,17 @@ pub(crate) struct Names {
 /// whether it is a function.
 type Pending = (Vec<String>, Key, String, bool);
 
+/// A type a container declares: its Rust module, and how the container's
+/// JS name ranks for the names of that module.
+type Declared = (Vec<String>, u8, Location);
+
 impl Names {
     /// The names of what `gen` emits of `items`.
     pub(crate) fn build(gen: &Gen<'_>, items: &[Decl]) -> Names {
         let mut names = Names::default();
-        let mut values = Vec::new();
-        names.container(gen, items, &At::default(), &mut values);
+        let (mut values, mut types) = (Vec::new(), Vec::new());
+        names.container(gen, items, &At::default(), &mut values, &mut types);
+        names.shared(types);
         let mut modules: BTreeMap<Vec<String>, Vec<(Key, String, bool)>> = BTreeMap::new();
         for (module, key, candidate, is_fn) in values {
             let named = modules.entry(module).or_default();
@@ -345,6 +350,7 @@ impl Names {
         items: &'a [Decl],
         at: &At<'a>,
         values: &mut Vec<Pending>,
+        types: &mut Vec<Declared>,
     ) {
         // Only the top level of a `module` block has an export list.
         if at.module.is_some() && at.ns.is_empty() {
@@ -361,15 +367,45 @@ impl Names {
         let ns: Vec<String> = at.ns.iter().map(|s| s.to_string()).collect();
         let module = self.rust_mod(gen, at.module, &ns);
         let namespace = self.js_namespace(gen, at);
+        let rank = match namespace.last() {
+            Some(js) if !ns.is_empty() => naming_priority(js, &to_snake_case(js)),
+            _ => 0,
+        };
+        let mut idents = HashSet::new();
+        for d in items {
+            let named = matches!(d, Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_));
+            let loc = d.name().filter(|_| named).map(|name| at.loc(name));
+            if let Some(loc) = loc.filter(|loc| gen.surface.ty(loc).is_some()) {
+                idents.insert(self.types.get(&loc).unwrap_or(&loc.path[ns.len()]).clone());
+                types.push((module.clone(), rank, loc));
+            }
+        }
+        // A module spelled as a type beside it (`interface listen` and
+        // its `mod listen`) is numbered: both are types' names in Rust.
+        for d in items {
+            let Decl::Namespace(n) = d else { continue };
+            let inner: Vec<String> = ns.iter().cloned().chain([n.name.clone()]).collect();
+            let name = self
+                .rust_mod(gen, at.module, &inner)
+                .pop()
+                .unwrap_or_default();
+            if idents.contains(&name) {
+                let numbered = (2..).map(|n| format!("{name}_{n}"));
+                let free = numbered.into_iter().find(|n| !idents.contains(n));
+                self.mods.insert(at.loc(&n.name), free.unwrap_or(name));
+            }
+        }
         for d in items {
             match d {
-                Decl::Namespace(n) => self.container(gen, &n.items, &at.inside(&n.name), values),
+                Decl::Namespace(n) => {
+                    self.container(gen, &n.items, &at.inside(&n.name), values, types)
+                }
                 Decl::Module(m) => {
                     let inner = At {
                         module: Some(&m.spec),
                         ns: Vec::new(),
                     };
-                    self.container(gen, &m.items, &inner, values)
+                    self.container(gen, &m.items, &inner, values, types)
                 }
                 Decl::Member(m) if !m.export => {
                     if gen
@@ -394,6 +430,35 @@ impl Names {
                     }
                 }
                 _ => {}
+            }
+        }
+    }
+
+    /// Numbers the types of containers that share a Rust module, whose
+    /// names differ only in case (`Connect` and `connect` are `mod
+    /// connect`), where they are named alike. The name is the type's of
+    /// the container spelled as the module, then of the first declared.
+    fn shared(&mut self, mut types: Vec<Declared>) {
+        types.sort_by_key(|(_, rank, _)| *rank);
+        let mut modules: BTreeMap<&[String], Vec<&Location>> = BTreeMap::new();
+        for (module, _, loc) in &types {
+            modules.entry(module).or_default().push(loc);
+        }
+        for locs in modules.into_values() {
+            let name = |names: &Names, loc: &Location| {
+                let own = names.types.get(loc).or(loc.path.last()).cloned();
+                own.unwrap_or_default()
+            };
+            let mut scope = LocalScope::default();
+            let mut again = Vec::new();
+            for loc in locs {
+                if !scope.claim(name(self, loc)) {
+                    again.push(loc);
+                }
+            }
+            for loc in again {
+                let numbered = scope.declare(&name(self, loc), Suffix::Pascal);
+                self.types.insert(loc.clone(), numbered);
             }
         }
     }
@@ -763,6 +828,34 @@ mod tests {
         has(
             "class S { @js(name = \"new\") static new_(): S; @js(new = SN) new(); }",
             &["(static_method_of = S)]\n    pub fn new() -> S;"],
+        );
+    }
+    #[test]
+    fn types_of_namespaces_sharing_a_module_are_numbered() {
+        has(
+            "interface Connect { get address(): Connect.Address; get port(): Connect.Port; }\n\
+             connect(address: connect.Address): connect.Return;\n\
+             namespace Connect { enum Address { Str(str); F64(f64); } enum Port { F64(f64); Bool(bool); } }\n\
+             namespace connect { enum Address { Str(str); Bool(bool); } enum Return { Str(str); F64(f64); } }",
+            &[
+                "pub fn address(this: &Connect) -> connect::Address2;",
+                "pub fn port(this: &Connect) -> connect::Port;",
+                "pub fn connect_with_bool(address: bool) -> connect::Return;",
+                "pub enum Address {\n        String(String),\n        Bool(bool),\n    }",
+                "pub enum Address2 {\n        String(String),\n        F64(f64),\n    }",
+            ],
+        );
+    }
+    #[test]
+    fn a_namespace_spelled_as_a_type_beside_it_is_numbered() {
+        has(
+            "interface listen { get port(): listen.Port; }\n\
+             namespace listen { enum Port { F64(f64); Bool(bool); } }",
+            &[
+                "pub type listen;",
+                "pub fn port(this: &listen) -> listen_2::Port;",
+                "pub mod listen_2 {",
+            ],
         );
     }
     #[test]

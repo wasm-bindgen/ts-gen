@@ -7,14 +7,15 @@
 //! declarations name it: no use of another class, interface or function
 //! is the same enum, whatever its arms.
 //!
-//! It is named `<Owner><Use>`, the path to the value, and
-//! `<Owner><Method>Result` for what a method gives. Uses of one owner that
-//! ask for one name with the same arms are one enum. Where their arms
-//! differ none has the name, and a method's parameter is
-//! `<Owner><Method><Use>`; beside a declaration of its name an enum takes
-//! `Kind`. What is left is named for its arms, and is then the one enum of
-//! those arms in the container. A union inside another's arm is no use's
-//! own and gives it no name.
+//! It is declared in a namespace of its owner's name as `<Use>`, the
+//! value's name, `<Method>Result` for what a method gives and `Return`
+//! for a function's own. Uses of one owner that ask for one name with the
+//! same arms are one enum. Where their arms differ none has the name, and
+//! a method's parameter is `<Method><Use>`; beside a declaration of its
+//! name in the namespace an enum takes `Kind`. What is left is named for
+//! its arms at the top of the container, and is then the one enum of
+//! those arms there. A union inside another's arm is no use's own and
+//! gives it no name.
 //!
 //! An enum has no type parameters. A union alias that has them is the
 //! enum of each use's arguments, named as the alias for its defaults and

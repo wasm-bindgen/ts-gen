@@ -72,6 +72,7 @@ mod nullability_mono;
 mod optional_methods;
 mod optional_reads;
 mod optional_reads_mono;
+mod owners_share_module;
 mod prelude_collision;
 mod primitive_unions_mono;
 mod promise_builtins;

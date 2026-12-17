@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn grade() -> Result<grade::Return, JsValue>;
+    pub fn grade() -> Result<grade::Return2, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -159,7 +159,7 @@ pub mod grade {
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum Return {
+    pub enum Return2 {
         Zero = 0u32,
         One = 1u32,
         Two = 2u32,

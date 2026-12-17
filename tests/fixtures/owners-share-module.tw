@@ -1,0 +1,59 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface Connect {
+  @js(object = { address = address, port = port })
+  new(address: Connect.Address, port: Connect.Port);
+  get address(): Connect.Address;
+  set address(value: Connect.Address);
+  get port(): Connect.Port;
+  set port(value: Connect.Port);
+}
+
+connect(address: connect.Address): connect.Return throws;
+Listen(port: Listen.Port) throws;
+
+interface listen {
+  @js(object = { port = port })
+  new(port: listen.Port);
+  get port(): listen.Port;
+  set port(value: listen.Port);
+}
+
+namespace Connect {
+  enum Address {
+    Str(str);
+    F64(f64);
+  }
+
+  enum Port {
+    F64(f64);
+    Str(str);
+  }
+}
+
+namespace connect {
+  enum Address {
+    Str(str);
+    Bool(bool);
+  }
+
+  enum Return {
+    Str(str);
+    F64(f64);
+  }
+}
+
+namespace Listen {
+  enum Port {
+    F64(f64);
+    Str(str);
+  }
+}
+
+namespace listen {
+  enum Port {
+    F64(f64);
+    Bool(bool);
+  }
+}

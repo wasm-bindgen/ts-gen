@@ -6,12 +6,12 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> grade::Return;
+    pub fn grade() -> grade::Return2;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<grade::Return, JsValue>;
+    pub fn try_grade() -> Result<grade::Return2, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -186,7 +186,7 @@ pub mod grade {
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum Return {
+    pub enum Return2 {
         Zero = 0u32,
         One = 1u32,
         Two = 2u32,
