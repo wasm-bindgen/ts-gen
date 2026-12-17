@@ -1524,8 +1524,8 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
     #[wasm_bindgen(catch, js_name = "dispatchEvent")]
-    pub fn dispatch_event_with_queue_event<Body2>(
-        event: &QueueEvent<Body2>,
+    pub fn dispatch_event_with_promise_rejection_event(
+        event: &PromiseRejectionEvent,
     ) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -1534,8 +1534,8 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
     #[wasm_bindgen(catch, js_name = "dispatchEvent")]
-    pub fn dispatch_event_with_promise_rejection_event(
-        event: &PromiseRejectionEvent,
+    pub fn dispatch_event_with_queue_event<Body2>(
+        event: &QueueEvent<Body2>,
     ) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -71830,8 +71830,8 @@ impl ::core::convert::From<&EventTargetEventListenerOptions> for RemoveEventList
 pub enum DispatchEventEvent {
     FetchEvent(FetchEvent),
     ScheduledEvent(ScheduledEvent),
-    QueueEvent(QueueEvent),
     PromiseRejectionEvent(PromiseRejectionEvent),
+    QueueEvent(QueueEvent),
 }
 impl ::core::convert::From<FetchEvent> for DispatchEventEvent {
     fn from(value: FetchEvent) -> Self {
@@ -71853,16 +71853,6 @@ impl ::core::convert::From<&ScheduledEvent> for DispatchEventEvent {
         Self::ScheduledEvent(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<QueueEvent> for DispatchEventEvent {
-    fn from(value: QueueEvent) -> Self {
-        Self::QueueEvent(value)
-    }
-}
-impl ::core::convert::From<&QueueEvent> for DispatchEventEvent {
-    fn from(value: &QueueEvent) -> Self {
-        Self::QueueEvent(::core::clone::Clone::clone(value))
-    }
-}
 impl ::core::convert::From<PromiseRejectionEvent> for DispatchEventEvent {
     fn from(value: PromiseRejectionEvent) -> Self {
         Self::PromiseRejectionEvent(value)
@@ -71871,6 +71861,16 @@ impl ::core::convert::From<PromiseRejectionEvent> for DispatchEventEvent {
 impl ::core::convert::From<&PromiseRejectionEvent> for DispatchEventEvent {
     fn from(value: &PromiseRejectionEvent) -> Self {
         Self::PromiseRejectionEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<QueueEvent> for DispatchEventEvent {
+    fn from(value: QueueEvent) -> Self {
+        Self::QueueEvent(value)
+    }
+}
+impl ::core::convert::From<&QueueEvent> for DispatchEventEvent {
+    fn from(value: &QueueEvent) -> Self {
+        Self::QueueEvent(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]

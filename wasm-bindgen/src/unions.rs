@@ -232,9 +232,11 @@ impl<'a> Gen<'a> {
                 None => None,
             };
             let props = a.props.iter().map(|(name, is)| {
+                // `true` and `false` are literals wherever they're
+                // written, so they are names only quoted.
                 let name = match js_ident(name) {
-                    Some(id) => quote! { #id },
-                    None => quote! { #name },
+                    Some(id) if name != "true" && name != "false" => quote! { #id },
+                    _ => quote! { #name },
                 };
                 match is.as_ref().map(test_literal) {
                     Some(is) => quote! { #name = #is },
@@ -312,8 +314,33 @@ impl<'a> Gen<'a> {
             }
             _ => false,
         };
+        // An arm it would be moved past may take its values, as a class
+        // it extends takes them all: it stays ahead of that one, and no
+        // arm takes the rest.
+        let tests = |a: &Type| match a {
+            Type::Named(r) => {
+                let test = instance::of_arm(&self.symbols, &r.path, &cx)?;
+                let held = instance::held(&self.symbols, &r.path, &cx);
+                Some((test.clone(), held.unwrap_or(test)))
+            }
+            _ => None,
+        };
+        let stays = |i: usize| {
+            let Some((test, held)) = tests(&kept[i].0) else {
+                return false;
+            };
+            kept[i + 1..]
+                .iter()
+                .filter_map(|(a, _)| tests(a))
+                .any(|(after, of_after)| {
+                    instance::takes(&self.symbols, &after, &of_after, &test, &held)
+                })
+        };
         let last = match shape {
-            None if tested && !catch_all => kept.iter().rposition(own).map(|i| kept.remove(i)),
+            None if tested && !catch_all => {
+                let moved = kept.iter().rposition(own).filter(|&i| !stays(i));
+                moved.map(|i| kept.remove(i))
+            }
             shape => shape,
         };
         let fallback = last.is_some() && !catch_all;
@@ -868,6 +895,18 @@ mod tests {
     }
 
     #[test]
+    fn a_property_that_reads_as_a_literal_is_quoted() {
+        // `true` and `false` are literals to the macro, where any other
+        // keyword is a name.
+        let ir = "ir 1;\n@js(instance = [true, false = 1, null, self, type = \"x\"]) interface Flags { get type(): str; }\nclass C { a(): Flags; }";
+        check(
+            ir,
+            &GenerateOptions::new(),
+            &["is_type_of = [\"true\" , \"false\" = 1 , null , self , type = \"x\"])]"],
+        );
+    }
+
+    #[test]
     fn a_test_that_names_a_class_of_another_module_is_any_object() {
         let ir = "ir 1;\nclass Shape {}\nmodule \"m\" {\n  class Local {}\n  @js(instance = Shape[sides = 4]) interface Square { get sides(): f64; }\n  @js(instance = Local[sides = 3] | [flat = true]) interface Tri { get sides(): f64; }\n  class C { a(): Square; b(): Tri; }\n  export { C, Local, Square, Tri };\n}";
         let options = GenerateOptions::new().roots(vec![crate::Root::Module("m".into())]);
@@ -904,6 +943,26 @@ mod tests {
             ],
         );
         assert_eq!(warnings(&ir, &GenerateOptions::new()), "");
+    }
+
+    #[test]
+    fn the_last_class_stays_ahead_of_an_arm_that_takes_its_values() {
+        let ir = "ir 1;\nwith std;\nclass MyErr extends Error { get code(): f64; }\nclass Base {}\nclass Derived extends Base {}\n@js(instance = [kind = \"ok\"]) interface Ok { get kind(): str; }\n@js(instance = [name]) interface Named { get name(): str; }\nenum A { Ok(Ok); MyErr(MyErr); Error(Error); }\nenum B { Ok(Ok); Derived(Derived); Base(Base); Bytes(Uint8Array); }\nenum D { MyErr(MyErr); Error(Error); Ok(Ok); }\nenum E { Base(Base); Named(Named); N(f64); }\nclass C { a(): A; b(): B; d(): D; e(): E; }";
+        let out = rust(ir, &GenerateOptions::new());
+        all(
+            &out,
+            &[
+                // An `Error` arm takes every `MyErr`, so `MyErr` isn't
+                // moved after it, and no arm is left to take the rest.
+                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum A {\n    Ok(Ok_),\n    MyErr(MyErr),\n    Error(Error),\n}",
+                // A class of another kind takes none of its values.
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum B {\n    Ok(Ok_),\n    Derived(Derived),\n    Uint8Array(Uint8Array),\n    Base(Base),\n}",
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum D {\n    MyErr(MyErr),\n    Error(Error),\n    Ok(Ok_),\n}",
+                // An interface told by a property is the last already,
+                // past a number, which is none of its values.
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum E {\n    Base(Base),\n    F64(f64),\n    Named(Named),\n}",
+            ],
+        );
     }
 
     #[test]

@@ -1990,6 +1990,24 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
     #[wasm_bindgen(js_name = "dispatchEvent")]
+    pub fn dispatch_event_with_promise_rejection_event(event: &PromiseRejectionEvent) -> bool;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
+    #[wasm_bindgen(catch, js_name = "dispatchEvent")]
+    pub fn try_dispatch_event_with_promise_rejection_event(
+        event: &PromiseRejectionEvent,
+    ) -> Result<bool, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
+    #[wasm_bindgen(js_name = "dispatchEvent")]
     pub fn dispatch_event_with_queue_event<Body2: ::wasm_bindgen::JsGeneric>(
         event: &QueueEvent<Body2>,
     ) -> bool;
@@ -2002,24 +2020,6 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "dispatchEvent")]
     pub fn try_dispatch_event_with_queue_event<Body2: ::wasm_bindgen::JsGeneric>(
         event: &QueueEvent<Body2>,
-    ) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
-    #[wasm_bindgen(js_name = "dispatchEvent")]
-    pub fn dispatch_event_with_promise_rejection_event(event: &PromiseRejectionEvent) -> bool;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " The **`dispatchEvent()`** method of the EventTarget sends an Event to the object, (synchronously) invoking the affected event listeners in the appropriate order."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent)"]
-    #[wasm_bindgen(catch, js_name = "dispatchEvent")]
-    pub fn try_dispatch_event_with_promise_rejection_event(
-        event: &PromiseRejectionEvent,
     ) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
@@ -71590,8 +71590,8 @@ impl ::core::convert::From<&EventTargetEventListenerOptions> for RemoveEventList
 pub enum DispatchEventEvent {
     FetchEvent(FetchEvent),
     ScheduledEvent(ScheduledEvent),
-    QueueEvent(QueueEvent),
     PromiseRejectionEvent(PromiseRejectionEvent),
+    QueueEvent(QueueEvent),
 }
 impl ::core::convert::From<FetchEvent> for DispatchEventEvent {
     fn from(value: FetchEvent) -> Self {
@@ -71613,16 +71613,6 @@ impl ::core::convert::From<&ScheduledEvent> for DispatchEventEvent {
         Self::ScheduledEvent(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<QueueEvent> for DispatchEventEvent {
-    fn from(value: QueueEvent) -> Self {
-        Self::QueueEvent(value)
-    }
-}
-impl ::core::convert::From<&QueueEvent> for DispatchEventEvent {
-    fn from(value: &QueueEvent) -> Self {
-        Self::QueueEvent(::core::clone::Clone::clone(value))
-    }
-}
 impl ::core::convert::From<PromiseRejectionEvent> for DispatchEventEvent {
     fn from(value: PromiseRejectionEvent) -> Self {
         Self::PromiseRejectionEvent(value)
@@ -71631,6 +71621,16 @@ impl ::core::convert::From<PromiseRejectionEvent> for DispatchEventEvent {
 impl ::core::convert::From<&PromiseRejectionEvent> for DispatchEventEvent {
     fn from(value: &PromiseRejectionEvent) -> Self {
         Self::PromiseRejectionEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<QueueEvent> for DispatchEventEvent {
+    fn from(value: QueueEvent) -> Self {
+        Self::QueueEvent(value)
+    }
+}
+impl ::core::convert::From<&QueueEvent> for DispatchEventEvent {
+    fn from(value: &QueueEvent) -> Self {
+        Self::QueueEvent(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]

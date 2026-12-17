@@ -249,6 +249,10 @@ const TUPLE: &str = "an array of ";
 /// is also in the array's set. So is an interface tested as any object
 /// in the set of a class it extends, whichever of the two is tested
 /// first: each of its values is the class's ([`crate::instance::held`]).
+/// Two `instance` tests are the same where each passes every value the
+/// other's arm is for ([`crate::instance::implies`]), however each is
+/// written; where one alone does it is the wider, and an order reads
+/// both.
 pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<usize>)> {
     let mut sets: Vec<(Test, Vec<usize>)> = Vec::new();
     // What the values of each interface tested so far as any object pass.
@@ -267,7 +271,7 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
             .instance()
             .and_then(|preds| crate::instance::alts(symbols, preds, &acx));
         let test = match (own, a.arm.payload.as_slice()) {
-            (Some(alts), _) => Some(Test::instance(alts)),
+            (Some(alts), _) => Some(Test::instance(alts, None)),
             (None, [t]) => test(symbols, t, &acx),
             (None, ts) => Some(Test::spelled(format!("{TUPLE}{}", ts.len()))),
         };
@@ -284,19 +288,23 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
         let takes = |by: &Option<Vec<Alt>>, of: &Vec<Alt>| {
             by.as_ref().is_some_and(|by| implies(symbols, of, by))
         };
-        if let Some(of) = &test.held {
+        if let (None, Some(of)) = (&test.alts, &test.held) {
             let reads = |(t, _): &&mut (Test, Vec<usize>)| takes(&t.alts, of);
             if let Some((_, arms)) = sets.iter_mut().find(reads) {
                 arms.push(i);
             }
+            held.push(of.clone());
         }
         if held.iter().any(|of| takes(&test.alts, of)) {
             if let Some((_, arms)) = sets.iter_mut().find(|(t, _)| t.spelled == OBJECT) {
                 arms.push(i);
             }
         }
-        held.extend(test.held.clone());
-        match sets.iter_mut().find(|(t, _)| t.spelled == test.spelled) {
+        let same = |(t, _): &&mut (Test, Vec<usize>)| match (&t.alts, &test.alts) {
+            (Some(_), Some(_)) => takes(&t.alts, &test.of()) && takes(&test.alts, &t.of()),
+            _ => t.spelled == test.spelled,
+        };
+        match sets.iter_mut().find(same) {
             Some((_, arms)) => arms.push(i),
             None => sets.push((test, vec![i])),
         }
@@ -313,8 +321,9 @@ struct Test {
     spelled: String,
     /// The alternatives of a class's or an `instance`'s.
     alts: Option<Vec<Alt>>,
-    /// What each value of an interface tested as any object passes
-    /// ([`crate::instance::held`]).
+    /// What each value of the arm passes beyond its test
+    /// ([`crate::instance::held`]): an interface's are those of each
+    /// class and interface it extends.
     held: Option<Vec<Alt>>,
 }
 
@@ -327,12 +336,18 @@ impl Test {
         }
     }
 
-    fn instance(alts: Vec<Alt>) -> Test {
+    fn instance(alts: Vec<Alt>, held: Option<Vec<Alt>>) -> Test {
         Test {
             spelled: format!("`{}`", crate::instance::spell(&alts)),
             alts: Some(alts),
-            held: None,
+            held,
         }
+    }
+
+    /// What each value of the arm passes: at the least, its test.
+    fn of(&self) -> Vec<Alt> {
+        let of = self.held.as_ref().or(self.alts.as_ref());
+        of.cloned().unwrap_or_default()
     }
 }
 
@@ -358,13 +373,14 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Test> {
                 scalar(crate::enums::carrier(symbols, &r.path, cx)?).into()
             }
             Some((_, TypeDecl::Class(_))) => {
+                let held = crate::instance::held(symbols, &r.path, cx);
                 return Some(match crate::instance::of_arm(symbols, &r.path, cx) {
-                    Some(alts) => Test::instance(alts),
+                    Some(alts) => Test::instance(alts, held),
                     None => Test {
-                        held: crate::instance::held(symbols, &r.path, cx),
+                        held,
                         ..Test::spelled(OBJECT)
                     },
-                })
+                });
             }
             _ => return None,
         },

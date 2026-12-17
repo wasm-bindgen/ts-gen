@@ -47,6 +47,49 @@ interface Lost {
   readonly reason: string;
 }
 
+// A class of another kind with the properties `ParcelBody` adds, as a
+// `Response` has a `body` and a `bodyUsed`: read beside the interface, its
+// arm is tested first.
+declare class Reply {
+  readonly body: string;
+  readonly bodyUsed: boolean;
+  readonly status: number;
+}
+
+// Told by properties an array, a function, a promise or a typed array has
+// too, each of which is tested ahead of it.
+interface ParcelRow extends Parcel {
+  readonly length: number;
+}
+
+interface ParcelCall extends Parcel {
+  readonly name: string;
+  readonly length: number;
+}
+
+interface ParcelLater extends Parcel {
+  readonly then: number;
+}
+
+interface ParcelBytes extends Parcel {
+  readonly byteLength: number;
+}
+
+// A property named as a literal is written.
+interface ParcelFlag extends Parcel {
+  readonly true: boolean;
+}
+
+// A class that extends a standard one, and an interface told by a literal
+// among its instances.
+declare class ParcelError extends Error {
+  readonly code: number;
+}
+
+interface ParcelDenied extends ParcelError {
+  readonly reason: "denied";
+}
+
 declare abstract class Depot {
   get(key: string): ParcelBody | Parcel | null;
   // Written the other way round, the interface is still tested first.
@@ -58,8 +101,20 @@ declare abstract class Depot {
   haunt(key: string): Promise<GhostBody | Ghost | null>;
   note(key: string): ParcelNote | Parcel;
   track(key: string): Sent | Lost;
-  // A class beside interfaces that are tested takes what they don't.
+  // A class beside interfaces that are tested is tested ahead of them.
   trace(key: string): Sent | Lost | Parcel | number;
+  // The interface is written first, and tested after the other arm.
+  reply(key: string): ParcelBody | Reply;
+  row(key: string): ParcelRow | string[];
+  call(key: string): ParcelCall | (() => string);
+  later(key: string): ParcelLater | Promise<string>;
+  bytes(key: string): ParcelBytes | Uint8Array;
+  // And still ahead of the class its own values are of.
+  buffer(key: string): ParcelBytes | ArrayBuffer | Parcel;
+  flag(key: string): ParcelFlag | Parcel;
+  // A subclass stays ahead of the class it extends, whose arm takes its
+  // values too.
+  failed(key: string): ParcelDenied | ParcelError | Error;
 }
 
 declare function depot(): Depot;

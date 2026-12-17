@@ -1044,8 +1044,9 @@ impl<'a> Parser<'a> {
                     };
                     let mut props = Vec::new();
                     if self.eat("[") {
-                        // Brackets that test nothing print as nothing.
-                        if self.is("]") {
+                        // Brackets that test nothing print as nothing,
+                        // which with no class is no test.
+                        if of.is_none() && self.is("]") {
                             return self.unexpected("a property");
                         }
                         props = self.list("]", false, |p| {

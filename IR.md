@@ -554,10 +554,11 @@ with an `instance`, itself or through the interfaces it extends, is told
 from it by what it adds: its test is the presence of each required
 property it declares that no class or interface it extends does, up to
 four, in the order declared. A property is required when it isn't
-optional and its type holds neither `null` nor `undefined`; a method
-isn't one. So `R2ObjectBody` above is `[body, bodyUsed]`, and
-`R2ObjectBody | R2Object` reads a body as the interface and any other
-`R2Object` as the class. The test names no class: workerd has no
+optional and its type holds neither `null` nor `undefined`, which `any`,
+`unknown` and a type parameter may; a method isn't one. So
+`R2ObjectBody` above is `[body, bodyUsed]`, and `R2ObjectBody | R2Object`
+reads a body as the interface and any other `R2Object` as the class. The
+test names no class: workerd has no
 `R2Object` to be an instance of ([§8](#8-enums)), and a value that
 reaches the test where the two are read is the class's. It does name an
 interface it extends that has an `instance`: `interface Fatal extends
@@ -1574,8 +1575,14 @@ whose test takes its values too:
 * an interface with an `instance` ahead of a class it extends, whose
   values its own are: `[body, bodyUsed]` names no class, and
   `R2ObjectBody` is still listed ahead of the `R2Object` it extends;
+* a class, `T[]`, `arr<T>`, a tuple, `fn(...)`, `future<T, E>` and a
+  `buffer` ahead of any other `instance` that names no class, which
+  takes any object with its properties: a `Response` has a `body` and a
+  `bodyUsed` too, so `Response` is listed ahead of `R2ObjectBody`. A
+  test of a class's properties (`Shape[sides = 4]`) is that class's
+  here;
 * a `buffer` after the view classes, which it takes, and ahead of an
-  interface;
+  interface with no `instance`;
 * `Any` and a type parameter after every other arm.
 
 An arm declared after one that takes all its values is never read.
@@ -4130,7 +4137,7 @@ jsentry     = string | number | "true" | "false"        // enum arm literal
             | "args" "=" "(" tmpl? ")" | "super" "=" "(" tmpl? ")"
             | "let" ident "=" expr | "cancel" "=" expr
 instance    = pred ("|" pred)*
-pred        = path props? | props
+pred        = path (props | "[" "]")? | props
 props       = "[" prop ("," prop)* "]"
 prop        = ident ("=" literal)?
 tmpl        = telem ("," telem)* ","?

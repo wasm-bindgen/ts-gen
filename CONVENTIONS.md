@@ -956,6 +956,9 @@ pub type Square;
   Rust function to `is_type_of`; among alternatives it stands bare
   (`TypeError | RangeError`). A class the runtime doesn't define makes
   its alternative false.
+* A property is written as an identifier, or as a string where its name
+  isn't one in Rust (`"content-type"`), or is `true` or `false`, which
+  bare are literals.
 * A test that names a class of another module than the type's, or one
   whose name is no Rust identifier, can't be written there: the type
   stays a [shape](#shapes-have-no-runtime-class), any object.
@@ -3624,7 +3627,11 @@ A variant is an arm a read can tell from the others, in the IR's order.
   R2Object(R2Object); }` reads an object with a `body` as
   `R2ObjectBody` and any other as `R2Object` there, as it does where
   the class exists. It is the IR's rule but for a value no arm takes,
-  which reads as that last arm where the IR fails the read.
+  which reads as that last arm where the IR fails the read. An arm isn't
+  moved past one that takes its values or may, as the IR orders them
+  ([IR.md §8](IR.md#8-enums)): over `class MyErr extends Error`,
+  `enum Failed { Ok(Ok); MyErr(MyErr); Error(Error); }` keeps `MyErr`
+  ahead of `Error`, which every `MyErr` is, and has no `fallback`.
 * An arm that reads as `JsValue` takes anything, so it is one variant,
   last, and so does an arm of a type no crate declares, which is
   `JsValue` under its name. The shape arm before it keeps its

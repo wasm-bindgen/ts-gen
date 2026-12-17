@@ -15062,8 +15062,8 @@ enum RemoveEventListenerOptions {
 enum DispatchEventEvent {
   FetchEvent(FetchEvent);
   ScheduledEvent(ScheduledEvent);
-  QueueEvent(QueueEvent<Any>);
   PromiseRejectionEvent(PromiseRejectionEvent);
+  QueueEvent(QueueEvent<Any>);
 }
 
 enum FetchInput {

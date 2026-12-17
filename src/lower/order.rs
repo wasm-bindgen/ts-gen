@@ -2,7 +2,8 @@
 //! a union's arms are unordered. So the enum of a union lists its arms as
 //! the union is written, except that an arm is moved ahead of an earlier
 //! one whose test would take its values: a class ahead of an interface, a
-//! literal ahead of `str`.
+//! literal ahead of `str`, and a class, an array or a function ahead of a
+//! test of properties that names no class.
 
 use std::collections::HashMap;
 
@@ -41,6 +42,7 @@ enum Test {
 
 /// Whether `a` passes values that `b`, the narrower test, is for.
 fn takes(symbols: &Symbols<'_>, a: &Test, b: &Test) -> bool {
+    use instance::open;
     use Test::*;
     match (a, b) {
         (Enum(arms), b) => arms.iter().any(|a| takes(symbols, a, b)),
@@ -48,12 +50,13 @@ fn takes(symbols: &Symbols<'_>, a: &Test, b: &Test) -> bool {
         (Nothing, _) | (_, Nothing) | (Any, Any) => false,
         (Any, _) => true,
         (Object, Instance(..) | View | Nominal | Buffer) => true,
+        // Properties any object may have, an array or a function too.
+        (Instance(a, _), View | Nominal | Buffer) => open(a),
         // Any class may be a view's.
-        (Buffer, Instance(..) | View) => true,
+        (Buffer, Instance(b, _)) => !open(b),
+        (Buffer, View) => true,
         (Str, Literal("string")) | (Number, Literal("number")) => true,
-        (Instance(a, of_a), Instance(b, of_b)) => {
-            instance::implies(symbols, of_b, a) && !instance::implies(symbols, of_a, b)
-        }
+        (Instance(a, of_a), Instance(b, of_b)) => instance::takes(symbols, a, of_a, b, of_b),
         _ => false,
     }
 }
@@ -417,8 +420,9 @@ mod tests {
         // Neither a subclass nor a test of properties narrows the other.
         assert_eq!(names(&ir, "Apart"), ["Round", "Square"]);
         // Every alternative has to pass the other test: `Either` narrows
-        // `Shape` alone, and `Ball` narrows both.
-        assert_eq!(names(&ir, "Alts"), ["Ok", "Ball", "Either", "Shape"]);
+        // `Shape` alone, and `Ball` narrows both. `Ok` names no class, and
+        // follows them.
+        assert_eq!(names(&ir, "Alts"), ["Ball", "Either", "Shape", "Ok"]);
     }
 
     #[test]
@@ -445,14 +449,51 @@ mod tests {
              enum Apart { Round(Round); Cube(Cube); Sized(Sized); Blob(Blob); }",
         );
         // Its test names no class, and each of its values is the class's:
-        // the class's arm would take them.
+        // the class's arm would take them. Another class's has none of
+        // them, and is tested first.
         assert_eq!(
             names(&ir, "Sizes"),
-            ["Box", "Cube", "Shape", "Blob", "Plain"]
+            ["Blob", "Box", "Cube", "Shape", "Plain"]
         );
         // A subclass takes only some of them, and an interface of the
         // same test that extends no class is no narrower.
-        assert_eq!(names(&ir, "Apart"), ["Round", "Cube", "Sized", "Blob"]);
+        assert_eq!(names(&ir, "Apart"), ["Round", "Blob", "Cube", "Sized"]);
+        assert_eq!(warnings, [] as [&str; 0]);
+    }
+
+    #[test]
+    fn a_test_that_names_no_class_follows_the_arms_it_could_take_the_values_of() {
+        let (ir, warnings) = ordered(
+            "class Base {}\nclass Sub extends Base {}\nclass Response {}\ninterface Plain {}\n\
+             @js(instance = [body, bodyUsed]) interface Body extends Base {}\n\
+             @js(instance = [kind = \"ok\"]) interface Ok {}\n\
+             @js(instance = Base[sides = 4]) interface Square extends Base {}\n\
+             @js(instance = Base[ok = true] | [status]) interface Either {}\n\
+             enum Mixed { Body(Body); Response(Response); }\n\
+             enum Written { Response(Response); Body(Body); }\n\
+             enum Own { Body(Body); Base(Base); Response(Response); Sub(Sub); }\n\
+             enum Kinds { Body(Body); Call(fn()); List(arr<str>); Later(future<str>); \
+             Bytes(u8[]); Pair(u32, str); Buf(buffer); Text(str); Plain(Plain); }\n\
+             enum Tagged { Ok(Ok); Response(Response); Square(Square); }\n\
+             enum Named { Either(Either); Response(Response); Body(Body); }",
+        );
+        // A `Response` has a `body` too, and is no `Body`: a class's arm
+        // is tested ahead of properties any object may have.
+        assert_eq!(names(&ir, "Mixed"), ["Response", "Body"]);
+        assert_eq!(names(&ir, "Written"), ["Response", "Body"]);
+        // The class its values are of still follows it, and a subclass of
+        // that one is no arm of its values.
+        assert_eq!(names(&ir, "Own"), ["Response", "Sub", "Body", "Base"]);
+        // So is an array, a function, a thenable, a view and a buffer.
+        assert_eq!(
+            names(&ir, "Kinds"),
+            ["Call", "List", "Later", "Bytes", "Pair", "Buf", "Body", "Text", "Plain"]
+        );
+        // A literal is a property like another, and a test of a class's
+        // properties is the class's.
+        assert_eq!(names(&ir, "Tagged"), ["Response", "Square", "Ok"]);
+        // One that names a class in an alternative stays as written.
+        assert_eq!(names(&ir, "Named"), ["Either", "Response", "Body"]);
         assert_eq!(warnings, [] as [&str; 0]);
     }
 

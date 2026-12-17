@@ -257,7 +257,8 @@ earlier one whose test would take its values: a string literal ahead of
 `string`, a class ahead of an interface with no `instance`, a subclass
 ahead of its class (`Event | MessageEvent` is `MessageEvent(MessageEvent);
 Event(Event);`), an interface that is [told from the class it
-extends](#an-interface-that-extends-a-class) ahead of that class, and
+extends](#an-interface-that-extends-a-class) ahead of that class and
+after every other class, array, function, promise and buffer, and
 `any` or a type parameter last. Arms whose tests
 share no value stay as written. `null` and `undefined` are its
 empties, written on the use and never arms
@@ -756,7 +757,10 @@ declare abstract class R2Bucket {
 The interface is told from the class by what it adds: its `instance`
 ([IR.md §4](IR.md#instance)) tests for each required property it
 declares that nothing it extends does, and its arm is listed ahead of the
-class's.
+class's. An object of another class may have those properties too, as a
+`Response` has a `body` and a `bodyUsed`, so in `R2ObjectBody | Response`
+the `Response` arm is listed first, as is an array's, a function's, a
+promise's and a buffer's.
 
 ```
 class R2Object {
@@ -773,7 +777,10 @@ enum R2BucketGetResult { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }
 
 * A property counts when it is required, a property or a getter that
   isn't optional and whose type holds neither `null` nor `undefined`, and
-  is named by an identifier. A method doesn't, nor does a property a
+  is named by an identifier. The type is read through its aliases
+  (`type Etag = string | undefined`), and `any`, `unknown` and a type
+  parameter may hold either, so a property of one isn't required. A
+  method doesn't count, nor does a property a
   class or interface above it declares, in the input, a `with` lib or the
   standard library, as the class's own values have it too.
 * Up to four are tested, in the order declared.

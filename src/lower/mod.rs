@@ -633,6 +633,16 @@ impl Container {
     }
 }
 
+/// A question of an interface that every interface under it asks.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Decided {
+    /// Whether it has an `instance`.
+    Tested(TypeId),
+    /// Whether it, or an interface it extends, extends a class or an
+    /// interface with an `instance`.
+    Extends(TypeId),
+}
+
 pub(crate) struct Lowerer<'a> {
     module: &'a Module,
     gctx: &'a GlobalContext,
@@ -678,6 +688,9 @@ pub(crate) struct Lowerer<'a> {
     /// The full path of every interface with an `instance` (IR.md §4),
     /// which the bridge tells from another object as it does a class.
     tested: HashSet<(Option<String>, Vec<String>)>,
+    /// What has been decided of each interface's test
+    /// ([`Self::is_tested`]), `None` while it's being decided.
+    decided: std::cell::RefCell<HashMap<Decided, Option<bool>>>,
     /// Every type name used anywhere, so synthesized names stay unique
     /// across the output.
     taken: HashSet<String>,
@@ -788,6 +801,7 @@ impl<'a> Lowerer<'a> {
             exported_names: HashMap::new(),
             classes: HashSet::new(),
             tested: HashSet::new(),
+            decided: Default::default(),
             // A synthesized name mustn't shadow a lib's global (`Object`).
             taken: opts
                 .with
@@ -999,7 +1013,7 @@ impl<'a> Lowerer<'a> {
             TypeKind::Class(_) => {
                 self.classes.insert((place.module.clone(), path.clone()));
             }
-            TypeKind::Interface(_) | TypeKind::DiscriminatedUnion(_) if self.is_tested(id, 0) => {
+            TypeKind::Interface(_) | TypeKind::DiscriminatedUnion(_) if self.is_tested(id) => {
                 self.tested.insert((place.module.clone(), path.clone()));
             }
             TypeKind::StringEnum(e) => {

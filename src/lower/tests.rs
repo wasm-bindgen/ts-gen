@@ -2657,6 +2657,18 @@ interface R2ObjectBody extends R2Object {
   text(): Promise<string>;
 }
 interface Wide extends R2Object { a: string; b: string; c: string; d: string; e: string }
+type Maybe<T> = T | undefined;
+type Etag = Maybe<string>;
+type Name = string;
+interface Loose<T, K extends string> extends R2Object {
+  any: any;
+  unknown: unknown;
+  held: T;
+  etag: Etag;
+  both: Etag & Name;
+  named: Name;
+  keyed: K;
+}
 interface CodedError extends Error { name: string; message: string; code: number }
 interface Named { name: string }
 interface Nick extends Named { nick: string }
@@ -2676,6 +2688,9 @@ declare class R2Bucket {
             "@js(instance = [body, bodyUsed])",
             // Four are read, as of literals.
             "@js(instance = [a, b, c, d])",
+            // What may hold `null` or `undefined` isn't required: `any`,
+            // `unknown`, a type parameter, and an alias of such a type.
+            "@js(instance = [named, keyed])",
             // A standard error's own aren't added.
             "@js(instance = [code])",
             // One that extends no class is any object.
@@ -2744,6 +2759,138 @@ declare function pick(): Shape | Cube | Box | shop.Carton | Crate;"#;
     assert_eq!(
         warnings,
         ["`pick()`: the result reads `Shape | Cube | Box | shop.Carton | Crate`, whose arms `Box` and `Crate` can't be told apart (`[volume, lid]`): each reads as `Box`"]
+    );
+}
+
+/// The properties an interface adds are ones an object of another class
+/// may have too, so its arm follows that class's, an array's and a
+/// function's, however the union is written: a `Response` has a `body`.
+#[test]
+fn an_interface_told_by_what_it_adds_follows_the_arms_of_other_classes() {
+    let src = r#"
+declare class Base { readonly key: string; }
+declare class Response { readonly body: string; readonly bodyUsed: boolean; }
+interface Body extends Base { readonly body: string; readonly bodyUsed: boolean; }
+interface Named extends Base { name: string; length: number; }
+interface Later extends Base { then: number; }
+interface Sized extends Base { byteLength: number; }
+declare function a(): Body | Response;
+declare function b(): Response | Body;
+declare function c(): Named | (() => void);
+declare function d(): Named | string[];
+declare function e(): Later | Promise<string>;
+declare function f(): Sized | Uint8Array;
+declare function g(): Sized | ArrayBuffer | Base;
+declare function h(): Body | Response | Base | string;"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    for (name, arms) in [
+        ("A", "Response(Response);\n  Body(Body);"),
+        ("B", "Response(Response);\n  Body(Body);"),
+        ("C", "Fn(fn());\n  Named(Named);"),
+        ("D", "StrArray(arr<str>);\n  Named(Named);"),
+        ("E", "Future(future<str>);\n  Later(Later);"),
+        ("F", "Uint8Array(Uint8Array);\n  Sized(Sized);"),
+        // Still ahead of the class its own values are of.
+        (
+            "G",
+            "ArrayBuffer(ArrayBuffer);\n  Sized(Sized);\n  Base(Base);",
+        ),
+        (
+            "H",
+            "Response(Response);\n  Body(Body);\n  Base(Base);\n  Str(str);",
+        ),
+    ] {
+        let decl = format!("enum {name}Result {{\n  {arms}\n}}");
+        assert!(text.contains(&decl), "no `{decl}` in\n{text}");
+    }
+    let warnings: Vec<String> = lowered.diagnostics.iter().map(|d| d.to_string()).collect();
+    assert!(
+        !warnings.iter().any(|w| w.contains("told apart")),
+        "{warnings:#?}"
+    );
+}
+
+/// Two interfaces that add the same properties to a class have one test,
+/// in whatever order each declares them, and the first takes the values
+/// of both.
+#[test]
+fn interfaces_that_add_the_same_properties_are_warned_of() {
+    let src = r#"
+declare class C { readonly key: string; }
+interface A extends C { x: number; y: number; }
+interface B extends C { y: number; x: number; }
+interface Wide extends C { x: number; }
+declare function f(): A | B | C;
+declare function g(): Wide | A | C;"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    assert_lines(&text, &["@js(instance = [x, y])", "@js(instance = [y, x])"]);
+    // A narrower test is listed first, and read.
+    assert!(
+        text.contains("enum GResult {\n  A(A);\n  Wide(Wide);\n  C(C);\n}"),
+        "{text}"
+    );
+    let warnings: Vec<String> = lowered.diagnostics.iter().map(|d| d.to_string()).collect();
+    assert_eq!(
+        warnings,
+        ["`f()`: the result reads `A | B | C`, whose arms `A` and `B` can't be told apart (`[x, y]`): each reads as `A`"]
+    );
+}
+
+/// Whether an interface is tested is decided once for each, so a long
+/// chain of them, and one where each extends two of the level before,
+/// lower in the time of their number.
+#[test]
+fn a_chain_and_a_diamond_of_interfaces_are_each_decided_once() {
+    let mut src = String::from(
+        "declare class Base { readonly key: string; }\n\
+         interface I0 extends Base { p0: number }\n\
+         interface A0 extends Base { a0: number }\n\
+         interface B0 extends Base { b0: number }\n\
+         interface X0 { x0: number }\n\
+         interface Y0 { y0: number }\n",
+    );
+    for n in 1..40 {
+        let up = n - 1;
+        src += &format!("interface I{n} extends I{up} {{ p{n}: number }}\n");
+    }
+    for n in 1..12 {
+        let up = n - 1;
+        for (a, b) in [("A", "B"), ("X", "Y")] {
+            let (la, lb) = (a.to_lowercase(), b.to_lowercase());
+            src += &format!("interface {a}{n} extends {a}{up}, {b}{up} {{ {la}{n}: number }}\n");
+            src += &format!("interface {b}{n} extends {a}{up}, {b}{up} {{ {lb}{n}: number }}\n");
+        }
+    }
+    src += "declare function f(): I39 | Base;\n\
+            declare function g(): A11 | B11 | Base;\n\
+            declare function h(): X11 | Y11;\n";
+    let start = std::time::Instant::now();
+    let text = ir(&src);
+    assert!(start.elapsed() < std::time::Duration::from_secs(20));
+    assert_lines(
+        &text,
+        &[
+            "@js(instance = [p0])",
+            // Past any depth a walk would stop at.
+            "@js(instance = I38[p39])",
+            "@js(instance = A10[a11])",
+            "@js(instance = A10[b11])",
+            // With no class under them, none has a test.
+            "interface X11 extends X10, Y10 {",
+        ],
+    );
+    assert!(!text.contains("instance = X"), "{text}");
+    assert!(
+        text.contains("enum FResult {\n  I39(I39);\n  Base(Base);\n}"),
+        "{text}"
+    );
+    assert!(
+        text.contains("enum GResult {\n  A11(A11);\n  B11(B11);\n  Base(Base);\n}"),
+        "{text}"
     );
 }
 

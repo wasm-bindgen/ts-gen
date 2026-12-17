@@ -130,6 +130,80 @@ extern "C" {
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Reply;
+    #[wasm_bindgen(method, getter)]
+    pub fn body(this: &Reply) -> String;
+    #[wasm_bindgen(method, getter, js_name = "body")]
+    pub fn body_js_string(this: &Reply) -> JsString;
+    #[wasm_bindgen(method, getter, js_name = "bodyUsed")]
+    pub fn body_used(this: &Reply) -> bool;
+    #[wasm_bindgen(method, getter)]
+    pub fn status(this: &Reply) -> f64;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = [length])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelRow;
+    #[wasm_bindgen(method, getter)]
+    pub fn length(this: &ParcelRow) -> f64;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = [name , length])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelCall;
+    #[wasm_bindgen(method, getter)]
+    pub fn name(this: &ParcelCall) -> String;
+    #[wasm_bindgen(method, getter, js_name = "name")]
+    pub fn name_js_string(this: &ParcelCall) -> JsString;
+    #[wasm_bindgen(method, getter)]
+    pub fn length(this: &ParcelCall) -> f64;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = [then])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelLater;
+    #[wasm_bindgen(method, getter)]
+    pub fn then(this: &ParcelLater) -> f64;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = [byteLength])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelBytes;
+    #[wasm_bindgen(method, getter, js_name = "byteLength")]
+    pub fn byte_length(this: &ParcelBytes) -> f64;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = ["true"])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelFlag;
+    #[wasm_bindgen(method, getter, js_name = "true")]
+    pub fn true_(this: &ParcelFlag) -> bool;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Error , extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelError;
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &ParcelError) -> f64;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = ParcelError , extends = Object , is_type_of = ParcelError [reason = "denied"])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelDenied;
+    #[wasm_bindgen(method, getter)]
+    pub fn reason(this: &ParcelDenied) -> ParcelDeniedReason;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Depot;
     #[wasm_bindgen(method, catch)]
     pub fn get(
@@ -180,6 +254,46 @@ extern "C" {
         this: &Depot,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<DepotTraceResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn reply(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotReplyResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn row(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotRowResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn call(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotCallResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn later(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotLaterResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn bytes(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotBytesResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn buffer(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotBufferResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn flag(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotFlagResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn failed(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotFailedResult, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -195,6 +309,11 @@ pub enum SentStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LostStatus {
     Lost = "lost",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParcelDeniedReason {
+    Denied = "denied",
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
@@ -433,10 +552,20 @@ impl ::core::convert::From<&Lost> for DepotTrackResult {
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum DepotTraceResult {
-    Sent(Sent),
-    Lost(Lost),
-    F64(f64),
     Parcel(Parcel),
+    Sent(Sent),
+    F64(f64),
+    Lost(Lost),
+}
+impl ::core::convert::From<Parcel> for DepotTraceResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotTraceResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
 }
 impl ::core::convert::From<Sent> for DepotTraceResult {
     fn from(value: Sent) -> Self {
@@ -446,6 +575,11 @@ impl ::core::convert::From<Sent> for DepotTraceResult {
 impl ::core::convert::From<&Sent> for DepotTraceResult {
     fn from(value: &Sent) -> Self {
         Self::Sent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<f64> for DepotTraceResult {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
     }
 }
 impl ::core::convert::From<Lost> for DepotTraceResult {
@@ -458,18 +592,233 @@ impl ::core::convert::From<&Lost> for DepotTraceResult {
         Self::Lost(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<f64> for DepotTraceResult {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum DepotReplyResult {
+    Reply(Reply),
+    ParcelBody(ParcelBody),
+}
+impl ::core::convert::From<Reply> for DepotReplyResult {
+    fn from(value: Reply) -> Self {
+        Self::Reply(value)
     }
 }
-impl ::core::convert::From<Parcel> for DepotTraceResult {
+impl ::core::convert::From<&Reply> for DepotReplyResult {
+    fn from(value: &Reply) -> Self {
+        Self::Reply(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelBody> for DepotReplyResult {
+    fn from(value: ParcelBody) -> Self {
+        Self::ParcelBody(value)
+    }
+}
+impl ::core::convert::From<&ParcelBody> for DepotReplyResult {
+    fn from(value: &ParcelBody) -> Self {
+        Self::ParcelBody(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum DepotRowResult {
+    VecOfString(Vec<String>),
+    ParcelRow(ParcelRow),
+}
+impl ::core::convert::From<Vec<String>> for DepotRowResult {
+    fn from(value: Vec<String>) -> Self {
+        Self::VecOfString(value)
+    }
+}
+impl ::core::convert::From<&Vec<String>> for DepotRowResult {
+    fn from(value: &Vec<String>) -> Self {
+        Self::VecOfString(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelRow> for DepotRowResult {
+    fn from(value: ParcelRow) -> Self {
+        Self::ParcelRow(value)
+    }
+}
+impl ::core::convert::From<&ParcelRow> for DepotRowResult {
+    fn from(value: &ParcelRow) -> Self {
+        Self::ParcelRow(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum DepotCallResult {
+    Function(Function<fn() -> JsString>),
+    ParcelCall(ParcelCall),
+}
+impl ::core::convert::From<Function<fn() -> JsString>> for DepotCallResult {
+    fn from(value: Function<fn() -> JsString>) -> Self {
+        Self::Function(value)
+    }
+}
+impl ::core::convert::From<&Function<fn() -> JsString>> for DepotCallResult {
+    fn from(value: &Function<fn() -> JsString>) -> Self {
+        Self::Function(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelCall> for DepotCallResult {
+    fn from(value: ParcelCall) -> Self {
+        Self::ParcelCall(value)
+    }
+}
+impl ::core::convert::From<&ParcelCall> for DepotCallResult {
+    fn from(value: &ParcelCall) -> Self {
+        Self::ParcelCall(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum DepotLaterResult {
+    Promise(Promise<JsString>),
+    ParcelLater(ParcelLater),
+}
+impl ::core::convert::From<Promise<JsString>> for DepotLaterResult {
+    fn from(value: Promise<JsString>) -> Self {
+        Self::Promise(value)
+    }
+}
+impl ::core::convert::From<&Promise<JsString>> for DepotLaterResult {
+    fn from(value: &Promise<JsString>) -> Self {
+        Self::Promise(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelLater> for DepotLaterResult {
+    fn from(value: ParcelLater) -> Self {
+        Self::ParcelLater(value)
+    }
+}
+impl ::core::convert::From<&ParcelLater> for DepotLaterResult {
+    fn from(value: &ParcelLater) -> Self {
+        Self::ParcelLater(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum DepotBytesResult {
+    Uint8Array(Uint8Array),
+    ParcelBytes(ParcelBytes),
+}
+impl ::core::convert::From<Uint8Array> for DepotBytesResult {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for DepotBytesResult {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelBytes> for DepotBytesResult {
+    fn from(value: ParcelBytes) -> Self {
+        Self::ParcelBytes(value)
+    }
+}
+impl ::core::convert::From<&ParcelBytes> for DepotBytesResult {
+    fn from(value: &ParcelBytes) -> Self {
+        Self::ParcelBytes(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum DepotBufferResult {
+    ArrayBuffer(ArrayBuffer),
+    ParcelBytes(ParcelBytes),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<ArrayBuffer> for DepotBufferResult {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for DepotBufferResult {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelBytes> for DepotBufferResult {
+    fn from(value: ParcelBytes) -> Self {
+        Self::ParcelBytes(value)
+    }
+}
+impl ::core::convert::From<&ParcelBytes> for DepotBufferResult {
+    fn from(value: &ParcelBytes) -> Self {
+        Self::ParcelBytes(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotBufferResult {
     fn from(value: Parcel) -> Self {
         Self::Parcel(value)
     }
 }
-impl ::core::convert::From<&Parcel> for DepotTraceResult {
+impl ::core::convert::From<&Parcel> for DepotBufferResult {
     fn from(value: &Parcel) -> Self {
         Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum DepotFlagResult {
+    ParcelFlag(ParcelFlag),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<ParcelFlag> for DepotFlagResult {
+    fn from(value: ParcelFlag) -> Self {
+        Self::ParcelFlag(value)
+    }
+}
+impl ::core::convert::From<&ParcelFlag> for DepotFlagResult {
+    fn from(value: &ParcelFlag) -> Self {
+        Self::ParcelFlag(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotFlagResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotFlagResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotFailedResult {
+    ParcelDenied(ParcelDenied),
+    ParcelError(ParcelError),
+    Error(Error),
+}
+impl ::core::convert::From<ParcelDenied> for DepotFailedResult {
+    fn from(value: ParcelDenied) -> Self {
+        Self::ParcelDenied(value)
+    }
+}
+impl ::core::convert::From<&ParcelDenied> for DepotFailedResult {
+    fn from(value: &ParcelDenied) -> Self {
+        Self::ParcelDenied(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelError> for DepotFailedResult {
+    fn from(value: ParcelError) -> Self {
+        Self::ParcelError(value)
+    }
+}
+impl ::core::convert::From<&ParcelError> for DepotFailedResult {
+    fn from(value: &ParcelError) -> Self {
+        Self::ParcelError(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Error> for DepotFailedResult {
+    fn from(value: Error) -> Self {
+        Self::Error(value)
+    }
+}
+impl ::core::convert::From<&Error> for DepotFailedResult {
+    fn from(value: &Error) -> Self {
+        Self::Error(::core::clone::Clone::clone(value))
     }
 }

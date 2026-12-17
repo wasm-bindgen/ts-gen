@@ -29,6 +29,16 @@ fn install() -> Depot {
         const pick = (key, whole, bare) =>
             key === 'none' ? null : key.startsWith('body') ? whole(key) : bare(key);
         const parcel = (key) => pick(key, (k) => new Body(k), (k) => new globalThis.Parcel(k));
+        // A class of its own with the properties `ParcelBody` adds.
+        globalThis.Reply = class Reply {
+            get body() { return 'a reply'; }
+            get bodyUsed() { return true; }
+            get status() { return 200; }
+        };
+        globalThis.ParcelError = class ParcelError extends Error {
+            get code() { return 7; }
+        };
+        const having = (key, props) => Object.assign(new globalThis.Parcel(key), props);
         const sent = { status: 'sent', at: 4 };
         const lost = { status: 'lost', reason: 'rain' };
         const depot = {
@@ -42,6 +52,25 @@ fn install() -> Depot {
             track: (key) => (key === 'sent' ? sent : lost),
             trace: (key) =>
                 key === 'sent' ? sent : key === 'lost' ? lost : key === 'count' ? 7 : parcel(key),
+            reply: (key) => (key === 'reply' ? new globalThis.Reply() : parcel(key)),
+            row: (key) => (key === 'list' ? ['a', 'b'] : having(key, { length: 2 })),
+            call: (key) =>
+                key === 'call' ? function named(a, b) { return 'called'; } : having(key, { name: key, length: 2 }),
+            later: (key) => (key === 'later' ? Promise.resolve('late') : having(key, { then: 3 })),
+            bytes: (key) => (key === 'bytes' ? new Uint8Array(3) : having(key, { byteLength: 5 })),
+            buffer: (key) =>
+                key === 'buffer'
+                    ? new ArrayBuffer(4)
+                    : key === 'sized'
+                      ? having(key, { byteLength: 5 })
+                      : new globalThis.Parcel(key),
+            failed: (key) =>
+                key === 'denied'
+                    ? Object.assign(new globalThis.ParcelError('no'), { reason: 'denied' })
+                    : key === 'parcel'
+                      ? new globalThis.ParcelError('lost')
+                      : new Error('plain'),
+            flag: (key) => (key === 'flag' ? having(key, { true: true }) : new globalThis.Parcel(key)),
         };
         globalThis.depot = () => depot;",
     )
@@ -171,6 +200,77 @@ fn a_literal_property_tells_interfaces_apart() {
     assert!(matches!(depot.trace("lost"), DepotTraceResult::Lost(_)));
     assert!(matches!(depot.trace("count"), DepotTraceResult::F64(n) if n == 7.0));
     assert!(matches!(depot.trace("plain"), DepotTraceResult::Parcel(p) if p.key() == "plain"));
+}
+
+// A `Reply` has a `body` and a `bodyUsed`, as a `Response` does beside an
+// `R2ObjectBody`, and is no `ParcelBody`: its class is tested first,
+// though the union writes the interface first.
+#[wasm_bindgen_test]
+fn an_object_of_another_class_with_the_properties_is_its_class() {
+    let depot = install();
+    assert!(matches!(depot.reply("reply"), DepotReplyResult::Reply(r) if r.status() == 200.0));
+    assert!(
+        matches!(depot.reply("body"), DepotReplyResult::ParcelBody(b) if b.body() == "body of body")
+    );
+}
+
+// Each has the property its interface is told by: an array a `length`, a
+// function a `name` and a `length`, a promise a `then`, and a typed array
+// and a buffer a `byteLength`.
+#[wasm_bindgen_test]
+async fn an_array_a_function_a_promise_and_bytes_are_read_ahead_of_the_interface() {
+    let depot = install();
+    assert!(matches!(depot.row("list"), DepotRowResult::VecOfString(v) if v == ["a", "b"]));
+    assert!(matches!(depot.row("row"), DepotRowResult::ParcelRow(r) if r.length() == 2.0));
+    assert!(matches!(depot.call("call"), DepotCallResult::Function(_)));
+    assert!(matches!(depot.call("named"), DepotCallResult::ParcelCall(c) if c.name() == "named"));
+    match depot.later("later") {
+        DepotLaterResult::Promise(p) => {
+            let late = wasm_bindgen_futures::JsFuture::from(p).await.unwrap();
+            assert_eq!(late.as_string().as_deref(), Some("late"));
+        }
+        DepotLaterResult::ParcelLater(_) => panic!("expected the promise"),
+    }
+    assert!(matches!(depot.later("soon"), DepotLaterResult::ParcelLater(l) if l.then() == 3.0));
+    assert!(matches!(depot.bytes("bytes"), DepotBytesResult::Uint8Array(b) if b.length() == 3));
+    assert!(
+        matches!(depot.bytes("sized"), DepotBytesResult::ParcelBytes(b) if b.byte_length() == 5.0)
+    );
+    // And the interface is still read ahead of the class it extends.
+    assert!(
+        matches!(depot.buffer("buffer"), DepotBufferResult::ArrayBuffer(b) if b.byte_length() == 4)
+    );
+    assert!(matches!(
+        depot.buffer("sized"),
+        DepotBufferResult::ParcelBytes(_)
+    ));
+    assert!(matches!(depot.buffer("plain"), DepotBufferResult::Parcel(p) if p.key() == "plain"));
+}
+
+// An `Error` arm takes every `ParcelError`, so the subclass is read ahead
+// of it, beside an interface that is tested.
+#[wasm_bindgen_test]
+fn a_subclass_is_read_ahead_of_the_class_it_extends() {
+    let depot = install();
+    assert!(
+        matches!(depot.failed("denied"), DepotFailedResult::ParcelDenied(d) if d.code() == 7.0)
+    );
+    assert!(matches!(depot.failed("parcel"), DepotFailedResult::ParcelError(e) if e.code() == 7.0));
+    assert!(matches!(depot.failed("plain"), DepotFailedResult::Error(e) if e.message() == "plain"));
+}
+
+// A property named `true` is a name in the test, and no literal.
+#[wasm_bindgen_test]
+fn a_property_named_as_a_literal_is_tested_for() {
+    let depot = install();
+    assert!(matches!(depot.flag("flag"), DepotFlagResult::ParcelFlag(f) if f.true_()));
+    assert!(matches!(depot.flag("plain"), DepotFlagResult::Parcel(_)));
+    assert!(js_sys::eval("({ true: 0 })")
+        .unwrap()
+        .has_type::<ParcelFlag>());
+    assert!(!js_sys::eval("({ yes: 1 })")
+        .unwrap()
+        .has_type::<ParcelFlag>());
 }
 
 // `ParcelNote` adds nothing a value can be tested for, so its values read

@@ -896,11 +896,17 @@ fn an_instance_goes_on_a_declaration() {
         "[body kind]",
         "Shape[\"body\"]",
         "[]",
-        "Shape[]",
+        "Shape | []",
     ] {
         let src = format!("ir 1;\n@js(instance = {bad}) interface I {{}}\n");
         assert!(text::parse(&src).is_err(), "{bad}");
     }
+    // A class with brackets that test nothing is the class.
+    let empty = parse("ir 1;\nclass Shape {}\n@js(instance = Shape[] | [volume]) interface I {}\n");
+    assert_eq!(
+        text::print(&empty),
+        "ir 1;\n\nclass Shape {}\n\n@js(instance = Shape | [volume])\ninterface I {}\n"
+    );
 }
 
 #[test]

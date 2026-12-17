@@ -374,6 +374,12 @@ enum Under {{ Held(Held); Stream(Stream); }}
 enum Present {{ Bodied(Bodied); Stream(Stream); Held(Held); }}
 enum Twice {{ Bodied(Bodied); Again(Again); }}
 enum Late {{ Stream(Stream); Bodied(Bodied); }}
+@js(instance = [x, y]) interface Xy extends Stream {{}}
+@js(instance = [y, x]) interface Yx extends Stream {{}}
+@js(instance = [x = 1, y]) interface X1y extends Stream {{}}
+@js(instance = Stream[body]) interface Headed {{}}
+enum Permuted {{ Xy(Xy); Text(str); Yx(Yx); X1y(X1y); Stream(Stream); }}
+enum Either {{ Headed(Headed); Bodied(Bodied); Again(Again); }}
 "
     ));
     let symbols = Symbols::new(&ir);
@@ -426,6 +432,11 @@ enum Late {{ Stream(Stream); Bodied(Bodied); }}
     assert_eq!(sets("Twice"), ["`[body]`: Bodied Again"]);
     // It has a test of its own, which an order reads it by.
     assert_eq!(sets("Late"), Vec::<String>::new());
+    // Two tests are one where each passes every value of the other's
+    // arm, however they're written: in another order, or one naming the
+    // class the other's interface extends. A narrower test is its own.
+    assert_eq!(sets("Permuted"), ["`[x, y]`: Xy Yx"]);
+    assert_eq!(sets("Either"), ["`Stream[body]`: Headed Bodied Again"]);
 }
 
 #[test]

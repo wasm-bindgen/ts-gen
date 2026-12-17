@@ -1,6 +1,8 @@
 //! The `instance` test of a class, an interface or an enum arm (IR.md §4),
 //! read through the declarations it names.
 
+use std::collections::HashSet;
+
 use crate::ir::*;
 use crate::resolve::{Context, Location, Symbols, TypeDecl};
 
@@ -67,27 +69,39 @@ pub fn of_arm(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<Ve
 /// class and interface it extends as well, which its own test needn't
 /// state. `None` where that is any object.
 pub fn held(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<Vec<Alt>> {
-    held_at(symbols, path, cx, 0)
+    held_at(symbols, path, cx, &mut HashSet::new())
 }
 
-fn held_at(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>, depth: usize) -> Option<Vec<Alt>> {
-    let own = of_arm(symbols, path, cx);
-    let (Some((_, TypeDecl::Class(c))), Some(inside)) =
+/// [`held`], with the interfaces whose tests it has: one reached again,
+/// by another of the interfaces that extend it, adds nothing.
+fn held_at(
+    symbols: &Symbols<'_>,
+    path: &Path,
+    cx: &Context<'_>,
+    seen: &mut HashSet<(Option<usize>, Location)>,
+) -> Option<Vec<Alt>> {
+    let (Some((loc, TypeDecl::Class(c))), Some(inside)) =
         (symbols.resolve_decl(path, cx), symbols.inside(path, cx))
     else {
-        return own;
+        return of_arm(symbols, path, cx);
     };
-    if depth == 32 || c.kind != ClassKind::Interface {
+    if c.kind == ClassKind::Interface && !seen.insert((symbols.lib_of(path, cx), loc)) {
+        return None;
+    }
+    let own = of_arm(symbols, path, cx);
+    if c.kind != ClassKind::Interface {
         return own;
     }
-    let parents = c
-        .extends
-        .iter()
-        .filter_map(|p| held_at(symbols, &p.path, &inside, depth + 1));
-    parents.fold(own, |held, parent| match held {
-        Some(held) => Some(both(symbols, &held, &parent)),
-        None => Some(parent),
-    })
+    let mut held = own;
+    for p in &c.extends {
+        if let Some(parent) = held_at(symbols, &p.path, &inside, seen) {
+            held = Some(match held {
+                Some(held) => both(symbols, &held, &parent),
+                None => parent,
+            });
+        }
+    }
+    held
 }
 
 /// The test of passing `a` and `b`: each pair of their alternatives that
@@ -161,6 +175,23 @@ pub fn implies(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> bool {
             head && y.props.iter().all(tested)
         })
     })
+}
+
+/// Whether `alts` names no class: it passes any object with its
+/// properties, which one of a class it doesn't name may be. A `Response`
+/// has a `body` too.
+pub fn open(alts: &[Alt]) -> bool {
+    alts.iter().all(|a| a.head.is_none())
+}
+
+/// Whether the test `a` passes values the arm of `b` is for, `b` being
+/// the narrower, so that `b` is tested first: `of_a` and `of_b` are what
+/// every value of each arm passes ([`held`]). It passes them all
+/// ([`implies`]), or, naming no class where `b` names one, may pass some.
+/// Not where each value `a` is for passes `b`: then `b` is the wider, or
+/// the two are one test and no order tells them apart.
+pub fn takes(symbols: &Symbols<'_>, a: &[Alt], of_a: &[Alt], b: &[Alt], of_b: &[Alt]) -> bool {
+    !implies(symbols, of_a, b) && (implies(symbols, of_b, a) || open(a) && !open(b))
 }
 
 fn is_a(symbols: &Symbols<'_>, sub: &Head, sup: &Head, depth: usize) -> bool {

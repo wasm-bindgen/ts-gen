@@ -19,7 +19,7 @@ use super::types::{
     boxed, int_carrier, num_literal, pair_typed_arrays, split_empties, with_empties, Leaf, Leaves,
     Read, Site, Tcx,
 };
-use super::{names, Lowerer, Place};
+use super::{names, Decided, Lowerer, Place};
 use crate::context::TypeId;
 use crate::ir::{
     ClassDecl, DiscriminatedUnionDecl, FunctionDecl, GetterMember, Heritage,
@@ -27,7 +27,7 @@ use crate::ir::{
     SharedMemory, SliceModeHint, StringEnumDecl, Throws, TypeKind, TypeParam, TypeRef,
     VariableDecl,
 };
-use crate::parse::scope::ScopeId;
+use crate::parse::scope::{Binding, ScopeId};
 
 /// One arm of a parameter.
 #[derive(Clone, Debug, PartialEq)]
@@ -287,7 +287,7 @@ impl Lowerer<'_> {
             .iter()
             .filter_map(|h| Some((h, self.parent(&h.type_ref, &cx.at(h.scope))?)))
             .collect();
-        let instance = self.interface_instance(i, &parents);
+        let instance = self.interface_instance(id, i, &parents);
         let extends = parents.into_iter().map(|(_, r)| r).collect();
         let mut out = Vec::new();
         for m in &i.members {
@@ -337,46 +337,65 @@ impl Lowerer<'_> {
     /// Whether an interface has an `instance` (IR.md §4): it declares a
     /// property of a literal type, or an interface it extends does, or it
     /// adds a required property to a parent it's tested as.
-    pub(crate) fn is_tested(&self, id: TypeId, depth: usize) -> bool {
+    pub(crate) fn is_tested(&self, id: TypeId) -> bool {
         let i = match &self.gctx.get_type(id).kind {
             TypeKind::Interface(i) => i,
             TypeKind::DiscriminatedUnion(d) => return union_instance(d).is_some(),
             _ => return false,
         };
-        !literal_props(i).is_empty()
-            || depth < 16
-                && (i.extends.iter().any(|h| {
-                    self.heritage_id(h)
-                        .is_some_and(|p| self.is_tested(p, depth + 1))
-                }) || !self.added_props(i).is_empty() && self.extends_tested(i, depth + 1))
+        self.decided(Decided::Tested(id), || {
+            !literal_props(i).is_empty()
+                || i.extends
+                    .iter()
+                    .any(|h| self.heritage_id(h).is_some_and(|p| self.is_tested(p)))
+                || !self.added_props(i).is_empty() && self.extends_tested(id, i)
+        })
+    }
+
+    /// What `decide` gives for `of`, asked once: every interface under
+    /// one asks it of each it extends, and they share those. One that
+    /// reaches itself through what it extends is asked as `false`.
+    fn decided(&self, of: Decided, decide: impl FnOnce() -> bool) -> bool {
+        if let Some(known) = self.decided.borrow().get(&of) {
+            return known.unwrap_or(false);
+        }
+        self.decided.borrow_mut().insert(of, None);
+        let is = decide();
+        self.decided.borrow_mut().insert(of, Some(is));
+        is
     }
 
     /// The parent an interface's values are tested as: the first that is
     /// a class, or an interface with an `instance`. Its place in
     /// `extends`, with its declaration where the source has one.
-    fn tested_parent(&self, i: &InterfaceDecl, depth: usize) -> Option<(usize, Option<TypeId>)> {
+    fn tested_parent(&self, i: &InterfaceDecl) -> Option<(usize, Option<TypeId>)> {
         i.extends
             .iter()
             .enumerate()
             .find_map(|(n, h)| match self.heritage_id(h) {
                 Some(id) => match &self.gctx.get_type(id).kind {
                     TypeKind::Class(_) => Some((n, Some(id))),
-                    TypeKind::Interface(_) if self.is_tested(id, depth + 1) => Some((n, Some(id))),
+                    TypeKind::Interface(_) if self.is_tested(id) => Some((n, Some(id))),
                     _ => None,
                 },
                 None => self.names_class(h).then_some((n, None)),
             })
     }
 
-    /// Whether an interface has a [`Self::tested_parent`], or an interface
-    /// it extends does: a value of it is one of each of them.
-    fn extends_tested(&self, i: &InterfaceDecl, depth: usize) -> bool {
-        self.tested_parent(i, depth).is_some()
-            || i.extends.iter().any(|h| {
-                let parent = self.heritage_id(h).map(|id| &self.gctx.get_type(id).kind);
-                matches!(parent, Some(TypeKind::Interface(p))
-                    if depth < 16 && self.extends_tested(p, depth + 1))
-            })
+    /// Whether the interface `i`, declared as `id`, has a
+    /// [`Self::tested_parent`], or an interface it extends does: a value
+    /// of it is one of each of them.
+    fn extends_tested(&self, id: TypeId, i: &InterfaceDecl) -> bool {
+        self.decided(Decided::Extends(id), || {
+            self.tested_parent(i).is_some()
+                || i.extends.iter().any(|h| {
+                    self.heritage_id(h)
+                        .is_some_and(|p| match &self.gctx.get_type(p).kind {
+                            TypeKind::Interface(parent) => self.extends_tested(p, parent),
+                            _ => false,
+                        })
+                })
+        })
     }
 
     /// The properties an interface adds that each of its values has, by
@@ -384,21 +403,16 @@ impl Lowerer<'_> {
     /// one, of no empty, that nothing it extends declares, by a name a
     /// test can write. The first four, as a test of literals reads.
     fn added_props(&self, i: &InterfaceDecl) -> Vec<String> {
-        let mut inherited = HashSet::new();
+        let (mut inherited, mut seen) = (HashSet::new(), HashSet::new());
         for h in &i.extends {
-            self.declared_by(h, 0, &mut inherited);
+            self.declared_by(h, &mut seen, &mut inherited);
         }
         let mut added: Vec<String> = Vec::new();
         for m in &i.members {
             let Member::Getter(g) = m else { continue };
-            let held = g.type_ref.split_empties().is_none()
-                && !matches!(
-                    g.type_ref,
-                    TypeRef::Null | TypeRef::Undefined | TypeRef::Void | TypeRef::Never
-                );
             let name = &g.js_name;
             if !g.optional
-                && held
+                && self.holds_value(&g.type_ref, g.scope, 0)
                 && ts_gen_abi::text::is_ident(name)
                 && !inherited.contains(name)
                 && !added.contains(name)
@@ -410,12 +424,46 @@ impl Lowerer<'_> {
         added
     }
 
-    /// The JS names of the instance members the parent `h` names declares
-    /// or inherits, into `out`.
-    fn declared_by(&self, h: &Heritage, depth: usize, out: &mut HashSet<String>) {
-        if depth == 16 {
-            return;
+    /// Whether a property of the type `t`, written in `scope`, holds a
+    /// value in every object that has it: `t` admits neither `null` nor
+    /// `undefined`, as written or through its aliases. `any`, `unknown`
+    /// and a type parameter admit both.
+    fn holds_value(&self, t: &TypeRef, scope: ScopeId, depth: usize) -> bool {
+        match t {
+            TypeRef::Null
+            | TypeRef::Undefined
+            | TypeRef::Void
+            | TypeRef::Never
+            | TypeRef::Any
+            | TypeRef::Unknown => false,
+            TypeRef::Union(u) => u
+                .members()
+                .iter()
+                .all(|m| self.holds_value(m, scope, depth)),
+            TypeRef::Intersection(ts) => ts.iter().all(|m| self.holds_value(m, scope, depth)),
+            TypeRef::Reference { segments, .. } => {
+                if let [name] = segments.as_slice() {
+                    let binding = self.gctx.scopes.resolve_binding(scope, name);
+                    if matches!(binding, Some(Binding::TypeParam)) {
+                        return false;
+                    }
+                }
+                let cx = Tcx::new(scope, &Place::default(), "");
+                let id = self.resolve_id(segments, &cx);
+                match id.map(|id| &self.gctx.get_type(id).kind) {
+                    Some(TypeKind::TypeAlias(a)) => {
+                        depth < 16 && self.holds_value(&a.target, a.body_scope, depth + 1)
+                    }
+                    _ => true,
+                }
+            }
+            _ => true,
         }
+    }
+
+    /// The JS names of the instance members the parent `h` names declares
+    /// or inherits, into `out`. A declaration in `seen` has given its own.
+    fn declared_by(&self, h: &Heritage, seen: &mut HashSet<TypeId>, out: &mut HashSet<String>) {
         let names = |members: &[Member], out: &mut HashSet<String>| {
             out.extend(members.iter().filter_map(|m| match m {
                 Member::Getter(g) => Some(g.js_name.clone()),
@@ -430,7 +478,7 @@ impl Lowerer<'_> {
             };
             let name = segments.join(".");
             match self.lib_types.contains_key(&name) {
-                true => lib_members(&self.opts.with, &name, depth, out),
+                true => lib_members(&self.opts.with, &name, 0, out),
                 false if STANDARD_ERRORS.contains(&name.as_str()) => {
                     out.extend(ERROR_MEMBERS.iter().map(|m| m.to_string()))
                 }
@@ -438,17 +486,20 @@ impl Lowerer<'_> {
             }
             return;
         };
+        if !seen.insert(id) {
+            return;
+        }
         match &self.gctx.get_type(id).kind {
             TypeKind::Class(c) => {
                 names(&c.members, out);
                 if let Some(parent) = &c.extends {
-                    self.declared_by(parent, depth + 1, out);
+                    self.declared_by(parent, seen, out);
                 }
             }
             TypeKind::Interface(p) => {
                 names(&p.members, out);
                 for parent in &p.extends {
-                    self.declared_by(parent, depth + 1, out);
+                    self.declared_by(parent, seen, out);
                 }
             }
             _ => {}
@@ -479,7 +530,7 @@ impl Lowerer<'_> {
         match &self.gctx.get_type(id).kind {
             TypeKind::Class(c) => Some((c, Vec::new())),
             TypeKind::Interface(i) if depth < 16 => {
-                let (_, parent) = self.tested_parent(i, 0)?;
+                let (_, parent) = self.tested_parent(i)?;
                 let (class, mut props) = self.tested_as(parent?, depth + 1)?;
                 for (name, literals) in literal_props(i) {
                     props.push((name, literals.into_iter().next()?));
@@ -554,6 +605,7 @@ impl Lowerer<'_> {
     /// is `@js(instance = [body])`.
     fn interface_instance(
         &self,
+        id: TypeId,
         i: &InterfaceDecl,
         parents: &[(&Heritage, abi::TypeRef)],
     ) -> Option<abi::JsEntry> {
@@ -562,12 +614,12 @@ impl Lowerer<'_> {
             true => self.added_props(i),
             false => Vec::new(),
         };
-        let head = self.tested_parent(i, 0);
+        let head = self.tested_parent(i);
         // With no property of its own it has the test of an interface.
         let inherited = head.is_some_and(|(_, id)| {
             id.is_some_and(|id| matches!(self.gctx.get_type(id).kind, TypeKind::Interface(_)))
         });
-        let adds = !added.is_empty() && self.extends_tested(i, 0);
+        let adds = !added.is_empty() && self.extends_tested(id, i);
         if props.is_empty() && !inherited && !adds {
             return None;
         }
