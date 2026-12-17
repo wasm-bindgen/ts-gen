@@ -554,9 +554,9 @@ interface Listed {
   the properties, and an arm test and `tw:instanceof` never match. A
   kind's class is the same: a value check takes any object as the
   property, and an arm test never matches.
-* A property is read as written, once for its literal or its kind: a
-  read that throws (a proxy, a getter)
-  throws from the conversion, except in an error arm's test, which then
+* A property is read as written, by each alternative that reaches it,
+  once for its literal or its kind: a read that throws (a proxy, a
+  getter) throws from the conversion, except in an error arm's test, which then
   doesn't match ([§15](#15-exceptions)). A property that is only tested
   for being there isn't read, so no getter runs, and a proxy's `has` trap
   that throws is such a throw.

@@ -10,9 +10,11 @@ use std::collections::{HashMap, HashSet};
 
 use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
-use ts_gen_abi::instance::{self, Head};
+use ts_gen_abi::enums::FlatArm;
+use ts_gen_abi::instance::{self, Alt, Head};
 use ts_gen_abi::ir::{
-    Bound, ClassKind, Decl, Holds, Ir, Literal, Path, Scalar, Type, TypeParam, TypeRef,
+    Bound, ClassKind, Decl, Holds, Ir, JsEntries, Literal, Path, PropKind, Scalar, Type, TypeParam,
+    TypeRef,
 };
 use ts_gen_abi::naming as shared;
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
@@ -43,7 +45,16 @@ pub(crate) struct Variant {
     /// The arm: a literal, or the type its payload holds.
     pub ty: Type,
     pub payload: Option<TokenStream>,
+    /// The test of its own the arm is told by ([`Gen::arm_test`]).
+    pub test: Option<TokenStream>,
 }
+
+/// An arm of an enum as its variant is declared from: its type, and the
+/// test of its own it is told by.
+pub(crate) type Tested = (Type, Option<TokenStream>);
+
+/// A variant before it is named: its arm, its payload and its test.
+type Kept = (Type, Option<TokenStream>, Option<TokenStream>);
 
 /// The variants the arms of an enum make.
 pub(crate) struct Arms {
@@ -166,6 +177,30 @@ fn test_literal(l: &Literal) -> TokenStream {
     }
 }
 
+/// The kinds of value a property is tested for, each by the word
+/// `is_type_of` names it by ([`KIND_WORDS`]).
+const KINDS: &[(PropKind<Head>, &str)] = &[
+    (PropKind::Str, "string"),
+    (PropKind::Number, "number"),
+    (PropKind::Bool, "boolean"),
+    (PropKind::BigInt, "bigint"),
+    (PropKind::Array, "array"),
+];
+
+/// What `is_type_of` takes for no class where it stands alone as a
+/// property's kind: the kinds, and the rest of what `typeof` tells.
+const KIND_WORDS: &[&str] = &[
+    "string",
+    "number",
+    "boolean",
+    "bigint",
+    "array",
+    "object",
+    "function",
+    "symbol",
+    "undefined",
+];
+
 /// `t` with each path as its names alone: what a warning spells,
 /// however the type was reached.
 fn by_name(t: &Type) -> Type {
@@ -266,21 +301,48 @@ impl<'a> Gen<'a> {
     /// no class ([`js_class_head`]).
     pub(crate) fn type_test(&self, loc: &Location) -> Option<TokenStream> {
         let alts = instance::of_type(&self.symbols, &loc.absolute(), &Context::default())?;
+        self.test(&alts, loc.module.as_deref())
+    }
+
+    /// The test of its own the arm `a` of an enum is told by, as the
+    /// `is_type_of` of its variant, which is read unchecked as the arm's
+    /// type once the test passes: `None` for an arm with none, one that
+    /// holds no class or interface, and a test that can't be written.
+    /// A variant's classes are globals, as an enum is of no module.
+    pub(crate) fn arm_test(&self, a: &FlatArm<'_>) -> Option<TokenStream> {
+        let test = a.arm.meta.attrs.js.instance()?;
+        let cx = a.context();
+        let [t] = a.arm.payload.as_slice() else {
+            return None;
+        };
+        let Type::Named(r) = self.symbols.head(t, &cx) else {
+            return None;
+        };
+        let Some((_, TypeDecl::Class(_))) = self.symbols.resolve_decl(&r.path, &cx) else {
+            return None;
+        };
+        self.test(&instance::alts(&self.symbols, test, &cx)?, None)
+    }
+
+    /// `alts` as `is_type_of` takes a test in JS, where each class is
+    /// found in `module`, or else is a global.
+    fn test(&self, alts: &[Alt], module: Option<&str>) -> Option<TokenStream> {
         let lone = alts.len() == 1;
-        let alts = alts.iter().map(|a| {
-            let class = match &a.head {
-                None => None,
-                Some(Head::Class(of, lib)) if of.module == loc.module => {
-                    Some(self.js_path_of(of, *lib))
-                }
-                Some(Head::Global(p) | Head::Interface(p)) if loc.module.is_none() => {
-                    Some(p.segments.clone())
-                }
-                Some(_) => return None,
+        // A class as its JS path, for one the test can name.
+        let class = |head: &Head| {
+            let path = match head {
+                Head::Class(of, lib) if of.module.as_deref() == module => self.js_path_of(of, *lib),
+                Head::Global(p) | Head::Interface(p) if module.is_none() => p.segments.clone(),
+                _ => return None,
             };
-            let class = match class {
-                Some(c) if c.first().is_some_and(|s| !js_class_head(s)) => return None,
-                Some(c) => Some(c.iter().map(|s| js_ident(s)).collect::<Option<Vec<_>>>()?),
+            if path.first().is_some_and(|s| !js_class_head(s)) {
+                return None;
+            }
+            path.iter().map(|s| js_ident(s)).collect::<Option<Vec<_>>>()
+        };
+        let alts = alts.iter().map(|a| {
+            let head = match &a.head {
+                Some(head) => Some(class(head)?),
                 None => None,
             };
             let props = a.props.iter().map(|(name, holds)| {
@@ -296,13 +358,29 @@ impl<'a> Gen<'a> {
                         let is = test_literal(is);
                         quote! { #name = #is }
                     }
-                    // The kind of a property is no test the macro takes.
-                    Holds::Kind(_) => return None,
+                    Holds::Kind(PropKind::Class(of)) => {
+                        let of = class(of)?;
+                        let first = of.first()?.to_string();
+                        // A literal's word starts no class there, and
+                        // one that alone is a kind's is written as the
+                        // global it names.
+                        let word = of.len() == 1 && KIND_WORDS.contains(&&*first);
+                        match (first.as_str(), word, module) {
+                            ("true" | "false", ..) | (_, true, Some(_)) => return None,
+                            (_, true, None) => quote! { #name: globalThis.#(#of).* },
+                            _ => quote! { #name: #(#of).* },
+                        }
+                    }
+                    Holds::Kind(kind) => {
+                        let (_, word) = KINDS.iter().find(|(k, _)| k == kind)?;
+                        let word = proc_macro2::Ident::new(word, proc_macro2::Span::call_site());
+                        quote! { #name: #word }
+                    }
                 })
             });
             let props = props.collect::<Option<Vec<_>>>()?;
             // A path alone is a Rust function to `is_type_of`.
-            Some(match class {
+            Some(match head {
                 Some(c) if a.props.is_empty() && !lone => quote! { #(#c).* },
                 Some(c) => quote! { #(#c).* [#(#props),*] },
                 None => quote! { [#(#props),*] },
@@ -314,55 +392,85 @@ impl<'a> Gen<'a> {
 
     /// The variants the arms `arms` of an enum make, each payload as
     /// `at` names it.
-    pub(crate) fn declared_arms(&self, arms: &[Type], at: &At<'_>) -> Result<Arms, Unbound> {
+    ///
+    /// Arms of one payload are one variant, which is told by a test of
+    /// its own where each of them is told by that test: a variant reads
+    /// what passes its test alone, so the test of one arm would lose the
+    /// values of another.
+    pub(crate) fn declared_arms(&self, arms: &[Tested], at: &At<'_>) -> Result<Arms, Unbound> {
         let cx = Context::default();
-        let mut kept: Vec<(Type, Option<TokenStream>)> = Vec::new();
-        let mut shapes: Vec<(Type, Option<TokenStream>)> = Vec::new();
+        let mut kept: Vec<Kept> = Vec::new();
+        let mut shapes: Vec<Kept> = Vec::new();
         let mut payloads: Vec<String> = Vec::new();
         let mut catch_all = false;
         // A `buffer` is one of two classes.
-        let classes = |a: &Type| match a {
-            Type::Buffer => vec![global("ArrayBuffer"), global("ArrayBufferView")],
-            a => vec![a.clone()],
+        let classes = |(a, test): &Tested| match a {
+            Type::Buffer => vec![
+                (global("ArrayBuffer"), None),
+                (global("ArrayBufferView"), None),
+            ],
+            a => vec![(a.clone(), test.clone())],
         };
-        for a in arms.iter().flat_map(classes) {
-            if matches!(a, Type::Lit(_)) {
-                kept.push((a, None));
+        // Each arm, its payload and that as text, and its test.
+        let mut read: Vec<(Type, Option<TokenStream>, String, Option<TokenStream>)> = Vec::new();
+        for (a, test) in arms.iter().flat_map(classes) {
+            let payload = match a {
+                Type::Lit(_) => None,
+                _ => Some(self.ty(&a, &cx, at, Pos::Ret)?),
+            };
+            let text = payload.as_ref().map(|p| p.to_string()).unwrap_or_default();
+            read.push((a, payload, text, test));
+        }
+        let told = |payload: &str| -> Option<TokenStream> {
+            let mut tests = read
+                .iter()
+                .filter(|(_, _, text, _)| text == payload)
+                .map(|(.., test)| test.as_ref());
+            let first = tests.next()??;
+            let same =
+                |t: Option<&TokenStream>| t.is_some_and(|t| t.to_string() == first.to_string());
+            tests.all(same).then(|| first.clone())
+        };
+        for (a, payload, text, _) in &read {
+            let Some(payload) = payload else {
+                kept.push((a.clone(), None, None));
                 continue;
-            }
-            let payload = self.ty(&a, &cx, at, Pos::Ret)?;
-            let text = payload.to_string();
-            if self.is_unresolved(&payload) {
+            };
+            let test = told(text);
+            let arm = (a.clone(), Some(payload.clone()), test.clone());
+            if self.is_unresolved(payload) {
                 catch_all = true;
-            } else if payloads.contains(&text) {
+            } else if payloads.contains(text) {
                 continue;
-            } else if text == "Object" || text.starts_with("Object <") || self.is_shape(&a, &cx) {
-                payloads.push(text);
-                shapes.push((a, Some(payload)));
+            } else if test.is_none()
+                && (text == "Object" || text.starts_with("Object <") || self.is_shape(a, &cx))
+            {
+                payloads.push(text.clone());
+                shapes.push(arm);
             } else {
-                payloads.push(text);
-                kept.push((a, Some(payload)));
+                payloads.push(text.clone());
+                kept.push(arm);
             }
         }
         // Shapes can't be told apart, so several are the one `Object`.
         let merged = shapes.len() > 1;
-        let spelled_shape = |(a, _): &(Type, Option<TokenStream>)| print_type(&by_name(a));
+        let spelled_shape = |(a, ..): &Kept| print_type(&by_name(a));
         let sharing: Vec<String> = match merged {
             true => shapes.iter().map(spelled_shape).collect(),
             false => Vec::new(),
         };
         let sharing_types: Vec<TokenStream> = match merged {
-            true => shapes.iter().filter_map(|(_, p)| p.clone()).collect(),
+            true => shapes.iter().filter_map(|(_, p, _)| p.clone()).collect(),
             false => Vec::new(),
         };
         let shape = match merged {
-            true => Some((global("Object"), Some(quote! { Object }))),
+            true => Some((global("Object"), Some(quote! { Object }), None)),
             false => shapes.pop(),
         };
         let fallback = shape.is_some() && !catch_all;
         kept.extend(shape);
         if catch_all {
-            kept.push((Type::Any, Some(quote! { JsValue })));
+            kept.push((Type::Any, Some(quote! { JsValue }), None));
         }
         Ok(Arms {
             variants: variants(kept, &|e| self.ty(e, &cx, at, Pos::Elem).ok()),
@@ -377,7 +485,10 @@ impl<'a> Gen<'a> {
         let variants = arms.variants.iter().map(|v| {
             let name = ident(&v.name);
             match (&v.ty, &v.payload) {
-                (_, Some(payload)) => quote! { #name(#payload) },
+                (_, Some(payload)) => match &v.test {
+                    Some(test) => quote! { #[wasm_bindgen(is_type_of = #test)] #name(#payload) },
+                    None => quote! { #name(#payload) },
+                },
                 (Type::Lit(l), _) => match crate::enums::literal_value(l) {
                     Some(value) => quote! { #name = #value },
                     None => quote! { #name },
@@ -441,7 +552,7 @@ impl<'a> Gen<'a> {
             let id = ident(name);
             return Ok(quote! { #id });
         }
-        let arms = self.declared_arms(&[Type::Buffer], &At::default())?;
+        let arms = self.declared_arms(&[(Type::Buffer, None)], &At::default())?;
         let mut table = self.unions.borrow_mut();
         let name = table.declare(&shared::arm_name(&Type::Buffer));
         let id = ident(&name);
@@ -618,13 +729,10 @@ impl Held<'_, '_> {
 /// The variants of the arms `kept`, each named for its literal or its
 /// payload, a name used twice numbered. `held` is the type of a list's
 /// element.
-fn variants(
-    kept: Vec<(Type, Option<TokenStream>)>,
-    held: &dyn Fn(&Type) -> Option<TokenStream>,
-) -> Vec<Variant> {
+fn variants(kept: Vec<Kept>, held: &dyn Fn(&Type) -> Option<TokenStream>) -> Vec<Variant> {
     let mut used = HashSet::new();
     let mut out = Vec::new();
-    for (ty, payload) in kept {
+    for (ty, payload, test) in kept {
         let base = match (&ty, &payload) {
             (Type::Lit(_), _) => shared::arm_name(&ty),
             // A record is named as written, where it reads as the
@@ -660,7 +768,12 @@ fn variants(
             name = format!("{base}{n}");
             n += 1;
         }
-        out.push(Variant { name, ty, payload });
+        out.push(Variant {
+            name,
+            ty,
+            payload,
+            test,
+        });
     }
     out
 }
@@ -992,6 +1105,110 @@ mod tests {
             ],
         );
         assert_eq!(warnings(ir, &GenerateOptions::new()), "");
+    }
+
+    #[test]
+    fn a_property_of_a_kind_is_tested_by_the_kinds_word() {
+        let ir = "ir 1;\nclass Shape {}\nnamespace ns { @js(name = \"Deeper\") class Deep {} }\n@js(instance = Shape[a: str, b: f64, c: bool, d: bigint, e: arr, f: Shape, g: ns.Deep, h: RangeError, true: str]) interface Kinds {}\nclass C { a(): Kinds; }";
+        check(
+            ir,
+            &GenerateOptions::new(),
+            &["is_type_of = Shape [a : string , b : number , c : boolean , d : bigint , e : array , f : Shape , g : ns . Deeper , h : RangeError , \"true\" : string])]"],
+        );
+    }
+
+    #[test]
+    fn a_kind_the_macro_cant_name_is_any_object() {
+        // A class of a word `typeof` tells is no class to the macro
+        // where it stands alone, so a global of one is written as the
+        // global's property, which a module's block can't name. Nor can
+        // a block name a class that isn't its module's.
+        let ir = "ir 1;\nclass Shape {}\n@js(instance = [a: string, b: object]) interface Worded {}\n@js(instance = [a: ns.string, b: String]) interface Pathed {}\n@js(instance = [a: delete]) interface Keyed {}\n@js(instance = [a: true.b]) interface Lit {}\nmodule \"m\" {\n  @js(instance = [at: Shape]) interface Placed {}\n  class symbol {}\n  @js(instance = [at: symbol]) interface Local {}\n  class C { a(): Placed; b(): Local; }\n  export { C, Placed, Local, symbol };\n}\nclass D { a(): Worded; b(): Pathed; c(): Keyed; d(): Lit; }";
+        let options = GenerateOptions::new()
+            .roots(vec![crate::Root::Module("m".into()), crate::Root::Global]);
+        let out = rust(ir, &options);
+        all(
+            &out,
+            &[
+                "is_type_of = [a : globalThis . string , b : globalThis . object])]",
+                "is_type_of = [a : ns . string , b : String])]",
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Keyed;",
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Lit;",
+                "is_type_of = JsValue :: is_object)]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Placed;",
+                "is_type_of = JsValue :: is_object)]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Local;",
+            ],
+        );
+    }
+
+    /// Two interfaces that share a literal, the first of which holds a
+    /// list where the second may hold anything.
+    const TOLD: &str = "ir 1;\n@js(instance = [role = \"user\"] | [role = \"system\"]) interface Listed { get role(): str; get content(): arr<str>; }\n@js(instance = [role = \"user\"] | [role = \"system\"] | [role = \"assistant\"]) interface Easy { get role(): str; get content(): Any; }\ninterface Plain { get a(): str; }\ninterface Other { get b(): str; }\n";
+
+    /// The test of `Listed[content: arr]`, each alternative of the
+    /// interface's with the property.
+    const LISTED: &str = "# [wasm_bindgen (is_type_of = [role = \"user\" , content : array] | [role = \"system\" , content : array])]\n    Listed(Listed),";
+
+    #[test]
+    fn an_arm_with_a_test_of_its_own_is_a_variant_read_by_it() {
+        let ir = format!("{TOLD}enum Message {{ @js(instance = Listed[content: arr]) Listed(Listed); Easy(Easy); }}\nenum Outer {{ Message(Message); N(f64); }}\nclass C {{ next(): Message; send(m: Message); outer(): Outer; }}");
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(&ir, &options);
+            all(
+                &out,
+                &[
+                    &format!("#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum Message {{\n    {LISTED}\n    Easy(Easy),\n}}"),
+                    // The arms of an enum that is an arm are tested as
+                    // they are in it.
+                    &format!("#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum Outer {{\n    {LISTED}\n    Easy(Easy),\n    F64(f64),\n}}"),
+                    // The type is tested as it was, and what is written
+                    // isn't tested.
+                    "(extends = Object , is_type_of = [role = \"user\"] | [role = \"system\"])]",
+                    "impl ::core::convert::From<Listed> for Message {",
+                    "impl ::core::convert::From<&Easy> for Message {",
+                    "pub fn send_with_listed(this: &C, m: &Listed)",
+                    "pub fn send_with_easy(this: &C, m: &Easy)",
+                ],
+            );
+            assert_eq!(warnings(&ir, &options), "");
+        }
+    }
+
+    #[test]
+    fn an_arm_with_a_test_of_its_own_is_no_shape() {
+        // `Plain` is told by its test and `Other` is the one shape,
+        // which takes the rest, where the two would share an `Object`.
+        let ir = format!("{TOLD}class Shape {{}}\nnamespace ns {{ class Deep {{}} }}\nenum Shaped {{ @js(instance = [a: str]) Plain(Plain); Other(Other); }}\nenum Placed {{ @js(instance = Shape[at: ns.Deep] | [at: RangeError]) Shape(Shape); Easy(Easy); }}\nclass C {{ a(): Shaped; b(): Placed; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        all(
+            &out,
+            &[
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Shaped {\n    # [wasm_bindgen (is_type_of = [a : string])]\n    Plain(Plain),\n    Other(Other),\n}",
+                // A class's arm is read by the arm's test alone.
+                "pub enum Placed {\n    # [wasm_bindgen (is_type_of = Shape [at : ns . Deep] | [at : RangeError])]\n    Shape(Shape),\n    Easy(Easy),\n}",
+            ],
+        );
+        assert_eq!(warnings(&ir, &GenerateOptions::new()), "");
+    }
+
+    #[test]
+    fn an_arm_whose_test_cant_be_stated_is_read_by_its_type() {
+        // A variant is read unchecked as its payload once its test
+        // passes, so only a class or an interface has one; arms of one
+        // payload are one variant, told by the test they all have; and a
+        // variant's class is a global.
+        let ir = format!("{TOLD}enum Held {{ @js(instance = [length: f64]) Text(str); Easy(Easy); }}\nenum Twice {{ @js(instance = Listed[content: arr]) Listed(Listed); Easy(Easy); Again(Listed); }}\nenum Both {{ @js(instance = Listed[content: arr]) Listed(Listed); Easy(Easy); @js(instance = Listed[content: arr]) Again(Listed); }}\nmodule \"m\" {{\n  class Local {{}}\n  enum Moduled {{ @js(instance = [at: Local]) Plain(.Plain); Easy(.Easy); }}\n  class C {{ a(): Moduled; }}\n  export {{ C, Local }};\n}}\nclass D {{ a(): Held; b(): Twice; c(): Both; }}");
+        let options = GenerateOptions::new()
+            .roots(vec![crate::Root::Module("m".into()), crate::Root::Global]);
+        let out = rust(&ir, &options);
+        all(
+            &out,
+            &[
+                "pub enum Held {\n    String(String),\n    Easy(Easy),\n}",
+                "pub enum Twice {\n    Listed(Listed),\n    Easy(Easy),\n}",
+                &format!("pub enum Both {{\n    {LISTED}\n    Easy(Easy),\n}}"),
+                "pub enum Moduled {\n        Easy(super::Easy),\n        Plain(super::Plain),\n    }",
+            ],
+        );
     }
 
     #[test]

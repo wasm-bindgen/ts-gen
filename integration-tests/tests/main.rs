@@ -10,6 +10,7 @@ mod alias_constructors;
 mod alias_generics;
 mod alias_unused_params;
 mod alias_unused_params_mono;
+mod arm_kinds;
 mod builtin_errors;
 mod constructor_type_params;
 mod constructor_type_params_mono;
