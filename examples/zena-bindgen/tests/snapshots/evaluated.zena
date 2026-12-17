@@ -575,6 +575,52 @@ export extension class OmitOptionsFixed on externref {
   new(name: String) : super(__OmitOptionsFixed_new(name));
 }
 
+export extension class PickOptionsNameOrSize on externref {
+  name: String {
+    get {
+      return __PickOptionsNameOrSize_name((this as externref));
+    }
+    set(value) {
+      __PickOptionsNameOrSize_name2((this as externref), value);
+    }
+  }
+  size: Option<f64> {
+    get {
+      let (r0, r1) = __PickOptionsNameOrSize_size((this as externref));
+      return (if (r0 != 0) some<f64>(r1) else none);
+    }
+  }
+  setSize(value: f64): void {
+    __PickOptionsNameOrSize_size2((this as externref), value);
+  }
+  new(name: String) : super(__PickOptionsNameOrSize_new(name));
+}
+
+export extension class RequiredOptions on externref {
+  fixed: boolean {
+    get {
+      return __RequiredOptions_fixed((this as externref));
+    }
+  }
+  name: String {
+    get {
+      return __RequiredOptions_name((this as externref));
+    }
+    set(value) {
+      __RequiredOptions_name2((this as externref), value);
+    }
+  }
+  size: f64 {
+    get {
+      return __RequiredOptions_size((this as externref));
+    }
+    set(value) {
+      __RequiredOptions_size2((this as externref), value);
+    }
+  }
+  new(name: String, size: f64, fixed: boolean) : super(__RequiredOptions_new(name, size, fixed));
+}
+
 export extension class IInline on externref {
   x: String {
     get {
@@ -845,6 +891,39 @@ declare function __OmitOptionsFixed_size(p0: externref): inline (i32, f64);
 @external("tw:js/global", "OmitOptionsFixed#set:size(f64)", "tw")
 declare function __OmitOptionsFixed_size2(p0: externref, p1: f64): void;
 
+@external("tw:js/global", "PickOptionsNameOrSize.new(str)", "tw")
+declare function __PickOptionsNameOrSize_new(p0: String): externref;
+
+@external("tw:js/global", "PickOptionsNameOrSize#get:name()", "tw")
+declare function __PickOptionsNameOrSize_name(p0: externref): String;
+
+@external("tw:js/global", "PickOptionsNameOrSize#set:name(str)", "tw")
+declare function __PickOptionsNameOrSize_name2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "PickOptionsNameOrSize#get:size()", "tw")
+declare function __PickOptionsNameOrSize_size(p0: externref): inline (i32, f64);
+
+@external("tw:js/global", "PickOptionsNameOrSize#set:size(f64)", "tw")
+declare function __PickOptionsNameOrSize_size2(p0: externref, p1: f64): void;
+
+@external("tw:js/global", "RequiredOptions.new(str,f64,bool)", "tw")
+declare function __RequiredOptions_new(p0: String, p1: f64, p2: boolean): externref;
+
+@external("tw:js/global", "RequiredOptions#get:name()", "tw")
+declare function __RequiredOptions_name(p0: externref): String;
+
+@external("tw:js/global", "RequiredOptions#set:name(str)", "tw")
+declare function __RequiredOptions_name2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "RequiredOptions#get:size()", "tw")
+declare function __RequiredOptions_size(p0: externref): f64;
+
+@external("tw:js/global", "RequiredOptions#set:size(f64)", "tw")
+declare function __RequiredOptions_size2(p0: externref, p1: f64): void;
+
+@external("tw:js/global", "RequiredOptions#get:fixed()", "tw")
+declare function __RequiredOptions_fixed(p0: externref): boolean;
+
 @external("tw:js/global", "IInline.new(str)", "tw")
 declare function __IInline_new(p0: String): externref;
 
@@ -917,8 +996,8 @@ declare function __h(): externref;
 @external("tw:js/global", "omit(OmitOptionsFixed)", "tw, throws:err")
 declare function __omit(p0: OmitOptionsFixed): void;
 
-@external("tw:js/global", "pick(OmitOptionsFixed,Strict)", "tw, throws:err")
-declare function __pick(p0: OmitOptionsFixed, p1: Strict): void;
+@external("tw:js/global", "pick(PickOptionsNameOrSize,RequiredOptions)", "tw, throws:err")
+declare function __pick(p0: PickOptionsNameOrSize, p1: RequiredOptions): void;
 
 @external("tw:js/global", "k()", "tw, throws:err")
 declare function __k(): A;
@@ -963,7 +1042,7 @@ export function omit(x: OmitOptionsFixed): void {
   __omit(x);
 }
 
-export function pick(y: OmitOptionsFixed, z: Strict): void {
+export function pick(y: PickOptionsNameOrSize, z: RequiredOptions): void {
   __pick(y, z);
 }
 

@@ -5,8 +5,9 @@ use ts_gen_integration_tests::type_eval::scoped::PartialSettings;
 use ts_gen_integration_tests::type_eval::{
     indexed, later_promise, listed, mapped, omitted, patch, ExtendedKeys, FlagsAOrB, Holder,
     HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Indexed, Leads, LooseOptions, Mixed, Named,
-    NotMinute, OptionKey, PartialBox, PartialOptions, PickOptionsNameOrSize, PluralSome,
-    ReadonlyOptions, RequiredOptions, RoundToUnit, Rounding, Sized_, Supplier, Unit,
+    NotMinute, OmitOptionsFixed, OptionKey, PartialBox, PartialOptions, PatchOptions,
+    PickOptionsNameOrSize, PluralSome, ReadonlyOptions, RequiredOptions, RoundToUnit, Rounding,
+    Sized_, StrictOptions, Supplier, Unit,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -18,6 +19,7 @@ fn evaluated_types_compile(
     rounding: &Rounding<JsString>,
     frozen: &ReadonlyOptions,
     required: &RequiredOptions,
+    strict: &StrictOptions,
     holder: &Holder<JsString>,
     loose: &LooseOptions,
     flags: &FlagsAOrB,
@@ -26,12 +28,12 @@ fn evaluated_types_compile(
     supplier: &Supplier,
     held: &Indexed,
 ) {
-    // Each use of a mapped alias takes its instantiation, which is the
-    // dictionary a utility with the same members already declared; a use
-    // that can't evaluate still names the alias.
-    mapped(loose, required, flags, &PartialOptions::new());
+    // Each use of a mapped alias takes its instantiation, a dictionary of
+    // its own spelling whatever utility has the same members; a use that
+    // can't evaluate still names the alias.
+    mapped(loose, strict, flags, &PatchOptions::new());
     patch(open);
-    // One evaluated shape is one type wherever it's written: a function
+    // One evaluated spelling is one type wherever it's written: a function
     // type written out takes its alias, and an array or a promise of the
     // shape holds the dictionary a parameter of it takes.
     leads.lead(supplier);
@@ -50,7 +52,7 @@ fn evaluated_types_compile(
     let _: Option<String> = partial.name();
     let _: Option<bool> = partial.fixed();
     let picked = PickOptionsNameOrSize::builder("n").size(2.0).build();
-    omitted(&picked);
+    omitted(&OmitOptionsFixed::builder("n").size(2.0).build());
     let _: String = picked.name();
     let _: Option<f64> = Sized_::builder().size(3.0).build().size();
     let named = Named::new("n", true);

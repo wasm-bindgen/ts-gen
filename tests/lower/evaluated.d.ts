@@ -1,6 +1,6 @@
-// One evaluated shape is one dictionary in its scope, under the first name
-// given, whichever declaration writes it. An object utility names its
-// result wherever it's written, so the name isn't the place's.
+// An evaluated shape is the dictionary of its spelling in its scope,
+// whichever declaration writes it. An object utility names its result
+// wherever it's written, so the name isn't the place's.
 
 declare class A {}
 interface D {
@@ -18,8 +18,8 @@ declare class C {
   lead_s(x: S): void;
 }
 
-// Two utilities with the same members, in two declarations. An alias is
-// promoted before either, so its name is the first.
+// Two utilities with the same members, and an alias of them, are a
+// dictionary each, named for its own spelling.
 interface Options {
   name: string;
   size?: number;

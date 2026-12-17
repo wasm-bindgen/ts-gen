@@ -31,7 +31,7 @@ interface Options {
 }
 
 omit(x: OmitOptionsFixed) throws;
-pick(y: OmitOptionsFixed, z: Strict) throws;
+pick(y: PickOptionsNameOrSize, z: RequiredOptions) throws;
 
 interface Strict {
   @js(object = { name = name, size = size, fixed = fixed })
@@ -126,6 +126,25 @@ interface OmitOptionsFixed {
   set name(value: str);
   get size(): f64?;
   set size(value: f64);
+}
+
+interface PickOptionsNameOrSize {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+  get size(): f64?;
+  set size(value: f64);
+}
+
+interface RequiredOptions {
+  @js(object = { name = name, size = size, fixed = fixed })
+  new(name: str, size: f64, fixed: bool);
+  get name(): str;
+  set name(value: str);
+  get size(): f64;
+  set size(value: f64);
+  get fixed(): bool;
 }
 
 interface IInline {

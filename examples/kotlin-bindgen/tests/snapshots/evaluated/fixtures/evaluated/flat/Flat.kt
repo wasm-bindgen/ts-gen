@@ -91,9 +91,9 @@ external fun Options_get_fixed(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun omit_OmitOptionsFixed(p0: JsAny?)
 
-/** tw:js/global pick(OmitOptionsFixed,Strict) */
+/** tw:js/global pick(PickOptionsNameOrSize,RequiredOptions) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun pick_OmitOptionsFixed_Strict(p0: JsAny?, p1: JsAny?)
+external fun pick_PickOptionsNameOrSize_RequiredOptions(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global Strict.new(str,f64,bool) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
@@ -318,6 +318,50 @@ external fun OmitOptionsFixed_get_size(p0: JsAny?): Int
 /** tw:js/global OmitOptionsFixed#set:size(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun OmitOptionsFixed_set_size_f64(p0: JsAny?, p1: Double)
+
+/** tw:js/global PickOptionsNameOrSize.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun PickOptionsNameOrSize_new_str(p0: JsAny?): JsAny?
+
+/** tw:js/global PickOptionsNameOrSize#set:name(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun PickOptionsNameOrSize_set_name_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global PickOptionsNameOrSize#get:name() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun PickOptionsNameOrSize_get_name(p0: JsAny?): JsAny?
+
+/** tw:js/global PickOptionsNameOrSize#get:size() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun PickOptionsNameOrSize_get_size(p0: JsAny?): Int
+
+/** tw:js/global PickOptionsNameOrSize#set:size(f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun PickOptionsNameOrSize_set_size_f64(p0: JsAny?, p1: Double)
+
+/** tw:js/global RequiredOptions.new(str,f64,bool) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun RequiredOptions_new_str_f64_bool(p0: JsAny?, p1: Double, p2: Int): JsAny?
+
+/** tw:js/global RequiredOptions#set:name(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun RequiredOptions_set_name_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global RequiredOptions#get:name() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun RequiredOptions_get_name(p0: JsAny?): JsAny?
+
+/** tw:js/global RequiredOptions#set:size(f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun RequiredOptions_set_size_f64(p0: JsAny?, p1: Double)
+
+/** tw:js/global RequiredOptions#get:size() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun RequiredOptions_get_size(p0: JsAny?): Double
+
+/** tw:js/global RequiredOptions#get:fixed() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun RequiredOptions_get_fixed(p0: JsAny?): Int
 
 /** tw:js/global IInline.new(str) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

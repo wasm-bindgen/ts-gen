@@ -2392,16 +2392,17 @@ interface Sized { … }            // size?
   another instantiation already has. An instantiation keeps its name at
   every use, so `PartialTemporalLike<DateLikeObject>` is the one
   `PartialDateLikeObject` in both `PlainDate#with` and `PlainMonthDay#with`.
-* **One shape is one type.** Two evaluations with the same members in the
-  same scope share a declaration, under the first name given, whichever
-  declarations write them: `Omit<Options, "fixed">` in one function and
-  `Pick<Options, "name" | "size">` in another are the same dictionary. An
-  evaluation is a utility's or a mapped type's result. The first name is
-  the first in the order the declarations are evaluated: the aliases, in
-  the order declared, then the rest in theirs, each member in turn. So a
-  promoted alias's name comes before a use's, `type Sized = Pick<Options,
-  "size">` making every `Pick<Options, "size">` a `Sized`, and otherwise
-  the name depends on which use is declared first. A
+* **One spelling is one type.** Two evaluations spelled the same in the
+  same scope share a declaration, whichever declarations write them:
+  every `Pick<Options, "size">` is the one `PickOptionsSize`. An
+  evaluation is a utility's or a mapped type's result. Nothing is shared
+  for having the same members: `Omit<Options, "fixed">` in one function
+  and `Pick<Options, "name" | "size">` in another are an
+  `OmitOptionsFixed` and a `PickOptionsNameOrSize`, `Pick<Kv, "id">` and
+  `Pick<Queue, "id">` a `PickKvId` and a `PickQueueId`, and none of them
+  is the dictionary of an alias written the same, as `type Sized =
+  Pick<Options, "size">` is `Sized` beside `PickOptionsSize`. So an
+  evaluation is renamed only by what spells exactly its name. A
   utility that changes nothing keeps the type it was given: `Partial<T>`
   over an all-optional `T` is `T`. So does a mapped type over `keyof T`
   whose result has exactly `T`'s members:
