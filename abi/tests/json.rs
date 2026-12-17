@@ -216,10 +216,23 @@ fn the_json_has_nothing_of_js_attributes() {
     validate::validate(&ir).unwrap();
     let out = json::lower(&ir, &Profile::all_host()).pretty();
     check(&out);
-    for field in [
-        "jsName", "literal", "variant", "alias", "getter", "setter", "spread",
-    ] {
+    for field in ["jsName", "literal", "variant", "getter", "setter", "spread"] {
         assert!(!out.contains(&format!("\"{field}\":")), "{field}: {out}");
+    }
+    // An `"alias"` is an arm's or an export's, as declared.
+    let j = json::lower(&ir, &Profile::all_host());
+    let Json::Arr(ms) = at(&j, "members") else {
+        panic!("no members")
+    };
+    for m in ms {
+        let Json::Arr(ps) = at(m, "params") else {
+            panic!("no params")
+        };
+        for p in ps {
+            let Json::Obj(fs) = p else { panic!("{out}") };
+            let keys: Vec<&str> = fs.iter().map(|(k, _)| k.as_str()).collect();
+            assert_eq!(keys, ["name", "once", "rest"]);
+        }
     }
     assert!(out.contains("\"kind\": \"index\""), "{out}");
 }

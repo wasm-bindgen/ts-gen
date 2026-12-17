@@ -102,7 +102,7 @@ class DeclL(
     val export: Boolean,
     val tparams: List<TParam>,
     val assoc: List<AssocL>,
-    /** Each base, a `class` or an `interface` with its type arguments. */
+    /** Each base: a `class` or an `interface` with its type arguments, or an enum's `enum` or `err`. */
     val extends: List<TArg>,
     val doc: String?,
     /** An enum's layout, as JS gives it. */
@@ -353,6 +353,7 @@ class Repr(
 
 class ArmL(
     val name: String,
+    /** The arm's index, or in a carrier enum its value. */
     val index: Long,
     val fallback: Boolean,
     val payload: List<Repr>,
@@ -381,7 +382,7 @@ class EnumL(
                     val a = it.obj("arm")
                     ArmL(
                         a.str("name"),
-                        a.long("index"),
+                        a.long(if (shape.str("kind") == "carrier") "value" else "index"),
                         a.bool("fallback"),
                         a.list("payload").map { p -> Repr.from(p.obj("payload")) },
                         a.list("slots").map { s -> (s as Long).toInt() },

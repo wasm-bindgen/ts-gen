@@ -291,6 +291,11 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
+export sealed class StrOrItem {
+  case StrOrItemStr(value: String)
+  case StrOrItemItem(value: Item)
+}
+
 export extension class Item on externref {
   id: u32 {
     get {
@@ -334,6 +339,12 @@ export extension class Box<T> on externref {
     set(v) {
       __Box_value2<T>((this as externref), v);
     }
+  }
+  put(label: String): T {
+    return __Box_put<T>((this as externref), label);
+  }
+  put(label: Item): T {
+    return __Box_put2<T>((this as externref), label);
   }
 }
 
@@ -383,6 +394,12 @@ declare function __Box_value<T>(p0: externref): T;
 @external("tw:js/global", "Box#set:value<{T}>(T)", "tw")
 declare function __Box_value2<T>(p0: externref, p1: T): void;
 
+@external("tw:js/global", "Box#put<{T}>(str)", "tw")
+declare function __Box_put<T>(p0: externref, p1: String): T;
+
+@external("tw:js/global", "Box#put<{T}>(Item)", "tw")
+declare function __Box_put2<T>(p0: externref, p1: Item): T;
+
 @external("tw:js/global", "identity<{T}>(T)", "tw")
 declare function __identity<T>(p0: T): T;
 
@@ -400,6 +417,16 @@ declare function __pair<T>(p0: String, p1: T): inline (String, T);
 
 @external("tw:js/global", "store<{T}>((T,f64?))", "tw")
 declare function __store<T>(p0: T, p1: i32, p2: f64): void;
+
+@external("tw:js/global", "tag<{T}>(T,StrOrItem)", "tw")
+declare function __tag<T>(p0: T, p1: i32, p2: externref | null): T;
+
+export function __StrOrItem_encode(v: StrOrItem | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is StrOrItemStr) { return (1, (v as StrOrItemStr).value.handle); }
+  if (v is StrOrItemItem) { return (2, ((v as StrOrItemItem).value as externref)); }
+  return (0, null);
+}
 
 export function identity<T>(x: T): T {
   return __identity<T>(x);
@@ -428,4 +455,9 @@ export function store<T>(entry: (T, Option<f64>)): void {
   let t2 = t1[0];
   let t3 = t1[1];
   __store<T>(t2, (if (t3 is Some<f64>) 1 else 0), (if (t3 is Some<f64>) t3.value else 0.0));
+}
+
+export function tag<T>(x: T, label: StrOrItem): T {
+  let (t4, t5) = __StrOrItem_encode(label);
+  return __tag<T>(x, t4, t5);
 }

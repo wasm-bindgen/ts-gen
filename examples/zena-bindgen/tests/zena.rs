@@ -348,7 +348,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
     let members = layouts.keys.members();
     let skipped: BTreeSet<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
     let mut expected: BTreeMap<(String, String), FuncType> = BTreeMap::new();
-    let mut generic: Vec<(&Keyed, String, String)> = Vec::new();
+    let mut generic: Vec<(&Keyed, String, String, Option<Vec<Type>>)> = Vec::new();
     // What bindings may import: the arm variants of enum parameters,
     // and a generic member under its erased key.
     let mut optional: BTreeMap<(String, String), FuncType> = BTreeMap::new();
@@ -361,10 +361,11 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
         };
         modules.insert(module.clone());
         let mut keys = Vec::new();
-        for (key, tys) in ts_gen_abi::union::variants(&layouts.keys, k) {
-            if let Ok(sig) = layouts.member_as(k, &[], Some(&tys)) {
+        let variants = ts_gen_abi::union::variants(&layouts.keys, k);
+        for (key, tys) in &variants {
+            if let Ok(sig) = layouts.member_as(k, &[], Some(tys)) {
                 optional.insert((module.clone(), key.clone()), sig.core());
-                keys.push((module.clone(), key));
+                keys.push((module.clone(), key.clone()));
             }
         }
         if skipped.contains(k.key.as_str()) {
@@ -395,7 +396,12 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
                 optional.insert((module.clone(), k.key.clone()), sig.core());
             }
             let (prefix, suffix) = split_key(&k.key);
-            generic.push((k, prefix, suffix));
+            generic.push((k, prefix, suffix, None));
+            // Its variants are instantiated as it is.
+            for (key, tys) in variants {
+                let (prefix, suffix) = split_key(&key);
+                generic.push((k, prefix, suffix, Some(tys)));
+            }
         }
     }
 
@@ -405,7 +411,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
         .filter(|(m, n)| modules.contains(m) && !is_template(n))
         .map(|(m, n)| (m, n.replace("{{", "{").replace("}}", "}")))
         // Nor are a generic member's instantiations, checked below.
-        .filter(|(_, n)| !generic.iter().any(|(_, p, s)| instantiates(n, p, s)))
+        .filter(|(_, n)| !generic.iter().any(|(_, p, s, _)| instantiates(n, p, s)))
         // A member whose key another's variant derives is still expected.
         .filter(|k| !optional.contains_key(k) || expected.contains_key(k))
         .collect();
@@ -506,14 +512,14 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             assert_eq!(&ty, want, "{name}: `{field}` has the wrong type");
             continue;
         }
-        let found = generic.iter().find_map(|(k, prefix, suffix)| {
+        let found = generic.iter().find_map(|(k, prefix, suffix, tys)| {
             let args = field
                 .strip_prefix(prefix.as_str())?
                 .strip_suffix(suffix.as_str())?;
             let args = args.strip_prefix('<')?.strip_suffix('>')?;
-            Some((k, args))
+            Some((k, args, tys))
         });
-        let Some((k, args)) = found else {
+        let Some((k, args, tys)) = found else {
             panic!("{name}: `{field}` from `{module}` is no member's import");
         };
         let targs: Vec<Type> = split_args(args)
@@ -521,7 +527,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             .map(|a| ts_gen_abi::text::parse_type(a).unwrap())
             .collect();
         let sig = layouts
-            .member(k, &targs)
+            .member_as(k, &targs, tys.as_deref())
             .unwrap_or_else(|e| panic!("{name}: `{field}`: {e}"));
         assert_eq!(ty, sig.core(), "{name}: `{field}` has the wrong type");
         cov.generic += 1;

@@ -1204,7 +1204,8 @@ class Gen(
         val name = sanitize(m.name ?: "new")
         val call = when {
             owner == null -> {
-                val fn = (m.namespace.filter { it != "default" } + name).joinToString("_")
+                val ofEnum = m.owner?.let { sanitize(it.substringAfterLast('.')) }
+                val fn = (m.namespace.filter { it != "default" } + listOfNotNull(ofEnum) + name).joinToString("_")
                 appFn(fn, m, sig)
                 "$appPkg.${q(fn)}(${args.joinToString()})"
             }

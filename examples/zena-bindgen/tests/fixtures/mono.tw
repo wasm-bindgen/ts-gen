@@ -15,9 +15,17 @@ class Map<K, V> {
   find(key: K): V?;
 }
 
+/// A generic member that takes an enum has a variant per arm, each
+/// instantiated as the member is.
+enum StrOrItem {
+  Str(str);
+  Item(Item);
+}
+
 class Box<T> {
   get value(): T;
   set value(v: T);
+  put(label: StrOrItem): T;
 }
 
 identity<T>(x: T): T;
@@ -26,3 +34,4 @@ later<T>(x: T): future<T>;
 pick<T: Item>(items: arr<Item>, key: str): T;
 pair<T>(key: str, value: T): (str, T);
 store<T>(entry: (T, f64?)): unit;
+tag<T>(x: T, label: StrOrItem): T;
