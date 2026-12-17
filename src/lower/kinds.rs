@@ -515,25 +515,17 @@ impl<'a> Pass<'a> {
         }
         // The enum of each arms named for them. A literal alone is named
         // for the value it is of too, since the literal alone is a word of
-        // any meaning (`ModeByob`).
-        let mut spelled: HashMap<&str, String> = HashMap::new();
-        for (i, (_, key, contents)) in uses.iter().enumerate() {
+        // any meaning (`ModeByob`): for its own, so that no other use of
+        // the literal names it.
+        let mut spelled: HashMap<(&str, Option<&str>), String> = HashMap::new();
+        for (i, (site, key, contents)) in uses.iter().enumerate() {
             if names[i].is_some() {
                 continue;
             }
-            if !spelled.contains_key(key.as_str()) {
-                let mut anchors: Vec<&str> = Vec::new();
-                for (j, (site, other, _)) in uses.iter().enumerate() {
-                    let value = site.role == Role::Value && !site.nested && !site.alias;
-                    let left = names[j].is_none() && other == key;
-                    if left && value && !anchors.contains(&site.anchor.as_str()) {
-                        anchors.push(&site.anchor);
-                    }
-                }
-                let contents = match (&anchors[..], contents.1) {
-                    ([one], true) => format!("{one}{}", contents.0),
-                    _ => contents.0.clone(),
-                };
+            let value = site.role == Role::Value && !site.nested && !site.alias;
+            let of = (contents.1 && value).then_some(site.anchor.as_str());
+            if !spelled.contains_key(&(key.as_str(), of)) {
+                let contents = format!("{}{}", of.unwrap_or_default(), contents.0);
                 let mut n = 1;
                 let name = loop {
                     let name = match n {
@@ -548,9 +540,9 @@ impl<'a> Pass<'a> {
                     n += 1;
                 };
                 given.insert(name.clone(), key);
-                spelled.insert(key, name);
+                spelled.insert((key, of), name);
             }
-            names[i] = Some(spelled[key.as_str()].clone());
+            names[i] = Some(spelled[&(key.as_str(), of)].clone());
         }
         let mut out = HashMap::new();
         for (i, (site, key, _)) in uses.iter().enumerate() {

@@ -330,11 +330,13 @@ for its owner, a class, an interface or a function, and its use there:
    first: `SubtleCryptoSignAlgorithm`.
 3. Either with `Kind`, beside a declaration of it: with an `interface
    RequestInit`, `init: string | RequestInit` in `Request` is
-   `RequestInitKind`.
+   `RequestInitKind`. A literal alone is no kind of its use.
 4. Otherwise for its arms, `StrOrStrArray`, and every enum of those arms
    named so in the container is the one enum. A name over 64 characters
    keeps its leading arms and counts the rest (`AOrBOr3More`), and two
-   that still spell the same are numbered.
+   that still spell the same are numbered. A literal alone is a word of
+   any meaning, so it is named for its own use too, `ModeByob`, which no
+   other use of the literal renames.
 
 A use takes the first of its names it can have. Uses that ask for one
 name with the same arms are one enum, so the parameters `content` of
