@@ -258,24 +258,9 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
     // What the values of each interface tested so far as any object pass.
     let mut held: Vec<Vec<Alt>> = Vec::new();
     for &i in &flat.discrimination {
-        let a = &flat.arms[i];
-        if a.arm.payload.is_empty() || a.is_fallback() {
+        let Some(test) = arm_test(symbols, &flat.arms[i]) else {
             continue;
-        }
-        let acx = a.context();
-        let own = a
-            .arm
-            .meta
-            .attrs
-            .js
-            .instance()
-            .and_then(|preds| crate::instance::alts(symbols, preds, &acx));
-        let test = match (own, a.arm.payload.as_slice()) {
-            (Some(alts), _) => Some(Test::instance(alts, None)),
-            (None, [t]) => test(symbols, t, &acx),
-            (None, ts) => Some(Test::spelled(format!("{TUPLE}{}", ts.len()))),
         };
-        let Some(test) = test else { continue };
         // An array's test passes a tuple of any length.
         if test.spelled.starts_with(TUPLE) {
             if let Some((_, arms)) = sets.iter_mut().find(|(t, _)| t.spelled == ARRAY) {
@@ -313,6 +298,59 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
     sets.into_iter()
         .map(|(t, arms)| (t.spelled, arms))
         .collect()
+}
+
+/// Each alternative of an arm's `instance` test that an arm tested ahead
+/// of it takes every value of (§8): the arm, that earlier arm, as indices
+/// into [`Flat::arms`], and the alternative. A value it describes is never
+/// read as the arm it's for, where one of the arm's other alternatives
+/// is: `[role = "user"] | [role = "assistant"]` after `[role = "user"]`.
+/// Not arms of one test, which [`indistinct`] gives, nor a test that
+/// doesn't itself describe what the earlier takes: an interface with no
+/// `instance` after one told from it, `[x]` after `[x, y]`.
+pub fn shadowed(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(usize, usize, Alt)> {
+    let same = indistinct(symbols, flat);
+    let mut ahead: Vec<(usize, Vec<Alt>)> = Vec::new();
+    let mut out = Vec::new();
+    for &i in &flat.discrimination {
+        let Some(alts) = arm_test(symbols, &flat.arms[i]).and_then(|t| t.alts) else {
+            continue;
+        };
+        for alt in &alts {
+            let takes = |(by, test): &&(usize, Vec<Alt>)| {
+                let one = same
+                    .iter()
+                    .any(|(_, set)| set.contains(by) && set.contains(&i));
+                !one && implies(symbols, std::slice::from_ref(alt), test)
+            };
+            if let Some((by, _)) = ahead.iter().find(takes) {
+                out.push((i, *by, alt.clone()));
+            }
+        }
+        ahead.push((i, alts));
+    }
+    out
+}
+
+/// The test the arm `a` runs, its own `instance` or its payload's: `None`
+/// for an arm with no payload, a fallback and a nested enum.
+fn arm_test(symbols: &Symbols<'_>, a: &crate::enums::FlatArm<'_>) -> Option<Test> {
+    if a.arm.payload.is_empty() || a.is_fallback() {
+        return None;
+    }
+    let acx = a.context();
+    let own = a
+        .arm
+        .meta
+        .attrs
+        .js
+        .instance()
+        .and_then(|preds| crate::instance::alts(symbols, preds, &acx));
+    match (own, a.arm.payload.as_slice()) {
+        (Some(alts), _) => Some(Test::instance(alts, None)),
+        (None, [t]) => test(symbols, t, &acx),
+        (None, ts) => Some(Test::spelled(format!("{TUPLE}{}", ts.len()))),
+    }
 }
 
 /// The test one arm runs, for telling two apart.

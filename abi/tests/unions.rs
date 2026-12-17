@@ -439,6 +439,91 @@ enum Either {{ Headed(Headed); Bodied(Bodied); Again(Again); }}
     assert_eq!(sets("Either"), ["`Stream[body]`: Headed Bodied Again"]);
 }
 
+/// An arm tested ahead of another takes each alternative of the other's
+/// test that passes its own, and the other reads only the rest.
+#[test]
+fn shadowed() {
+    use ts_gen_abi::enums;
+    use ts_gen_abi::resolve::{Context, Symbols};
+    let ir = parse(&format!(
+        "{ENUMS}interface Plain {{}}
+@js(instance = [role = \"user\"]) interface Easy {{}}
+@js(instance = [role = \"user\"] | [role = \"assistant\"]) interface Message {{}}
+@js(instance = [role = \"assistant\"]) interface Reply {{}}
+@js(instance = [role = \"user\", kind = 1] | [role = \"tool\"]) interface Kinded {{}}
+@js(instance = Stream[open = true] | [role = \"user\"] | [x, y]) interface Mixed {{}}
+@js(instance = [body, bodyUsed]) interface Body extends Stream {{}}
+@js(instance = [x]) interface X {{}}
+@js(instance = [x, y]) interface Xy {{}}
+enum Roles {{ Easy(Easy); Message(Message); }}
+enum Unordered {{ Message(Message); Easy(Easy); }}
+enum Both {{ Easy(Easy); Reply(Reply); Message(Message); }}
+enum Narrowed {{ Easy(Easy); Kinded(Kinded); }}
+enum Some {{ Stream(Stream); Xy(Xy); Easy(Easy); Mixed(Mixed); }}
+enum Own {{ Easy(Easy); @js(instance = [role = \"user\"] | [role = \"system\"]) Either(Plain); }}
+enum Silent {{ Body(Body); Stream(Stream); Xy(Xy); X(X); Reply(Reply); Easy(Easy); Text(str); Plain(Plain); }}
+enum Same {{ Easy(Easy); @js(instance = [role = \"user\"]) Again(Plain); }}
+"
+    ));
+    let symbols = Symbols::new(&ir);
+    let found = |name: &str| {
+        let e = enums::resolve(&symbols, &Path::new([name]), &Context::default()).unwrap();
+        let flat = enums::flatten(&symbols, e).unwrap();
+        union::shadowed(&symbols, &flat)
+            .into_iter()
+            .map(|(arm, by, alt)| {
+                let name = |i: usize| &*flat.arms[i].arm.name;
+                let alt = ts_gen_abi::instance::spell(&[alt]);
+                format!("{} `{alt}` reads as {}", name(arm), name(by))
+            })
+            .collect::<Vec<_>>()
+    };
+    // The values of one alternative are the earlier arm's, and those of
+    // the other still read as the arm.
+    assert_eq!(
+        found("Roles"),
+        ["Message `[role = \"user\"]` reads as Easy"]
+    );
+    // In the order the arms are tested, as declared: the other way
+    // round the narrower arm is never read, which a producer's order
+    // avoids.
+    assert_eq!(
+        found("Unordered"),
+        ["Easy `[role = \"user\"]` reads as Message"]
+    );
+    // Each alternative by the arm that takes it, though none is left.
+    assert_eq!(
+        found("Both"),
+        [
+            "Message `[role = \"user\"]` reads as Easy",
+            "Message `[role = \"assistant\"]` reads as Reply"
+        ]
+    );
+    // An alternative that tests for more is still the wider test's.
+    assert_eq!(
+        found("Narrowed"),
+        ["Kinded `[role = \"user\", kind = 1]` reads as Easy"]
+    );
+    // One that names a class or tests for a property being there too, by
+    // the first arm that takes it.
+    assert_eq!(
+        found("Some"),
+        [
+            "Mixed `Stream[open = true]` reads as Stream",
+            "Mixed `[role = \"user\"]` reads as Easy",
+            "Mixed `[x, y]` reads as Xy"
+        ]
+    );
+    // An arm's own `instance` is its test.
+    assert_eq!(found("Own"), ["Either `[role = \"user\"]` reads as Easy"]);
+    // Not where the later test doesn't describe the values the earlier
+    // takes: a narrower test ahead of a wider one, a class or an object
+    // after an interface told from it, and tests that share no value.
+    assert_eq!(found("Silent"), Vec::<String>::new());
+    // Arms of one test are `indistinct`'s to report.
+    assert_eq!(found("Same"), Vec::<String>::new());
+}
+
 #[test]
 fn buffer_variants() {
     let ir = parse(

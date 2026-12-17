@@ -2848,6 +2848,19 @@ are:
     the payloads of an enum read there. A parameter or setter that only
     writes the enum isn't reported. Nor, yet, is an enum read as the type
     argument of a class or interface (`Map<Str, E>`).
+  * A payload enum with an arm whose test has an alternative that an arm
+    listed ahead of it takes: over `interface EasyInputMessage { role:
+    "user" }` and `interface ResponseInputItemMessage { role: "user" |
+    "assistant" }`, `EasyInputMessage` is the narrower and is listed
+    first, so of the second's `[role = "user"] | [role = "assistant"]`
+    only an assistant's message is read as it: ``the result reads
+    `ResponseInputItemMessage | EasyInputMessage`, whose arm
+    `ResponseInputItemMessage` reads as `EasyInputMessage` where its
+    `role` is "user"``. It is reported where the arms above are, once
+    for each such alternative. An arm whose own test doesn't describe
+    the values an earlier arm takes isn't: an interface after one [told
+    from it](#an-interface-told-from-what-it-extends), a class after an
+    interface that extends it, `[x]` after `[x, y]`.
   * A union of two union aliases that each hold an arm the other's would
     take, such as an interface in each beside a class in the other. A
     nested enum's arms are tested in its place (IR.md §8), so neither

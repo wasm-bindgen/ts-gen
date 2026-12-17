@@ -404,6 +404,14 @@ impl Reads<'_> {
                         names[0]
                     ));
                 }
+                for (arm, by, alt) in union::shadowed(symbols, &tested) {
+                    found.push(format!(
+                        "`{this}`, whose arm `{}` reads as `{}` where {}",
+                        flat.arms[arm].arm.name,
+                        flat.arms[by].arm.name,
+                        ts_gen_abi::instance::describe(&alt)
+                    ));
+                }
             }
             // An arm's payload crosses with its union.
             let payloads: Vec<abi::Type> = match flat.shape {

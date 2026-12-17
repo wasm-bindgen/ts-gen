@@ -247,6 +247,26 @@ pub fn spell(alts: &[Alt]) -> String {
     alts.join(" | ")
 }
 
+/// What holds of a value that passes `alt`, as a warning says it: the
+/// literals its properties hold (``its `role` is "user"``), or else the
+/// test as it's written.
+pub fn describe(alt: &Alt) -> String {
+    let literals: Option<Vec<String>> = alt
+        .props
+        .iter()
+        .map(|(name, is)| {
+            let is = crate::text::literal(is.as_ref()?);
+            Some(format!("`{name}` is {is}"))
+        })
+        .collect();
+    match literals {
+        Some(literals) if alt.head.is_none() && !literals.is_empty() => {
+            format!("its {}", literals.join(" and "))
+        }
+        _ => format!("it passes `{}`", spell(std::slice::from_ref(alt))),
+    }
+}
+
 /// Adds `prop` to the properties one alternative tests: once, and a
 /// property that is `===` a literal isn't also tested for being there.
 fn add(props: &mut Vec<(String, Option<Literal>)>, prop: &(String, Option<Literal>)) {

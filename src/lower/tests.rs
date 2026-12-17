@@ -2866,6 +2866,49 @@ declare function put(value: B | A): void;"#;
     );
 }
 
+/// An interface told by a literal among several is listed after one told
+/// by one of them alone, which takes its values of that literal: a read
+/// is warned of the alternative that is never read as the arm it's for.
+#[test]
+fn an_alternative_an_earlier_arm_takes_is_warned_of() {
+    let src = r#"
+interface ResponseInputItemMessage { role: "user" | "assistant"; content: string; }
+interface EasyInputMessage { role: "user"; content: string; }
+interface Base { readonly key: string; }
+interface Body extends Base { readonly body: string; }
+declare class Shape { readonly sides: number; }
+interface Solid extends Shape { readonly volume: number; }
+interface Wide extends Base { readonly x: number; }
+interface Narrow extends Base { readonly x: number; readonly y: number; }
+declare function send(item: ResponseInputItemMessage | EasyInputMessage): void;
+declare function read(): ResponseInputItemMessage | EasyInputMessage;
+declare function list(): Promise<Array<EasyInputMessage | ResponseInputItemMessage> | null>;
+declare function body(): Body | Base;
+declare function solid(): Shape | Solid;
+declare function narrow(): Wide | Narrow;
+declare function beside(): Body | Wide;"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    assert!(
+        text.contains(
+            "enum ReadResult {\n  EasyInputMessage(EasyInputMessage);\n  ResponseInputItemMessage(ResponseInputItemMessage);\n}"
+        ),
+        "{text}"
+    );
+    let warnings: Vec<String> = lowered.diagnostics.iter().map(|d| d.to_string()).collect();
+    // A read alone, through a promise and an array too, and not an
+    // interface ahead of what it extends, nor a narrower test ahead of a
+    // wider one, nor tests that share no value.
+    assert_eq!(
+        warnings,
+        [
+            "`read()`: the result reads `ResponseInputItemMessage | EasyInputMessage`, whose arm `ResponseInputItemMessage` reads as `EasyInputMessage` where its `role` is \"user\"",
+            "`list()`: the result reads `EasyInputMessage | ResponseInputItemMessage`, whose arm `ResponseInputItemMessage` reads as `EasyInputMessage` where its `role` is \"user\"",
+        ]
+    );
+}
+
 /// Two interfaces that add the same properties to a class have one test,
 /// in whatever order each declares them, and the first takes the values
 /// of both.
