@@ -5170,3 +5170,16 @@ fn a_utility_is_named_for_its_spelling_whatever_shares_its_members() {
         assert!(out.contains(line), "{line}\n{out}");
     }
 }
+
+#[test]
+fn an_inline_object_type_is_no_evaluation_of_its_declaration() {
+    let kv = "interface Kv { id: string; name: string }";
+    let after = ir(&format!(
+        "{kv}\ndeclare function f(a: Pick<Kv, \"id\">, b: {{ id: string }}): void;"
+    ));
+    let before = ir(&format!(
+        "{kv}\ndeclare function f(b: {{ id: string }}, a: Pick<Kv, \"id\">): void;"
+    ));
+    assert!(after.contains("f(a: PickKvId, b: FB) throws;"), "{after}");
+    assert!(before.contains("f(b: FB, a: PickKvId) throws;"), "{before}");
+}

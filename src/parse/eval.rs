@@ -268,6 +268,9 @@ struct DictName {
     /// The name asked for, which a number may follow in `name`.
     asked: String,
     name: String,
+    /// Whether it names an evaluation, a utility's or a mapped type's
+    /// result, and not an inline object type as written.
+    evaluation: bool,
 }
 
 /// Where a synthesised declaration goes: beside the declaration being
@@ -364,8 +367,8 @@ struct Eval<'g> {
     /// name is reused by another use asking for it: an evaluation's is its
     /// spelling, so `Pick<Kv, "id">` and `Pick<Queue, "id">` are a
     /// dictionary each. An inline object type is named for where it's
-    /// written, so its anchor's other uses share it too, and `{ id: string }`
-    /// under two unrelated anchors is a dictionary for each.
+    /// written, so its anchor's other inline uses share it too, and
+    /// `{ id: string }` under two unrelated anchors is a dictionary for each.
     dict_names: HashMap<(ScopeId, DictKey), Vec<DictName>>,
     /// Non-generic aliases rewritten so far. One is evaluated when first
     /// used, so a utility over an alias reads its result, not its target.
@@ -644,6 +647,7 @@ impl<'g> Eval<'g> {
                     anchor: place.anchor,
                     asked: alias.name.clone(),
                     name: alias.name.clone(),
+                    evaluation: true,
                 });
             props.iter().for_each(|p| self.name(&p.type_ref));
             let members = props_to_members(&props, scope);
@@ -2211,7 +2215,7 @@ impl<'g> Eval<'g> {
 
     /// The dictionary of `props`, declared under `hint` unless one of the
     /// same members has a name this use takes: the same name's, or its
-    /// anchor's where this is no evaluation.
+    /// anchor's where neither is an evaluation.
     fn synth_dict(
         &mut self,
         props: Vec<Prop>,
@@ -2234,9 +2238,10 @@ impl<'g> Eval<'g> {
         };
         let key = (place.scope, dict_key(&props));
         let same = self.dict_names.get(&key).and_then(|named| {
-            named
-                .iter()
-                .find(|n| n.asked == hint || (!evaluation && n.anchor == place.anchor))
+            named.iter().find(|n| {
+                let inline = !evaluation && !n.evaluation;
+                n.asked == hint || (inline && n.anchor == place.anchor)
+            })
         });
         if let Some(same) = same {
             return Some(reference(same.name.clone()));
@@ -2246,6 +2251,7 @@ impl<'g> Eval<'g> {
             anchor: place.anchor,
             asked: hint.to_string(),
             name: name.clone(),
+            evaluation,
         });
         let type_params = captured
             .iter()
