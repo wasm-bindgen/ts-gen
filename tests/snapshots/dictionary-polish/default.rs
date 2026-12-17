@@ -137,9 +137,9 @@ pub mod polish {
         #[wasm_bindgen(method, setter)]
         pub fn set_omitted(this: &Options, val: &PartialOmitLikeBoxLikeObject);
         #[wasm_bindgen(method, getter)]
-        pub fn unit(this: &Options) -> Option<OptionsUnit>;
+        pub fn unit(this: &Options) -> Option<options::Unit>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_unit(this: &Options, val: OptionsUnit);
+        pub fn set_unit(this: &Options, val: options::Unit);
     }
     impl Options {
         pub fn new() -> Options {
@@ -172,7 +172,7 @@ pub mod polish {
             self.inner.set_omitted(val);
             self
         }
-        pub fn unit(self, val: OptionsUnit) -> Self {
+        pub fn unit(self, val: options::Unit) -> Self {
             self.inner.set_unit(val);
             self
         }
@@ -306,12 +306,12 @@ pub mod polish {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Transition;
         #[wasm_bindgen(method, getter)]
-        pub fn direction(this: &Transition) -> TransitionDirection;
+        pub fn direction(this: &Transition) -> transition::Direction;
         #[wasm_bindgen(method, setter)]
-        pub fn set_direction(this: &Transition, val: TransitionDirection);
+        pub fn set_direction(this: &Transition, val: transition::Direction);
     }
     impl Transition {
-        pub fn new(direction: TransitionDirection) -> Transition {
+        pub fn new(direction: transition::Direction) -> Transition {
             let inner: Transition = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_direction(direction);
             inner
@@ -926,11 +926,11 @@ pub mod polish {
             #[wasm_bindgen(method, getter, js_name = "largestUnit")]
             pub fn largest_unit<U: ::wasm_bindgen::JsGeneric>(
                 this: &Spanned<U>,
-            ) -> Option<SpannedLargestUnit>;
+            ) -> Option<spanned::LargestUnit>;
             #[wasm_bindgen(method, setter, js_name = "largestUnit")]
             pub fn set_largest_unit<U: ::wasm_bindgen::JsGeneric>(
                 this: &Spanned<U>,
-                val: SpannedLargestUnit,
+                val: spanned::LargestUnit,
             );
         }
         impl<U: ::wasm_bindgen::JsGeneric> Spanned<U> {
@@ -960,7 +960,7 @@ pub mod polish {
             inner: Spanned<U>,
         }
         impl<U: ::wasm_bindgen::JsGeneric> SpannedBuilder<U> {
-            pub fn largest_unit(self, val: SpannedLargestUnit) -> Self {
+            pub fn largest_unit(self, val: spanned::LargestUnit) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -995,12 +995,16 @@ pub mod polish {
             Hours = "hours",
             Day = "day",
         }
-        #[wasm_bindgen(private)]
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        pub enum SpannedLargestUnit {
-            Auto = "auto",
-            Hour = "hour",
-            Hours = "hours",
+        pub mod spanned {
+            #[allow(unused_imports)]
+            use super::*;
+            #[wasm_bindgen(private)]
+            #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+            pub enum LargestUnit {
+                Auto = "auto",
+                Hour = "hour",
+                Hours = "hours",
+            }
         }
     }
     pub mod steps {
@@ -1113,7 +1117,7 @@ pub mod polish {
             inner: AnySpan,
         }
         impl AnySpanBuilder {
-            pub fn largest_unit(self, val: super::spans::SpannedLargestUnit) -> Self {
+            pub fn largest_unit(self, val: super::spans::spanned::LargestUnit) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1170,9 +1174,9 @@ pub mod polish {
         #[wasm_bindgen(method, catch, js_name = "clock")]
         pub fn try_clock(this: &Rounder) -> Result<Clock<JsString>, JsValue>;
         #[wasm_bindgen(method)]
-        pub fn snap(this: &Rounder, to: RounderTo);
+        pub fn snap(this: &Rounder, to: rounder::To);
         #[wasm_bindgen(method, catch, js_name = "snap")]
-        pub fn try_snap(this: &Rounder, to: RounderTo) -> Result<(), JsValue>;
+        pub fn try_snap(this: &Rounder, to: rounder::To) -> Result<(), JsValue>;
         #[wasm_bindgen(method, js_name = "snap")]
         pub fn snap_with_to(this: &Rounder, to: &Rounding<JsString>);
         #[wasm_bindgen(method, catch, js_name = "snap")]
@@ -1309,9 +1313,9 @@ pub mod polish {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Plan;
         #[wasm_bindgen(method, getter, js_name = "builder")]
-        pub fn builder_(this: &Plan) -> Option<PlanBuilder>;
+        pub fn builder_(this: &Plan) -> Option<plan::Builder>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_builder(this: &Plan, val: PlanBuilder);
+        pub fn set_builder(this: &Plan, val: plan::Builder);
         #[wasm_bindgen(method, getter)]
         pub fn jobs(this: &Plan) -> Option<f64>;
         #[wasm_bindgen(method, setter)]
@@ -1321,8 +1325,8 @@ pub mod polish {
         pub fn new() -> Plan {
             Self::builder().build()
         }
-        pub fn builder() -> PlanBuilder_ {
-            PlanBuilder_ {
+        pub fn builder() -> PlanBuilder {
+            PlanBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
             }
         }
@@ -1332,11 +1336,11 @@ pub mod polish {
             Self::new()
         }
     }
-    pub struct PlanBuilder_ {
+    pub struct PlanBuilder {
         inner: Plan,
     }
-    impl PlanBuilder_ {
-        pub fn builder_(self, val: PlanBuilder) -> Self {
+    impl PlanBuilder {
+        pub fn builder_(self, val: plan::Builder) -> Self {
             self.inner.set_builder(val);
             self
         }
@@ -1348,7 +1352,7 @@ pub mod polish {
             self.inner
         }
     }
-    impl From<Plan> for PlanBuilder_ {
+    impl From<Plan> for PlanBuilder {
         fn from(inner: Plan) -> Self {
             Self { inner }
         }
@@ -1457,20 +1461,32 @@ pub mod polish {
     pub type HourStepping = Stepped<JsString>;
     #[allow(dead_code)]
     pub type Maker = Approximate;
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum OptionsUnit {
-        Hour = "hour",
-        Minute = "minute",
-        Hours = "hours",
-        Minutes = "minutes",
+    pub mod options {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Unit {
+            Hour = "hour",
+            Minute = "minute",
+            Hours = "hours",
+            Minutes = "minutes",
+        }
     }
-    pub type OutcomeDone = bool;
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum TransitionDirection {
-        Next = "next",
-        Previous = "previous",
+    pub mod outcome {
+        #[allow(unused_imports)]
+        use super::*;
+        pub type Done = bool;
+    }
+    pub mod transition {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Direction {
+            Next = "next",
+            Previous = "previous",
+        }
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1586,71 +1602,83 @@ pub mod polish {
         Auto = "auto",
         Hour = "hour",
     }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum RounderTo {
-        Hour = "hour",
-        Minute = "minute",
-        Hours = "hours",
-        Minutes = "minutes",
-    }
-    #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
-    pub enum ApproximateFuzzyOptions {
-        Rounding(Rounding<JsString>),
-        JsValue(JsValue),
-    }
-    impl ::core::convert::From<Rounding<JsString>> for ApproximateFuzzyOptions {
-        fn from(value: Rounding<JsString>) -> Self {
-            Self::Rounding(value)
+    pub mod rounder {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum To {
+            Hour = "hour",
+            Minute = "minute",
+            Hours = "hours",
+            Minutes = "minutes",
         }
     }
-    impl ::core::convert::From<&Rounding<JsString>> for ApproximateFuzzyOptions {
-        fn from(value: &Rounding<JsString>) -> Self {
-            Self::Rounding(::core::clone::Clone::clone(value))
+    pub mod approximate {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum FuzzyOptions {
+            Rounding(super::Rounding<JsString>),
+            JsValue(JsValue),
+        }
+        impl ::core::convert::From<super::Rounding<JsString>> for FuzzyOptions {
+            fn from(value: super::Rounding<JsString>) -> Self {
+                Self::Rounding(value)
+            }
+        }
+        impl ::core::convert::From<&super::Rounding<JsString>> for FuzzyOptions {
+            fn from(value: &super::Rounding<JsString>) -> Self {
+                Self::Rounding(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<JsValue> for FuzzyOptions {
+            fn from(value: JsValue) -> Self {
+                Self::JsValue(value)
+            }
+        }
+        impl ::core::convert::From<&JsValue> for FuzzyOptions {
+            fn from(value: &JsValue) -> Self {
+                Self::JsValue(::core::clone::Clone::clone(value))
+            }
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum DefaultedOptions {
+            Defaulted(super::Defaulted<JsString>),
+            JsValue(JsValue),
+        }
+        impl ::core::convert::From<super::Defaulted<JsString>> for DefaultedOptions {
+            fn from(value: super::Defaulted<JsString>) -> Self {
+                Self::Defaulted(value)
+            }
+        }
+        impl ::core::convert::From<&super::Defaulted<JsString>> for DefaultedOptions {
+            fn from(value: &super::Defaulted<JsString>) -> Self {
+                Self::Defaulted(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<JsValue> for DefaultedOptions {
+            fn from(value: JsValue) -> Self {
+                Self::JsValue(value)
+            }
+        }
+        impl ::core::convert::From<&JsValue> for DefaultedOptions {
+            fn from(value: &JsValue) -> Self {
+                Self::JsValue(::core::clone::Clone::clone(value))
+            }
         }
     }
-    impl ::core::convert::From<JsValue> for ApproximateFuzzyOptions {
-        fn from(value: JsValue) -> Self {
-            Self::JsValue(value)
+    pub mod plan {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Builder {
+            Make = "make",
+            Ninja = "ninja",
         }
-    }
-    impl ::core::convert::From<&JsValue> for ApproximateFuzzyOptions {
-        fn from(value: &JsValue) -> Self {
-            Self::JsValue(::core::clone::Clone::clone(value))
-        }
-    }
-    #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
-    pub enum ApproximateDefaultedOptions {
-        Defaulted(Defaulted<JsString>),
-        JsValue(JsValue),
-    }
-    impl ::core::convert::From<Defaulted<JsString>> for ApproximateDefaultedOptions {
-        fn from(value: Defaulted<JsString>) -> Self {
-            Self::Defaulted(value)
-        }
-    }
-    impl ::core::convert::From<&Defaulted<JsString>> for ApproximateDefaultedOptions {
-        fn from(value: &Defaulted<JsString>) -> Self {
-            Self::Defaulted(::core::clone::Clone::clone(value))
-        }
-    }
-    impl ::core::convert::From<JsValue> for ApproximateDefaultedOptions {
-        fn from(value: JsValue) -> Self {
-            Self::JsValue(value)
-        }
-    }
-    impl ::core::convert::From<&JsValue> for ApproximateDefaultedOptions {
-        fn from(value: &JsValue) -> Self {
-            Self::JsValue(::core::clone::Clone::clone(value))
-        }
-    }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum PlanBuilder {
-        Make = "make",
-        Ninja = "ninja",
     }
 }
 #[wasm_bindgen(private)]

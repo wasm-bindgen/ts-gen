@@ -14,12 +14,12 @@ pub enum Unit {
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "roundTo")]
-    pub fn round_to(unit: RoundToUnit) -> Result<(), JsValue>;
+    pub fn round_to(unit: round_to::Unit) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pickUnit")]
-    pub fn pick_unit(unit: PickUnitUnit) -> Result<(), JsValue>;
+    pub fn pick_unit(unit: pick_unit::Unit) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -314,7 +314,7 @@ pub enum Plural {
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn plural(all: Plural, some: PluralSome) -> Result<(), JsValue>;
+    pub fn plural(all: Plural, some: plural::Some_) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -503,7 +503,7 @@ impl From<Extended> for ExtendedBuilder {
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn extended(keys: ExtendedKeys, partial: &PartialExtended) -> Result<(), JsValue>;
+    pub fn extended(keys: extended::Keys, partial: &PartialExtended) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -1121,26 +1121,38 @@ pub type MaybeOptions = Nullable<Options>;
 pub type OptionalOptions = Option<Options>;
 #[allow(dead_code)]
 pub type Maybe<T> = JsOption<T>;
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RoundToUnit {
-    Minute = "minute",
-    Second = "second",
+pub mod round_to {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Unit {
+        Minute = "minute",
+        Second = "second",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PickUnitUnit {
-    Hour = "hour",
-    Minute = "minute",
-    Second = "second",
+pub mod pick_unit {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Unit {
+        Hour = "hour",
+        Minute = "minute",
+        Second = "second",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PluralSome {
-    Hour = "hour",
-    Minute = "minute",
-    Hours = "hours",
-    Minutes = "minutes",
+pub mod plural {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Some_ {
+        Hour = "hour",
+        Minute = "minute",
+        Hours = "hours",
+        Minutes = "minutes",
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1176,11 +1188,15 @@ pub enum AutoOrHourOrHours {
     Hour = "hour",
     Hours = "hours",
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExtendedKeys {
-    Extra = "extra",
-    Name = "name",
-    Size = "size",
-    Fixed = "fixed",
+pub mod extended {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Keys {
+        Extra = "extra",
+        Name = "name",
+        Size = "size",
+        Fixed = "fixed",
+    }
 }

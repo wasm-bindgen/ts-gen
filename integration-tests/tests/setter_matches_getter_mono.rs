@@ -5,12 +5,11 @@
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::setter_matches_getter_mono::{
-    DigitsOptions, DigitsOptionsFractionalSecondDigits, DigitsOptionsRoundingMode, RequiredDigits,
-    RequiredDigitsDigits, Toggle, ToggleMode,
+    digits_options, required_digits, toggle, DigitsOptions, RequiredDigits, Toggle,
 };
 
-fn is_f64(kind: Option<DigitsOptionsFractionalSecondDigits>, expected: f64) -> bool {
-    matches!(kind, Some(DigitsOptionsFractionalSecondDigits::F64(n)) if n == expected)
+fn is_f64(kind: Option<digits_options::FractionalSecondDigits>, expected: f64) -> bool {
+    matches!(kind, Some(digits_options::FractionalSecondDigits::F64(n)) if n == expected)
 }
 
 // Dictionaries need no backing module, so this writes each value of the
@@ -22,22 +21,22 @@ fn mixed_literal_enum_round_trips() {
         .build();
     assert!(is_f64(options.fractional_second_digits(), 3.0));
 
-    options.set_fractional_second_digits(&DigitsOptionsFractionalSecondDigits::Auto);
+    options.set_fractional_second_digits(&digits_options::FractionalSecondDigits::Auto);
     assert!(matches!(
         options.fractional_second_digits(),
-        Some(DigitsOptionsFractionalSecondDigits::Auto)
+        Some(digits_options::FractionalSecondDigits::Auto)
     ));
 
     options.set_fractional_second_digits(&9.0.into());
     assert!(is_f64(options.fractional_second_digits(), 9.0));
 
     assert!(matches!(
-        RequiredDigits::new(&RequiredDigitsDigits::Auto).digits(),
-        RequiredDigitsDigits::Auto
+        RequiredDigits::new(&required_digits::Digits::Auto).digits(),
+        required_digits::Digits::Auto
     ));
     assert!(matches!(
         RequiredDigits::new(&2.0.into()).digits(),
-        RequiredDigitsDigits::F64(n) if n == 2.0
+        required_digits::Digits::F64(n) if n == 2.0
     ));
 }
 
@@ -45,20 +44,20 @@ fn mixed_literal_enum_round_trips() {
 // what a getter reads is what its setter takes.
 #[wasm_bindgen_test]
 fn an_enum_of_literals_of_more_than_one_kind_is_written_whole() {
-    let toggle = Toggle::new(&ToggleMode::X);
-    assert!(matches!(toggle.mode(), ToggleMode::X));
-    toggle.set_mode(&ToggleMode::Bool(true));
-    assert!(matches!(toggle.mode(), ToggleMode::Bool(true)));
+    let toggle = Toggle::new(&toggle::Mode::X);
+    assert!(matches!(toggle.mode(), toggle::Mode::X));
+    toggle.set_mode(&toggle::Mode::Bool(true));
+    assert!(matches!(toggle.mode(), toggle::Mode::Bool(true)));
     toggle.set_mode(&true.into());
-    assert!(matches!(toggle.mode(), ToggleMode::Bool(true)));
-    toggle.set_mode(&ToggleMode::Y);
-    assert!(matches!(toggle.mode(), ToggleMode::Y));
+    assert!(matches!(toggle.mode(), toggle::Mode::Bool(true)));
+    toggle.set_mode(&toggle::Mode::Y);
+    assert!(matches!(toggle.mode(), toggle::Mode::Y));
 
     let other = Toggle::new(&true.into());
     other.set_mode(&toggle.mode());
-    assert!(matches!(other.mode(), ToggleMode::Y));
+    assert!(matches!(other.mode(), toggle::Mode::Y));
     toggle.set_mode(&Toggle::new(&true.into()).mode());
-    assert!(matches!(toggle.mode(), ToggleMode::Bool(true)));
+    assert!(matches!(toggle.mode(), toggle::Mode::Bool(true)));
 }
 
 // A synthesised enum is a value like any declared one: a literal-only read
@@ -66,17 +65,17 @@ fn an_enum_of_literals_of_more_than_one_kind_is_written_whole() {
 #[wasm_bindgen_test]
 fn synthesised_enum_derives() {
     let options = DigitsOptions::builder()
-        .rounding_mode(DigitsOptionsRoundingMode::Floor)
+        .rounding_mode(digits_options::RoundingMode::Floor)
         .build();
     let read = options.rounding_mode();
-    assert_eq!(read, Some(DigitsOptionsRoundingMode::Floor));
-    assert_ne!(read, Some(DigitsOptionsRoundingMode::Ceil));
+    assert_eq!(read, Some(digits_options::RoundingMode::Floor));
+    assert_ne!(read, Some(digits_options::RoundingMode::Ceil));
     assert_eq!(format!("{read:?}"), "Some(Floor)");
     let mode = read.unwrap();
     options.set_rounding_mode(mode);
     assert_eq!(options.rounding_mode(), Some(mode));
 
-    let toggle = Toggle::new(&ToggleMode::X);
+    let toggle = Toggle::new(&toggle::Mode::X);
     let mode = toggle.mode();
     assert_eq!(format!("{mode:?}"), "X");
     assert_eq!(format!("{:?}", mode.clone()), "X");

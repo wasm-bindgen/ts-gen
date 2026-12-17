@@ -64,21 +64,21 @@ impl Scaled {
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn level() -> LevelResult;
+    pub fn level() -> level::Return;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "level")]
-    pub fn try_level() -> Result<LevelResult, JsValue>;
+    pub fn try_level() -> Result<level::Return, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn direction() -> DirectionResult;
+    pub fn direction() -> direction::Return;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "direction")]
-    pub fn try_direction() -> Result<DirectionResult, JsValue>;
+    pub fn try_direction() -> Result<direction::Return, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
@@ -86,10 +86,10 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Feedback;
     #[wasm_bindgen(method, getter)]
-    pub fn value(this: &Feedback) -> Option<FeedbackValue>;
+    pub fn value(this: &Feedback) -> Option<feedback::Value>;
 }
 impl Feedback {
-    pub fn new(value: FeedbackValue) -> Feedback {
+    pub fn new(value: feedback::Value) -> Feedback {
         let inner: Feedback = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
         inner
@@ -103,7 +103,7 @@ impl Feedback {
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(method, setter)]
-    fn set_value(this: &Feedback, val: FeedbackValue);
+    fn set_value(this: &Feedback, val: feedback::Value);
     #[wasm_bindgen(method, setter, js_name = "value")]
     fn __set_value_with_null(this: &Feedback, val: &::wasm_bindgen::JsValue);
 }
@@ -141,30 +141,30 @@ extern "C" {
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn size() -> SizeResult;
+    pub fn size() -> size::Return;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "size")]
-    pub fn try_size() -> Result<SizeResult, JsValue>;
+    pub fn try_size() -> Result<size::Return, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn repeat() -> RepeatResult;
+    pub fn repeat() -> repeat::Return;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "repeat")]
-    pub fn try_repeat() -> Result<RepeatResult, JsValue>;
+    pub fn try_repeat() -> Result<repeat::Return, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn flag() -> FlagResult;
+    pub fn flag() -> flag::Return;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "flag")]
-    pub fn try_flag() -> Result<FlagResult, JsValue>;
+    pub fn try_flag() -> Result<flag::Return, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -174,73 +174,109 @@ pub enum KeepAlive {
     One = 1u32,
     Two = 2u32,
 }
-pub type ScaledScale = f64;
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum LevelResult {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+pub mod scaled {
+    #[allow(unused_imports)]
+    use super::*;
+    pub type Scale = f64;
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(i32)]
-pub enum DirectionResult {
-    NegOne = -1i32,
-    Zero = 0i32,
-    One = 1i32,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(i32)]
-pub enum FeedbackValue {
-    NegOne = -1i32,
-    One = 1i32,
-}
-pub type RatioResult = f64;
-pub type CountResult = f64;
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum SizeResult {
-    Auto = "auto",
-    F64(f64),
-}
-impl ::core::convert::From<f64> for SizeResult {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+pub mod level {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Return {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum RepeatResult {
-    Bool(bool),
-    X = "x",
-    Y = "y",
-}
-impl ::core::convert::From<bool> for RepeatResult {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
+pub mod direction {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(i32)]
+    pub enum Return {
+        NegOne = -1i32,
+        Zero = 0i32,
+        One = 1i32,
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum FlagResult {
-    Bool(bool),
-    ArrayBuffer(ArrayBuffer),
-}
-impl ::core::convert::From<bool> for FlagResult {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
+pub mod feedback {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(i32)]
+    pub enum Value {
+        NegOne = -1i32,
+        One = 1i32,
     }
 }
-impl ::core::convert::From<ArrayBuffer> for FlagResult {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
+pub mod ratio {
+    #[allow(unused_imports)]
+    use super::*;
+    pub type Return = f64;
+}
+pub mod count {
+    #[allow(unused_imports)]
+    use super::*;
+    pub type Return = f64;
+}
+pub mod size {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        Auto = "auto",
+        F64(f64),
+    }
+    impl ::core::convert::From<f64> for Return {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-impl ::core::convert::From<&ArrayBuffer> for FlagResult {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+pub mod repeat {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        Bool(bool),
+        X = "x",
+        Y = "y",
+    }
+    impl ::core::convert::From<bool> for Return {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
+    }
+}
+pub mod flag {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        Bool(bool),
+        ArrayBuffer(ArrayBuffer),
+    }
+    impl ::core::convert::From<bool> for Return {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
+    }
+    impl ::core::convert::From<ArrayBuffer> for Return {
+        fn from(value: ArrayBuffer) -> Self {
+            Self::ArrayBuffer(value)
+        }
+    }
+    impl ::core::convert::From<&ArrayBuffer> for Return {
+        fn from(value: &ArrayBuffer) -> Self {
+            Self::ArrayBuffer(::core::clone::Clone::clone(value))
+        }
     }
 }

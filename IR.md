@@ -122,6 +122,9 @@ copies the string into the language's carrier.
   * A user declaration with one of these names is written under an escaped
     name, with `@js(name = "...")` carrying the JS name: `@js(name = "List")
     class List_ {}`. The producer escapes keywords the same way.
+  * A declaration in a namespace may keep the name: a path names it
+    through the namespace (`Duration.Unit`), which no built-in is, and a
+    bare `Unit` there is still the built-in.
 * Attributes go before a declaration, member or arm, on the line before or
   inline (`@js("GET") Get;`). Several `@js(...)` on one node are one entry
   list:
@@ -1126,22 +1129,22 @@ The producer writes these from a dictionary's `.d.ts`:
 
   ```
   @js(object = { role = role, content = content })
-  new(role: AgentMemoryMessageRole, content: str);
+  new(role: AgentMemoryMessage.Role, content: str);
   ```
 
   The enum is the parameter's type however many literals it has, written
   in place or named by an alias (`new(level: Level, name: str)`), and in
-  a branch of a discriminated union too: `new a(level: LevelKind)`.
+  a branch of a discriminated union too: `new a(level: Shape.Level)`.
 * **A required property is a parameter of what its setter takes**,
   what the getter reads (§6), so `mode: true | "x" | "y"`, read as an
   enum of the boolean and the two strings, is
 
   ```
   @js(object = { mode = mode })
-  new(mode: IMode);
+  new(mode: I.Mode);
   ```
 
-  and `payload: string | Uint8Array` is `new(payload: PPayload)`: a
+  and `payload: string | Uint8Array` is `new(payload: P.Payload)`: a
   language that copies a typed array's elements derives that itself
   ([§11](#11-sequences-and-memory)). A required property of empties
   alone has no setter that takes a value, and is a constant:
@@ -1338,8 +1341,8 @@ until(other: OtherKind): Duration;
   literal or `number`, is its primitive (below). A carrier enum is only
   one the source declares numeric.
 * **A literal alone is the enum of it**: `"screen"` is
-  `enum C1T { @js("screen") Screen; }`, `3` `enum C2N { @js(3) Three; }`
-  and `true` `enum C2B { @js(true) True; }`, in every position a value
+  `enum T { @js("screen") Screen; }`, `3` `enum N { @js(3) Three; }`
+  and `true` `enum B { @js(true) True; }`, in every position a value
   crosses, a parameter's included. A use of it reads and writes the one
   value, and one more literal is one more arm of the same enum, so a
   binding of it stays a binding of its arm. An alias of one declares it
@@ -2730,9 +2733,10 @@ class Ai {
   or a tuple's element, a future's value, an arm's payload, and under `?`
   or `!`. What a source types by one literal there is the enum of that
   literal ([§8](#unions)), in every one of them: `c1(t: "screen")` is
-  `c1(t: C1T)` with `enum C1T { @js("screen") Screen; }`, a parameter
-  that takes one value, and `mode: "byob"` a getter and a setter of
-  `OptsMode`, which a fill gives its one value (`mode = "byob"`).
+  `c1(t: c1.T)` with `enum T { @js("screen") Screen; }` in `namespace
+  c1`, a parameter that takes one value, and `mode: "byob"` a getter and
+  a setter of `Opts.Mode`, which a fill gives its one value (`mode =
+  "byob"`).
 * **A value has a literal type only through a type parameter**: a key
   parameter in a mono variant (below), or a parameter a literal
   argument instantiates (`Box<"a">`'s `get v(): T`). There the bridge

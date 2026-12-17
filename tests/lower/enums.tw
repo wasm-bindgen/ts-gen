@@ -36,7 +36,7 @@ namespace Time {
 
 level(): Level throws;
 format(f: Format) throws;
-align(where: AlignWhere) throws;
+align(where: align.Where) throws;
 
 enum Base {
   @js("a") A;
@@ -46,8 +46,8 @@ enum Base {
 more(m: More) throws;
 base(): Base throws;
 code(): Code throws;
-retry(c: RetryC) throws;
-ratio(): RatioResult throws;
+retry(c: retry.C) throws;
+ratio(): ratio.Return throws;
 big(n: bigint): bigint throws;
 
 enum Tail {
@@ -63,10 +63,10 @@ enum Last {
 interface Region {
   @js(object)
   new();
-  get code(): RegionCode?;
-  set code(value: RegionCode);
-  get pair(): RegionPair?;
-  set pair(value: RegionPair);
+  get code(): Region.Code?;
+  set code(value: Region.Code);
+  get pair(): Region.Pair?;
+  set pair(value: Region.Pair);
   get wide(): More?;
   set wide(value: More);
   get same(): Base?;
@@ -75,44 +75,44 @@ interface Region {
   set twin(value: Tail);
 }
 
-region(code: RegionCode) throws;
+region(code: region.Code) throws;
 get zone(): ZoneKind;
 set zone(value: ZoneKind);
 
 class Zones {
-  static get zone(): ZonesZone;
-  static set zone(value: ZonesZone);
+  static get zone(): Zones.Zone;
+  static set zone(value: Zones.Zone);
 }
 
 interface Scale {
   @js(object = { grade = grade })
-  new(grade: ScaleGrade);
-  get grade(): ScaleGrade;
-  set grade(value: ScaleGrade);
-  get maybe(): ScaleMaybe?;
-  set maybe(value: ScaleMaybe!);
+  new(grade: Scale.Grade);
+  get grade(): Scale.Grade;
+  set grade(value: Scale.Grade);
+  get maybe(): Scale.Maybe?;
+  set maybe(value: Scale.Maybe!);
 }
 
 class Timer {
-  set span(value: TimerSpan);
+  set span(value: Timer.Span);
 }
 
-grade(g: GradeG): GradeResult throws;
-spanned(s: SpannedS): SpannedResult throws;
+grade(g: grade.G): grade.Return throws;
+spanned(s: spanned.S): spanned.Return throws;
 
 interface Mix {
   @js(object = { tone = tone })
-  new(tone: MixTone);
-  get tone(): MixTone;
-  set tone(value: MixTone);
+  new(tone: Mix.Tone);
+  get tone(): Mix.Tone;
+  set tone(value: Mix.Tone);
 }
 
-rank(r: RankR) throws;
-ranked(): RankedResult throws;
-tint(t: TintT) throws;
+rank(r: rank.R) throws;
+ranked(): ranked.Return throws;
+tint(t: tint.T) throws;
 @js(args = (true))
 tint() throws;
-tinted(): TintedResult throws;
+tinted(): tinted.Return throws;
 
 namespace Fine {
   enum Grade {
@@ -131,14 +131,14 @@ namespace Fine {
 
 interface Marks {
   @js(object = { grade = grade, span = span })
-  new(grade: MarksGrade, span: MarksSpan);
-  get grade(): MarksGrade;
-  set grade(value: MarksGrade);
-  get span(): MarksSpan;
-  set span(value: MarksSpan);
+  new(grade: Marks.Grade, span: Marks.Span);
+  get grade(): Marks.Grade;
+  set grade(value: Marks.Grade);
+  get span(): Marks.Span;
+  set span(value: Marks.Span);
 }
 
-marks(g: MarksG, s: MarksS) throws;
+marks(g: marks.G, s: marks.S) throws;
 
 enum Color: i32 {
   Red = 1;
@@ -154,51 +154,51 @@ enum Shade: i32 {
 }
 
 mode(m: Mode): Mode throws;
-speed(m: SpeedM) throws;
-speed(m: SpeedM, hint: SpeedHint) throws;
-tier(): TierResult! throws;
+speed(m: speed.M) throws;
+speed(m: speed.M, hint: speed.Hint) throws;
+tier(): tier.Return! throws;
 
 class CompressionStream {
-  new(format: CompressionStreamFormat) throws;
+  new(format: CompressionStream.Format) throws;
 }
 
 class DecompressionStream {
-  new(format: DecompressionStreamFormat) throws;
-  get format(): DecompressionStreamFormat;
+  new(format: DecompressionStream.Format) throws;
+  get format(): DecompressionStream.Format;
 }
 
 interface Canvas {
-  get fit(): CanvasFit;
-  set fit(value: CanvasFit);
-  get crop(): CanvasCrop;
-  set crop(value: CanvasCrop);
-  get quality(): CanvasQuality;
-  set quality(value: CanvasQuality);
-  get hint(): CanvasHint;
-  set hint(value: CanvasHint);
-  draw(fit: CanvasFit, mode: CanvasDrawMode): CanvasDrawResult throws;
-  clear(mode: CanvasClearMode) throws;
-  clear(mode: CanvasClearMode, quality: CanvasQuality) throws;
+  get fit(): Canvas.Fit;
+  set fit(value: Canvas.Fit);
+  get crop(): Canvas.Crop;
+  set crop(value: Canvas.Crop);
+  get quality(): Canvas.Quality;
+  set quality(value: Canvas.Quality);
+  get hint(): Canvas.Hint;
+  set hint(value: Canvas.Hint);
+  draw(fit: Canvas.Fit, mode: Canvas.DrawMode): Canvas.DrawResult throws;
+  clear(mode: Canvas.ClearMode) throws;
+  clear(mode: Canvas.ClearMode, quality: Canvas.Quality) throws;
 }
 
-paint(mode: PaintMode): PaintResult throws;
+paint(mode: paint.Mode): paint.Return throws;
 get theme(): ThemeKind;
 
 interface Shape {
   @js(object = { hidden = hidden, size = size, fill = fill })
-  new(hidden: ShapeHidden, size: ShapeSize, fill: ShapeFill);
-  get hidden(): ShapeHidden;
-  set hidden(value: ShapeHidden);
-  get size(): ShapeSize;
-  set size(value: ShapeSize);
-  get fill(): ShapeFill;
-  set fill(value: ShapeFill);
+  new(hidden: Shape.Hidden, size: Shape.Size, fill: Shape.Fill);
+  get hidden(): Shape.Hidden;
+  set hidden(value: Shape.Hidden);
+  get size(): Shape.Size;
+  set size(value: Shape.Size);
+  get fill(): Shape.Fill;
+  set fill(value: Shape.Fill);
 }
 
-pad(to: PadTo) throws;
-span(of: SpanOf) throws;
-unspan(of: UnspanOf) throws;
-levelOrNumber(): LevelOrNumberResult throws;
+pad(to: pad.To) throws;
+span(of: span.Of) throws;
+unspan(of: unspan.Of) throws;
+levelOrNumber(): levelOrNumber.Return throws;
 
 enum More {
   @js("a") A;
@@ -259,33 +259,49 @@ class ReadableStream {}
 
 interface ArrayBufferView {}
 
-enum AlignWhere {
-  @js("start") Start;
-  @js("end") End;
+namespace align {
+  enum Where {
+    @js("start") Start;
+    @js("end") End;
+  }
 }
 
-enum RetryC {
-  @js(1) One;
-  @js(2) Two;
-  @js(3) Three;
+namespace retry {
+  enum C {
+    @js(1) One;
+    @js(2) Two;
+    @js(3) Three;
+  }
 }
 
-enum RatioResult {
-  @js(0.5) N0Dot5;
-  @js(1) One;
+namespace ratio {
+  enum Return {
+    @js(0.5) N0Dot5;
+    @js(1) One;
+  }
 }
 
-enum RegionCode {
-  @js("a") A;
-  @js("b") B;
-  @js("z") Z;
+namespace Region {
+  enum Code {
+    @js("a") A;
+    @js("b") B;
+    @js("z") Z;
+  }
+
+  enum Pair {
+    @js("a") A;
+    @js("b") B;
+    @js("y") Y;
+    @js("z") Z;
+  }
 }
 
-enum RegionPair {
-  @js("a") A;
-  @js("b") B;
-  @js("y") Y;
-  @js("z") Z;
+namespace region {
+  enum Code {
+    @js("a") A;
+    @js("b") B;
+    @js("z") Z;
+  }
 }
 
 enum ZoneKind {
@@ -294,178 +310,214 @@ enum ZoneKind {
   @js("z") Z;
 }
 
-enum ZonesZone {
-  @js("a") A;
-  @js("b") B;
-  @js("z") Z;
+namespace Zones {
+  enum Zone {
+    @js("a") A;
+    @js("b") B;
+    @js("z") Z;
+  }
 }
 
-enum ScaleGrade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace Scale {
+  enum Grade {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
+
+  enum Maybe {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
 }
 
-enum ScaleMaybe {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace Timer {
+  enum Span {
+    @js("minute") Minute;
+    @fallback Other(Str);
+  }
 }
 
-enum TimerSpan {
-  @js("minute") Minute;
-  @fallback Other(Str);
+namespace grade {
+  enum G {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
+
+  enum Return {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
 }
 
-enum GradeG {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace spanned {
+  enum S {
+    @js("minute") Minute;
+    @fallback Other(Str);
+  }
+
+  enum Return {
+    @js("minute") Minute;
+    @fallback Other(Str);
+  }
 }
 
-enum GradeResult {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace Mix {
+  enum Tone {
+    @js("soft") Soft;
+    @js("loud") Loud;
+    @js(true) True;
+  }
 }
 
-enum SpannedS {
-  @js("minute") Minute;
-  @fallback Other(Str);
+namespace rank {
+  enum R {
+    @js(1) One;
+    @js(2) Two;
+    @js(true) True;
+  }
 }
 
-enum SpannedResult {
-  @js("minute") Minute;
-  @fallback Other(Str);
+namespace ranked {
+  enum Return {
+    @js(1) One;
+    @js(2) Two;
+    @js(true) True;
+  }
 }
 
-enum MixTone {
-  @js("soft") Soft;
-  @js("loud") Loud;
-  @js(true) True;
+namespace tint {
+  enum T {
+    @js("warm") Warm;
+    @js("cool") Cool;
+    @fallback Other(Str);
+  }
 }
 
-enum RankR {
-  @js(1) One;
-  @js(2) Two;
-  @js(true) True;
+namespace tinted {
+  enum Return {
+    @js("warm") Warm;
+    @js("cool") Cool;
+    Bool(bool);
+    @fallback Other(Str);
+  }
 }
 
-enum RankedResult {
-  @js(1) One;
-  @js(2) Two;
-  @js(true) True;
+namespace Marks {
+  enum Grade {
+    @js(0) Zero;
+    @js(5) Five;
+    @js(10) N10;
+  }
+
+  enum Span {
+    @js("week") Week;
+    @fallback Other(Str);
+  }
 }
 
-enum TintT {
-  @js("warm") Warm;
-  @js("cool") Cool;
-  @fallback Other(Str);
+namespace marks {
+  enum G {
+    @js(0) Zero;
+    @js(5) Five;
+    @js(10) N10;
+  }
+
+  enum S {
+    @js("week") Week;
+    @fallback Other(Str);
+  }
 }
 
-enum TintedResult {
-  @js("warm") Warm;
-  @js("cool") Cool;
-  Bool(bool);
-  @fallback Other(Str);
+namespace speed {
+  enum M {
+    @js("fast") Fast;
+    @js("slow") Slow;
+    @fallback Other(Str);
+  }
+
+  enum Hint {
+    @js("x") X;
+    @fallback Other(Str);
+  }
 }
 
-enum MarksGrade {
-  @js(0) Zero;
-  @js(5) Five;
-  @js(10) N10;
+namespace tier {
+  enum Return {
+    @js("lo") Lo;
+    @js("hi") Hi;
+    F64(f64);
+    @fallback Other(Str);
+  }
 }
 
-enum MarksSpan {
-  @js("week") Week;
-  @fallback Other(Str);
+namespace CompressionStream {
+  enum Format {
+    @js("gzip") Gzip;
+    @js("deflate") Deflate;
+    @js("deflate-raw") DeflateRaw;
+  }
 }
 
-enum MarksG {
-  @js(0) Zero;
-  @js(5) Five;
-  @js(10) N10;
+namespace DecompressionStream {
+  enum Format {
+    @js("gzip") Gzip;
+    @js("deflate") Deflate;
+    @js("deflate-raw") DeflateRaw;
+  }
 }
 
-enum MarksS {
-  @js("week") Week;
-  @fallback Other(Str);
+namespace Canvas {
+  enum Fit {
+    @js("cover") Cover;
+    @js("contain") Contain;
+  }
+
+  enum Crop {
+    @js("cover") Cover;
+    @js("contain") Contain;
+  }
+
+  enum Quality {
+    @js(1) One;
+    @js(2) Two;
+    @js(3) Three;
+  }
+
+  enum Hint {
+    @js("auto") Auto;
+    @fallback Other(Str);
+  }
+
+  enum DrawMode {
+    @js("fill") Fill;
+    @js("stroke") Stroke;
+  }
+
+  enum DrawResult {
+    @js("done") Done;
+    @js("queued") Queued;
+  }
+
+  enum ClearMode {
+    @js("all") All;
+    @js("dirty") Dirty;
+  }
 }
 
-enum SpeedM {
-  @js("fast") Fast;
-  @js("slow") Slow;
-  @fallback Other(Str);
-}
+namespace paint {
+  enum Mode {
+    @js("fill") Fill;
+    @js("stroke") Stroke;
+  }
 
-enum SpeedHint {
-  @js("x") X;
-  @fallback Other(Str);
-}
-
-enum TierResult {
-  @js("lo") Lo;
-  @js("hi") Hi;
-  F64(f64);
-  @fallback Other(Str);
-}
-
-enum CompressionStreamFormat {
-  @js("gzip") Gzip;
-  @js("deflate") Deflate;
-  @js("deflate-raw") DeflateRaw;
-}
-
-enum DecompressionStreamFormat {
-  @js("gzip") Gzip;
-  @js("deflate") Deflate;
-  @js("deflate-raw") DeflateRaw;
-}
-
-enum CanvasFit {
-  @js("cover") Cover;
-  @js("contain") Contain;
-}
-
-enum CanvasCrop {
-  @js("cover") Cover;
-  @js("contain") Contain;
-}
-
-enum CanvasQuality {
-  @js(1) One;
-  @js(2) Two;
-  @js(3) Three;
-}
-
-enum CanvasHint {
-  @js("auto") Auto;
-  @fallback Other(Str);
-}
-
-enum CanvasDrawMode {
-  @js("fill") Fill;
-  @js("stroke") Stroke;
-}
-
-enum CanvasDrawResult {
-  @js("done") Done;
-  @js("queued") Queued;
-}
-
-enum CanvasClearMode {
-  @js("all") All;
-  @js("dirty") Dirty;
-}
-
-enum PaintMode {
-  @js("fill") Fill;
-  @js("stroke") Stroke;
-}
-
-enum PaintResult {
-  @js("done") Done;
-  @js("queued") Queued;
+  enum Return {
+    @js("done") Done;
+    @js("queued") Queued;
+  }
 }
 
 enum ThemeKind {
@@ -473,40 +525,50 @@ enum ThemeKind {
   @js("dark") Dark;
 }
 
-enum ShapeHidden {
-  Bool(bool);
-  @js("until-found") UntilFound;
+namespace Shape {
+  enum Hidden {
+    Bool(bool);
+    @js("until-found") UntilFound;
+  }
+
+  enum Size {
+    F64(f64);
+    @js("auto") Auto;
+    ReadableStream(ReadableStream);
+  }
+
+  enum Fill {
+    @js("none") None;
+    Buffer(buffer);
+    @js("auto") Auto;
+    @fallback Other(Str);
+  }
 }
 
-enum ShapeSize {
-  F64(f64);
-  @js("auto") Auto;
-  ReadableStream(ReadableStream);
+namespace pad {
+  enum To {
+    F64(f64);
+    Str(str);
+  }
 }
 
-enum ShapeFill {
-  @js("none") None;
-  Buffer(buffer);
-  @js("auto") Auto;
-  @fallback Other(Str);
+namespace span {
+  enum Of {
+    ReadableStream(ReadableStream);
+    @js("all") All;
+  }
 }
 
-enum PadTo {
-  F64(f64);
-  Str(str);
+namespace unspan {
+  enum Of {
+    @js("all") All;
+    ReadableStream(ReadableStream);
+  }
 }
 
-enum SpanOf {
-  ReadableStream(ReadableStream);
-  @js("all") All;
-}
-
-enum UnspanOf {
-  @js("all") All;
-  ReadableStream(ReadableStream);
-}
-
-enum LevelOrNumberResult {
-  F64(f64);
-  Level(Level);
+namespace levelOrNumber {
+  enum Return {
+    F64(f64);
+    Level(Level);
+  }
 }

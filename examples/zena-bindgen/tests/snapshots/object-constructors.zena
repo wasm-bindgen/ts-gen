@@ -8,38 +8,38 @@ export enum Size {
   Em = 2,
 }
 
-export enum ReaderMode {
+export enum Reader_Mode {
   Byob = 1,
 }
 
-export sealed class EmailFrom {
-  case EmailFromStr(value: String)
-  case EmailFromAddress(value: Address)
+export sealed class Email_From {
+  case Email_FromStr(value: String)
+  case Email_FromAddress(value: Address)
 }
 
-export sealed class EmailTo {
-  case EmailToStr(value: String)
-  case EmailToStrArray(value: FixedArray<String>)
+export sealed class Email_To {
+  case Email_ToStr(value: String)
+  case Email_ToStrArray(value: FixedArray<String>)
 }
 
-export sealed class CostCost {
-  case CostCostCostCostPer(value: CostCostPer)
-  case CostCostCostCostTotal(value: CostCostTotal)
-  case CostCostStr(value: String)
+export sealed class Cost_Cost {
+  case Cost_CostCostCostPer(value: CostCostPer)
+  case Cost_CostCostCostTotal(value: CostCostTotal)
+  case Cost_CostStr(value: String)
 }
 
-export enum AgentMemoryMessageRole {
+export enum AgentMemoryMessage_Role {
   System = 1,
   User = 2,
   Assistant = 3,
 }
 
-export enum ScaleBy {
+export enum Scale_By {
   NegOne = 1,
   Two = 2,
 }
 
-export enum DigitDigit {
+export enum Digit_Digit {
   D0 = 1,
   D1 = 2,
   D2 = 3,
@@ -52,99 +52,99 @@ export enum DigitDigit {
   D9 = 10,
 }
 
-export enum CornerSide {
+export enum Corner_Side {
   Left = 1,
   Right = 2,
 }
 
-export enum CornerEdge {
+export enum Corner_Edge {
   Top = 1,
   Bottom = 2,
 }
 
-export enum SepSep {
+export enum Sep_Sep {
   AB = 1,
   AB2 = 2,
 }
 
-export sealed class DispositionDisposition {
-  case DispositionDispositionInline
-  case DispositionDispositionOther(value: externref)
+export sealed class Disposition_Disposition {
+  case Disposition_DispositionInline
+  case Disposition_DispositionOther(value: externref)
 }
 
-export sealed class EitherTo {
-  case EitherToAddress(value: Address)
-  case EitherToEmail(value: Email)
-  case EitherToAll
+export sealed class Either_To {
+  case Either_ToAddress(value: Address)
+  case Either_ToEmail(value: Email)
+  case Either_ToAll
 }
 
-export enum MixedMode {
+export enum Mixed_Mode {
   True = 1,
   X = 2,
   Y = 3,
 }
 
-export sealed class SizedSize {
-  case SizedSizeSize(value: Size)
-  case SizedSizeF64(value: f64)
+export sealed class Sized_Size {
+  case Sized_SizeSize(value: Size)
+  case Sized_SizeF64(value: f64)
 }
 
-export enum DiscKind {
+export enum Disc_Kind {
   A = 1,
   B = 2,
 }
 
-export sealed class AttachmentContent {
-  case AttachmentContentStr(value: String)
-  case AttachmentContentArrayBuffer(value: ArrayBuffer)
+export sealed class Attachment_Content {
+  case Attachment_ContentStr(value: String)
+  case Attachment_ContentArrayBuffer(value: ArrayBuffer)
 }
 
-export enum AttachmentDisposition {
+export enum Attachment_Disposition {
   Inline = 1,
   Attachment = 2,
 }
 
-export enum StatusCode {
+export enum Status_Code {
   N200 = 1,
   N404 = 2,
 }
 
-export enum PartType {
+export enum Part_Type {
   Text = 1,
   Bytes = 2,
   None = 3,
 }
 
-export sealed class PartData {
-  case PartDataStr(value: String)
-  case PartDataArrayBuffer(value: ArrayBuffer)
+export sealed class Part_Data {
+  case Part_DataStr(value: String)
+  case Part_DataArrayBuffer(value: ArrayBuffer)
 }
 
-export enum ShapeLevel {
+export enum Shape_Level {
   Low = 1,
   High = 2,
 }
 
-export enum ShapeKind {
+export enum Shape_Kind {
   A = 1,
   B = 2,
 }
 
-export enum ParamsStream {
+export enum Params_Stream {
   True = 1,
 }
 
-export enum TagTagName {
+export enum Tag_TagName {
   A = 1,
   B = 2,
 }
 
-export enum TaggedKind {
+export enum Tagged_Kind {
   A = 1,
   B = 2,
 }
 
-export enum TaggedType {
+export enum Tagged_Type {
   X = 1,
   Y = 2,
 }
@@ -258,7 +258,7 @@ export extension class Twig extends Mid<String> {
 }
 
 export extension class Reader on externref {
-  mode: ReaderMode {
+  mode: Reader_Mode {
     get {
       return __Reader_mode((this as externref));
     }
@@ -301,13 +301,13 @@ export extension class Address on externref {
 }
 
 export extension class Email on externref {
-  from_: EmailFrom {
+  from_: Email_From {
     get {
       let (r0, r1) = __Email_from((this as externref));
-      return (__EmailFrom_decode(r0, r1) as EmailFrom);
+      return (__Email_From_decode(r0, r1) as Email_From);
     }
     set(value) {
-      let (t16, t17) = __EmailFrom_encode(value);
+      let (t16, t17) = __Email_From_encode(value);
       __Email_from2((this as externref), t16, t17);
     }
   }
@@ -325,13 +325,13 @@ export extension class Email on externref {
       __Email_subject2((this as externref), value);
     }
   }
-  to: EmailTo {
+  to: Email_To {
     get {
       let (r0, r1, r2) = __Email_to((this as externref));
-      return (__EmailTo_decode(r0, r1, r2) as EmailTo);
+      return (__Email_To_decode(r0, r1, r2) as Email_To);
     }
     set(value) {
-      let (t18, t19, t20) = __EmailTo_encode(value);
+      let (t18, t19, t20) = __Email_To_encode(value);
       __Email_to2((this as externref), t18, t19, t20);
     }
   }
@@ -341,13 +341,13 @@ export extension class Email on externref {
   setTo(value: FixedArray<String>): void {
     __Email_to4((this as externref), __str_array_out(value));
   }
-  new(from_: EmailFrom, to: EmailTo, subject: String) : super(__Email_new2(from_, to, subject));
-  new newWithStrAndEmailTo(from_: String, to: EmailTo, subject: String) : super(__Email_new4(from_, to, subject));
-  new newWithFrom(from_: Address, to: EmailTo, subject: String) : super(__Email_new6(from_, to, subject));
-  new newWithEmailFromAndStr(from_: EmailFrom, to: String, subject: String) : super(__Email_new8(from_, to, subject));
+  new(from_: Email_From, to: Email_To, subject: String) : super(__Email_new2(from_, to, subject));
+  new newWithStrAndEmailTo(from_: String, to: Email_To, subject: String) : super(__Email_new4(from_, to, subject));
+  new newWithFrom(from_: Address, to: Email_To, subject: String) : super(__Email_new6(from_, to, subject));
+  new newWithEmailFromAndStr(from_: Email_From, to: String, subject: String) : super(__Email_new8(from_, to, subject));
   new newWithStrAndStr(from_: String, to: String, subject: String) : super(__Email_new9(from_, to, subject));
   new newWithFromAndStr(from_: Address, to: String, subject: String) : super(__Email_new10(from_, to, subject));
-  new newWithArray(from_: EmailFrom, to: FixedArray<String>, subject: String) : super(__Email_new12(from_, to, subject));
+  new newWithArray(from_: Email_From, to: FixedArray<String>, subject: String) : super(__Email_new12(from_, to, subject));
   new newWithStrAndArray(from_: String, to: FixedArray<String>, subject: String) : super(__Email_new13(from_, __str_array_out(to), subject));
   new newWithFromAndArray(from_: Address, to: FixedArray<String>, subject: String) : super(__Email_new14(from_, __str_array_out(to), subject));
 }
@@ -361,13 +361,13 @@ export extension class Cost on externref {
       __Cost_at2((this as externref), value);
     }
   }
-  cost: CostCost {
+  cost: Cost_Cost {
     get {
       let (r0, r1) = __Cost_cost((this as externref));
-      return (__CostCost_decode(r0, r1) as CostCost);
+      return (__Cost_Cost_decode(r0, r1) as Cost_Cost);
     }
     set(value) {
-      let (t23, t24) = __CostCost_encode(value);
+      let (t23, t24) = __Cost_Cost_encode(value);
       __Cost_cost2((this as externref), t23, t24);
     }
   }
@@ -380,7 +380,7 @@ export extension class Cost on externref {
   setCost(value: String): void {
     __Cost_cost5((this as externref), value);
   }
-  new(cost: CostCost, at: f64) : super(__Cost_new2(cost, at));
+  new(cost: Cost_Cost, at: f64) : super(__Cost_new2(cost, at));
   new newWithCostCostPer(cost: CostCostPer, at: f64) : super(__Cost_new3(cost, at));
   new newWithCostCostTotal(cost: CostCostTotal, at: f64) : super(__Cost_new4(cost, at));
   new newWithStr(cost: String, at: f64) : super(__Cost_new5(cost, at));
@@ -395,7 +395,7 @@ export extension class AgentMemoryMessage on externref {
       __AgentMemoryMessage_content2((this as externref), value);
     }
   }
-  role: AgentMemoryMessageRole {
+  role: AgentMemoryMessage_Role {
     get {
       return __AgentMemoryMessage_role((this as externref));
     }
@@ -411,11 +411,11 @@ export extension class AgentMemoryMessage on externref {
   setTimestamp(value: Date): void {
     __AgentMemoryMessage_timestamp2((this as externref), value);
   }
-  new(role: AgentMemoryMessageRole, content: String) : super(__AgentMemoryMessage_new(role, content));
+  new(role: AgentMemoryMessage_Role, content: String) : super(__AgentMemoryMessage_new(role, content));
 }
 
 export extension class Scale on externref {
-  by: ScaleBy {
+  by: Scale_By {
     get {
       return __Scale_by((this as externref));
     }
@@ -431,11 +431,11 @@ export extension class Scale on externref {
       __Scale_unit2((this as externref), value);
     }
   }
-  new(by: ScaleBy, unit: Size) : super(__Scale_new(by, unit));
+  new(by: Scale_By, unit: Size) : super(__Scale_new(by, unit));
 }
 
 export extension class Digit on externref {
-  digit: DigitDigit {
+  digit: Digit_Digit {
     get {
       return __Digit_digit((this as externref));
     }
@@ -443,11 +443,11 @@ export extension class Digit on externref {
       __Digit_digit2((this as externref), value);
     }
   }
-  new(digit: DigitDigit) : super(__Digit_new(digit));
+  new(digit: Digit_Digit) : super(__Digit_new(digit));
 }
 
 export extension class Corner on externref {
-  edge: CornerEdge {
+  edge: Corner_Edge {
     get {
       return __Corner_edge((this as externref));
     }
@@ -455,7 +455,7 @@ export extension class Corner on externref {
       __Corner_edge2((this as externref), value);
     }
   }
-  side: CornerSide {
+  side: Corner_Side {
     get {
       return __Corner_side((this as externref));
     }
@@ -463,11 +463,11 @@ export extension class Corner on externref {
       __Corner_side2((this as externref), value);
     }
   }
-  new(side: CornerSide, edge: CornerEdge) : super(__Corner_new(side, edge));
+  new(side: Corner_Side, edge: Corner_Edge) : super(__Corner_new(side, edge));
 }
 
 export extension class Sep on externref {
-  sep: SepSep {
+  sep: Sep_Sep {
     get {
       return __Sep_sep((this as externref));
     }
@@ -475,31 +475,31 @@ export extension class Sep on externref {
       __Sep_sep2((this as externref), value);
     }
   }
-  new(sep: SepSep) : super(__Sep_new(sep));
+  new(sep: Sep_Sep) : super(__Sep_new(sep));
 }
 
 export extension class Disposition on externref {
-  disposition: DispositionDisposition {
+  disposition: Disposition_Disposition {
     get {
       let (r0, r1) = __Disposition_disposition((this as externref));
-      return (__DispositionDisposition_decode(r0, r1) as DispositionDisposition);
+      return (__Disposition_Disposition_decode(r0, r1) as Disposition_Disposition);
     }
     set(value) {
-      let (t27, t28) = __DispositionDisposition_encode(value);
+      let (t27, t28) = __Disposition_Disposition_encode(value);
       __Disposition_disposition2((this as externref), t27, t28);
     }
   }
-  new(disposition: DispositionDisposition) : super(__Disposition_new2(disposition));
+  new(disposition: Disposition_Disposition) : super(__Disposition_new2(disposition));
 }
 
 export extension class Either on externref {
-  to: EitherTo {
+  to: Either_To {
     get {
       let (r0, r1) = __Either_to((this as externref));
-      return (__EitherTo_decode(r0, r1) as EitherTo);
+      return (__Either_To_decode(r0, r1) as Either_To);
     }
     set(value) {
-      let (t31, t32) = __EitherTo_encode(value);
+      let (t31, t32) = __Either_To_encode(value);
       __Either_to2((this as externref), t31, t32);
     }
   }
@@ -509,13 +509,13 @@ export extension class Either on externref {
   setTo(value: Email): void {
     __Either_to4((this as externref), value);
   }
-  new(to: EitherTo) : super(__Either_new2(to));
+  new(to: Either_To) : super(__Either_new2(to));
   new newWithAddress(to: Address) : super(__Either_new3(to));
   new newWithEmail(to: Email) : super(__Either_new4(to));
 }
 
 export extension class Mixed on externref {
-  mode: MixedMode {
+  mode: Mixed_Mode {
     get {
       return __Mixed_mode((this as externref));
     }
@@ -523,17 +523,17 @@ export extension class Mixed on externref {
       __Mixed_mode2((this as externref), value);
     }
   }
-  new(mode: MixedMode) : super(__Mixed_new(mode));
+  new(mode: Mixed_Mode) : super(__Mixed_new(mode));
 }
 
 export extension class Sized on externref {
-  size: SizedSize {
+  size: Sized_Size {
     get {
       let (r0, r1, r2) = __Sized_size((this as externref));
-      return (__SizedSize_decode(r0, r1, r2) as SizedSize);
+      return (__Sized_Size_decode(r0, r1, r2) as Sized_Size);
     }
     set(value) {
-      let (t36, t37, t38) = __SizedSize_encode(value);
+      let (t36, t37, t38) = __Sized_Size_encode(value);
       __Sized_size2((this as externref), t36, t37, t38);
     }
   }
@@ -543,7 +543,7 @@ export extension class Sized on externref {
   setSize(value: f64): void {
     __Sized_size4((this as externref), value);
   }
-  new(size: SizedSize) : super(__Sized_new2(size));
+  new(size: Sized_Size) : super(__Sized_new2(size));
   new newWithSize(size: Size) : super(__Sized_new3(size));
   new newWithF64(size: f64) : super(__Sized_new4(size));
 }
@@ -630,7 +630,7 @@ export extension class Disc on externref {
   setId(value: String): void {
     __Disc_id2((this as externref), value);
   }
-  kind: DiscKind {
+  kind: Disc_Kind {
     get {
       return __Disc_kind((this as externref));
     }
@@ -643,13 +643,13 @@ export extension class Disc on externref {
 }
 
 export extension class Attachment on externref {
-  content: AttachmentContent {
+  content: Attachment_Content {
     get {
       let (r0, r1) = __Attachment_content((this as externref));
-      return (__AttachmentContent_decode(r0, r1) as AttachmentContent);
+      return (__Attachment_Content_decode(r0, r1) as Attachment_Content);
     }
     set(value) {
-      let (t43, t44) = __AttachmentContent_encode(value);
+      let (t43, t44) = __Attachment_Content_encode(value);
       __Attachment_content2((this as externref), t43, t44);
     }
   }
@@ -667,7 +667,7 @@ export extension class Attachment on externref {
   setContentId(value: String): void {
     __Attachment_contentId2((this as externref), value);
   }
-  disposition: AttachmentDisposition {
+  disposition: Attachment_Disposition {
     get {
       return __Attachment_disposition((this as externref));
     }
@@ -675,10 +675,10 @@ export extension class Attachment on externref {
       __Attachment_disposition2((this as externref), value);
     }
   }
-  new inline_(contentId: String, content: AttachmentContent) : super(__Attachment_new(contentId, content));
+  new inline_(contentId: String, content: Attachment_Content) : super(__Attachment_new(contentId, content));
   new inlineWithStr(contentId: String, content: String) : super(__Attachment_inline2(contentId, content));
   new inlineWithArrayBuffer(contentId: String, content: ArrayBuffer) : super(__Attachment_inline3(contentId, content));
-  new attachment(content: AttachmentContent) : super(__Attachment_new2(content));
+  new attachment(content: Attachment_Content) : super(__Attachment_new2(content));
   new attachmentWithStr(content: String) : super(__Attachment_attachment2(content));
   new attachmentWithArrayBuffer(content: ArrayBuffer) : super(__Attachment_attachment3(content));
 }
@@ -713,7 +713,7 @@ export extension class Status on externref {
   setBody(value: String): void {
     __Status_body2((this as externref), value);
   }
-  code: StatusCode {
+  code: Status_Code {
     get {
       return __Status_code((this as externref));
     }
@@ -734,13 +734,13 @@ export extension class Status on externref {
 }
 
 export extension class Part on externref {
-  data: PartData {
+  data: Part_Data {
     get {
       let (r0, r1) = __Part_data((this as externref));
-      return (__PartData_decode(r0, r1) as PartData);
+      return (__Part_Data_decode(r0, r1) as Part_Data);
     }
     set(value) {
-      let (t45, t46) = __PartData_encode(value);
+      let (t45, t46) = __Part_Data_encode(value);
       __Part_data2((this as externref), t45, t46);
     }
   }
@@ -750,7 +750,7 @@ export extension class Part on externref {
   setData(value: ArrayBuffer): void {
     __Part_data4((this as externref), value);
   }
-  type_: PartType {
+  type_: Part_Type {
     get {
       return __Part_type((this as externref));
     }
@@ -763,7 +763,7 @@ export extension class Part on externref {
 }
 
 export extension class Shape on externref {
-  kind: ShapeKind {
+  kind: Shape_Kind {
     get {
       return __Shape_kind((this as externref));
     }
@@ -771,16 +771,16 @@ export extension class Shape on externref {
       __Shape_kind2((this as externref), value);
     }
   }
-  level: Option<ShapeLevel> {
+  level: Option<Shape_Level> {
     get {
       let r0 = __Shape_level((this as externref));
-      return (if (r0 == 0) none else some<ShapeLevel>(r0 as ShapeLevel));
+      return (if (r0 == 0) none else some<Shape_Level>(r0 as Shape_Level));
     }
   }
-  setLevel(value: ShapeLevel): void {
+  setLevel(value: Shape_Level): void {
     __Shape_level2((this as externref), value);
   }
-  new a(level: ShapeLevel) : super(__Shape_a(level));
+  new a(level: Shape_Level) : super(__Shape_a(level));
   new b() : super(__Shape_b());
 }
 
@@ -850,7 +850,7 @@ export extension class Req on externref {
 }
 
 export extension class Params extends Req {
-  stream: ParamsStream {
+  stream: Params_Stream {
     get {
       return __Params_stream((this as externref));
     }
@@ -944,7 +944,7 @@ export extension class Models on externref {
 }
 
 export extension class Tag on externref {
-  tag_name: TagTagName {
+  tag_name: Tag_TagName {
     get {
       return __Tag_tag_name((this as externref));
     }
@@ -987,7 +987,7 @@ export extension class Styled on externref {
 }
 
 export extension class Tagged on externref {
-  kind: TaggedKind {
+  kind: Tagged_Kind {
     get {
       return __Tagged_kind((this as externref));
     }
@@ -995,7 +995,7 @@ export extension class Tagged on externref {
       __Tagged_kind2((this as externref), value);
     }
   }
-  type_: TaggedType {
+  type_: Tagged_Type {
     get {
       return __Tagged_type((this as externref));
     }
@@ -1133,10 +1133,10 @@ declare function __Twig_tip2(p0: externref, p1: boolean): void;
 declare function __Reader_new(p0: f64): externref;
 
 @external("tw:js/global", "Reader#get:mode()", "tw")
-declare function __Reader_mode(p0: externref): ReaderMode;
+declare function __Reader_mode(p0: externref): Reader_Mode;
 
-@external("tw:js/global", "Reader#set:mode(ReaderMode)", "tw")
-declare function __Reader_mode2(p0: externref, p1: ReaderMode): void;
+@external("tw:js/global", "Reader#set:mode(Reader.Mode)", "tw")
+declare function __Reader_mode2(p0: externref, p1: Reader_Mode): void;
 
 @external("tw:js/global", "Reader#get:size()", "tw")
 declare function __Reader_size(p0: externref): f64;
@@ -1159,16 +1159,16 @@ declare function __Address_email(p0: externref): String;
 @external("tw:js/global", "Address#set:email(str)", "tw")
 declare function __Address_email2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Email.new(EmailFrom,EmailTo,str)", "tw")
+@external("tw:js/global", "Email.new(Email.From,Email.To,str)", "tw")
 declare function __Email_new(p0: i32, p1: externref | null, p2: i32, p3: externref | null, p4: array<var externref | null> | null, p5: String): externref;
 
-@external("tw:js/global", "Email.new(str,EmailTo,str)", "tw")
+@external("tw:js/global", "Email.new(str,Email.To,str)", "tw")
 declare function __Email_new3(p0: String, p1: i32, p2: externref | null, p3: array<var externref | null> | null, p4: String): externref;
 
-@external("tw:js/global", "Email.new(Address,EmailTo,str)", "tw")
+@external("tw:js/global", "Email.new(Address,Email.To,str)", "tw")
 declare function __Email_new5(p0: Address, p1: i32, p2: externref | null, p3: array<var externref | null> | null, p4: String): externref;
 
-@external("tw:js/global", "Email.new(EmailFrom,str,str)", "tw")
+@external("tw:js/global", "Email.new(Email.From,str,str)", "tw")
 declare function __Email_new7(p0: i32, p1: externref | null, p2: String, p3: String): externref;
 
 @external("tw:js/global", "Email.new(str,str,str)", "tw")
@@ -1177,7 +1177,7 @@ declare function __Email_new9(p0: String, p1: String, p2: String): externref;
 @external("tw:js/global", "Email.new(Address,str,str)", "tw")
 declare function __Email_new10(p0: Address, p1: String, p2: String): externref;
 
-@external("tw:js/global", "Email.new(EmailFrom,arr<str>,str)", "tw")
+@external("tw:js/global", "Email.new(Email.From,arr<str>,str)", "tw")
 declare function __Email_new11(p0: i32, p1: externref | null, p2: array<var externref | null>, p3: String): externref;
 
 @external("tw:js/global", "Email.new(str,arr<str>,str)", "tw")
@@ -1189,7 +1189,7 @@ declare function __Email_new14(p0: Address, p1: array<var externref | null>, p2:
 @external("tw:js/global", "Email#get:from()", "tw")
 declare function __Email_from(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Email#set:from(EmailFrom)", "tw")
+@external("tw:js/global", "Email#set:from(Email.From)", "tw")
 declare function __Email_from2(p0: externref, p1: i32, p2: externref | null): void;
 
 @external("tw:js/global", "Email#set:from(str)", "tw")
@@ -1201,7 +1201,7 @@ declare function __Email_from4(p0: externref, p1: Address): void;
 @external("tw:js/global", "Email#get:to()", "tw")
 declare function __Email_to(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
 
-@external("tw:js/global", "Email#set:to(EmailTo)", "tw")
+@external("tw:js/global", "Email#set:to(Email.To)", "tw")
 declare function __Email_to2(p0: externref, p1: i32, p2: externref | null, p3: array<var externref | null> | null): void;
 
 @external("tw:js/global", "Email#set:to(str)", "tw")
@@ -1216,7 +1216,7 @@ declare function __Email_subject(p0: externref): String;
 @external("tw:js/global", "Email#set:subject(str)", "tw")
 declare function __Email_subject2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Cost.new(CostCost,f64)", "tw")
+@external("tw:js/global", "Cost.new(Cost.Cost,f64)", "tw")
 declare function __Cost_new(p0: i32, p1: externref | null, p2: f64): externref;
 
 @external("tw:js/global", "Cost.new(CostCostPer,f64)", "tw")
@@ -1231,7 +1231,7 @@ declare function __Cost_new5(p0: String, p1: f64): externref;
 @external("tw:js/global", "Cost#get:cost()", "tw")
 declare function __Cost_cost(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Cost#set:cost(CostCost)", "tw")
+@external("tw:js/global", "Cost#set:cost(Cost.Cost)", "tw")
 declare function __Cost_cost2(p0: externref, p1: i32, p2: externref | null): void;
 
 @external("tw:js/global", "Cost#set:cost(CostCostPer)", "tw")
@@ -1249,14 +1249,14 @@ declare function __Cost_at(p0: externref): f64;
 @external("tw:js/global", "Cost#set:at(f64)", "tw")
 declare function __Cost_at2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "AgentMemoryMessage.new(AgentMemoryMessageRole,str)", "tw")
-declare function __AgentMemoryMessage_new(p0: AgentMemoryMessageRole, p1: String): externref;
+@external("tw:js/global", "AgentMemoryMessage.new(AgentMemoryMessage.Role,str)", "tw")
+declare function __AgentMemoryMessage_new(p0: AgentMemoryMessage_Role, p1: String): externref;
 
 @external("tw:js/global", "AgentMemoryMessage#get:role()", "tw")
-declare function __AgentMemoryMessage_role(p0: externref): AgentMemoryMessageRole;
+declare function __AgentMemoryMessage_role(p0: externref): AgentMemoryMessage_Role;
 
-@external("tw:js/global", "AgentMemoryMessage#set:role(AgentMemoryMessageRole)", "tw")
-declare function __AgentMemoryMessage_role2(p0: externref, p1: AgentMemoryMessageRole): void;
+@external("tw:js/global", "AgentMemoryMessage#set:role(AgentMemoryMessage.Role)", "tw")
+declare function __AgentMemoryMessage_role2(p0: externref, p1: AgentMemoryMessage_Role): void;
 
 @external("tw:js/global", "AgentMemoryMessage#get:content()", "tw")
 declare function __AgentMemoryMessage_content(p0: externref): String;
@@ -1270,14 +1270,14 @@ declare function __AgentMemoryMessage_timestamp(p0: externref): Date | null;
 @external("tw:js/global", "AgentMemoryMessage#set:timestamp(Date)", "tw")
 declare function __AgentMemoryMessage_timestamp2(p0: externref, p1: Date): void;
 
-@external("tw:js/global", "Scale.new(ScaleBy,Size)", "tw")
-declare function __Scale_new(p0: ScaleBy, p1: Size): externref;
+@external("tw:js/global", "Scale.new(Scale.By,Size)", "tw")
+declare function __Scale_new(p0: Scale_By, p1: Size): externref;
 
 @external("tw:js/global", "Scale#get:by()", "tw")
-declare function __Scale_by(p0: externref): ScaleBy;
+declare function __Scale_by(p0: externref): Scale_By;
 
-@external("tw:js/global", "Scale#set:by(ScaleBy)", "tw")
-declare function __Scale_by2(p0: externref, p1: ScaleBy): void;
+@external("tw:js/global", "Scale#set:by(Scale.By)", "tw")
+declare function __Scale_by2(p0: externref, p1: Scale_By): void;
 
 @external("tw:js/global", "Scale#get:unit()", "tw")
 declare function __Scale_unit(p0: externref): Size;
@@ -1285,49 +1285,49 @@ declare function __Scale_unit(p0: externref): Size;
 @external("tw:js/global", "Scale#set:unit(Size)", "tw")
 declare function __Scale_unit2(p0: externref, p1: Size): void;
 
-@external("tw:js/global", "Digit.new(DigitDigit)", "tw")
-declare function __Digit_new(p0: DigitDigit): externref;
+@external("tw:js/global", "Digit.new(Digit.Digit)", "tw")
+declare function __Digit_new(p0: Digit_Digit): externref;
 
 @external("tw:js/global", "Digit#get:digit()", "tw")
-declare function __Digit_digit(p0: externref): DigitDigit;
+declare function __Digit_digit(p0: externref): Digit_Digit;
 
-@external("tw:js/global", "Digit#set:digit(DigitDigit)", "tw")
-declare function __Digit_digit2(p0: externref, p1: DigitDigit): void;
+@external("tw:js/global", "Digit#set:digit(Digit.Digit)", "tw")
+declare function __Digit_digit2(p0: externref, p1: Digit_Digit): void;
 
-@external("tw:js/global", "Corner.new(CornerSide,CornerEdge)", "tw")
-declare function __Corner_new(p0: CornerSide, p1: CornerEdge): externref;
+@external("tw:js/global", "Corner.new(Corner.Side,Corner.Edge)", "tw")
+declare function __Corner_new(p0: Corner_Side, p1: Corner_Edge): externref;
 
 @external("tw:js/global", "Corner#get:side()", "tw")
-declare function __Corner_side(p0: externref): CornerSide;
+declare function __Corner_side(p0: externref): Corner_Side;
 
-@external("tw:js/global", "Corner#set:side(CornerSide)", "tw")
-declare function __Corner_side2(p0: externref, p1: CornerSide): void;
+@external("tw:js/global", "Corner#set:side(Corner.Side)", "tw")
+declare function __Corner_side2(p0: externref, p1: Corner_Side): void;
 
 @external("tw:js/global", "Corner#get:edge()", "tw")
-declare function __Corner_edge(p0: externref): CornerEdge;
+declare function __Corner_edge(p0: externref): Corner_Edge;
 
-@external("tw:js/global", "Corner#set:edge(CornerEdge)", "tw")
-declare function __Corner_edge2(p0: externref, p1: CornerEdge): void;
+@external("tw:js/global", "Corner#set:edge(Corner.Edge)", "tw")
+declare function __Corner_edge2(p0: externref, p1: Corner_Edge): void;
 
-@external("tw:js/global", "Sep.new(SepSep)", "tw")
-declare function __Sep_new(p0: SepSep): externref;
+@external("tw:js/global", "Sep.new(Sep.Sep)", "tw")
+declare function __Sep_new(p0: Sep_Sep): externref;
 
 @external("tw:js/global", "Sep#get:sep()", "tw")
-declare function __Sep_sep(p0: externref): SepSep;
+declare function __Sep_sep(p0: externref): Sep_Sep;
 
-@external("tw:js/global", "Sep#set:sep(SepSep)", "tw")
-declare function __Sep_sep2(p0: externref, p1: SepSep): void;
+@external("tw:js/global", "Sep#set:sep(Sep.Sep)", "tw")
+declare function __Sep_sep2(p0: externref, p1: Sep_Sep): void;
 
-@external("tw:js/global", "Disposition.new(DispositionDisposition)", "tw")
+@external("tw:js/global", "Disposition.new(Disposition.Disposition)", "tw")
 declare function __Disposition_new(p0: i32, p1: externref | null): externref;
 
 @external("tw:js/global", "Disposition#get:disposition()", "tw")
 declare function __Disposition_disposition(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Disposition#set:disposition(DispositionDisposition)", "tw")
+@external("tw:js/global", "Disposition#set:disposition(Disposition.Disposition)", "tw")
 declare function __Disposition_disposition2(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "Either.new(EitherTo)", "tw")
+@external("tw:js/global", "Either.new(Either.To)", "tw")
 declare function __Either_new(p0: i32, p1: externref | null): externref;
 
 @external("tw:js/global", "Either.new(Address)", "tw")
@@ -1339,7 +1339,7 @@ declare function __Either_new4(p0: Email): externref;
 @external("tw:js/global", "Either#get:to()", "tw")
 declare function __Either_to(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Either#set:to(EitherTo)", "tw")
+@external("tw:js/global", "Either#set:to(Either.To)", "tw")
 declare function __Either_to2(p0: externref, p1: i32, p2: externref | null): void;
 
 @external("tw:js/global", "Either#set:to(Address)", "tw")
@@ -1348,16 +1348,16 @@ declare function __Either_to3(p0: externref, p1: Address): void;
 @external("tw:js/global", "Either#set:to(Email)", "tw")
 declare function __Either_to4(p0: externref, p1: Email): void;
 
-@external("tw:js/global", "Mixed.new(MixedMode)", "tw")
-declare function __Mixed_new(p0: MixedMode): externref;
+@external("tw:js/global", "Mixed.new(Mixed.Mode)", "tw")
+declare function __Mixed_new(p0: Mixed_Mode): externref;
 
 @external("tw:js/global", "Mixed#get:mode()", "tw")
-declare function __Mixed_mode(p0: externref): MixedMode;
+declare function __Mixed_mode(p0: externref): Mixed_Mode;
 
-@external("tw:js/global", "Mixed#set:mode(MixedMode)", "tw")
-declare function __Mixed_mode2(p0: externref, p1: MixedMode): void;
+@external("tw:js/global", "Mixed#set:mode(Mixed.Mode)", "tw")
+declare function __Mixed_mode2(p0: externref, p1: Mixed_Mode): void;
 
-@external("tw:js/global", "Sized.new(SizedSize)", "tw")
+@external("tw:js/global", "Sized.new(Sized.Size)", "tw")
 declare function __Sized_new(p0: i32, p1: i32, p2: f64): externref;
 
 @external("tw:js/global", "Sized.new(Size)", "tw")
@@ -1369,7 +1369,7 @@ declare function __Sized_new4(p0: f64): externref;
 @external("tw:js/global", "Sized#get:size()", "tw")
 declare function __Sized_size(p0: externref): inline (i32, i32, f64);
 
-@external("tw:js/global", "Sized#set:size(SizedSize)", "tw")
+@external("tw:js/global", "Sized#set:size(Sized.Size)", "tw")
 declare function __Sized_size2(p0: externref, p1: i32, p2: i32, p3: f64): void;
 
 @external("tw:js/global", "Sized#set:size(Size)", "tw")
@@ -1436,10 +1436,10 @@ declare function __Disc_a(p0: String): externref;
 declare function __Disc_b(): externref;
 
 @external("tw:js/global", "Disc#get:kind()", "tw")
-declare function __Disc_kind(p0: externref): DiscKind;
+declare function __Disc_kind(p0: externref): Disc_Kind;
 
-@external("tw:js/global", "Disc#set:kind(DiscKind)", "tw")
-declare function __Disc_kind2(p0: externref, p1: DiscKind): void;
+@external("tw:js/global", "Disc#set:kind(Disc.Kind)", "tw")
+declare function __Disc_kind2(p0: externref, p1: Disc_Kind): void;
 
 @external("tw:js/global", "Disc#get:id()", "tw")
 declare function __Disc_id(p0: externref): String | null;
@@ -1447,7 +1447,7 @@ declare function __Disc_id(p0: externref): String | null;
 @external("tw:js/global", "Disc#set:id(str)", "tw")
 declare function __Disc_id2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Attachment.new:inline(str,AttachmentContent)", "tw")
+@external("tw:js/global", "Attachment.new:inline(str,Attachment.Content)", "tw")
 declare function __Attachment_inline(p0: String, p1: i32, p2: externref | null): externref;
 
 @external("tw:js/global", "Attachment.new:inline(str,str)", "tw")
@@ -1456,7 +1456,7 @@ declare function __Attachment_inline2(p0: String, p1: String): externref;
 @external("tw:js/global", "Attachment.new:inline(str,ArrayBuffer)", "tw")
 declare function __Attachment_inline3(p0: String, p1: ArrayBuffer): externref;
 
-@external("tw:js/global", "Attachment.new:attachment(AttachmentContent)", "tw")
+@external("tw:js/global", "Attachment.new:attachment(Attachment.Content)", "tw")
 declare function __Attachment_attachment(p0: i32, p1: externref | null): externref;
 
 @external("tw:js/global", "Attachment.new:attachment(str)", "tw")
@@ -1466,10 +1466,10 @@ declare function __Attachment_attachment2(p0: String): externref;
 declare function __Attachment_attachment3(p0: ArrayBuffer): externref;
 
 @external("tw:js/global", "Attachment#get:disposition()", "tw")
-declare function __Attachment_disposition(p0: externref): AttachmentDisposition;
+declare function __Attachment_disposition(p0: externref): Attachment_Disposition;
 
-@external("tw:js/global", "Attachment#set:disposition(AttachmentDisposition)", "tw")
-declare function __Attachment_disposition2(p0: externref, p1: AttachmentDisposition): void;
+@external("tw:js/global", "Attachment#set:disposition(Attachment.Disposition)", "tw")
+declare function __Attachment_disposition2(p0: externref, p1: Attachment_Disposition): void;
 
 @external("tw:js/global", "Attachment#get:contentId()", "tw")
 declare function __Attachment_contentId(p0: externref): String | null;
@@ -1480,7 +1480,7 @@ declare function __Attachment_contentId2(p0: externref, p1: String): void;
 @external("tw:js/global", "Attachment#get:content()", "tw")
 declare function __Attachment_content(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Attachment#set:content(AttachmentContent)", "tw")
+@external("tw:js/global", "Attachment#set:content(Attachment.Content)", "tw")
 declare function __Attachment_content2(p0: externref, p1: i32, p2: externref | null): void;
 
 @external("tw:js/global", "Attachment#set:content(str)", "tw")
@@ -1514,10 +1514,10 @@ declare function __Status_200(p0: String): externref;
 declare function __Status_404(p0: String): externref;
 
 @external("tw:js/global", "Status#get:code()", "tw")
-declare function __Status_code(p0: externref): StatusCode;
+declare function __Status_code(p0: externref): Status_Code;
 
-@external("tw:js/global", "Status#set:code(StatusCode)", "tw")
-declare function __Status_code2(p0: externref, p1: StatusCode): void;
+@external("tw:js/global", "Status#set:code(Status.Code)", "tw")
+declare function __Status_code2(p0: externref, p1: Status_Code): void;
 
 @external("tw:js/global", "Status#get:body()", "tw")
 declare function __Status_body(p0: externref): String | null;
@@ -1538,15 +1538,15 @@ declare function __Part_text(p0: String): externref;
 declare function __Part_bytes(p0: ArrayBuffer): externref;
 
 @external("tw:js/global", "Part#get:type()", "tw")
-declare function __Part_type(p0: externref): PartType;
+declare function __Part_type(p0: externref): Part_Type;
 
-@external("tw:js/global", "Part#set:type(PartType)", "tw")
-declare function __Part_type2(p0: externref, p1: PartType): void;
+@external("tw:js/global", "Part#set:type(Part.Type)", "tw")
+declare function __Part_type2(p0: externref, p1: Part_Type): void;
 
 @external("tw:js/global", "Part#get:data()", "tw")
 declare function __Part_data(p0: externref): inline (i32, externref | null);
 
-@external("tw:js/global", "Part#set:data(PartData)", "tw")
+@external("tw:js/global", "Part#set:data(Part.Data)", "tw")
 declare function __Part_data2(p0: externref, p1: i32, p2: externref | null): void;
 
 @external("tw:js/global", "Part#set:data(str)", "tw")
@@ -1555,23 +1555,23 @@ declare function __Part_data3(p0: externref, p1: String): void;
 @external("tw:js/global", "Part#set:data(ArrayBuffer)", "tw")
 declare function __Part_data4(p0: externref, p1: ArrayBuffer): void;
 
-@external("tw:js/global", "Shape.new:a(ShapeLevel)", "tw")
-declare function __Shape_a(p0: ShapeLevel): externref;
+@external("tw:js/global", "Shape.new:a(Shape.Level)", "tw")
+declare function __Shape_a(p0: Shape_Level): externref;
 
 @external("tw:js/global", "Shape.new:b()", "tw")
 declare function __Shape_b(): externref;
 
 @external("tw:js/global", "Shape#get:kind()", "tw")
-declare function __Shape_kind(p0: externref): ShapeKind;
+declare function __Shape_kind(p0: externref): Shape_Kind;
 
-@external("tw:js/global", "Shape#set:kind(ShapeKind)", "tw")
-declare function __Shape_kind2(p0: externref, p1: ShapeKind): void;
+@external("tw:js/global", "Shape#set:kind(Shape.Kind)", "tw")
+declare function __Shape_kind2(p0: externref, p1: Shape_Kind): void;
 
 @external("tw:js/global", "Shape#get:level()", "tw")
 declare function __Shape_level(p0: externref): i32;
 
-@external("tw:js/global", "Shape#set:level(ShapeLevel)", "tw")
-declare function __Shape_level2(p0: externref, p1: ShapeLevel): void;
+@external("tw:js/global", "Shape#set:level(Shape.Level)", "tw")
+declare function __Shape_level2(p0: externref, p1: Shape_Level): void;
 
 @external("tw:js/global", "Open.new(str)", "tw")
 declare function __Open_new(p0: String): externref;
@@ -1628,10 +1628,10 @@ declare function __Req_setAt(p0: externref, p1: String, p2: externref | null): v
 declare function __Params_new(p0: array<var externref | null>): externref;
 
 @external("tw:js/global", "Params#get:stream()", "tw")
-declare function __Params_stream(p0: externref): ParamsStream;
+declare function __Params_stream(p0: externref): Params_Stream;
 
-@external("tw:js/global", "Params#set:stream(ParamsStream)", "tw")
-declare function __Params_stream2(p0: externref, p1: ParamsStream): void;
+@external("tw:js/global", "Params#set:stream(Params.Stream)", "tw")
+declare function __Params_stream2(p0: externref, p1: Params_Stream): void;
 
 @external("tw:js/global", "Multi.new(str,arr<str>)", "tw")
 declare function __Multi_new(p0: String, p1: array<var externref | null>): externref;
@@ -1700,10 +1700,10 @@ declare function __Tag_a(p0: String): externref;
 declare function __Tag_b(): externref;
 
 @external("tw:js/global", "Tag#get:\"tag-name\"()", "tw")
-declare function __Tag_tag_name(p0: externref): TagTagName;
+declare function __Tag_tag_name(p0: externref): Tag_TagName;
 
-@external("tw:js/global", "Tag#set:\"tag-name\"(TagTagName)", "tw")
-declare function __Tag_tag_name2(p0: externref, p1: TagTagName): void;
+@external("tw:js/global", "Tag#set:\"tag-name\"(Tag.TagName)", "tw")
+declare function __Tag_tag_name2(p0: externref, p1: Tag_TagName): void;
 
 @external("tw:js/global", "Tag#get:\"the\\u{{20}}id\"()", "tw")
 declare function __Tag_the_id(p0: externref): String | null;
@@ -1733,16 +1733,16 @@ declare function __Styled_setStyle(p0: externref, p1: String): void;
 declare function __Tagged_new(): externref;
 
 @external("tw:js/global", "Tagged#get:kind()", "tw")
-declare function __Tagged_kind(p0: externref): TaggedKind;
+declare function __Tagged_kind(p0: externref): Tagged_Kind;
 
-@external("tw:js/global", "Tagged#set:kind(TaggedKind)", "tw")
-declare function __Tagged_kind2(p0: externref, p1: TaggedKind): void;
+@external("tw:js/global", "Tagged#set:kind(Tagged.Kind)", "tw")
+declare function __Tagged_kind2(p0: externref, p1: Tagged_Kind): void;
 
 @external("tw:js/global", "Tagged#get:type()", "tw")
-declare function __Tagged_type(p0: externref): TaggedType;
+declare function __Tagged_type(p0: externref): Tagged_Type;
 
-@external("tw:js/global", "Tagged#set:type(TaggedType)", "tw")
-declare function __Tagged_type2(p0: externref, p1: TaggedType): void;
+@external("tw:js/global", "Tagged#set:type(Tagged.Type)", "tw")
+declare function __Tagged_type2(p0: externref, p1: Tagged_Type): void;
 
 @external("tw:js/global", "CostCostPer.new()", "tw")
 declare function __CostCostPer_new(): externref;
@@ -1768,10 +1768,10 @@ declare function __Record_at<V>(p0: externref, p1: String): Option<V>;
 @external("tw:js/global", "Record#setAt<{V}>(str,V)", "tw")
 declare function __Record_setAt<V>(p0: externref, p1: String, p2: V): void;
 
-export function __EmailFrom_encode(v: EmailFrom | null): inline (i32, externref | null) {
+export function __Email_From_encode(v: Email_From | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is EmailFromStr) { return (1, (v as EmailFromStr).value.handle); }
-  if (v is EmailFromAddress) { return (2, ((v as EmailFromAddress).value as externref)); }
+  if (v is Email_FromStr) { return (1, (v as Email_FromStr).value.handle); }
+  if (v is Email_FromAddress) { return (2, ((v as Email_FromAddress).value as externref)); }
   return (0, null);
 }
 
@@ -1784,42 +1784,42 @@ export function __str_array_out(a: FixedArray<String>): array<var externref | nu
   return out as array<var externref | null>;
 }
 
-export function __EmailTo_encode(v: EmailTo | null): inline (i32, externref | null, array<var externref | null> | null) {
+export function __Email_To_encode(v: Email_To | null): inline (i32, externref | null, array<var externref | null> | null) {
   if (v == null) { return (0, null, null); }
-  if (v is EmailToStr) { return (1, (v as EmailToStr).value.handle, null); }
-  if (v is EmailToStrArray) { return (2, null, __str_array_out((v as EmailToStrArray).value)); }
+  if (v is Email_ToStr) { return (1, (v as Email_ToStr).value.handle, null); }
+  if (v is Email_ToStrArray) { return (2, null, __str_array_out((v as Email_ToStrArray).value)); }
   return (0, null, null);
 }
 
-export function __Email_new2(from_: EmailFrom, to: EmailTo, subject: String): externref {
-  let (t1, t2) = __EmailFrom_encode(from_);
-  let (t3, t4, t5) = __EmailTo_encode(to);
+export function __Email_new2(from_: Email_From, to: Email_To, subject: String): externref {
+  let (t1, t2) = __Email_From_encode(from_);
+  let (t3, t4, t5) = __Email_To_encode(to);
   return __Email_new(t1, t2, t3, t4, t5, subject);
 }
 
-export function __Email_new4(from_: String, to: EmailTo, subject: String): externref {
-  let (t6, t7, t8) = __EmailTo_encode(to);
+export function __Email_new4(from_: String, to: Email_To, subject: String): externref {
+  let (t6, t7, t8) = __Email_To_encode(to);
   return __Email_new3(from_, t6, t7, t8, subject);
 }
 
-export function __Email_new6(from_: Address, to: EmailTo, subject: String): externref {
-  let (t9, t10, t11) = __EmailTo_encode(to);
+export function __Email_new6(from_: Address, to: Email_To, subject: String): externref {
+  let (t9, t10, t11) = __Email_To_encode(to);
   return __Email_new5(from_, t9, t10, t11, subject);
 }
 
-export function __Email_new8(from_: EmailFrom, to: String, subject: String): externref {
-  let (t12, t13) = __EmailFrom_encode(from_);
+export function __Email_new8(from_: Email_From, to: String, subject: String): externref {
+  let (t12, t13) = __Email_From_encode(from_);
   return __Email_new7(t12, t13, to, subject);
 }
 
-export function __Email_new12(from_: EmailFrom, to: FixedArray<String>, subject: String): externref {
-  let (t14, t15) = __EmailFrom_encode(from_);
+export function __Email_new12(from_: Email_From, to: FixedArray<String>, subject: String): externref {
+  let (t14, t15) = __Email_From_encode(from_);
   return __Email_new11(t14, t15, __str_array_out(to), subject);
 }
 
-export function __EmailFrom_decode(arm: i32, s0: externref | null): EmailFrom | null {
-  if (arm == 1) { return new EmailFromStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new EmailFromAddress((s0 as Address)); }
+export function __Email_From_decode(arm: i32, s0: externref | null): Email_From | null {
+  if (arm == 1) { return new Email_FromStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new Email_FromAddress((s0 as Address)); }
   return null;
 }
 
@@ -1832,119 +1832,119 @@ export function __str_array_in(a: array<var externref | null>): FixedArray<Strin
   return out;
 }
 
-export function __EmailTo_decode(arm: i32, s0: externref | null, s1: array<var externref | null> | null): EmailTo | null {
-  if (arm == 1) { return new EmailToStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new EmailToStrArray(__str_array_in(s1 as array<var externref | null>)); }
+export function __Email_To_decode(arm: i32, s0: externref | null, s1: array<var externref | null> | null): Email_To | null {
+  if (arm == 1) { return new Email_ToStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new Email_ToStrArray(__str_array_in(s1 as array<var externref | null>)); }
   return null;
 }
 
-export function __CostCost_encode(v: CostCost | null): inline (i32, externref | null) {
+export function __Cost_Cost_encode(v: Cost_Cost | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is CostCostCostCostPer) { return (1, ((v as CostCostCostCostPer).value as externref)); }
-  if (v is CostCostCostCostTotal) { return (2, ((v as CostCostCostCostTotal).value as externref)); }
-  if (v is CostCostStr) { return (3, (v as CostCostStr).value.handle); }
+  if (v is Cost_CostCostCostPer) { return (1, ((v as Cost_CostCostCostPer).value as externref)); }
+  if (v is Cost_CostCostCostTotal) { return (2, ((v as Cost_CostCostCostTotal).value as externref)); }
+  if (v is Cost_CostStr) { return (3, (v as Cost_CostStr).value.handle); }
   return (0, null);
 }
 
-export function __Cost_new2(cost: CostCost, at: f64): externref {
-  let (t21, t22) = __CostCost_encode(cost);
+export function __Cost_new2(cost: Cost_Cost, at: f64): externref {
+  let (t21, t22) = __Cost_Cost_encode(cost);
   return __Cost_new(t21, t22, at);
 }
 
-export function __CostCost_decode(arm: i32, s0: externref | null): CostCost | null {
-  if (arm == 1) { return new CostCostCostCostPer((s0 as CostCostPer)); }
-  if (arm == 2) { return new CostCostCostCostTotal((s0 as CostCostTotal)); }
-  if (arm == 3) { return new CostCostStr(String.fromHandle(s0 as externref)); }
+export function __Cost_Cost_decode(arm: i32, s0: externref | null): Cost_Cost | null {
+  if (arm == 1) { return new Cost_CostCostCostPer((s0 as CostCostPer)); }
+  if (arm == 2) { return new Cost_CostCostCostTotal((s0 as CostCostTotal)); }
+  if (arm == 3) { return new Cost_CostStr(String.fromHandle(s0 as externref)); }
   return null;
 }
 
-export function __DispositionDisposition_encode(v: DispositionDisposition | null): inline (i32, externref | null) {
+export function __Disposition_Disposition_encode(v: Disposition_Disposition | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is DispositionDispositionInline) { return (1, null); }
-  if (v is DispositionDispositionOther) { return (-1, ((v as DispositionDispositionOther).value as externref)); }
+  if (v is Disposition_DispositionInline) { return (1, null); }
+  if (v is Disposition_DispositionOther) { return (-1, ((v as Disposition_DispositionOther).value as externref)); }
   return (0, null);
 }
 
-export function __Disposition_new2(disposition: DispositionDisposition): externref {
-  let (t25, t26) = __DispositionDisposition_encode(disposition);
+export function __Disposition_new2(disposition: Disposition_Disposition): externref {
+  let (t25, t26) = __Disposition_Disposition_encode(disposition);
   return __Disposition_new(t25, t26);
 }
 
-export function __DispositionDisposition_decode(arm: i32, s0: externref | null): DispositionDisposition | null {
-  if (arm == 1) { return new DispositionDispositionInline(); }
-  return new DispositionDispositionOther((s0 as externref));
+export function __Disposition_Disposition_decode(arm: i32, s0: externref | null): Disposition_Disposition | null {
+  if (arm == 1) { return new Disposition_DispositionInline(); }
+  return new Disposition_DispositionOther((s0 as externref));
 }
 
-export function __EitherTo_encode(v: EitherTo | null): inline (i32, externref | null) {
+export function __Either_To_encode(v: Either_To | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is EitherToAddress) { return (1, ((v as EitherToAddress).value as externref)); }
-  if (v is EitherToEmail) { return (2, ((v as EitherToEmail).value as externref)); }
-  if (v is EitherToAll) { return (3, null); }
+  if (v is Either_ToAddress) { return (1, ((v as Either_ToAddress).value as externref)); }
+  if (v is Either_ToEmail) { return (2, ((v as Either_ToEmail).value as externref)); }
+  if (v is Either_ToAll) { return (3, null); }
   return (0, null);
 }
 
-export function __Either_new2(to: EitherTo): externref {
-  let (t29, t30) = __EitherTo_encode(to);
+export function __Either_new2(to: Either_To): externref {
+  let (t29, t30) = __Either_To_encode(to);
   return __Either_new(t29, t30);
 }
 
-export function __EitherTo_decode(arm: i32, s0: externref | null): EitherTo | null {
-  if (arm == 1) { return new EitherToAddress((s0 as Address)); }
-  if (arm == 2) { return new EitherToEmail((s0 as Email)); }
-  if (arm == 3) { return new EitherToAll(); }
+export function __Either_To_decode(arm: i32, s0: externref | null): Either_To | null {
+  if (arm == 1) { return new Either_ToAddress((s0 as Address)); }
+  if (arm == 2) { return new Either_ToEmail((s0 as Email)); }
+  if (arm == 3) { return new Either_ToAll(); }
   return null;
 }
 
-export function __SizedSize_encode(v: SizedSize | null): inline (i32, i32, f64) {
+export function __Sized_Size_encode(v: Sized_Size | null): inline (i32, i32, f64) {
   if (v == null) { return (0, 0, 0.0); }
-  if (v is SizedSizeSize) { return (1, ((v as SizedSizeSize).value as i32), 0.0); }
-  if (v is SizedSizeF64) { return (2, 0, (v as SizedSizeF64).value); }
+  if (v is Sized_SizeSize) { return (1, ((v as Sized_SizeSize).value as i32), 0.0); }
+  if (v is Sized_SizeF64) { return (2, 0, (v as Sized_SizeF64).value); }
   return (0, 0, 0.0);
 }
 
-export function __Sized_new2(size: SizedSize): externref {
-  let (t33, t34, t35) = __SizedSize_encode(size);
+export function __Sized_new2(size: Sized_Size): externref {
+  let (t33, t34, t35) = __Sized_Size_encode(size);
   return __Sized_new(t33, t34, t35);
 }
 
-export function __SizedSize_decode(arm: i32, s0: i32, s1: f64): SizedSize | null {
-  if (arm == 1) { return new SizedSizeSize((s0 as Size)); }
-  if (arm == 2) { return new SizedSizeF64(s1); }
+export function __Sized_Size_decode(arm: i32, s0: i32, s1: f64): Sized_Size | null {
+  if (arm == 1) { return new Sized_SizeSize((s0 as Size)); }
+  if (arm == 2) { return new Sized_SizeF64(s1); }
   return null;
 }
 
-export function __AttachmentContent_encode(v: AttachmentContent | null): inline (i32, externref | null) {
+export function __Attachment_Content_encode(v: Attachment_Content | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is AttachmentContentStr) { return (1, (v as AttachmentContentStr).value.handle); }
-  if (v is AttachmentContentArrayBuffer) { return (2, ((v as AttachmentContentArrayBuffer).value as externref)); }
+  if (v is Attachment_ContentStr) { return (1, (v as Attachment_ContentStr).value.handle); }
+  if (v is Attachment_ContentArrayBuffer) { return (2, ((v as Attachment_ContentArrayBuffer).value as externref)); }
   return (0, null);
 }
 
-export function __Attachment_new(contentId: String, content: AttachmentContent): externref {
-  let (t39, t40) = __AttachmentContent_encode(content);
+export function __Attachment_new(contentId: String, content: Attachment_Content): externref {
+  let (t39, t40) = __Attachment_Content_encode(content);
   return __Attachment_inline(contentId, t39, t40);
 }
 
-export function __Attachment_new2(content: AttachmentContent): externref {
-  let (t41, t42) = __AttachmentContent_encode(content);
+export function __Attachment_new2(content: Attachment_Content): externref {
+  let (t41, t42) = __Attachment_Content_encode(content);
   return __Attachment_attachment(t41, t42);
 }
 
-export function __AttachmentContent_decode(arm: i32, s0: externref | null): AttachmentContent | null {
-  if (arm == 1) { return new AttachmentContentStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new AttachmentContentArrayBuffer((s0 as ArrayBuffer)); }
+export function __Attachment_Content_decode(arm: i32, s0: externref | null): Attachment_Content | null {
+  if (arm == 1) { return new Attachment_ContentStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new Attachment_ContentArrayBuffer((s0 as ArrayBuffer)); }
   return null;
 }
 
-export function __PartData_decode(arm: i32, s0: externref | null): PartData | null {
-  if (arm == 1) { return new PartDataStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new PartDataArrayBuffer((s0 as ArrayBuffer)); }
+export function __Part_Data_decode(arm: i32, s0: externref | null): Part_Data | null {
+  if (arm == 1) { return new Part_DataStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new Part_DataArrayBuffer((s0 as ArrayBuffer)); }
   return null;
 }
 
-export function __PartData_encode(v: PartData | null): inline (i32, externref | null) {
+export function __Part_Data_encode(v: Part_Data | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is PartDataStr) { return (1, (v as PartDataStr).value.handle); }
-  if (v is PartDataArrayBuffer) { return (2, ((v as PartDataArrayBuffer).value as externref)); }
+  if (v is Part_DataStr) { return (1, (v as Part_DataStr).value.handle); }
+  if (v is Part_DataArrayBuffer) { return (2, ((v as Part_DataArrayBuffer).value as externref)); }
   return (0, null);
 }

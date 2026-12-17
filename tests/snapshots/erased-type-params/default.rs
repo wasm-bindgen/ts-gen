@@ -204,9 +204,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_indexed(this: &Nested, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn keys(this: &Nested) -> NestedKeys;
+    pub fn keys(this: &Nested) -> nested::Keys;
     #[wasm_bindgen(method, setter)]
-    pub fn set_keys(this: &Nested, val: NestedKeys);
+    pub fn set_keys(this: &Nested, val: nested::Keys);
     #[wasm_bindgen(method, setter, js_name = "keys")]
     fn __set_keys_x(this: &Nested, val: &str);
     #[wasm_bindgen(method, getter)]
@@ -256,8 +256,12 @@ impl NestedMapped {
         inner
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NestedKeys {
-    X = "x",
+pub mod nested {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Keys {
+        X = "x",
+    }
 }

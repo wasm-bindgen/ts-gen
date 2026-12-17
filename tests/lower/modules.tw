@@ -4,7 +4,7 @@ class Retrier extends "steps".Runner {
   retry() throws;
 }
 
-read(): ReadResult throws;
+read(): read.Return throws;
 
 module "store" {
   interface Entry {
@@ -63,12 +63,14 @@ module "steps" {
 }
 
 module "sink" {
-  peek(): PeekResult throws;
+  peek(): peek.Return throws;
 
-  enum PeekResult {
-    Str(str);
-    ArrayBuffer(ArrayBuffer);
-    F64(f64);
+  namespace peek {
+    enum Return {
+      Str(str);
+      ArrayBuffer(ArrayBuffer);
+      F64(f64);
+    }
   }
 
   export { peek };
@@ -76,8 +78,10 @@ module "sink" {
 
 class ArrayBuffer {}
 
-enum ReadResult {
-  Str(str);
-  ArrayBuffer(ArrayBuffer);
-  F64(f64);
+namespace read {
+  enum Return {
+    Str(str);
+    ArrayBuffer(ArrayBuffer);
+    F64(f64);
+  }
 }

@@ -6,7 +6,7 @@ use js_sys::{Array, Function, JsString, Nullable, Number};
 use wasm_bindgen::JsValue;
 
 use ts_gen_integration_tests::enum_positions_mono::{
-    Details, Holder, Level, Mode, ModeAlias, Probe, ProbeModeOrNumberArgResult,
+    probe, Details, Holder, Level, Mode, ModeAlias, Probe,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -46,8 +46,8 @@ async fn enum_positions_mono_compile(
     probe.on_mode(callback);
 
     match probe.mode_or_number_arg(Mode::Fast) {
-        ProbeModeOrNumberArgResult::Mode(mode) => probe.alias(mode),
-        ProbeModeOrNumberArgResult::F64(_) => {}
+        probe::ModeOrNumberArgResult::Mode(mode) => probe.alias(mode),
+        probe::ModeOrNumberArgResult::F64(_) => {}
     }
     probe.mode_or_number_arg_with_f64(1.0);
     probe.mode_or_number_or_string(Mode::Slow);

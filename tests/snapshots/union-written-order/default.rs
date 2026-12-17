@@ -22,19 +22,19 @@ extern "C" {
     pub fn size(this: &Layout) -> Size;
     #[doc = " Another order than the alias's is an enum of its own."]
     #[wasm_bindgen(method, getter)]
-    pub fn swapped(this: &Layout) -> LayoutSwapped;
+    pub fn swapped(this: &Layout) -> layout::Swapped;
     #[doc = " Two uses of one order share it, spelled by its variants."]
     #[wasm_bindgen(method, getter)]
-    pub fn again(this: &Layout) -> LayoutAgain;
+    pub fn again(this: &Layout) -> layout::Again;
     #[wasm_bindgen(method, getter)]
     pub fn count(this: &Layout) -> Count;
     #[doc = " A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
     #[wasm_bindgen(method, getter)]
-    pub fn counted(this: &Layout) -> LayoutCounted;
+    pub fn counted(this: &Layout) -> layout::Counted;
     #[doc = " A literal that widens is its primitive's variant, where it's written."]
     #[wasm_bindgen(method, getter)]
-    pub fn width(this: &Layout) -> LayoutWidth;
+    pub fn width(this: &Layout) -> layout::Width;
 }
 impl Layout {
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
@@ -47,7 +47,7 @@ impl Layout {
         again: &Item,
         count: f64,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -68,7 +68,7 @@ impl Layout {
         again: &Item,
         count: f64,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -89,7 +89,7 @@ impl Layout {
         again: &Item,
         count: &Item,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -110,7 +110,7 @@ impl Layout {
         again: &Item,
         count: &Item,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -129,7 +129,7 @@ impl Layout {
         swapped: &Item,
         count: f64,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -148,7 +148,7 @@ impl Layout {
         swapped: &Item,
         count: f64,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -167,7 +167,7 @@ impl Layout {
         swapped: &Item,
         count: &Item,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -186,7 +186,7 @@ impl Layout {
         swapped: &Item,
         count: &Item,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -201,7 +201,7 @@ impl Layout {
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
-    pub fn new_auto_auto(again: &Item, count: f64, counted: f64, width: &LayoutWidth) -> Layout {
+    pub fn new_auto_auto(again: &Item, count: f64, counted: f64, width: &layout::Width) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
         inner.set_swapped_auto();
@@ -219,7 +219,7 @@ impl Layout {
         again: &Item,
         count: f64,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -238,7 +238,7 @@ impl Layout {
         again: &Item,
         count: &Item,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -257,7 +257,7 @@ impl Layout {
         again: &Item,
         count: &Item,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -271,7 +271,7 @@ impl Layout {
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
-    pub fn new_auto_auto_auto(count: f64, counted: f64, width: &LayoutWidth) -> Layout {
+    pub fn new_auto_auto_auto(count: f64, counted: f64, width: &layout::Width) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
         inner.set_swapped_auto();
@@ -287,7 +287,7 @@ impl Layout {
     pub fn new_auto_auto_auto_with_f64_and_item(
         count: f64,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -304,7 +304,7 @@ impl Layout {
     pub fn new_auto_auto_auto_with_item_and_f64(
         count: &Item,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -321,7 +321,7 @@ impl Layout {
     pub fn new_auto_auto_auto_with_item_and_item(
         count: &Item,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -344,7 +344,7 @@ impl Layout {
         again: &Item,
         count: f64,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -367,7 +367,7 @@ impl Layout {
         again: &Item,
         count: f64,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -390,7 +390,7 @@ impl Layout {
         again: &Item,
         count: &Item,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -413,7 +413,7 @@ impl Layout {
         again: &Item,
         count: &Item,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -434,7 +434,7 @@ impl Layout {
         swapped: &Item,
         count: f64,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -455,7 +455,7 @@ impl Layout {
         swapped: &Item,
         count: f64,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -476,7 +476,7 @@ impl Layout {
         swapped: &Item,
         count: &Item,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -497,7 +497,7 @@ impl Layout {
         swapped: &Item,
         count: &Item,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -518,7 +518,7 @@ impl Layout {
         again: &Item,
         count: f64,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -539,7 +539,7 @@ impl Layout {
         again: &Item,
         count: f64,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -560,7 +560,7 @@ impl Layout {
         again: &Item,
         count: &Item,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -581,7 +581,7 @@ impl Layout {
         again: &Item,
         count: &Item,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -600,7 +600,7 @@ impl Layout {
         size: &Item,
         count: f64,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -619,7 +619,7 @@ impl Layout {
         size: &Item,
         count: f64,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -638,7 +638,7 @@ impl Layout {
         size: &Item,
         count: &Item,
         counted: f64,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -657,7 +657,7 @@ impl Layout {
         size: &Item,
         count: &Item,
         counted: &Item,
-        width: &LayoutWidth,
+        width: &layout::Width,
     ) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_with_item(size);
@@ -678,13 +678,13 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "size")]
     fn __set_size_auto(this: &Layout, val: &str);
     #[wasm_bindgen(method, setter)]
-    fn set_swapped(this: &Layout, val: &LayoutSwapped);
+    fn set_swapped(this: &Layout, val: &layout::Swapped);
     #[wasm_bindgen(method, setter, js_name = "swapped")]
     fn set_swapped_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter, js_name = "swapped")]
     fn __set_swapped_auto(this: &Layout, val: &str);
     #[wasm_bindgen(method, setter)]
-    fn set_again(this: &Layout, val: &LayoutAgain);
+    fn set_again(this: &Layout, val: &layout::Again);
     #[wasm_bindgen(method, setter, js_name = "again")]
     fn set_again_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter, js_name = "again")]
@@ -696,13 +696,13 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "count")]
     fn set_count_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter)]
-    fn set_counted(this: &Layout, val: &LayoutCounted);
+    fn set_counted(this: &Layout, val: &layout::Counted);
     #[wasm_bindgen(method, setter, js_name = "counted")]
     fn set_counted_with_f64(this: &Layout, val: f64);
     #[wasm_bindgen(method, setter, js_name = "counted")]
     fn set_counted_with_item(this: &Layout, val: &Item);
     #[wasm_bindgen(method, setter)]
-    fn set_width(this: &Layout, val: &LayoutWidth);
+    fn set_width(this: &Layout, val: &layout::Width);
 }
 impl Layout {
     fn set_size_auto(&self) {
@@ -752,67 +752,71 @@ impl ::core::convert::From<&Item> for Count {
         Self::Item(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum LayoutSwapped {
-    Item(Item),
-    Auto = "auto",
-}
-impl ::core::convert::From<Item> for LayoutSwapped {
-    fn from(value: Item) -> Self {
-        Self::Item(value)
+pub mod layout {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Swapped {
+        Item(super::Item),
+        Auto = "auto",
     }
-}
-impl ::core::convert::From<&Item> for LayoutSwapped {
-    fn from(value: &Item) -> Self {
-        Self::Item(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<super::Item> for Swapped {
+        fn from(value: super::Item) -> Self {
+            Self::Item(value)
+        }
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum LayoutAgain {
-    Item(Item),
-    Auto = "auto",
-}
-impl ::core::convert::From<Item> for LayoutAgain {
-    fn from(value: Item) -> Self {
-        Self::Item(value)
+    impl ::core::convert::From<&super::Item> for Swapped {
+        fn from(value: &super::Item) -> Self {
+            Self::Item(::core::clone::Clone::clone(value))
+        }
     }
-}
-impl ::core::convert::From<&Item> for LayoutAgain {
-    fn from(value: &Item) -> Self {
-        Self::Item(::core::clone::Clone::clone(value))
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Again {
+        Item(super::Item),
+        Auto = "auto",
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum LayoutCounted {
-    F64(f64),
-    Item(Item),
-}
-impl ::core::convert::From<f64> for LayoutCounted {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+    impl ::core::convert::From<super::Item> for Again {
+        fn from(value: super::Item) -> Self {
+            Self::Item(value)
+        }
     }
-}
-impl ::core::convert::From<Item> for LayoutCounted {
-    fn from(value: Item) -> Self {
-        Self::Item(value)
+    impl ::core::convert::From<&super::Item> for Again {
+        fn from(value: &super::Item) -> Self {
+            Self::Item(::core::clone::Clone::clone(value))
+        }
     }
-}
-impl ::core::convert::From<&Item> for LayoutCounted {
-    fn from(value: &Item) -> Self {
-        Self::Item(::core::clone::Clone::clone(value))
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Counted {
+        F64(f64),
+        Item(super::Item),
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum LayoutWidth {
-    F64(f64),
-    Auto = "auto",
-}
-impl ::core::convert::From<f64> for LayoutWidth {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+    impl ::core::convert::From<f64> for Counted {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+    impl ::core::convert::From<super::Item> for Counted {
+        fn from(value: super::Item) -> Self {
+            Self::Item(value)
+        }
+    }
+    impl ::core::convert::From<&super::Item> for Counted {
+        fn from(value: &super::Item) -> Self {
+            Self::Item(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Width {
+        F64(f64),
+        Auto = "auto",
+    }
+    impl ::core::convert::From<f64> for Width {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }

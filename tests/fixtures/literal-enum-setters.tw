@@ -10,7 +10,7 @@ class Coded {
   @js(getter, name = "code")
   getCode(): Code;
   @js(setter, name = "code")
-  setCode(value: CodedCode);
+  setCode(value: Coded.Code);
 }
 
 interface Repeated {
@@ -66,22 +66,22 @@ namespace Inner {
 
   interface Boxed {
     @js(object = { code = code, maybe = maybe })
-    new(code: BoxedCode, maybe: BoxedMaybe!);
-    get code(): BoxedCode;
-    set code(value: BoxedCode);
-    get maybe(): BoxedMaybe!;
-    set maybe(value: BoxedMaybe!);
-    get last(): BoxedLast?;
-    set last(value: BoxedLast);
-    get more(): BoxedMore?;
-    set more(value: BoxedMore);
+    new(code: Boxed.Code, maybe: Boxed.Maybe!);
+    get code(): Boxed.Code;
+    set code(value: Boxed.Code);
+    get maybe(): Boxed.Maybe!;
+    set maybe(value: Boxed.Maybe!);
+    get last(): Boxed.Last?;
+    set last(value: Boxed.Last);
+    get more(): Boxed.More?;
+    set more(value: Boxed.More);
   }
 
   class Held {
-    get code(): HeldCode;
-    set code(value: HeldCode);
-    static get last(): HeldLast!;
-    static set last(value: HeldLast!);
+    get code(): Held.Code;
+    set code(value: Held.Code);
+    static get last(): Held.Last!;
+    static set last(value: Held.Last!);
   }
 
   namespace Deep {
@@ -93,9 +93,9 @@ namespace Inner {
 
   interface Nested {
     @js(object = { code = code })
-    new(code: NestedCode);
-    get code(): NestedCode;
-    set code(value: NestedCode);
+    new(code: Nested.Code);
+    get code(): Nested.Code;
+    set code(value: Nested.Code);
   }
 
   type Alias = Code;
@@ -104,47 +104,53 @@ namespace Inner {
 
   type Maybe<T> = T!;
 
-  enum BoxedCode {
-    @js("x") X;
-    @js("y") Y;
-    @js(1) One;
+  namespace Boxed {
+    enum Code {
+      @js("x") X;
+      @js("y") Y;
+      @js(1) One;
+    }
+
+    enum Maybe {
+      @js("x") X;
+      @js("y") Y;
+      @js(1) One;
+    }
+
+    enum Last {
+      @js("x") X;
+      @js("y") Y;
+      @js(1) One;
+    }
+
+    enum More {
+      @js("x") X;
+      @js("y") Y;
+      @js("z") Z;
+      @js(1) One;
+    }
   }
 
-  enum BoxedMaybe {
-    @js("x") X;
-    @js("y") Y;
-    @js(1) One;
+  namespace Held {
+    enum Code {
+      @js("x") X;
+      @js("y") Y;
+      @js(1) One;
+    }
+
+    enum Last {
+      @js("x") X;
+      @js("y") Y;
+      @js(2) Two;
+    }
   }
 
-  enum BoxedLast {
-    @js("x") X;
-    @js("y") Y;
-    @js(1) One;
-  }
-
-  enum BoxedMore {
-    @js("x") X;
-    @js("y") Y;
-    @js("z") Z;
-    @js(1) One;
-  }
-
-  enum HeldCode {
-    @js("x") X;
-    @js("y") Y;
-    @js(1) One;
-  }
-
-  enum HeldLast {
-    @js("x") X;
-    @js("y") Y;
-    @js(2) Two;
-  }
-
-  enum NestedCode {
-    @js("r") R;
-    @js("s") S;
-    @js(1) One;
+  namespace Nested {
+    enum Code {
+      @js("r") R;
+      @js("s") S;
+      @js(1) One;
+    }
   }
 }
 
@@ -157,8 +163,10 @@ namespace Deep {
 
 type Alias = Code;
 
-enum CodedCode {
-  @js("a") A;
-  @js("b") B;
-  @js("z") Z;
+namespace Coded {
+  enum Code {
+    @js("a") A;
+    @js("b") B;
+    @js("z") Z;
+  }
 }

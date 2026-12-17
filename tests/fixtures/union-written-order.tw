@@ -8,19 +8,19 @@ class Item {
 @js(instance = [width = 2] | [width = 4] | [width = "auto"])
 interface Layout {
   @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = width })
-  new(size: Size, swapped: LayoutSwapped, again: LayoutAgain, count: Count, counted: LayoutCounted, width: LayoutWidth);
+  new(size: Size, swapped: Layout.Swapped, again: Layout.Again, count: Count, counted: Layout.Counted, width: Layout.Width);
   /// The alias's own order.
   get size(): Size;
   /// Another order than the alias's is an enum of its own.
-  get swapped(): LayoutSwapped;
+  get swapped(): Layout.Swapped;
   /// Two uses of one order share it, spelled by its variants.
-  get again(): LayoutAgain;
+  get again(): Layout.Again;
   get count(): Count;
   /// A number literal beside `number` is an arm of an open set, so this is
   /// `1`, `Item` and every other number, and not `Count`.
-  get counted(): LayoutCounted;
+  get counted(): Layout.Counted;
   /// A literal that widens is its primitive's variant, where it's written.
-  get width(): LayoutWidth;
+  get width(): Layout.Width;
 }
 
 enum Size {
@@ -33,24 +33,26 @@ enum Count {
   Item(Item);
 }
 
-enum LayoutSwapped {
-  Item(Item);
-  @js("auto") Auto;
-}
+namespace Layout {
+  enum Swapped {
+    Item(Item);
+    @js("auto") Auto;
+  }
 
-enum LayoutAgain {
-  Item(Item);
-  @js("auto") Auto;
-}
+  enum Again {
+    Item(Item);
+    @js("auto") Auto;
+  }
 
-enum LayoutCounted {
-  @js(1) One;
-  Item(Item);
-  @fallback Other(F64);
-}
+  enum Counted {
+    @js(1) One;
+    Item(Item);
+    @fallback Other(F64);
+  }
 
-enum LayoutWidth {
-  @js(2) Two;
-  @js(4) Four;
-  @js("auto") Auto;
+  enum Width {
+    @js(2) Two;
+    @js(4) Four;
+    @js("auto") Auto;
+  }
 }

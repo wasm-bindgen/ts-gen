@@ -10,12 +10,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type BoolOrStrings;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &BoolOrStrings) -> BoolOrStringsMode;
+    pub fn mode(this: &BoolOrStrings) -> bool_or_strings::Mode;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &BoolOrStrings, val: &BoolOrStringsMode);
+    pub fn set_mode(this: &BoolOrStrings, val: &bool_or_strings::Mode);
 }
 impl BoolOrStrings {
-    pub fn new(mode: &BoolOrStringsMode) -> BoolOrStrings {
+    pub fn new(mode: &bool_or_strings::Mode) -> BoolOrStrings {
         let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
         inner
@@ -27,12 +27,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NumberOrStrings;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &NumberOrStrings) -> NumberOrStringsMode;
+    pub fn mode(this: &NumberOrStrings) -> number_or_strings::Mode;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &NumberOrStrings, val: &NumberOrStringsMode);
+    pub fn set_mode(this: &NumberOrStrings, val: &number_or_strings::Mode);
 }
 impl NumberOrStrings {
-    pub fn new(mode: &NumberOrStringsMode) -> NumberOrStrings {
+    pub fn new(mode: &number_or_strings::Mode) -> NumberOrStrings {
         let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
         inner
@@ -44,12 +44,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Mixed;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Mixed) -> MixedMode;
+    pub fn mode(this: &Mixed) -> mixed::Mode;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Mixed, val: &MixedMode);
+    pub fn set_mode(this: &Mixed, val: &mixed::Mode);
 }
 impl Mixed {
-    pub fn new(mode: &MixedMode) -> Mixed {
+    pub fn new(mode: &mixed::Mode) -> Mixed {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
         inner
@@ -61,12 +61,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Level;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Level) -> LevelLevel;
+    pub fn level(this: &Level) -> level::Level;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Level, val: LevelLevel);
+    pub fn set_level(this: &Level, val: level::Level);
 }
 impl Level {
-    pub fn new(level: LevelLevel) -> Level {
+    pub fn new(level: level::Level) -> Level {
         let inner: Level = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner
@@ -78,12 +78,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Open;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Open) -> OpenMode;
+    pub fn mode(this: &Open) -> open::Mode;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Open, val: &OpenMode);
+    pub fn set_mode(this: &Open, val: &open::Mode);
 }
 impl Open {
-    pub fn new(mode: &OpenMode) -> Open {
+    pub fn new(mode: &open::Mode) -> Open {
         let inner: Open = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
         inner
@@ -95,9 +95,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Optional;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Optional) -> Option<OptionalMode>;
+    pub fn mode(this: &Optional) -> Option<optional::Mode>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Optional, val: OptionalMode);
+    pub fn set_mode(this: &Optional, val: optional::Mode);
 }
 impl Optional {
     pub fn new() -> Optional {
@@ -118,7 +118,7 @@ pub struct OptionalBuilder {
     inner: Optional,
 }
 impl OptionalBuilder {
-    pub fn mode(self, val: OptionalMode) -> Self {
+    pub fn mode(self, val: optional::Mode) -> Self {
         self.inner.set_mode(val);
         self
     }
@@ -131,90 +131,114 @@ impl From<Optional> for OptionalBuilder {
         Self { inner }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BoolOrStringsMode {
-    Bool(bool),
-    X = "x",
-    Y = "y",
-}
-impl ::core::convert::From<bool> for BoolOrStringsMode {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
+pub mod bool_or_strings {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Mode {
+        Bool(bool),
+        X = "x",
+        Y = "y",
+    }
+    impl ::core::convert::From<bool> for Mode {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum NumberOrStringsMode {
-    F64(f64),
-    X = "x",
-    Y = "y",
-}
-impl ::core::convert::From<f64> for NumberOrStringsMode {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+pub mod number_or_strings {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Mode {
+        F64(f64),
+        X = "x",
+        Y = "y",
+    }
+    impl ::core::convert::From<f64> for Mode {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MixedMode {
-    X = "x",
-    Y = "y",
-    F64(f64),
-    Bool(bool),
-}
-impl ::core::convert::From<f64> for MixedMode {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+pub mod mixed {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Mode {
+        X = "x",
+        Y = "y",
+        F64(f64),
+        Bool(bool),
+    }
+    impl ::core::convert::From<f64> for Mode {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+    impl ::core::convert::From<bool> for Mode {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
     }
 }
-impl ::core::convert::From<bool> for MixedMode {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
+pub mod level {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Level {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum LevelLevel {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum OpenMode {
-    X = "x",
-    String(String),
-}
-impl ::core::convert::From<&str> for OpenMode {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod open {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Mode {
+        X = "x",
+        String(String),
+    }
+    impl ::core::convert::From<&str> for Mode {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Mode {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Mode {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Mode {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Mode {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
 }
-impl ::core::convert::From<::std::string::String> for OpenMode {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+pub mod optional {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Mode {
+        X = "x",
+        Y = "y",
     }
-}
-impl ::core::convert::From<&::std::string::String> for OpenMode {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for OpenMode {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for OpenMode {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OptionalMode {
-    X = "x",
-    Y = "y",
 }

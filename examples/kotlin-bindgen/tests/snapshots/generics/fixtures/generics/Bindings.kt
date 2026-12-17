@@ -109,10 +109,10 @@ val <R : JsAny?> Done<R>.result: R
 
 external interface Stepper<T : JsAny?, R : JsAny?> : JsAny
 
-fun <T : JsAny?, R : JsAny?> Stepper<T, R>.next(): StepperNextResult {
+fun <T : JsAny?, R : JsAny?> Stepper<T, R>.next(): Stepper_NextResult {
     val r0 = try { fixtures.generics.flat.Stepper_next(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.generics.flat.ret_externref()
-    return decodeStepperNextResult(r0, s1)!!
+    return decodeStepper_NextResult(r0, s1)!!
 }
 
 external interface Store : JsAny
@@ -369,11 +369,11 @@ fun Ai.size(key: String): SizesKind {
     return decodeSizesKind(r0, s1, s2)!!
 }
 
-fun Ai.sizes(): AiSizesResult {
+fun Ai.sizes(): Ai_SizesResult {
     val r0 = try { fixtures.generics.flat.Ai_sizes(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.generics.flat.ret_f64()
     val s2 = fixtures.generics.flat.ret_externref()
-    return decodeAiSizesResult(r0, s1, s2)!!
+    return decodeAi_SizesResult(r0, s1, s2)!!
 }
 
 external interface TextModelInputs : JsAny
@@ -1005,17 +1005,17 @@ fun JsAny.toAutoOrHourOrMinuteOrHoursOrMinutes(): AutoOrHourOrMinuteOrHoursOrMin
     return AutoOrHourOrMinuteOrHoursOrMinutes.fromIndex(r0)
 }
 
-/** `StepperNextResult` as its box: its arm's JS value. */
-fun StepperNextResult.toJs(): JsAny {
-    val w0 = encodeStepperNextResult(this)
-    return fixtures.generics.flat.box_StepperNextResult(w0.arm, w0.s0)!!
+/** `Stepper_NextResult` as its box: its arm's JS value. */
+fun Stepper_NextResult.toJs(): JsAny {
+    val w0 = encodeStepper_NextResult(this)
+    return fixtures.generics.flat.box_Stepper_NextResult(w0.arm, w0.s0)!!
 }
 
-/** The `StepperNextResult` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStepperNextResult(): StepperNextResult {
-    val r1 = fixtures.generics.flat.unbox_StepperNextResult(this)
+/** The `Stepper_NextResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStepper_NextResult(): Stepper_NextResult {
+    val r1 = fixtures.generics.flat.unbox_Stepper_NextResult(this)
     val s2 = fixtures.generics.flat.ret_externref()
-    return decodeStepperNextResult(r1, s2)!!
+    return decodeStepper_NextResult(r1, s2)!!
 }
 
 /** `AutoOrHourOrWeek` as its box: its arm's JS value. */
@@ -1040,18 +1040,18 @@ fun JsAny.toAutoOrHour(): AutoOrHour {
     return AutoOrHour.fromIndex(r0)
 }
 
-/** `AiSizesResult` as its box: its arm's JS value. */
-fun AiSizesResult.toJs(): JsAny {
-    val w0 = encodeAiSizesResult(this)
-    return fixtures.generics.flat.box_AiSizesResult(w0.arm, w0.s0, w0.s1)!!
+/** `Ai_SizesResult` as its box: its arm's JS value. */
+fun Ai_SizesResult.toJs(): JsAny {
+    val w0 = encodeAi_SizesResult(this)
+    return fixtures.generics.flat.box_Ai_SizesResult(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `AiSizesResult` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toAiSizesResult(): AiSizesResult {
-    val r1 = fixtures.generics.flat.unbox_AiSizesResult(this)
+/** The `Ai_SizesResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAi_SizesResult(): Ai_SizesResult {
+    val r1 = fixtures.generics.flat.unbox_Ai_SizesResult(this)
     val s2 = fixtures.generics.flat.ret_f64()
     val s3 = fixtures.generics.flat.ret_externref()
-    return decodeAiSizesResult(r1, s2, s3)!!
+    return decodeAi_SizesResult(r1, s2, s3)!!
 }
 
 /** `YearOrMonthOrDayOrHourOrMinuteOrSecond` as its box: its arm's JS value. */
@@ -1587,24 +1587,24 @@ enum class AutoOrHourOrMinuteOrHoursOrMinutes(val index: Int) {
     }
 }
 
-sealed interface StepperNextResult {
-    data class Step(val value: fixtures.generics.Step<*>) : StepperNextResult
-    data class Done(val value: fixtures.generics.Done<*>) : StepperNextResult
+sealed interface Stepper_NextResult {
+    data class Step(val value: fixtures.generics.Step<*>) : Stepper_NextResult
+    data class Done(val value: fixtures.generics.Done<*>) : Stepper_NextResult
 }
 
-class StepperNextResultWire(val arm: Int, val s0: JsAny?)
+class Stepper_NextResultWire(val arm: Int, val s0: JsAny?)
 
-fun encodeStepperNextResult(v: StepperNextResult?): StepperNextResultWire = when (v) {
-    null -> StepperNextResultWire(0, null)
-    is StepperNextResult.Step -> StepperNextResultWire(1, v.value)
-    is StepperNextResult.Done -> StepperNextResultWire(2, v.value)
+fun encodeStepper_NextResult(v: Stepper_NextResult?): Stepper_NextResultWire = when (v) {
+    null -> Stepper_NextResultWire(0, null)
+    is Stepper_NextResult.Step -> Stepper_NextResultWire(1, v.value)
+    is Stepper_NextResult.Done -> Stepper_NextResultWire(2, v.value)
 }
 
-fun decodeStepperNextResult(arm: Int, s0: JsAny?): StepperNextResult? = when (arm) {
+fun decodeStepper_NextResult(arm: Int, s0: JsAny?): Stepper_NextResult? = when (arm) {
     0 -> null
-    1 -> StepperNextResult.Step(s0!!.unsafeCast<Step<JsAny?>>())
-    2 -> StepperNextResult.Done(s0!!.unsafeCast<Done<JsAny?>>())
-    else -> throw IllegalStateException("StepperNextResult: arm $arm")
+    1 -> Stepper_NextResult.Step(s0!!.unsafeCast<Step<JsAny?>>())
+    2 -> Stepper_NextResult.Done(s0!!.unsafeCast<Done<JsAny?>>())
+    else -> throw IllegalStateException("Stepper_NextResult: arm $arm")
 }
 
 enum class AutoOrHourOrWeek(val index: Int) {
@@ -1626,24 +1626,24 @@ enum class AutoOrHour(val index: Int) {
     }
 }
 
-sealed interface AiSizesResult {
-    data class F64(val value: Double) : AiSizesResult
-    data class Str(val value: String) : AiSizesResult
+sealed interface Ai_SizesResult {
+    data class F64(val value: Double) : Ai_SizesResult
+    data class Str(val value: String) : Ai_SizesResult
 }
 
-class AiSizesResultWire(val arm: Int, val s0: Double, val s1: JsAny?)
+class Ai_SizesResultWire(val arm: Int, val s0: Double, val s1: JsAny?)
 
-fun encodeAiSizesResult(v: AiSizesResult?): AiSizesResultWire = when (v) {
-    null -> AiSizesResultWire(0, 0.0, null)
-    is AiSizesResult.F64 -> AiSizesResultWire(1, v.value, null)
-    is AiSizesResult.Str -> AiSizesResultWire(2, 0.0, v.value.toJsString())
+fun encodeAi_SizesResult(v: Ai_SizesResult?): Ai_SizesResultWire = when (v) {
+    null -> Ai_SizesResultWire(0, 0.0, null)
+    is Ai_SizesResult.F64 -> Ai_SizesResultWire(1, v.value, null)
+    is Ai_SizesResult.Str -> Ai_SizesResultWire(2, 0.0, v.value.toJsString())
 }
 
-fun decodeAiSizesResult(arm: Int, s0: Double, s1: JsAny?): AiSizesResult? = when (arm) {
+fun decodeAi_SizesResult(arm: Int, s0: Double, s1: JsAny?): Ai_SizesResult? = when (arm) {
     0 -> null
-    1 -> AiSizesResult.F64(s0)
-    2 -> AiSizesResult.Str(s1!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("AiSizesResult: arm $arm")
+    1 -> Ai_SizesResult.F64(s0)
+    2 -> Ai_SizesResult.Str(s1!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("Ai_SizesResult: arm $arm")
 }
 
 enum class YearOrMonthOrDayOrHourOrMinuteOrSecond(val index: Int) {

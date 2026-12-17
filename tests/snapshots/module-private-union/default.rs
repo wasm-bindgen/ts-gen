@@ -42,12 +42,12 @@ pub mod x {
         }
         #[wasm_bindgen(module = "x:shapes")]
         extern "C" {
-            pub fn list() -> ListResult;
+            pub fn list() -> list::Return;
         }
         #[wasm_bindgen(module = "x:shapes")]
         extern "C" {
             #[wasm_bindgen(catch, js_name = "list")]
-            pub fn try_list() -> Result<ListResult, JsValue>;
+            pub fn try_list() -> Result<list::Return, JsValue>;
         }
         #[allow(dead_code)]
         pub type Id = JsString;
@@ -77,30 +77,34 @@ pub mod x {
                 Self::B(::core::clone::Clone::clone(value))
             }
         }
-        #[wasm_bindgen(private)]
-        #[derive(Clone, Debug)]
-        pub enum ListResult {
-            VecOfString(Vec<String>),
-            Promise(Promise),
-        }
-        impl ::core::convert::From<Vec<String>> for ListResult {
-            fn from(value: Vec<String>) -> Self {
-                Self::VecOfString(value)
+        pub mod list {
+            #[allow(unused_imports)]
+            use super::*;
+            #[wasm_bindgen(private)]
+            #[derive(Clone, Debug)]
+            pub enum Return {
+                VecOfString(Vec<String>),
+                Promise(Promise),
             }
-        }
-        impl ::core::convert::From<&Vec<String>> for ListResult {
-            fn from(value: &Vec<String>) -> Self {
-                Self::VecOfString(::core::clone::Clone::clone(value))
+            impl ::core::convert::From<Vec<String>> for Return {
+                fn from(value: Vec<String>) -> Self {
+                    Self::VecOfString(value)
+                }
             }
-        }
-        impl ::core::convert::From<Promise> for ListResult {
-            fn from(value: Promise) -> Self {
-                Self::Promise(value)
+            impl ::core::convert::From<&Vec<String>> for Return {
+                fn from(value: &Vec<String>) -> Self {
+                    Self::VecOfString(::core::clone::Clone::clone(value))
+                }
             }
-        }
-        impl ::core::convert::From<&Promise> for ListResult {
-            fn from(value: &Promise) -> Self {
-                Self::Promise(::core::clone::Clone::clone(value))
+            impl ::core::convert::From<Promise> for Return {
+                fn from(value: Promise) -> Self {
+                    Self::Promise(value)
+                }
+            }
+            impl ::core::convert::From<&Promise> for Return {
+                fn from(value: &Promise) -> Self {
+                    Self::Promise(::core::clone::Clone::clone(value))
+                }
             }
         }
     }

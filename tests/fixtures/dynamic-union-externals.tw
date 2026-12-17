@@ -4,18 +4,20 @@ ir 1;
 
 module "dynamic-union-externals" {
   interface Foo {
-    worker(): FooWorkerResult throws;
-    widget(): FooWidgetResult throws;
+    worker(): Foo.WorkerResult throws;
+    widget(): Foo.WidgetResult throws;
   }
 
-  enum FooWorkerResult {
-    Worker(Worker);
-    Str(str);
-  }
+  namespace Foo {
+    enum WorkerResult {
+      Worker(Worker);
+      Str(str);
+    }
 
-  enum FooWidgetResult {
-    Widget(Widget);
-    F64(f64);
+    enum WidgetResult {
+      Widget(Widget);
+      F64(f64);
+    }
   }
 
   export { Foo };

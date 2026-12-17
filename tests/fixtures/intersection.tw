@@ -132,9 +132,9 @@ module "intersection" {
 
   interface Message {
     @js(object = { role = role })
-    new(role: MessageRole);
-    get role(): MessageRole;
-    set role(value: MessageRole);
+    new(role: Message.Role);
+    get role(): Message.Role;
+    set role(value: Message.Role);
   }
 
   interface ViaBranded {
@@ -182,10 +182,12 @@ module "intersection" {
 
   type ViaProviderOf = Provider<Arr<str>>;
 
-  enum MessageRole {
-    @js("user") User;
-    @js("assistant") Assistant;
-    @fallback Other(Str);
+  namespace Message {
+    enum Role {
+      @js("user") User;
+      @js("assistant") Assistant;
+      @fallback Other(Str);
+    }
   }
 
   export { Shelf, Conditional, GetOptions, Base, Derived, Unrelated, Str_ as Str, Store, Branded, Both, Refined, Fetcher, Stub, Provider, GenericStub, Unknown, Ext, Message, Str2, ViaStr2, ViaStr, ViaViaStr, ViaBranded, BaseAlias, ViaBaseAlias, Same, ViaSame, ProviderOf, ViaProviderOf };

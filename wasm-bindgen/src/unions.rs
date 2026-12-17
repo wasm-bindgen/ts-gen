@@ -308,7 +308,13 @@ impl<'a> Gen<'a> {
         let name = match table.libs.iter().find(named) {
             Some((.., name)) => name.clone(),
             None => {
-                let name = table.declare(loc.path.last().map_or("", String::as_str));
+                // Its path's words: the last alone is another owner's too.
+                let upper = |s: &String| {
+                    let mut c = s.chars();
+                    let first = c.next().map(|f| f.to_uppercase().collect::<String>());
+                    first.unwrap_or_default() + c.as_str()
+                };
+                let name = table.declare(&loc.path.iter().map(upper).collect::<String>());
                 table.libs.push((loc.clone(), lib, name.clone()));
                 name
             }

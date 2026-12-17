@@ -297,36 +297,36 @@ export sealed class Body {
   case BodyStream(value: Stream)
 }
 
-export sealed class FilterEq {
-  case FilterEqStr(value: String)
-  case FilterEqF64(value: f64)
-  case FilterEqBool(value: boolean)
+export sealed class Filter_Eq {
+  case Filter_EqStr(value: String)
+  case Filter_EqF64(value: f64)
+  case Filter_EqBool(value: boolean)
 }
 
-export sealed class FilterNe {
-  case FilterNeStr(value: String)
-  case FilterNeF64(value: f64)
-  case FilterNeBool(value: boolean)
+export sealed class Filter_Ne {
+  case Filter_NeStr(value: String)
+  case Filter_NeF64(value: f64)
+  case Filter_NeBool(value: boolean)
 }
 
-export sealed class FlaggedFlag {
-  case FlaggedFlagStr(value: String)
-  case FlaggedFlagBool(value: boolean)
+export sealed class Flagged_Flag {
+  case Flagged_FlagStr(value: String)
+  case Flagged_FlagBool(value: boolean)
 }
 
-export sealed class LoadTextResult {
-  case LoadTextResultBuffer(value: FixedArray<u8>)
-  case LoadTextResultStr(value: String)
+export sealed class loadText_Return {
+  case loadText_ReturnBuffer(value: FixedArray<u8>)
+  case loadText_ReturnStr(value: String)
 }
 
-export sealed class BoxedResult {
-  case BoxedResultArrayBuffer(value: ArrayBuffer)
-  case BoxedResultArrayBufferView(value: ArrayBufferView)
+export sealed class boxed_Return {
+  case boxed_ReturnArrayBuffer(value: ArrayBuffer)
+  case boxed_ReturnArrayBufferView(value: ArrayBufferView)
 }
 
-export sealed class FrameTag {
-  case FrameTagBuffer(value: FixedArray<u8>)
-  case FrameTagStr(value: String)
+export sealed class Frame_Tag {
+  case Frame_TagBuffer(value: FixedArray<u8>)
+  case Frame_TagStr(value: String)
 }
 
 export extension class Blob on externref {
@@ -445,13 +445,13 @@ export extension class Universal on externref {
 }
 
 export extension class Filter on externref {
-  eq: FilterEq | null {
+  eq: Filter_Eq | null {
     get {
       let (r0, r1, r2, r3) = __Filter_eq((this as externref));
-      return __FilterEq_decode(r0, r1, r2, r3);
+      return __Filter_Eq_decode(r0, r1, r2, r3);
     }
     set(value) {
-      let (t3, t4, t5, t6) = __FilterEq_encode(value);
+      let (t3, t4, t5, t6) = __Filter_Eq_encode(value);
       __Filter_eq2((this as externref), t3, t4, t5, t6);
     }
   }
@@ -464,14 +464,14 @@ export extension class Filter on externref {
   setEq(value: Option<boolean>): void {
     __Filter_eq5((this as externref), (if (value is Some<boolean>) (if (value.value) 1 else 0) else (2)));
   }
-  ne: FilterNe | null {
+  ne: Filter_Ne | null {
     get {
       let (r0, r1, r2, r3) = __Filter_ne((this as externref));
-      return __FilterNe_decode(r0, r1, r2, r3);
+      return __Filter_Ne_decode(r0, r1, r2, r3);
     }
   }
-  setNe(value: FilterNe): void {
-    let (t7, t8, t9, t10) = __FilterNe_encode(value);
+  setNe(value: Filter_Ne): void {
+    let (t7, t8, t9, t10) = __Filter_Ne_encode(value);
     __Filter_ne2((this as externref), t7, t8, t9, t10);
   }
   setNe(value: String): void {
@@ -487,14 +487,14 @@ export extension class Filter on externref {
 }
 
 export extension class Flagged on externref {
-  flag: FlaggedFlag | null {
+  flag: Flagged_Flag | null {
     get {
       let (r0, r1, r2) = __Flagged_flag((this as externref));
-      return __FlaggedFlag_decode(r0, r1, r2);
+      return __Flagged_Flag_decode(r0, r1, r2);
     }
   }
-  setFlag(value: FlaggedFlag): void {
-    let (t11, t12, t13) = __FlaggedFlag_encode(value);
+  setFlag(value: Flagged_Flag): void {
+    let (t11, t12, t13) = __Flagged_Flag_encode(value);
     __Flagged_flag2((this as externref), t11, t12, t13);
   }
   setFlag(value: String): void {
@@ -532,14 +532,14 @@ export extension class Frame on externref {
   setPayload(value: ArrayBufferView): void {
     __Frame_payload4((this as externref), value);
   }
-  tag: FrameTag | null {
+  tag: Frame_Tag | null {
     get {
       let (r0, r1, r2) = __Frame_tag((this as externref));
-      return __FrameTag_decode(r0, r1, r2);
+      return __Frame_Tag_decode(r0, r1, r2);
     }
   }
-  setTag(value: FrameTag): void {
-    let (t14, t15, t16) = __FrameTag_encode(value);
+  setTag(value: Frame_Tag): void {
+    let (t14, t15, t16) = __Frame_Tag_encode(value);
     __Frame_tag2((this as externref), t14, t15, t16);
   }
   setTag(value: FixedArray<u8>): void {
@@ -568,12 +568,12 @@ export extension class ArrayBufferView on externref {
 export extension class Uint8Array on externref {
 }
 
-/** The box `BoxedResult`: the JS value, which `unbox` converts. */
+/** The box `boxed.Return`: the JS value, which `unbox` converts. */
 @spelling("Any")
-export extension class BoxedResultBox on externref {
-  unbox(): BoxedResult {
-    let (r0, r1) = __tw_unbox_BoxedResultBox((this as externref));
-    return (__BoxedResult_decode(r0, r1) as BoxedResult);
+export extension class BoxedReturnBox on externref {
+  unbox(): boxed_Return {
+    let (r0, r1) = __tw_unbox_BoxedReturnBox((this as externref));
+    return (__boxed_Return_decode(r0, r1) as boxed_Return);
   }
 }
 
@@ -655,7 +655,7 @@ declare function __Filter_new(): externref;
 @external("tw:js/global", "Filter#get:eq()", "tw")
 declare function __Filter_eq(p0: externref): inline (i32, externref | null, f64, i32);
 
-@external("tw:js/global", "Filter#set:eq(FilterEq!)", "tw")
+@external("tw:js/global", "Filter#set:eq(Filter.Eq!)", "tw")
 declare function __Filter_eq2(p0: externref, p1: i32, p2: externref | null, p3: f64, p4: i32): void;
 
 @external("tw:js/global", "Filter#set:eq(str!)", "tw")
@@ -670,7 +670,7 @@ declare function __Filter_eq5(p0: externref, p1: i32): void;
 @external("tw:js/global", "Filter#get:ne()", "tw")
 declare function __Filter_ne(p0: externref): inline (i32, externref | null, f64, i32);
 
-@external("tw:js/global", "Filter#set:ne(FilterNe)", "tw")
+@external("tw:js/global", "Filter#set:ne(Filter.Ne)", "tw")
 declare function __Filter_ne2(p0: externref, p1: i32, p2: externref | null, p3: f64, p4: i32): void;
 
 @external("tw:js/global", "Filter#set:ne(str)", "tw")
@@ -688,7 +688,7 @@ declare function __Flagged_new(): externref;
 @external("tw:js/global", "Flagged#get:flag()", "tw")
 declare function __Flagged_flag(p0: externref): inline (i32, externref | null, i32);
 
-@external("tw:js/global", "Flagged#set:flag(FlaggedFlag)", "tw")
+@external("tw:js/global", "Flagged#set:flag(Flagged.Flag)", "tw")
 declare function __Flagged_flag2(p0: externref, p1: i32, p2: externref | null, p3: i32): void;
 
 @external("tw:js/global", "Flagged#set:flag(str)", "tw")
@@ -727,7 +727,7 @@ declare function __Frame_payload4(p0: externref, p1: ArrayBufferView): void;
 @external("tw:js/global", "Frame#get:tag()", "tw")
 declare function __Frame_tag(p0: externref): inline (i32, array<var u8> | null, externref | null);
 
-@external("tw:js/global", "Frame#set:tag(FrameTag)", "tw")
+@external("tw:js/global", "Frame#set:tag(Frame.Tag)", "tw")
 declare function __Frame_tag2(p0: externref, p1: i32, p2: array<var u8> | null, p3: externref | null): void;
 
 @external("tw:js/global", "Frame#set:tag(buffer)", "tw")
@@ -853,14 +853,11 @@ declare function __compare2(p0: f64): void;
 @external("tw:js/global", "compare(bool)", "tw, throws:err")
 declare function __compare3(p0: boolean): void;
 
-@external("tw:js/global", "flagged(FlaggedFlag)", "tw, throws:err")
-declare function __flagged(p0: i32, p1: externref | null, p2: i32): void;
-
 @external("tw:js/global", "flagged(str)", "tw, throws:err")
-declare function __flagged2(p0: String): void;
+declare function __flagged(p0: String): void;
 
 @external("tw:js/global", "flagged(bool)", "tw, throws:err")
-declare function __flagged3(p0: boolean): void;
+declare function __flagged2(p0: boolean): void;
 
 @external("tw:js/global", "digest(buffer)", "tw, throws:err")
 declare function __digest(p0: FixedArray<u8>): ArrayBuffer;
@@ -904,11 +901,11 @@ declare function __load(): FixedArray<u8> | null;
 @external("tw:js/global", "loadText()", "tw, throws:err")
 declare function __loadText(): inline (i32, array<var u8> | null, externref | null);
 
-@external("tw:unbox", "BoxedResult", "tw")
-declare function __tw_unbox_BoxedResultBox(p0: externref): inline (i32, externref | null);
+@external("tw:unbox", "boxed.Return", "tw")
+declare function __tw_unbox_BoxedReturnBox(p0: externref): inline (i32, externref | null);
 
 @external("tw:js/global", "boxed()", "tw, throws:err")
-declare function __boxed(): Box<BoxedResultBox>;
+declare function __boxed(): Box<BoxedReturnBox>;
 
 @external("tw:js/global", "hash(buffer)", "tw, throws:err")
 declare function __hash(p0: FixedArray<u8>): void;
@@ -960,71 +957,71 @@ export function __Body_encode(v: Body | null): inline (i32, externref | null) {
   return (0, null);
 }
 
-export function __FilterEq_decode(arm: i32, s0: externref | null, s1: f64, s2: i32): FilterEq | null {
-  if (arm == 1) { return new FilterEqStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new FilterEqF64(s1); }
-  if (arm == 3) { return new FilterEqBool(s2 != 0); }
+export function __Filter_Eq_decode(arm: i32, s0: externref | null, s1: f64, s2: i32): Filter_Eq | null {
+  if (arm == 1) { return new Filter_EqStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new Filter_EqF64(s1); }
+  if (arm == 3) { return new Filter_EqBool(s2 != 0); }
   return null;
 }
 
-export function __FilterEq_encode(v: FilterEq | null): inline (i32, externref | null, f64, i32) {
+export function __Filter_Eq_encode(v: Filter_Eq | null): inline (i32, externref | null, f64, i32) {
   if (v == null) { return (0, null, 0.0, 0); }
-  if (v is FilterEqStr) { return (1, (v as FilterEqStr).value.handle, 0.0, 0); }
-  if (v is FilterEqF64) { return (2, null, (v as FilterEqF64).value, 0); }
-  if (v is FilterEqBool) { return (3, null, 0.0, (if ((v as FilterEqBool).value) 1 else 0)); }
+  if (v is Filter_EqStr) { return (1, (v as Filter_EqStr).value.handle, 0.0, 0); }
+  if (v is Filter_EqF64) { return (2, null, (v as Filter_EqF64).value, 0); }
+  if (v is Filter_EqBool) { return (3, null, 0.0, (if ((v as Filter_EqBool).value) 1 else 0)); }
   return (0, null, 0.0, 0);
 }
 
-export function __FilterNe_decode(arm: i32, s0: externref | null, s1: f64, s2: i32): FilterNe | null {
-  if (arm == 1) { return new FilterNeStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new FilterNeF64(s1); }
-  if (arm == 3) { return new FilterNeBool(s2 != 0); }
+export function __Filter_Ne_decode(arm: i32, s0: externref | null, s1: f64, s2: i32): Filter_Ne | null {
+  if (arm == 1) { return new Filter_NeStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new Filter_NeF64(s1); }
+  if (arm == 3) { return new Filter_NeBool(s2 != 0); }
   return null;
 }
 
-export function __FilterNe_encode(v: FilterNe | null): inline (i32, externref | null, f64, i32) {
+export function __Filter_Ne_encode(v: Filter_Ne | null): inline (i32, externref | null, f64, i32) {
   if (v == null) { return (0, null, 0.0, 0); }
-  if (v is FilterNeStr) { return (1, (v as FilterNeStr).value.handle, 0.0, 0); }
-  if (v is FilterNeF64) { return (2, null, (v as FilterNeF64).value, 0); }
-  if (v is FilterNeBool) { return (3, null, 0.0, (if ((v as FilterNeBool).value) 1 else 0)); }
+  if (v is Filter_NeStr) { return (1, (v as Filter_NeStr).value.handle, 0.0, 0); }
+  if (v is Filter_NeF64) { return (2, null, (v as Filter_NeF64).value, 0); }
+  if (v is Filter_NeBool) { return (3, null, 0.0, (if ((v as Filter_NeBool).value) 1 else 0)); }
   return (0, null, 0.0, 0);
 }
 
-export function __FlaggedFlag_decode(arm: i32, s0: externref | null, s1: i32): FlaggedFlag | null {
-  if (arm == 1) { return new FlaggedFlagStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new FlaggedFlagBool(s1 != 0); }
+export function __Flagged_Flag_decode(arm: i32, s0: externref | null, s1: i32): Flagged_Flag | null {
+  if (arm == 1) { return new Flagged_FlagStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new Flagged_FlagBool(s1 != 0); }
   return null;
 }
 
-export function __FlaggedFlag_encode(v: FlaggedFlag | null): inline (i32, externref | null, i32) {
+export function __Flagged_Flag_encode(v: Flagged_Flag | null): inline (i32, externref | null, i32) {
   if (v == null) { return (0, null, 0); }
-  if (v is FlaggedFlagStr) { return (1, (v as FlaggedFlagStr).value.handle, 0); }
-  if (v is FlaggedFlagBool) { return (2, null, (if ((v as FlaggedFlagBool).value) 1 else 0)); }
+  if (v is Flagged_FlagStr) { return (1, (v as Flagged_FlagStr).value.handle, 0); }
+  if (v is Flagged_FlagBool) { return (2, null, (if ((v as Flagged_FlagBool).value) 1 else 0)); }
   return (0, null, 0);
 }
 
-export function __FrameTag_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): FrameTag | null {
-  if (arm == 1) { return new FrameTagBuffer((s0 as FixedArray<u8>)); }
-  if (arm == 2) { return new FrameTagStr(String.fromHandle(s1 as externref)); }
+export function __Frame_Tag_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): Frame_Tag | null {
+  if (arm == 1) { return new Frame_TagBuffer((s0 as FixedArray<u8>)); }
+  if (arm == 2) { return new Frame_TagStr(String.fromHandle(s1 as externref)); }
   return null;
 }
 
-export function __FrameTag_encode(v: FrameTag | null): inline (i32, array<var u8> | null, externref | null) {
+export function __Frame_Tag_encode(v: Frame_Tag | null): inline (i32, array<var u8> | null, externref | null) {
   if (v == null) { return (0, null, null); }
-  if (v is FrameTagBuffer) { return (1, ((v as FrameTagBuffer).value as array<var u8>), null); }
-  if (v is FrameTagStr) { return (2, null, (v as FrameTagStr).value.handle); }
+  if (v is Frame_TagBuffer) { return (1, ((v as Frame_TagBuffer).value as array<var u8>), null); }
+  if (v is Frame_TagStr) { return (2, null, (v as Frame_TagStr).value.handle); }
   return (0, null, null);
 }
 
-export function __LoadTextResult_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): LoadTextResult | null {
-  if (arm == 1) { return new LoadTextResultBuffer((s0 as FixedArray<u8>)); }
-  if (arm == 2) { return new LoadTextResultStr(String.fromHandle(s1 as externref)); }
+export function __loadText_Return_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): loadText_Return | null {
+  if (arm == 1) { return new loadText_ReturnBuffer((s0 as FixedArray<u8>)); }
+  if (arm == 2) { return new loadText_ReturnStr(String.fromHandle(s1 as externref)); }
   return null;
 }
 
-export function __BoxedResult_decode(arm: i32, s0: externref | null): BoxedResult | null {
-  if (arm == 1) { return new BoxedResultArrayBuffer((s0 as ArrayBuffer)); }
-  if (arm == 2) { return new BoxedResultArrayBufferView((s0 as ArrayBufferView)); }
+export function __boxed_Return_decode(arm: i32, s0: externref | null): boxed_Return | null {
+  if (arm == 1) { return new boxed_ReturnArrayBuffer((s0 as ArrayBuffer)); }
+  if (arm == 2) { return new boxed_ReturnArrayBufferView((s0 as ArrayBufferView)); }
   return null;
 }
 
@@ -1188,17 +1185,12 @@ export function compare(operand: boolean): void {
   __compare3(operand);
 }
 
-export function flagged(flag: FlaggedFlag): void {
-  let (t27, t28, t29) = __FlaggedFlag_encode(flag);
-  __flagged(t27, t28, t29);
-}
-
 export function flagged(flag: String): void {
-  __flagged2(flag);
+  __flagged(flag);
 }
 
 export function flagged(flag: boolean): void {
-  __flagged3(flag);
+  __flagged2(flag);
 }
 
 export function digest(data: FixedArray<u8>): ArrayBuffer {
@@ -1253,13 +1245,13 @@ export function load(): FixedArray<u8> | null {
   return __load();
 }
 
-export function loadText(): LoadTextResult {
+export function loadText(): loadText_Return {
   let (r0, r1, r2) = __loadText();
-  return (__LoadTextResult_decode(r0, r1, r2) as LoadTextResult);
+  return (__loadText_Return_decode(r0, r1, r2) as loadText_Return);
 }
 
 // skipped join(arr<buffer>): a future of `buffer`, which is converted
-export function boxed(): Box<BoxedResultBox> {
+export function boxed(): Box<BoxedReturnBox> {
   return __boxed();
 }
 

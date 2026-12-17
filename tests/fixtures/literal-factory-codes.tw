@@ -5,8 +5,8 @@ ir 1;
 interface Ok {
   @js(object = { code = 200, body = body })
   new(body: str);
-  get code(): OkCode;
-  set code(value: OkCode);
+  get code(): Ok.Code;
+  set code(value: Ok.Code);
   get body(): str;
   set body(value: str);
 }
@@ -15,8 +15,8 @@ interface Ok {
 interface Missing {
   @js(object = { code = 404, path = path })
   new(path: str);
-  get code(): MissingCode;
-  set code(value: MissingCode);
+  get code(): Missing.Code;
+  set code(value: Missing.Code);
   get path(): str;
 }
 
@@ -32,10 +32,14 @@ enum Code {
   @js(404) N404;
 }
 
-enum OkCode {
-  @js(200) N200;
+namespace Ok {
+  enum Code {
+    @js(200) N200;
+  }
 }
 
-enum MissingCode {
-  @js(404) N404;
+namespace Missing {
+  enum Code {
+    @js(404) N404;
+  }
 }

@@ -27,8 +27,8 @@ class MessageEvent<T = Any> extends Event {
 interface UnderlyingByteSource {
   @js(object = { type = "bytes" })
   new();
-  get type(): UnderlyingByteSourceType;
-  set type(value: UnderlyingByteSourceType);
+  get type(): UnderlyingByteSource.Type;
+  set type(value: UnderlyingByteSource.Type);
 }
 
 interface UnderlyingSource<R = Any> {
@@ -82,6 +82,8 @@ namespace Streams {
   }
 }
 
-enum UnderlyingByteSourceType {
-  @js("bytes") Bytes;
+namespace UnderlyingByteSource {
+  enum Type {
+    @js("bytes") Bytes;
+  }
 }

@@ -3,17 +3,17 @@ ir 1;
 with std;
 
 module "primitive-unions-mono" {
-  setValue(value: SetValueValue) throws;
-  setFlag(value: SetFlagValue) throws;
-  setAny(value: SetAnyValue) throws;
-  setKeyed(value: SetKeyedValue) throws;
-  setLevel(level: SetLevelLevel) throws;
-  setNullable(value: SetNullableValue!) throws;
+  setValue(value: setValue.Value) throws;
+  setFlag(value: setFlag.Value) throws;
+  setAny(value: setAny.Value) throws;
+  setKeyed(value: setKeyed.Value) throws;
+  setLevel(level: setLevel.Level) throws;
+  setNullable(value: setNullable.Value!) throws;
   setMaybe() throws;
-  setMaybe(value: SetMaybeValue) throws;
+  setMaybe(value: setMaybe.Value) throws;
   lookup(id: Id) throws;
-  hasKey(key: HasKeyKey): bool throws;
-  hasKeyExplicit(key: HasKeyExplicitKey): bool throws;
+  hasKey(key: hasKey.Key): bool throws;
+  hasKeyExplicit(key: hasKeyExplicit.Key): bool throws;
 
   interface Target {
     @js(object = { name = name })
@@ -22,27 +22,27 @@ module "primitive-unions-mono" {
     set name(value: str);
   }
 
-  send(to: SendTo) throws;
-  setMode(mode: SetModeMode) throws;
-  current(): CurrentResult throws;
+  send(to: send.To) throws;
+  setMode(mode: setMode.Mode) throws;
+  current(): current.Return throws;
 
   class Store {
-    new(key: StoreKeyKind) throws;
-    get(key: StoreGetKey): str throws;
-    static of(value: StoreValue): Store throws;
+    new(key: Store.KeyKind) throws;
+    get(key: Store.GetKey): str throws;
+    static of(value: Store.Value): Store throws;
   }
 
   interface Settings {
     @js(object = { level = level, id = id, from = from })
-    new(level: SettingsLevel, id: SettingsId, from: SettingsFrom);
-    get level(): SettingsLevel;
-    set level(value: SettingsLevel);
-    get id(): SettingsId;
-    set id(value: SettingsId);
-    get label(): SettingsLabel?;
-    set label(value: SettingsLabel);
-    get from(): SettingsFrom;
-    set from(value: SettingsFrom);
+    new(level: Settings.Level, id: Settings.Id, from: Settings.From);
+    get level(): Settings.Level;
+    set level(value: Settings.Level);
+    get id(): Settings.Id;
+    set id(value: Settings.Id);
+    get label(): Settings.Label?;
+    set label(value: Settings.Label);
+    get from(): Settings.From;
+    set from(value: Settings.From);
   }
 
   enum Id {
@@ -50,110 +50,138 @@ module "primitive-unions-mono" {
     F64(f64);
   }
 
-  enum SetValueValue {
-    Str(str);
-    F64(f64);
+  namespace setValue {
+    enum Value {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum SetFlagValue {
-    Bool(bool);
-    BigInt(bigint);
+  namespace setFlag {
+    enum Value {
+      Bool(bool);
+      BigInt(bigint);
+    }
   }
 
-  enum SetAnyValue {
-    BigInt(bigint);
-    Bool(bool);
-    F64(f64);
-    Str(str);
-    Symbol(Symbol);
+  namespace setAny {
+    enum Value {
+      BigInt(bigint);
+      Bool(bool);
+      F64(f64);
+      Str(str);
+      Symbol(Symbol);
+    }
   }
 
-  enum SetKeyedValue {
-    Str(str);
-    Symbol(Symbol);
+  namespace setKeyed {
+    enum Value {
+      Str(str);
+      Symbol(Symbol);
+    }
   }
 
-  enum SetLevelLevel {
-    @js(1) One;
-    @js(2) Two;
-    @js("auto") Auto;
+  namespace setLevel {
+    enum Level {
+      @js(1) One;
+      @js(2) Two;
+      @js("auto") Auto;
+    }
   }
 
-  enum SetNullableValue {
-    Str(str);
-    F64(f64);
+  namespace setNullable {
+    enum Value {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum SetMaybeValue {
-    Str(str);
-    F64(f64);
+  namespace setMaybe {
+    enum Value {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum HasKeyKey {
-    Str(str);
-    F64(f64);
-    Symbol(Symbol);
+  namespace hasKey {
+    enum Key {
+      Str(str);
+      F64(f64);
+      Symbol(Symbol);
+    }
   }
 
-  enum HasKeyExplicitKey {
-    Str(str);
-    F64(f64);
-    Symbol(Symbol);
+  namespace hasKeyExplicit {
+    enum Key {
+      Str(str);
+      F64(f64);
+      Symbol(Symbol);
+    }
   }
 
-  enum SendTo {
-    Target(Target);
-    Str(str);
-    F64(f64);
+  namespace send {
+    enum To {
+      Target(Target);
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum SetModeMode {
-    @js("a") A;
-    @js("b") B;
-    @fallback Other(Str);
+  namespace setMode {
+    enum Mode {
+      @js("a") A;
+      @js("b") B;
+      @fallback Other(Str);
+    }
   }
 
-  enum CurrentResult {
-    Str(str);
-    F64(f64);
+  namespace current {
+    enum Return {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum StoreKeyKind {
-    Str(str);
-    F64(f64);
-    Symbol(Symbol);
+  namespace Store {
+    enum KeyKind {
+      Str(str);
+      F64(f64);
+      Symbol(Symbol);
+    }
+
+    enum GetKey {
+      Str(str);
+      F64(f64);
+    }
+
+    enum Value {
+      Bool(bool);
+      F64(f64);
+    }
   }
 
-  enum StoreGetKey {
-    Str(str);
-    F64(f64);
-  }
+  namespace Settings {
+    enum Level {
+      @js("low") Low;
+      @js("high") High;
+      F64(f64);
+    }
 
-  enum StoreValue {
-    Bool(bool);
-    F64(f64);
-  }
+    enum Id {
+      Str(str);
+      F64(f64);
+    }
 
-  enum SettingsLevel {
-    @js("low") Low;
-    @js("high") High;
-    F64(f64);
-  }
+    enum From {
+      Target(Target);
+      Str(str);
+      Bool(bool);
+    }
 
-  enum SettingsId {
-    Str(str);
-    F64(f64);
-  }
-
-  enum SettingsFrom {
-    Target(Target);
-    Str(str);
-    Bool(bool);
-  }
-
-  enum SettingsLabel {
-    Str(str);
-    Bool(bool);
+    enum Label {
+      Str(str);
+      Bool(bool);
+    }
   }
 
   export { setValue, setFlag, setAny, setKeyed, setLevel, setNullable, setMaybe, lookup, hasKey, hasKeyExplicit, send, setMode, current, Store, Id, Target, Settings };

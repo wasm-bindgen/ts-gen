@@ -1,6 +1,6 @@
 // ts-gen-wasm-bindgen
 // `type PartialTemporalLike`: `mapped type` has no IR type, so the alias is not lowered
-// `Temporal.DurationRelativeToOptionsRelativeTo`: arm `ZonedDateTimeLike` is tested before `PlainDateLike` and takes values that are its, and no order reads both
+// `Temporal.DurationRelativeToOptions.RelativeTo`: arm `ZonedDateTimeLike` is tested before `PlainDateLike` and takes values that are its, and no order reads both
 ir 1;
 with std;
 
@@ -139,23 +139,23 @@ namespace Temporal {
   interface DisambiguationOptions {
     @js(object)
     new();
-    get disambiguation(): DisambiguationOptionsDisambiguation?;
-    set disambiguation(value: DisambiguationOptionsDisambiguation);
+    get disambiguation(): DisambiguationOptions.Disambiguation?;
+    set disambiguation(value: DisambiguationOptions.Disambiguation);
   }
 
   interface OverflowOptions {
     @js(object)
     new();
-    get overflow(): OverflowOptionsOverflow?;
-    set overflow(value: OverflowOptionsOverflow);
+    get overflow(): OverflowOptions.Overflow?;
+    set overflow(value: OverflowOptions.Overflow);
   }
 
   @js(instance = [direction = "next"] | [direction = "previous"])
   interface TransitionOptions {
     @js(object = { direction = direction })
-    new(direction: TransitionOptionsDirection);
-    get direction(): TransitionOptionsDirection;
-    set direction(value: TransitionOptionsDirection);
+    new(direction: TransitionOptions.Direction);
+    get direction(): TransitionOptions.Direction;
+    set direction(value: TransitionOptions.Direction);
   }
 
   interface RoundingOptions<Units in (.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, TimeUnit, .HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay, DateUnit, .YearOrMonth)> {
@@ -166,8 +166,8 @@ namespace Temporal {
     set smallestUnit(value: PluralizeUnits);
     get roundingIncrement(): f64?;
     set roundingIncrement(value: f64);
-    get roundingMode(): RoundingOptionsRoundingMode?;
-    set roundingMode(value: RoundingOptionsRoundingMode);
+    get roundingMode(): RoundingOptions.RoundingMode?;
+    set roundingMode(value: RoundingOptions.RoundingMode);
   }
 
   interface RoundToOptions<Units in (.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, TimeUnit, .HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay)> extends RoundingOptions<Units> {
@@ -192,15 +192,15 @@ namespace Temporal {
     new();
     get smallestUnit(): PluralizeUnits?;
     set smallestUnit(value: PluralizeUnits);
-    get roundingMode(): ToStringRoundingOptionsRoundingMode?;
-    set roundingMode(value: ToStringRoundingOptionsRoundingMode);
+    get roundingMode(): ToStringRoundingOptions.RoundingMode?;
+    set roundingMode(value: ToStringRoundingOptions.RoundingMode);
   }
 
   interface ToStringRoundingOptionsWithFractionalSeconds<Units in (.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, .MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond, .SecondOrMillisecondOrMicrosecondOrNanosecond)> extends ToStringRoundingOptions<Units> {
     @js(object)
     new();
-    get fractionalSecondDigits(): ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits?;
-    set fractionalSecondDigits(value: ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits);
+    get fractionalSecondDigits(): ToStringRoundingOptionsWithFractionalSeconds.FractionalSecondDigits?;
+    set fractionalSecondDigits(value: ToStringRoundingOptionsWithFractionalSeconds.FractionalSecondDigits);
   }
 
   namespace Now {
@@ -236,8 +236,8 @@ namespace Temporal {
   interface PlainDateToStringOptions {
     @js(object)
     new();
-    get calendarName(): PlainDateToStringOptionsCalendarName?;
-    set calendarName(value: PlainDateToStringOptionsCalendarName);
+    get calendarName(): PlainDateToStringOptions.CalendarName?;
+    set calendarName(value: PlainDateToStringOptions.CalendarName);
   }
 
   interface PlainDateToZonedDateTimeOptions {
@@ -388,7 +388,7 @@ namespace Temporal {
     toJSON(): str throws;
     valueOf(): never throws;
     @js(symbol = toStringTag)
-    get toStringTag(): PlainDateToStringTag;
+    get toStringTag(): PlainDate.ToStringTag;
   }
 
   interface PlainTimeToStringOptions extends ToStringRoundingOptionsWithFractionalSeconds<.MinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond> {
@@ -494,7 +494,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
-    round(roundTo: PlainTimeRoundTo): PlainTime throws RangeErr;
+    round(roundTo: PlainTime.RoundTo): PlainTime throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
@@ -522,7 +522,7 @@ namespace Temporal {
     toJSON(): str throws;
     valueOf(): never throws;
     @js(symbol = toStringTag)
-    get toStringTag(): PlainTimeToStringTag;
+    get toStringTag(): PlainTime.ToStringTag;
   }
 
   interface PlainDateTimeToStringOptions extends PlainDateToStringOptions, PlainTimeToStringOptions {
@@ -666,7 +666,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
-    round(roundTo: PlainDateTimeRoundTo): PlainDateTime throws RangeErr;
+    round(roundTo: PlainDateTime.RoundTo): PlainDateTime throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
@@ -709,23 +709,23 @@ namespace Temporal {
     toPlainDate(): PlainDate throws;
     toPlainTime(): PlainTime throws;
     @js(symbol = toStringTag)
-    get toStringTag(): PlainDateTimeToStringTag;
+    get toStringTag(): PlainDateTime.ToStringTag;
   }
 
   interface ZonedDateTimeToStringOptions extends PlainDateTimeToStringOptions {
     @js(object)
     new();
-    get offset(): ZonedDateTimeToStringOptionsOffset?;
-    set offset(value: ZonedDateTimeToStringOptionsOffset);
-    get timeZoneName(): ZonedDateTimeToStringOptionsTimeZoneName?;
-    set timeZoneName(value: ZonedDateTimeToStringOptionsTimeZoneName);
+    get offset(): ZonedDateTimeToStringOptions.Offset?;
+    set offset(value: ZonedDateTimeToStringOptions.Offset);
+    get timeZoneName(): ZonedDateTimeToStringOptions.TimeZoneName?;
+    set timeZoneName(value: ZonedDateTimeToStringOptions.TimeZoneName);
   }
 
   interface ZonedDateTimeFromOptions extends OverflowOptions, DisambiguationOptions {
     @js(object)
     new();
-    get offset(): ZonedDateTimeFromOptionsOffset?;
-    set offset(value: ZonedDateTimeFromOptionsOffset);
+    get offset(): ZonedDateTimeFromOptions.Offset?;
+    set offset(value: ZonedDateTimeFromOptions.Offset);
   }
 
   class ZonedDateTime {
@@ -853,7 +853,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
-    round(roundTo: ZonedDateTimeRoundTo): ZonedDateTime throws RangeErr;
+    round(roundTo: ZonedDateTime.RoundTo): ZonedDateTime throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
@@ -889,21 +889,21 @@ namespace Temporal {
     ///
     /// * `RangeError` — if the day starts outside the representable range
     startOfDay(): ZonedDateTime throws RangeErr;
-    getTimeZoneTransition(direction: ZonedDateTimeDirection): ZonedDateTime! throws;
+    getTimeZoneTransition(direction: ZonedDateTime.Direction): ZonedDateTime! throws;
     getTimeZoneTransition(direction: TransitionOptions): ZonedDateTime! throws;
     toInstant(): Instant throws;
     toPlainDate(): PlainDate throws;
     toPlainTime(): PlainTime throws;
     toPlainDateTime(): PlainDateTime throws;
     @js(symbol = toStringTag)
-    get toStringTag(): ZonedDateTimeToStringTag;
+    get toStringTag(): ZonedDateTime.ToStringTag;
   }
 
   interface DurationRelativeToOptions {
     @js(object)
     new();
-    get relativeTo(): DurationRelativeToOptionsRelativeTo?;
-    set relativeTo(value: DurationRelativeToOptionsRelativeTo);
+    get relativeTo(): DurationRelativeToOptions.RelativeTo?;
+    set relativeTo(value: DurationRelativeToOptions.RelativeTo);
   }
 
   interface DurationRoundingOptions extends DurationRelativeToOptions, RoundingOptionsWithLargestUnit<.YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond> {
@@ -1015,7 +1015,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`
-    round(roundTo: DurationRoundTo): Duration throws RangeErr;
+    round(roundTo: Duration.RoundTo): Duration throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`
@@ -1024,7 +1024,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the duration has calendar units, which need `relativeTo`
-    total(totalOf: DurationTotalOf): f64 throws RangeErr;
+    total(totalOf: Duration.TotalOf): f64 throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the duration has calendar units and `relativeTo` is not given
@@ -1050,7 +1050,7 @@ namespace Temporal {
     toJSON(): str throws;
     valueOf(): never throws;
     @js(symbol = toStringTag)
-    get toStringTag(): DurationToStringTag;
+    get toStringTag(): Duration.ToStringTag;
   }
 
   interface InstantToStringOptions extends PlainTimeToStringOptions {
@@ -1112,7 +1112,7 @@ namespace Temporal {
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
-    round(roundTo: InstantRoundTo): Instant throws RangeErr;
+    round(roundTo: Instant.RoundTo): Instant throws RangeErr;
     /// ## Errors
     ///
     /// * `RangeError` — if the rounding options are invalid
@@ -1148,7 +1148,7 @@ namespace Temporal {
     /// * `RangeError` — if the time zone is unknown
     toZonedDateTimeISO(timeZone: TimeZoneLike): ZonedDateTime throws RangeErr;
     @js(symbol = toStringTag)
-    get toStringTag(): InstantToStringTag;
+    get toStringTag(): Instant.ToStringTag;
   }
 
   interface PlainYearMonthToPlainDateOptions {
@@ -1275,7 +1275,7 @@ namespace Temporal {
     /// * `RangeError` — if the day is not finite, or the date is out of range
     toPlainDate(item: PlainYearMonthToPlainDateOptions): PlainDate throws RangeErr;
     @js(symbol = toStringTag)
-    get toStringTag(): PlainYearMonthToStringTag;
+    get toStringTag(): PlainYearMonth.ToStringTag;
   }
 
   interface PlainMonthDayToPlainDateOptions {
@@ -1355,7 +1355,7 @@ namespace Temporal {
     /// * `TypeError` — if the object has no year for the calendar
     toPlainDate(item: PlainMonthDayToPlainDateOptions): PlainDate throws RangeOrTypeErr;
     @js(symbol = toStringTag)
-    get toStringTag(): PlainMonthDayToStringTag;
+    get toStringTag(): PlainMonthDay.ToStringTag;
   }
 
   interface PartialDateLikeObject {
@@ -1529,21 +1529,27 @@ namespace Temporal {
     Str(str);
   }
 
-  enum DisambiguationOptionsDisambiguation {
-    @js("compatible") Compatible;
-    @js("earlier") Earlier;
-    @js("later") Later;
-    @js("reject") Reject;
+  namespace DisambiguationOptions {
+    enum Disambiguation {
+      @js("compatible") Compatible;
+      @js("earlier") Earlier;
+      @js("later") Later;
+      @js("reject") Reject;
+    }
   }
 
-  enum OverflowOptionsOverflow {
-    @js("constrain") Constrain;
-    @js("reject") Reject;
+  namespace OverflowOptions {
+    enum Overflow {
+      @js("constrain") Constrain;
+      @js("reject") Reject;
+    }
   }
 
-  enum TransitionOptionsDirection {
-    @js("next") Next;
-    @js("previous") Previous;
+  namespace TransitionOptions {
+    enum Direction {
+      @js("next") Next;
+      @js("previous") Previous;
+    }
   }
 
   enum YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More {
@@ -1619,16 +1625,18 @@ namespace Temporal {
     @js("months") Months;
   }
 
-  enum RoundingOptionsRoundingMode {
-    @js("ceil") Ceil;
-    @js("floor") Floor;
-    @js("expand") Expand;
-    @js("trunc") Trunc;
-    @js("halfCeil") HalfCeil;
-    @js("halfFloor") HalfFloor;
-    @js("halfExpand") HalfExpand;
-    @js("halfTrunc") HalfTrunc;
-    @js("halfEven") HalfEven;
+  namespace RoundingOptions {
+    enum RoundingMode {
+      @js("ceil") Ceil;
+      @js("floor") Floor;
+      @js("expand") Expand;
+      @js("trunc") Trunc;
+      @js("halfCeil") HalfCeil;
+      @js("halfFloor") HalfFloor;
+      @js("halfExpand") HalfExpand;
+      @js("halfTrunc") HalfTrunc;
+      @js("halfEven") HalfEven;
+    }
   }
 
   enum AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More {
@@ -1715,195 +1723,223 @@ namespace Temporal {
     @js("nanoseconds") Nanoseconds;
   }
 
-  enum ToStringRoundingOptionsRoundingMode {
-    @js("ceil") Ceil;
-    @js("floor") Floor;
-    @js("expand") Expand;
-    @js("trunc") Trunc;
-    @js("halfCeil") HalfCeil;
-    @js("halfFloor") HalfFloor;
-    @js("halfExpand") HalfExpand;
-    @js("halfTrunc") HalfTrunc;
-    @js("halfEven") HalfEven;
+  namespace ToStringRoundingOptions {
+    enum RoundingMode {
+      @js("ceil") Ceil;
+      @js("floor") Floor;
+      @js("expand") Expand;
+      @js("trunc") Trunc;
+      @js("halfCeil") HalfCeil;
+      @js("halfFloor") HalfFloor;
+      @js("halfExpand") HalfExpand;
+      @js("halfTrunc") HalfTrunc;
+      @js("halfEven") HalfEven;
+    }
   }
 
-  enum ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits {
-    @js("auto") Auto;
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
-    @js(3) Three;
-    @js(4) Four;
-    @js(5) Five;
-    @js(6) Six;
-    @js(7) Seven;
-    @js(8) Eight;
-    @js(9) Nine;
+  namespace ToStringRoundingOptionsWithFractionalSeconds {
+    enum FractionalSecondDigits {
+      @js("auto") Auto;
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+      @js(3) Three;
+      @js(4) Four;
+      @js(5) Five;
+      @js(6) Six;
+      @js(7) Seven;
+      @js(8) Eight;
+      @js(9) Nine;
+    }
   }
 
-  enum PlainDateToStringOptionsCalendarName {
-    @js("auto") Auto;
-    @js("always") Always;
-    @js("never") Never;
-    @js("critical") Critical;
+  namespace PlainDateToStringOptions {
+    enum CalendarName {
+      @js("auto") Auto;
+      @js("always") Always;
+      @js("never") Never;
+      @js("critical") Critical;
+    }
   }
 
-  enum PlainDateToStringTag {
-    @js("Temporal.PlainDate") TemporalPlainDate;
+  namespace PlainDate {
+    enum ToStringTag {
+      @js("Temporal.PlainDate") TemporalPlainDate;
+    }
   }
 
-  enum PlainTimeRoundTo {
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("second") Second;
-    @js("millisecond") Millisecond;
-    @js("microsecond") Microsecond;
-    @js("nanosecond") Nanosecond;
-    @js("hours") Hours;
-    @js("minutes") Minutes;
-    @js("seconds") Seconds;
-    @js("milliseconds") Milliseconds;
-    @js("microseconds") Microseconds;
-    @js("nanoseconds") Nanoseconds;
+  namespace PlainTime {
+    enum RoundTo {
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("second") Second;
+      @js("millisecond") Millisecond;
+      @js("microsecond") Microsecond;
+      @js("nanosecond") Nanosecond;
+      @js("hours") Hours;
+      @js("minutes") Minutes;
+      @js("seconds") Seconds;
+      @js("milliseconds") Milliseconds;
+      @js("microseconds") Microseconds;
+      @js("nanoseconds") Nanoseconds;
+    }
+
+    enum ToStringTag {
+      @js("Temporal.PlainTime") TemporalPlainTime;
+    }
   }
 
-  enum PlainTimeToStringTag {
-    @js("Temporal.PlainTime") TemporalPlainTime;
+  namespace PlainDateTime {
+    enum RoundTo {
+      @js("day") Day;
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("second") Second;
+      @js("millisecond") Millisecond;
+      @js("microsecond") Microsecond;
+      @js("nanosecond") Nanosecond;
+      @js("days") Days;
+      @js("hours") Hours;
+      @js("minutes") Minutes;
+      @js("seconds") Seconds;
+      @js("milliseconds") Milliseconds;
+      @js("microseconds") Microseconds;
+      @js("nanoseconds") Nanoseconds;
+    }
+
+    enum ToStringTag {
+      @js("Temporal.PlainDateTime") TemporalPlainDateTime;
+    }
   }
 
-  enum PlainDateTimeRoundTo {
-    @js("day") Day;
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("second") Second;
-    @js("millisecond") Millisecond;
-    @js("microsecond") Microsecond;
-    @js("nanosecond") Nanosecond;
-    @js("days") Days;
-    @js("hours") Hours;
-    @js("minutes") Minutes;
-    @js("seconds") Seconds;
-    @js("milliseconds") Milliseconds;
-    @js("microseconds") Microseconds;
-    @js("nanoseconds") Nanoseconds;
+  namespace ZonedDateTimeToStringOptions {
+    enum Offset {
+      @js("auto") Auto;
+      @js("never") Never;
+    }
+
+    enum TimeZoneName {
+      @js("auto") Auto;
+      @js("never") Never;
+      @js("critical") Critical;
+    }
   }
 
-  enum PlainDateTimeToStringTag {
-    @js("Temporal.PlainDateTime") TemporalPlainDateTime;
+  namespace ZonedDateTimeFromOptions {
+    enum Offset {
+      @js("use") Use;
+      @js("ignore") Ignore;
+      @js("prefer") Prefer;
+      @js("reject") Reject;
+    }
   }
 
-  enum ZonedDateTimeToStringOptionsOffset {
-    @js("auto") Auto;
-    @js("never") Never;
+  namespace ZonedDateTime {
+    enum RoundTo {
+      @js("day") Day;
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("second") Second;
+      @js("millisecond") Millisecond;
+      @js("microsecond") Microsecond;
+      @js("nanosecond") Nanosecond;
+      @js("days") Days;
+      @js("hours") Hours;
+      @js("minutes") Minutes;
+      @js("seconds") Seconds;
+      @js("milliseconds") Milliseconds;
+      @js("microseconds") Microseconds;
+      @js("nanoseconds") Nanoseconds;
+    }
+
+    enum Direction {
+      @js("next") Next;
+      @js("previous") Previous;
+    }
+
+    enum ToStringTag {
+      @js("Temporal.ZonedDateTime") TemporalZonedDateTime;
+    }
   }
 
-  enum ZonedDateTimeToStringOptionsTimeZoneName {
-    @js("auto") Auto;
-    @js("never") Never;
-    @js("critical") Critical;
+  namespace DurationRelativeToOptions {
+    enum RelativeTo {
+      ZonedDateTimeLike(ZonedDateTimeLike);
+      PlainDateLike(PlainDateLike);
+    }
   }
 
-  enum ZonedDateTimeFromOptionsOffset {
-    @js("use") Use;
-    @js("ignore") Ignore;
-    @js("prefer") Prefer;
-    @js("reject") Reject;
+  namespace Duration {
+    enum RoundTo {
+      @js("day") Day;
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("second") Second;
+      @js("millisecond") Millisecond;
+      @js("microsecond") Microsecond;
+      @js("nanosecond") Nanosecond;
+      @js("days") Days;
+      @js("hours") Hours;
+      @js("minutes") Minutes;
+      @js("seconds") Seconds;
+      @js("milliseconds") Milliseconds;
+      @js("microseconds") Microseconds;
+      @js("nanoseconds") Nanoseconds;
+    }
+
+    enum TotalOf {
+      @js("day") Day;
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("second") Second;
+      @js("millisecond") Millisecond;
+      @js("microsecond") Microsecond;
+      @js("nanosecond") Nanosecond;
+      @js("days") Days;
+      @js("hours") Hours;
+      @js("minutes") Minutes;
+      @js("seconds") Seconds;
+      @js("milliseconds") Milliseconds;
+      @js("microseconds") Microseconds;
+      @js("nanoseconds") Nanoseconds;
+    }
+
+    enum ToStringTag {
+      @js("Temporal.Duration") TemporalDuration;
+    }
   }
 
-  enum ZonedDateTimeRoundTo {
-    @js("day") Day;
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("second") Second;
-    @js("millisecond") Millisecond;
-    @js("microsecond") Microsecond;
-    @js("nanosecond") Nanosecond;
-    @js("days") Days;
-    @js("hours") Hours;
-    @js("minutes") Minutes;
-    @js("seconds") Seconds;
-    @js("milliseconds") Milliseconds;
-    @js("microseconds") Microseconds;
-    @js("nanoseconds") Nanoseconds;
+  namespace Instant {
+    enum RoundTo {
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("second") Second;
+      @js("millisecond") Millisecond;
+      @js("microsecond") Microsecond;
+      @js("nanosecond") Nanosecond;
+      @js("hours") Hours;
+      @js("minutes") Minutes;
+      @js("seconds") Seconds;
+      @js("milliseconds") Milliseconds;
+      @js("microseconds") Microseconds;
+      @js("nanoseconds") Nanoseconds;
+    }
+
+    enum ToStringTag {
+      @js("Temporal.Instant") TemporalInstant;
+    }
   }
 
-  enum ZonedDateTimeDirection {
-    @js("next") Next;
-    @js("previous") Previous;
+  namespace PlainYearMonth {
+    enum ToStringTag {
+      @js("Temporal.PlainYearMonth") TemporalPlainYearMonth;
+    }
   }
 
-  enum ZonedDateTimeToStringTag {
-    @js("Temporal.ZonedDateTime") TemporalZonedDateTime;
-  }
-
-  enum DurationRelativeToOptionsRelativeTo {
-    ZonedDateTimeLike(ZonedDateTimeLike);
-    PlainDateLike(PlainDateLike);
-  }
-
-  enum DurationRoundTo {
-    @js("day") Day;
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("second") Second;
-    @js("millisecond") Millisecond;
-    @js("microsecond") Microsecond;
-    @js("nanosecond") Nanosecond;
-    @js("days") Days;
-    @js("hours") Hours;
-    @js("minutes") Minutes;
-    @js("seconds") Seconds;
-    @js("milliseconds") Milliseconds;
-    @js("microseconds") Microseconds;
-    @js("nanoseconds") Nanoseconds;
-  }
-
-  enum DurationTotalOf {
-    @js("day") Day;
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("second") Second;
-    @js("millisecond") Millisecond;
-    @js("microsecond") Microsecond;
-    @js("nanosecond") Nanosecond;
-    @js("days") Days;
-    @js("hours") Hours;
-    @js("minutes") Minutes;
-    @js("seconds") Seconds;
-    @js("milliseconds") Milliseconds;
-    @js("microseconds") Microseconds;
-    @js("nanoseconds") Nanoseconds;
-  }
-
-  enum DurationToStringTag {
-    @js("Temporal.Duration") TemporalDuration;
-  }
-
-  enum InstantRoundTo {
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("second") Second;
-    @js("millisecond") Millisecond;
-    @js("microsecond") Microsecond;
-    @js("nanosecond") Nanosecond;
-    @js("hours") Hours;
-    @js("minutes") Minutes;
-    @js("seconds") Seconds;
-    @js("milliseconds") Milliseconds;
-    @js("microseconds") Microseconds;
-    @js("nanoseconds") Nanoseconds;
-  }
-
-  enum InstantToStringTag {
-    @js("Temporal.Instant") TemporalInstant;
-  }
-
-  enum PlainYearMonthToStringTag {
-    @js("Temporal.PlainYearMonth") TemporalPlainYearMonth;
-  }
-
-  enum PlainMonthDayToStringTag {
-    @js("Temporal.PlainMonthDay") TemporalPlainMonthDay;
+  namespace PlainMonthDay {
+    enum ToStringTag {
+      @js("Temporal.PlainMonthDay") TemporalPlainMonthDay;
+    }
   }
 }
 

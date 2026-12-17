@@ -62,10 +62,10 @@ val Reply.text: String
 
 external interface Filter2 : JsAny
 
-val Filter2.SKIP: Filter2SKIP
+val Filter2.SKIP: Filter2_SKIP
     get() {
         val r0 = fixtures.value_names.flat.Filter2_get_SKIP(this)
-        return Filter2SKIP.fromIndex(r0)
+        return Filter2_SKIP.fromIndex(r0)
     }
 
 external interface Item : JsAny
@@ -214,15 +214,15 @@ fun JsAny.toFilter(): Filter {
     return decodeFilter(r1, s2)!!
 }
 
-/** `Filter2SKIP` as its box: its arm's JS value. */
-fun Filter2SKIP.toJs(): JsAny {
-    return fixtures.value_names.flat.box_Filter2SKIP(this.index)!!
+/** `Filter2_SKIP` as its box: its arm's JS value. */
+fun Filter2_SKIP.toJs(): JsAny {
+    return fixtures.value_names.flat.box_Filter2_SKIP(this.index)!!
 }
 
-/** The `Filter2SKIP` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toFilter2SKIP(): Filter2SKIP {
-    val r0 = fixtures.value_names.flat.unbox_Filter2SKIP(this)
-    return Filter2SKIP.fromIndex(r0)
+/** The `Filter2_SKIP` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFilter2_SKIP(): Filter2_SKIP {
+    val r0 = fixtures.value_names.flat.unbox_Filter2_SKIP(this)
+    return Filter2_SKIP.fromIndex(r0)
 }
 
 sealed interface Filter {
@@ -245,11 +245,11 @@ fun decodeFilter(arm: Int, s0: JsAny?): Filter? = when (arm) {
     else -> throw IllegalStateException("Filter: arm $arm")
 }
 
-enum class Filter2SKIP(val index: Int) {
+enum class Filter2_SKIP(val index: Int) {
     One(1);
 
     companion object {
-        fun fromIndex(index: Int): Filter2SKIP = entries.first { it.index == index }
+        fun fromIndex(index: Int): Filter2_SKIP = entries.first { it.index == index }
     }
 }
 

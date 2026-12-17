@@ -49,7 +49,7 @@ module "mono-lists" {
   }
 
   describeOptions(options: LabelOptions): str throws;
-  getValue(): GetValueResult throws;
+  getValue(): getValue.Return throws;
 
   class Total {
     new(...values: arr<f64>) throws;
@@ -61,16 +61,16 @@ module "mono-lists" {
     get text(): str;
   }
 
-  marks(): arr<MarksResult> throws;
-  maybeMarks(): arr<MaybeMarksResult!> throws;
-  describeMarks(values: arr<DescribeMarksValues>): str throws;
-  describeMaybeMarks(values: arr<DescribeMaybeMarksValues!>): str throws;
+  marks(): arr<marks.Return> throws;
+  maybeMarks(): arr<maybeMarks.Return!> throws;
+  describeMarks(values: arr<describeMarks.Values>): str throws;
+  describeMaybeMarks(values: arr<describeMaybeMarks.Values!>): str throws;
 
   interface MarkOptions {
     @js(object)
     new();
-    get marks(): arr<MarkOptionsMarks>?;
-    set marks(value: arr<MarkOptionsMarks>);
+    get marks(): arr<MarkOptions.Marks>?;
+    set marks(value: arr<MarkOptions.Marks>);
   }
 
   describeMarkOptions(options: MarkOptions): str throws;
@@ -78,8 +78,8 @@ module "mono-lists" {
   interface MarkRoute {
     @js(object)
     new();
-    get to(): MarkRouteTo?;
-    set to(value: MarkRouteTo);
+    get to(): MarkRoute.To?;
+    set to(value: MarkRoute.To);
   }
 
   route(): MarkRoute throws;
@@ -93,18 +93,18 @@ module "mono-lists" {
   }
 
   modes(values: arr<Mode>): arr<Mode> throws;
-  levels(values: arr<LevelsValues>): arr<LevelsResult> throws;
-  maybeKinds(values: arr<MaybeKindsValues!>): arr<MaybeKindsResult!> throws;
+  levels(values: arr<levels.Values>): arr<levels.Return> throws;
+  maybeKinds(values: arr<maybeKinds.Values!>): arr<maybeKinds.Return!> throws;
 
   interface ModeOptions {
     @js(object)
     new();
     get modes(): arr<Mode>?;
     set modes(value: arr<Mode>);
-    get kinds(): arr<ModeOptionsKinds>?;
-    set kinds(value: arr<ModeOptionsKinds>);
-    get levels(): arr<ModeOptionsLevels>?;
-    set levels(value: arr<ModeOptionsLevels>);
+    get kinds(): arr<ModeOptions.Kinds>?;
+    set kinds(value: arr<ModeOptions.Kinds>);
+    get levels(): arr<ModeOptions.Levels>?;
+    set levels(value: arr<ModeOptions.Levels>);
   }
 
   describeModeOptions(options: ModeOptions): str throws;
@@ -118,34 +118,46 @@ module "mono-lists" {
 
   type Tags = arr<str>;
 
-  enum GetValueResult {
-    Str(str);
-    BoolArray(arr<bool>);
+  namespace getValue {
+    enum Return {
+      Str(str);
+      BoolArray(arr<bool>);
+    }
   }
 
-  enum MarksResult {
-    Mark(Mark);
-    Str(str);
+  namespace marks {
+    enum Return {
+      Mark(Mark);
+      Str(str);
+    }
   }
 
-  enum MaybeMarksResult {
-    Mark(Mark);
-    Str(str);
+  namespace maybeMarks {
+    enum Return {
+      Mark(Mark);
+      Str(str);
+    }
   }
 
-  enum DescribeMarksValues {
-    Mark(Mark);
-    Str(str);
+  namespace describeMarks {
+    enum Values {
+      Mark(Mark);
+      Str(str);
+    }
   }
 
-  enum DescribeMaybeMarksValues {
-    Mark(Mark);
-    Str(str);
+  namespace describeMaybeMarks {
+    enum Values {
+      Mark(Mark);
+      Str(str);
+    }
   }
 
-  enum MarkOptionsMarks {
-    Mark(Mark);
-    Str(str);
+  namespace MarkOptions {
+    enum Marks {
+      Mark(Mark);
+      Str(str);
+    }
   }
 
   enum MarkOrStr {
@@ -153,40 +165,48 @@ module "mono-lists" {
     Str(str);
   }
 
-  enum MarkRouteTo {
-    Mark(Mark);
-    Str(str);
-    MarkOrStrArray(arr<MarkOrStr>);
+  namespace MarkRoute {
+    enum To {
+      Mark(Mark);
+      Str(str);
+      MarkOrStrArray(arr<MarkOrStr>);
+    }
   }
 
-  enum LevelsValues {
-    @js(1) One;
-    @js(2) Two;
+  namespace levels {
+    enum Values {
+      @js(1) One;
+      @js(2) Two;
+    }
+
+    enum Return {
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
-  enum LevelsResult {
-    @js(1) One;
-    @js(2) Two;
+  namespace maybeKinds {
+    enum Values {
+      @js("x") X;
+      @js("y") Y;
+    }
+
+    enum Return {
+      @js("x") X;
+      @js("y") Y;
+    }
   }
 
-  enum MaybeKindsValues {
-    @js("x") X;
-    @js("y") Y;
-  }
+  namespace ModeOptions {
+    enum Kinds {
+      @js("x") X;
+      @js("y") Y;
+    }
 
-  enum MaybeKindsResult {
-    @js("x") X;
-    @js("y") Y;
-  }
-
-  enum ModeOptionsKinds {
-    @js("x") X;
-    @js("y") Y;
-  }
-
-  enum ModeOptionsLevels {
-    @js(1) One;
-    @js(2) Two;
+    enum Levels {
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
   export { tags, tagged, tagsLike, flags, join, sum, bagOf, Bag, rows, unique, lookup, joinTags, awaitTag, firstTag, nextTag, getTags, getMaybeTags, getFlags, fetchTags, fetchMaybeTags, Labels, describeOptions, getValue, Total, Mark, marks, maybeMarks, describeMarks, describeMaybeMarks, describeMarkOptions, route, describeRoute, parts, describeParts, modes, levels, maybeKinds, describeModeOptions, Tag, Tags, LabelOptions, MarkOptions, MarkRoute, Part, Mode, ModeOptions };

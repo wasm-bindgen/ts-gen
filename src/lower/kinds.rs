@@ -60,10 +60,34 @@ enum Role {
     Own,
 }
 
+/// An enum's name: in its owner's namespace, or in the container.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct Name {
+    owner: Option<String>,
+    name: String,
+}
+
+impl Name {
+    fn top(name: impl Into<String>) -> Name {
+        Name {
+            owner: None,
+            name: name.into(),
+        }
+    }
+
+    fn path(&self) -> abi::Type {
+        match &self.owner {
+            Some(owner) => abi::Type::named([owner.as_str(), self.name.as_str()]),
+            None => abi::Type::named([self.name.as_str()]),
+        }
+    }
+}
+
 impl Site {
     fn new(owner: Option<&str>, anchor: &str) -> Site {
         Site {
-            owner: owner.map(names::pascal),
+            // A function's name is no type's, and its namespace's is.
+            owner: owner.map(names::escape_type),
             member: None,
             anchor: names::pascal(anchor),
             alias: false,
@@ -94,28 +118,31 @@ impl Site {
 
     /// The names it asks for, the first it can have being its union's.
     /// `lone` is of a literal alone, which is no kind of its use.
-    fn wanted(&self, lone: bool) -> Vec<String> {
+    fn wanted(&self, lone: bool) -> Vec<Name> {
         if self.nested {
             return Vec::new();
         }
         if self.alias {
-            return vec![self.anchor.clone()];
+            return vec![Name::top(&self.anchor)];
         }
-        let kinds = |names: Vec<String>| match lone {
+        let kinds = |names: &[String]| match lone {
             true => Vec::new(),
-            false => names.iter().map(|n| kind(n)).collect(),
+            false => names.iter().map(|n| kind(n)).collect::<Vec<_>>(),
         };
-        let Some(owned) = self.owned() else {
-            return kinds(vec![self.anchor.clone()]);
+        let (Some(owner), Some(owned)) = (&self.owner, self.owned()) else {
+            let names = kinds(std::slice::from_ref(&self.anchor));
+            return names.into_iter().map(Name::top).collect();
         };
-        let mut names = match (&self.owner, &self.member) {
-            (Some(owner), Some(member)) => {
-                vec![owned, format!("{owner}{member}{}", self.anchor)]
-            }
-            _ => vec![owned],
+        let mut names = vec![owned];
+        if let Some(member) = &self.member {
+            names.push(format!("{member}{}", self.anchor));
+        }
+        names.extend(kinds(&names.clone()));
+        let within = |name| Name {
+            owner: Some(owner.clone()),
+            name,
         };
-        names.extend(kinds(names.clone()));
-        names
+        names.into_iter().map(within).collect()
     }
 
     fn alias(name: &str) -> Site {
@@ -136,14 +163,14 @@ impl Site {
         }
     }
 
-    /// The name its owner gives its union: the path to the value, a
-    /// method's name being what it does and not what it gives.
+    /// The name of its union in its owner: the value's, a method's name
+    /// being what it does and not what it gives.
     fn owned(&self) -> Option<String> {
-        let owner = self.owner.as_deref().filter(|_| !self.nested)?;
+        self.owner.as_ref().filter(|_| !self.nested)?;
         Some(match self.role {
-            Role::Value => format!("{owner}{}", self.anchor),
-            Role::Result => suffixed(&format!("{owner}{}", self.anchor), "Result"),
-            Role::Own => suffixed(owner, "Result"),
+            Role::Value => self.anchor.clone(),
+            Role::Result => suffixed(&self.anchor, "Result"),
+            Role::Own => "Return".to_string(),
         })
     }
 }
@@ -179,6 +206,7 @@ pub(super) fn name_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
         rewriting: false,
         uses: IndexMap::new(),
         named: HashMap::new(),
+        within: HashSet::new(),
         aliases: HashMap::new(),
         aliased: Vec::new(),
         scoped: HashMap::new(),
@@ -327,14 +355,17 @@ struct Pass<'a> {
     /// arms spell.
     /// The name of each use's arms, and whether they are one literal.
     uses: IndexMap<(Site, String), (String, bool)>,
-    named: HashMap<(Site, String), String>,
+    named: HashMap<(Site, String), Name>,
+    /// What each namespace of the container declares, with the names
+    /// given in it.
+    within: HashSet<(String, String)>,
     /// The aliases of the container that are each the enum of its own
     /// union, by the union's arms.
     aliases: HashMap<String, Vec<String>>,
     /// Every enum a union alias declared, with its container.
     aliased: Vec<(Scope, String)>,
     /// The container's enums, by name.
-    enums: IndexMap<String, abi::Enum>,
+    enums: IndexMap<Name, abi::Enum>,
     /// The enum of each set of literals a type argument is, by the set.
     elements: HashMap<String, String>,
     /// The alias of each set of literals in a namespace or a module, by
@@ -449,10 +480,37 @@ impl<'a> Pass<'a> {
         self.rewriting = false;
         self.uses.clear();
         self.aliases.clear();
+        self.within.clear();
+        for d in from {
+            match d {
+                abi::Decl::Namespace(n) => {
+                    let names = n.items.iter().filter_map(|d| d.name());
+                    self.within
+                        .extend(names.map(|i| (n.name.clone(), i.to_string())));
+                }
+                abi::Decl::Class(c) => {
+                    let statics = c.members.iter().filter(|m| m.is_static);
+                    let names = statics.filter_map(|m| match &m.kind {
+                        abi::MemberKind::New(n) => n.as_ref(),
+                        abi::MemberKind::Method(n)
+                        | abi::MemberKind::Get(n)
+                        | abi::MemberKind::Set(n) => Some(n),
+                    });
+                    self.within
+                        .extend(names.map(|i| (c.name.clone(), i.clone())));
+                }
+                _ => {}
+            }
+        }
         for d in from {
             self.decl(d, cx);
         }
         self.named = self.assign();
+        let given = self.named.values().filter_map(|n| {
+            let owner = n.owner.clone()?;
+            Some((owner, n.name.clone()))
+        });
+        self.within.extend(given.collect::<Vec<_>>());
         self.rewriting = true;
         self.enums.clear();
         let mut kept = Vec::with_capacity(to.len());
@@ -462,31 +520,60 @@ impl<'a> Pass<'a> {
                 _ => kept.extend(self.decl(d, cx)),
             }
         }
-        kept.extend(
-            std::mem::take(&mut self.enums)
-                .into_values()
-                .map(abi::Decl::Enum),
-        );
+        for (name, e) in std::mem::take(&mut self.enums) {
+            let Some(owner) = name.owner else {
+                kept.push(abi::Decl::Enum(e));
+                continue;
+            };
+            let at = kept
+                .iter()
+                .position(|d| matches!(d, abi::Decl::Namespace(n) if n.name == owner));
+            let at = at.unwrap_or_else(|| {
+                let mut meta = abi::Meta::default();
+                if let Some(js) = owner
+                    .strip_suffix('_')
+                    .filter(|js| abi::is_builtin_name(js))
+                {
+                    meta.attrs.js.push(abi::JsEntry::Name(js.to_string()));
+                }
+                kept.push(abi::Decl::Namespace(abi::Namespace {
+                    meta,
+                    export: false,
+                    name: owner,
+                    items: Vec::new(),
+                }));
+                kept.len() - 1
+            });
+            if let abi::Decl::Namespace(n) = &mut kept[at] {
+                n.items.push(abi::Decl::Enum(e));
+            }
+        }
         *to = kept;
     }
 
     /// A name for each union of each site: the first of the names it asks
     /// for ([`Site::wanted`]) that no declaration has and that no use of
     /// other arms asks for beside it, and otherwise the name of its arms.
-    fn assign(&mut self) -> HashMap<(Site, String), String> {
+    fn assign(&mut self) -> HashMap<(Site, String), Name> {
         let uses: Vec<(&Site, &String, &(String, bool))> =
             self.uses.iter().map(|((s, k), c)| (s, k, c)).collect();
         // A literal alone is named for itself, and is no kind of its use.
-        let wanted: Vec<Vec<String>> = uses.iter().map(|(s, _, c)| s.wanted(c.1)).collect();
+        let wanted: Vec<Vec<Name>> = uses.iter().map(|(s, _, c)| s.wanted(c.1)).collect();
         let tiers = wanted.iter().map(Vec::len).max().unwrap_or(0);
-        let mut names: Vec<Option<String>> = vec![None; uses.len()];
+        let mut names: Vec<Option<Name>> = vec![None; uses.len()];
         // The arms each name given is the enum of.
-        let mut given: HashMap<String, &str> = HashMap::new();
+        let mut given: HashMap<Name, &str> = HashMap::new();
+        let taken = |name: &Name| match &name.owner {
+            Some(owner) => self.within.contains(&(owner.clone(), name.name.clone())),
+            None => {
+                matches!(name.name.as_str(), "Kind" | "Result") || self.taken.contains(&name.name)
+            }
+        };
         for tier in 0..tiers {
             // The arms that ask for each name, those of more than a literal
             // first: a literal alone yields the name to them, since the
             // use's other values name the use.
-            let mut claims: HashMap<&str, [Vec<&str>; 2]> = HashMap::new();
+            let mut claims: HashMap<&Name, [Vec<&str>; 2]> = HashMap::new();
             for (i, (_, key, contents)) in uses.iter().enumerate() {
                 if let (None, Some(name)) = (&names[i], wanted[i].get(tier)) {
                     let keys = &mut claims.entry(name).or_default()[contents.1 as usize];
@@ -499,10 +586,8 @@ impl<'a> Pass<'a> {
                 let (None, Some(name)) = (&names[i], wanted[i].get(tier)) else {
                     continue;
                 };
-                let free = !matches!(name.as_str(), "Kind" | "Result")
-                    && !self.taken.contains(name)
-                    && given.get(name).is_none_or(|k| k == key);
-                let [more, lone] = &claims[name.as_str()];
+                let free = !taken(name) && given.get(name).is_none_or(|k| k == key);
+                let [more, lone] = &claims[name];
                 let only = match contents.1 {
                     false => more.len() == 1,
                     true => more.is_empty() && lone.len() == 1,
@@ -517,7 +602,7 @@ impl<'a> Pass<'a> {
         // for the value it is of too, since the literal alone is a word of
         // any meaning (`ModeByob`): for its own, so that no other use of
         // the literal names it.
-        let mut spelled: HashMap<(&str, Option<&str>), String> = HashMap::new();
+        let mut spelled: HashMap<(&str, Option<&str>), Name> = HashMap::new();
         for (i, (site, key, contents)) in uses.iter().enumerate() {
             if names[i].is_some() {
                 continue;
@@ -528,12 +613,11 @@ impl<'a> Pass<'a> {
                 let contents = format!("{}{}", of.unwrap_or_default(), contents.0);
                 let mut n = 1;
                 let name = loop {
-                    let name = match n {
+                    let name = Name::top(match n {
                         1 => contents.clone(),
                         _ => format!("{contents}{n}"),
-                    };
-                    let free =
-                        !self.taken.contains(&name) && given.get(&name).is_none_or(|k| k == key);
+                    });
+                    let free = !taken(&name) && given.get(&name).is_none_or(|k| k == key);
                     if free {
                         break name;
                     }
@@ -886,22 +970,64 @@ impl<'a> Pass<'a> {
                 self.uses
                     .entry(at)
                     .or_insert_with(|| (spelled(&arms), lone));
-                String::new()
+                Name::top("")
             }
             true => self.named[&(site.clone(), key.clone())].clone(),
         };
-        let declared = self.aliases.get(&key).is_some_and(|a| a.contains(&name));
+        let declared = name.owner.is_none()
+            && self
+                .aliases
+                .get(&key)
+                .is_some_and(|a| a.contains(&name.name));
         if self.rewriting && declared {
-            return abi::Type::named([name]);
+            return name.path();
         }
-        let arms = self.arms(&arms, cx, &site.within());
+        let mut arms = self.arms(&arms, cx, &site.within());
+        if let Some(owner) = &name.owner {
+            for arm in &mut arms {
+                *arm = self.outside(arm, owner, cx);
+            }
+        }
         if self.rewriting && !self.enums.contains_key(&name) {
-            match self.declare(&name, &arms) {
+            match self.declare(&name.name, &arms) {
                 Some(e) => _ = self.enums.insert(name.clone(), e),
                 None => return abi::Type::Any,
             }
         }
-        abi::Type::named([name])
+        name.path()
+    }
+
+    /// `t`, written in the container of `cx`, as it reads inside the
+    /// namespace `owner`: a path the namespace's own names would take is
+    /// from the container.
+    fn outside(&self, t: &abi::Type, owner: &str, cx: &Context<'a>) -> abi::Type {
+        t.map_named(&|r| {
+            let first = r.path.segments.first()?;
+            let hidden = r.path.base == abi::Base::Lexical
+                && self.within.contains(&(owner.to_string(), first.clone()));
+            if !hidden {
+                return None;
+            }
+            let path = match self.symbols.absolute_path(&r.path, cx) {
+                path if path.base != abi::Base::Lexical => path,
+                _ => abi::Path {
+                    base: match cx.module {
+                        Some(m) => abi::Base::Module(m.to_string()),
+                        None => abi::Base::Root,
+                    },
+                    segments: cx
+                        .namespace
+                        .iter()
+                        .map(|s| s.to_string())
+                        .chain(r.path.segments.iter().cloned())
+                        .collect(),
+                },
+            };
+            Some(abi::Type::Named(abi::TypeRef {
+                path,
+                args: r.args.iter().map(|a| self.outside(a, owner, cx)).collect(),
+            }))
+        })
     }
 
     /// What tells the union of `arms`, written in `cx`, from another: its

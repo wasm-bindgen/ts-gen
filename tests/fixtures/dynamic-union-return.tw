@@ -4,61 +4,71 @@ with std;
 
 interface Erased {
   @js(object = { content = content, tags = tags })
-  new(content: ErasedContent, tags: arr<ErasedTags>);
+  new(content: Erased.Content, tags: arr<Erased.Tags>);
   /// Mixed primitives + objects — no LUB, becomes a dynamic union.
-  get content(): ErasedContent;
+  get content(): Erased.Content;
   /// Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes
   /// the union's enum as its element under per-monomorphization.
-  get tags(): arr<ErasedTags>;
+  get tags(): arr<Erased.Tags>;
 }
 
 @js(instance = [variant = "a"] | [variant = "b"])
 interface NoErasure {
   @js(object = { variant = variant, name = name })
-  new(variant: NoErasureVariant, name: str);
+  new(variant: NoErasure.Variant, name: str);
   /// Literal widening — lowers to `string`, no enum synthesised.
-  get variant(): NoErasureVariant;
+  get variant(): NoErasure.Variant;
   /// Plain type — no enum synthesised.
   get name(): str;
 }
 
 /// The awaited value is a top-level return: the enum is synthesised.
-fetchValue(): future<FetchValueResult>;
+fetchValue(): future<fetchValue.Return>;
 
 interface Lookup {
   /// A result admitting `null` keeps the enum, inside its carrier.
-  find(name: str): LookupFindResult! throws;
+  find(name: str): Lookup.FindResult! throws;
 }
 
 /// As does an awaited one.
-fetchMaybe(): future<FetchMaybeResult?>;
+fetchMaybe(): future<fetchMaybe.Return?>;
 
-enum ErasedContent {
-  Str(str);
-  Buffer(buffer);
+namespace Erased {
+  enum Content {
+    Str(str);
+    Buffer(buffer);
+  }
+
+  enum Tags {
+    @js(32) N32;
+    @js("foo") Foo;
+  }
 }
 
-enum ErasedTags {
-  @js(32) N32;
-  @js("foo") Foo;
+namespace NoErasure {
+  enum Variant {
+    @js("a") A;
+    @js("b") B;
+  }
 }
 
-enum NoErasureVariant {
-  @js("a") A;
-  @js("b") B;
+namespace fetchValue {
+  enum Return {
+    @js(32) N32;
+    @js("foo") Foo;
+  }
 }
 
-enum FetchValueResult {
-  @js(32) N32;
-  @js("foo") Foo;
+namespace Lookup {
+  enum FindResult {
+    Str(str);
+    ArrayBuffer(ArrayBuffer);
+  }
 }
 
-enum LookupFindResult {
-  Str(str);
-  ArrayBuffer(ArrayBuffer);
-}
-
-enum FetchMaybeResult {
-  @js(32) N32;
-  @js("foo") Foo;
+namespace fetchMaybe {
+  enum Return {
+    @js(32) N32;
+    @js("foo") Foo;
+  }
 }

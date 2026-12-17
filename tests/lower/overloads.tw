@@ -4,8 +4,8 @@ ir 1;
 interface KV {
   get(key: str, type: TypeText): future<str!>;
   get(key: str, type: TypeJson): future<Any>;
-  put(key: str, value: KVValue): future<unit>;
-  put(key: str, value: KVValue, options: PutOptions): future<unit>;
+  put(key: str, value: KV.Value): future<unit>;
+  put(key: str, value: KV.Value, options: PutOptions): future<unit>;
 }
 
 interface PutOptions {
@@ -16,7 +16,7 @@ interface PutOptions {
 }
 
 class Node {
-  append(child: NodeChild) throws;
+  append(child: Node.Child) throws;
   remove() throws;
   get signal(): AbortSignal!;
   set signal(value: AbortSignal!);
@@ -24,8 +24,8 @@ class Node {
 
 draw(x: f64, y: f64) throws;
 draw(p: Point) throws;
-pick(mode: PickMode): str throws;
-pick(mode: PickMode, n: f64): str throws;
+pick(mode: pick.Mode): str throws;
+pick(mode: pick.Mode, n: f64): str throws;
 rest(first: str, ...more: arr<f64>) throws;
 optionalRest() throws;
 optionalRest(label: str?, ...data: arr<Any>) throws;
@@ -78,8 +78,8 @@ interface Store {
 interface StoreReader {
   @js(object = { mode = "byob" })
   new();
-  get mode(): StoreReaderMode;
-  set mode(value: StoreReaderMode);
+  get mode(): StoreReader.Mode;
+  set mode(value: StoreReader.Mode);
   get size(): f64?;
   set size(value: f64);
 }
@@ -102,16 +102,16 @@ interface StoreWriteOptions {
 interface StoreGetReaderOptions {
   @js(object = { mode = "byob" })
   new();
-  get mode(): StoreGetReaderOptionsMode;
-  set mode(value: StoreGetReaderOptionsMode);
+  get mode(): StoreGetReaderOptions.Mode;
+  set mode(value: StoreGetReaderOptions.Mode);
 }
 
 @js(instance = [mode = "exclusive"])
 interface StoreHow {
   @js(object = { mode = "exclusive" })
   new();
-  get mode(): StoreHowMode;
-  set mode(value: StoreHowMode);
+  get mode(): StoreHow.Mode;
+  set mode(value: StoreHow.Mode);
 }
 
 interface PartialGetOptionsUndefined {
@@ -133,29 +133,41 @@ enum TypeJson {
   @js("json") Json;
 }
 
-enum KVValue {
-  Str(str);
-  ArrayBuffer(ArrayBuffer);
+namespace KV {
+  enum Value {
+    Str(str);
+    ArrayBuffer(ArrayBuffer);
+  }
 }
 
-enum NodeChild {
-  Node(Node);
-  Str(str);
+namespace Node {
+  enum Child {
+    Node(Node);
+    Str(str);
+  }
 }
 
-enum PickMode {
-  @js("fast") Fast;
-  @js("slow") Slow;
+namespace pick {
+  enum Mode {
+    @js("fast") Fast;
+    @js("slow") Slow;
+  }
 }
 
-enum StoreReaderMode {
-  @js("byob") Byob;
+namespace StoreReader {
+  enum Mode {
+    @js("byob") Byob;
+  }
 }
 
-enum StoreGetReaderOptionsMode {
-  @js("byob") Byob;
+namespace StoreGetReaderOptions {
+  enum Mode {
+    @js("byob") Byob;
+  }
 }
 
-enum StoreHowMode {
-  @js("exclusive") Exclusive;
+namespace StoreHow {
+  enum Mode {
+    @js("exclusive") Exclusive;
+  }
 }

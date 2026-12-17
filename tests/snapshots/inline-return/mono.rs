@@ -14,7 +14,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn address<T>(this: &Cursor<T>) -> Result<CursorAddressReturn, JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn cost<T>(this: &Cursor<T>) -> Result<CursorCostResult, JsValue>;
+    pub fn cost<T>(this: &Cursor<T>) -> Result<cursor::CostResult, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -246,69 +246,77 @@ impl ImageOptionsBorderTop {
         inner
     }
 }
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum CursorCostResult {
-    String(String),
-    Object(Object),
-}
-impl ::core::convert::From<&str> for CursorCostResult {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod cursor {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum CostResult {
+        String(String),
+        Object(Object),
+    }
+    impl ::core::convert::From<&str> for CostResult {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for CostResult {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for CostResult {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for CostResult {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for CostResult {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<Object> for CostResult {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for CostResult {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::CursorCostReturnTotal> for CostResult {
+        fn from(value: super::CursorCostReturnTotal) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&super::CursorCostReturnTotal> for CostResult {
+        fn from(value: &super::CursorCostReturnTotal) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<super::CursorCostReturnPerItem> for CostResult {
+        fn from(value: super::CursorCostReturnPerItem) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&super::CursorCostReturnPerItem> for CostResult {
+        fn from(value: &super::CursorCostReturnPerItem) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
     }
 }
-impl ::core::convert::From<::std::string::String> for CursorCostResult {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
+pub mod image_options {
+    #[allow(unused_imports)]
+    use super::*;
+    pub type Border = Object;
 }
-impl ::core::convert::From<&::std::string::String> for CursorCostResult {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for CursorCostResult {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for CursorCostResult {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Object> for CursorCostResult {
-    fn from(value: Object) -> Self {
-        Self::Object(value)
-    }
-}
-impl ::core::convert::From<&Object> for CursorCostResult {
-    fn from(value: &Object) -> Self {
-        Self::Object(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<CursorCostReturnTotal> for CursorCostResult {
-    fn from(value: CursorCostReturnTotal) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&CursorCostReturnTotal> for CursorCostResult {
-    fn from(value: &CursorCostReturnTotal) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
-impl ::core::convert::From<CursorCostReturnPerItem> for CursorCostResult {
-    fn from(value: CursorCostReturnPerItem) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&CursorCostReturnPerItem> for CursorCostResult {
-    fn from(value: &CursorCostReturnPerItem) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
-pub type ImageOptionsBorder = Object;

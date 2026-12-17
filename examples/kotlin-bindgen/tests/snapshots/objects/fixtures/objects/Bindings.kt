@@ -97,13 +97,13 @@ fun Search.setRanking(value: SearchRanking) {
 
 external interface Streaming : JsAny
 
-var Streaming.stream: StreamingStream
+var Streaming.stream: Streaming_Stream
     get() {
         val r0 = fixtures.objects.flat.Streaming_get_stream(this)
-        return StreamingStream.fromIndex(r0)
+        return Streaming_Stream.fromIndex(r0)
     }
     set(value) {
-        fixtures.objects.flat.Streaming_set_stream_StreamingStream(this, value.index)
+        fixtures.objects.flat.Streaming_set_stream_Streaming_Stream(this, value.index)
     }
 
 val Streaming.ranking: SearchRanking?
@@ -118,15 +118,15 @@ fun Streaming.setRanking(value: SearchRanking) {
 
 external interface Headers2 : JsAny
 
-var Headers2.x_custom_cost: Headers2XCustomCost
+var Headers2.x_custom_cost: Headers2_XCustomCost
     get() {
         val r0 = fixtures.objects.flat.Headers2_get_x_custom_cost(this)
         val s1 = fixtures.objects.flat.ret_externref()
-        return decodeHeaders2XCustomCost(r0, s1)!!
+        return decodeHeaders2_XCustomCost(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeHeaders2XCustomCost(value)
-        fixtures.objects.flat.Headers2_set_x_custom_cost_Headers2XCustomCost(this, w2.arm, w2.s0)
+        val w2 = encodeHeaders2_XCustomCost(value)
+        fixtures.objects.flat.Headers2_set_x_custom_cost_Headers2_XCustomCost(this, w2.arm, w2.s0)
     }
 
 external interface Outline : JsAny
@@ -402,21 +402,21 @@ fun Headers2XCustomCostTotal.setTotal(value: Double) {
 
 external interface PartialHeaders2 : JsAny
 
-val PartialHeaders2.x_custom_cost: PartialHeaders2XCustomCost?
+val PartialHeaders2.x_custom_cost: PartialHeaders2_XCustomCost?
     get() {
         val r0 = fixtures.objects.flat.PartialHeaders2_get_x_custom_cost(this)
         val s1 = fixtures.objects.flat.ret_externref()
-        return decodePartialHeaders2XCustomCost(r0, s1)
+        return decodePartialHeaders2_XCustomCost(r0, s1)
     }
 
-fun PartialHeaders2.setX_custom_cost(value: PartialHeaders2XCustomCost) {
-    val w0 = encodePartialHeaders2XCustomCost(value)
-    fixtures.objects.flat.PartialHeaders2_set_x_custom_cost_PartialHeaders2XCustomCost(this, w0.arm, w0.s0)
+fun PartialHeaders2.setX_custom_cost(value: PartialHeaders2_XCustomCost) {
+    val w0 = encodePartialHeaders2_XCustomCost(value)
+    fixtures.objects.flat.PartialHeaders2_set_x_custom_cost_PartialHeaders2_XCustomCost(this, w0.arm, w0.s0)
 }
 
-fun PartialHeaders2.setX_custom_cost(value: Headers2XCustomCostPerToken) = setX_custom_cost(PartialHeaders2XCustomCost.Headers2XCustomCostPerToken(value))
-fun PartialHeaders2.setX_custom_cost(value: Headers2XCustomCostTotal) = setX_custom_cost(PartialHeaders2XCustomCost.Headers2XCustomCostTotal(value))
-fun PartialHeaders2.setX_custom_cost(value: String) = setX_custom_cost(PartialHeaders2XCustomCost.Str(value))
+fun PartialHeaders2.setX_custom_cost(value: Headers2XCustomCostPerToken) = setX_custom_cost(PartialHeaders2_XCustomCost.Headers2XCustomCostPerToken(value))
+fun PartialHeaders2.setX_custom_cost(value: Headers2XCustomCostTotal) = setX_custom_cost(PartialHeaders2_XCustomCost.Headers2XCustomCostTotal(value))
+fun PartialHeaders2.setX_custom_cost(value: String) = setX_custom_cost(PartialHeaders2_XCustomCost.Str(value))
 
 external interface Record<V : JsAny?> : JsAny
 
@@ -451,15 +451,15 @@ fun Streaming(): Streaming {
     return r0!!.unsafeCast<Streaming>()
 }
 
-fun Headers2(xCustomCost: Headers2XCustomCost): Headers2 {
-    val w0 = encodeHeaders2XCustomCost(xCustomCost)
-    val r1 = fixtures.objects.flat.Headers2_new_Headers2XCustomCost(w0.arm, w0.s0)
+fun Headers2(xCustomCost: Headers2_XCustomCost): Headers2 {
+    val w0 = encodeHeaders2_XCustomCost(xCustomCost)
+    val r1 = fixtures.objects.flat.Headers2_new_Headers2_XCustomCost(w0.arm, w0.s0)
     return r1!!.unsafeCast<Headers2>()
 }
 
-fun Headers2(xCustomCost: Headers2XCustomCostPerToken): Headers2 = Headers2(Headers2XCustomCost.Headers2XCustomCostPerToken(xCustomCost))
-fun Headers2(xCustomCost: Headers2XCustomCostTotal): Headers2 = Headers2(Headers2XCustomCost.Headers2XCustomCostTotal(xCustomCost))
-fun Headers2(xCustomCost: String): Headers2 = Headers2(Headers2XCustomCost.Str(xCustomCost))
+fun Headers2(xCustomCost: Headers2XCustomCostPerToken): Headers2 = Headers2(Headers2_XCustomCost.Headers2XCustomCostPerToken(xCustomCost))
+fun Headers2(xCustomCost: Headers2XCustomCostTotal): Headers2 = Headers2(Headers2_XCustomCost.Headers2XCustomCostTotal(xCustomCost))
+fun Headers2(xCustomCost: String): Headers2 = Headers2(Headers2_XCustomCost.Str(xCustomCost))
 
 fun search(s: Search, t: Streaming, h: PartialHeaders2) {
     try { fixtures.objects.flat.search_Search_Streaming_PartialHeaders2(s, t, h) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -607,41 +607,41 @@ fun JsAny.toBorder(): Border {
     return decodeBorder(r1, s2, s3)!!
 }
 
-/** `StreamingStream` as its box: its arm's JS value. */
-fun StreamingStream.toJs(): JsAny {
-    return fixtures.objects.flat.box_StreamingStream(this.index)!!
+/** `Streaming_Stream` as its box: its arm's JS value. */
+fun Streaming_Stream.toJs(): JsAny {
+    return fixtures.objects.flat.box_Streaming_Stream(this.index)!!
 }
 
-/** The `StreamingStream` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStreamingStream(): StreamingStream {
-    val r0 = fixtures.objects.flat.unbox_StreamingStream(this)
-    return StreamingStream.fromIndex(r0)
+/** The `Streaming_Stream` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStreaming_Stream(): Streaming_Stream {
+    val r0 = fixtures.objects.flat.unbox_Streaming_Stream(this)
+    return Streaming_Stream.fromIndex(r0)
 }
 
-/** `Headers2XCustomCost` as its box: its arm's JS value. */
-fun Headers2XCustomCost.toJs(): JsAny {
-    val w0 = encodeHeaders2XCustomCost(this)
-    return fixtures.objects.flat.box_Headers2XCustomCost(w0.arm, w0.s0)!!
+/** `Headers2_XCustomCost` as its box: its arm's JS value. */
+fun Headers2_XCustomCost.toJs(): JsAny {
+    val w0 = encodeHeaders2_XCustomCost(this)
+    return fixtures.objects.flat.box_Headers2_XCustomCost(w0.arm, w0.s0)!!
 }
 
-/** The `Headers2XCustomCost` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toHeaders2XCustomCost(): Headers2XCustomCost {
-    val r1 = fixtures.objects.flat.unbox_Headers2XCustomCost(this)
+/** The `Headers2_XCustomCost` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toHeaders2_XCustomCost(): Headers2_XCustomCost {
+    val r1 = fixtures.objects.flat.unbox_Headers2_XCustomCost(this)
     val s2 = fixtures.objects.flat.ret_externref()
-    return decodeHeaders2XCustomCost(r1, s2)!!
+    return decodeHeaders2_XCustomCost(r1, s2)!!
 }
 
-/** `PartialHeaders2XCustomCost` as its box: its arm's JS value. */
-fun PartialHeaders2XCustomCost.toJs(): JsAny {
-    val w0 = encodePartialHeaders2XCustomCost(this)
-    return fixtures.objects.flat.box_PartialHeaders2XCustomCost(w0.arm, w0.s0)!!
+/** `PartialHeaders2_XCustomCost` as its box: its arm's JS value. */
+fun PartialHeaders2_XCustomCost.toJs(): JsAny {
+    val w0 = encodePartialHeaders2_XCustomCost(this)
+    return fixtures.objects.flat.box_PartialHeaders2_XCustomCost(w0.arm, w0.s0)!!
 }
 
-/** The `PartialHeaders2XCustomCost` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPartialHeaders2XCustomCost(): PartialHeaders2XCustomCost {
-    val r1 = fixtures.objects.flat.unbox_PartialHeaders2XCustomCost(this)
+/** The `PartialHeaders2_XCustomCost` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPartialHeaders2_XCustomCost(): PartialHeaders2_XCustomCost {
+    val r1 = fixtures.objects.flat.unbox_PartialHeaders2_XCustomCost(this)
     val s2 = fixtures.objects.flat.ret_externref()
-    return decodePartialHeaders2XCustomCost(r1, s2)!!
+    return decodePartialHeaders2_XCustomCost(r1, s2)!!
 }
 
 enum class FilterOp(val index: Int) {
@@ -728,58 +728,58 @@ fun decodeBorder(arm: Int, s0: Double, s1: JsAny?): Border? = when (arm) {
     else -> throw IllegalStateException("Border: arm $arm")
 }
 
-enum class StreamingStream(val index: Int) {
+enum class Streaming_Stream(val index: Int) {
     True(1);
 
     companion object {
-        fun fromIndex(index: Int): StreamingStream = entries.first { it.index == index }
+        fun fromIndex(index: Int): Streaming_Stream = entries.first { it.index == index }
     }
 }
 
-sealed interface Headers2XCustomCost {
-    data class Headers2XCustomCostPerToken(val value: fixtures.objects.Headers2XCustomCostPerToken) : Headers2XCustomCost
-    data class Headers2XCustomCostTotal(val value: fixtures.objects.Headers2XCustomCostTotal) : Headers2XCustomCost
-    data class Str(val value: String) : Headers2XCustomCost
+sealed interface Headers2_XCustomCost {
+    data class Headers2XCustomCostPerToken(val value: fixtures.objects.Headers2XCustomCostPerToken) : Headers2_XCustomCost
+    data class Headers2XCustomCostTotal(val value: fixtures.objects.Headers2XCustomCostTotal) : Headers2_XCustomCost
+    data class Str(val value: String) : Headers2_XCustomCost
 }
 
-class Headers2XCustomCostWire(val arm: Int, val s0: JsAny?)
+class Headers2_XCustomCostWire(val arm: Int, val s0: JsAny?)
 
-fun encodeHeaders2XCustomCost(v: Headers2XCustomCost?): Headers2XCustomCostWire = when (v) {
-    null -> Headers2XCustomCostWire(0, null)
-    is Headers2XCustomCost.Headers2XCustomCostPerToken -> Headers2XCustomCostWire(1, v.value)
-    is Headers2XCustomCost.Headers2XCustomCostTotal -> Headers2XCustomCostWire(2, v.value)
-    is Headers2XCustomCost.Str -> Headers2XCustomCostWire(3, v.value.toJsString())
+fun encodeHeaders2_XCustomCost(v: Headers2_XCustomCost?): Headers2_XCustomCostWire = when (v) {
+    null -> Headers2_XCustomCostWire(0, null)
+    is Headers2_XCustomCost.Headers2XCustomCostPerToken -> Headers2_XCustomCostWire(1, v.value)
+    is Headers2_XCustomCost.Headers2XCustomCostTotal -> Headers2_XCustomCostWire(2, v.value)
+    is Headers2_XCustomCost.Str -> Headers2_XCustomCostWire(3, v.value.toJsString())
 }
 
-fun decodeHeaders2XCustomCost(arm: Int, s0: JsAny?): Headers2XCustomCost? = when (arm) {
+fun decodeHeaders2_XCustomCost(arm: Int, s0: JsAny?): Headers2_XCustomCost? = when (arm) {
     0 -> null
-    1 -> Headers2XCustomCost.Headers2XCustomCostPerToken(s0!!.unsafeCast<Headers2XCustomCostPerToken>())
-    2 -> Headers2XCustomCost.Headers2XCustomCostTotal(s0!!.unsafeCast<Headers2XCustomCostTotal>())
-    3 -> Headers2XCustomCost.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("Headers2XCustomCost: arm $arm")
+    1 -> Headers2_XCustomCost.Headers2XCustomCostPerToken(s0!!.unsafeCast<Headers2XCustomCostPerToken>())
+    2 -> Headers2_XCustomCost.Headers2XCustomCostTotal(s0!!.unsafeCast<Headers2XCustomCostTotal>())
+    3 -> Headers2_XCustomCost.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("Headers2_XCustomCost: arm $arm")
 }
 
-sealed interface PartialHeaders2XCustomCost {
-    data class Headers2XCustomCostPerToken(val value: fixtures.objects.Headers2XCustomCostPerToken) : PartialHeaders2XCustomCost
-    data class Headers2XCustomCostTotal(val value: fixtures.objects.Headers2XCustomCostTotal) : PartialHeaders2XCustomCost
-    data class Str(val value: String) : PartialHeaders2XCustomCost
+sealed interface PartialHeaders2_XCustomCost {
+    data class Headers2XCustomCostPerToken(val value: fixtures.objects.Headers2XCustomCostPerToken) : PartialHeaders2_XCustomCost
+    data class Headers2XCustomCostTotal(val value: fixtures.objects.Headers2XCustomCostTotal) : PartialHeaders2_XCustomCost
+    data class Str(val value: String) : PartialHeaders2_XCustomCost
 }
 
-class PartialHeaders2XCustomCostWire(val arm: Int, val s0: JsAny?)
+class PartialHeaders2_XCustomCostWire(val arm: Int, val s0: JsAny?)
 
-fun encodePartialHeaders2XCustomCost(v: PartialHeaders2XCustomCost?): PartialHeaders2XCustomCostWire = when (v) {
-    null -> PartialHeaders2XCustomCostWire(0, null)
-    is PartialHeaders2XCustomCost.Headers2XCustomCostPerToken -> PartialHeaders2XCustomCostWire(1, v.value)
-    is PartialHeaders2XCustomCost.Headers2XCustomCostTotal -> PartialHeaders2XCustomCostWire(2, v.value)
-    is PartialHeaders2XCustomCost.Str -> PartialHeaders2XCustomCostWire(3, v.value.toJsString())
+fun encodePartialHeaders2_XCustomCost(v: PartialHeaders2_XCustomCost?): PartialHeaders2_XCustomCostWire = when (v) {
+    null -> PartialHeaders2_XCustomCostWire(0, null)
+    is PartialHeaders2_XCustomCost.Headers2XCustomCostPerToken -> PartialHeaders2_XCustomCostWire(1, v.value)
+    is PartialHeaders2_XCustomCost.Headers2XCustomCostTotal -> PartialHeaders2_XCustomCostWire(2, v.value)
+    is PartialHeaders2_XCustomCost.Str -> PartialHeaders2_XCustomCostWire(3, v.value.toJsString())
 }
 
-fun decodePartialHeaders2XCustomCost(arm: Int, s0: JsAny?): PartialHeaders2XCustomCost? = when (arm) {
+fun decodePartialHeaders2_XCustomCost(arm: Int, s0: JsAny?): PartialHeaders2_XCustomCost? = when (arm) {
     0 -> null
-    1 -> PartialHeaders2XCustomCost.Headers2XCustomCostPerToken(s0!!.unsafeCast<Headers2XCustomCostPerToken>())
-    2 -> PartialHeaders2XCustomCost.Headers2XCustomCostTotal(s0!!.unsafeCast<Headers2XCustomCostTotal>())
-    3 -> PartialHeaders2XCustomCost.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("PartialHeaders2XCustomCost: arm $arm")
+    1 -> PartialHeaders2_XCustomCost.Headers2XCustomCostPerToken(s0!!.unsafeCast<Headers2XCustomCostPerToken>())
+    2 -> PartialHeaders2_XCustomCost.Headers2XCustomCostTotal(s0!!.unsafeCast<Headers2XCustomCostTotal>())
+    3 -> PartialHeaders2_XCustomCost.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("PartialHeaders2_XCustomCost: arm $arm")
 }
 
 sealed interface Err {

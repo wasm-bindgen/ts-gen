@@ -85,7 +85,7 @@ async fn awaited_string_lists_have_a_handle_variant() {
 fn boolean_lists_cross_as_bool() {
     assert_eq!(flags(&[true, false]), "Array(boolean:true,boolean:false)");
     assert_eq!(get_flags(), [true, false]);
-    assert!(matches!(get_value(), GetValueResult::VecOfBool(v) if v == [true, false]));
+    assert!(matches!(get_value(), get_value::Return::VecOfBool(v) if v == [true, false]));
 }
 
 #[wasm_bindgen_test]
@@ -115,37 +115,37 @@ fn variadic_constructors_spread_the_list() {
 #[wasm_bindgen_test]
 fn union_lists_keep_the_enum_as_their_element() {
     let read = marks();
-    assert!(matches!(&read[0], MarksResult::Mark(m) if m.text() == "m"));
-    assert!(matches!(&read[1], MarksResult::String(s) if s == "s"));
+    assert!(matches!(&read[0], marks::Return::Mark(m) if m.text() == "m"));
+    assert!(matches!(&read[1], marks::Return::String(s) if s == "s"));
     // The read's enum isn't the argument's: each arm converts.
-    let values: Vec<DescribeMarksValues> = read
+    let values: Vec<describe_marks::Values> = read
         .iter()
         .map(|part| match part {
-            MarksResult::Mark(mark) => mark.into(),
-            MarksResult::String(s) => s.into(),
+            marks::Return::Mark(mark) => mark.into(),
+            marks::Return::String(s) => s.into(),
         })
         .collect();
     assert_eq!(describe_marks(&values), "Array(object:Mark(m),string:s)");
 
     let read = maybe_marks();
-    assert!(matches!(&read[0], Some(MaybeMarksResult::Mark(m)) if m.text() == "m"));
+    assert!(matches!(&read[0], Some(maybe_marks::Return::Mark(m)) if m.text() == "m"));
     assert!(read[1].is_none());
-    assert!(matches!(&read[2], Some(MaybeMarksResult::String(s)) if s == "s"));
+    assert!(matches!(&read[2], Some(maybe_marks::Return::String(s)) if s == "s"));
 
     let mark = Mark::new("w").unwrap();
     assert_eq!(
         describe_maybe_marks(&[
-            Nullable::Value(DescribeMaybeMarksValues::Mark(mark.clone())),
+            Nullable::Value(describe_maybe_marks::Values::Mark(mark.clone())),
             Nullable::Null,
-            Nullable::Value(DescribeMaybeMarksValues::String("t".into())),
+            Nullable::Value(describe_maybe_marks::Values::String("t".into())),
         ]),
         "Array(object:Mark(w),object:null,string:t)"
     );
 
     let options = MarkOptions::builder()
         .marks(&[
-            MarkOptionsMarks::String("o".into()),
-            MarkOptionsMarks::Mark(mark),
+            mark_options::Marks::String("o".into()),
+            mark_options::Marks::Mark(mark),
         ])
         .build();
     assert_eq!(
@@ -155,7 +155,7 @@ fn union_lists_keep_the_enum_as_their_element() {
     assert_eq!(options.marks().map(|marks| marks.len()), Some(2));
 
     // A list of a union is an arm of a union.
-    let Some(MarkRouteTo::VecOfMarkOrStr(to)) = route().to() else {
+    let Some(mark_route::To::VecOfMarkOrStr(to)) = route().to() else {
         panic!("expected the list arm");
     };
     assert!(matches!(&to[0], MarkOrStr::Mark(m) if m.text() == "m"));
@@ -175,23 +175,27 @@ fn named_union_lists_keep_the_alias_enum_as_their_element() {
 fn literal_lists_keep_the_enum_as_their_element() {
     assert_eq!(modes(&[Mode::Slow, Mode::Fast]), [Mode::Slow, Mode::Fast]);
     assert_eq!(
-        levels(&[LevelsValues::Two, LevelsValues::One]),
-        [LevelsResult::Two, LevelsResult::One]
+        levels(&[levels::Values::Two, levels::Values::One]),
+        [levels::Return::Two, levels::Return::One]
     );
     assert_eq!(
         maybe_kinds(&[
-            Nullable::Value(MaybeKindsValues::Y),
+            Nullable::Value(maybe_kinds::Values::Y),
             Nullable::Null,
-            Nullable::Value(MaybeKindsValues::X),
+            Nullable::Value(maybe_kinds::Values::X),
         ]),
-        [Some(MaybeKindsResult::Y), None, Some(MaybeKindsResult::X)]
+        [
+            Some(maybe_kinds::Return::Y),
+            None,
+            Some(maybe_kinds::Return::X)
+        ]
     );
 
     // A getter reads what its setter wrote.
     let options = ModeOptions::builder()
         .modes(&[Mode::Fast])
-        .kinds(&[ModeOptionsKinds::Y, ModeOptionsKinds::X])
-        .levels(&[ModeOptionsLevels::Two])
+        .kinds(&[mode_options::Kinds::Y, mode_options::Kinds::X])
+        .levels(&[mode_options::Levels::Two])
         .build();
     assert_eq!(
         describe_mode_options(&options),
@@ -200,8 +204,8 @@ fn literal_lists_keep_the_enum_as_their_element() {
     assert_eq!(options.modes(), Some(vec![Mode::Fast]));
     assert_eq!(
         options.kinds(),
-        Some(vec![ModeOptionsKinds::Y, ModeOptionsKinds::X])
+        Some(vec![mode_options::Kinds::Y, mode_options::Kinds::X])
     );
     options.set_levels(&options.levels().unwrap());
-    assert_eq!(options.levels(), Some(vec![ModeOptionsLevels::Two]));
+    assert_eq!(options.levels(), Some(vec![mode_options::Levels::Two]));
 }

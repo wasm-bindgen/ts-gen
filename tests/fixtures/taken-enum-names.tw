@@ -12,28 +12,28 @@ class Bar {
   set b(value: str);
 }
 
-write(v: WriteV) throws;
-read(): ReadResult throws;
-grade(): GradeResult throws;
-value(v: ValueV) throws;
+write(v: write.V) throws;
+read(): read.Return throws;
+grade(): grade.Return throws;
+value(v: value.V) throws;
 
 interface Held {
   @js(object = { grade = grade, either = either })
-  new(grade: HeldGrade, either: HeldEither);
-  get grade(): HeldGrade;
-  set grade(value: HeldGrade);
-  get either(): HeldEither;
-  set either(value: HeldEither);
+  new(grade: Held.Grade, either: Held.Either);
+  get grade(): Held.Grade;
+  set grade(value: Held.Grade);
+  get either(): Held.Either;
+  set either(value: Held.Either);
 }
 
-either(): EitherResult throws;
+either(): either.Return throws;
 
 @js(instance = [level = 0] | [level = 1] | [level = 2])
 interface Levels {
   @js(object = { level = level })
-  new(level: LevelsLevel);
-  get level(): LevelsLevel;
-  set level(value: LevelsLevel);
+  new(level: Levels.Level);
+  get level(): Levels.Level;
+  set level(value: Levels.Level);
 }
 
 enum Grade {
@@ -94,77 +94,97 @@ module "writer" {
     set y(value: str);
   }
 
-  write(v: WriteV) throws;
-  value(v: ValueV) throws;
+  write(v: write.V) throws;
+  value(v: value.V) throws;
 
   class Keeper {
-    new(v: KeeperV) throws;
-    set kept(value: KeeperKept);
-    keep(v: KeeperV) throws;
+    new(v: Keeper.V) throws;
+    set kept(value: Keeper.Kept);
+    keep(v: Keeper.V) throws;
   }
 
-  enum WriteV {
-    Foo(Foo);
-    Bar(Bar);
+  namespace write {
+    enum V {
+      Foo(Foo);
+      Bar(Bar);
+    }
   }
 
-  enum ValueV {
-    Str(str);
-    Bool(bool);
+  namespace value {
+    enum V {
+      Str(str);
+      Bool(bool);
+    }
   }
 
-  enum KeeperV {
-    Foo(Foo);
-    Bar(Bar);
-  }
+  namespace Keeper {
+    enum V {
+      Foo(Foo);
+      Bar(Bar);
+    }
 
-  enum KeeperKept {
-    Str(str);
-    Bool(bool);
+    enum Kept {
+      Str(str);
+      Bool(bool);
+    }
   }
 
   export { Foo, Bar, write, value, Keeper, Own };
 }
 
-enum WriteV {
-  Foo(Foo);
-  Bar(Bar);
+namespace write {
+  enum V {
+    Foo(Foo);
+    Bar(Bar);
+  }
 }
 
-enum ReadResult {
-  Foo(Foo);
-  Bar(Bar);
+namespace read {
+  enum Return {
+    Foo(Foo);
+    Bar(Bar);
+  }
 }
 
-enum GradeResult {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace grade {
+  enum Return {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
 }
 
-enum ValueV {
-  Str(str);
-  F64(f64);
+namespace value {
+  enum V {
+    Str(str);
+    F64(f64);
+  }
 }
 
-enum HeldGrade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace Held {
+  enum Grade {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
+
+  enum Either {
+    Foo(Foo);
+    Bar(Bar);
+  }
 }
 
-enum HeldEither {
-  Foo(Foo);
-  Bar(Bar);
+namespace either {
+  enum Return {
+    Foo(Foo);
+    Bar(Bar);
+  }
 }
 
-enum EitherResult {
-  Foo(Foo);
-  Bar(Bar);
-}
-
-enum LevelsLevel {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace Levels {
+  enum Level {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
 }

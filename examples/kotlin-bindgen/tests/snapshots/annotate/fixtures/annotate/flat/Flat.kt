@@ -122,9 +122,9 @@ external fun Storage_delete_arr_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Console_log_arr_Any(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global Bucket#put(str,BucketBodyBytes) */
+/** tw:js/global Bucket#put(str,Bucket.BodyBytes) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
-external fun Bucket_put_str_BucketBodyBytes(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
+external fun Bucket_put_str_Bucket_BodyBytes(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
 
 /** tw:js/global Bucket#put(str,*u8[]) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
@@ -226,13 +226,13 @@ external fun unbox_CfProperties(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_CfProperties(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox BucketBodyBytes */
+/** tw:unbox Bucket.BodyBytes */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_BucketBodyBytes(p0: JsAny?): Int
+external fun unbox_Bucket_BodyBytes(p0: JsAny?): Int
 
-/** tw:box BucketBodyBytes */
+/** tw:box Bucket.BodyBytes */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_BucketBodyBytes(p0: Int, p1: JsAny?): JsAny?
+external fun box_Bucket_BodyBytes(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:unbox RequestInfo */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

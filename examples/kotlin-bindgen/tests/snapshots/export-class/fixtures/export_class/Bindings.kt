@@ -19,10 +19,10 @@ val DurableObjectState.id: String
 
 external interface DurableObject : JsAny
 
-fun DurableObject.fetch(request: Request): DurableObjectFetchResult {
+fun DurableObject.fetch(request: Request): DurableObject_FetchResult {
     val r2 = try { fixtures.export_class.flat.DurableObject_fetch_Request(this, request) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s3 = fixtures.export_class.flat.ret_externref()
-    return decodeDurableObjectFetchResult(r2, s3)!!
+    return decodeDurableObject_FetchResult(r2, s3)!!
 }
 
 fun DurableObjectState(id: String): DurableObjectState {
@@ -30,37 +30,37 @@ fun DurableObjectState(id: String): DurableObjectState {
     return r0!!.unsafeCast<DurableObjectState>()
 }
 
-/** `DurableObjectFetchResult` as its box: its arm's JS value. */
-fun DurableObjectFetchResult.toJs(): JsAny {
-    val w0 = encodeDurableObjectFetchResult(this)
-    return fixtures.export_class.flat.box_DurableObjectFetchResult(w0.arm, w0.s0)!!
+/** `DurableObject_FetchResult` as its box: its arm's JS value. */
+fun DurableObject_FetchResult.toJs(): JsAny {
+    val w0 = encodeDurableObject_FetchResult(this)
+    return fixtures.export_class.flat.box_DurableObject_FetchResult(w0.arm, w0.s0)!!
 }
 
-/** The `DurableObjectFetchResult` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toDurableObjectFetchResult(): DurableObjectFetchResult {
-    val r1 = fixtures.export_class.flat.unbox_DurableObjectFetchResult(this)
+/** The `DurableObject_FetchResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDurableObject_FetchResult(): DurableObject_FetchResult {
+    val r1 = fixtures.export_class.flat.unbox_DurableObject_FetchResult(this)
     val s2 = fixtures.export_class.flat.ret_externref()
-    return decodeDurableObjectFetchResult(r1, s2)!!
+    return decodeDurableObject_FetchResult(r1, s2)!!
 }
 
-sealed interface DurableObjectFetchResult {
-    data class Response(val value: fixtures.export_class.Response) : DurableObjectFetchResult
-    data class Future(val value: tsgen.runtime.Future<fixtures.export_class.Response>) : DurableObjectFetchResult
+sealed interface DurableObject_FetchResult {
+    data class Response(val value: fixtures.export_class.Response) : DurableObject_FetchResult
+    data class Future(val value: tsgen.runtime.Future<fixtures.export_class.Response>) : DurableObject_FetchResult
 }
 
-class DurableObjectFetchResultWire(val arm: Int, val s0: JsAny?)
+class DurableObject_FetchResultWire(val arm: Int, val s0: JsAny?)
 
-fun encodeDurableObjectFetchResult(v: DurableObjectFetchResult?): DurableObjectFetchResultWire = when (v) {
-    null -> DurableObjectFetchResultWire(0, null)
-    is DurableObjectFetchResult.Response -> DurableObjectFetchResultWire(1, v.value)
-    is DurableObjectFetchResult.Future -> DurableObjectFetchResultWire(2, v.value.raw)
+fun encodeDurableObject_FetchResult(v: DurableObject_FetchResult?): DurableObject_FetchResultWire = when (v) {
+    null -> DurableObject_FetchResultWire(0, null)
+    is DurableObject_FetchResult.Response -> DurableObject_FetchResultWire(1, v.value)
+    is DurableObject_FetchResult.Future -> DurableObject_FetchResultWire(2, v.value.raw)
 }
 
-fun decodeDurableObjectFetchResult(arm: Int, s0: JsAny?): DurableObjectFetchResult? = when (arm) {
+fun decodeDurableObject_FetchResult(arm: Int, s0: JsAny?): DurableObject_FetchResult? = when (arm) {
     0 -> null
-    1 -> DurableObjectFetchResult.Response(s0!!.unsafeCast<Response>())
-    2 -> DurableObjectFetchResult.Future(tsgen.runtime.Future<Response>(s0!!, { f -> val r3 = try { fixtures.export_class.flat.get_Response(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s4 = fixtures.export_class.flat.ret_externref(); if (r3 == 0) null else tsgen.runtime.Fulfilled(s4!!.unsafeCast<Response>()) }, { f -> futureErrorErr(f) }))
-    else -> throw IllegalStateException("DurableObjectFetchResult: arm $arm")
+    1 -> DurableObject_FetchResult.Response(s0!!.unsafeCast<Response>())
+    2 -> DurableObject_FetchResult.Future(tsgen.runtime.Future<Response>(s0!!, { f -> val r3 = try { fixtures.export_class.flat.get_Response(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s4 = fixtures.export_class.flat.ret_externref(); if (r3 == 0) null else tsgen.runtime.Fulfilled(s4!!.unsafeCast<Response>()) }, { f -> futureErrorErr(f) }))
+    else -> throw IllegalStateException("DurableObject_FetchResult: arm $arm")
 }
 
 sealed interface Err {

@@ -667,70 +667,78 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ServiceWorkerGlobalScope;
 }
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum ResponseMaybeInit {
-    Response(Response),
-    ResponseInit(ResponseInit),
-}
-impl ::core::convert::From<Response> for ResponseMaybeInit {
-    fn from(value: Response) -> Self {
-        Self::Response(value)
+pub mod response {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum MaybeInit {
+        Response(super::Response),
+        ResponseInit(super::ResponseInit),
+    }
+    impl ::core::convert::From<super::Response> for MaybeInit {
+        fn from(value: super::Response) -> Self {
+            Self::Response(value)
+        }
+    }
+    impl ::core::convert::From<&super::Response> for MaybeInit {
+        fn from(value: &super::Response) -> Self {
+            Self::Response(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::ResponseInit> for MaybeInit {
+        fn from(value: super::ResponseInit) -> Self {
+            Self::ResponseInit(value)
+        }
+    }
+    impl ::core::convert::From<&super::ResponseInit> for MaybeInit {
+        fn from(value: &super::ResponseInit) -> Self {
+            Self::ResponseInit(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<&Response> for ResponseMaybeInit {
-    fn from(value: &Response) -> Self {
-        Self::Response(::core::clone::Clone::clone(value))
+pub mod durable_object {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Message {
+        String(String),
+        ArrayBuffer(ArrayBuffer),
     }
-}
-impl ::core::convert::From<ResponseInit> for ResponseMaybeInit {
-    fn from(value: ResponseInit) -> Self {
-        Self::ResponseInit(value)
+    impl ::core::convert::From<&str> for Message {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&ResponseInit> for ResponseMaybeInit {
-    fn from(value: &ResponseInit) -> Self {
-        Self::ResponseInit(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<::std::string::String> for Message {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum DurableObjectMessage {
-    String(String),
-    ArrayBuffer(ArrayBuffer),
-}
-impl ::core::convert::From<&str> for DurableObjectMessage {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&::std::string::String> for Message {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
     }
-}
-impl ::core::convert::From<::std::string::String> for DurableObjectMessage {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+    impl ::core::convert::From<::js_sys::JsString> for Message {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&::std::string::String> for DurableObjectMessage {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+    impl ::core::convert::From<&::js_sys::JsString> for Message {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<::js_sys::JsString> for DurableObjectMessage {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<ArrayBuffer> for Message {
+        fn from(value: ArrayBuffer) -> Self {
+            Self::ArrayBuffer(value)
+        }
     }
-}
-impl ::core::convert::From<&::js_sys::JsString> for DurableObjectMessage {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<ArrayBuffer> for DurableObjectMessage {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for DurableObjectMessage {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<&ArrayBuffer> for Message {
+        fn from(value: &ArrayBuffer) -> Self {
+            Self::ArrayBuffer(::core::clone::Clone::clone(value))
+        }
     }
 }

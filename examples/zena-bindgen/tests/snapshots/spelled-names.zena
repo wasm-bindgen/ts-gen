@@ -291,27 +291,27 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
-export enum N_MediaType {
+export enum N_media_Type {
   ImagePng = 1,
   CD = 2,
 }
 
-export enum m_MediaType {
+export enum m_media_Type {
   VideoMp4 = 1,
   EF = 2,
 }
 
-export enum MediaType {
+export enum media_Type {
   TextPlain = 1,
   AB = 2,
 }
 
-export enum DottedA {
+export enum dotted_A {
   BC = 1,
   D = 2,
 }
 
-export enum DashedA {
+export enum dashed_A {
   BC = 1,
   D = 2,
 }
@@ -503,39 +503,39 @@ declare function __PromiseValueStringMsNumber_ms(p0: externref): inline (i32, f6
 @external("tw:js/global", "PromiseValueStringMsNumber#set:ms(f64)", "tw")
 declare function __PromiseValueStringMsNumber_ms2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "media(MediaType)", "tw, throws:err")
-declare function __media(p0: MediaType): void;
+@external("tw:js/global", "media(media.Type)", "tw, throws:err")
+declare function __media(p0: media_Type): void;
 
-@external("tw:js/global", "dotted(DottedA)", "tw, throws:err")
-declare function __dotted(p0: DottedA): void;
+@external("tw:js/global", "dotted(dotted.A)", "tw, throws:err")
+declare function __dotted(p0: dotted_A): void;
 
-@external("tw:js/global", "dashed(DashedA)", "tw, throws:err")
-declare function __dashed(p0: DashedA): void;
+@external("tw:js/global", "dashed(dashed.A)", "tw, throws:err")
+declare function __dashed(p0: dashed_A): void;
 
-@external("tw:js/global", "N.media(N.MediaType)", "tw, throws:err")
-declare function __N_media(p0: N_MediaType): void;
+@external("tw:js/global", "N.media(N.media.Type)", "tw, throws:err")
+declare function __N_media(p0: N_media_Type): void;
 
-@external("m", "media(\"m\".MediaType)", "tw, throws:err")
-declare function __media2(p0: m_MediaType): void;
+@external("m", "media(\"m\".media.Type)", "tw, throws:err")
+declare function __media2(p0: m_media_Type): void;
 
-export function media(type_: MediaType): void {
+export function media(type_: media_Type): void {
   __media(type_);
 }
 
-export function dotted(a: DottedA): void {
+export function dotted(a: dotted_A): void {
   __dotted(a);
 }
 
-export function dashed(a: DashedA): void {
+export function dashed(a: dashed_A): void {
   __dashed(a);
 }
 
 // skipped callback(): a future of `fn(...arr<PartialD>)->A`, which is converted
 // skipped pair(future<(PartialD,str)>): a future of `(PartialD,str)`, which is converted
-export function N_media(type_: N_MediaType): void {
+export function N_media(type_: N_media_Type): void {
   __N_media(type_);
 }
 
-export function media2(type_: m_MediaType): void {
+export function media2(type_: m_media_Type): void {
   __media2(type_);
 }

@@ -32,9 +32,9 @@ interface ResponseExt extends Response {
 }
 
 /// Perform a fetch with extended options, returning an extended response.
-fetch(input: FetchInput): future<ResponseExt>;
+fetch(input: fetch.Input): future<ResponseExt>;
 /// Perform a fetch with extended options, returning an extended response.
-fetch(input: FetchInput, init: FetchOptions): future<ResponseExt>;
+fetch(input: fetch.Input, init: FetchOptions): future<ResponseExt>;
 
 class RequestInit {}
 
@@ -42,7 +42,9 @@ class Response {}
 
 class Request {}
 
-enum FetchInput {
-  Request(Request);
-  Str(str);
+namespace fetch {
+  enum Input {
+    Request(Request);
+    Str(str);
+  }
 }

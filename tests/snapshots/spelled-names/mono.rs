@@ -54,17 +54,17 @@ impl From<D> for DBuilder {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn media(r#type: MediaType) -> Result<(), JsValue>;
+    pub fn media(r#type: media::Type) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn dotted(a: DottedA) -> Result<(), JsValue>;
+    pub fn dotted(a: dotted::A) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn dashed(a: DashedA) -> Result<(), JsValue>;
+    pub fn dashed(a: dashed::A) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -102,7 +102,7 @@ pub mod n {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "N")]
-        pub fn media(r#type: MediaType) -> Result<(), JsValue>;
+        pub fn media(r#type: media::Type) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -159,11 +159,15 @@ pub mod n {
             Self { inner }
         }
     }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum MediaType {
-        ImagePng = "image/png",
-        CD = "c.d",
+    pub mod media {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Type {
+            ImagePng = "image/png",
+            CD = "c.d",
+        }
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -259,21 +263,33 @@ impl From<PromiseValueStringMsNumber> for PromiseValueStringMsNumberBuilder {
         Self { inner }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MediaType {
-    TextPlain = "text/plain",
-    AB = "a.b",
+pub mod media {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Type {
+        TextPlain = "text/plain",
+        AB = "a.b",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DottedA {
-    BC = "b.c",
-    D = "d",
+pub mod dotted {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum A {
+        BC = "b.c",
+        D = "d",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DashedA {
-    BC = "b-c",
-    D = "d",
+pub mod dashed {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum A {
+        BC = "b-c",
+        D = "d",
+    }
 }

@@ -162,7 +162,7 @@ declare global {
       fuzzy<T>(options: Rounding<"hour"> | keyof T): void;
       defaulted<T>(options: Defaulted<"a"> | keyof T): void;
     }
-    // The enum of `builder` has the name the dictionary's builder would.
+    // The enum of `builder` is `Plan`'s own, beside the dictionary's builder.
     interface Plan {
       builder?: "make" | "ninja";
       jobs?: number;

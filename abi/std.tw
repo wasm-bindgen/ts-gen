@@ -26,7 +26,7 @@ class Symbol {}
 
 /// Enables basic storage and retrieval of dates and times.
 class Date {
-  new(value: DateValue) throws;
+  new(value: Date.Value) throws;
   new() throws;
   /// Creates a new Date.
   ///
@@ -169,12 +169,12 @@ class Date {
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleString(locales: DateLocales): str throws;
+  toLocaleString(locales: Date.Locales): str throws;
   /// Converts a date and time to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleString(locales: DateLocales?, options: Intl.DateTimeFormatOptions): str throws;
+  toLocaleString(locales: Date.Locales?, options: Intl.DateTimeFormatOptions): str throws;
   /// Converts a date to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
@@ -184,12 +184,12 @@ class Date {
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleDateString(locales: DateLocales): str throws;
+  toLocaleDateString(locales: Date.Locales): str throws;
   /// Converts a date to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleDateString(locales: DateLocales?, options: Intl.DateTimeFormatOptions): str throws;
+  toLocaleDateString(locales: Date.Locales?, options: Intl.DateTimeFormatOptions): str throws;
   /// Converts a time to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
@@ -199,12 +199,12 @@ class Date {
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleTimeString(locales: DateLocales): str throws;
+  toLocaleTimeString(locales: Date.Locales): str throws;
   /// Converts a time to a string by using the current or specified locale.
   ///
   /// * `locales` - A locale string or array of locale strings that contain one or more language or locale tags. If you include more than one locale string, list them in descending order of priority so that the first entry is the preferred locale. If you omit this parameter, the default locale of the JavaScript runtime is used.
   /// * `options` - An object that contains one or more properties that specify comparison options.
-  toLocaleTimeString(locales: DateLocales?, options: Intl.DateTimeFormatOptions): str throws;
+  toLocaleTimeString(locales: Date.Locales?, options: Intl.DateTimeFormatOptions): str throws;
   /// Returns the stored time value in milliseconds since midnight, January 1, 1970 UTC.
   valueOf(): f64 throws;
   /// Returns the stored time value in milliseconds since midnight, January 1, 1970 UTC.
@@ -459,12 +459,12 @@ class Date {
   ///
   /// * `TypeError` — If 'hint' was given something other than "number", "string", or "default".
   @js(symbol = toPrimitive)
-  toPrimitive(hint: str): DateToPrimitiveResult throws TypeErr;
+  toPrimitive(hint: str): Date.ToPrimitiveResult throws TypeErr;
 }
 
 class RegExp {
-  new(pattern: RegExpPattern) throws;
-  new(pattern: RegExpPattern, flags: str) throws;
+  new(pattern: RegExp.Pattern) throws;
+  new(pattern: RegExp.Pattern, flags: str) throws;
   /// @deprecated A legacy feature for browser compatibility
   static get $1(): str;
   static set $1(value: str);
@@ -654,7 +654,7 @@ class ArrayBuffer {
   /// Returns a section of an ArrayBuffer.
   slice(begin: i32?, end: i32): ArrayBuffer throws;
   @js(symbol = toStringTag)
-  get toStringTag(): ArrayBufferToStringTag;
+  get toStringTag(): ArrayBuffer.ToStringTag;
 }
 
 interface ArrayBufferView {
@@ -899,7 +899,7 @@ class Int8Array {
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
-  new(array: Int8ArrayArray) throws;
+  new(array: Int8Array.Array) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -1247,8 +1247,8 @@ class Int8Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Int8Array throws;
-  toLocaleString(locales: Int8ArrayLocales): str throws;
-  toLocaleString(locales: Int8ArrayLocales, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: Int8Array.Locales): str throws;
+  toLocaleString(locales: Int8Array.Locales, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -1350,7 +1350,7 @@ class Int8Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): Int8ArrayToStringTag;
+  get toStringTag(): Int8Array.ToStringTag;
 }
 
 /// A typed array of 8-bit unsigned integer values. The contents are initialized to 0. If the
@@ -1361,7 +1361,7 @@ class Uint8Array {
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
-  new(array: Uint8ArrayArray) throws;
+  new(array: Uint8Array.Array) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -1709,8 +1709,8 @@ class Uint8Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Uint8Array throws;
-  toLocaleString(locales: Uint8ArrayLocales): str throws;
-  toLocaleString(locales: Uint8ArrayLocales, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: Uint8Array.Locales): str throws;
+  toLocaleString(locales: Uint8Array.Locales, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -1812,7 +1812,7 @@ class Uint8Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): Uint8ArrayToStringTag;
+  get toStringTag(): Uint8Array.ToStringTag;
 }
 
 /// A typed array of 8-bit unsigned integer (clamped) values. The contents are initialized to 0.
@@ -1823,7 +1823,7 @@ class Uint8ClampedArray {
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
-  new(array: Uint8ClampedArrayArray) throws;
+  new(array: Uint8ClampedArray.Array) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -2171,8 +2171,8 @@ class Uint8ClampedArray {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Uint8ClampedArray throws;
-  toLocaleString(locales: Uint8ClampedArrayLocales): str throws;
-  toLocaleString(locales: Uint8ClampedArrayLocales, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: Uint8ClampedArray.Locales): str throws;
+  toLocaleString(locales: Uint8ClampedArray.Locales, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -2274,7 +2274,7 @@ class Uint8ClampedArray {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): Uint8ClampedArrayToStringTag;
+  get toStringTag(): Uint8ClampedArray.ToStringTag;
 }
 
 /// A typed array of 16-bit signed integer values. The contents are initialized to 0. If the
@@ -2285,7 +2285,7 @@ class Int16Array {
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
-  new(array: Int16ArrayArray) throws;
+  new(array: Int16Array.Array) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -2633,8 +2633,8 @@ class Int16Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Int16Array throws;
-  toLocaleString(locales: Int16ArrayLocales): str throws;
-  toLocaleString(locales: Int16ArrayLocales, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: Int16Array.Locales): str throws;
+  toLocaleString(locales: Int16Array.Locales, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -2736,7 +2736,7 @@ class Int16Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): Int16ArrayToStringTag;
+  get toStringTag(): Int16Array.ToStringTag;
 }
 
 /// A typed array of 16-bit unsigned integer values. The contents are initialized to 0. If the
@@ -2747,7 +2747,7 @@ class Uint16Array {
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
-  new(array: Uint16ArrayArray) throws;
+  new(array: Uint16Array.Array) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -3095,8 +3095,8 @@ class Uint16Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Uint16Array throws;
-  toLocaleString(locales: Uint16ArrayLocales): str throws;
-  toLocaleString(locales: Uint16ArrayLocales, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: Uint16Array.Locales): str throws;
+  toLocaleString(locales: Uint16Array.Locales, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -3198,7 +3198,7 @@ class Uint16Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): Uint16ArrayToStringTag;
+  get toStringTag(): Uint16Array.ToStringTag;
 }
 
 /// A typed array of 32-bit signed integer values. The contents are initialized to 0. If the
@@ -3209,7 +3209,7 @@ class Int32Array {
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
-  new(array: Int32ArrayArray) throws;
+  new(array: Int32Array.Array) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -3557,8 +3557,8 @@ class Int32Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Int32Array throws;
-  toLocaleString(locales: Int32ArrayLocales): str throws;
-  toLocaleString(locales: Int32ArrayLocales, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: Int32Array.Locales): str throws;
+  toLocaleString(locales: Int32Array.Locales, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -3660,7 +3660,7 @@ class Int32Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): Int32ArrayToStringTag;
+  get toStringTag(): Int32Array.ToStringTag;
 }
 
 /// A typed array of 32-bit unsigned integer values. The contents are initialized to 0. If the
@@ -3671,7 +3671,7 @@ class Uint32Array {
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
-  new(array: Uint32ArrayArray) throws;
+  new(array: Uint32Array.Array) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -4019,8 +4019,8 @@ class Uint32Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Uint32Array throws;
-  toLocaleString(locales: Uint32ArrayLocales): str throws;
-  toLocaleString(locales: Uint32ArrayLocales, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: Uint32Array.Locales): str throws;
+  toLocaleString(locales: Uint32Array.Locales, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -4122,7 +4122,7 @@ class Uint32Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): Uint32ArrayToStringTag;
+  get toStringTag(): Uint32Array.ToStringTag;
 }
 
 /// A typed array of 32-bit float values. The contents are initialized to 0. If the requested number
@@ -4133,7 +4133,7 @@ class Float32Array {
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
-  new(array: Float32ArrayArray) throws;
+  new(array: Float32Array.Array) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -4481,8 +4481,8 @@ class Float32Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Float32Array throws;
-  toLocaleString(locales: Float32ArrayLocales): str throws;
-  toLocaleString(locales: Float32ArrayLocales, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: Float32Array.Locales): str throws;
+  toLocaleString(locales: Float32Array.Locales, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -4584,7 +4584,7 @@ class Float32Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): Float32ArrayToStringTag;
+  get toStringTag(): Float32Array.ToStringTag;
 }
 
 /// A typed array of 64-bit float values. The contents are initialized to 0. If the requested
@@ -4595,7 +4595,7 @@ class Float64Array {
   new(buffer: ArrayBuffer) throws;
   new(buffer: ArrayBuffer, byteOffset: f64) throws;
   new(buffer: ArrayBuffer, byteOffset: f64?, length: f64) throws;
-  new(array: Float64ArrayArray) throws;
+  new(array: Float64Array.Array) throws;
   /// The size in bytes of each element in the array.
   static get BYTES_PER_ELEMENT(): f64;
   /// Returns a new array from a set of elements.
@@ -4943,8 +4943,8 @@ class Float64Array {
   /// * `begin` - The index of the beginning of the array.
   /// * `end` - The index of the end of the array.
   subarray(begin: i32?, end: i32): Float64Array throws;
-  toLocaleString(locales: Float64ArrayLocales): str throws;
-  toLocaleString(locales: Float64ArrayLocales, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: Float64Array.Locales): str throws;
+  toLocaleString(locales: Float64Array.Locales, options: Intl.NumberFormatOptions): str throws;
   /// Converts a number to a string by using the current locale.
   toLocaleString(): str throws;
   /// Returns a string representation of an array.
@@ -5046,15 +5046,15 @@ class Float64Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<F64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): Float64ArrayToStringTag;
+  get toStringTag(): Float64Array.ToStringTag;
 }
 
 namespace Intl {
   interface NumberFormatOptions {
     @js(object)
     new();
-    get localeMatcher(): NumberFormatOptionsLocaleMatcher?;
-    set localeMatcher(value: NumberFormatOptionsLocaleMatcher);
+    get localeMatcher(): NumberFormatOptions.LocaleMatcher?;
+    set localeMatcher(value: NumberFormatOptions.LocaleMatcher);
     get style(): NumberFormatOptionsStyle?;
     set style(value: NumberFormatOptionsStyle);
     get currency(): str?;
@@ -5075,61 +5075,61 @@ namespace Intl {
     set maximumSignificantDigits(value: f64);
     get numberingSystem(): str?;
     set numberingSystem(value: str);
-    get compactDisplay(): NumberFormatOptionsCompactDisplay?;
-    set compactDisplay(value: NumberFormatOptionsCompactDisplay);
-    get notation(): NumberFormatOptionsNotation?;
-    set notation(value: NumberFormatOptionsNotation);
+    get compactDisplay(): NumberFormatOptions.CompactDisplay?;
+    set compactDisplay(value: NumberFormatOptions.CompactDisplay);
+    get notation(): NumberFormatOptions.Notation?;
+    set notation(value: NumberFormatOptions.Notation);
     get signDisplay(): NumberFormatOptionsSignDisplay?;
     set signDisplay(value: NumberFormatOptionsSignDisplay);
     get unit(): str?;
     set unit(value: str);
-    get unitDisplay(): NumberFormatOptionsUnitDisplay?;
-    set unitDisplay(value: NumberFormatOptionsUnitDisplay);
-    get currencySign(): NumberFormatOptionsCurrencySign?;
-    set currencySign(value: NumberFormatOptionsCurrencySign);
+    get unitDisplay(): NumberFormatOptions.UnitDisplay?;
+    set unitDisplay(value: NumberFormatOptions.UnitDisplay);
+    get currencySign(): NumberFormatOptions.CurrencySign?;
+    set currencySign(value: NumberFormatOptions.CurrencySign);
   }
 
   interface DateTimeFormatOptions {
     @js(object)
     new();
-    get localeMatcher(): DateTimeFormatOptionsLocaleMatcher?;
-    set localeMatcher(value: DateTimeFormatOptionsLocaleMatcher);
-    get weekday(): DateTimeFormatOptionsWeekday?;
-    set weekday(value: DateTimeFormatOptionsWeekday);
-    get era(): DateTimeFormatOptionsEra?;
-    set era(value: DateTimeFormatOptionsEra);
-    get year(): DateTimeFormatOptionsYear?;
-    set year(value: DateTimeFormatOptionsYear);
-    get month(): DateTimeFormatOptionsMonth?;
-    set month(value: DateTimeFormatOptionsMonth);
-    get day(): DateTimeFormatOptionsDay?;
-    set day(value: DateTimeFormatOptionsDay);
-    get hour(): DateTimeFormatOptionsHour?;
-    set hour(value: DateTimeFormatOptionsHour);
-    get minute(): DateTimeFormatOptionsMinute?;
-    set minute(value: DateTimeFormatOptionsMinute);
-    get second(): DateTimeFormatOptionsSecond?;
-    set second(value: DateTimeFormatOptionsSecond);
-    get timeZoneName(): DateTimeFormatOptionsTimeZoneName?;
-    set timeZoneName(value: DateTimeFormatOptionsTimeZoneName);
-    get formatMatcher(): DateTimeFormatOptionsFormatMatcher?;
-    set formatMatcher(value: DateTimeFormatOptionsFormatMatcher);
+    get localeMatcher(): DateTimeFormatOptions.LocaleMatcher?;
+    set localeMatcher(value: DateTimeFormatOptions.LocaleMatcher);
+    get weekday(): DateTimeFormatOptions.Weekday?;
+    set weekday(value: DateTimeFormatOptions.Weekday);
+    get era(): DateTimeFormatOptions.Era?;
+    set era(value: DateTimeFormatOptions.Era);
+    get year(): DateTimeFormatOptions.Year?;
+    set year(value: DateTimeFormatOptions.Year);
+    get month(): DateTimeFormatOptions.Month?;
+    set month(value: DateTimeFormatOptions.Month);
+    get day(): DateTimeFormatOptions.Day?;
+    set day(value: DateTimeFormatOptions.Day);
+    get hour(): DateTimeFormatOptions.Hour?;
+    set hour(value: DateTimeFormatOptions.Hour);
+    get minute(): DateTimeFormatOptions.Minute?;
+    set minute(value: DateTimeFormatOptions.Minute);
+    get second(): DateTimeFormatOptions.Second?;
+    set second(value: DateTimeFormatOptions.Second);
+    get timeZoneName(): DateTimeFormatOptions.TimeZoneName?;
+    set timeZoneName(value: DateTimeFormatOptions.TimeZoneName);
+    get formatMatcher(): DateTimeFormatOptions.FormatMatcher?;
+    set formatMatcher(value: DateTimeFormatOptions.FormatMatcher);
     get hour12(): bool?;
     set hour12(value: bool);
     get timeZone(): str?;
     set timeZone(value: str);
     get calendar(): str?;
     set calendar(value: str);
-    get dayPeriod(): DateTimeFormatOptionsDayPeriod?;
-    set dayPeriod(value: DateTimeFormatOptionsDayPeriod);
+    get dayPeriod(): DateTimeFormatOptions.DayPeriod?;
+    set dayPeriod(value: DateTimeFormatOptions.DayPeriod);
     get numberingSystem(): str?;
     set numberingSystem(value: str);
-    get dateStyle(): DateTimeFormatOptionsDateStyle?;
-    set dateStyle(value: DateTimeFormatOptionsDateStyle);
-    get timeStyle(): DateTimeFormatOptionsTimeStyle?;
-    set timeStyle(value: DateTimeFormatOptionsTimeStyle);
-    get hourCycle(): DateTimeFormatOptionsHourCycle?;
-    set hourCycle(value: DateTimeFormatOptionsHourCycle);
+    get dateStyle(): DateTimeFormatOptions.DateStyle?;
+    set dateStyle(value: DateTimeFormatOptions.DateStyle);
+    get timeStyle(): DateTimeFormatOptions.TimeStyle?;
+    set timeStyle(value: DateTimeFormatOptions.TimeStyle);
+    get hourCycle(): DateTimeFormatOptions.HourCycle?;
+    set hourCycle(value: DateTimeFormatOptions.HourCycle);
   }
 
   /// Constructor creates [Intl.Locale](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale)
@@ -5147,8 +5147,8 @@ namespace Intl {
   ///
   /// Returns: [Intl.Locale](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale) object.
   class Locale extends .LocaleOptions {
-    new(tag: LocaleTag) throws;
-    new(tag: LocaleTag, options: .LocaleOptions) throws;
+    new(tag: Locale.Tag) throws;
+    new(tag: Locale.Tag, options: .LocaleOptions) throws;
     /// A string containing the language, and the script and region if available.
     get baseName(): str;
     set baseName(value: str);
@@ -5175,48 +5175,48 @@ namespace Intl {
     set numberingSystem(value: str);
     get style(): DurationFormatStyle?;
     set style(value: DurationFormatStyle);
-    get years(): DurationFormatOptionsYears?;
-    set years(value: DurationFormatOptionsYears);
+    get years(): DurationFormatOptions.Years?;
+    set years(value: DurationFormatOptions.Years);
     get yearsDisplay(): DurationFormatDisplayOption?;
     set yearsDisplay(value: DurationFormatDisplayOption);
-    get months(): DurationFormatOptionsMonths?;
-    set months(value: DurationFormatOptionsMonths);
+    get months(): DurationFormatOptions.Months?;
+    set months(value: DurationFormatOptions.Months);
     get monthsDisplay(): DurationFormatDisplayOption?;
     set monthsDisplay(value: DurationFormatDisplayOption);
-    get weeks(): DurationFormatOptionsWeeks?;
-    set weeks(value: DurationFormatOptionsWeeks);
+    get weeks(): DurationFormatOptions.Weeks?;
+    set weeks(value: DurationFormatOptions.Weeks);
     get weeksDisplay(): DurationFormatDisplayOption?;
     set weeksDisplay(value: DurationFormatDisplayOption);
-    get days(): DurationFormatOptionsDays?;
-    set days(value: DurationFormatOptionsDays);
+    get days(): DurationFormatOptions.Days?;
+    set days(value: DurationFormatOptions.Days);
     get daysDisplay(): DurationFormatDisplayOption?;
     set daysDisplay(value: DurationFormatDisplayOption);
-    get hours(): DurationFormatOptionsHours?;
-    set hours(value: DurationFormatOptionsHours);
+    get hours(): DurationFormatOptions.Hours?;
+    set hours(value: DurationFormatOptions.Hours);
     get hoursDisplay(): DurationFormatDisplayOption?;
     set hoursDisplay(value: DurationFormatDisplayOption);
-    get minutes(): DurationFormatOptionsMinutes?;
-    set minutes(value: DurationFormatOptionsMinutes);
+    get minutes(): DurationFormatOptions.Minutes?;
+    set minutes(value: DurationFormatOptions.Minutes);
     get minutesDisplay(): DurationFormatDisplayOption?;
     set minutesDisplay(value: DurationFormatDisplayOption);
-    get seconds(): DurationFormatOptionsSeconds?;
-    set seconds(value: DurationFormatOptionsSeconds);
+    get seconds(): DurationFormatOptions.Seconds?;
+    set seconds(value: DurationFormatOptions.Seconds);
     get secondsDisplay(): DurationFormatDisplayOption?;
     set secondsDisplay(value: DurationFormatDisplayOption);
-    get milliseconds(): DurationFormatOptionsMilliseconds?;
-    set milliseconds(value: DurationFormatOptionsMilliseconds);
+    get milliseconds(): DurationFormatOptions.Milliseconds?;
+    set milliseconds(value: DurationFormatOptions.Milliseconds);
     get millisecondsDisplay(): DurationFormatDisplayOption?;
     set millisecondsDisplay(value: DurationFormatDisplayOption);
-    get microseconds(): DurationFormatOptionsMicroseconds?;
-    set microseconds(value: DurationFormatOptionsMicroseconds);
+    get microseconds(): DurationFormatOptions.Microseconds?;
+    set microseconds(value: DurationFormatOptions.Microseconds);
     get microsecondsDisplay(): DurationFormatDisplayOption?;
     set microsecondsDisplay(value: DurationFormatDisplayOption);
-    get nanoseconds(): DurationFormatOptionsNanoseconds?;
-    set nanoseconds(value: DurationFormatOptionsNanoseconds);
+    get nanoseconds(): DurationFormatOptions.Nanoseconds?;
+    set nanoseconds(value: DurationFormatOptions.Nanoseconds);
     get nanosecondsDisplay(): DurationFormatDisplayOption?;
     set nanosecondsDisplay(value: DurationFormatDisplayOption);
-    get fractionalDigits(): DurationFormatOptionsFractionalDigits?;
-    set fractionalDigits(value: DurationFormatOptionsFractionalDigits);
+    get fractionalDigits(): DurationFormatOptions.FractionalDigits?;
+    set fractionalDigits(value: DurationFormatOptions.FractionalDigits);
   }
 
   enum NumberFormatOptionsStyle {
@@ -5266,210 +5266,218 @@ namespace Intl {
     @js("auto") Auto;
   }
 
-  enum NumberFormatOptionsLocaleMatcher {
-    @js("lookup") Lookup;
-    @js("best fit") BestFit;
+  namespace NumberFormatOptions {
+    enum LocaleMatcher {
+      @js("lookup") Lookup;
+      @js("best fit") BestFit;
+    }
+
+    enum CompactDisplay {
+      @js("short") Short;
+      @js("long") Long;
+    }
+
+    enum Notation {
+      @js("standard") Standard;
+      @js("scientific") Scientific;
+      @js("engineering") Engineering;
+      @js("compact") Compact;
+    }
+
+    enum UnitDisplay {
+      @js("short") Short;
+      @js("long") Long;
+      @js("narrow") Narrow;
+    }
+
+    enum CurrencySign {
+      @js("standard") Standard;
+      @js("accounting") Accounting;
+    }
   }
 
-  enum NumberFormatOptionsCompactDisplay {
-    @js("short") Short;
-    @js("long") Long;
+  namespace DateTimeFormatOptions {
+    enum LocaleMatcher {
+      @js("best fit") BestFit;
+      @js("lookup") Lookup;
+    }
+
+    enum Weekday {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+    }
+
+    enum Era {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+    }
+
+    enum Year {
+      @js("numeric") Numeric;
+      @js("2-digit") N2Digit;
+    }
+
+    enum Month {
+      @js("numeric") Numeric;
+      @js("2-digit") N2Digit;
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+    }
+
+    enum Day {
+      @js("numeric") Numeric;
+      @js("2-digit") N2Digit;
+    }
+
+    enum Hour {
+      @js("numeric") Numeric;
+      @js("2-digit") N2Digit;
+    }
+
+    enum Minute {
+      @js("numeric") Numeric;
+      @js("2-digit") N2Digit;
+    }
+
+    enum Second {
+      @js("numeric") Numeric;
+      @js("2-digit") N2Digit;
+    }
+
+    enum TimeZoneName {
+      @js("short") Short;
+      @js("long") Long;
+      @js("shortOffset") ShortOffset;
+      @js("longOffset") LongOffset;
+      @js("shortGeneric") ShortGeneric;
+      @js("longGeneric") LongGeneric;
+    }
+
+    enum FormatMatcher {
+      @js("best fit") BestFit;
+      @js("basic") Basic;
+    }
+
+    enum DayPeriod {
+      @js("narrow") Narrow;
+      @js("short") Short;
+      @js("long") Long;
+    }
+
+    enum DateStyle {
+      @js("full") Full;
+      @js("long") Long;
+      @js("medium") Medium;
+      @js("short") Short;
+    }
+
+    enum TimeStyle {
+      @js("full") Full;
+      @js("long") Long;
+      @js("medium") Medium;
+      @js("short") Short;
+    }
+
+    enum HourCycle {
+      @js("h11") H11;
+      @js("h12") H12;
+      @js("h23") H23;
+      @js("h24") H24;
+    }
   }
 
-  enum NumberFormatOptionsNotation {
-    @js("standard") Standard;
-    @js("scientific") Scientific;
-    @js("engineering") Engineering;
-    @js("compact") Compact;
+  namespace Locale {
+    enum Tag {
+      Str(str);
+      Locale(Locale);
+    }
   }
 
-  enum NumberFormatOptionsUnitDisplay {
-    @js("short") Short;
-    @js("long") Long;
-    @js("narrow") Narrow;
-  }
+  namespace DurationFormatOptions {
+    enum Years {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+    }
 
-  enum NumberFormatOptionsCurrencySign {
-    @js("standard") Standard;
-    @js("accounting") Accounting;
-  }
+    enum Months {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+    }
 
-  enum DateTimeFormatOptionsLocaleMatcher {
-    @js("best fit") BestFit;
-    @js("lookup") Lookup;
-  }
+    enum Weeks {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+    }
 
-  enum DateTimeFormatOptionsWeekday {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-  }
+    enum Days {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+    }
 
-  enum DateTimeFormatOptionsEra {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-  }
+    enum Hours {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+      @js("numeric") Numeric;
+      @js("2-digit") N2Digit;
+    }
 
-  enum DateTimeFormatOptionsYear {
-    @js("numeric") Numeric;
-    @js("2-digit") N2Digit;
-  }
+    enum Minutes {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+      @js("numeric") Numeric;
+      @js("2-digit") N2Digit;
+    }
 
-  enum DateTimeFormatOptionsMonth {
-    @js("numeric") Numeric;
-    @js("2-digit") N2Digit;
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-  }
+    enum Seconds {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+      @js("numeric") Numeric;
+      @js("2-digit") N2Digit;
+    }
 
-  enum DateTimeFormatOptionsDay {
-    @js("numeric") Numeric;
-    @js("2-digit") N2Digit;
-  }
+    enum Milliseconds {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+      @js("numeric") Numeric;
+    }
 
-  enum DateTimeFormatOptionsHour {
-    @js("numeric") Numeric;
-    @js("2-digit") N2Digit;
-  }
+    enum Microseconds {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+      @js("numeric") Numeric;
+    }
 
-  enum DateTimeFormatOptionsMinute {
-    @js("numeric") Numeric;
-    @js("2-digit") N2Digit;
-  }
+    enum Nanoseconds {
+      @js("long") Long;
+      @js("short") Short;
+      @js("narrow") Narrow;
+      @js("numeric") Numeric;
+    }
 
-  enum DateTimeFormatOptionsSecond {
-    @js("numeric") Numeric;
-    @js("2-digit") N2Digit;
-  }
-
-  enum DateTimeFormatOptionsTimeZoneName {
-    @js("short") Short;
-    @js("long") Long;
-    @js("shortOffset") ShortOffset;
-    @js("longOffset") LongOffset;
-    @js("shortGeneric") ShortGeneric;
-    @js("longGeneric") LongGeneric;
-  }
-
-  enum DateTimeFormatOptionsFormatMatcher {
-    @js("best fit") BestFit;
-    @js("basic") Basic;
-  }
-
-  enum DateTimeFormatOptionsDayPeriod {
-    @js("narrow") Narrow;
-    @js("short") Short;
-    @js("long") Long;
-  }
-
-  enum DateTimeFormatOptionsDateStyle {
-    @js("full") Full;
-    @js("long") Long;
-    @js("medium") Medium;
-    @js("short") Short;
-  }
-
-  enum DateTimeFormatOptionsTimeStyle {
-    @js("full") Full;
-    @js("long") Long;
-    @js("medium") Medium;
-    @js("short") Short;
-  }
-
-  enum DateTimeFormatOptionsHourCycle {
-    @js("h11") H11;
-    @js("h12") H12;
-    @js("h23") H23;
-    @js("h24") H24;
-  }
-
-  enum LocaleTag {
-    Str(str);
-    Locale(Locale);
-  }
-
-  enum DurationFormatOptionsYears {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-  }
-
-  enum DurationFormatOptionsMonths {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-  }
-
-  enum DurationFormatOptionsWeeks {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-  }
-
-  enum DurationFormatOptionsDays {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-  }
-
-  enum DurationFormatOptionsHours {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-    @js("numeric") Numeric;
-    @js("2-digit") N2Digit;
-  }
-
-  enum DurationFormatOptionsMinutes {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-    @js("numeric") Numeric;
-    @js("2-digit") N2Digit;
-  }
-
-  enum DurationFormatOptionsSeconds {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-    @js("numeric") Numeric;
-    @js("2-digit") N2Digit;
-  }
-
-  enum DurationFormatOptionsMilliseconds {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-    @js("numeric") Numeric;
-  }
-
-  enum DurationFormatOptionsMicroseconds {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-    @js("numeric") Numeric;
-  }
-
-  enum DurationFormatOptionsNanoseconds {
-    @js("long") Long;
-    @js("short") Short;
-    @js("narrow") Narrow;
-    @js("numeric") Numeric;
-  }
-
-  enum DurationFormatOptionsFractionalDigits {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
-    @js(3) Three;
-    @js(4) Four;
-    @js(5) Five;
-    @js(6) Six;
-    @js(7) Seven;
-    @js(8) Eight;
-    @js(9) Nine;
+    enum FractionalDigits {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+      @js(3) Three;
+      @js(4) Four;
+      @js(5) Five;
+      @js(6) Six;
+      @js(7) Seven;
+      @js(8) Eight;
+      @js(9) Nine;
+    }
   }
 }
 
@@ -5544,8 +5552,8 @@ class Set<T> {
 interface IteratorYieldResult<TYield> {
   @js(object = { value = value })
   new(value: TYield);
-  get done(): IteratorYieldResultDone?;
-  set done(value: IteratorYieldResultDone);
+  get done(): IteratorYieldResult.Done?;
+  set done(value: IteratorYieldResult.Done);
   get value(): TYield;
   set value(value: TYield);
 }
@@ -5554,14 +5562,14 @@ interface IteratorYieldResult<TYield> {
 interface IteratorReturnResult<TReturn> {
   @js(object = { done = true, value = value })
   new(value: TReturn);
-  get done(): IteratorReturnResultDone;
-  set done(value: IteratorReturnResultDone);
+  get done(): IteratorReturnResult.Done;
+  set done(value: IteratorReturnResult.Done);
   get value(): TReturn;
   set value(value: TReturn);
 }
 
 interface Iterator<T> {
-  next(...rest: arr<IteratorRest>): IteratorResult throws;
+  next(...rest: arr<Iterator.Rest>): IteratorResult throws;
   return(): IteratorResult throws;
   return(value: Any): IteratorResult throws;
   throw(): IteratorResult throws;
@@ -5601,9 +5609,9 @@ interface SetIterator<T> extends IteratorObject<T> {
 }
 
 interface AsyncIterator<T> {
-  next(...rest: arr<AsyncIteratorRest>): future<IteratorResult>;
+  next(...rest: arr<AsyncIterator.Rest>): future<IteratorResult>;
   return(): future<IteratorResult>;
-  return(value: AsyncIteratorValue): future<IteratorResult>;
+  return(value: AsyncIterator.Value): future<IteratorResult>;
   throw(): future<IteratorResult>;
   throw(e: Any): future<IteratorResult>;
 }
@@ -5965,7 +5973,7 @@ class BigInt64Array {
   /// Sorts the array.
   ///
   /// * `compareFn` - The function used to determine the order of the elements. If omitted, the elements are sorted in ascending order.
-  sort(compareFn: fn(i64, i64) -> BigInt64ArrayCompareFn): BigInt64Array throws;
+  sort(compareFn: fn(i64, i64) -> BigInt64Array.CompareFn): BigInt64Array throws;
   /// Gets a new BigInt64Array view of the ArrayBuffer store for this array, referencing the elements
   /// at begin, inclusive, up to end, exclusive.
   ///
@@ -5987,9 +5995,9 @@ class BigInt64Array {
   /// Converts the array to a string by using the current locale.
   toLocaleString(): str throws;
   /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: BigInt64ArrayLocales): str throws;
+  toLocaleString(locales: BigInt64Array.Locales): str throws;
   /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: BigInt64ArrayLocales?, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: BigInt64Array.Locales?, options: Intl.NumberFormatOptions): str throws;
   /// Returns a string representation of the array.
   toString(): str throws;
   /// Returns the primitive value of the specified object.
@@ -6075,7 +6083,7 @@ class BigInt64Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<I64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): BigInt64ArrayToStringTag;
+  get toStringTag(): BigInt64Array.ToStringTag;
 }
 
 /// A typed array of 64-bit unsigned integer values. The contents are initialized to 0. If the
@@ -6418,7 +6426,7 @@ class BigUint64Array {
   /// Sorts the array.
   ///
   /// * `compareFn` - The function used to determine the order of the elements. If omitted, the elements are sorted in ascending order.
-  sort(compareFn: fn(u64, u64) -> BigUint64ArrayCompareFn): BigUint64Array throws;
+  sort(compareFn: fn(u64, u64) -> BigUint64Array.CompareFn): BigUint64Array throws;
   /// Gets a new BigUint64Array view of the ArrayBuffer store for this array, referencing the elements
   /// at begin, inclusive, up to end, exclusive.
   ///
@@ -6440,9 +6448,9 @@ class BigUint64Array {
   /// Converts the array to a string by using the current locale.
   toLocaleString(): str throws;
   /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: BigUint64ArrayLocales): str throws;
+  toLocaleString(locales: BigUint64Array.Locales): str throws;
   /// Converts the array to a string by using the current locale.
-  toLocaleString(locales: BigUint64ArrayLocales?, options: Intl.NumberFormatOptions): str throws;
+  toLocaleString(locales: BigUint64Array.Locales?, options: Intl.NumberFormatOptions): str throws;
   /// Returns a string representation of the array.
   toString(): str throws;
   /// Returns the primitive value of the specified object.
@@ -6528,7 +6536,7 @@ class BigUint64Array {
   @js(symbol = iterator)
   iterator(): ArrayIterator<U64> throws;
   @js(symbol = toStringTag)
-  get toStringTag(): BigUint64ArrayToStringTag;
+  get toStringTag(): BigUint64Array.ToStringTag;
 }
 
 interface ErrorOptions {
@@ -6556,15 +6564,22 @@ interface LocaleOptions {}
 
 interface AsyncDisposable {}
 
-enum DateValue {
-  F64(f64);
-  Str(str);
-  Date(Date);
-}
+namespace Date {
+  enum Value {
+    F64(f64);
+    Str(str);
+    Date(Date);
+  }
 
-enum DateLocales {
-  Str(str);
-  StrArray(arr<str>);
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToPrimitiveResult {
+    Str(str);
+    F64(f64);
+  }
 }
 
 enum HintDefault {
@@ -6579,157 +6594,180 @@ enum HintNumber {
   @js("number") Number;
 }
 
-enum DateToPrimitiveResult {
-  Str(str);
-  F64(f64);
+namespace RegExp {
+  enum Pattern {
+    RegExp(RegExp);
+    Str(str);
+  }
 }
 
-enum RegExpPattern {
-  RegExp(RegExp);
-  Str(str);
+namespace ArrayBuffer {
+  enum ToStringTag {
+    @js("ArrayBuffer") ArrayBuffer;
+  }
 }
 
-enum ArrayBufferToStringTag {
-  @js("ArrayBuffer") ArrayBuffer;
+namespace Int8Array {
+  enum Array {
+    ArrayBuffer(ArrayBuffer);
+    ArrayLike(ArrayLike<F64>);
+  }
+
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToStringTag {
+    @js("Int8Array") Int8Array;
+  }
 }
 
-enum Int8ArrayArray {
-  ArrayBuffer(ArrayBuffer);
-  ArrayLike(ArrayLike<F64>);
+namespace Uint8Array {
+  enum Array {
+    ArrayBuffer(ArrayBuffer);
+    ArrayLike(ArrayLike<F64>);
+  }
+
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToStringTag {
+    @js("Uint8Array") Uint8Array;
+  }
 }
 
-enum Int8ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
+namespace Uint8ClampedArray {
+  enum Array {
+    ArrayBuffer(ArrayBuffer);
+    ArrayLike(ArrayLike<F64>);
+  }
+
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToStringTag {
+    @js("Uint8ClampedArray") Uint8ClampedArray;
+  }
 }
 
-enum Int8ArrayToStringTag {
-  @js("Int8Array") Int8Array;
+namespace Int16Array {
+  enum Array {
+    ArrayBuffer(ArrayBuffer);
+    ArrayLike(ArrayLike<F64>);
+  }
+
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToStringTag {
+    @js("Int16Array") Int16Array;
+  }
 }
 
-enum Uint8ArrayArray {
-  ArrayBuffer(ArrayBuffer);
-  ArrayLike(ArrayLike<F64>);
+namespace Uint16Array {
+  enum Array {
+    ArrayBuffer(ArrayBuffer);
+    ArrayLike(ArrayLike<F64>);
+  }
+
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToStringTag {
+    @js("Uint16Array") Uint16Array;
+  }
 }
 
-enum Uint8ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
+namespace Int32Array {
+  enum Array {
+    ArrayBuffer(ArrayBuffer);
+    ArrayLike(ArrayLike<F64>);
+  }
+
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToStringTag {
+    @js("Int32Array") Int32Array;
+  }
 }
 
-enum Uint8ArrayToStringTag {
-  @js("Uint8Array") Uint8Array;
+namespace Uint32Array {
+  enum Array {
+    ArrayBuffer(ArrayBuffer);
+    ArrayLike(ArrayLike<F64>);
+  }
+
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToStringTag {
+    @js("Uint32Array") Uint32Array;
+  }
 }
 
-enum Uint8ClampedArrayArray {
-  ArrayBuffer(ArrayBuffer);
-  ArrayLike(ArrayLike<F64>);
+namespace Float32Array {
+  enum Array {
+    ArrayBuffer(ArrayBuffer);
+    ArrayLike(ArrayLike<F64>);
+  }
+
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToStringTag {
+    @js("Float32Array") Float32Array;
+  }
 }
 
-enum Uint8ClampedArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
+namespace Float64Array {
+  enum Array {
+    ArrayBuffer(ArrayBuffer);
+    ArrayLike(ArrayLike<F64>);
+  }
+
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
+
+  enum ToStringTag {
+    @js("Float64Array") Float64Array;
+  }
 }
 
-enum Uint8ClampedArrayToStringTag {
-  @js("Uint8ClampedArray") Uint8ClampedArray;
+namespace IteratorYieldResult {
+  enum Done {
+    @js(false) False;
+  }
 }
 
-enum Int16ArrayArray {
-  ArrayBuffer(ArrayBuffer);
-  ArrayLike(ArrayLike<F64>);
+namespace IteratorReturnResult {
+  enum Done {
+    @js(true) True;
+  }
 }
 
-enum Int16ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
-}
-
-enum Int16ArrayToStringTag {
-  @js("Int16Array") Int16Array;
-}
-
-enum Uint16ArrayArray {
-  ArrayBuffer(ArrayBuffer);
-  ArrayLike(ArrayLike<F64>);
-}
-
-enum Uint16ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
-}
-
-enum Uint16ArrayToStringTag {
-  @js("Uint16Array") Uint16Array;
-}
-
-enum Int32ArrayArray {
-  ArrayBuffer(ArrayBuffer);
-  ArrayLike(ArrayLike<F64>);
-}
-
-enum Int32ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
-}
-
-enum Int32ArrayToStringTag {
-  @js("Int32Array") Int32Array;
-}
-
-enum Uint32ArrayArray {
-  ArrayBuffer(ArrayBuffer);
-  ArrayLike(ArrayLike<F64>);
-}
-
-enum Uint32ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
-}
-
-enum Uint32ArrayToStringTag {
-  @js("Uint32Array") Uint32Array;
-}
-
-enum Float32ArrayArray {
-  ArrayBuffer(ArrayBuffer);
-  ArrayLike(ArrayLike<F64>);
-}
-
-enum Float32ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
-}
-
-enum Float32ArrayToStringTag {
-  @js("Float32Array") Float32Array;
-}
-
-enum Float64ArrayArray {
-  ArrayBuffer(ArrayBuffer);
-  ArrayLike(ArrayLike<F64>);
-}
-
-enum Float64ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
-}
-
-enum Float64ArrayToStringTag {
-  @js("Float64Array") Float64Array;
-}
-
-enum IteratorYieldResultDone {
-  @js(false) False;
-}
-
-enum IteratorReturnResultDone {
-  @js(true) True;
-}
-
-enum IteratorRest {
-  Tuple((Any,));
-  Any(Any);
+namespace Iterator {
+  enum Rest {
+    Tuple((Any,));
+    Any(Any);
+  }
 }
 
 enum IteratorResult {
@@ -6737,14 +6775,16 @@ enum IteratorResult {
   IteratorYieldResult(.IteratorYieldResult<Any>);
 }
 
-enum AsyncIteratorRest {
-  Tuple((Any,));
-  Any(Any);
-}
+namespace AsyncIterator {
+  enum Rest {
+    Tuple((Any,));
+    Any(Any);
+  }
 
-enum AsyncIteratorValue {
-  Future(future<Any>);
-  Any(Any);
+  enum Value {
+    Future(future<Any>);
+    Any(Any);
+  }
 }
 
 enum ArrayLikeOrIterable {
@@ -6757,18 +6797,20 @@ enum ArrayLikeOrArrayBuffer {
   ArrayLike(ArrayLike<I64>);
 }
 
-enum BigInt64ArrayCompareFn {
-  F64(f64);
-  BigInt(bigint);
-}
+namespace BigInt64Array {
+  enum CompareFn {
+    F64(f64);
+    BigInt(bigint);
+  }
 
-enum BigInt64ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
-}
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
 
-enum BigInt64ArrayToStringTag {
-  @js("BigInt64Array") BigInt64Array;
+  enum ToStringTag {
+    @js("BigInt64Array") BigInt64Array;
+  }
 }
 
 enum ArrayLikeOrIterable2 {
@@ -6781,16 +6823,18 @@ enum ArrayLikeOrArrayBuffer2 {
   ArrayLike(ArrayLike<U64>);
 }
 
-enum BigUint64ArrayCompareFn {
-  F64(f64);
-  BigInt(bigint);
-}
+namespace BigUint64Array {
+  enum CompareFn {
+    F64(f64);
+    BigInt(bigint);
+  }
 
-enum BigUint64ArrayLocales {
-  Str(str);
-  StrArray(arr<str>);
-}
+  enum Locales {
+    Str(str);
+    StrArray(arr<str>);
+  }
 
-enum BigUint64ArrayToStringTag {
-  @js("BigUint64Array") BigUint64Array;
+  enum ToStringTag {
+    @js("BigUint64Array") BigUint64Array;
+  }
 }

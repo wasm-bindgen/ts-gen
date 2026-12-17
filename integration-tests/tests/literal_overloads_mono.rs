@@ -7,10 +7,10 @@ use wasm_bindgen::JsValue;
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::literal_overloads_mono::{
-    lone, lone_free_only, lone_free_only_js_string, pick_free, pick_free_with_null, store, AOrB,
-    BOrC, Boxed, BoxedKind, Clash, ClashFKind, ClashModeKind, GetOptions, Headers, KVNamespace,
-    KVNamespaceKind, KVStore, KVStoreKind, LoneClass, Opener, OpenerKind, PickFreeKind, Picker,
-    PickerKind, Repeats, StoreReader, SubtleCrypto, SubtleCryptoFormat,
+    boxed, clash, kv_namespace, kv_store, lone, lone_free_only, lone_free_only_js_string, opener,
+    pick_free, pick_free_with_null, picker, store, subtle_crypto, AOrB, BOrC, Boxed, Clash,
+    GetOptions, Headers, KVNamespace, KVStore, LoneClass, Opener, Picker, Repeats, StoreReader,
+    SubtleCrypto,
 };
 
 // Compile-only coverage that under
@@ -33,11 +33,11 @@ async fn mono_arms_compile(
     let _: Option<Uint8Array> = kv.get_stream("k").await?;
     let _: Map<JsString, JsNullable<JsString>> = kv.get_text_with_slice(&["a"]).await?;
     let _: Map<JsString, JsValue> = kv.get_json_with_slice(&["a"]).await?;
-    let _: bool = kv.mode(KVNamespaceKind::Fast);
-    let _: bool = kv.mode(KVNamespaceKind::Safe);
+    let _: bool = kv.mode(kv_namespace::Kind::Fast);
+    let _: bool = kv.mode(kv_namespace::Kind::Safe);
     let _: Vec<String> = headers.get_all_set_cookie();
     let _: Object = crypto.export_key_jwk("k").await?;
-    let _: ArrayBuffer = crypto.export_key(SubtleCryptoFormat::Spki, "k").await?;
+    let _: ArrayBuffer = crypto.export_key(subtle_crypto::Format::Spki, "k").await?;
     let _: String = SubtleCrypto::describe_jwk();
     let _: String = SubtleCrypto::describe_raw();
     let _: JsString = SubtleCrypto::describe_jwk_js_string();
@@ -58,14 +58,14 @@ async fn generic_arms_compile(store: &KVStore<JsString>) -> Result<(), JsValue> 
 // arms take neither.
 #[allow(dead_code)]
 fn null_arms_compile(picker: &Picker, buf: &ArrayBuffer) -> Result<(), JsValue> {
-    picker.pick(PickerKind::A, buf);
-    picker.pick_with_null(PickerKind::B);
-    picker.try_pick_with_null(PickerKind::A)?;
-    let _: Picker = Picker::make(PickerKind::A, "x");
-    let _: Picker = Picker::make(PickerKind::A, JsString::from("x"));
-    let _: Picker = Picker::make_with_null(PickerKind::B);
-    picker.put(PickerKind::A, JsString::from("x"));
-    picker.put_with_null(PickerKind::B);
+    picker.pick(picker::Kind::A, buf);
+    picker.pick_with_null(picker::Kind::B);
+    picker.try_pick_with_null(picker::Kind::A)?;
+    let _: Picker = Picker::make(picker::Kind::A, "x");
+    let _: Picker = Picker::make(picker::Kind::A, JsString::from("x"));
+    let _: Picker = Picker::make_with_null(picker::Kind::B);
+    picker.put(picker::Kind::A, JsString::from("x"));
+    picker.put_with_null(picker::Kind::B);
     Ok(())
 }
 
@@ -80,11 +80,11 @@ fn repeated_literal_compiles(repeats: &Repeats) {
 // A generic class's statics taking an enum.
 #[allow(dead_code)]
 fn generic_class_arms_compile(obj: &Object) -> Result<(), JsValue> {
-    let _: String = Boxed::label(BoxedKind::A);
-    let _: JsString = Boxed::label_js_string(BoxedKind::B);
-    let _: Boxed<Object> = Boxed::of(BoxedKind::B, obj.clone());
-    let _: Boxed<Object> = Boxed::of(BoxedKind::A, obj.clone());
-    let _: Boxed = Boxed::new(BoxedKind::A)?;
+    let _: String = Boxed::label(boxed::Kind::A);
+    let _: JsString = Boxed::label_js_string(boxed::Kind::B);
+    let _: Boxed<Object> = Boxed::of(boxed::Kind::B, obj.clone());
+    let _: Boxed<Object> = Boxed::of(boxed::Kind::A, obj.clone());
+    let _: Boxed = Boxed::new(boxed::Kind::A)?;
     Ok(())
 }
 
@@ -99,29 +99,29 @@ async fn null_arm_forms_compile(
     buf: &ArrayBuffer,
     obj: &Object,
 ) -> Result<(), JsValue> {
-    let _: String = picker.name_with_null(PickerKind::A);
-    let _: JsString = picker.name_with_null_js_string(PickerKind::B);
-    let _: Option<String> = picker.load_with_null(PickerKind::B).await?;
-    let _: Option<JsString> = picker.load_with_null_js_string(PickerKind::A).await?;
-    store.put(JsString::from("k"), KVStoreKind::A, "v");
-    store.put_with_null(JsString::from("k"), KVStoreKind::B);
-    let _: Boxed<Object> = Boxed::from(BoxedKind::A, obj.clone());
-    let _: Boxed<Object> = Boxed::from_with_null_typed(BoxedKind::B);
+    let _: String = picker.name_with_null(picker::Kind::A);
+    let _: JsString = picker.name_with_null_js_string(picker::Kind::B);
+    let _: Option<String> = picker.load_with_null(picker::Kind::B).await?;
+    let _: Option<JsString> = picker.load_with_null_js_string(picker::Kind::A).await?;
+    store.put(JsString::from("k"), kv_store::Kind::A, "v");
+    store.put_with_null(JsString::from("k"), kv_store::Kind::B);
+    let _: Boxed<Object> = Boxed::from(boxed::Kind::A, obj.clone());
+    let _: Boxed<Object> = Boxed::from_with_null_typed(boxed::Kind::B);
     clash.mode_with_null();
-    clash.mode(ClashModeKind::X);
+    clash.mode(clash::ModeKind::X);
     clash.f(buf);
     clash.f_with_x_null();
-    clash.f_with_kind_and_x(ClashFKind::A, buf);
-    clash.f_with_kind_and_x_null(ClashFKind::B);
+    clash.f_with_kind_and_x(clash::FKind::A, buf);
+    clash.f_with_kind_and_x_null(clash::FKind::B);
     Ok(())
 }
 
 #[allow(dead_code)]
 fn free_and_constructor_null_arms_compile(buf: &ArrayBuffer, obj: &Object) -> Result<(), JsValue> {
-    pick_free(PickFreeKind::A, obj.clone());
-    pick_free_with_null(PickFreeKind::B);
-    let _: Opener = Opener::new(OpenerKind::A, buf)?;
-    let _: Opener = Opener::new_with_null(OpenerKind::B)?;
+    pick_free(pick_free::Kind::A, obj.clone());
+    pick_free_with_null(pick_free::Kind::B);
+    let _: Opener = Opener::new(opener::Kind::A, buf)?;
+    let _: Opener = Opener::new_with_null(opener::Kind::B)?;
     Ok(())
 }
 

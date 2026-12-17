@@ -26,9 +26,9 @@ extern "C" {
     #[doc = " Set color support for this `Console` instance."]
     #[doc = " @default 'auto'"]
     #[wasm_bindgen(method, getter, js_name = "colorMode")]
-    pub fn color_mode(this: &ConsoleOptions) -> Option<ConsoleOptionsColorMode>;
+    pub fn color_mode(this: &ConsoleOptions) -> Option<console_options::ColorMode>;
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
-    pub fn set_color_mode(this: &ConsoleOptions, val: &ConsoleOptionsColorMode);
+    pub fn set_color_mode(this: &ConsoleOptions, val: &console_options::ColorMode);
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
     pub fn set_color_mode_with_bool(this: &ConsoleOptions, val: bool);
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
@@ -62,7 +62,7 @@ impl ConsoleOptionsBuilder {
         self.inner.set_ignore_errors(val);
         self
     }
-    pub fn color_mode(self, val: &ConsoleOptionsColorMode) -> Self {
+    pub fn color_mode(self, val: &console_options::ColorMode) -> Self {
         self.inner.set_color_mode(val);
         self
     }
@@ -327,39 +327,43 @@ extern "C" {
         label: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ConsoleOptionsColorMode {
-    Bool(bool),
-    String(String),
-}
-impl ::core::convert::From<bool> for ConsoleOptionsColorMode {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
+pub mod console_options {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum ColorMode {
+        Bool(bool),
+        String(String),
     }
-}
-impl ::core::convert::From<&str> for ConsoleOptionsColorMode {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<bool> for ColorMode {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
     }
-}
-impl ::core::convert::From<::std::string::String> for ConsoleOptionsColorMode {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+    impl ::core::convert::From<&str> for ColorMode {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&::std::string::String> for ConsoleOptionsColorMode {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+    impl ::core::convert::From<::std::string::String> for ColorMode {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
     }
-}
-impl ::core::convert::From<::js_sys::JsString> for ConsoleOptionsColorMode {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&::std::string::String> for ColorMode {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
     }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ConsoleOptionsColorMode {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<::js_sys::JsString> for ColorMode {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for ColorMode {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
 }

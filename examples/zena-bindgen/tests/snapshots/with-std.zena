@@ -10,7 +10,7 @@ export sealed class Intl_LocalesArgument {
   case Intl_LocalesArgumentStrArray(value: FixedArray<String>)
 }
 
-export enum DisplayStyle {
+export enum display_Style {
   Long = 1,
   Short = 2,
 }
@@ -225,8 +225,8 @@ declare function __FormDataIterator_iterator<T>(p0: externref): FormDataIterator
 @external("tw:js/global", "fail(str)", "tw, throws:err")
 declare function __fail(p0: String): Error2;
 
-@external("tw:js/global", "display(DisplayStyle)", "tw, throws:err")
-declare function __display(p0: DisplayStyle): void;
+@external("tw:js/global", "display(display.Style)", "tw, throws:err")
+declare function __display(p0: display_Style): void;
 
 @external("tw:js/global", "store(Store<unit>)", "tw")
 declare function __store(p0: Store<void>): externref;
@@ -307,7 +307,7 @@ export function fail(reason: String): Error2 {
   return __fail(reason);
 }
 
-export function display(style: DisplayStyle): void {
+export function display(style: display_Style): void {
   __display(style);
 }
 

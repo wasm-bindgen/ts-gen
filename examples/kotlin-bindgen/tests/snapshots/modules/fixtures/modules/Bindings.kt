@@ -66,11 +66,11 @@ var StepConfigRetries.limit: Double
 
 external interface ArrayBuffer : JsAny
 
-fun read(): ReadResult {
+fun read(): read_Return {
     val r0 = try { fixtures.modules.flat.read() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.modules.flat.ret_externref()
     val s2 = fixtures.modules.flat.ret_f64()
-    return decodeReadResult(r0, s1, s2)!!
+    return decoderead_Return(r0, s1, s2)!!
 }
 
 fun Entry(key: String): Entry {
@@ -116,85 +116,85 @@ fun StepConfigRetries(limit: Double): StepConfigRetries {
     return r0!!.unsafeCast<StepConfigRetries>()
 }
 
-fun peek(): PeekResult {
+fun peek(): _sink_peek_Return {
     val r0 = try { fixtures.modules.flat.peek() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.modules.flat.ret_externref()
     val s2 = fixtures.modules.flat.ret_f64()
-    return decodePeekResult(r0, s1, s2)!!
+    return decode_sink_peek_Return(r0, s1, s2)!!
 }
 
-/** `PeekResult` as its box: its arm's JS value. */
-fun PeekResult.toJs(): JsAny {
-    val w0 = encodePeekResult(this)
-    return fixtures.modules.flat.box_sink_PeekResult(w0.arm, w0.s0, w0.s1)!!
+/** `_sink_peek_Return` as its box: its arm's JS value. */
+fun _sink_peek_Return.toJs(): JsAny {
+    val w0 = encode_sink_peek_Return(this)
+    return fixtures.modules.flat.box_sink_peek_Return(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `PeekResult` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPeekResult(): PeekResult {
-    val r1 = fixtures.modules.flat.unbox_sink_PeekResult(this)
+/** The `_sink_peek_Return` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.to_sink_peek_Return(): _sink_peek_Return {
+    val r1 = fixtures.modules.flat.unbox_sink_peek_Return(this)
     val s2 = fixtures.modules.flat.ret_externref()
     val s3 = fixtures.modules.flat.ret_f64()
-    return decodePeekResult(r1, s2, s3)!!
+    return decode_sink_peek_Return(r1, s2, s3)!!
 }
 
-/** `ReadResult` as its box: its arm's JS value. */
-fun ReadResult.toJs(): JsAny {
-    val w0 = encodeReadResult(this)
-    return fixtures.modules.flat.box_ReadResult(w0.arm, w0.s0, w0.s1)!!
+/** `read_Return` as its box: its arm's JS value. */
+fun read_Return.toJs(): JsAny {
+    val w0 = encoderead_Return(this)
+    return fixtures.modules.flat.box_read_Return(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `ReadResult` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toReadResult(): ReadResult {
-    val r1 = fixtures.modules.flat.unbox_ReadResult(this)
+/** The `read_Return` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toread_Return(): read_Return {
+    val r1 = fixtures.modules.flat.unbox_read_Return(this)
     val s2 = fixtures.modules.flat.ret_externref()
     val s3 = fixtures.modules.flat.ret_f64()
-    return decodeReadResult(r1, s2, s3)!!
+    return decoderead_Return(r1, s2, s3)!!
 }
 
-sealed interface PeekResult {
-    data class Str(val value: String) : PeekResult
-    data class ArrayBuffer(val value: fixtures.modules.ArrayBuffer) : PeekResult
-    data class F64(val value: Double) : PeekResult
+sealed interface _sink_peek_Return {
+    data class Str(val value: String) : _sink_peek_Return
+    data class ArrayBuffer(val value: fixtures.modules.ArrayBuffer) : _sink_peek_Return
+    data class F64(val value: Double) : _sink_peek_Return
 }
 
-class PeekResultWire(val arm: Int, val s0: JsAny?, val s1: Double)
+class _sink_peek_ReturnWire(val arm: Int, val s0: JsAny?, val s1: Double)
 
-fun encodePeekResult(v: PeekResult?): PeekResultWire = when (v) {
-    null -> PeekResultWire(0, null, 0.0)
-    is PeekResult.Str -> PeekResultWire(1, v.value.toJsString(), 0.0)
-    is PeekResult.ArrayBuffer -> PeekResultWire(2, v.value, 0.0)
-    is PeekResult.F64 -> PeekResultWire(3, null, v.value)
+fun encode_sink_peek_Return(v: _sink_peek_Return?): _sink_peek_ReturnWire = when (v) {
+    null -> _sink_peek_ReturnWire(0, null, 0.0)
+    is _sink_peek_Return.Str -> _sink_peek_ReturnWire(1, v.value.toJsString(), 0.0)
+    is _sink_peek_Return.ArrayBuffer -> _sink_peek_ReturnWire(2, v.value, 0.0)
+    is _sink_peek_Return.F64 -> _sink_peek_ReturnWire(3, null, v.value)
 }
 
-fun decodePeekResult(arm: Int, s0: JsAny?, s1: Double): PeekResult? = when (arm) {
+fun decode_sink_peek_Return(arm: Int, s0: JsAny?, s1: Double): _sink_peek_Return? = when (arm) {
     0 -> null
-    1 -> PeekResult.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> PeekResult.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
-    3 -> PeekResult.F64(s1)
-    else -> throw IllegalStateException("PeekResult: arm $arm")
+    1 -> _sink_peek_Return.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> _sink_peek_Return.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    3 -> _sink_peek_Return.F64(s1)
+    else -> throw IllegalStateException("_sink_peek_Return: arm $arm")
 }
 
-sealed interface ReadResult {
-    data class Str(val value: String) : ReadResult
-    data class ArrayBuffer(val value: fixtures.modules.ArrayBuffer) : ReadResult
-    data class F64(val value: Double) : ReadResult
+sealed interface read_Return {
+    data class Str(val value: String) : read_Return
+    data class ArrayBuffer(val value: fixtures.modules.ArrayBuffer) : read_Return
+    data class F64(val value: Double) : read_Return
 }
 
-class ReadResultWire(val arm: Int, val s0: JsAny?, val s1: Double)
+class read_ReturnWire(val arm: Int, val s0: JsAny?, val s1: Double)
 
-fun encodeReadResult(v: ReadResult?): ReadResultWire = when (v) {
-    null -> ReadResultWire(0, null, 0.0)
-    is ReadResult.Str -> ReadResultWire(1, v.value.toJsString(), 0.0)
-    is ReadResult.ArrayBuffer -> ReadResultWire(2, v.value, 0.0)
-    is ReadResult.F64 -> ReadResultWire(3, null, v.value)
+fun encoderead_Return(v: read_Return?): read_ReturnWire = when (v) {
+    null -> read_ReturnWire(0, null, 0.0)
+    is read_Return.Str -> read_ReturnWire(1, v.value.toJsString(), 0.0)
+    is read_Return.ArrayBuffer -> read_ReturnWire(2, v.value, 0.0)
+    is read_Return.F64 -> read_ReturnWire(3, null, v.value)
 }
 
-fun decodeReadResult(arm: Int, s0: JsAny?, s1: Double): ReadResult? = when (arm) {
+fun decoderead_Return(arm: Int, s0: JsAny?, s1: Double): read_Return? = when (arm) {
     0 -> null
-    1 -> ReadResult.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> ReadResult.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
-    3 -> ReadResult.F64(s1)
-    else -> throw IllegalStateException("ReadResult: arm $arm")
+    1 -> read_Return.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> read_Return.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    3 -> read_Return.F64(s1)
+    else -> throw IllegalStateException("read_Return: arm $arm")
 }
 
 sealed interface Err {

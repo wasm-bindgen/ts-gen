@@ -524,12 +524,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Message;
     #[wasm_bindgen(method, getter)]
-    pub fn role(this: &Message) -> MessageRole;
+    pub fn role(this: &Message) -> message::Role;
     #[wasm_bindgen(method, setter)]
-    pub fn set_role(this: &Message, val: &MessageRole);
+    pub fn set_role(this: &Message, val: &message::Role);
 }
 impl Message {
-    pub fn new(role: &MessageRole) -> Message {
+    pub fn new(role: &message::Role) -> Message {
         let inner: Message = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
         inner
@@ -636,36 +636,40 @@ pub type Same<T> = T;
 pub type ProviderOf<T> = Provider<Array<T>>;
 #[allow(dead_code)]
 pub type ViaProviderOf = Provider<Array<JsString>>;
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MessageRole {
-    User = "user",
-    Assistant = "assistant",
-    String(String),
-}
-impl ::core::convert::From<&str> for MessageRole {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod message {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Role {
+        User = "user",
+        Assistant = "assistant",
+        String(String),
     }
-}
-impl ::core::convert::From<::std::string::String> for MessageRole {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+    impl ::core::convert::From<&str> for Role {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&::std::string::String> for MessageRole {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+    impl ::core::convert::From<::std::string::String> for Role {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
     }
-}
-impl ::core::convert::From<::js_sys::JsString> for MessageRole {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&::std::string::String> for Role {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
     }
-}
-impl ::core::convert::From<&::js_sys::JsString> for MessageRole {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<::js_sys::JsString> for Role {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Role {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]

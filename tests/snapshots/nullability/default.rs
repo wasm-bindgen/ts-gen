@@ -74,9 +74,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "values")]
     fn __set_values_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn key(this: &Settings) -> Option<SettingsKey>;
+    pub fn key(this: &Settings) -> Option<settings::Key>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_key(this: &Settings, val: &SettingsKey);
+    pub fn set_key(this: &Settings, val: &settings::Key);
     #[wasm_bindgen(method, setter, js_name = "key")]
     pub fn set_key_with_str(this: &Settings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "key")]
@@ -201,7 +201,7 @@ impl SettingsBuilder {
         self.inner.set_values_with_null();
         self
     }
-    pub fn key(self, val: &SettingsKey) -> Self {
+    pub fn key(self, val: &settings::Key) -> Self {
         self.inner.set_key(val);
         self
     }
@@ -1518,9 +1518,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Attachment) -> AttachmentDisposition;
+    pub fn disposition(this: &Attachment) -> attachment::Disposition;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Attachment, val: AttachmentDisposition);
+    pub fn set_disposition(this: &Attachment, val: attachment::Disposition);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &Attachment) -> Option<String>;
     #[wasm_bindgen(method, setter, js_name = "contentId")]
@@ -1592,9 +1592,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Upload;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Upload) -> UploadKind;
+    pub fn kind(this: &Upload) -> upload::Kind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Upload, val: UploadKind);
+    pub fn set_kind(this: &Upload, val: upload::Kind);
     #[wasm_bindgen(method, getter)]
     pub fn path(this: &Upload) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -1681,9 +1681,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cover;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Cover) -> CoverKind;
+    pub fn kind(this: &Cover) -> cover::Kind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Cover, val: CoverKind);
+    pub fn set_kind(this: &Cover, val: cover::Kind);
     #[wasm_bindgen(method, getter)]
     pub fn src(this: &Cover) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -1771,295 +1771,339 @@ impl ::core::convert::From<&Registry> for Source {
 pub type MaybeStr = JsNullable<JsString>;
 #[allow(dead_code)]
 pub type OptStr = JsOption<JsString>;
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum SettingsKey {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for SettingsKey {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod settings {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Key {
+        String(String),
+        F64(f64),
+    }
+    impl ::core::convert::From<&str> for Key {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Key {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Key {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Key {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Key {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<f64> for Key {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-impl ::core::convert::From<::std::string::String> for SettingsKey {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+pub mod scalar {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum X {
+        String(String),
+        F64(f64),
+    }
+    impl ::core::convert::From<&str> for X {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for X {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for X {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for X {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for X {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<f64> for X {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-impl ::core::convert::From<&::std::string::String> for SettingsKey {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+pub mod scalar_null {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum X {
+        String(String),
+        F64(f64),
+    }
+    impl ::core::convert::From<&str> for X {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for X {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for X {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for X {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for X {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<f64> for X {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for SettingsKey {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod scalar_optional {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum X {
+        String(String),
+        F64(f64),
+    }
+    impl ::core::convert::From<&str> for X {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for X {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for X {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for X {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for X {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<f64> for X {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for SettingsKey {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod pair {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum X {
+        String(String),
+        F64(f64),
+    }
+    impl ::core::convert::From<&str> for X {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for X {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for X {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for X {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for X {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<f64> for X {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-impl ::core::convert::From<f64> for SettingsKey {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+pub mod chain_union {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum A {
+        String(String),
+        VecOfString(Vec<String>),
+    }
+    impl ::core::convert::From<&str> for A {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for A {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for A {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for A {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for A {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<Vec<String>> for A {
+        fn from(value: Vec<String>) -> Self {
+            Self::VecOfString(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<String>> for A {
+        fn from(value: &Vec<String>) -> Self {
+            Self::VecOfString(::core::clone::Clone::clone(value))
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ScalarX {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for ScalarX {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod bytes {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Xs {
+        Uint8Array(Uint8Array),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Uint8Array> for Xs {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for Xs {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Xs {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Xs {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<::std::string::String> for ScalarX {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+pub mod bytes_both {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Xs {
+        Uint8Array(Uint8Array),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Uint8Array> for Xs {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for Xs {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Xs {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Xs {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<&::std::string::String> for ScalarX {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+pub mod attachment {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Disposition {
+        Inline = "inline",
+        Attachment = "attachment",
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for ScalarX {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod upload {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Kind {
+        File = "file",
+        None = "none",
+        Skip = "skip",
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for ScalarX {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod cover {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Kind {
+        Image = "image",
+        Blank = "blank",
     }
-}
-impl ::core::convert::From<f64> for ScalarX {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ScalarNullX {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for ScalarNullX {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for ScalarNullX {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for ScalarNullX {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for ScalarNullX {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ScalarNullX {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<f64> for ScalarNullX {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ScalarOptionalX {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for ScalarOptionalX {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for ScalarOptionalX {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for ScalarOptionalX {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for ScalarOptionalX {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ScalarOptionalX {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<f64> for ScalarOptionalX {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum PairX {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for PairX {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for PairX {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for PairX {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for PairX {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for PairX {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<f64> for PairX {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ChainUnionA {
-    String(String),
-    VecOfString(Vec<String>),
-}
-impl ::core::convert::From<&str> for ChainUnionA {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for ChainUnionA {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for ChainUnionA {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for ChainUnionA {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ChainUnionA {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Vec<String>> for ChainUnionA {
-    fn from(value: Vec<String>) -> Self {
-        Self::VecOfString(value)
-    }
-}
-impl ::core::convert::From<&Vec<String>> for ChainUnionA {
-    fn from(value: &Vec<String>) -> Self {
-        Self::VecOfString(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BytesXs {
-    Uint8Array(Uint8Array),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8Array> for BytesXs {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
-    }
-}
-impl ::core::convert::From<&Uint8Array> for BytesXs {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Vec<f64>> for BytesXs {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
-    }
-}
-impl ::core::convert::From<&Vec<f64>> for BytesXs {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BytesBothXs {
-    Uint8Array(Uint8Array),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8Array> for BytesBothXs {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
-    }
-}
-impl ::core::convert::From<&Uint8Array> for BytesBothXs {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Vec<f64>> for BytesBothXs {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
-    }
-}
-impl ::core::convert::From<&Vec<f64>> for BytesBothXs {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AttachmentDisposition {
-    Inline = "inline",
-    Attachment = "attachment",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UploadKind {
-    File = "file",
-    None = "none",
-    Skip = "skip",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CoverKind {
-    Image = "image",
-    Blank = "blank",
 }

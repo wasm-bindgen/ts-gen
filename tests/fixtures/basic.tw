@@ -28,7 +28,7 @@ class Response extends Body {
   static redirect(url: str): Response throws;
   static redirect(url: str, status: f64): Response throws;
   static json(any: Any): Response throws;
-  static json(any: Any, maybeInit: ResponseMaybeInit): Response throws;
+  static json(any: Any, maybeInit: Response.MaybeInit): Response throws;
   /// Creates a clone of this response.
   clone(): Response throws;
   /// The HTTP status code.
@@ -77,7 +77,7 @@ class DurableObject {
   get env(): Record<Any>;
   set env(value: Record<Any>);
   alarm(): future<unit>;
-  webSocketMessage(ws: WebSocket, message: DurableObjectMessage): future<unit>;
+  webSocketMessage(ws: WebSocket, message: DurableObject.Message): future<unit>;
 }
 
 namespace WebAssembly {
@@ -174,12 +174,16 @@ class Navigator {}
 
 class ServiceWorkerGlobalScope {}
 
-enum ResponseMaybeInit {
-  Response(Response);
-  ResponseInit(ResponseInit);
+namespace Response {
+  enum MaybeInit {
+    Response(Response);
+    ResponseInit(ResponseInit);
+  }
 }
 
-enum DurableObjectMessage {
-  Str(str);
-  ArrayBuffer(ArrayBuffer);
+namespace DurableObject {
+  enum Message {
+    Str(str);
+    ArrayBuffer(ArrayBuffer);
+  }
 }

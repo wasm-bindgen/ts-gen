@@ -3,17 +3,17 @@
 
 import { Option, Some, None, none, some } from 'zena:core';
 
-export sealed class EnvHeaders {
-  case EnvHeadersStr(value: String)
-  case EnvHeadersStrArray(value: FixedArray<String>)
+export sealed class Env_Headers {
+  case Env_HeadersStr(value: String)
+  case Env_HeadersStrArray(value: FixedArray<String>)
 }
 
-/** The box `EnvHeaders`: the JS value, which `unbox` converts. */
+/** The box `Env.Headers`: the JS value, which `unbox` converts. */
 @spelling("Any")
 export extension class EnvHeadersBox on externref {
-  unbox(): EnvHeaders {
+  unbox(): Env_Headers {
     let (r0, r1, r2) = __tw_unbox_EnvHeadersBox((this as externref));
-    return (__EnvHeaders_decode(r0, r1, r2) as EnvHeaders);
+    return (__Env_Headers_decode(r0, r1, r2) as Env_Headers);
   }
 }
 
@@ -122,10 +122,10 @@ declare function __Env_vars2(p0: externref, p1: Record<String>): void;
 @external("tw:js/global", "Env#get:flags()", "tw")
 declare function __Env_flags(p0: externref): NumberRecord<boolean>;
 
-@external("tw:unbox", "EnvHeaders", "tw")
+@external("tw:unbox", "Env.Headers", "tw")
 declare function __tw_unbox_EnvHeadersBox(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
 
-@external("tw:js/global", "Env#lookup(Record<EnvHeaders>)", "tw, throws:err")
+@external("tw:js/global", "Env#lookup(Record<Env.Headers>)", "tw, throws:err")
 declare function __Env_lookup(p0: externref, p1: Record<EnvHeadersBox>): Record<Env>;
 
 @external("tw:js/global", "Env#configure(EnvOptions)", "tw, throws:err")
@@ -182,8 +182,8 @@ export function __str_array_in(a: array<var externref | null>): FixedArray<Strin
   return out;
 }
 
-export function __EnvHeaders_decode(arm: i32, s0: externref | null, s1: array<var externref | null> | null): EnvHeaders | null {
-  if (arm == 1) { return new EnvHeadersStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new EnvHeadersStrArray(__str_array_in(s1 as array<var externref | null>)); }
+export function __Env_Headers_decode(arm: i32, s0: externref | null, s1: array<var externref | null> | null): Env_Headers | null {
+  if (arm == 1) { return new Env_HeadersStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new Env_HeadersStrArray(__str_array_in(s1 as array<var externref | null>)); }
   return null;
 }

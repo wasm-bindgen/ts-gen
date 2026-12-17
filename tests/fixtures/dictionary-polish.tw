@@ -51,8 +51,8 @@ namespace Polish {
     set time(value: TimeLikeObject);
     get omitted(): PartialOmitLikeBoxLikeObject?;
     set omitted(value: PartialOmitLikeBoxLikeObject);
-    get unit(): OptionsUnit?;
-    set unit(value: OptionsUnit);
+    get unit(): Options.Unit?;
+    set unit(value: Options.Unit);
   }
 
   interface Holder<T> {
@@ -66,8 +66,8 @@ namespace Polish {
   interface Outcome<T> {
     @js(object = { done = true, value = value })
     new(value: T?);
-    get done(): OutcomeDone;
-    set done(value: OutcomeDone);
+    get done(): Outcome.Done;
+    set done(value: Outcome.Done);
     get value(): T?;
     set value(value: T);
   }
@@ -75,9 +75,9 @@ namespace Polish {
   @js(instance = [direction = "next"] | [direction = "previous"])
   interface Transition {
     @js(object = { direction = direction })
-    new(direction: TransitionDirection);
-    get direction(): TransitionDirection;
-    set direction(value: TransitionDirection);
+    new(direction: Transition.Direction);
+    get direction(): Transition.Direction;
+    set direction(value: Transition.Direction);
   }
 
   interface Rounding<U in (.HourOrMinuteOrDay, Minute, TimeUnit, Hour, .DayOrHour)> {
@@ -166,7 +166,7 @@ namespace Polish {
     }
 
     interface Spanned<U in (Unit_) = Unit_> {
-      type LargestUnit = match U { Unit_ => SpannedLargestUnit };
+      type LargestUnit = match U { Unit_ => Spanned.LargestUnit };
       @js(object)
       new();
       get largestUnit(): LargestUnit?;
@@ -192,10 +192,12 @@ namespace Polish {
       @js("day") Day;
     }
 
-    enum SpannedLargestUnit {
-      @js("auto") Auto;
-      @js("hour") Hour;
-      @js("hours") Hours;
+    namespace Spanned {
+      enum LargestUnit {
+        @js("auto") Auto;
+        @js("hour") Hour;
+        @js("hours") Hours;
+      }
     }
   }
 
@@ -233,7 +235,7 @@ namespace Polish {
     step(options: Stepped<Hour>) throws;
     bound(options: Bounded<.DayOrHour>) throws;
     clock(): Clock<Hour> throws;
-    snap(to: RounderTo) throws;
+    snap(to: Rounder.To) throws;
     snap(to: Rounding<TimeUnit>) throws;
     nudge(options: Rounding<TimeUnit>) throws;
     nudge(options: Rounding<Hour>) throws;
@@ -254,8 +256,8 @@ namespace Polish {
   }
 
   interface Approximate {
-    fuzzy<T>(options: ApproximateFuzzyOptions) throws;
-    defaulted<T>(options: ApproximateDefaultedOptions) throws;
+    fuzzy<T>(options: Approximate.FuzzyOptions) throws;
+    defaulted<T>(options: Approximate.DefaultedOptions) throws;
     @js(new = Polish.Maker)
     new(options: Rounding<Hour>) throws;
   }
@@ -263,8 +265,8 @@ namespace Polish {
   interface Plan {
     @js(object)
     new();
-    get builder(): PlanBuilder?;
-    set builder(value: PlanBuilder);
+    get builder(): Plan.Builder?;
+    set builder(value: Plan.Builder);
     get jobs(): f64?;
     set jobs(value: f64);
   }
@@ -303,20 +305,26 @@ namespace Polish {
 
   type Maker = Approximate;
 
-  enum OptionsUnit {
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("hours") Hours;
-    @js("minutes") Minutes;
+  namespace Options {
+    enum Unit {
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("hours") Hours;
+      @js("minutes") Minutes;
+    }
   }
 
-  enum OutcomeDone {
-    @js(true) True;
+  namespace Outcome {
+    enum Done {
+      @js(true) True;
+    }
   }
 
-  enum TransitionDirection {
-    @js("next") Next;
-    @js("previous") Previous;
+  namespace Transition {
+    enum Direction {
+      @js("next") Next;
+      @js("previous") Previous;
+    }
   }
 
   enum DayOrHourOrMinuteOrDaysOrHoursOrMinutes {
@@ -419,26 +427,32 @@ namespace Polish {
     @js("hour") Hour;
   }
 
-  enum RounderTo {
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("hours") Hours;
-    @js("minutes") Minutes;
+  namespace Rounder {
+    enum To {
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("hours") Hours;
+      @js("minutes") Minutes;
+    }
   }
 
-  enum ApproximateFuzzyOptions {
-    Rounding(Rounding<Hour>);
-    Any(Any);
+  namespace Approximate {
+    enum FuzzyOptions {
+      Rounding(Rounding<Hour>);
+      Any(Any);
+    }
+
+    enum DefaultedOptions {
+      Defaulted(Defaulted<A, Approximate>);
+      Any(Any);
+    }
   }
 
-  enum ApproximateDefaultedOptions {
-    Defaulted(Defaulted<A, Approximate>);
-    Any(Any);
-  }
-
-  enum PlanBuilder {
-    @js("make") Make;
-    @js("ninja") Ninja;
+  namespace Plan {
+    enum Builder {
+      @js("make") Make;
+      @js("ninja") Ninja;
+    }
   }
 }
 

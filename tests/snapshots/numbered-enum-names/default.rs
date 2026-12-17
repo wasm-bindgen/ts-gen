@@ -10,24 +10,24 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Hosts;
     #[wasm_bindgen(method, getter)]
-    pub fn ipv4(this: &Hosts) -> HostsIpv4;
+    pub fn ipv4(this: &Hosts) -> hosts::Ipv4;
     #[wasm_bindgen(method, setter)]
-    pub fn set_ipv4(this: &Hosts, val: HostsIpv4);
+    pub fn set_ipv4(this: &Hosts, val: hosts::Ipv4);
     #[wasm_bindgen(method, getter)]
-    pub fn ipv6(this: &Hosts) -> HostsIpv6;
+    pub fn ipv6(this: &Hosts) -> hosts::Ipv6;
     #[wasm_bindgen(method, setter)]
-    pub fn set_ipv6(this: &Hosts, val: HostsIpv6);
+    pub fn set_ipv6(this: &Hosts, val: hosts::Ipv6);
     #[wasm_bindgen(method, getter)]
-    pub fn v1(this: &Hosts) -> HostsV1;
+    pub fn v1(this: &Hosts) -> hosts::V1;
     #[wasm_bindgen(method, setter)]
-    pub fn set_v1(this: &Hosts, val: HostsV1);
+    pub fn set_v1(this: &Hosts, val: hosts::V1);
     #[wasm_bindgen(method, getter)]
-    pub fn v2(this: &Hosts) -> HostsV2;
+    pub fn v2(this: &Hosts) -> hosts::V2;
     #[wasm_bindgen(method, setter)]
-    pub fn set_v2(this: &Hosts, val: HostsV2);
+    pub fn set_v2(this: &Hosts, val: hosts::V2);
 }
 impl Hosts {
-    pub fn new(ipv4: HostsIpv4, ipv6: HostsIpv6, v1: HostsV1, v2: HostsV2) -> Hosts {
+    pub fn new(ipv4: hosts::Ipv4, ipv6: hosts::Ipv6, v1: hosts::V1, v2: hosts::V2) -> Hosts {
         let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_ipv4(ipv4);
         inner.set_ipv6(ipv6);
@@ -38,39 +38,39 @@ impl Hosts {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn pair(x1: PairX1, x2: PairX2);
+    pub fn pair(x1: pair::X1, x2: pair::X2);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair(x1: PairX1, x2: PairX2) -> Result<(), JsValue>;
+    pub fn try_pair(x1: pair::X1, x2: pair::X2) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn utf8() -> Utf8Result;
+    pub fn utf8() -> utf8::Return;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "utf8")]
-    pub fn try_utf8() -> Result<Utf8Result, JsValue>;
+    pub fn try_utf8() -> Result<utf8::Return, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn utf16() -> Utf16Result;
+    pub fn utf16() -> utf16::Return;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "utf16")]
-    pub fn try_utf16() -> Result<Utf16Result, JsValue>;
+    pub fn try_utf16() -> Result<utf16::Return, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn open(mode: OpenMode);
+    pub fn open(mode: open::Mode);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "open")]
-    pub fn try_open(mode: OpenMode) -> Result<(), JsValue>;
+    pub fn try_open(mode: open::Mode) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -78,12 +78,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Opts;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Opts) -> OptsLevel;
+    pub fn level(this: &Opts) -> opts::Level;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Opts, val: OptsLevel);
+    pub fn set_level(this: &Opts, val: opts::Level);
 }
 impl Opts {
-    pub fn new(level: OptsLevel) -> Opts {
+    pub fn new(level: opts::Level) -> Opts {
         let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner
@@ -95,12 +95,12 @@ pub mod n {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "N")]
-        pub fn open(mode: OpenMode);
+        pub fn open(mode: open::Mode);
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "open", js_namespace = "N")]
-        pub fn try_open(mode: OpenMode) -> Result<(), JsValue>;
+        pub fn try_open(mode: open::Mode) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -108,28 +108,36 @@ pub mod n {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Opts;
         #[wasm_bindgen(method, getter)]
-        pub fn level(this: &Opts) -> OptsLevel;
+        pub fn level(this: &Opts) -> opts::Level;
         #[wasm_bindgen(method, setter)]
-        pub fn set_level(this: &Opts, val: OptsLevel);
+        pub fn set_level(this: &Opts, val: opts::Level);
     }
     impl Opts {
-        pub fn new(level: OptsLevel) -> Opts {
+        pub fn new(level: opts::Level) -> Opts {
             let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_level(level);
             inner
         }
     }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum OpenMode {
-        R = "r",
-        W = "w",
+    pub mod open {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Mode {
+            R = "r",
+            W = "w",
+        }
     }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum OptsLevel {
-        Low = "low",
-        High = "high",
+    pub mod opts {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Level {
+            Low = "low",
+            High = "high",
+        }
     }
 }
 pub mod m {
@@ -138,52 +146,56 @@ pub mod m {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "M")]
-        pub fn open(mode: OpenMode) -> OpenResult;
+        pub fn open(mode: open::Mode) -> open::Return;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "open", js_namespace = "M")]
-        pub fn try_open(mode: OpenMode) -> Result<OpenResult, JsValue>;
+        pub fn try_open(mode: open::Mode) -> Result<open::Return, JsValue>;
     }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum OpenMode {
-        R = "r",
-        W = "w",
-    }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum OpenResult {
-        R = "r",
-        W = "w",
+    pub mod open {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Mode {
+            R = "r",
+            W = "w",
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Return {
+            R = "r",
+            W = "w",
+        }
     }
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> GradeResult;
+    pub fn grade() -> grade::Return;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<GradeResult, JsValue>;
+    pub fn try_grade() -> Result<grade::Return, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade2() -> Grade2Result;
+    pub fn grade2() -> grade2::Return;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade2")]
-    pub fn try_grade2() -> Result<Grade2Result, JsValue>;
+    pub fn try_grade2() -> Result<grade2::Return, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn t3() -> T3Result;
+    pub fn t3() -> t3::Return;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "t3")]
-    pub fn try_t3() -> Result<T3Result, JsValue>;
+    pub fn try_t3() -> Result<t3::Return, JsValue>;
 }
 pub mod fourth {
     #[allow(unused_imports)]
@@ -191,12 +203,12 @@ pub mod fourth {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Fourth")]
-        pub fn t4() -> T4Result;
+        pub fn t4() -> t4::Return;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "t4", js_namespace = "Fourth")]
-        pub fn try_t4() -> Result<T4Result, JsValue>;
+        pub fn try_t4() -> Result<t4::Return, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -204,18 +216,18 @@ pub mod fourth {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Held;
         #[wasm_bindgen(method, getter)]
-        pub fn t(this: &Held) -> HeldT;
+        pub fn t(this: &Held) -> held::T;
         #[wasm_bindgen(method, setter)]
-        pub fn set_t(this: &Held, val: HeldT);
+        pub fn set_t(this: &Held, val: held::T);
     }
     impl Held {
-        pub fn new(t: HeldT) -> Held {
+        pub fn new(t: held::T) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_t(t);
             inner
         }
     }
-    #[wasm_bindgen(private, js_namespace = "Fourth")]
+    #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum T {
@@ -224,21 +236,29 @@ pub mod fourth {
         Two = 2u32,
         Four = 4u32,
     }
-    #[wasm_bindgen(private, js_namespace = "Fourth")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum T4Result {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+    pub mod t4 {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            One = 1u32,
+            Two = 2u32,
+        }
     }
-    #[wasm_bindgen(private, js_namespace = "Fourth")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum HeldT {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+    pub mod held {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum T {
+            Zero = 0u32,
+            One = 1u32,
+            Two = 2u32,
+        }
     }
 }
 #[wasm_bindgen]
@@ -247,9 +267,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Query;
     #[wasm_bindgen(method, getter)]
-    pub fn builder(this: &Query) -> QueryBuilder;
+    pub fn builder(this: &Query) -> query::Builder;
     #[wasm_bindgen(method, setter)]
-    pub fn set_builder(this: &Query, val: QueryBuilder);
+    pub fn set_builder(this: &Query, val: query::Builder);
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -282,93 +302,133 @@ pub enum T {
     Two = 2u32,
     Three = 3u32,
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HostsIpv4 {
-    On = "on",
-    Off = "off",
+pub mod hosts {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Ipv4 {
+        On = "on",
+        Off = "off",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Ipv6 {
+        On = "on",
+        Off = "off",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum V1 {
+        Zero = 0u32,
+        One = 1u32,
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum V2 {
+        Zero = 0u32,
+        One = 1u32,
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HostsIpv6 {
-    On = "on",
-    Off = "off",
+pub mod pair {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum X1 {
+        A = "a",
+        B = "b",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum X2 {
+        A = "a",
+        B = "b",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum HostsV1 {
-    Zero = 0u32,
-    One = 1u32,
+pub mod utf8 {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Return {
+        X = "x",
+        Y = "y",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum HostsV2 {
-    Zero = 0u32,
-    One = 1u32,
+pub mod utf16 {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Return {
+        X = "x",
+        Y = "y",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PairX1 {
-    A = "a",
-    B = "b",
+pub mod open {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Mode {
+        R = "r",
+        W = "w",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PairX2 {
-    A = "a",
-    B = "b",
+pub mod opts {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Level {
+        Low = "low",
+        High = "high",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Utf8Result {
-    X = "x",
-    Y = "y",
+pub mod grade {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Return {
+        Zero = 0u32,
+        One = 1u32,
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Utf16Result {
-    X = "x",
-    Y = "y",
+pub mod grade2 {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Return {
+        Zero = 0u32,
+        One = 1u32,
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OpenMode {
-    R = "r",
-    W = "w",
+pub mod t3 {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Return {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OptsLevel {
-    Low = "low",
-    High = "high",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum GradeResult {
-    Zero = 0u32,
-    One = 1u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum Grade2Result {
-    Zero = 0u32,
-    One = 1u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum T3Result {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum QueryBuilder {
-    X = "x",
-    Y = "y",
+pub mod query {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Builder {
+        X = "x",
+        Y = "y",
+    }
 }

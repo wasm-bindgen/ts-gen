@@ -129,8 +129,8 @@ fun FormatSettings(required: List<String>, nullable: LocalesArgument?): FormatSe
 fun FormatSettings(required: LocalesArgument?, nullable: String): FormatSettings = FormatSettings(required, LocalesArgument.Str(nullable))
 fun FormatSettings(required: LocalesArgument?, nullable: List<String>): FormatSettings = FormatSettings(required, LocalesArgument.StrArray(nullable))
 
-fun display(style: DisplayStyle) {
-    try { fixtures.with_std.flat.display_DisplayStyle(style.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun display(style: Style) {
+    try { fixtures.with_std.flat.display_display_Style(style.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun store(s: Store<*>): tsgen.runtime.Future<Nothing> {
@@ -143,14 +143,14 @@ fun describe(s: fixtures.std.Symbol): String {
     return r0!!.unsafeCast<JsString>().toString()
 }
 
-fun keyOf(k: KeyOfK) {
-    val w0 = encodeKeyOfK(k)
-    try { fixtures.with_std.flat.keyOf_KeyOfK(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun keyOf(k: K) {
+    val w0 = encodeK(k)
+    try { fixtures.with_std.flat.keyOf_keyOf_K(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun keyOf(k: String) = keyOf(KeyOfK.Str(k))
-fun keyOf(k: Double) = keyOf(KeyOfK.F64(k))
-fun keyOf(k: fixtures.std.Symbol) = keyOf(KeyOfK.Symbol(k))
+fun keyOf(k: String) = keyOf(K.Str(k))
+fun keyOf(k: Double) = keyOf(K.F64(k))
+fun keyOf(k: fixtures.std.Symbol) = keyOf(K.Symbol(k))
 
 val tag: fixtures.std.Symbol
     get() {
@@ -171,29 +171,29 @@ fun JsAny.toLocalesArgument(): LocalesArgument {
     return decodeLocalesArgument(r1, s2)!!
 }
 
-/** `DisplayStyle` as its box: its arm's JS value. */
-fun DisplayStyle.toJs(): JsAny {
-    return fixtures.with_std.flat.box_DisplayStyle(this.index)!!
+/** `Style` as its box: its arm's JS value. */
+fun Style.toJs(): JsAny {
+    return fixtures.with_std.flat.box_display_Style(this.index)!!
 }
 
-/** The `DisplayStyle` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toDisplayStyle(): DisplayStyle {
-    val r0 = fixtures.with_std.flat.unbox_DisplayStyle(this)
-    return DisplayStyle.fromIndex(r0)
+/** The `Style` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStyle(): Style {
+    val r0 = fixtures.with_std.flat.unbox_display_Style(this)
+    return Style.fromIndex(r0)
 }
 
-/** `KeyOfK` as its box: its arm's JS value. */
-fun KeyOfK.toJs(): JsAny {
-    val w0 = encodeKeyOfK(this)
-    return fixtures.with_std.flat.box_KeyOfK(w0.arm, w0.s0, w0.s1)!!
+/** `K` as its box: its arm's JS value. */
+fun K.toJs(): JsAny {
+    val w0 = encodeK(this)
+    return fixtures.with_std.flat.box_keyOf_K(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `KeyOfK` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toKeyOfK(): KeyOfK {
-    val r1 = fixtures.with_std.flat.unbox_KeyOfK(this)
+/** The `K` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toK(): K {
+    val r1 = fixtures.with_std.flat.unbox_keyOf_K(this)
     val s2 = fixtures.with_std.flat.ret_externref()
     val s3 = fixtures.with_std.flat.ret_f64()
-    return decodeKeyOfK(r1, s2, s3)!!
+    return decodeK(r1, s2, s3)!!
 }
 
 sealed interface LocalesArgument {
@@ -216,36 +216,36 @@ fun decodeLocalesArgument(arm: Int, s0: JsAny?): LocalesArgument? = when (arm) {
     else -> throw IllegalStateException("LocalesArgument: arm $arm")
 }
 
-enum class DisplayStyle(val index: Int) {
+enum class Style(val index: Int) {
     Long(1),
     Short(2);
 
     companion object {
-        fun fromIndex(index: Int): DisplayStyle = entries.first { it.index == index }
+        fun fromIndex(index: Int): Style = entries.first { it.index == index }
     }
 }
 
-sealed interface KeyOfK {
-    data class Str(val value: String) : KeyOfK
-    data class F64(val value: Double) : KeyOfK
-    data class Symbol(val value: fixtures.std.Symbol) : KeyOfK
+sealed interface K {
+    data class Str(val value: String) : K
+    data class F64(val value: Double) : K
+    data class Symbol(val value: fixtures.std.Symbol) : K
 }
 
-class KeyOfKWire(val arm: Int, val s0: JsAny?, val s1: Double)
+class KWire(val arm: Int, val s0: JsAny?, val s1: Double)
 
-fun encodeKeyOfK(v: KeyOfK?): KeyOfKWire = when (v) {
-    null -> KeyOfKWire(0, null, 0.0)
-    is KeyOfK.Str -> KeyOfKWire(1, v.value.toJsString(), 0.0)
-    is KeyOfK.F64 -> KeyOfKWire(2, null, v.value)
-    is KeyOfK.Symbol -> KeyOfKWire(3, v.value, 0.0)
+fun encodeK(v: K?): KWire = when (v) {
+    null -> KWire(0, null, 0.0)
+    is K.Str -> KWire(1, v.value.toJsString(), 0.0)
+    is K.F64 -> KWire(2, null, v.value)
+    is K.Symbol -> KWire(3, v.value, 0.0)
 }
 
-fun decodeKeyOfK(arm: Int, s0: JsAny?, s1: Double): KeyOfK? = when (arm) {
+fun decodeK(arm: Int, s0: JsAny?, s1: Double): K? = when (arm) {
     0 -> null
-    1 -> KeyOfK.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> KeyOfK.F64(s1)
-    3 -> KeyOfK.Symbol(s0!!.unsafeCast<fixtures.std.Symbol>())
-    else -> throw IllegalStateException("KeyOfK: arm $arm")
+    1 -> K.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> K.F64(s1)
+    3 -> K.Symbol(s0!!.unsafeCast<fixtures.std.Symbol>())
+    else -> throw IllegalStateException("K: arm $arm")
 }
 
 sealed interface Err {

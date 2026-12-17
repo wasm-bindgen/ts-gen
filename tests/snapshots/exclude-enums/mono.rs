@@ -10,7 +10,7 @@ pub mod inner {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Inner")]
-        pub fn grade(g: GradeG) -> Result<GradeResult, JsValue>;
+        pub fn grade(g: grade::G) -> Result<grade::Return, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -18,13 +18,13 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Dial;
         #[wasm_bindgen(constructor, js_namespace = "Inner", catch)]
-        pub fn new(g: DialG) -> Result<Dial, JsValue>;
+        pub fn new(g: dial::G) -> Result<Dial, JsValue>;
         #[wasm_bindgen(method, catch)]
-        pub fn turn(this: &Dial, g: DialG) -> Result<(), JsValue>;
+        pub fn turn(this: &Dial, g: dial::G) -> Result<(), JsValue>;
         # [wasm_bindgen (static_method_of = Dial , js_namespace = "Inner" , getter)]
-        pub fn start() -> DialStart;
+        pub fn start() -> dial::Start;
         # [wasm_bindgen (static_method_of = Dial , js_namespace = "Inner" , setter)]
-        pub fn set_start(val: DialStart);
+        pub fn set_start(val: dial::Start);
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -32,12 +32,12 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Graded;
         #[wasm_bindgen(method, getter)]
-        pub fn grade(this: &Graded) -> GradedGrade;
+        pub fn grade(this: &Graded) -> graded::Grade;
         #[wasm_bindgen(method, setter)]
-        pub fn set_grade(this: &Graded, val: GradedGrade);
+        pub fn set_grade(this: &Graded, val: graded::Grade);
     }
     impl Graded {
-        pub fn new(grade: GradedGrade) -> Graded {
+        pub fn new(grade: graded::Grade) -> Graded {
             let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_grade(grade);
             inner
@@ -59,16 +59,16 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Valued;
         #[wasm_bindgen(method, getter)]
-        pub fn value(this: &Valued) -> ValuedValue;
+        pub fn value(this: &Valued) -> valued::Value;
         #[wasm_bindgen(method, setter)]
-        pub fn set_value(this: &Valued, val: &ValuedValue);
+        pub fn set_value(this: &Valued, val: &valued::Value);
         #[wasm_bindgen(method, setter, js_name = "value")]
         pub fn set_value_with_str(this: &Valued, val: impl ::wasm_bindgen::JsStringLike);
         #[wasm_bindgen(method, setter, js_name = "value")]
         pub fn set_value_with_f64(this: &Valued, val: f64);
     }
     impl Valued {
-        pub fn new(value: &ValuedValue) -> Valued {
+        pub fn new(value: &valued::Value) -> Valued {
             let inner: Valued = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value(value);
             inner
@@ -131,123 +131,143 @@ pub mod inner {
             Self::VecOfString(::core::clone::Clone::clone(value))
         }
     }
-    #[wasm_bindgen(private, js_namespace = "Inner")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradeG {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
-    }
-    #[wasm_bindgen(private, js_namespace = "Inner")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradeResult {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
-    }
-    #[wasm_bindgen(private, js_namespace = "Inner")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum DialG {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
-    }
-    #[wasm_bindgen(private, js_namespace = "Inner")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum DialStart {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
-    }
-    #[wasm_bindgen(private, js_namespace = "Inner")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradedGrade {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
-    }
-    #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
-    pub enum ValueV {
-        String(String),
-        F64(f64),
-    }
-    impl ::core::convert::From<&str> for ValueV {
-        fn from(value: &str) -> Self {
-            Self::String(::std::string::String::from(value))
+    pub mod grade {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum G {
+            Zero = 0u32,
+            One = 1u32,
+            Two = 2u32,
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            One = 1u32,
+            Two = 2u32,
         }
     }
-    impl ::core::convert::From<::std::string::String> for ValueV {
-        fn from(value: ::std::string::String) -> Self {
-            Self::String(value)
+    pub mod dial {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum G {
+            Zero = 0u32,
+            One = 1u32,
+            Two = 2u32,
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Start {
+            Zero = 0u32,
+            One = 1u32,
+            Two = 2u32,
         }
     }
-    impl ::core::convert::From<&::std::string::String> for ValueV {
-        fn from(value: &::std::string::String) -> Self {
-            Self::String(value.clone())
+    pub mod graded {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Grade {
+            Zero = 0u32,
+            One = 1u32,
+            Two = 2u32,
         }
     }
-    impl ::core::convert::From<::js_sys::JsString> for ValueV {
-        fn from(value: ::js_sys::JsString) -> Self {
-            Self::String(::std::string::String::from(value))
+    pub mod value {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum V {
+            String(String),
+            F64(f64),
+        }
+        impl ::core::convert::From<&str> for V {
+            fn from(value: &str) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<::std::string::String> for V {
+            fn from(value: ::std::string::String) -> Self {
+                Self::String(value)
+            }
+        }
+        impl ::core::convert::From<&::std::string::String> for V {
+            fn from(value: &::std::string::String) -> Self {
+                Self::String(value.clone())
+            }
+        }
+        impl ::core::convert::From<::js_sys::JsString> for V {
+            fn from(value: ::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<&::js_sys::JsString> for V {
+            fn from(value: &::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
+        }
+        impl ::core::convert::From<f64> for V {
+            fn from(value: f64) -> Self {
+                Self::F64(value)
+            }
         }
     }
-    impl ::core::convert::From<&::js_sys::JsString> for ValueV {
-        fn from(value: &::js_sys::JsString) -> Self {
-            Self::String(::std::string::String::from(value))
+    pub mod valued {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Clone, Debug)]
+        pub enum Value {
+            String(String),
+            F64(f64),
         }
-    }
-    impl ::core::convert::From<f64> for ValueV {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
+        impl ::core::convert::From<&str> for Value {
+            fn from(value: &str) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
         }
-    }
-    #[wasm_bindgen(private)]
-    #[derive(Clone, Debug)]
-    pub enum ValuedValue {
-        String(String),
-        F64(f64),
-    }
-    impl ::core::convert::From<&str> for ValuedValue {
-        fn from(value: &str) -> Self {
-            Self::String(::std::string::String::from(value))
+        impl ::core::convert::From<::std::string::String> for Value {
+            fn from(value: ::std::string::String) -> Self {
+                Self::String(value)
+            }
         }
-    }
-    impl ::core::convert::From<::std::string::String> for ValuedValue {
-        fn from(value: ::std::string::String) -> Self {
-            Self::String(value)
+        impl ::core::convert::From<&::std::string::String> for Value {
+            fn from(value: &::std::string::String) -> Self {
+                Self::String(value.clone())
+            }
         }
-    }
-    impl ::core::convert::From<&::std::string::String> for ValuedValue {
-        fn from(value: &::std::string::String) -> Self {
-            Self::String(value.clone())
+        impl ::core::convert::From<::js_sys::JsString> for Value {
+            fn from(value: ::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
         }
-    }
-    impl ::core::convert::From<::js_sys::JsString> for ValuedValue {
-        fn from(value: ::js_sys::JsString) -> Self {
-            Self::String(::std::string::String::from(value))
+        impl ::core::convert::From<&::js_sys::JsString> for Value {
+            fn from(value: &::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
         }
-    }
-    impl ::core::convert::From<&::js_sys::JsString> for ValuedValue {
-        fn from(value: &::js_sys::JsString) -> Self {
-            Self::String(::std::string::String::from(value))
-        }
-    }
-    impl ::core::convert::From<f64> for ValuedValue {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
+        impl ::core::convert::From<f64> for Value {
+            fn from(value: f64) -> Self {
+                Self::F64(value)
+            }
         }
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn grade(g: GradeG) -> Result<GradeResult, JsValue>;
+    pub fn grade(g: grade::G) -> Result<grade::Return, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -255,12 +275,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Graded;
     #[wasm_bindgen(method, getter)]
-    pub fn grade(this: &Graded) -> GradedGrade;
+    pub fn grade(this: &Graded) -> graded::Grade;
     #[wasm_bindgen(method, setter)]
-    pub fn set_grade(this: &Graded, val: GradedGrade);
+    pub fn set_grade(this: &Graded, val: graded::Grade);
 }
 impl Graded {
-    pub fn new(grade: GradedGrade) -> Graded {
+    pub fn new(grade: graded::Grade) -> Graded {
         let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
         inner
@@ -297,7 +317,7 @@ pub mod fine {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Fine")]
-        pub fn grade(g: GradeG) -> Result<GradeResult, JsValue>;
+        pub fn grade(g: grade::G) -> Result<grade::Return, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -305,46 +325,54 @@ pub mod fine {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Graded;
         #[wasm_bindgen(method, getter)]
-        pub fn grade(this: &Graded) -> GradedGrade;
+        pub fn grade(this: &Graded) -> graded::Grade;
         #[wasm_bindgen(method, setter)]
-        pub fn set_grade(this: &Graded, val: GradedGrade);
+        pub fn set_grade(this: &Graded, val: graded::Grade);
     }
     impl Graded {
-        pub fn new(grade: GradedGrade) -> Graded {
+        pub fn new(grade: graded::Grade) -> Graded {
             let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_grade(grade);
             inner
         }
     }
-    #[wasm_bindgen(private, js_namespace = "Fine")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradeG {
-        Zero = 0u32,
-        Five = 5u32,
-        N10 = 10u32,
+    pub mod grade {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum G {
+            Zero = 0u32,
+            Five = 5u32,
+            N10 = 10u32,
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            Five = 5u32,
+            N10 = 10u32,
+        }
     }
-    #[wasm_bindgen(private, js_namespace = "Fine")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradeResult {
-        Zero = 0u32,
-        Five = 5u32,
-        N10 = 10u32,
-    }
-    #[wasm_bindgen(private, js_namespace = "Fine")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradedGrade {
-        Zero = 0u32,
-        Five = 5u32,
-        N10 = 10u32,
+    pub mod graded {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Grade {
+            Zero = 0u32,
+            Five = 5u32,
+            N10 = 10u32,
+        }
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn level(l: LevelL) -> Result<LevelResult, JsValue>;
+    pub fn level(l: level::L) -> Result<level::Return, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -352,12 +380,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Levelled;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Levelled) -> LevelledLevel;
+    pub fn level(this: &Levelled) -> levelled::Level;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Levelled, val: LevelledLevel);
+    pub fn set_level(this: &Levelled, val: levelled::Level);
 }
 impl Levelled {
-    pub fn new(level: LevelledLevel) -> Levelled {
+    pub fn new(level: levelled::Level) -> Levelled {
         let inner: Levelled = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
         inner
@@ -369,7 +397,7 @@ pub mod steep {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Steep")]
-        pub fn level(l: LevelL) -> Result<LevelResult, JsValue>;
+        pub fn level(l: level::L) -> Result<level::Return, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -377,12 +405,12 @@ pub mod steep {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Levelled;
         #[wasm_bindgen(method, getter)]
-        pub fn level(this: &Levelled) -> LevelledLevel;
+        pub fn level(this: &Levelled) -> levelled::Level;
         #[wasm_bindgen(method, setter)]
-        pub fn set_level(this: &Levelled, val: LevelledLevel);
+        pub fn set_level(this: &Levelled, val: levelled::Level);
     }
     impl Levelled {
-        pub fn new(level: LevelledLevel) -> Levelled {
+        pub fn new(level: levelled::Level) -> Levelled {
             let inner: Levelled = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_level(level);
             inner
@@ -399,26 +427,34 @@ pub mod steep {
             Self::F64(value)
         }
     }
-    #[wasm_bindgen(private, js_namespace = "Steep")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum LevelL {
-        Zero = 0u32,
-        Seven = 7u32,
+    pub mod level {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum L {
+            Zero = 0u32,
+            Seven = 7u32,
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            Seven = 7u32,
+        }
     }
-    #[wasm_bindgen(private, js_namespace = "Steep")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum LevelResult {
-        Zero = 0u32,
-        Seven = 7u32,
-    }
-    #[wasm_bindgen(private, js_namespace = "Steep")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum LevelledLevel {
-        Zero = 0u32,
-        Seven = 7u32,
+    pub mod levelled {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Level {
+            Zero = 0u32,
+            Seven = 7u32,
+        }
     }
 }
 pub mod coarse {
@@ -453,30 +489,34 @@ pub mod coarse {
                 Self::F64(value)
             }
         }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            N100 = 100u32,
+        }
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Coarse")]
-        pub fn grade() -> Result<GradeResult, JsValue>;
+        pub fn grade() -> Result<grade::Return, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Coarse")]
-        pub fn wide() -> Result<WideResult, JsValue>;
+        pub fn wide() -> Result<wide::Return, JsValue>;
     }
-    #[wasm_bindgen(private, js_namespace = "Coarse")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradeResult {
-        Zero = 0u32,
-        N50 = 50u32,
-    }
-    #[wasm_bindgen(private, js_namespace = "Coarse")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum WideResult {
-        Zero = 0u32,
-        N100 = 100u32,
+    pub mod grade {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            N50 = 50u32,
+        }
     }
 }
 pub mod mixed {
@@ -500,12 +540,12 @@ pub mod mixed {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Mixed")]
-        pub fn grade() -> Result<GradeResult, JsValue>;
+        pub fn grade() -> Result<grade::Return, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Mixed")]
-        pub fn root() -> Result<RootResult, JsValue>;
+        pub fn root() -> Result<root::Return, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -513,39 +553,51 @@ pub mod mixed {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Graded;
         #[wasm_bindgen(method, getter)]
-        pub fn grade(this: &Graded) -> GradedGrade;
+        pub fn grade(this: &Graded) -> graded::Grade;
         #[wasm_bindgen(method, setter)]
-        pub fn set_grade(this: &Graded, val: GradedGrade);
+        pub fn set_grade(this: &Graded, val: graded::Grade);
     }
     impl Graded {
-        pub fn new(grade: GradedGrade) -> Graded {
+        pub fn new(grade: graded::Grade) -> Graded {
             let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_grade(grade);
             inner
         }
     }
-    #[wasm_bindgen(private, js_namespace = "Mixed")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradeResult {
-        Zero = 0u32,
-        Nine = 9u32,
+    pub mod grade {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            Nine = 9u32,
+        }
     }
-    #[wasm_bindgen(private, js_namespace = "Mixed")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum RootResult {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+    pub mod root {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            One = 1u32,
+            Two = 2u32,
+        }
     }
-    #[wasm_bindgen(private, js_namespace = "Mixed")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradedGrade {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+    pub mod graded {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Grade {
+            Zero = 0u32,
+            One = 1u32,
+            Two = 2u32,
+        }
     }
 }
 pub mod near {
@@ -554,7 +606,7 @@ pub mod near {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Near")]
-        pub fn range(r: RangeR) -> Result<RangeResult, JsValue>;
+        pub fn range(r: range::R) -> Result<range::Return, JsValue>;
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
@@ -567,19 +619,23 @@ pub mod near {
             Self::F64(value)
         }
     }
-    #[wasm_bindgen(private, js_namespace = "Near")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum RangeR {
-        Zero = 0u32,
-        One = 1u32,
-    }
-    #[wasm_bindgen(private, js_namespace = "Near")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum RangeResult {
-        Zero = 0u32,
-        One = 1u32,
+    pub mod range {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum R {
+            Zero = 0u32,
+            One = 1u32,
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            One = 1u32,
+        }
     }
 }
 pub mod far {
@@ -588,7 +644,7 @@ pub mod far {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Far")]
-        pub fn range(r: RangeR) -> Result<RangeResult, JsValue>;
+        pub fn range(r: range::R) -> Result<range::Return, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -596,12 +652,12 @@ pub mod far {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Ranged;
         #[wasm_bindgen(method, getter)]
-        pub fn range(this: &Ranged) -> RangedRange;
+        pub fn range(this: &Ranged) -> ranged::Range;
         #[wasm_bindgen(method, setter)]
-        pub fn set_range(this: &Ranged, val: RangedRange);
+        pub fn set_range(this: &Ranged, val: ranged::Range);
     }
     impl Ranged {
-        pub fn new(range: RangedRange) -> Ranged {
+        pub fn new(range: ranged::Range) -> Ranged {
             let inner: Ranged = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_range(range);
             inner
@@ -618,26 +674,34 @@ pub mod far {
             Self::F64(value)
         }
     }
-    #[wasm_bindgen(private, js_namespace = "Far")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum RangeR {
-        Zero = 0u32,
-        Nine = 9u32,
+    pub mod range {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum R {
+            Zero = 0u32,
+            Nine = 9u32,
+        }
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            Nine = 9u32,
+        }
     }
-    #[wasm_bindgen(private, js_namespace = "Far")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum RangeResult {
-        Zero = 0u32,
-        Nine = 9u32,
-    }
-    #[wasm_bindgen(private, js_namespace = "Far")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum RangedRange {
-        Zero = 0u32,
-        Nine = 9u32,
+    pub mod ranged {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Range {
+            Zero = 0u32,
+            Nine = 9u32,
+        }
     }
 }
 pub mod fi {
@@ -664,7 +728,7 @@ pub mod fi {
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
             # [wasm_bindgen (catch , js_namespace = ["Fi" , "ne"])]
-            pub fn grade() -> Result<GradeResult, JsValue>;
+            pub fn grade() -> Result<grade::Return, JsValue>;
         }
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
@@ -672,30 +736,38 @@ pub mod fi {
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub type Graded;
             #[wasm_bindgen(method, getter)]
-            pub fn grade(this: &Graded) -> GradedGrade;
+            pub fn grade(this: &Graded) -> graded::Grade;
             #[wasm_bindgen(method, setter)]
-            pub fn set_grade(this: &Graded, val: GradedGrade);
+            pub fn set_grade(this: &Graded, val: graded::Grade);
         }
         impl Graded {
-            pub fn new(grade: GradedGrade) -> Graded {
+            pub fn new(grade: graded::Grade) -> Graded {
                 let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_grade(grade);
                 inner
             }
         }
-        # [wasm_bindgen (private , js_namespace = ["Fi" , "ne"])]
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        #[repr(u32)]
-        pub enum GradeResult {
-            Zero = 0u32,
-            Three = 3u32,
+        pub mod grade {
+            #[allow(unused_imports)]
+            use super::*;
+            #[wasm_bindgen(private)]
+            #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+            #[repr(u32)]
+            pub enum Return {
+                Zero = 0u32,
+                Three = 3u32,
+            }
         }
-        # [wasm_bindgen (private , js_namespace = ["Fi" , "ne"])]
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        #[repr(u32)]
-        pub enum GradedGrade {
-            Zero = 0u32,
-            Three = 3u32,
+        pub mod graded {
+            #[allow(unused_imports)]
+            use super::*;
+            #[wasm_bindgen(private)]
+            #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+            #[repr(u32)]
+            pub enum Grade {
+                Zero = 0u32,
+                Three = 3u32,
+            }
         }
     }
 }
@@ -737,14 +809,18 @@ pub mod deep {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Deep")]
-        pub fn grade() -> Result<GradeResult, JsValue>;
+        pub fn grade() -> Result<grade::Return, JsValue>;
     }
-    #[wasm_bindgen(private, js_namespace = "Deep")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GradeResult {
-        Zero = 0u32,
-        Four = 4u32,
+    pub mod grade {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Return {
+            Zero = 0u32,
+            Four = 4u32,
+        }
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -773,23 +849,27 @@ pub mod engine {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Geared;
         #[wasm_bindgen(method, getter)]
-        pub fn gear(this: &Geared) -> GearedGear;
+        pub fn gear(this: &Geared) -> geared::Gear;
         #[wasm_bindgen(method, setter)]
-        pub fn set_gear(this: &Geared, val: GearedGear);
+        pub fn set_gear(this: &Geared, val: geared::Gear);
     }
     impl Geared {
-        pub fn new(gear: GearedGear) -> Geared {
+        pub fn new(gear: geared::Gear) -> Geared {
             let inner: Geared = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_gear(gear);
             inner
         }
     }
-    #[wasm_bindgen(private, js_namespace = "Engine")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum GearedGear {
-        Zero = 0u32,
-        One = 1u32,
+    pub mod geared {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Gear {
+            Zero = 0u32,
+            One = 1u32,
+        }
     }
 }
 #[wasm_bindgen(private)]
@@ -812,23 +892,27 @@ pub mod runner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Paced;
         #[wasm_bindgen(method, getter)]
-        pub fn pace(this: &Paced) -> PacedPace;
+        pub fn pace(this: &Paced) -> paced::Pace;
         #[wasm_bindgen(method, setter)]
-        pub fn set_pace(this: &Paced, val: PacedPace);
+        pub fn set_pace(this: &Paced, val: paced::Pace);
     }
     impl Paced {
-        pub fn new(pace: PacedPace) -> Paced {
+        pub fn new(pace: paced::Pace) -> Paced {
             let inner: Paced = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_pace(pace);
             inner
         }
     }
-    #[wasm_bindgen(private, js_namespace = "Runner")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum PacedPace {
-        Zero = 0u32,
-        Two = 2u32,
+    pub mod paced {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Pace {
+            Zero = 0u32,
+            Two = 2u32,
+        }
     }
 }
 pub mod other {
@@ -881,6 +965,42 @@ pub mod other {
             Self::VecOfString(::core::clone::Clone::clone(value))
         }
     }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum V {
+        String(String),
+        Bool(bool),
+    }
+    impl ::core::convert::From<&str> for V {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for V {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for V {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for V {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for V {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<bool> for V {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
+    }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -895,12 +1015,12 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn tone(t: &ToneT) -> Result<(), JsValue>;
+    pub fn tone(t: &tone::T) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn toned() -> Result<TonedResult, JsValue>;
+    pub fn toned() -> Result<toned::Return, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -959,144 +1079,136 @@ impl ::core::convert::From<bool> for Tone {
         Self::Bool(value)
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum GradeG {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum GradeResult {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum GradedGrade {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ValueV {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for ValueV {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod grade {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum G {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Return {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
     }
 }
-impl ::core::convert::From<::std::string::String> for ValueV {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+pub mod graded {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Grade {
+        Zero = 0u32,
+        One = 1u32,
+        Two = 2u32,
     }
 }
-impl ::core::convert::From<&::std::string::String> for ValueV {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+pub mod value {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum V {
+        String(String),
+        F64(f64),
+    }
+    impl ::core::convert::From<&str> for V {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for V {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for V {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for V {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for V {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<f64> for V {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for ValueV {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod level {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum L {
+        Zero = 0u32,
+        One = 1u32,
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Return {
+        Zero = 0u32,
+        One = 1u32,
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for ValueV {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod levelled {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Level {
+        Zero = 0u32,
+        One = 1u32,
     }
 }
-impl ::core::convert::From<f64> for ValueV {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+pub mod tone {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum T {
+        Soft = "soft",
+        Loud = "loud",
+        Bool(bool),
+    }
+    impl ::core::convert::From<bool> for T {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum LevelL {
-    Zero = 0u32,
-    One = 1u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum LevelResult {
-    Zero = 0u32,
-    One = 1u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum LevelledLevel {
-    Zero = 0u32,
-    One = 1u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum OtherV {
-    String(String),
-    Bool(bool),
-}
-impl ::core::convert::From<&str> for OtherV {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod toned {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        Soft = "soft",
+        Loud = "loud",
+        Bool(bool),
     }
-}
-impl ::core::convert::From<::std::string::String> for OtherV {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for OtherV {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for OtherV {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for OtherV {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<bool> for OtherV {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ToneT {
-    Soft = "soft",
-    Loud = "loud",
-    Bool(bool),
-}
-impl ::core::convert::From<bool> for ToneT {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum TonedResult {
-    Soft = "soft",
-    Loud = "loud",
-    Bool(bool),
-}
-impl ::core::convert::From<bool> for TonedResult {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
+    impl ::core::convert::From<bool> for Return {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
     }
 }

@@ -37,11 +37,11 @@ enum AutoKeyword {
 
 interface Cue {
   @js(object = { line = line, snap = snap })
-  new(line: CueLine, snap: CueSnap);
-  get line(): CueLine;
-  set line(value: CueLine);
-  get snap(): CueSnap;
-  set snap(value: CueSnap);
+  new(line: Cue.Line, snap: Cue.Snap);
+  get line(): Cue.Line;
+  set line(value: Cue.Line);
+  get snap(): Cue.Snap;
+  set snap(value: Cue.Snap);
 }
 
 kinds(): arr<WakeLockType> throws;
@@ -84,14 +84,16 @@ type Hourly = Hour;
 
 class ArrayBuffer {}
 
-enum CueLine {
-  F64(f64);
-  AutoKeyword(AutoKeyword);
-}
+namespace Cue {
+  enum Line {
+    F64(f64);
+    AutoKeyword(AutoKeyword);
+  }
 
-enum CueSnap {
-  @js("auto") Auto;
-  @js("public-key") PublicKey;
+  enum Snap {
+    @js("auto") Auto;
+    @js("public-key") PublicKey;
+  }
 }
 
 enum HourOrMinute {

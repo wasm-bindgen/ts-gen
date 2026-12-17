@@ -295,7 +295,7 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
-export enum KeysResult {
+export enum keys_Return {
   P = 1,
   Q = 2,
 }
@@ -930,7 +930,7 @@ declare function __early(): A;
 declare function __unbox(): BoxQ2;
 
 @external("tw:js/global", "keys()", "tw, throws:err")
-declare function __keys(): KeysResult;
+declare function __keys(): keys_Return;
 
 @external("tw:js/global", "scored(PartialScored)", "tw, throws:err")
 declare function __scored(p0: PartialScored): void;
@@ -979,7 +979,7 @@ export function unbox(): BoxQ2 {
   return __unbox();
 }
 
-export function keys(): KeysResult {
+export function keys(): keys_Return {
   return __keys();
 }
 

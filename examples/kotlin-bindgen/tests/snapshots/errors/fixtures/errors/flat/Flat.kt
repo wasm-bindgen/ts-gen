@@ -422,35 +422,35 @@ external fun unbox_TypeOrRangeOrDOMExceptionErr(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_TypeOrRangeOrDOMExceptionErr(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox AbortErrorName */
+/** tw:unbox AbortError.Name */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_AbortErrorName(p0: JsAny?): Int
+external fun unbox_AbortError_Name(p0: JsAny?): Int
 
-/** tw:box AbortErrorName */
+/** tw:box AbortError.Name */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_AbortErrorName(p0: Int): JsAny?
+external fun box_AbortError_Name(p0: Int): JsAny?
 
-/** tw:unbox TimeoutErrorCode */
+/** tw:unbox TimeoutError.Code */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_TimeoutErrorCode(p0: JsAny?): Int
+external fun unbox_TimeoutError_Code(p0: JsAny?): Int
 
-/** tw:box TimeoutErrorCode */
+/** tw:box TimeoutError.Code */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_TimeoutErrorCode(p0: Int): JsAny?
+external fun box_TimeoutError_Code(p0: Int): JsAny?
 
-/** tw:unbox NotReadyErrorName */
+/** tw:unbox NotReadyError.Name */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_NotReadyErrorName(p0: JsAny?): Int
+external fun unbox_NotReadyError_Name(p0: JsAny?): Int
 
-/** tw:box NotReadyErrorName */
+/** tw:box NotReadyError.Name */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_NotReadyErrorName(p0: Int): JsAny?
+external fun box_NotReadyError_Name(p0: Int): JsAny?
 
-/** tw:unbox NotReadyErrorRetry */
+/** tw:unbox NotReadyError.Retry */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_NotReadyErrorRetry(p0: JsAny?): Int
+external fun unbox_NotReadyError_Retry(p0: JsAny?): Int
 
-/** tw:box NotReadyErrorRetry */
+/** tw:box NotReadyError.Retry */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_NotReadyErrorRetry(p0: Int): JsAny?
+external fun box_NotReadyError_Retry(p0: Int): JsAny?
 

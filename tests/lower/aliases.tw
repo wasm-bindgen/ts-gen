@@ -43,7 +43,7 @@ on(h: Handler) throws;
 put(v: Value): arr<Value> throws;
 read(): ArrayBuffer throws;
 view(): ArrayBufferView throws;
-fields(): Record<FieldsResult> throws;
+fields(): Record<fields.Return> throws;
 /// ## Errors
 ///
 /// * `Point`
@@ -52,9 +52,9 @@ locate() throws PointErr;
 @js(instance = [mode = "on"] | [mode = "off"])
 interface Flag {
   @js(object = { mode = mode })
-  new(mode: FlagModeKind);
-  get mode(): FlagModeKind;
-  set mode(value: FlagModeKind);
+  new(mode: Flag.Mode);
+  get mode(): Flag.Mode;
+  set mode(value: Flag.Mode);
 }
 
 @js(name = "Corner")
@@ -152,14 +152,18 @@ class ArrayBuffer {}
 
 interface ArrayBufferView {}
 
-enum FieldsResult {
-  Str(str);
-  Bool(bool);
+namespace fields {
+  enum Return {
+    Str(str);
+    Bool(bool);
+  }
 }
 
-enum FlagModeKind {
-  @js("on") On;
-  @js("off") Off;
+namespace Flag {
+  enum Mode {
+    @js("on") On;
+    @js("off") Off;
+  }
 }
 
 enum FieldsKind {

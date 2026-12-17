@@ -14,7 +14,7 @@ pub mod timing {
         Minute = "minute",
         Hour = "hour",
     }
-    #[wasm_bindgen(private, js_namespace = "Timing")]
+    #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum Precision {

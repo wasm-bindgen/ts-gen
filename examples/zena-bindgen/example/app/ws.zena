@@ -2,7 +2,7 @@
 import { Completer, Future } from 'zena:async';
 import {
   CfPropertiesBox, DurableObjectState, Env, Event, Headers,
-  HeadersInitHeaders, MessageEvent, RoomMessage, RoomMessageArrayBuffer, RoomMessageStr, RequestInfoStr,
+  HeadersInitHeaders, MessageEvent, Room_Message, Room_MessageArrayBuffer, Room_MessageStr, RequestInfoStr,
   RequestInit, Response, ResponseInit, WebSocket, WebSocketPair
 } from '../bindings.zena';
 import { ArrayBuffer } from '../std.zena';
@@ -70,10 +70,10 @@ export class Room {
     return new Response.newWithBodyInitAndInit(null, init);
   }
 
-  async webSocketMessage(ws: WebSocket, message: RoomMessage): Future<void> {
+  async webSocketMessage(ws: WebSocket, message: Room_Message): Future<void> {
     match (message) {
-      case RoomMessageStr as s: { ws.send(`the room of ${this.#state.getWebSockets().length} heard "${s.value}"`); }
-      case RoomMessageArrayBuffer as b: { ws.send(`the room heard ${b.value.byteLength} bytes`); }
+      case Room_MessageStr as s: { ws.send(`the room of ${this.#state.getWebSockets().length} heard "${s.value}"`); }
+      case Room_MessageArrayBuffer as b: { ws.send(`the room heard ${b.value.byteLength} bytes`); }
     }
   }
 }

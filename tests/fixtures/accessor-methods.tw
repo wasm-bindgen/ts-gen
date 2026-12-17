@@ -22,7 +22,7 @@ class Element {
   @js(getter, name = "title")
   getTitle2(): str;
   @js(setter, name = "title")
-  setTitle(value: ElementTitle);
+  setTitle(value: Element.Title);
   @js(getter, name = "level")
   static getLevel(): f64;
   @js(setter, name = "level")
@@ -30,7 +30,9 @@ class Element {
   getTitle(): str throws;
 }
 
-enum ElementTitle {
-  Str(str);
-  F64(f64);
+namespace Element {
+  enum Title {
+    Str(str);
+    F64(f64);
+  }
 }

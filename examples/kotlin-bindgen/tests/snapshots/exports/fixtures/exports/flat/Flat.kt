@@ -39,13 +39,13 @@ external fun reject_err(p0: JsAny?, p1: Int, p2: JsAny?)
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun err_set_err(p0: Int, p1: JsAny?)
 
-/** tw:unbox HandlerFetchResult */
+/** tw:unbox Handler.FetchResult */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_HandlerFetchResult(p0: JsAny?): Int
+external fun unbox_Handler_FetchResult(p0: JsAny?): Int
 
-/** tw:box HandlerFetchResult */
+/** tw:box Handler.FetchResult */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_HandlerFetchResult(p0: Int, p1: JsAny?): JsAny?
+external fun box_Handler_FetchResult(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:future get<Response> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

@@ -15,23 +15,23 @@ fun KV.get(key: String, type: TypeJson): tsgen.runtime.Future<JsAny?> {
     return tsgen.runtime.Future<JsAny?>(r0!!, { f -> val r1 = try { fixtures.overloads.flat.get_Any(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.overloads.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.put(key: String, value: KVValue): tsgen.runtime.Future<Unit> {
-    val w0 = encodeKVValue(value)
-    val r1 = fixtures.overloads.flat.KV_put_str_KVValue(this, key.toJsString(), w0.arm, w0.s0)
+fun KV.put(key: String, value: KV_Value): tsgen.runtime.Future<Unit> {
+    val w0 = encodeKV_Value(value)
+    val r1 = fixtures.overloads.flat.KV_put_str_KV_Value(this, key.toJsString(), w0.arm, w0.s0)
     return tsgen.runtime.Future<Unit>(r1!!, { f -> val r2 = try { fixtures.overloads.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r2 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.put(key: String, value: String): tsgen.runtime.Future<Unit> = put(key, KVValue.Str(value))
-fun KV.put(key: String, value: ArrayBuffer): tsgen.runtime.Future<Unit> = put(key, KVValue.ArrayBuffer(value))
+fun KV.put(key: String, value: String): tsgen.runtime.Future<Unit> = put(key, KV_Value.Str(value))
+fun KV.put(key: String, value: ArrayBuffer): tsgen.runtime.Future<Unit> = put(key, KV_Value.ArrayBuffer(value))
 
-fun KV.put(key: String, value: KVValue, options: PutOptions): tsgen.runtime.Future<Unit> {
-    val w0 = encodeKVValue(value)
-    val r1 = fixtures.overloads.flat.KV_put_str_KVValue_PutOptions(this, key.toJsString(), w0.arm, w0.s0, options)
+fun KV.put(key: String, value: KV_Value, options: PutOptions): tsgen.runtime.Future<Unit> {
+    val w0 = encodeKV_Value(value)
+    val r1 = fixtures.overloads.flat.KV_put_str_KV_Value_PutOptions(this, key.toJsString(), w0.arm, w0.s0, options)
     return tsgen.runtime.Future<Unit>(r1!!, { f -> val r2 = try { fixtures.overloads.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r2 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.put(key: String, value: String, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KVValue.Str(value), options)
-fun KV.put(key: String, value: ArrayBuffer, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KVValue.ArrayBuffer(value), options)
+fun KV.put(key: String, value: String, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KV_Value.Str(value), options)
+fun KV.put(key: String, value: ArrayBuffer, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KV_Value.ArrayBuffer(value), options)
 
 external interface PutOptions : JsAny
 
@@ -48,13 +48,13 @@ fun PutOptions.setTtl(value: Double) {
 
 external interface Node : JsAny
 
-fun Node.append(child: NodeChild) {
-    val w0 = encodeNodeChild(child)
-    try { fixtures.overloads.flat.Node_append_NodeChild(this, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun Node.append(child: Node_Child) {
+    val w0 = encodeNode_Child(child)
+    try { fixtures.overloads.flat.Node_append_Node_Child(this, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Node.append(child: Node) = append(NodeChild.Node(child))
-fun Node.append(child: String) = append(NodeChild.Str(child))
+fun Node.append(child: Node) = append(Node_Child.Node(child))
+fun Node.append(child: String) = append(Node_Child.Str(child))
 
 fun Node.remove() {
     try { fixtures.overloads.flat.Node_remove(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -181,13 +181,13 @@ fun Store.lock(): String {
 
 external interface StoreReader : JsAny
 
-var StoreReader.mode: StoreReaderMode
+var StoreReader.mode: StoreReader_Mode
     get() {
         val r0 = fixtures.overloads.flat.StoreReader_get_mode(this)
-        return StoreReaderMode.fromIndex(r0)
+        return StoreReader_Mode.fromIndex(r0)
     }
     set(value) {
-        fixtures.overloads.flat.StoreReader_set_mode_StoreReaderMode(this, value.index)
+        fixtures.overloads.flat.StoreReader_set_mode_StoreReader_Mode(this, value.index)
     }
 
 val StoreReader.size: Double?
@@ -225,24 +225,24 @@ var StoreWriteOptions.ttl: Double
 
 external interface StoreGetReaderOptions : JsAny
 
-var StoreGetReaderOptions.mode: StoreGetReaderOptionsMode
+var StoreGetReaderOptions.mode: StoreGetReaderOptions_Mode
     get() {
         val r0 = fixtures.overloads.flat.StoreGetReaderOptions_get_mode(this)
-        return StoreGetReaderOptionsMode.fromIndex(r0)
+        return StoreGetReaderOptions_Mode.fromIndex(r0)
     }
     set(value) {
-        fixtures.overloads.flat.StoreGetReaderOptions_set_mode_StoreGetReaderOptionsMode(this, value.index)
+        fixtures.overloads.flat.StoreGetReaderOptions_set_mode_StoreGetReaderOptions_Mode(this, value.index)
     }
 
 external interface StoreHow : JsAny
 
-var StoreHow.mode: StoreHowMode
+var StoreHow.mode: StoreHow_Mode
     get() {
         val r0 = fixtures.overloads.flat.StoreHow_get_mode(this)
-        return StoreHowMode.fromIndex(r0)
+        return StoreHow_Mode.fromIndex(r0)
     }
     set(value) {
-        fixtures.overloads.flat.StoreHow_set_mode_StoreHowMode(this, value.index)
+        fixtures.overloads.flat.StoreHow_set_mode_StoreHow_Mode(this, value.index)
     }
 
 external interface PartialGetOptionsUndefined : JsAny
@@ -275,13 +275,13 @@ fun draw(p: Point) {
     try { fixtures.overloads.flat.draw_Point(p) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun pick(mode: PickMode): String {
-    val r0 = try { fixtures.overloads.flat.pick_PickMode(mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun pick(mode: pick_Mode): String {
+    val r0 = try { fixtures.overloads.flat.pick_pick_Mode(mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<JsString>().toString()
 }
 
-fun pick(mode: PickMode, n: Double): String {
-    val r0 = try { fixtures.overloads.flat.pick_PickMode_f64(mode.index, n) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun pick(mode: pick_Mode, n: Double): String {
+    val r0 = try { fixtures.overloads.flat.pick_pick_Mode_f64(mode.index, n) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<JsString>().toString()
 }
 
@@ -373,74 +373,74 @@ fun JsAny.toTypeJson(): TypeJson {
     return TypeJson.fromIndex(r0)
 }
 
-/** `KVValue` as its box: its arm's JS value. */
-fun KVValue.toJs(): JsAny {
-    val w0 = encodeKVValue(this)
-    return fixtures.overloads.flat.box_KVValue(w0.arm, w0.s0)!!
+/** `KV_Value` as its box: its arm's JS value. */
+fun KV_Value.toJs(): JsAny {
+    val w0 = encodeKV_Value(this)
+    return fixtures.overloads.flat.box_KV_Value(w0.arm, w0.s0)!!
 }
 
-/** The `KVValue` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toKVValue(): KVValue {
-    val r1 = fixtures.overloads.flat.unbox_KVValue(this)
+/** The `KV_Value` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toKV_Value(): KV_Value {
+    val r1 = fixtures.overloads.flat.unbox_KV_Value(this)
     val s2 = fixtures.overloads.flat.ret_externref()
-    return decodeKVValue(r1, s2)!!
+    return decodeKV_Value(r1, s2)!!
 }
 
-/** `NodeChild` as its box: its arm's JS value. */
-fun NodeChild.toJs(): JsAny {
-    val w0 = encodeNodeChild(this)
-    return fixtures.overloads.flat.box_NodeChild(w0.arm, w0.s0)!!
+/** `Node_Child` as its box: its arm's JS value. */
+fun Node_Child.toJs(): JsAny {
+    val w0 = encodeNode_Child(this)
+    return fixtures.overloads.flat.box_Node_Child(w0.arm, w0.s0)!!
 }
 
-/** The `NodeChild` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toNodeChild(): NodeChild {
-    val r1 = fixtures.overloads.flat.unbox_NodeChild(this)
+/** The `Node_Child` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toNode_Child(): Node_Child {
+    val r1 = fixtures.overloads.flat.unbox_Node_Child(this)
     val s2 = fixtures.overloads.flat.ret_externref()
-    return decodeNodeChild(r1, s2)!!
+    return decodeNode_Child(r1, s2)!!
 }
 
-/** `PickMode` as its box: its arm's JS value. */
-fun PickMode.toJs(): JsAny {
-    return fixtures.overloads.flat.box_PickMode(this.index)!!
+/** `pick_Mode` as its box: its arm's JS value. */
+fun pick_Mode.toJs(): JsAny {
+    return fixtures.overloads.flat.box_pick_Mode(this.index)!!
 }
 
-/** The `PickMode` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPickMode(): PickMode {
-    val r0 = fixtures.overloads.flat.unbox_PickMode(this)
-    return PickMode.fromIndex(r0)
+/** The `pick_Mode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.topick_Mode(): pick_Mode {
+    val r0 = fixtures.overloads.flat.unbox_pick_Mode(this)
+    return pick_Mode.fromIndex(r0)
 }
 
-/** `StoreReaderMode` as its box: its arm's JS value. */
-fun StoreReaderMode.toJs(): JsAny {
-    return fixtures.overloads.flat.box_StoreReaderMode(this.index)!!
+/** `StoreReader_Mode` as its box: its arm's JS value. */
+fun StoreReader_Mode.toJs(): JsAny {
+    return fixtures.overloads.flat.box_StoreReader_Mode(this.index)!!
 }
 
-/** The `StoreReaderMode` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStoreReaderMode(): StoreReaderMode {
-    val r0 = fixtures.overloads.flat.unbox_StoreReaderMode(this)
-    return StoreReaderMode.fromIndex(r0)
+/** The `StoreReader_Mode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStoreReader_Mode(): StoreReader_Mode {
+    val r0 = fixtures.overloads.flat.unbox_StoreReader_Mode(this)
+    return StoreReader_Mode.fromIndex(r0)
 }
 
-/** `StoreGetReaderOptionsMode` as its box: its arm's JS value. */
-fun StoreGetReaderOptionsMode.toJs(): JsAny {
-    return fixtures.overloads.flat.box_StoreGetReaderOptionsMode(this.index)!!
+/** `StoreGetReaderOptions_Mode` as its box: its arm's JS value. */
+fun StoreGetReaderOptions_Mode.toJs(): JsAny {
+    return fixtures.overloads.flat.box_StoreGetReaderOptions_Mode(this.index)!!
 }
 
-/** The `StoreGetReaderOptionsMode` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStoreGetReaderOptionsMode(): StoreGetReaderOptionsMode {
-    val r0 = fixtures.overloads.flat.unbox_StoreGetReaderOptionsMode(this)
-    return StoreGetReaderOptionsMode.fromIndex(r0)
+/** The `StoreGetReaderOptions_Mode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStoreGetReaderOptions_Mode(): StoreGetReaderOptions_Mode {
+    val r0 = fixtures.overloads.flat.unbox_StoreGetReaderOptions_Mode(this)
+    return StoreGetReaderOptions_Mode.fromIndex(r0)
 }
 
-/** `StoreHowMode` as its box: its arm's JS value. */
-fun StoreHowMode.toJs(): JsAny {
-    return fixtures.overloads.flat.box_StoreHowMode(this.index)!!
+/** `StoreHow_Mode` as its box: its arm's JS value. */
+fun StoreHow_Mode.toJs(): JsAny {
+    return fixtures.overloads.flat.box_StoreHow_Mode(this.index)!!
 }
 
-/** The `StoreHowMode` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStoreHowMode(): StoreHowMode {
-    val r0 = fixtures.overloads.flat.unbox_StoreHowMode(this)
-    return StoreHowMode.fromIndex(r0)
+/** The `StoreHow_Mode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStoreHow_Mode(): StoreHow_Mode {
+    val r0 = fixtures.overloads.flat.unbox_StoreHow_Mode(this)
+    return StoreHow_Mode.fromIndex(r0)
 }
 
 enum class TypeText(val index: Int) {
@@ -459,76 +459,76 @@ enum class TypeJson(val index: Int) {
     }
 }
 
-sealed interface KVValue {
-    data class Str(val value: String) : KVValue
-    data class ArrayBuffer(val value: fixtures.overloads.ArrayBuffer) : KVValue
+sealed interface KV_Value {
+    data class Str(val value: String) : KV_Value
+    data class ArrayBuffer(val value: fixtures.overloads.ArrayBuffer) : KV_Value
 }
 
-class KVValueWire(val arm: Int, val s0: JsAny?)
+class KV_ValueWire(val arm: Int, val s0: JsAny?)
 
-fun encodeKVValue(v: KVValue?): KVValueWire = when (v) {
-    null -> KVValueWire(0, null)
-    is KVValue.Str -> KVValueWire(1, v.value.toJsString())
-    is KVValue.ArrayBuffer -> KVValueWire(2, v.value)
+fun encodeKV_Value(v: KV_Value?): KV_ValueWire = when (v) {
+    null -> KV_ValueWire(0, null)
+    is KV_Value.Str -> KV_ValueWire(1, v.value.toJsString())
+    is KV_Value.ArrayBuffer -> KV_ValueWire(2, v.value)
 }
 
-fun decodeKVValue(arm: Int, s0: JsAny?): KVValue? = when (arm) {
+fun decodeKV_Value(arm: Int, s0: JsAny?): KV_Value? = when (arm) {
     0 -> null
-    1 -> KVValue.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> KVValue.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
-    else -> throw IllegalStateException("KVValue: arm $arm")
+    1 -> KV_Value.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> KV_Value.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    else -> throw IllegalStateException("KV_Value: arm $arm")
 }
 
-sealed interface NodeChild {
-    data class Node(val value: fixtures.overloads.Node) : NodeChild
-    data class Str(val value: String) : NodeChild
+sealed interface Node_Child {
+    data class Node(val value: fixtures.overloads.Node) : Node_Child
+    data class Str(val value: String) : Node_Child
 }
 
-class NodeChildWire(val arm: Int, val s0: JsAny?)
+class Node_ChildWire(val arm: Int, val s0: JsAny?)
 
-fun encodeNodeChild(v: NodeChild?): NodeChildWire = when (v) {
-    null -> NodeChildWire(0, null)
-    is NodeChild.Node -> NodeChildWire(1, v.value)
-    is NodeChild.Str -> NodeChildWire(2, v.value.toJsString())
+fun encodeNode_Child(v: Node_Child?): Node_ChildWire = when (v) {
+    null -> Node_ChildWire(0, null)
+    is Node_Child.Node -> Node_ChildWire(1, v.value)
+    is Node_Child.Str -> Node_ChildWire(2, v.value.toJsString())
 }
 
-fun decodeNodeChild(arm: Int, s0: JsAny?): NodeChild? = when (arm) {
+fun decodeNode_Child(arm: Int, s0: JsAny?): Node_Child? = when (arm) {
     0 -> null
-    1 -> NodeChild.Node(s0!!.unsafeCast<Node>())
-    2 -> NodeChild.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("NodeChild: arm $arm")
+    1 -> Node_Child.Node(s0!!.unsafeCast<Node>())
+    2 -> Node_Child.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("Node_Child: arm $arm")
 }
 
-enum class PickMode(val index: Int) {
+enum class pick_Mode(val index: Int) {
     Fast(1),
     Slow(2);
 
     companion object {
-        fun fromIndex(index: Int): PickMode = entries.first { it.index == index }
+        fun fromIndex(index: Int): pick_Mode = entries.first { it.index == index }
     }
 }
 
-enum class StoreReaderMode(val index: Int) {
+enum class StoreReader_Mode(val index: Int) {
     Byob(1);
 
     companion object {
-        fun fromIndex(index: Int): StoreReaderMode = entries.first { it.index == index }
+        fun fromIndex(index: Int): StoreReader_Mode = entries.first { it.index == index }
     }
 }
 
-enum class StoreGetReaderOptionsMode(val index: Int) {
+enum class StoreGetReaderOptions_Mode(val index: Int) {
     Byob(1);
 
     companion object {
-        fun fromIndex(index: Int): StoreGetReaderOptionsMode = entries.first { it.index == index }
+        fun fromIndex(index: Int): StoreGetReaderOptions_Mode = entries.first { it.index == index }
     }
 }
 
-enum class StoreHowMode(val index: Int) {
+enum class StoreHow_Mode(val index: Int) {
     Exclusive(1);
 
     companion object {
-        fun fromIndex(index: Int): StoreHowMode = entries.first { it.index == index }
+        fun fromIndex(index: Int): StoreHow_Mode = entries.first { it.index == index }
     }
 }
 

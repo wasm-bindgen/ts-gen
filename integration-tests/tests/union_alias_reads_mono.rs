@@ -14,24 +14,24 @@ use ts_gen_integration_tests::union_alias_reads_mono::*;
 fn nested_aliases_read_as_one_union() {
     assert!(matches!(
         options("zoned").relative_to(),
-        Some(RelativeOptionsRelativeTo::Zoned(z)) if z.zone() == "UTC"
+        Some(relative_options::RelativeTo::Zoned(z)) if z.zone() == "UTC"
     ));
     assert!(matches!(
         options("day").relative_to(),
-        Some(RelativeOptionsRelativeTo::Day(d)) if d.day() == 3.0
+        Some(relative_options::RelativeTo::Day(d)) if d.day() == 3.0
     ));
     assert!(matches!(
         options("string").relative_to(),
-        Some(RelativeOptionsRelativeTo::String(s)) if s == "2020-01-01"
+        Some(relative_options::RelativeTo::String(s)) if s == "2020-01-01"
     ));
     assert!(matches!(
         options("dayFields").relative_to(),
-        Some(RelativeOptionsRelativeTo::Object(_))
+        Some(relative_options::RelativeTo::Object(_))
     ));
     assert!(options("missing").relative_to().is_none());
     assert!(matches!(
         relative_to("zonedFields"),
-        RelativeToResult::Object(_)
+        relative_to::Return::Object(_)
     ));
 }
 
@@ -121,7 +121,7 @@ fn from_and_equals_bind_every_arm() {
     assert!(day.try_equals_with_str(String::from("10")).unwrap());
 
     let options = FromOptions::builder()
-        .overflow(FromOptionsOverflow::Reject)
+        .overflow(from_options::Overflow::Reject)
         .build();
     assert_eq!(Day::from_with_str_and_options("1", &options).day(), 1.0);
     assert_eq!(day.until_with_other(&fields), 0.0);
@@ -139,9 +139,9 @@ fn primitive_arms_take_their_rust_values() {
 #[wasm_bindgen_test]
 fn arms_compose_with_literals_nulls_and_options() {
     let day = Day::new(10.0).unwrap();
-    assert_eq!(day.step_with_str(DayDirection::Next, "1"), "next:string");
+    assert_eq!(day.step_with_str(day::Direction::Next, "1"), "next:string");
     assert_eq!(
-        day.step_with_day(DayDirection::Previous, &day),
+        day.step_with_day(day::Direction::Previous, &day),
         "previous:day"
     );
     assert_eq!(day.pick(), "none");

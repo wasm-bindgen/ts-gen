@@ -359,17 +359,19 @@ written in `Nullable`, which crosses as `null`; one that can be
 `undefined` is in `Option` either way, and one that can be both in
 `Nullable<Option<..>>`. A string or numeric enum crosses as its
 primitive, and under per-monomorphization as itself, so a getter reads
-what its setter writes. For `marks(): arr<MarksResult>` and
-`describe(values: arr<DescribeValues!>): str`, two enums of a `Mark` and a
+what its setter writes. For `marks(): arr<marks.Return>` and
+`describe(values: arr<describe.Values!>): str`, two enums of a `Mark` and a
 `str`:
 ```rust
-pub fn marks() -> Vec<MarksResult>;
+pub fn marks() -> Vec<marks::Return>;
 pub fn describe(values: &[JsValue]) -> String;
-pub fn describe(values: &[Nullable<DescribeValues>]) -> String; // per-mono
+pub fn describe(values: &[Nullable<describe::Values>]) -> String; // per-mono
 
-pub enum MarksResult {
-    Mark(Mark),
-    String(String),
+pub mod marks {
+    pub enum Return {
+        Mark(super::Mark),
+        String(String),
+    }
 }
 ```
 
@@ -539,7 +541,7 @@ argument, `impl js_sys::BufferSourceLike`, suffixed `_with_buffer` beside
 other alternatives. Bytes (`&[u8]`, `Vec<u8>`) and every buffer class
 (`ArrayBuffer`, each typed array, `DataView`, owned or borrowed) cross
 through the one import, a class as itself (`digest(data: buffer)`,
-`put(key: str, value: PutValue)` of `enum PutValue { Str(str);
+`put(key: str, value: put.Value)` of `enum Value { Str(str);
 Buffer(buffer); }`, `join(parts: arr<buffer>): Blob`):
 ```rs
 pub async fn digest(#[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike) -> Result<ArrayBuffer, JsValue>;
@@ -1043,8 +1045,8 @@ let msg = SendEmailMessage::builder(from, to, subject)
 is just `Self::builder(reqs).build()` for the no-optionals case.
 
 The builder is `<Dictionary>Builder`. Beside a type declared under that
-name it is moved aside: the enum of `Plan`'s `builder?: "make" | "ninja"`
-is `PlanBuilder`, and `Plan::builder()` gives a `PlanBuilder_`.
+name it is moved aside: with an `interface PlanBuilder` beside `Plan`,
+`Plan::builder()` gives a `PlanBuilder_`.
 
 ### All-optional properties → `new()` and `builder()`
 
@@ -1068,7 +1070,7 @@ one such argument, of [the enum its getter reads](#union-setters):
 
 ```rust
 impl TransitionOptions {
-    pub fn new(direction: TransitionOptionsDirection) -> TransitionOptions {
+    pub fn new(direction: transition_options::Direction) -> TransitionOptions {
         let inner: TransitionOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_direction(direction);
         inner
@@ -1118,7 +1120,7 @@ SendEmailBuilder::new_with_slice(from: &str, to: &[String], subject: &str)
 SendEmailBuilder::new_with_email_address(from: &EmailAddress, to: &str, subject: &str)
 SendEmailBuilder::new_with_email_address_and_slice(from: &EmailAddress, to: &[String], subject: &str)
 // … and each with the held enum of a field whole:
-SendEmailBuilder::new_with_send_email_builder_from(from: &SendEmailBuilderFrom, to: &str, subject: &str)
+SendEmailBuilder::new_with_send_email_builder_from_and_str(from: &send_email_builder::From_, to: &str, subject: &str)
 // matching builder*, builder_with_*, etc.
 ```
 
@@ -1199,7 +1201,7 @@ its public setter where that takes the constant's primitive:
 `inner.set_done(false)`, and a number as a float literal matching the
 `f64` setter, `inner.set_code(200.0)`. Where the property has no such
 setter, because its setter takes an enum (`disposition` above reads and
-writes its `EmailAttachmentDisposition`) or it is `readonly`, the
+writes its `email_attachment::Disposition`) or it is `readonly`, the
 constant goes through a private `__set_<field>_<str|f64|bool|null>`
 setter, declared in a private `extern "C"` block after the `impl`:
 
@@ -1220,10 +1222,11 @@ spelled out: `code: 200 | -1` across two branches is `new_200` and
 A required property typed as a *union* of literals (`direction: "next"
 | "previous"`) is a value the caller chooses: it is one parameter, of
 [the enum its getter reads](#union-setters)
-(`TransitionOptions::new(direction: TransitionOptionsDirection)`), and no factory is
-named for a literal of it. It is one parameter however the other fields
-expand: when a dictionary's factories multiply past the limit and each
-argument is one type, the literal union still takes every literal.
+(`TransitionOptions::new(direction: transition_options::Direction)`),
+and no factory is named for a literal of it. It is one parameter however
+the other fields expand: when a dictionary's factories multiply past the
+limit and each argument is one type, the literal union still takes every
+literal.
 
 A union with a `string` member beside its literals (`disposition:
 "inline" | string`) is an open set of literals, an enum with no arm to
@@ -1231,27 +1234,27 @@ bind apart, which the factory borrows as its setter does, in both
 modes:
 
 ```rust
-EmailAttachment::new(disposition: &EmailAttachmentDisposition, content, filename, r#type)
+EmailAttachment::new(disposition: &email_attachment::Disposition, content, filename, r#type)
 ```
 
 Literals of more than one kind are one enum in the IR, which the
 factory borrows whole [as its setter does](#union-setters): an `Options`
-of `digits: "auto" | 0 | 1 | 2` has `new(digits: &OptionsDigits)`
+of `digits: "auto" | 0 | 1 | 2` has `new(digits: &options::Digits)`
 alone, and one of `mode: true | "x" | "y"` has `new(mode:
-&OptionsMode)`. One of a `readonly count: 1 | 2 | "auto"` beside
+&options::Mode)`. One of a `readonly count: 1 | 2 | "auto"` beside
 `width: number | "auto"`, whose `width` is a parameter of
-`enum OptionsWidth { F64(f64); @js("auto") Auto; }`, has `new(count:
-&OptionsCount, width: f64)` and `new_auto(count: &OptionsCount)`, which
-fills `width`: a factory that fills a literal where `new` is taken is
-named for the literals it fills.
+`enum Width { F64(f64); @js("auto") Auto; }` in `namespace Options`,
+has `new(count: &options::Count, width: f64)` and `new_auto(count:
+&options::Count)`, which fills `width`: a factory that fills a literal
+where `new` is taken is named for the literals it fills.
 
 A literal beside an enum that already holds it is that enum: `code: Code
 | "a"` has `new(code: Code)` alone. A parameter of a payload enum with
 string literals has a factory per literal and one per other arm, [as its
 setter does](#union-setters), and one of the enum the getter reads: `mode:
-"x" | "y" | number | false` in `Options` has `new_x()`, `new_y()`,
-`new(mode: f64)`, `new_with_bool(mode: bool)` and
-`new_with_options_mode(mode: &OptionsMode)`.
+"x" | "y" | number | false` in `Options` has `new(mode:
+&options::Mode)`, `new_x()`, `new_y()`, `new_with_f64(mode: f64)` and
+`new_with_bool(mode: bool)`.
 
 A dictionary whose constructors the IR leaves open
 ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)) has `new()` alone, and
@@ -1289,7 +1292,7 @@ extern "C" {
 A union-typed `readonly` field expands as a writable one does (`new`,
 `new_with_array_buffer`), each over a private setter of its own, and a
 wrapper over a private setter is a private `fn` too: `readonly value:
--1 | 1 | null` in `Feedback` has `new(value: FeedbackValue)` and
+-1 | 1 | null` in `Feedback` has `new(value: feedback::Value)` and
 `new_with_null()` and no public `set_value_with_null`. The
 builder wrapper has the writable optional fields (`note` above): an
 optional `readonly` field has no builder method, and a dictionary with
@@ -1304,7 +1307,7 @@ setter of the enum whole, which takes the bare name, as [any held
 enum](#reads-and-writes) does, and one per arm with the standard
 `_with_<type>` suffix, and so are an optional property's builder
 methods: `headers?: Headers | Record<string, string>` has
-`headers(&FetchOptionsHeaders)`, `headers_with_headers` and
+`headers(&fetch_options::Headers)`, `headers_with_headers` and
 `headers_with_record`. Calling more than one of them on the same
 builder overwrites earlier values.
 
@@ -1321,35 +1324,37 @@ interface Options {
 ```
 
 ```
-get mode(): OptionsMode;
-set mode(value: OptionsMode);
-get digits(): OptionsDigits?;
-set digits(value: OptionsDigits);
-get width(): OptionsWidth?;
-set width(value: OptionsWidth);
-get open(): OptionsOpen?;
-set open(value: OptionsOpen);
-get kind(): OptionsKind?;
-set kind(value: OptionsKind);
+get mode(): Options.Mode;
+set mode(value: Options.Mode);
+get digits(): Options.Digits?;
+set digits(value: Options.Digits);
+get width(): Options.Width?;
+set width(value: Options.Width);
+get open(): Options.Open?;
+set open(value: Options.Open);
+get kind(): Options.Kind?;
+set kind(value: Options.Kind);
 
-enum OptionsMode { @js(true) True; @js("x") X; @js("y") Y; }
-enum OptionsDigits { @js("auto") Auto; @js(0) Zero; @js(1) One; @js(2) Two; @js(3) Three; }
-enum OptionsWidth { F64(f64); @js("auto") Auto; }
-enum OptionsKind { @js("text") Text; }
+namespace Options {
+  enum Mode { @js(true) True; @js("x") X; @js("y") Y; }
+  enum Digits { @js("auto") Auto; @js(0) Zero; @js(1) One; @js(2) Two; @js(3) Three; }
+  enum Width { F64(f64); @js("auto") Auto; }
+  enum Kind { @js("text") Text; }
+}
 ```
 
 ```rust
-pub fn mode(this: &Options) -> OptionsMode;
-pub fn set_mode(this: &Options, val: &OptionsMode);
-pub fn set_inline(this: &Options, val: OptionsInline);
-pub fn set_level(this: &Options, val: OptionsLevel);
-pub fn digits(this: &Options) -> Option<OptionsDigits>;
-pub fn set_digits(this: &Options, val: &OptionsDigits);
-pub fn set_width(this: &Options, val: &OptionsWidth);
+pub fn mode(this: &Options) -> options::Mode;
+pub fn set_mode(this: &Options, val: &options::Mode);
+pub fn set_inline(this: &Options, val: options::Inline);
+pub fn set_level(this: &Options, val: options::Level);
+pub fn digits(this: &Options) -> Option<options::Digits>;
+pub fn set_digits(this: &Options, val: &options::Digits);
+pub fn set_width(this: &Options, val: &options::Width);
 pub fn set_width_with_f64(this: &Options, val: f64);
 pub fn set_width_auto(&self);
-pub fn set_open(this: &Options, val: &OptionsOpen);
-pub fn set_kind(this: &Options, val: OptionsKind);
+pub fn set_open(this: &Options, val: &options::Open);
+pub fn set_kind(this: &Options, val: options::Kind);
 pub fn set_kind_text(&self);
 ```
 
@@ -1360,27 +1365,28 @@ pub fn set_kind_text(&self);
   setter. No setter takes the literal's primitive, which would accept
   any string.
 * An enum with no arm to bind apart is its type: one of string literals
-  by value (`set_inline(OptionsInline)`, `set_kind(OptionsKind)`) and
-  an open set of them borrowed (`set_open(&OptionsOpen)`), which is the
-  [enum](#unions) the getter reads, so its value can be passed straight
-  back.
+  by value (`set_inline(options::Inline)`, `set_kind(options::Kind)`)
+  and an open set of them borrowed (`set_open(&options::Open)`), which
+  is the [enum](#unions) the getter reads, so its value can be passed
+  straight back.
 * An enum of literals of more than one kind is borrowed whole too,
   [a literal that is no string its primitive's
-  variant](#a-literal-that-is-no-string): `set_mode(&OptionsMode)` takes
-  `OptionsMode::X` and `OptionsMode::Bool(true)`, and `set_digits(&OptionsDigits)`
-  `OptionsDigits::Auto` and `OptionsDigits::F64(2.0)`.
+  variant](#a-literal-that-is-no-string): `set_mode(&options::Mode)`
+  takes `options::Mode::X` and `options::Mode::Bool(true)`, and
+  `set_digits(&options::Digits)` `options::Digits::Auto` and
+  `options::Digits::F64(2.0)`.
 * A value of a payload enum binds as [a method's parameter
   does](#signature-flattening), a string literal arm being a constant,
-  and the enum the getter reads whole: `set_width(&OptionsWidth)`,
+  and the enum the getter reads whole: `set_width(&options::Width)`,
   `set_width_with_f64(f64)` and `set_width_auto()`.
 * Literal enums beside each other, or beside more literals, are one
   enum of them all in the IR, and one setter: `country?: Code | "T1"` has
-  `set_country(OptionsCountry)`, and `unit?: DateUnit | TimeUnit` has
-  `set_unit(OptionsUnit)`.
+  `set_country(options::Country)`, and `unit?: DateUnit | TimeUnit` has
+  `set_unit(options::Unit)`.
 * Builder methods for optional fields follow their setter:
-  `digits(&OptionsDigits)`, `width(f64)`, `width_auto()` and
-  `width_with_options_width(&OptionsWidth)`, and `kind_text()` beside
-  `kind(OptionsKind)`.
+  `digits(&options::Digits)`, `width(&options::Width)`,
+  `width_with_f64(f64)` and `width_auto()`, and `kind_text()` beside
+  `kind(options::Kind)`.
 
 ## Anonymous interface synthesis
 
@@ -1422,7 +1428,7 @@ generics](#type-level-generics-propagate-to-every-binding-site)).
 
 Two literals in a property's union are an interface each, shapes a
 read can't tell apart ([Variants](#variants)): an optional property `p`
-of `Nested` typed `{ … } | { … }` reads `Option<NestedP>`, an enum
+of `Nested` typed `{ … } | { … }` reads `Option<nested::P>`, an enum
 of the one `Object` variant, and `{ … } | { … } | string` one of
 `String` and `Object`, with a warning. Its setters take each interface.
 
@@ -1436,10 +1442,10 @@ the merged shape ([LOWERING.md](LOWERING.md#discriminated-unions)):
 ```
 interface EmailAttachment {
   @js(object = { disposition = "inline", contentId = contentId, … })
-  new inline(contentId: str, filename: str, type: str, content: EmailAttachmentContent);
+  new inline(contentId: str, filename: str, type: str, content: EmailAttachment.Content);
   @js(object = { disposition = "attachment", … })
-  new attachment(filename: str, type: str, content: EmailAttachmentContent);
-  get disposition(): EmailAttachmentDisposition;
+  new attachment(filename: str, type: str, content: EmailAttachment.Content);
+  get disposition(): EmailAttachment.Disposition;
   get contentId(): str?;
   …
 }
@@ -1476,7 +1482,7 @@ goes through a private setter of its primitive, and a boolean
 discriminant, whose merged setter takes `bool`, through the public one:
 
 ```rust
-pub fn set_disposition(this: &EmailAttachment, val: EmailAttachmentDisposition);
+pub fn set_disposition(this: &EmailAttachment, val: email_attachment::Disposition);
 fn __set_disposition_str(this: &EmailAttachment, val: &str);
 // in new_inline:
 inner.__set_disposition_str("inline");
@@ -1733,9 +1739,9 @@ function show(): void;
 function show(value: string | number, opts?: ShowOpts): void;
 ```
 
-The IR states three overloads: `show()`, `show(value: ShowValue)`
-and `show(value: ShowValue, opts: ShowOpts)`, of `enum ShowValue {
-Str(str); F64(f64); }`. Step 1 expands the
+The IR states three overloads: `show()`, `show(value: show.Value)`
+and `show(value: show.Value, opts: ShowOpts)`, of `enum Value {
+Str(str); F64(f64); }` in `namespace show`. Step 1 expands the
 last two over the enum's arms to four bindings: `(string)`, `(number)`,
 `(string, opts)`, `(number, opts)`. Step 2 finds none the same as the
 empty `()`. Step 3 assigns suffixes:
@@ -3194,19 +3200,19 @@ impl KVNamespace {
   pass a string literal of their own, as the IR states them: one
   overload per literal (`@js(args = (_, "json")) get(key)`). One
   overload's literal union is the IR's enum, one parameter of it
-  (`CompressionStream::new(format: CompressionStreamFormat)`), a
+  (`CompressionStream::new(format: compression_stream::Format)`), a
   number literal union a C-style one (`f(v: 0 | 1)` takes
-  `enum FV { Zero = 0, One = 1 }`),
+  `enum V { Zero = 0, One = 1 }` of `mod f`),
   and it stays whole beside another overload's lone literal:
   `SubtleCrypto`'s `exportKey(format: "jwk", …)` beside
   `exportKey(format: "raw" | "pkcs8" | "spki", …)` is
   `export_key_jwk(key)` and
-  `export_key(format: SubtleCryptoFormat, key)`. A union holding a
+  `export_key(format: subtle_crypto::Format, key)`. A union holding a
   plain `string` arm (`open(o: "a" | "b" | string)`), an open set of
   literals, is one parameter of its enum too, which the binding borrows
-  (`open(o: &OpenO)`).
+  (`open(o: &open::O)`).
 * A **lone literal** is the cohort of one: the IR's enum of the one
-  literal (`getAll(name: SetCookie)`, [LOWERING.md](LOWERING.md#literal-parameters)),
+  literal (`getAll(name: Headers.Name)`, [LOWERING.md](LOWERING.md#literal-parameters)),
   whose arm is a constant the binding passes, named for it. One an alias
   names is the same: `request(type?: WakeLockType)` with `type
   WakeLockType = "screen"` binds `request()` and `request_screen()`.
@@ -3302,7 +3308,7 @@ impl KVNamespace {
   these public variants.
 * A plain `null` arm beside the enum keeps `_with_null` (see
   [Writes](#writes)): `mode(m: "x" | "y" | null)` gives `mode(m:
-  ModeM)` and `mode_with_null()`.
+  mode::M)` and `mode_with_null()`.
 * A generic receiver (`KVStore<Key>`) gives `impl<Key: JsGeneric>
   KVStore<Key>`; the method's own type parameters stay on the wrapper
   fn. A static's wrappers go where wasm-bindgen puts the static: one
@@ -3321,11 +3327,11 @@ impl KVNamespace {
 
   ```rust
   extern "C" {
-      pub fn pick(this: &Picker, mode: PickerMode, x: &ArrayBuffer);
-      fn __pick_with_null(this: &Picker, mode: PickerMode, x: &JsValue);
+      pub fn pick(this: &Picker, mode: picker::Mode, x: &ArrayBuffer);
+      fn __pick_with_null(this: &Picker, mode: picker::Mode, x: &JsValue);
   }
   impl Picker {
-      pub fn pick_with_null(&self, mode: PickerMode) {
+      pub fn pick_with_null(&self, mode: picker::Mode) {
           self.__pick_with_null(mode, &JsValue::NULL)
       }
   }
@@ -3428,10 +3434,11 @@ A union is an `enum` declaration in the IR, which the producer names and
 declares once for the uses that share it
 ([IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#unions)). Rust
 declares one enum for each IR enum, under the IR's name and where the IR
-declares it, a namespace's in its `pub mod`. It names, merges and drops
-none of its own: two IR enums of the same arms are two Rust enums. One
-with [a single variant](#one-variant) is declared as that variant's
-type.
+declares it, a namespace's in its `pub mod`: the enum of a union written
+in place is in the module of its owner's name (`Options.To` is
+`options::To`). It names, merges and drops none of its own: two IR enums
+of the same arms are two Rust enums. One with
+[a single variant](#one-variant) is declared as that variant's type.
 `null` and `undefined` are no arms but the empties of a use
 ([Optional and nullable types](#optional-and-nullable-types)).
 
@@ -3457,13 +3464,13 @@ declare function zones(all: TimeZoneLike[]): TimeZoneLike[];
 
 ```
 enum TimeZoneLike { ZonedDateTime(ZonedDateTime); Str(str); }
-enum OptionsTo { Str(str); StrArray(arr<str>); }
 interface Options {
   get timeZone(): TimeZoneLike?;
   set timeZone(value: TimeZoneLike);
-  get to(): OptionsTo;
-  set to(value: OptionsTo);
+  get to(): Options.To;
+  set to(value: Options.To);
 }
+namespace Options { enum To { Str(str); StrArray(arr<str>); } }
 compare(one: TimeZoneLike, two: TimeZoneLike): f64 throws;
 zones(all: arr<TimeZoneLike>): arr<TimeZoneLike> throws;
 ```
@@ -3480,11 +3487,14 @@ impl From<&ZonedDateTime> for TimeZoneLike { /* a clone of the handle */ }
 impl From<&str> for TimeZoneLike { /* … */ }
 // … and `String`, `&String`, `JsString`, `&JsString`
 
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum OptionsTo {
-    String(String),
-    VecOfString(Vec<String>),
+pub mod options {
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum To {
+        String(String),
+        VecOfString(Vec<String>),
+    }
 }
 
 extern "C" {
@@ -3492,8 +3502,8 @@ extern "C" {
     pub fn set_time_zone(this: &Options, val: &TimeZoneLike);
     pub fn set_time_zone_with_zoned_date_time(this: &Options, val: &ZonedDateTime);
     pub fn set_time_zone_with_str(this: &Options, val: &str);
-    pub fn to(this: &Options) -> OptionsTo;
-    pub fn set_to(this: &Options, val: &OptionsTo);
+    pub fn to(this: &Options) -> options::To;
+    pub fn set_to(this: &Options, val: &options::To);
     pub fn set_to_with_str(this: &Options, val: &str);
     pub fn set_to_with_slice(this: &Options, val: &[String]);
     pub fn compare(one: &TimeZoneLike, two: &TimeZoneLike) -> f64;
@@ -3575,27 +3585,35 @@ A variant is an arm a read can tell from the others, in the IR's order.
   Leaf(str); Branch(arr<Tree>); }` has `VecOfTree(Vec<JsValue>)`.
 
 ```
-enum PickResult { RoundingOptions(RoundingOptions); Ticket(Ticket); }
-enum PickAnyResult { RoundingOptions(RoundingOptions); Init(Init); Ticket(Ticket); }
+namespace pick {
+  enum Return { RoundingOptions(RoundingOptions); Ticket(Ticket); }
+}
+namespace pickAny {
+  enum Return { RoundingOptions(RoundingOptions); Init(Init); Ticket(Ticket); }
+}
 ```
 
 ```rust
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum PickResult {
-    Ticket(Ticket),
-    RoundingOptions(RoundingOptions),
+pub mod pick {
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        Ticket(super::Ticket),
+        RoundingOptions(super::RoundingOptions),
+    }
 }
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum PickAnyResult {
-    Ticket(Ticket),
-    Object(Object),
+pub mod pick_any {
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        Ticket(super::Ticket),
+        Object(Object),
+    }
 }
 ```
 
 ```text
-`RoundingOptions`, `Init` in one enum can't be told apart at runtime; they share one `Object` arm of `PickAnyResult`
+`RoundingOptions`, `Init` in one enum can't be told apart at runtime; they share one `Object` arm of `pickAny.Return`
 ```
 
 An enum with a payload holds a `String` or a JS handle, so it derives
@@ -3618,12 +3636,14 @@ interface Onset { info(): At | After; }
 ```
 
 ```
-enum OnsetInfoResult { At(At); After(After); }
-interface Onset { info(): OnsetInfoResult throws; }
+interface Onset { info(): Onset.InfoResult throws; }
+namespace Onset { enum InfoResult { At(At); After(After); } }
 ```
 
 ```rust
-pub type OnsetInfoResult = Object;
+pub mod onset {
+    pub type InfoResult = Object;
+}
 
 extern "C" {
     pub fn info(this: &Onset) -> Object;
@@ -3647,11 +3667,12 @@ an arm [has its arms](#variants), not the alias.
   literal arm is a constant of its binding, and an arm that is itself an
   enum is that enum, borrowed, and where it has a value arm each of its
   own arms too, one level down, the nested enum first: `fetch(input:
-  FetchInput)`, of a `RequestInfo` and a `URL`, is `fetch(&RequestInfo)`,
-  `fetch_with_request`, `fetch_with_str` and `fetch_with_url`, in
-  default and per-monomorphization mode alike. It binds so however the
-  `.d.ts` spelt the union, a named alias or its arms in place, since the
-  IR states the enum alone ([IR.md §7](IR.md#a-parameter-of-an-enum),
+  fetch.Input)`, of a `RequestInfo` and a `URL`, is
+  `fetch(&RequestInfo)`, `fetch_with_request`, `fetch_with_str` and
+  `fetch_with_url`, in default and per-monomorphization mode alike. It
+  binds so however the `.d.ts` spelt the union, a named alias or its
+  arms in place, since the IR states the enum alone
+  ([IR.md §7](IR.md#a-parameter-of-an-enum),
   [LOWERING.md](LOWERING.md#a-parameters-union)). A setter's value, a
   factory's parameter and a builder's method are parameters too, and
   bind the same way, and a `null` is a `_with_null` arm
@@ -3712,8 +3733,8 @@ or [`_promise` form](#name_promise--the-un-awaited-form) is a bare
 E>` is `Map<JsString, JsValue>`, a callback over it is `Function`, and
 the argument of a user generic (`Holder<E>`) is the `JsValue` any
 instantiation passes. The awaited value of an `async fn` is a read, and
-is the enum: `strs(): Promise<string | number>` is `Result<StrsResult,
-JsValue>`.
+is the enum: `strs(): Promise<string | number>` is
+`Result<strs::Return, JsValue>`.
 
 ### Intersections take their most specific member
 
@@ -3960,8 +3981,8 @@ namespace WebAssembly {
 emits a `pub mod web_assembly { ... }` (note: still `pub`) with
 `#[wasm_bindgen(js_namespace = "WebAssembly")]` on each member that
 names something in JS (an interface's type, which
-[names nothing](#shapes-have-no-runtime-class), and a string enum don't
-carry it).
+[names nothing](#shapes-have-no-runtime-class), and an
+[enum](#string-and-numeric-enums) don't carry it).
 Namespaces describe runtime *property access* (`WebAssembly.Module`),
 not module specifiers — they're independent of the `--export`
 filter. A nested namespace nests its `pub mod`, and its members carry the
@@ -4395,15 +4416,15 @@ arm of a [union](#variants) is a payload of its enum, `Level | string` →
 Generated enums describe values on the JS side, not anything the crate
 exports, so every string enum, numeric enum and union's enum is
 `#[wasm_bindgen(private)]`: wasm-bindgen keeps it off the JS module's
-exports and lets same-named private copies coexist in one build. A
-numeric enum inside a namespace carries the namespace's `js_namespace`,
-like its imports, since wasm-bindgen defines a JS object for it. A string
-enum is only its values: wasm-bindgen never names it in JS and carries a
-`js_namespace` through without reading it, so it has none:
+exports and lets same-named private copies coexist in one build. It is
+an enum's only attribute: a namespace's imports carry its
+`js_namespace`, and an enum inside it doesn't. A private enum's JS
+object isn't placed in the namespace, and a `js_namespace` of an owner's
+name would define over the owner's own JS name:
 
 ```rust
 pub mod timing {
-    #[wasm_bindgen(private, js_namespace = "Timing")]
+    #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum Level { /* ... */ }
@@ -4474,10 +4495,12 @@ their results: a dictionary interface or an enum, each under the name
 the producer gives it. Rust binds each as it binds any other.
 
 ```rust
-pub fn round_to(unit: RoundToUnit);
+pub fn round_to(unit: round_to::Unit);
 pub fn configure(partial: &PartialOptions, picked: &PickOptionsName);
 
-pub enum RoundToUnit { Minute = "minute", Second = "second" }
+pub mod round_to {
+    pub enum Unit { Minute = "minute", Second = "second" }
+}
 pub enum OptionKey { Name = "name", Size = "size", Fixed = "fixed" }
 
 // All-optional dictionaries with builders:
@@ -4558,11 +4581,11 @@ The resolution order at each use site is:
    in. `style: Intl.DurationFormatStyle` is
 
    ```rust
-   pub fn style(this: &Walker) -> DurationFormatStyle;
+   pub fn style(this: &Walker) -> IntlDurationFormatStyle;
    // …
    #[wasm_bindgen(private)]
    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-   pub enum DurationFormatStyle {
+   pub enum IntlDurationFormatStyle {
        Long = "long",
        Short = "short",
        Narrow = "narrow",
@@ -4571,10 +4594,12 @@ The resolution order at each use site is:
    ```
 
    Nothing is skipped and no `JsValue` stands in for it. Its name is its
-   own, numbered where a type of the output has it
-   (`DurationFormatStyle2`), and one that is only an arm of another is
-   declared too. A union the input writes with the same arms is the
-   input's own enum, beside it. With a mapping (step 2,
+   path in the lib, each segment with its first letter in upper case
+   (`Date.ToPrimitiveResult` is `DateToPrimitiveResult`), as its last
+   segment alone is another owner's too. It is numbered where a type of
+   the output has it (`IntlDurationFormatStyle2`), and one that is only
+   an arm of another is declared too. A union the input writes with the
+   same arms is the input's own enum, beside it. With a mapping (step 2,
    `Intl.DurationFormatStyle=::my_intl::Style`) it is that crate's type,
    as a lib class is, and the output declares none.
 5. **Fallback**: a lib name none of these maps (`ArrayIterator`) is a

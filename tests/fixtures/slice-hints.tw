@@ -6,21 +6,21 @@ module "slice-hints" {
   /// Retains the received array for `first()` to read.
   ///
   /// * `data` - consumed synchronously by the host
-  keepView(data: KeepViewData) throws;
+  keepView(data: keepView.Data) throws;
   /// Retains the received array for `first()` to read.
   ///
   /// * `data` - consumed synchronously by the host
   keepView(data: *f64[]) throws;
   /// * `data`
-  keepCopy(data: KeepCopyData) throws;
+  keepCopy(data: keepCopy.Data) throws;
   /// Reads element 0 of the last retained array.
   first(): f64 throws;
   /// * `values` - a plain `Array` instead of the typed copy
-  entries(values: EntriesValues): str throws;
+  entries(values: entries.Values): str throws;
   /// * `values` - a plain `Array` instead of the typed copy
   entries(values: arr<i64>): str throws;
   /// * `values` - a plain `Array` instead of the typed copy
-  bytes(values: BytesValues): str throws;
+  bytes(values: bytes.Values): str throws;
   /// * `values` - a plain `Array` instead of the typed copy
   bytes(values: arr<u8>): str throws;
   /// * `values`
@@ -28,21 +28,21 @@ module "slice-hints" {
   /// * `values` - read before the call returns
   listView(values: *f64[]): str throws;
   /// * `bytes`
-  digest(bytes: DigestBytes): str throws;
+  digest(bytes: digest.Bytes): str throws;
   /// * `data`
-  keepUnsharedView(data: KeepUnsharedViewData) throws;
+  keepUnsharedView(data: keepUnsharedView.Data) throws;
   /// * `data`
   keepUnsharedView(@js(unshared) data: *u8[]) throws;
   /// * `data`
-  keepSharedView(data: KeepSharedViewData) throws;
+  keepSharedView(data: keepSharedView.Data) throws;
   /// * `data`
   keepSharedView(data: *u8[]) throws;
   /// * `buf` - filled by the host
-  fillView(buf: FillViewBuf) throws;
+  fillView(buf: fillView.Buf) throws;
   /// * `buf` - filled by the host
   fillView(buf: *mut u8[]) throws;
   /// * `buf`
-  fillUnsharedView(buf: FillUnsharedViewBuf) throws;
+  fillUnsharedView(buf: fillUnsharedView.Buf) throws;
   /// * `buf`
   fillUnsharedView(@js(unshared) buf: *mut u8[]) throws;
 
@@ -50,76 +50,98 @@ module "slice-hints" {
     @js(object)
     new();
     /// The write destination.
-    get buffer(): TargetBuffer?;
-    set buffer(value: TargetBuffer);
+    get buffer(): Target.Buffer?;
+    set buffer(value: Target.Buffer);
   }
 
   describeTarget(target: Target): str throws;
 
   interface Weights {
     @js(object = { values = values })
-    new(values: WeightsValues);
-    get values(): WeightsValues;
-    set values(value: WeightsValues);
+    new(values: Weights.Values);
+    get values(): Weights.Values;
+    set values(value: Weights.Values);
     get samples(): arr<f64>?;
     set samples(value: arr<f64>);
   }
 
   describeWeights(weights: Weights): str throws;
 
-  enum KeepViewData {
-    Float64Array(Float64Array);
-    F64Array(arr<f64>);
+  namespace keepView {
+    enum Data {
+      Float64Array(Float64Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum KeepCopyData {
-    Float64Array(Float64Array);
-    F64Array(arr<f64>);
+  namespace keepCopy {
+    enum Data {
+      Float64Array(Float64Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum EntriesValues {
-    BigInt64Array(BigInt64Array);
-    BigIntArray(arr<bigint>);
+  namespace entries {
+    enum Values {
+      BigInt64Array(BigInt64Array);
+      BigIntArray(arr<bigint>);
+    }
   }
 
-  enum BytesValues {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace bytes {
+    enum Values {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum DigestBytes {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace digest {
+    enum Bytes {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum KeepUnsharedViewData {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace keepUnsharedView {
+    enum Data {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum KeepSharedViewData {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace keepSharedView {
+    enum Data {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum FillViewBuf {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace fillView {
+    enum Buf {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum FillUnsharedViewBuf {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace fillUnsharedView {
+    enum Buf {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum TargetBuffer {
-    Float64Array(Float64Array);
-    F64Array(arr<f64>);
+  namespace Target {
+    enum Buffer {
+      Float64Array(Float64Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum WeightsValues {
-    Float64Array(Float64Array);
-    F64Array(arr<f64>);
+  namespace Weights {
+    enum Values {
+      Float64Array(Float64Array);
+      F64Array(arr<f64>);
+    }
   }
 
   export { keepView, keepCopy, first, entries, bytes, listCopy, listView, digest, keepUnsharedView, keepSharedView, fillView, fillUnsharedView, describeTarget, describeWeights, Target, Weights };

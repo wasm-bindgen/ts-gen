@@ -2,29 +2,29 @@
 ir 1;
 
 namespace Inner {
-  grade(g: GradeG): GradeResult throws;
+  grade(g: grade.G): grade.Return throws;
 
   class Dial {
-    new(g: DialG) throws;
-    turn(g: DialG) throws;
-    static get start(): DialStart;
-    static set start(value: DialStart);
+    new(g: Dial.G) throws;
+    turn(g: Dial.G) throws;
+    static get start(): Dial.Start;
+    static set start(value: Dial.Start);
   }
 
   interface Graded {
     @js(object = { grade = grade })
-    new(grade: GradedGrade);
-    get grade(): GradedGrade;
-    set grade(value: GradedGrade);
+    new(grade: Graded.Grade);
+    get grade(): Graded.Grade;
+    set grade(value: Graded.Grade);
   }
 
-  value(v: ValueV) throws;
+  value(v: value.V) throws;
 
   interface Valued {
     @js(object = { value = value })
-    new(value: ValuedValue);
-    get value(): ValuedValue;
-    set value(value: ValuedValue);
+    new(value: Valued.Value);
+    get value(): Valued.Value;
+    set value(value: Valued.Value);
   }
 
   enum Value {
@@ -33,57 +33,67 @@ namespace Inner {
     StrArray(arr<str>);
   }
 
-  enum GradeG {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+  namespace grade {
+    enum G {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
+
+    enum Return {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
-  enum GradeResult {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+  namespace Dial {
+    enum G {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
+
+    enum Start {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
-  enum DialG {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+  namespace Graded {
+    enum Grade {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
-  enum DialStart {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+  namespace value {
+    enum V {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum GradedGrade {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
-  }
-
-  enum ValueV {
-    Str(str);
-    F64(f64);
-  }
-
-  enum ValuedValue {
-    Str(str);
-    F64(f64);
+  namespace Valued {
+    enum Value {
+      Str(str);
+      F64(f64);
+    }
   }
 }
 
-grade(g: GradeG): GradeResult throws;
+grade(g: grade.G): grade.Return throws;
 
 interface Graded {
   @js(object = { grade = grade })
-  new(grade: GradedGrade);
-  get grade(): GradedGrade;
-  set grade(value: GradedGrade);
+  new(grade: Graded.Grade);
+  get grade(): Graded.Grade;
+  set grade(value: Graded.Grade);
 }
 
-value(v: ValueV) throws;
+value(v: value.V) throws;
 
 namespace Fine {
   namespace Scale {
@@ -95,51 +105,55 @@ namespace Fine {
     }
   }
 
-  grade(g: GradeG): GradeResult throws;
+  grade(g: grade.G): grade.Return throws;
 
   interface Graded {
     @js(object = { grade = grade })
-    new(grade: GradedGrade);
-    get grade(): GradedGrade;
-    set grade(value: GradedGrade);
+    new(grade: Graded.Grade);
+    get grade(): Graded.Grade;
+    set grade(value: Graded.Grade);
   }
 
-  enum GradeG {
-    @js(0) Zero;
-    @js(5) Five;
-    @js(10) N10;
+  namespace grade {
+    enum G {
+      @js(0) Zero;
+      @js(5) Five;
+      @js(10) N10;
+    }
+
+    enum Return {
+      @js(0) Zero;
+      @js(5) Five;
+      @js(10) N10;
+    }
   }
 
-  enum GradeResult {
-    @js(0) Zero;
-    @js(5) Five;
-    @js(10) N10;
-  }
-
-  enum GradedGrade {
-    @js(0) Zero;
-    @js(5) Five;
-    @js(10) N10;
+  namespace Graded {
+    enum Grade {
+      @js(0) Zero;
+      @js(5) Five;
+      @js(10) N10;
+    }
   }
 }
 
-level(l: LevelL): LevelResult throws;
+level(l: level.L): level.Return throws;
 
 interface Levelled {
   @js(object = { level = level })
-  new(level: LevelledLevel);
-  get level(): LevelledLevel;
-  set level(value: LevelledLevel);
+  new(level: Levelled.Level);
+  get level(): Levelled.Level;
+  set level(value: Levelled.Level);
 }
 
 namespace Steep {
-  level(l: LevelL): LevelResult throws;
+  level(l: level.L): level.Return throws;
 
   interface Levelled {
     @js(object = { level = level })
-    new(level: LevelledLevel);
-    get level(): LevelledLevel;
-    set level(value: LevelledLevel);
+    new(level: Levelled.Level);
+    get level(): Levelled.Level;
+    set level(value: Levelled.Level);
   }
 
   enum Level {
@@ -148,19 +162,23 @@ namespace Steep {
     @js("top") Top;
   }
 
-  enum LevelL {
-    @js(0) Zero;
-    @js(7) Seven;
+  namespace level {
+    enum L {
+      @js(0) Zero;
+      @js(7) Seven;
+    }
+
+    enum Return {
+      @js(0) Zero;
+      @js(7) Seven;
+    }
   }
 
-  enum LevelResult {
-    @js(0) Zero;
-    @js(7) Seven;
-  }
-
-  enum LevelledLevel {
-    @js(0) Zero;
-    @js(7) Seven;
+  namespace Levelled {
+    enum Level {
+      @js(0) Zero;
+      @js(7) Seven;
+    }
   }
 }
 
@@ -181,17 +199,21 @@ namespace Coarse {
     }
   }
 
-  grade(): GradeResult throws;
-  wide(): WideResult throws;
+  grade(): grade.Return throws;
+  wide(): wide.Return throws;
 
-  enum GradeResult {
-    @js(0) Zero;
-    @js(50) N50;
+  namespace grade {
+    enum Return {
+      @js(0) Zero;
+      @js(50) N50;
+    }
   }
 
-  enum WideResult {
-    @js(0) Zero;
-    @js(100) N100;
+  namespace wide {
+    enum Return {
+      @js(0) Zero;
+      @js(100) N100;
+    }
   }
 }
 
@@ -204,36 +226,42 @@ namespace Mixed {
     }
   }
 
-  grade(): GradeResult throws;
-  root(): RootResult throws;
+  grade(): grade.Return throws;
+  root(): root.Return throws;
 
   interface Graded {
     @js(object = { grade = grade })
-    new(grade: GradedGrade);
-    get grade(): GradedGrade;
-    set grade(value: GradedGrade);
+    new(grade: Graded.Grade);
+    get grade(): Graded.Grade;
+    set grade(value: Graded.Grade);
   }
 
-  enum GradeResult {
-    @js(0) Zero;
-    @js(9) Nine;
+  namespace grade {
+    enum Return {
+      @js(0) Zero;
+      @js(9) Nine;
+    }
   }
 
-  enum RootResult {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+  namespace root {
+    enum Return {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
-  enum GradedGrade {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+  namespace Graded {
+    enum Grade {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 }
 
 namespace Near {
-  range(r: RangeR): RangeResult throws;
+  range(r: range.R): range.Return throws;
 
   enum Range {
     @js(0) Zero;
@@ -241,25 +269,27 @@ namespace Near {
     @js("any") Any;
   }
 
-  enum RangeR {
-    @js(0) Zero;
-    @js(1) One;
-  }
+  namespace range {
+    enum R {
+      @js(0) Zero;
+      @js(1) One;
+    }
 
-  enum RangeResult {
-    @js(0) Zero;
-    @js(1) One;
+    enum Return {
+      @js(0) Zero;
+      @js(1) One;
+    }
   }
 }
 
 namespace Far {
-  range(r: RangeR): RangeResult throws;
+  range(r: range.R): range.Return throws;
 
   interface Ranged {
     @js(object = { range = range })
-    new(range: RangedRange);
-    get range(): RangedRange;
-    set range(value: RangedRange);
+    new(range: Ranged.Range);
+    get range(): Ranged.Range;
+    set range(value: Ranged.Range);
   }
 
   enum Range {
@@ -268,19 +298,23 @@ namespace Far {
     @js("any") Any;
   }
 
-  enum RangeR {
-    @js(0) Zero;
-    @js(9) Nine;
+  namespace range {
+    enum R {
+      @js(0) Zero;
+      @js(9) Nine;
+    }
+
+    enum Return {
+      @js(0) Zero;
+      @js(9) Nine;
+    }
   }
 
-  enum RangeResult {
-    @js(0) Zero;
-    @js(9) Nine;
-  }
-
-  enum RangedRange {
-    @js(0) Zero;
-    @js(9) Nine;
+  namespace Ranged {
+    enum Range {
+      @js(0) Zero;
+      @js(9) Nine;
+    }
   }
 }
 
@@ -294,23 +328,27 @@ namespace Fi {
       }
     }
 
-    grade(): GradeResult throws;
+    grade(): grade.Return throws;
 
     interface Graded {
       @js(object = { grade = grade })
-      new(grade: GradedGrade);
-      get grade(): GradedGrade;
-      set grade(value: GradedGrade);
+      new(grade: Graded.Grade);
+      get grade(): Graded.Grade;
+      set grade(value: Graded.Grade);
     }
 
-    enum GradeResult {
-      @js(0) Zero;
-      @js(3) Three;
+    namespace grade {
+      enum Return {
+        @js(0) Zero;
+        @js(3) Three;
+      }
     }
 
-    enum GradedGrade {
-      @js(0) Zero;
-      @js(3) Three;
+    namespace Graded {
+      enum Grade {
+        @js(0) Zero;
+        @js(3) Three;
+      }
     }
   }
 }
@@ -331,11 +369,13 @@ namespace Deep {
     }
   }
 
-  grade(): GradeResult throws;
+  grade(): grade.Return throws;
 
-  enum GradeResult {
-    @js(0) Zero;
-    @js(4) Four;
+  namespace grade {
+    enum Return {
+      @js(0) Zero;
+      @js(4) Four;
+    }
   }
 }
 
@@ -349,14 +389,16 @@ interface ExcludeSpeedMax {
 namespace Engine {
   interface Geared {
     @js(object = { gear = gear })
-    new(gear: GearedGear);
-    get gear(): GearedGear;
-    set gear(value: GearedGear);
+    new(gear: Geared.Gear);
+    get gear(): Geared.Gear;
+    set gear(value: Geared.Gear);
   }
 
-  enum GearedGear {
-    @js(0) Zero;
-    @js(1) One;
+  namespace Geared {
+    enum Gear {
+      @js(0) Zero;
+      @js(1) One;
+    }
   }
 }
 
@@ -370,14 +412,16 @@ pace(): ExcludePaceMax throws;
 namespace Runner {
   interface Paced {
     @js(object = { pace = pace })
-    new(pace: PacedPace);
-    get pace(): PacedPace;
-    set pace(value: PacedPace);
+    new(pace: Paced.Pace);
+    get pace(): Paced.Pace;
+    set pace(value: Paced.Pace);
   }
 
-  enum PacedPace {
-    @js(0) Zero;
-    @js(2) Two;
+  namespace Paced {
+    enum Pace {
+      @js(0) Zero;
+      @js(2) Two;
+    }
   }
 }
 
@@ -389,9 +433,9 @@ namespace Other {
   }
 }
 
-other(v: OtherV) throws;
-tone(t: ToneT) throws;
-toned(): TonedResult throws;
+other(v: other.V) throws;
+tone(t: tone.T) throws;
+toned(): toned.Return throws;
 
 enum Grade {
   @js(0) Zero;
@@ -425,57 +469,73 @@ enum Tone {
   @js("off") Off;
 }
 
-enum GradeG {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace grade {
+  enum G {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
+
+  enum Return {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
 }
 
-enum GradeResult {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace Graded {
+  enum Grade {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
 }
 
-enum GradedGrade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace value {
+  enum V {
+    Str(str);
+    F64(f64);
+  }
 }
 
-enum ValueV {
-  Str(str);
-  F64(f64);
+namespace level {
+  enum L {
+    @js(0) Zero;
+    @js(1) One;
+  }
+
+  enum Return {
+    @js(0) Zero;
+    @js(1) One;
+  }
 }
 
-enum LevelL {
-  @js(0) Zero;
-  @js(1) One;
+namespace Levelled {
+  enum Level {
+    @js(0) Zero;
+    @js(1) One;
+  }
 }
 
-enum LevelResult {
-  @js(0) Zero;
-  @js(1) One;
+namespace other {
+  enum V {
+    Str(str);
+    Bool(bool);
+  }
 }
 
-enum LevelledLevel {
-  @js(0) Zero;
-  @js(1) One;
+namespace tone {
+  enum T {
+    @js("soft") Soft;
+    @js("loud") Loud;
+    @js(true) True;
+  }
 }
 
-enum OtherV {
-  Str(str);
-  Bool(bool);
-}
-
-enum ToneT {
-  @js("soft") Soft;
-  @js("loud") Loud;
-  @js(true) True;
-}
-
-enum TonedResult {
-  @js("soft") Soft;
-  @js("loud") Loud;
-  @js(true) True;
+namespace toned {
+  enum Return {
+    @js("soft") Soft;
+    @js("loud") Loud;
+    @js(true) True;
+  }
 }

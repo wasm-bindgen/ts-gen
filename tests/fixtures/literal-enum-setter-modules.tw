@@ -14,17 +14,19 @@ module "codes" {
 module "uses" {
   interface Held {
     @js(object = { code = code })
-    new(code: HeldCode!);
-    get code(): HeldCode!;
-    set code(value: HeldCode!);
+    new(code: Held.Code!);
+    get code(): Held.Code!;
+    set code(value: Held.Code!);
   }
 
   type Maybe<T> = T!;
 
-  enum HeldCode {
-    @js("x") X;
-    @js("y") Y;
-    @js(1) One;
+  namespace Held {
+    enum Code {
+      @js("x") X;
+      @js("y") Y;
+      @js(1) One;
+    }
   }
 
   export { Held, Maybe };

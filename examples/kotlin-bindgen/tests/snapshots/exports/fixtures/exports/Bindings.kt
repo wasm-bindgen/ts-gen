@@ -11,10 +11,10 @@ external interface Response : JsAny
 
 external interface Handler : JsAny
 
-fun Handler.fetch(request: Request, env: Env): HandlerFetchResult {
+fun Handler.fetch(request: Request, env: Env): Handler_FetchResult {
     val r2 = try { fixtures.exports.flat.Handler_fetch_Request_Env(this, request, env) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s3 = fixtures.exports.flat.ret_externref()
-    return decodeHandlerFetchResult(r2, s3)!!
+    return decodeHandler_FetchResult(r2, s3)!!
 }
 
 fun Handler.scheduled(time: Double) {
@@ -25,37 +25,37 @@ fun Handler.queue(batch: List<String>) {
     try { fixtures.exports.flat.Handler_queue_arr_str(this, batch.map { it.toJsString() }.toJsArray()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-/** `HandlerFetchResult` as its box: its arm's JS value. */
-fun HandlerFetchResult.toJs(): JsAny {
-    val w0 = encodeHandlerFetchResult(this)
-    return fixtures.exports.flat.box_HandlerFetchResult(w0.arm, w0.s0)!!
+/** `Handler_FetchResult` as its box: its arm's JS value. */
+fun Handler_FetchResult.toJs(): JsAny {
+    val w0 = encodeHandler_FetchResult(this)
+    return fixtures.exports.flat.box_Handler_FetchResult(w0.arm, w0.s0)!!
 }
 
-/** The `HandlerFetchResult` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toHandlerFetchResult(): HandlerFetchResult {
-    val r1 = fixtures.exports.flat.unbox_HandlerFetchResult(this)
+/** The `Handler_FetchResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toHandler_FetchResult(): Handler_FetchResult {
+    val r1 = fixtures.exports.flat.unbox_Handler_FetchResult(this)
     val s2 = fixtures.exports.flat.ret_externref()
-    return decodeHandlerFetchResult(r1, s2)!!
+    return decodeHandler_FetchResult(r1, s2)!!
 }
 
-sealed interface HandlerFetchResult {
-    data class Response(val value: fixtures.exports.Response) : HandlerFetchResult
-    data class Future(val value: tsgen.runtime.Future<fixtures.exports.Response>) : HandlerFetchResult
+sealed interface Handler_FetchResult {
+    data class Response(val value: fixtures.exports.Response) : Handler_FetchResult
+    data class Future(val value: tsgen.runtime.Future<fixtures.exports.Response>) : Handler_FetchResult
 }
 
-class HandlerFetchResultWire(val arm: Int, val s0: JsAny?)
+class Handler_FetchResultWire(val arm: Int, val s0: JsAny?)
 
-fun encodeHandlerFetchResult(v: HandlerFetchResult?): HandlerFetchResultWire = when (v) {
-    null -> HandlerFetchResultWire(0, null)
-    is HandlerFetchResult.Response -> HandlerFetchResultWire(1, v.value)
-    is HandlerFetchResult.Future -> HandlerFetchResultWire(2, v.value.raw)
+fun encodeHandler_FetchResult(v: Handler_FetchResult?): Handler_FetchResultWire = when (v) {
+    null -> Handler_FetchResultWire(0, null)
+    is Handler_FetchResult.Response -> Handler_FetchResultWire(1, v.value)
+    is Handler_FetchResult.Future -> Handler_FetchResultWire(2, v.value.raw)
 }
 
-fun decodeHandlerFetchResult(arm: Int, s0: JsAny?): HandlerFetchResult? = when (arm) {
+fun decodeHandler_FetchResult(arm: Int, s0: JsAny?): Handler_FetchResult? = when (arm) {
     0 -> null
-    1 -> HandlerFetchResult.Response(s0!!.unsafeCast<Response>())
-    2 -> HandlerFetchResult.Future(tsgen.runtime.Future<Response>(s0!!, { f -> val r3 = try { fixtures.exports.flat.get_Response(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s4 = fixtures.exports.flat.ret_externref(); if (r3 == 0) null else tsgen.runtime.Fulfilled(s4!!.unsafeCast<Response>()) }, { f -> futureErrorErr(f) }))
-    else -> throw IllegalStateException("HandlerFetchResult: arm $arm")
+    1 -> Handler_FetchResult.Response(s0!!.unsafeCast<Response>())
+    2 -> Handler_FetchResult.Future(tsgen.runtime.Future<Response>(s0!!, { f -> val r3 = try { fixtures.exports.flat.get_Response(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s4 = fixtures.exports.flat.ret_externref(); if (r3 == 0) null else tsgen.runtime.Fulfilled(s4!!.unsafeCast<Response>()) }, { f -> futureErrorErr(f) }))
+    else -> throw IllegalStateException("Handler_FetchResult: arm $arm")
 }
 
 sealed interface Err {

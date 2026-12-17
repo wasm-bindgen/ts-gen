@@ -51,7 +51,7 @@ module "namespace-type-aliases" {
   emit(name: str, options: Events.Options): str throws;
   onEvent(listener: Events.Listener<str>) throws;
   outerPair(r: (f64, str)) throws;
-  loose(x: LooseX) throws;
+  loose(x: loose.X) throws;
 
   class Holder<T> {
     on(listener: Events.Listener<T>) throws;
@@ -59,9 +59,11 @@ module "namespace-type-aliases" {
 
   tagged(t: (f64, Events.Shadowed)) throws;
 
-  enum LooseX {
-    Str(str);
-    F64(f64);
+  namespace loose {
+    enum X {
+      Str(str);
+      F64(f64);
+    }
   }
 
   export { emit, onEvent, outerPair, loose, Holder, tagged };

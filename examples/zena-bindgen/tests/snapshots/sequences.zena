@@ -8,9 +8,9 @@ export sealed class Float32List {
   case Float32ListF64Array(value: FixedArray<f64>)
 }
 
-export sealed class LabelValue {
-  case LabelValueFloat32List(value: Float32List)
-  case LabelValueStr(value: String)
+export sealed class label_Value {
+  case label_ValueFloat32List(value: Float32List)
+  case label_ValueStr(value: String)
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -318,7 +318,7 @@ export function uniformMaybeWithOffset(values: FixedArray<f64> | null, offset: f
   __uniformMaybe4(values, offset);
 }
 
-// skipped label(LabelValue): `arr<f64>` payloads
+// skipped label(label.Value): `arr<f64>` payloads
 // skipped label(Float32List): `arr<f64>` payloads
 export function label(value: String): void {
   __label(value);

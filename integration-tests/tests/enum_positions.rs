@@ -3,8 +3,7 @@
 use js_sys::{Array, ArrayTuple, Function, JsString, Map, Number, Object};
 
 use ts_gen_integration_tests::enum_positions::{
-    codes::Region, Level, Mode, ModeAlias, Probe, ProbeLevelOrStringResult,
-    ProbeModeOrNumberResult, ProbeModeOrRegionResult, ProbeModeOrStringResult,
+    codes::Region, probe, Level, Mode, ModeAlias, Probe,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -36,21 +35,21 @@ async fn enum_positions_compile(
     let _: ArrayTuple<(JsString, Number)> = probe.pair();
 
     match probe.mode_or_number() {
-        ProbeModeOrNumberResult::Mode(mode) => probe.alias(mode),
-        ProbeModeOrNumberResult::F64(_) => {}
+        probe::ModeOrNumberResult::Mode(mode) => probe.alias(mode),
+        probe::ModeOrNumberResult::F64(_) => {}
     }
     match probe.mode_or_string() {
-        ProbeModeOrStringResult::Mode(mode) => probe.alias(mode),
-        ProbeModeOrStringResult::String(_) => {}
+        probe::ModeOrStringResult::Mode(mode) => probe.alias(mode),
+        probe::ModeOrStringResult::String(_) => {}
     }
     match probe.mode_or_region() {
-        ProbeModeOrRegionResult::Fast | ProbeModeOrRegionResult::Slow => {}
-        ProbeModeOrRegionResult::Eu | ProbeModeOrRegionResult::Us => {}
+        probe::ModeOrRegionResult::Fast | probe::ModeOrRegionResult::Slow => {}
+        probe::ModeOrRegionResult::Eu | probe::ModeOrRegionResult::Us => {}
         _ => {}
     }
     match probe.level_or_string() {
-        ProbeLevelOrStringResult::Level(level) => probe.set_level(level),
-        ProbeLevelOrStringResult::String(_) => {}
+        probe::LevelOrStringResult::Level(level) => probe.set_level(level),
+        probe::LevelOrStringResult::String(_) => {}
     }
     Ok(())
 }

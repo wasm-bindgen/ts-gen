@@ -51,57 +51,59 @@ module "enum-positions" {
     modeMap(): Map<Str, Mode> throws;
     modeRecord(): Record<Mode> throws;
     pair(): (Mode, Level) throws;
-    modeOrNumber(): ProbeModeOrNumberResult throws;
-    modeOrString(): ProbeModeOrStringResult throws;
-    modeOrRegion(): ProbeModeOrRegionResult throws;
-    levelOrString(): ProbeLevelOrStringResult throws;
+    modeOrNumber(): Probe.ModeOrNumberResult throws;
+    modeOrString(): Probe.ModeOrStringResult throws;
+    modeOrRegion(): Probe.ModeOrRegionResult throws;
+    levelOrString(): Probe.LevelOrStringResult throws;
     holder(h: Holder<Mode>): Holder<Level> throws;
     details(d: Details<Mode>): Details<Level> throws;
     maybeHolder(): Holder<Mode!> throws;
     nextLevel(): future<Level?>;
     nextDetails(): future<Details<Mode>>;
-    modeOrNumberArg(x: ProbeModeOrNumberArgX): ProbeModeOrNumberArgResult throws;
-    modeOrNumberOrString(x: ProbeModeOrNumberOrStringX) throws;
+    modeOrNumberArg(x: Probe.ModeOrNumberArgX): Probe.ModeOrNumberArgResult throws;
+    modeOrNumberOrString(x: Probe.ModeOrNumberOrStringX) throws;
   }
 
   type ModeAlias = Mode;
 
-  enum ProbeModeOrNumberResult {
-    Mode(Mode);
-    F64(f64);
-  }
+  namespace Probe {
+    enum ModeOrNumberResult {
+      Mode(Mode);
+      F64(f64);
+    }
 
-  enum ProbeModeOrStringResult {
-    Mode(Mode);
-    Str(str);
-  }
+    enum ModeOrStringResult {
+      Mode(Mode);
+      Str(str);
+    }
 
-  enum ProbeModeOrRegionResult {
-    @js("fast") Fast;
-    @js("slow") Slow;
-    @js("eu") Eu;
-    @js("us") Us;
-  }
+    enum ModeOrRegionResult {
+      @js("fast") Fast;
+      @js("slow") Slow;
+      @js("eu") Eu;
+      @js("us") Us;
+    }
 
-  enum ProbeLevelOrStringResult {
-    Level(Level);
-    Str(str);
-  }
+    enum LevelOrStringResult {
+      Level(Level);
+      Str(str);
+    }
 
-  enum ProbeModeOrNumberArgX {
-    Mode(Mode);
-    F64(f64);
-  }
+    enum ModeOrNumberArgX {
+      Mode(Mode);
+      F64(f64);
+    }
 
-  enum ProbeModeOrNumberArgResult {
-    Mode(Mode);
-    F64(f64);
-  }
+    enum ModeOrNumberArgResult {
+      Mode(Mode);
+      F64(f64);
+    }
 
-  enum ProbeModeOrNumberOrStringX {
-    Mode(Mode);
-    F64(f64);
-    Str(str);
+    enum ModeOrNumberOrStringX {
+      Mode(Mode);
+      F64(f64);
+      Str(str);
+    }
   }
 
   export { Holder, Probe, Mode, ModeAlias, Level, Codes, Details };

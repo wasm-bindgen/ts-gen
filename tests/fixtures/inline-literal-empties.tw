@@ -9,22 +9,24 @@ enum L {
 
 interface O {
   @js(object = { a = a, c = c, d = d })
-  new(a: L!, c: OC!, d: OD!);
+  new(a: L!, c: O.C!, d: O.D!);
   get a(): L!;
   set a(value: L!);
-  get c(): OC!;
-  set c(value: OC!);
-  get d(): OD!;
-  set d(value: OD!);
+  get c(): O.C!;
+  set c(value: O.C!);
+  get d(): O.D!;
+  set d(value: O.D!);
 }
 
-enum OC {
-  @js("low") Low;
-  @js("medium") Medium;
-  @js("high") High;
-}
+namespace O {
+  enum C {
+    @js("low") Low;
+    @js("medium") Medium;
+    @js("high") High;
+  }
 
-enum OD {
-  @js("low") Low;
-  @js("medium") Medium;
+  enum D {
+    @js("low") Low;
+    @js("medium") Medium;
+  }
 }

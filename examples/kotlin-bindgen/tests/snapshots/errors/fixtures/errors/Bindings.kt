@@ -121,10 +121,10 @@ fun Kv.ready() {
  */
 external interface AbortError : DOMException
 
-val AbortError.name: AbortErrorName
+val AbortError.name: AbortError_Name
     get() {
         val r0 = fixtures.errors.flat.AbortError_get_name(this)
-        return AbortErrorName.fromIndex(r0)
+        return AbortError_Name.fromIndex(r0)
     }
 
 /**
@@ -132,10 +132,10 @@ val AbortError.name: AbortErrorName
  */
 external interface TimeoutError : AbortError
 
-val TimeoutError.code: TimeoutErrorCode
+val TimeoutError.code: TimeoutError_Code
     get() {
         val r0 = fixtures.errors.flat.TimeoutError_get_code(this)
-        return TimeoutErrorCode.fromIndex(r0)
+        return TimeoutError_Code.fromIndex(r0)
     }
 
 /**
@@ -143,16 +143,16 @@ val TimeoutError.code: TimeoutErrorCode
  */
 external interface NotReadyError : Error
 
-val NotReadyError.name: NotReadyErrorName
+val NotReadyError.name: NotReadyError_Name
     get() {
         val r0 = fixtures.errors.flat.NotReadyError_get_name(this)
-        return NotReadyErrorName.fromIndex(r0)
+        return NotReadyError_Name.fromIndex(r0)
     }
 
-val NotReadyError.retry: NotReadyErrorRetry
+val NotReadyError.retry: NotReadyError_Retry
     get() {
         val r0 = fixtures.errors.flat.NotReadyError_get_retry(this)
-        return NotReadyErrorRetry.fromIndex(r0)
+        return NotReadyError_Retry.fromIndex(r0)
     }
 
 external interface StorageError : DOMException
@@ -447,48 +447,48 @@ fun JsAny.toTypeOrRangeOrDOMExceptionErr(): TypeOrRangeOrDOMExceptionErr {
     return decodeTypeOrRangeOrDOMExceptionErr(r1, s2)!!
 }
 
-/** `AbortErrorName` as its box: its arm's JS value. */
-fun AbortErrorName.toJs(): JsAny {
-    return fixtures.errors.flat.box_AbortErrorName(this.index)!!
+/** `AbortError_Name` as its box: its arm's JS value. */
+fun AbortError_Name.toJs(): JsAny {
+    return fixtures.errors.flat.box_AbortError_Name(this.index)!!
 }
 
-/** The `AbortErrorName` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toAbortErrorName(): AbortErrorName {
-    val r0 = fixtures.errors.flat.unbox_AbortErrorName(this)
-    return AbortErrorName.fromIndex(r0)
+/** The `AbortError_Name` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAbortError_Name(): AbortError_Name {
+    val r0 = fixtures.errors.flat.unbox_AbortError_Name(this)
+    return AbortError_Name.fromIndex(r0)
 }
 
-/** `TimeoutErrorCode` as its box: its arm's JS value. */
-fun TimeoutErrorCode.toJs(): JsAny {
-    return fixtures.errors.flat.box_TimeoutErrorCode(this.index)!!
+/** `TimeoutError_Code` as its box: its arm's JS value. */
+fun TimeoutError_Code.toJs(): JsAny {
+    return fixtures.errors.flat.box_TimeoutError_Code(this.index)!!
 }
 
-/** The `TimeoutErrorCode` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toTimeoutErrorCode(): TimeoutErrorCode {
-    val r0 = fixtures.errors.flat.unbox_TimeoutErrorCode(this)
-    return TimeoutErrorCode.fromIndex(r0)
+/** The `TimeoutError_Code` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTimeoutError_Code(): TimeoutError_Code {
+    val r0 = fixtures.errors.flat.unbox_TimeoutError_Code(this)
+    return TimeoutError_Code.fromIndex(r0)
 }
 
-/** `NotReadyErrorName` as its box: its arm's JS value. */
-fun NotReadyErrorName.toJs(): JsAny {
-    return fixtures.errors.flat.box_NotReadyErrorName(this.index)!!
+/** `NotReadyError_Name` as its box: its arm's JS value. */
+fun NotReadyError_Name.toJs(): JsAny {
+    return fixtures.errors.flat.box_NotReadyError_Name(this.index)!!
 }
 
-/** The `NotReadyErrorName` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toNotReadyErrorName(): NotReadyErrorName {
-    val r0 = fixtures.errors.flat.unbox_NotReadyErrorName(this)
-    return NotReadyErrorName.fromIndex(r0)
+/** The `NotReadyError_Name` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toNotReadyError_Name(): NotReadyError_Name {
+    val r0 = fixtures.errors.flat.unbox_NotReadyError_Name(this)
+    return NotReadyError_Name.fromIndex(r0)
 }
 
-/** `NotReadyErrorRetry` as its box: its arm's JS value. */
-fun NotReadyErrorRetry.toJs(): JsAny {
-    return fixtures.errors.flat.box_NotReadyErrorRetry(this.index)!!
+/** `NotReadyError_Retry` as its box: its arm's JS value. */
+fun NotReadyError_Retry.toJs(): JsAny {
+    return fixtures.errors.flat.box_NotReadyError_Retry(this.index)!!
 }
 
-/** The `NotReadyErrorRetry` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toNotReadyErrorRetry(): NotReadyErrorRetry {
-    val r0 = fixtures.errors.flat.unbox_NotReadyErrorRetry(this)
-    return NotReadyErrorRetry.fromIndex(r0)
+/** The `NotReadyError_Retry` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toNotReadyError_Retry(): NotReadyError_Retry {
+    val r0 = fixtures.errors.flat.unbox_NotReadyError_Retry(this)
+    return NotReadyError_Retry.fromIndex(r0)
 }
 
 sealed interface DOMExceptionErr {
@@ -730,35 +730,35 @@ fun decodeTypeOrRangeOrDOMExceptionErr(arm: Int, s0: JsAny?): TypeOrRangeOrDOMEx
     else -> throw IllegalStateException("TypeOrRangeOrDOMExceptionErr: arm $arm")
 }
 
-enum class AbortErrorName(val index: Int) {
+enum class AbortError_Name(val index: Int) {
     AbortError(1);
 
     companion object {
-        fun fromIndex(index: Int): AbortErrorName = entries.first { it.index == index }
+        fun fromIndex(index: Int): AbortError_Name = entries.first { it.index == index }
     }
 }
 
-enum class TimeoutErrorCode(val index: Int) {
+enum class TimeoutError_Code(val index: Int) {
     N23(1);
 
     companion object {
-        fun fromIndex(index: Int): TimeoutErrorCode = entries.first { it.index == index }
+        fun fromIndex(index: Int): TimeoutError_Code = entries.first { it.index == index }
     }
 }
 
-enum class NotReadyErrorName(val index: Int) {
+enum class NotReadyError_Name(val index: Int) {
     NotReadyError(1);
 
     companion object {
-        fun fromIndex(index: Int): NotReadyErrorName = entries.first { it.index == index }
+        fun fromIndex(index: Int): NotReadyError_Name = entries.first { it.index == index }
     }
 }
 
-enum class NotReadyErrorRetry(val index: Int) {
+enum class NotReadyError_Retry(val index: Int) {
     True(1);
 
     companion object {
-        fun fromIndex(index: Int): NotReadyErrorRetry = entries.first { it.index == index }
+        fun fromIndex(index: Int): NotReadyError_Retry = entries.first { it.index == index }
     }
 }
 

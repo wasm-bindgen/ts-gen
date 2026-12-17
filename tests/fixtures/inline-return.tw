@@ -6,7 +6,7 @@ ir 1;
 class Cursor<T> {
   next(): CursorNextReturn<T> throws;
   address(): CursorAddressReturn throws;
-  cost(): CursorCostResult throws;
+  cost(): Cursor.CostResult throws;
 }
 
 interface CursorNextReturn<T> {
@@ -30,8 +30,8 @@ interface CursorAddressReturn {
 interface ImageOptions {
   @js(object)
   new();
-  get border(): ImageOptionsBorder?;
-  set border(value: ImageOptionsBorder);
+  get border(): ImageOptions.Border?;
+  set border(value: ImageOptions.Border);
 }
 
 interface CursorCostReturnTotal {
@@ -66,13 +66,17 @@ interface ImageOptionsBorderTop {
   set top(value: f64);
 }
 
-enum CursorCostResult {
-  CursorCostReturnTotal(CursorCostReturnTotal);
-  CursorCostReturnPerItem(CursorCostReturnPerItem);
-  Str(str);
+namespace Cursor {
+  enum CostResult {
+    CursorCostReturnTotal(CursorCostReturnTotal);
+    CursorCostReturnPerItem(CursorCostReturnPerItem);
+    Str(str);
+  }
 }
 
-enum ImageOptionsBorder {
-  ImageOptionsBorderWidth(ImageOptionsBorderWidth);
-  ImageOptionsBorderTop(ImageOptionsBorderTop);
+namespace ImageOptions {
+  enum Border {
+    ImageOptionsBorderWidth(ImageOptionsBorderWidth);
+    ImageOptionsBorderTop(ImageOptionsBorderTop);
+  }
 }

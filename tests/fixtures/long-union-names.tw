@@ -3,19 +3,19 @@ ir 1;
 
 interface Speech {
   @js(object = { voice = voice, language = language, spoken = spoken, accent = accent })
-  new(voice: SpeechVoice, language: Language, spoken: SpeechSpoken, accent: SpeechAccent);
+  new(voice: Speech.Voice, language: Language, spoken: Speech.Spoken, accent: Speech.Accent);
   /// No alias: the leading arms, then how many more.
-  get voice(): SpeechVoice;
-  set voice(value: SpeechVoice);
+  get voice(): Speech.Voice;
+  set voice(value: Speech.Voice);
   /// An alias names its union whole, at any length.
   get language(): Language;
   set language(value: Language);
   /// The alias's arms written out are the alias's enum.
-  get spoken(): SpeechSpoken;
-  set spoken(value: SpeechSpoken);
+  get spoken(): Speech.Spoken;
+  set spoken(value: Speech.Spoken);
   /// Every other string is no arm of the name, nor of the count.
-  get accent(): SpeechAccent;
-  set accent(value: SpeechAccent);
+  get accent(): Speech.Accent;
+  set accent(value: Speech.Accent);
 }
 
 enum Language {
@@ -42,8 +42,8 @@ enum Language {
 }
 
 /// An argument, a return and a property of one union share its enum.
-speak(voice: SpeakVoice) throws;
-spoken(): SpokenResult throws;
+speak(voice: speak.Voice) throws;
+spoken(): spoken.Return throws;
 
 class WorkersAiTextGenerationMessagesContentPartImageUrl {
   get url(): str;
@@ -59,40 +59,40 @@ class WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail {
 
 class Message {
   /// The first two arms are kept, whatever their length.
-  get content(): MessageContent;
+  get content(): Message.Content;
   /// So are two long ones, where the count is shorter than the rest.
-  get part(): MessagePartKind;
+  get part(): Message.Part;
   /// Two arms are spelled whole.
-  get image(): MessageImage;
+  get image(): Message.Image;
   /// As are three, where the count would be no shorter than the last.
-  get audio(): MessageAudio;
+  get audio(): Message.Audio;
 }
 
-content(): ContentResult throws;
-send(content: SendContent) throws;
+content(): content.Return throws;
+send(content: send.Content) throws;
 
 interface Codes {
   @js(object = { request = request, upload = upload })
-  new(request: CodesRequest, upload: CodesUpload);
-  get request(): CodesRequest;
-  set request(value: CodesRequest);
-  get upload(): CodesUpload;
-  set upload(value: CodesUpload);
+  new(request: Codes.Request, upload: Codes.Upload);
+  get request(): Codes.Request;
+  set request(value: Codes.Request);
+  get upload(): Codes.Upload;
+  set upload(value: Codes.Upload);
 }
 
 interface Connection {
   @js(object = { phase = phase, state = state })
-  new(phase: ConnectionPhase, state: ConnectionState);
+  new(phase: Connection.Phase, state: Connection.State);
   /// 64 characters: unchanged.
-  get phase(): ConnectionPhase;
-  set phase(value: ConnectionPhase);
+  get phase(): Connection.Phase;
+  set phase(value: Connection.Phase);
   /// 65 characters: shortened.
-  get state(): ConnectionState;
-  set state(value: ConnectionState);
+  get state(): Connection.State;
+  set state(value: Connection.State);
 }
 
 attach(part: MessagePart): MessagePart throws;
-attached(): AttachedResult throws;
+attached(): attached.Return throws;
 
 enum MessagePart {
   WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
@@ -100,184 +100,202 @@ enum MessagePart {
   WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
 }
 
-enum SpeechVoice {
-  @js("alloy") Alloy;
-  @js("ash") Ash;
-  @js("ballad") Ballad;
-  @js("coral") Coral;
-  @js("echo") Echo;
-  @js("fable") Fable;
-  @js("nova") Nova;
-  @js("onyx") Onyx;
-  @js("sage") Sage;
-  @js("shimmer") Shimmer;
-  @js("verse") Verse;
-  @js("marin") Marin;
-  @js("cedar") Cedar;
-  @js("amber") Amber;
-  @js("breeze") Breeze;
-  @js("cove") Cove;
-  @js("ember") Ember;
-  @js("juniper") Juniper;
-  @js("maple") Maple;
-  @js("vale") Vale;
+namespace Speech {
+  enum Voice {
+    @js("alloy") Alloy;
+    @js("ash") Ash;
+    @js("ballad") Ballad;
+    @js("coral") Coral;
+    @js("echo") Echo;
+    @js("fable") Fable;
+    @js("nova") Nova;
+    @js("onyx") Onyx;
+    @js("sage") Sage;
+    @js("shimmer") Shimmer;
+    @js("verse") Verse;
+    @js("marin") Marin;
+    @js("cedar") Cedar;
+    @js("amber") Amber;
+    @js("breeze") Breeze;
+    @js("cove") Cove;
+    @js("ember") Ember;
+    @js("juniper") Juniper;
+    @js("maple") Maple;
+    @js("vale") Vale;
+  }
+
+  enum Spoken {
+    @js("afrikaans") Afrikaans;
+    @js("arabic") Arabic;
+    @js("armenian") Armenian;
+    @js("azerbaijani") Azerbaijani;
+    @js("belarusian") Belarusian;
+    @js("bosnian") Bosnian;
+    @js("bulgarian") Bulgarian;
+    @js("catalan") Catalan;
+    @js("chinese") Chinese;
+    @js("croatian") Croatian;
+    @js("czech") Czech;
+    @js("danish") Danish;
+    @js("dutch") Dutch;
+    @js("english") English;
+    @js("estonian") Estonian;
+    @js("finnish") Finnish;
+    @js("french") French;
+    @js("galician") Galician;
+    @js("german") German;
+    @js("greek") Greek;
+  }
+
+  enum Accent {
+    @js("received") Received;
+    @js("estuary") Estuary;
+    @js("scouse") Scouse;
+    @js("geordie") Geordie;
+    @js("brummie") Brummie;
+    @js("cockney") Cockney;
+    @js("yorkshire") Yorkshire;
+    @js("glaswegian") Glaswegian;
+    @js("cardiff") Cardiff;
+    @js("belfast") Belfast;
+    @fallback Other(Str);
+  }
 }
 
-enum SpeechSpoken {
-  @js("afrikaans") Afrikaans;
-  @js("arabic") Arabic;
-  @js("armenian") Armenian;
-  @js("azerbaijani") Azerbaijani;
-  @js("belarusian") Belarusian;
-  @js("bosnian") Bosnian;
-  @js("bulgarian") Bulgarian;
-  @js("catalan") Catalan;
-  @js("chinese") Chinese;
-  @js("croatian") Croatian;
-  @js("czech") Czech;
-  @js("danish") Danish;
-  @js("dutch") Dutch;
-  @js("english") English;
-  @js("estonian") Estonian;
-  @js("finnish") Finnish;
-  @js("french") French;
-  @js("galician") Galician;
-  @js("german") German;
-  @js("greek") Greek;
+namespace speak {
+  enum Voice {
+    @js("alloy") Alloy;
+    @js("ash") Ash;
+    @js("ballad") Ballad;
+    @js("coral") Coral;
+    @js("echo") Echo;
+    @js("fable") Fable;
+    @js("nova") Nova;
+    @js("onyx") Onyx;
+    @js("sage") Sage;
+    @js("shimmer") Shimmer;
+    @js("verse") Verse;
+    @js("marin") Marin;
+    @js("cedar") Cedar;
+    @js("amber") Amber;
+    @js("breeze") Breeze;
+    @js("cove") Cove;
+    @js("ember") Ember;
+    @js("juniper") Juniper;
+    @js("maple") Maple;
+    @js("vale") Vale;
+  }
 }
 
-enum SpeechAccent {
-  @js("received") Received;
-  @js("estuary") Estuary;
-  @js("scouse") Scouse;
-  @js("geordie") Geordie;
-  @js("brummie") Brummie;
-  @js("cockney") Cockney;
-  @js("yorkshire") Yorkshire;
-  @js("glaswegian") Glaswegian;
-  @js("cardiff") Cardiff;
-  @js("belfast") Belfast;
-  @fallback Other(Str);
+namespace spoken {
+  enum Return {
+    @js("alloy") Alloy;
+    @js("ash") Ash;
+    @js("ballad") Ballad;
+    @js("coral") Coral;
+    @js("echo") Echo;
+    @js("fable") Fable;
+    @js("nova") Nova;
+    @js("onyx") Onyx;
+    @js("sage") Sage;
+    @js("shimmer") Shimmer;
+    @js("verse") Verse;
+    @js("marin") Marin;
+    @js("cedar") Cedar;
+    @js("amber") Amber;
+    @js("breeze") Breeze;
+    @js("cove") Cove;
+    @js("ember") Ember;
+    @js("juniper") Juniper;
+    @js("maple") Maple;
+    @js("vale") Vale;
+  }
 }
 
-enum SpeakVoice {
-  @js("alloy") Alloy;
-  @js("ash") Ash;
-  @js("ballad") Ballad;
-  @js("coral") Coral;
-  @js("echo") Echo;
-  @js("fable") Fable;
-  @js("nova") Nova;
-  @js("onyx") Onyx;
-  @js("sage") Sage;
-  @js("shimmer") Shimmer;
-  @js("verse") Verse;
-  @js("marin") Marin;
-  @js("cedar") Cedar;
-  @js("amber") Amber;
-  @js("breeze") Breeze;
-  @js("cove") Cove;
-  @js("ember") Ember;
-  @js("juniper") Juniper;
-  @js("maple") Maple;
-  @js("vale") Vale;
+namespace Message {
+  enum Content {
+    Str(str);
+    WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+    WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+  }
+
+  enum Part {
+    WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+    WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+    Str(str);
+    F64(f64);
+  }
+
+  enum Image {
+    WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
+    Str(str);
+  }
+
+  enum Audio {
+    WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+    WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+    Str(str);
+  }
 }
 
-enum SpokenResult {
-  @js("alloy") Alloy;
-  @js("ash") Ash;
-  @js("ballad") Ballad;
-  @js("coral") Coral;
-  @js("echo") Echo;
-  @js("fable") Fable;
-  @js("nova") Nova;
-  @js("onyx") Onyx;
-  @js("sage") Sage;
-  @js("shimmer") Shimmer;
-  @js("verse") Verse;
-  @js("marin") Marin;
-  @js("cedar") Cedar;
-  @js("amber") Amber;
-  @js("breeze") Breeze;
-  @js("cove") Cove;
-  @js("ember") Ember;
-  @js("juniper") Juniper;
-  @js("maple") Maple;
-  @js("vale") Vale;
+namespace content {
+  enum Return {
+    Str(str);
+    WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+    WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+  }
 }
 
-enum MessageContent {
-  Str(str);
-  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
-  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+namespace send {
+  enum Content {
+    Str(str);
+    WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+    WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+  }
 }
 
-enum MessagePartKind {
-  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
-  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
-  Str(str);
-  F64(f64);
+namespace Codes {
+  enum Request {
+    @js("server_error") ServerError;
+    @js("rate_limit_exceeded") RateLimitExceeded;
+    @js("invalid_prompt") InvalidPrompt;
+    @js("vector_store_timeout") VectorStoreTimeout;
+    @js("invalid_image") InvalidImage;
+    @js("invalid_image_format") InvalidImageFormat;
+  }
+
+  enum Upload {
+    @js("server_error") ServerError;
+    @js("rate_limit_exceeded") RateLimitExceeded;
+    @js("invalid_prompt") InvalidPrompt;
+    @js("empty_image_file") EmptyImageFile;
+    @js("image_too_large") ImageTooLarge;
+    @js("image_too_small") ImageTooSmall;
+  }
 }
 
-enum MessageImage {
-  WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
-  Str(str);
+namespace Connection {
+  enum Phase {
+    @js("connecting") Connecting;
+    @js("negotiating") Negotiating;
+    @js("established") Established;
+    @js("reconnecting") Reconnecting;
+    @js("disconnected") Disconnected;
+  }
+
+  enum State {
+    @js("connecting") Connecting;
+    @js("negotiating") Negotiating;
+    @js("established") Established;
+    @js("reconnecting") Reconnecting;
+    @js("disconnecting") Disconnecting;
+  }
 }
 
-enum MessageAudio {
-  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
-  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
-  Str(str);
-}
-
-enum ContentResult {
-  Str(str);
-  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
-  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
-}
-
-enum SendContent {
-  Str(str);
-  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
-  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
-}
-
-enum CodesRequest {
-  @js("server_error") ServerError;
-  @js("rate_limit_exceeded") RateLimitExceeded;
-  @js("invalid_prompt") InvalidPrompt;
-  @js("vector_store_timeout") VectorStoreTimeout;
-  @js("invalid_image") InvalidImage;
-  @js("invalid_image_format") InvalidImageFormat;
-}
-
-enum CodesUpload {
-  @js("server_error") ServerError;
-  @js("rate_limit_exceeded") RateLimitExceeded;
-  @js("invalid_prompt") InvalidPrompt;
-  @js("empty_image_file") EmptyImageFile;
-  @js("image_too_large") ImageTooLarge;
-  @js("image_too_small") ImageTooSmall;
-}
-
-enum ConnectionPhase {
-  @js("connecting") Connecting;
-  @js("negotiating") Negotiating;
-  @js("established") Established;
-  @js("reconnecting") Reconnecting;
-  @js("disconnected") Disconnected;
-}
-
-enum ConnectionState {
-  @js("connecting") Connecting;
-  @js("negotiating") Negotiating;
-  @js("established") Established;
-  @js("reconnecting") Reconnecting;
-  @js("disconnecting") Disconnecting;
-}
-
-enum AttachedResult {
-  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
-  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
-  WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
+namespace attached {
+  enum Return {
+    WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+    WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+    WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
+  }
 }

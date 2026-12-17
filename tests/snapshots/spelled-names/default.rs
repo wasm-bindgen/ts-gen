@@ -53,30 +53,30 @@ impl From<D> for DBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn media(r#type: MediaType);
+    pub fn media(r#type: media::Type);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "media")]
-    pub fn try_media(r#type: MediaType) -> Result<(), JsValue>;
+    pub fn try_media(r#type: media::Type) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dotted(a: DottedA);
+    pub fn dotted(a: dotted::A);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "dotted")]
-    pub fn try_dotted(a: DottedA) -> Result<(), JsValue>;
+    pub fn try_dotted(a: dotted::A) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dashed(a: DashedA);
+    pub fn dashed(a: dashed::A);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "dashed")]
-    pub fn try_dashed(a: DashedA) -> Result<(), JsValue>;
+    pub fn try_dashed(a: dashed::A) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -116,12 +116,12 @@ pub mod n {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "N")]
-        pub fn media(r#type: MediaType);
+        pub fn media(r#type: media::Type);
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "media", js_namespace = "N")]
-        pub fn try_media(r#type: MediaType) -> Result<(), JsValue>;
+        pub fn try_media(r#type: media::Type) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -174,11 +174,15 @@ pub mod n {
             Self { inner }
         }
     }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum MediaType {
-        ImagePng = "image/png",
-        CD = "c.d",
+    pub mod media {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Type {
+            ImagePng = "image/png",
+            CD = "c.d",
+        }
     }
 }
 #[wasm_bindgen]
@@ -272,21 +276,33 @@ impl From<PromiseValueStringMsNumber> for PromiseValueStringMsNumberBuilder {
         Self { inner }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MediaType {
-    TextPlain = "text/plain",
-    AB = "a.b",
+pub mod media {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Type {
+        TextPlain = "text/plain",
+        AB = "a.b",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DottedA {
-    BC = "b.c",
-    D = "d",
+pub mod dotted {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum A {
+        BC = "b.c",
+        D = "d",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DashedA {
-    BC = "b-c",
-    D = "d",
+pub mod dashed {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum A {
+        BC = "b-c",
+        D = "d",
+    }
 }

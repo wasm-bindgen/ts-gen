@@ -99,19 +99,19 @@ external fun StepConfigRetries_get_limit(p0: JsAny?): Double
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun peek(): Int
 
-/** tw:unbox "sink".PeekResult */
+/** tw:unbox "sink".peek.Return */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_sink_PeekResult(p0: JsAny?): Int
+external fun unbox_sink_peek_Return(p0: JsAny?): Int
 
-/** tw:box "sink".PeekResult */
+/** tw:box "sink".peek.Return */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_sink_PeekResult(p0: Int, p1: JsAny?, p2: Double): JsAny?
+external fun box_sink_peek_Return(p0: Int, p1: JsAny?, p2: Double): JsAny?
 
-/** tw:unbox ReadResult */
+/** tw:unbox read.Return */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_ReadResult(p0: JsAny?): Int
+external fun unbox_read_Return(p0: JsAny?): Int
 
-/** tw:box ReadResult */
+/** tw:box read.Return */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_ReadResult(p0: Int, p1: JsAny?, p2: Double): JsAny?
+external fun box_read_Return(p0: Int, p1: JsAny?, p2: Double): JsAny?
 

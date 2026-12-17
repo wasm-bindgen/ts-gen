@@ -200,29 +200,37 @@ extern "C" {
 pub type Row = Array<JsString>;
 #[allow(dead_code)]
 pub type Id = JsString;
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ModesValues {
-    A = "a",
-    B = "b",
+pub mod modes {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Values {
+        A = "a",
+        B = "b",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Return {
+        A = "a",
+        B = "b",
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ModesResult {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum CountsValues {
-    One = 1u32,
-    Two = 2u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum CountsResult {
-    One = 1u32,
-    Two = 2u32,
+pub mod counts {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Values {
+        One = 1u32,
+        Two = 2u32,
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Return {
+        One = 1u32,
+        Two = 2u32,
+    }
 }

@@ -3,10 +3,10 @@
 use js_sys::JsString;
 use ts_gen_integration_tests::type_eval::scoped::PartialSettings;
 use ts_gen_integration_tests::type_eval::{
-    indexed, later_promise, listed, mapped, omitted, patch, ExtendedKeys, FlagsAOrB, Holder,
-    HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Indexed, Leads, LooseOptions, Mixed, Named,
-    NotMinute, OptionKey, PartialBox, PartialOptions, PickOptionsNameOrSize, PluralSome,
-    ReadonlyOptions, RequiredOptions, RoundToUnit, Rounding, Sized_, Supplier, Unit,
+    extended, indexed, later_promise, listed, mapped, omitted, patch, plural, round_to, FlagsAOrB,
+    Holder, HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Indexed, Leads, LooseOptions, Mixed,
+    Named, NotMinute, OptionKey, PartialBox, PartialOptions, PickOptionsNameOrSize,
+    ReadonlyOptions, RequiredOptions, Rounding, Sized_, Supplier, Unit,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -63,10 +63,10 @@ fn evaluated_types_compile(
     let _: Option<HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds> = rounding.smallest_unit();
     rounding.set_smallest_unit(HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds::Hours);
     let _ = (
-        RoundToUnit::Minute,
+        round_to::Unit::Minute,
         NotMinute::Hour,
-        ExtendedKeys::Extra,
+        extended::Keys::Extra,
         OptionKey::Fixed,
-        PluralSome::Minutes,
+        plural::Some_::Minutes,
     );
 }

@@ -22,14 +22,16 @@ module "generic-mono-review" {
   takesHolder(h: Holder<Str>, g: Holder<Str>) throws;
   holderOfId(): Holder<Str> throws;
   literalHolder(): Holder<.AOrB> throws;
-  literalUnion(): LiteralUnionResult throws;
+  literalUnion(): literalUnion.Return throws;
   shadowsAlias<Id>(h: Holder<Id>): Holder<Id> throws;
 
   type Id = str;
 
-  enum LiteralUnionResult {
-    @js("a") A;
-    @js("b") B;
+  namespace literalUnion {
+    enum Return {
+      @js("a") A;
+      @js("b") B;
+    }
   }
 
   export { S, S2, byAlias, asyncByAlias, withS, Holder, takesHolder, holderOfId, literalHolder, literalUnion, shadowsAlias, Id };

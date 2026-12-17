@@ -15,26 +15,26 @@ module "slice-args" {
 
   numbers(values: arr<f64>): str throws;
   counts(values: arr<f64>): str throws;
-  literals(values: arr<LiteralsValues>): str throws;
+  literals(values: arr<literals.Values>): str throws;
   levels(values: arr<Level>): str throws;
   strings(values: arr<str>): str throws;
   flags(values: arr<bool>): str throws;
   bigints(values: arr<bigint>): str throws;
   items(values: arr<Item>): str throws;
   generic<T>(values: arr<T>): str throws;
-  bytes(values: BytesValues): str throws;
-  words(values: WordsValues): str throws;
-  unsigned(values: UnsignedValues): str throws;
-  buffered(values: BufferedValues): str throws;
-  clamped(values: ClampedValues): str throws;
-  pixels(values: PixelsValues): str throws;
+  bytes(values: bytes.Values): str throws;
+  words(values: words.Values): str throws;
+  unsigned(values: unsigned.Values): str throws;
+  buffered(values: buffered.Values): str throws;
+  clamped(values: clamped.Values): str throws;
+  pixels(values: pixels.Values): str throws;
   floats(): str throws;
-  floats(values: FloatsValues): str throws;
+  floats(values: floats.Values): str throws;
   maybeBytes(): str throws;
-  maybeBytes(values: MaybeBytesValues): str throws;
+  maybeBytes(values: maybeBytes.Values): str throws;
   maybeClamped(): str throws;
-  maybeClamped(values: MaybeClampedValues): str throws;
-  mixed(nums: arr<f64>, bytes: MixedBytes): str throws;
+  maybeClamped(values: maybeClamped.Values): str throws;
+  mixed(nums: arr<f64>, bytes: mixed.Bytes): str throws;
   spelled(values: arr<str>): str throws;
   spelled_readonly(values: arr<f64>): str throws;
   array_like(values: ArrayLike<Str>): str throws;
@@ -44,9 +44,9 @@ module "slice-args" {
     take(values: arr<T>): str throws;
   }
 
-  mixedGeneric<T>(values: arr<T>, weights: arr<f64>, data: MixedGenericData): str throws;
+  mixedGeneric<T>(values: arr<T>, weights: arr<f64>, data: mixedGeneric.Data): str throws;
   hash(data: buffer): str throws;
-  store(key: str, value: StoreValue): str throws;
+  store(key: str, value: store.Value): str throws;
   echo(data: buffer): buffer throws;
   /// * `data` - read before the call returns
   peek(data: buffer): str throws;
@@ -69,9 +69,9 @@ module "slice-args" {
   /// * `data`
   scramble(data: *mut u8[]) throws;
   /// * `data` - read before the call returns
-  peekAs(label: PeekAsLabel, data: buffer): str throws;
+  peekAs(label: peekAs.Label, data: buffer): str throws;
   /// * `data` - read before the call returns
-  peekAs(label: PeekAsLabel, data: *u8[]): str throws;
+  peekAs(label: peekAs.Label, data: *u8[]): str throws;
   slab(kind: str): buffer throws;
   maybeSlab(): buffer? throws;
   maybeSlab(kind: str): buffer? throws;
@@ -94,75 +94,103 @@ module "slice-args" {
 
   type BufferSource = buffer;
 
-  enum LiteralsValues {
-    @js(1) One;
-    @js(2) Two;
+  namespace literals {
+    enum Values {
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
-  enum BytesValues {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace bytes {
+    enum Values {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum WordsValues {
-    BigInt64Array(BigInt64Array);
-    BigIntArray(arr<bigint>);
+  namespace words {
+    enum Values {
+      BigInt64Array(BigInt64Array);
+      BigIntArray(arr<bigint>);
+    }
   }
 
-  enum UnsignedValues {
-    BigUint64Array(BigUint64Array);
-    BigIntArray(arr<bigint>);
+  namespace unsigned {
+    enum Values {
+      BigUint64Array(BigUint64Array);
+      BigIntArray(arr<bigint>);
+    }
   }
 
-  enum BufferedValues {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace buffered {
+    enum Values {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum ClampedValues {
-    Uint8ClampedArray(Uint8ClampedArray);
-    F64Array(arr<f64>);
+  namespace clamped {
+    enum Values {
+      Uint8ClampedArray(Uint8ClampedArray);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum PixelsValues {
-    Uint8Array(Uint8Array);
-    Uint8ClampedArray(Uint8ClampedArray);
-    F64Array(arr<f64>);
+  namespace pixels {
+    enum Values {
+      Uint8Array(Uint8Array);
+      Uint8ClampedArray(Uint8ClampedArray);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum FloatsValues {
-    F64Array(arr<f64>);
-    Float64Array(Float64Array);
+  namespace floats {
+    enum Values {
+      F64Array(arr<f64>);
+      Float64Array(Float64Array);
+    }
   }
 
-  enum MaybeBytesValues {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace maybeBytes {
+    enum Values {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum MaybeClampedValues {
-    Uint8ClampedArray(Uint8ClampedArray);
-    F64Array(arr<f64>);
+  namespace maybeClamped {
+    enum Values {
+      Uint8ClampedArray(Uint8ClampedArray);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum MixedBytes {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace mixed {
+    enum Bytes {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum MixedGenericData {
-    Float64Array(Float64Array);
-    F64Array(arr<f64>);
+  namespace mixedGeneric {
+    enum Data {
+      Float64Array(Float64Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum StoreValue {
-    Str(str);
-    Buffer(buffer);
+  namespace store {
+    enum Value {
+      Str(str);
+      Buffer(buffer);
+    }
   }
 
-  enum PeekAsLabel {
-    Str(str);
-    Item(Item);
+  namespace peekAs {
+    enum Label {
+      Str(str);
+      Item(Item);
+    }
   }
 
   export { Item, numbers, counts, literals, levels, strings, flags, bigints, items, generic, bytes, words, unsigned, buffered, clamped, pixels, floats, maybeBytes, maybeClamped, mixed, spelled, spelled_readonly, array_like, Bag, mixedGeneric, hash, store, echo, peek, concat, owned, ownedView, peekBytes, scramble, peekAs, slab, maybeSlab, slabLater, Slab, decode, length, view, Count, Level, BufferSource };

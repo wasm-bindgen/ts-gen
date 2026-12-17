@@ -18,8 +18,8 @@ module "type-eval" {
     @js("second") Second;
   }
 
-  roundTo(unit: RoundToUnit) throws;
-  pickUnit(unit: PickUnitUnit) throws;
+  roundTo(unit: roundTo.Unit) throws;
+  pickUnit(unit: pickUnit.Unit) throws;
   present(value: str) throws;
   presentAlias(value: Options): Options throws;
   presentOf<T>(value: T): str throws;
@@ -95,7 +95,7 @@ module "type-eval" {
     @js("seconds") Seconds;
   }
 
-  plural(all: Plural, some: PluralSome) throws;
+  plural(all: Plural, some: plural.Some) throws;
 
   interface Rounding<U in (Unit_, Hour)> {
     type PluralU = match U { Unit_ => HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, Hour => HourOrHours };
@@ -133,7 +133,7 @@ module "type-eval" {
     set extra(value: f64);
   }
 
-  extended(keys: ExtendedKeys, partial: PartialExtended) throws;
+  extended(keys: extended.Keys, partial: PartialExtended) throws;
   fail(): never throws;
 
   namespace Scoped {
@@ -300,22 +300,28 @@ module "type-eval" {
 
   type Maybe<T> = T?;
 
-  enum RoundToUnit {
-    @js("minute") Minute;
-    @js("second") Second;
+  namespace roundTo {
+    enum Unit {
+      @js("minute") Minute;
+      @js("second") Second;
+    }
   }
 
-  enum PickUnitUnit {
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("second") Second;
+  namespace pickUnit {
+    enum Unit {
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("second") Second;
+    }
   }
 
-  enum PluralSome {
-    @js("hour") Hour;
-    @js("minute") Minute;
-    @js("hours") Hours;
-    @js("minutes") Minutes;
+  namespace plural {
+    enum Some {
+      @js("hour") Hour;
+      @js("minute") Minute;
+      @js("hours") Hours;
+      @js("minutes") Minutes;
+    }
   }
 
   enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
@@ -348,11 +354,13 @@ module "type-eval" {
     @js("hours") Hours;
   }
 
-  enum ExtendedKeys {
-    @js("extra") Extra;
-    @js("name") Name;
-    @js("size") Size;
-    @js("fixed") Fixed;
+  namespace extended {
+    enum Keys {
+      @js("extra") Extra;
+      @js("name") Name;
+      @js("size") Size;
+      @js("fixed") Fixed;
+    }
   }
 
   export { roundTo, pickUnit, present, presentAlias, presentOf, configure, keyed, mapped, patch, size, plural, round, extended, fail, Scoped, Widget, widget, unbound, Leads, listed, later, omitted, indexed, Unit_ as Unit, MaybeOptions, OptionalOptions, Maybe, Options, Sized, Minute, OptionKey, NotMinute, Named, Mixed, Plural, Rounding, Box, Holder, Extended, Supplier, Indexed, PartialOptions, RequiredOptions, ReadonlyOptions, PickOptionsNameOrSize, LooseOptions, FlagsAOrB, PartialBox, PartialExtended, IndexedInline };

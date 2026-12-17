@@ -13,7 +13,7 @@ class Bar {
 
 value(): Value throws;
 step(): Step throws;
-either(): EitherResult throws;
+either(): either.Return throws;
 
 namespace Shadow {
   class Foo {
@@ -23,7 +23,7 @@ namespace Shadow {
 
   value(): Value throws;
   step(): Step throws;
-  either(): EitherResult throws;
+  either(): either.Return throws;
 
   interface Held {
     @js(object = { value = value, step = step })
@@ -44,14 +44,16 @@ namespace Shadow {
     @js(6) Six;
   }
 
-  enum EitherResult {
-    Foo(Foo);
-    Bar(Bar);
+  namespace either {
+    enum Return {
+      Foo(Foo);
+      Bar(Bar);
+    }
   }
 }
 
 namespace Twice {
-  outer(): OuterResult throws;
+  outer(): outer.Return throws;
 
   namespace Inner {
     class Foo {
@@ -60,16 +62,20 @@ namespace Twice {
     }
   }
 
-  inner(): InnerResult throws;
+  inner(): inner.Return throws;
 
-  enum OuterResult {
-    Foo(Foo);
-    Bar(Bar);
+  namespace outer {
+    enum Return {
+      Foo(Foo);
+      Bar(Bar);
+    }
   }
 
-  enum InnerResult {
-    Foo(Inner.Foo);
-    Bar(Bar);
+  namespace inner {
+    enum Return {
+      Foo(Inner.Foo);
+      Bar(Bar);
+    }
   }
 }
 
@@ -80,28 +86,32 @@ namespace Kept {
   }
 }
 
-kept(): KeptResult throws;
+kept(): kept.Return throws;
 
 namespace Again {
-  kept(): KeptResult throws;
+  kept(): kept.Return throws;
 
   interface Holder {
     @js(object = { kept = kept })
-    new(kept: HolderKept);
-    get kept(): HolderKept;
-    set kept(value: HolderKept);
+    new(kept: Holder.Kept);
+    get kept(): Holder.Kept;
+    set kept(value: Holder.Kept);
   }
 
   type Baz = Kept.Baz;
 
-  enum KeptResult {
-    Baz(Kept.Baz);
-    Bar(Bar);
+  namespace kept {
+    enum Return {
+      Baz(Kept.Baz);
+      Bar(Bar);
+    }
   }
 
-  enum HolderKept {
-    Baz(Kept.Baz);
-    Bar(Bar);
+  namespace Holder {
+    enum Kept {
+      Baz(.Kept.Baz);
+      Bar(Bar);
+    }
   }
 }
 
@@ -118,12 +128,16 @@ enum Step {
 
 type Baz = Kept.Baz;
 
-enum EitherResult {
-  Foo(Foo);
-  Bar(Bar);
+namespace either {
+  enum Return {
+    Foo(Foo);
+    Bar(Bar);
+  }
 }
 
-enum KeptResult {
-  Baz(Kept.Baz);
-  Bar(Bar);
+namespace kept {
+  enum Return {
+    Baz(Kept.Baz);
+    Bar(Bar);
+  }
 }

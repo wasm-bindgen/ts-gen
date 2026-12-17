@@ -370,30 +370,34 @@ extern "C" {
     pub fn fetch_with_str_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<Request>;
 }
 pub type CfProperties = Object;
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BucketBodyBytes {
-    Uint8Array(Uint8Array),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8Array> for BucketBodyBytes {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
+pub mod bucket {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum BodyBytes {
+        Uint8Array(Uint8Array),
+        VecOfF64(Vec<f64>),
     }
-}
-impl ::core::convert::From<&Uint8Array> for BucketBodyBytes {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<Uint8Array> for BodyBytes {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
     }
-}
-impl ::core::convert::From<Vec<f64>> for BucketBodyBytes {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
+    impl ::core::convert::From<&Uint8Array> for BodyBytes {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
     }
-}
-impl ::core::convert::From<&Vec<f64>> for BucketBodyBytes {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<Vec<f64>> for BodyBytes {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for BodyBytes {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
 #[wasm_bindgen(private, fallback)]

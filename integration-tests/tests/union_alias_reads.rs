@@ -15,22 +15,22 @@ fn keys(object: &Object) -> String {
     Object::keys(object).join(",").into()
 }
 
-fn show(value: RelativeOptionsRelativeTo) -> String {
+fn show(value: relative_options::RelativeTo) -> String {
     match value {
-        RelativeOptionsRelativeTo::Zoned(zoned) => format!("zoned:{}", zoned.zone()),
-        RelativeOptionsRelativeTo::String(s) => format!("string:{s}"),
-        RelativeOptionsRelativeTo::Day(day) => format!("day:{}", day.day()),
-        RelativeOptionsRelativeTo::Object(object) => format!("object:{}", keys(&object)),
+        relative_options::RelativeTo::Zoned(zoned) => format!("zoned:{}", zoned.zone()),
+        relative_options::RelativeTo::String(s) => format!("string:{s}"),
+        relative_options::RelativeTo::Day(day) => format!("day:{}", day.day()),
+        relative_options::RelativeTo::Object(object) => format!("object:{}", keys(&object)),
     }
 }
 
 // The function's result is an enum of its own, of the same arms.
-fn of_result(value: RelativeToResult) -> RelativeOptionsRelativeTo {
+fn of_result(value: relative_to::Return) -> relative_options::RelativeTo {
     match value {
-        RelativeToResult::Zoned(zoned) => zoned.into(),
-        RelativeToResult::String(s) => s.into(),
-        RelativeToResult::Day(day) => day.into(),
-        RelativeToResult::Object(object) => object.into(),
+        relative_to::Return::Zoned(zoned) => zoned.into(),
+        relative_to::Return::String(s) => s.into(),
+        relative_to::Return::Day(day) => day.into(),
+        relative_to::Return::Object(object) => object.into(),
     }
 }
 
@@ -154,7 +154,7 @@ fn from_and_equals_bind_every_arm() {
 
     // The optional trailing options still omit or pass, on each arm.
     let options = FromOptions::builder()
-        .overflow(FromOptionsOverflow::Reject)
+        .overflow(from_options::Overflow::Reject)
         .build();
     assert_eq!(Day::from_with_str_and_options("1", &options).day(), 1.0);
     assert_eq!(day.until_with_other(&fields), 0.0);
@@ -172,9 +172,9 @@ fn primitive_arms_take_their_rust_values() {
 #[wasm_bindgen_test]
 fn arms_compose_with_literals_nulls_and_options() {
     let day = Day::new(10.0).unwrap();
-    assert_eq!(day.step_with_str(DayDirection::Next, "1"), "next:string");
+    assert_eq!(day.step_with_str(day::Direction::Next, "1"), "next:string");
     assert_eq!(
-        day.step_with_day(DayDirection::Previous, &day),
+        day.step_with_day(day::Direction::Previous, &day),
         "previous:day"
     );
     assert_eq!(day.pick(), "none");

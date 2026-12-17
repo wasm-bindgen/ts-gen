@@ -41,8 +41,8 @@ fun url(url: URL): Response {
     }
     // An `arr<str>` is a List<String>.
     out.append("every tag: ${params.getAll("tag")}\n")
-    // The base is a `str | URL` union: either arm of `URLBase`.
-    val next = URL("../next?page=2", URLBase.URL(url))
+    // The base is a `str | URL` union: either arm of `URL_Base`.
+    val next = URL("../next?page=2", URL_Base.URL(url))
     next.searchParams.append("from", url.pathname)
     next.hash = "top"
     out.append("a relative URL: ${next.href}\n")
@@ -62,8 +62,8 @@ suspend fun form(request: HttpRequest): Response {
     val out = StringBuilder()
     for (name in listOf("title", "upload", "missing")) {
         val field = when (val entry = form.get(name)) {
-            is FormDataGetResult.Str -> "the string \"${entry.value}\""
-            is FormDataGetResult.File -> {
+            is FormData_GetResult.Str -> "the string \"${entry.value}\""
+            is FormData_GetResult.File -> {
                 val file = entry.value
                 val bytes = file.bytes().await()
                 "the file ${file.name} (${file.type}), ${file.size} bytes: ${bytes.hex()}"

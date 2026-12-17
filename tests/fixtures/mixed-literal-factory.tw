@@ -5,82 +5,94 @@ module "mixed-literal-factory" {
   @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
   interface BoolOrStrings {
     @js(object = { mode = mode })
-    new(mode: BoolOrStringsMode);
-    get mode(): BoolOrStringsMode;
-    set mode(value: BoolOrStringsMode);
+    new(mode: BoolOrStrings.Mode);
+    get mode(): BoolOrStrings.Mode;
+    set mode(value: BoolOrStrings.Mode);
   }
 
   @js(instance = [mode = 0] | [mode = "x"] | [mode = "y"])
   interface NumberOrStrings {
     @js(object = { mode = mode })
-    new(mode: NumberOrStringsMode);
-    get mode(): NumberOrStringsMode;
-    set mode(value: NumberOrStringsMode);
+    new(mode: NumberOrStrings.Mode);
+    get mode(): NumberOrStrings.Mode;
+    set mode(value: NumberOrStrings.Mode);
   }
 
   interface Mixed {
     @js(object = { mode = mode })
-    new(mode: MixedMode);
-    get mode(): MixedMode;
-    set mode(value: MixedMode);
+    new(mode: Mixed.Mode);
+    get mode(): Mixed.Mode;
+    set mode(value: Mixed.Mode);
   }
 
   @js(instance = [level = 0] | [level = 1] | [level = 2])
   interface Level {
     @js(object = { level = level })
-    new(level: LevelLevel);
-    get level(): LevelLevel;
-    set level(value: LevelLevel);
+    new(level: Level.Level);
+    get level(): Level.Level;
+    set level(value: Level.Level);
   }
 
   interface Open {
     @js(object = { mode = mode })
-    new(mode: OpenMode);
-    get mode(): OpenMode;
-    set mode(value: OpenMode);
+    new(mode: Open.Mode);
+    get mode(): Open.Mode;
+    set mode(value: Open.Mode);
   }
 
   interface Optional {
     @js(object)
     new();
-    get mode(): OptionalMode?;
-    set mode(value: OptionalMode);
+    get mode(): Optional.Mode?;
+    set mode(value: Optional.Mode);
   }
 
-  enum BoolOrStringsMode {
-    @js(true) True;
-    @js("x") X;
-    @js("y") Y;
+  namespace BoolOrStrings {
+    enum Mode {
+      @js(true) True;
+      @js("x") X;
+      @js("y") Y;
+    }
   }
 
-  enum NumberOrStringsMode {
-    @js(0) Zero;
-    @js("x") X;
-    @js("y") Y;
+  namespace NumberOrStrings {
+    enum Mode {
+      @js(0) Zero;
+      @js("x") X;
+      @js("y") Y;
+    }
   }
 
-  enum MixedMode {
-    @js("x") X;
-    @js("y") Y;
-    @js(1) One;
-    @js(2) Two;
-    @js(false) False;
+  namespace Mixed {
+    enum Mode {
+      @js("x") X;
+      @js("y") Y;
+      @js(1) One;
+      @js(2) Two;
+      @js(false) False;
+    }
   }
 
-  enum LevelLevel {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+  namespace Level {
+    enum Level {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
-  enum OpenMode {
-    @js("x") X;
-    @fallback Other(Str);
+  namespace Open {
+    enum Mode {
+      @js("x") X;
+      @fallback Other(Str);
+    }
   }
 
-  enum OptionalMode {
-    @js("x") X;
-    @js("y") Y;
+  namespace Optional {
+    enum Mode {
+      @js("x") X;
+      @js("y") Y;
+    }
   }
 
   export { BoolOrStrings, NumberOrStrings, Mixed, Level, Open, Optional };

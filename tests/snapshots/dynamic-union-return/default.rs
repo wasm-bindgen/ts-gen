@@ -11,17 +11,17 @@ extern "C" {
     pub type Erased;
     #[doc = " Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &Erased) -> ErasedContent;
+    pub fn content(this: &Erased) -> erased::Content;
     #[doc = " Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
     #[wasm_bindgen(method, getter)]
-    pub fn tags(this: &Erased) -> Vec<ErasedTags>;
+    pub fn tags(this: &Erased) -> Vec<erased::Tags>;
 }
 impl Erased {
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new(content: &ErasedContent, tags: &[ErasedTags]) -> Erased {
+    pub fn new(content: &erased::Content, tags: &[erased::Tags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content(content);
         inner.set_tags(tags);
@@ -30,7 +30,7 @@ impl Erased {
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new_with_str(content: &str, tags: &[ErasedTags]) -> Erased {
+    pub fn new_with_str(content: &str, tags: &[erased::Tags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_str(content);
         inner.set_tags(tags);
@@ -39,7 +39,7 @@ impl Erased {
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new_with_array_buffer(content: &ArrayBuffer, tags: &[ErasedTags]) -> Erased {
+    pub fn new_with_array_buffer(content: &ArrayBuffer, tags: &[erased::Tags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_array_buffer(content);
         inner.set_tags(tags);
@@ -50,7 +50,7 @@ impl Erased {
     #[doc = " the union's enum as its element under per-monomorphization."]
     pub fn new_with_typed_array<T: ::js_sys::TypedArray>(
         content: &T,
-        tags: &[ErasedTags],
+        tags: &[erased::Tags],
     ) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_typed_array(content);
@@ -60,7 +60,7 @@ impl Erased {
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
-    pub fn new_with_slice(content: &[u8], tags: &[ErasedTags]) -> Erased {
+    pub fn new_with_slice(content: &[u8], tags: &[erased::Tags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_slice(content);
         inner.set_tags(tags);
@@ -70,7 +70,7 @@ impl Erased {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(method, setter)]
-    fn set_content(this: &Erased, val: &ErasedContent);
+    fn set_content(this: &Erased, val: &erased::Content);
     #[wasm_bindgen(method, setter, js_name = "content")]
     fn set_content_with_str(this: &Erased, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -80,7 +80,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "content")]
     fn set_content_with_slice(this: &Erased, #[wasm_bindgen(slice = "copy")] val: &[u8]);
     #[wasm_bindgen(method, setter)]
-    fn set_tags(this: &Erased, val: &[ErasedTags]);
+    fn set_tags(this: &Erased, val: &[erased::Tags]);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -89,7 +89,7 @@ extern "C" {
     pub type NoErasure;
     #[doc = " Literal widening — lowers to `string`, no enum synthesised."]
     #[wasm_bindgen(method, getter)]
-    pub fn variant(this: &NoErasure) -> NoErasureVariant;
+    pub fn variant(this: &NoErasure) -> no_erasure::Variant;
     #[doc = " Plain type — no enum synthesised."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &NoErasure) -> String;
@@ -97,7 +97,7 @@ extern "C" {
 impl NoErasure {
     #[doc = " * `variant` - Literal widening — lowers to `string`, no enum synthesised."]
     #[doc = " * `name` - Plain type — no enum synthesised."]
-    pub fn new(variant: NoErasureVariant, name: &str) -> NoErasure {
+    pub fn new(variant: no_erasure::Variant, name: &str) -> NoErasure {
         let inner: NoErasure = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_variant(variant);
         inner.set_name(name);
@@ -107,7 +107,7 @@ impl NoErasure {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(method, setter)]
-    fn set_variant(this: &NoErasure, val: NoErasureVariant);
+    fn set_variant(this: &NoErasure, val: no_erasure::Variant);
     #[wasm_bindgen(method, setter)]
     fn set_name(this: &NoErasure, val: &str);
 }
@@ -115,7 +115,7 @@ extern "C" {
 extern "C" {
     #[doc = " The awaited value is a top-level return: the enum is synthesised."]
     #[wasm_bindgen(catch, js_name = "fetchValue")]
-    pub async fn fetch_value() -> Result<FetchValueResult, JsValue>;
+    pub async fn fetch_value() -> Result<fetch_value::Return, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -130,16 +130,16 @@ extern "C" {
     pub type Lookup;
     #[doc = " A result admitting `null` keeps the enum, inside its carrier."]
     #[wasm_bindgen(method)]
-    pub fn find(this: &Lookup, name: &str) -> Option<LookupFindResult>;
+    pub fn find(this: &Lookup, name: &str) -> Option<lookup::FindResult>;
     #[doc = " A result admitting `null` keeps the enum, inside its carrier."]
     #[wasm_bindgen(method, catch, js_name = "find")]
-    pub fn try_find(this: &Lookup, name: &str) -> Result<Option<LookupFindResult>, JsValue>;
+    pub fn try_find(this: &Lookup, name: &str) -> Result<Option<lookup::FindResult>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[doc = " As does an awaited one."]
     #[wasm_bindgen(catch, js_name = "fetchMaybe")]
-    pub async fn fetch_maybe() -> Result<Option<FetchMaybeResult>, JsValue>;
+    pub async fn fetch_maybe() -> Result<Option<fetch_maybe::Return>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -147,135 +147,155 @@ extern "C" {
     #[wasm_bindgen(js_name = "fetchMaybe")]
     pub fn fetch_maybe_promise() -> Promise;
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ErasedContent {
-    String(String),
-    ArrayBuffer(ArrayBuffer),
-    Uint8Array(Uint8Array),
-}
-impl ::core::convert::From<&str> for ErasedContent {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod erased {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Content {
+        String(String),
+        ArrayBuffer(ArrayBuffer),
+        Uint8Array(Uint8Array),
+    }
+    impl ::core::convert::From<&str> for Content {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Content {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Content {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Content {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Content {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<ArrayBuffer> for Content {
+        fn from(value: ArrayBuffer) -> Self {
+            Self::ArrayBuffer(value)
+        }
+    }
+    impl ::core::convert::From<&ArrayBuffer> for Content {
+        fn from(value: &ArrayBuffer) -> Self {
+            Self::ArrayBuffer(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Uint8Array> for Content {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for Content {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Tags {
+        F64(f64),
+        Foo = "foo",
+    }
+    impl ::core::convert::From<f64> for Tags {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-impl ::core::convert::From<::std::string::String> for ErasedContent {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+pub mod no_erasure {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Variant {
+        A = "a",
+        B = "b",
     }
 }
-impl ::core::convert::From<&::std::string::String> for ErasedContent {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+pub mod fetch_value {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        F64(f64),
+        Foo = "foo",
+    }
+    impl ::core::convert::From<f64> for Return {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for ErasedContent {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod lookup {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum FindResult {
+        String(String),
+        ArrayBuffer(ArrayBuffer),
+    }
+    impl ::core::convert::From<&str> for FindResult {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for FindResult {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for FindResult {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for FindResult {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for FindResult {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<ArrayBuffer> for FindResult {
+        fn from(value: ArrayBuffer) -> Self {
+            Self::ArrayBuffer(value)
+        }
+    }
+    impl ::core::convert::From<&ArrayBuffer> for FindResult {
+        fn from(value: &ArrayBuffer) -> Self {
+            Self::ArrayBuffer(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for ErasedContent {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod fetch_maybe {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        F64(f64),
+        Foo = "foo",
     }
-}
-impl ::core::convert::From<ArrayBuffer> for ErasedContent {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for ErasedContent {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Uint8Array> for ErasedContent {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
-    }
-}
-impl ::core::convert::From<&Uint8Array> for ErasedContent {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ErasedTags {
-    F64(f64),
-    Foo = "foo",
-}
-impl ::core::convert::From<f64> for ErasedTags {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoErasureVariant {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum FetchValueResult {
-    F64(f64),
-    Foo = "foo",
-}
-impl ::core::convert::From<f64> for FetchValueResult {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum LookupFindResult {
-    String(String),
-    ArrayBuffer(ArrayBuffer),
-}
-impl ::core::convert::From<&str> for LookupFindResult {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for LookupFindResult {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for LookupFindResult {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for LookupFindResult {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for LookupFindResult {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<ArrayBuffer> for LookupFindResult {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for LookupFindResult {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum FetchMaybeResult {
-    F64(f64),
-    Foo = "foo",
-}
-impl ::core::convert::From<f64> for FetchMaybeResult {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+    impl ::core::convert::From<f64> for Return {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }

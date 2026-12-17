@@ -62,8 +62,8 @@ interface Nested {
   new(indexed: f64, mapped: NestedMapped, literal: arr<str>);
   get indexed(): f64;
   set indexed(value: f64);
-  get keys(): NestedKeys;
-  set keys(value: NestedKeys);
+  get keys(): Nested.Keys;
+  set keys(value: Nested.Keys);
   get mapped(): NestedMapped;
   set mapped(value: NestedMapped);
   get literal(): arr<str>;
@@ -79,6 +79,8 @@ interface NestedMapped {
   set y(value: bool);
 }
 
-enum NestedKeys {
-  @js("x") X;
+namespace Nested {
+  enum Keys {
+    @js("x") X;
+  }
 }

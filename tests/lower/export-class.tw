@@ -13,7 +13,7 @@ interface DurableObjectState {
 }
 
 class DurableObject {
-  fetch(request: Request): DurableObjectFetchResult throws;
+  fetch(request: Request): DurableObject.FetchResult throws;
 }
 
 export version(): str throws;
@@ -39,7 +39,9 @@ export class Registry {
   get size(): f64;
 }
 
-enum DurableObjectFetchResult {
-  Response(Response);
-  Future(future<Response>);
+namespace DurableObject {
+  enum FetchResult {
+    Response(Response);
+    Future(future<Response>);
+  }
 }

@@ -1113,401 +1113,457 @@ extern "C" {
 pub type Count = Number;
 #[allow(dead_code)]
 pub type BufferSource = Buffer;
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum LiteralsValues {
-    One = 1u32,
-    Two = 2u32,
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BytesValues {
-    Uint8Array(Uint8Array),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8Array> for BytesValues {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
+pub mod literals {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Values {
+        One = 1u32,
+        Two = 2u32,
     }
 }
-impl ::core::convert::From<&Uint8Array> for BytesValues {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
+pub mod bytes {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Values {
+        Uint8Array(Uint8Array),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Uint8Array> for Values {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for Values {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Values {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Values {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<Vec<f64>> for BytesValues {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
+pub mod words {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Values {
+        BigInt64Array(BigInt64Array),
+        VecOfBigInt(Vec<BigInt>),
+    }
+    impl ::core::convert::From<BigInt64Array> for Values {
+        fn from(value: BigInt64Array) -> Self {
+            Self::BigInt64Array(value)
+        }
+    }
+    impl ::core::convert::From<&BigInt64Array> for Values {
+        fn from(value: &BigInt64Array) -> Self {
+            Self::BigInt64Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<BigInt>> for Values {
+        fn from(value: Vec<BigInt>) -> Self {
+            Self::VecOfBigInt(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<BigInt>> for Values {
+        fn from(value: &Vec<BigInt>) -> Self {
+            Self::VecOfBigInt(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<&Vec<f64>> for BytesValues {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
+pub mod unsigned {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Values {
+        BigUint64Array(BigUint64Array),
+        VecOfBigInt(Vec<BigInt>),
+    }
+    impl ::core::convert::From<BigUint64Array> for Values {
+        fn from(value: BigUint64Array) -> Self {
+            Self::BigUint64Array(value)
+        }
+    }
+    impl ::core::convert::From<&BigUint64Array> for Values {
+        fn from(value: &BigUint64Array) -> Self {
+            Self::BigUint64Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<BigInt>> for Values {
+        fn from(value: Vec<BigInt>) -> Self {
+            Self::VecOfBigInt(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<BigInt>> for Values {
+        fn from(value: &Vec<BigInt>) -> Self {
+            Self::VecOfBigInt(::core::clone::Clone::clone(value))
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum WordsValues {
-    BigInt64Array(BigInt64Array),
-    VecOfBigInt(Vec<BigInt>),
-}
-impl ::core::convert::From<BigInt64Array> for WordsValues {
-    fn from(value: BigInt64Array) -> Self {
-        Self::BigInt64Array(value)
+pub mod buffered {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Values {
+        Uint8Array(Uint8Array),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Uint8Array> for Values {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for Values {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Values {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Values {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<&BigInt64Array> for WordsValues {
-    fn from(value: &BigInt64Array) -> Self {
-        Self::BigInt64Array(::core::clone::Clone::clone(value))
+pub mod clamped {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Values {
+        Uint8ClampedArray(Uint8ClampedArray),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Uint8ClampedArray> for Values {
+        fn from(value: Uint8ClampedArray) -> Self {
+            Self::Uint8ClampedArray(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8ClampedArray> for Values {
+        fn from(value: &Uint8ClampedArray) -> Self {
+            Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Values {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Values {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<Vec<BigInt>> for WordsValues {
-    fn from(value: Vec<BigInt>) -> Self {
-        Self::VecOfBigInt(value)
+pub mod pixels {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Values {
+        Uint8Array(Uint8Array),
+        Uint8ClampedArray(Uint8ClampedArray),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Uint8Array> for Values {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for Values {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Uint8ClampedArray> for Values {
+        fn from(value: Uint8ClampedArray) -> Self {
+            Self::Uint8ClampedArray(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8ClampedArray> for Values {
+        fn from(value: &Uint8ClampedArray) -> Self {
+            Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Values {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Values {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<&Vec<BigInt>> for WordsValues {
-    fn from(value: &Vec<BigInt>) -> Self {
-        Self::VecOfBigInt(::core::clone::Clone::clone(value))
+pub mod floats {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Values {
+        VecOfF64(Vec<f64>),
+        Float64Array(Float64Array),
+    }
+    impl ::core::convert::From<Vec<f64>> for Values {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Values {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Float64Array> for Values {
+        fn from(value: Float64Array) -> Self {
+            Self::Float64Array(value)
+        }
+    }
+    impl ::core::convert::From<&Float64Array> for Values {
+        fn from(value: &Float64Array) -> Self {
+            Self::Float64Array(::core::clone::Clone::clone(value))
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum UnsignedValues {
-    BigUint64Array(BigUint64Array),
-    VecOfBigInt(Vec<BigInt>),
-}
-impl ::core::convert::From<BigUint64Array> for UnsignedValues {
-    fn from(value: BigUint64Array) -> Self {
-        Self::BigUint64Array(value)
+pub mod maybe_bytes {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Values {
+        Uint8Array(Uint8Array),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Uint8Array> for Values {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for Values {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Values {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Values {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<&BigUint64Array> for UnsignedValues {
-    fn from(value: &BigUint64Array) -> Self {
-        Self::BigUint64Array(::core::clone::Clone::clone(value))
+pub mod maybe_clamped {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Values {
+        Uint8ClampedArray(Uint8ClampedArray),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Uint8ClampedArray> for Values {
+        fn from(value: Uint8ClampedArray) -> Self {
+            Self::Uint8ClampedArray(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8ClampedArray> for Values {
+        fn from(value: &Uint8ClampedArray) -> Self {
+            Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Values {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Values {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<Vec<BigInt>> for UnsignedValues {
-    fn from(value: Vec<BigInt>) -> Self {
-        Self::VecOfBigInt(value)
+pub mod mixed {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Bytes {
+        Uint8Array(Uint8Array),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Uint8Array> for Bytes {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for Bytes {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Bytes {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Bytes {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<&Vec<BigInt>> for UnsignedValues {
-    fn from(value: &Vec<BigInt>) -> Self {
-        Self::VecOfBigInt(::core::clone::Clone::clone(value))
+pub mod mixed_generic {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Data {
+        Float64Array(Float64Array),
+        VecOfF64(Vec<f64>),
+    }
+    impl ::core::convert::From<Float64Array> for Data {
+        fn from(value: Float64Array) -> Self {
+            Self::Float64Array(value)
+        }
+    }
+    impl ::core::convert::From<&Float64Array> for Data {
+        fn from(value: &Float64Array) -> Self {
+            Self::Float64Array(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Vec<f64>> for Data {
+        fn from(value: Vec<f64>) -> Self {
+            Self::VecOfF64(value)
+        }
+    }
+    impl ::core::convert::From<&Vec<f64>> for Data {
+        fn from(value: &Vec<f64>) -> Self {
+            Self::VecOfF64(::core::clone::Clone::clone(value))
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BufferedValues {
-    Uint8Array(Uint8Array),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8Array> for BufferedValues {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
+pub mod store {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Value {
+        String(String),
+        ArrayBuffer(ArrayBuffer),
+        Uint8Array(Uint8Array),
+    }
+    impl ::core::convert::From<&str> for Value {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Value {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Value {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Value {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Value {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<ArrayBuffer> for Value {
+        fn from(value: ArrayBuffer) -> Self {
+            Self::ArrayBuffer(value)
+        }
+    }
+    impl ::core::convert::From<&ArrayBuffer> for Value {
+        fn from(value: &ArrayBuffer) -> Self {
+            Self::ArrayBuffer(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Uint8Array> for Value {
+        fn from(value: Uint8Array) -> Self {
+            Self::Uint8Array(value)
+        }
+    }
+    impl ::core::convert::From<&Uint8Array> for Value {
+        fn from(value: &Uint8Array) -> Self {
+            Self::Uint8Array(::core::clone::Clone::clone(value))
+        }
     }
 }
-impl ::core::convert::From<&Uint8Array> for BufferedValues {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
+pub mod peek_as {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Label {
+        String(String),
+        Item(super::Item),
     }
-}
-impl ::core::convert::From<Vec<f64>> for BufferedValues {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
+    impl ::core::convert::From<&str> for Label {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&Vec<f64>> for BufferedValues {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<::std::string::String> for Label {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ClampedValues {
-    Uint8ClampedArray(Uint8ClampedArray),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8ClampedArray> for ClampedValues {
-    fn from(value: Uint8ClampedArray) -> Self {
-        Self::Uint8ClampedArray(value)
+    impl ::core::convert::From<&::std::string::String> for Label {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
     }
-}
-impl ::core::convert::From<&Uint8ClampedArray> for ClampedValues {
-    fn from(value: &Uint8ClampedArray) -> Self {
-        Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<::js_sys::JsString> for Label {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<Vec<f64>> for ClampedValues {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
+    impl ::core::convert::From<&::js_sys::JsString> for Label {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&Vec<f64>> for ClampedValues {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<super::Item> for Label {
+        fn from(value: super::Item) -> Self {
+            Self::Item(value)
+        }
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum PixelsValues {
-    Uint8Array(Uint8Array),
-    Uint8ClampedArray(Uint8ClampedArray),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8Array> for PixelsValues {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
-    }
-}
-impl ::core::convert::From<&Uint8Array> for PixelsValues {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Uint8ClampedArray> for PixelsValues {
-    fn from(value: Uint8ClampedArray) -> Self {
-        Self::Uint8ClampedArray(value)
-    }
-}
-impl ::core::convert::From<&Uint8ClampedArray> for PixelsValues {
-    fn from(value: &Uint8ClampedArray) -> Self {
-        Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Vec<f64>> for PixelsValues {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
-    }
-}
-impl ::core::convert::From<&Vec<f64>> for PixelsValues {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum FloatsValues {
-    VecOfF64(Vec<f64>),
-    Float64Array(Float64Array),
-}
-impl ::core::convert::From<Vec<f64>> for FloatsValues {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
-    }
-}
-impl ::core::convert::From<&Vec<f64>> for FloatsValues {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Float64Array> for FloatsValues {
-    fn from(value: Float64Array) -> Self {
-        Self::Float64Array(value)
-    }
-}
-impl ::core::convert::From<&Float64Array> for FloatsValues {
-    fn from(value: &Float64Array) -> Self {
-        Self::Float64Array(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MaybeBytesValues {
-    Uint8Array(Uint8Array),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8Array> for MaybeBytesValues {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
-    }
-}
-impl ::core::convert::From<&Uint8Array> for MaybeBytesValues {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Vec<f64>> for MaybeBytesValues {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
-    }
-}
-impl ::core::convert::From<&Vec<f64>> for MaybeBytesValues {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MaybeClampedValues {
-    Uint8ClampedArray(Uint8ClampedArray),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8ClampedArray> for MaybeClampedValues {
-    fn from(value: Uint8ClampedArray) -> Self {
-        Self::Uint8ClampedArray(value)
-    }
-}
-impl ::core::convert::From<&Uint8ClampedArray> for MaybeClampedValues {
-    fn from(value: &Uint8ClampedArray) -> Self {
-        Self::Uint8ClampedArray(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Vec<f64>> for MaybeClampedValues {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
-    }
-}
-impl ::core::convert::From<&Vec<f64>> for MaybeClampedValues {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MixedBytes {
-    Uint8Array(Uint8Array),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Uint8Array> for MixedBytes {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
-    }
-}
-impl ::core::convert::From<&Uint8Array> for MixedBytes {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Vec<f64>> for MixedBytes {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
-    }
-}
-impl ::core::convert::From<&Vec<f64>> for MixedBytes {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MixedGenericData {
-    Float64Array(Float64Array),
-    VecOfF64(Vec<f64>),
-}
-impl ::core::convert::From<Float64Array> for MixedGenericData {
-    fn from(value: Float64Array) -> Self {
-        Self::Float64Array(value)
-    }
-}
-impl ::core::convert::From<&Float64Array> for MixedGenericData {
-    fn from(value: &Float64Array) -> Self {
-        Self::Float64Array(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Vec<f64>> for MixedGenericData {
-    fn from(value: Vec<f64>) -> Self {
-        Self::VecOfF64(value)
-    }
-}
-impl ::core::convert::From<&Vec<f64>> for MixedGenericData {
-    fn from(value: &Vec<f64>) -> Self {
-        Self::VecOfF64(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StoreValue {
-    String(String),
-    ArrayBuffer(ArrayBuffer),
-    Uint8Array(Uint8Array),
-}
-impl ::core::convert::From<&str> for StoreValue {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for StoreValue {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for StoreValue {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for StoreValue {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for StoreValue {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<ArrayBuffer> for StoreValue {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for StoreValue {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Uint8Array> for StoreValue {
-    fn from(value: Uint8Array) -> Self {
-        Self::Uint8Array(value)
-    }
-}
-impl ::core::convert::From<&Uint8Array> for StoreValue {
-    fn from(value: &Uint8Array) -> Self {
-        Self::Uint8Array(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum PeekAsLabel {
-    String(String),
-    Item(Item),
-}
-impl ::core::convert::From<&str> for PeekAsLabel {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for PeekAsLabel {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for PeekAsLabel {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for PeekAsLabel {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for PeekAsLabel {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Item> for PeekAsLabel {
-    fn from(value: Item) -> Self {
-        Self::Item(value)
-    }
-}
-impl ::core::convert::From<&Item> for PeekAsLabel {
-    fn from(value: &Item) -> Self {
-        Self::Item(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<&super::Item> for Label {
+        fn from(value: &super::Item) -> Self {
+            Self::Item(::core::clone::Clone::clone(value))
+        }
     }
 }
 #[wasm_bindgen(private)]

@@ -514,15 +514,14 @@ mod tests {
 
     #[test]
     fn a_lib_enum_an_external_maps_is_that_crates() {
-        let ir = "ir 1;\nf(s: Intl.NumberFormatOptionsStyle, p: DateToPrimitiveResult): DateToPrimitiveResult;";
+        let ir = "ir 1;\nf(s: Intl.NumberFormatOptionsStyle, p: Date.ToPrimitiveResult): Date.ToPrimitiveResult;";
         let external =
-            "Intl.NumberFormatOptionsStyle=::my_intl::Style,DateToPrimitiveResult=::my::Prim";
+            "Intl.NumberFormatOptionsStyle=::my_intl::Style,Date.ToPrimitiveResult=::my::Prim";
         let (out, diagnostics) = generate(ir, external, &[]);
         for item in [
-            "#[allow(dead_code)]\nuse ::my::Prim as DateToPrimitiveResult;",
-            "pub fn f(s: ::my_intl::Style, p: &DateToPrimitiveResult) -> DateToPrimitiveResult;",
-            "pub fn f_with_str(s: ::my_intl::Style, p: &str) -> DateToPrimitiveResult;",
-            "pub fn f_with_f64(s: ::my_intl::Style, p: f64) -> DateToPrimitiveResult;",
+            "pub fn f(s: ::my_intl::Style, p: &::my::Prim) -> ::my::Prim;",
+            "pub fn f_with_str(s: ::my_intl::Style, p: &str) -> ::my::Prim;",
+            "pub fn f_with_f64(s: ::my_intl::Style, p: f64) -> ::my::Prim;",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }

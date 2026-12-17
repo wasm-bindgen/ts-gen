@@ -60,8 +60,8 @@ interface Twig extends Mid<Str> {
 interface Reader {
   @js(object = { mode = "byob", size = size })
   new(size: f64);
-  get mode(): ReaderMode;
-  set mode(value: ReaderMode);
+  get mode(): Reader.Mode;
+  set mode(value: Reader.Mode);
   get size(): f64;
   set size(value: f64);
 }
@@ -80,20 +80,20 @@ interface Address {
 
 interface Email {
   @js(object = { from = from, to = to, subject = subject })
-  new(from: EmailFrom, to: EmailTo, subject: str);
-  get from(): EmailFrom;
-  set from(value: EmailFrom);
-  get to(): EmailTo;
-  set to(value: EmailTo);
+  new(from: Email.From, to: Email.To, subject: str);
+  get from(): Email.From;
+  set from(value: Email.From);
+  get to(): Email.To;
+  set to(value: Email.To);
   get subject(): str;
   set subject(value: str);
 }
 
 interface Cost {
   @js(object = { cost = cost, at = at })
-  new(cost: CostCost, at: f64);
-  get cost(): CostCost;
-  set cost(value: CostCost);
+  new(cost: Cost.Cost, at: f64);
+  get cost(): Cost.Cost;
+  set cost(value: Cost.Cost);
   get at(): f64;
   set at(value: f64);
 }
@@ -101,9 +101,9 @@ interface Cost {
 @js(instance = [role = "system"] | [role = "user"] | [role = "assistant"])
 interface AgentMemoryMessage {
   @js(object = { role = role, content = content })
-  new(role: AgentMemoryMessageRole, content: str);
-  get role(): AgentMemoryMessageRole;
-  set role(value: AgentMemoryMessageRole);
+  new(role: AgentMemoryMessage.Role, content: str);
+  get role(): AgentMemoryMessage.Role;
+  set role(value: AgentMemoryMessage.Role);
   get content(): str;
   set content(value: str);
   get timestamp(): Date?;
@@ -113,9 +113,9 @@ interface AgentMemoryMessage {
 @js(instance = [by = -1] | [by = 2])
 interface Scale {
   @js(object = { by = by, unit = unit })
-  new(by: ScaleBy, unit: Size);
-  get by(): ScaleBy;
-  set by(value: ScaleBy);
+  new(by: Scale.By, unit: Size);
+  get by(): Scale.By;
+  set by(value: Scale.By);
   get unit(): Size;
   set unit(value: Size);
 }
@@ -127,56 +127,56 @@ enum Size {
 
 interface Digit {
   @js(object = { digit = digit })
-  new(digit: DigitDigit);
-  get digit(): DigitDigit;
-  set digit(value: DigitDigit);
+  new(digit: Digit.Digit);
+  get digit(): Digit.Digit;
+  set digit(value: Digit.Digit);
 }
 
 @js(instance = [side = "left", edge = "top"] | [side = "left", edge = "bottom"] | [side = "right", edge = "top"] | [side = "right", edge = "bottom"])
 interface Corner {
   @js(object = { side = side, edge = edge })
-  new(side: CornerSide, edge: CornerEdge);
-  get side(): CornerSide;
-  set side(value: CornerSide);
-  get edge(): CornerEdge;
-  set edge(value: CornerEdge);
+  new(side: Corner.Side, edge: Corner.Edge);
+  get side(): Corner.Side;
+  set side(value: Corner.Side);
+  get edge(): Corner.Edge;
+  set edge(value: Corner.Edge);
 }
 
 @js(instance = [sep = "a-b"] | [sep = "a b"])
 interface Sep {
   @js(object = { sep = sep })
-  new(sep: SepSep);
-  get sep(): SepSep;
-  set sep(value: SepSep);
+  new(sep: Sep.Sep);
+  get sep(): Sep.Sep;
+  set sep(value: Sep.Sep);
 }
 
 interface Disposition {
   @js(object = { disposition = disposition })
-  new(disposition: DispositionDisposition);
-  get disposition(): DispositionDisposition;
-  set disposition(value: DispositionDisposition);
+  new(disposition: Disposition.Disposition);
+  get disposition(): Disposition.Disposition;
+  set disposition(value: Disposition.Disposition);
 }
 
 interface Either {
   @js(object = { to = to })
-  new(to: EitherTo);
-  get to(): EitherTo;
-  set to(value: EitherTo);
+  new(to: Either.To);
+  get to(): Either.To;
+  set to(value: Either.To);
 }
 
 @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
 interface Mixed {
   @js(object = { mode = mode })
-  new(mode: MixedMode);
-  get mode(): MixedMode;
-  set mode(value: MixedMode);
+  new(mode: Mixed.Mode);
+  get mode(): Mixed.Mode;
+  set mode(value: Mixed.Mode);
 }
 
 interface Sized {
   @js(object = { size = size })
-  new(size: SizedSize);
-  get size(): SizedSize;
-  set size(value: SizedSize);
+  new(size: Sized.Size);
+  get size(): Sized.Size;
+  set size(value: Sized.Size);
 }
 
 interface Bytes {
@@ -219,8 +219,8 @@ interface Disc {
   new a(id: str);
   @js(object = { kind = "b" })
   new b();
-  get kind(): DiscKind;
-  set kind(value: DiscKind);
+  get kind(): Disc.Kind;
+  set kind(value: Disc.Kind);
   get id(): str?;
   set id(value: str);
 }
@@ -228,15 +228,15 @@ interface Disc {
 @js(instance = [disposition = "inline"] | [disposition = "attachment"])
 interface Attachment {
   @js(object = { disposition = "inline", contentId = contentId, content = content })
-  new inline(contentId: str, content: AttachmentContent);
+  new inline(contentId: str, content: Attachment.Content);
   @js(object = { disposition = "attachment", content = content })
-  new attachment(content: AttachmentContent);
-  get disposition(): AttachmentDisposition;
-  set disposition(value: AttachmentDisposition);
+  new attachment(content: Attachment.Content);
+  get disposition(): Attachment.Disposition;
+  set disposition(value: Attachment.Disposition);
   get contentId(): str?;
   set contentId(value: str);
-  get content(): AttachmentContent;
-  set content(value: AttachmentContent);
+  get content(): Attachment.Content;
+  set content(value: Attachment.Content);
 }
 
 @js(instance = [done = false] | [done = true])
@@ -257,8 +257,8 @@ interface Status {
   new "200"(body: str);
   @js(object = { code = 404, reason = reason })
   new "404"(reason: str);
-  get code(): StatusCode;
-  set code(value: StatusCode);
+  get code(): Status.Code;
+  set code(value: Status.Code);
   get body(): str?;
   set body(value: str);
   get reason(): str?;
@@ -271,22 +271,22 @@ interface Part {
   new text(data: str);
   @js(object = { type = "bytes", data = data })
   new bytes(data: ArrayBuffer);
-  get type(): PartType;
-  set type(value: PartType);
-  get data(): PartData;
-  set data(value: PartData);
+  get type(): Part.Type;
+  set type(value: Part.Type);
+  get data(): Part.Data;
+  set data(value: Part.Data);
 }
 
 @js(instance = [kind = "a"] | [kind = "b"])
 interface Shape {
   @js(object = { kind = "a", level = level })
-  new a(level: ShapeLevel);
+  new a(level: Shape.Level);
   @js(object = { kind = "b" })
   new b();
-  get kind(): ShapeKind;
-  set kind(value: ShapeKind);
-  get level(): ShapeLevel?;
-  set level(value: ShapeLevel);
+  get kind(): Shape.Kind;
+  set kind(value: Shape.Kind);
+  get level(): Shape.Level?;
+  set level(value: Shape.Level);
 }
 
 interface Open {
@@ -328,8 +328,8 @@ interface Req {
 interface Params extends Req {
   @js(object = { messages = messages, stream = true })
   new(messages: arr<str>);
-  get stream(): ParamsStream;
-  set stream(value: ParamsStream);
+  get stream(): Params.Stream;
+  set stream(value: Params.Stream);
 }
 
 interface Multi extends Open {
@@ -373,8 +373,8 @@ interface Tag {
   new a(theId: str);
   @js(object = { "tag-name" = "b" })
   new b();
-  get "tag-name"(): TagTagName;
-  set "tag-name"(value: TagTagName);
+  get "tag-name"(): Tag.TagName;
+  set "tag-name"(value: Tag.TagName);
   get "the id"(): str?;
   set "the id"(value: str);
 }
@@ -399,10 +399,10 @@ interface Styled {
 interface Tagged {
   @js(object)
   new();
-  get kind(): TaggedKind;
-  set kind(value: TaggedKind);
-  get type(): TaggedType;
-  set type(value: TaggedType);
+  get kind(): Tagged.Kind;
+  set kind(value: Tagged.Kind);
+  get type(): Tagged.Type;
+  set type(value: Tagged.Type);
 }
 
 interface CostCostPer {
@@ -434,143 +434,183 @@ class Uint8Array {}
 
 class ArrayBuffer {}
 
-enum ReaderMode {
-  @js("byob") Byob;
+namespace Reader {
+  enum Mode {
+    @js("byob") Byob;
+  }
 }
 
-enum EmailFrom {
-  Str(str);
-  Address(Address);
+namespace Email {
+  enum From {
+    Str(str);
+    Address(Address);
+  }
+
+  enum To {
+    Str(str);
+    StrArray(arr<str>);
+  }
 }
 
-enum EmailTo {
-  Str(str);
-  StrArray(arr<str>);
+namespace Cost {
+  enum Cost {
+    CostCostPer(CostCostPer);
+    CostCostTotal(CostCostTotal);
+    Str(str);
+  }
 }
 
-enum CostCost {
-  CostCostPer(CostCostPer);
-  CostCostTotal(CostCostTotal);
-  Str(str);
+namespace AgentMemoryMessage {
+  enum Role {
+    @js("system") System;
+    @js("user") User;
+    @js("assistant") Assistant;
+  }
 }
 
-enum AgentMemoryMessageRole {
-  @js("system") System;
-  @js("user") User;
-  @js("assistant") Assistant;
+namespace Scale {
+  enum By {
+    @js(-1) NegOne;
+    @js(2) Two;
+  }
 }
 
-enum ScaleBy {
-  @js(-1) NegOne;
-  @js(2) Two;
+namespace Digit {
+  enum Digit {
+    @js("d0") D0;
+    @js("d1") D1;
+    @js("d2") D2;
+    @js("d3") D3;
+    @js("d4") D4;
+    @js("d5") D5;
+    @js("d6") D6;
+    @js("d7") D7;
+    @js("d8") D8;
+    @js("d9") D9;
+  }
 }
 
-enum DigitDigit {
-  @js("d0") D0;
-  @js("d1") D1;
-  @js("d2") D2;
-  @js("d3") D3;
-  @js("d4") D4;
-  @js("d5") D5;
-  @js("d6") D6;
-  @js("d7") D7;
-  @js("d8") D8;
-  @js("d9") D9;
+namespace Corner {
+  enum Side {
+    @js("left") Left;
+    @js("right") Right;
+  }
+
+  enum Edge {
+    @js("top") Top;
+    @js("bottom") Bottom;
+  }
 }
 
-enum CornerSide {
-  @js("left") Left;
-  @js("right") Right;
+namespace Sep {
+  enum Sep {
+    @js("a-b") AB;
+    @js("a b") AB2;
+  }
 }
 
-enum CornerEdge {
-  @js("top") Top;
-  @js("bottom") Bottom;
+namespace Disposition {
+  enum Disposition {
+    @js("inline") Inline;
+    @fallback Other(Str);
+  }
 }
 
-enum SepSep {
-  @js("a-b") AB;
-  @js("a b") AB2;
+namespace Either {
+  enum To {
+    Address(Address);
+    Email(Email);
+    @js("all") All;
+  }
 }
 
-enum DispositionDisposition {
-  @js("inline") Inline;
-  @fallback Other(Str);
+namespace Mixed {
+  enum Mode {
+    @js(true) True;
+    @js("x") X;
+    @js("y") Y;
+  }
 }
 
-enum EitherTo {
-  Address(Address);
-  Email(Email);
-  @js("all") All;
+namespace Sized {
+  enum Size {
+    Size(.Size);
+    F64(f64);
+  }
 }
 
-enum MixedMode {
-  @js(true) True;
-  @js("x") X;
-  @js("y") Y;
+namespace Disc {
+  enum Kind {
+    @js("a") A;
+    @js("b") B;
+  }
 }
 
-enum SizedSize {
-  Size(Size);
-  F64(f64);
+namespace Attachment {
+  enum Content {
+    Str(str);
+    ArrayBuffer(ArrayBuffer);
+  }
+
+  enum Disposition {
+    @js("inline") Inline;
+    @js("attachment") Attachment;
+  }
 }
 
-enum DiscKind {
-  @js("a") A;
-  @js("b") B;
+namespace Status {
+  enum Code {
+    @js(200) N200;
+    @js(404) N404;
+  }
 }
 
-enum AttachmentContent {
-  Str(str);
-  ArrayBuffer(ArrayBuffer);
+namespace Part {
+  enum Type {
+    @js("text") Text;
+    @js("bytes") Bytes;
+    @js("none") None;
+  }
+
+  enum Data {
+    Str(str);
+    ArrayBuffer(ArrayBuffer);
+  }
 }
 
-enum AttachmentDisposition {
-  @js("inline") Inline;
-  @js("attachment") Attachment;
+namespace Shape {
+  enum Level {
+    @js("low") Low;
+    @js("high") High;
+  }
+
+  enum Kind {
+    @js("a") A;
+    @js("b") B;
+  }
 }
 
-enum StatusCode {
-  @js(200) N200;
-  @js(404) N404;
+namespace Params {
+  enum Stream {
+    @js(true) True;
+  }
 }
 
-enum PartType {
-  @js("text") Text;
-  @js("bytes") Bytes;
-  @js("none") None;
+namespace Tag {
+  enum TagName {
+    @js("a") A;
+    @js("b") B;
+  }
 }
 
-enum PartData {
-  Str(str);
-  ArrayBuffer(ArrayBuffer);
-}
+namespace Tagged {
+  enum Kind {
+    @js("a") A;
+    @js("b") B;
+  }
 
-enum ShapeLevel {
-  @js("low") Low;
-  @js("high") High;
-}
-
-enum ShapeKind {
-  @js("a") A;
-  @js("b") B;
-}
-
-enum ParamsStream {
-  @js(true) True;
-}
-
-enum TagTagName {
-  @js("a") A;
-  @js("b") B;
-}
-
-enum TaggedKind {
-  @js("a") A;
-  @js("b") B;
-}
-
-enum TaggedType {
-  @js("x") X;
-  @js("y") Y;
+  enum Type {
+    @js("x") X;
+    @js("y") Y;
+  }
 }

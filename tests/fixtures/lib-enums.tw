@@ -9,8 +9,8 @@ class Walker {
   feed(result: IteratorResult) throws;
   get style(): Intl.DurationFormatStyle;
   set style(value: Intl.DurationFormatStyle);
-  get written(): WalkerWritten;
-  set written(value: WalkerWritten);
+  get written(): Walker.Written;
+  set written(value: Walker.Written);
 }
 
 format(style: Intl.DurationFormatStyle) throws;
@@ -20,9 +20,11 @@ namespace Clock {
   style(): Intl.DurationFormatStyle throws;
 }
 
-enum WalkerWritten {
-  @js("long") Long;
-  @js("short") Short;
-  @js("narrow") Narrow;
-  @js("digital") Digital;
+namespace Walker {
+  enum Written {
+    @js("long") Long;
+    @js("short") Short;
+    @js("narrow") Narrow;
+    @js("digital") Digital;
+  }
 }

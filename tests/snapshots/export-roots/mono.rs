@@ -296,9 +296,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SocketOptions;
     #[wasm_bindgen(method, getter, js_name = "secureTransport")]
-    pub fn secure_transport(this: &SocketOptions) -> Option<SocketOptionsSecureTransport>;
+    pub fn secure_transport(this: &SocketOptions) -> Option<socket_options::SecureTransport>;
     #[wasm_bindgen(method, setter, js_name = "secureTransport")]
-    pub fn set_secure_transport(this: &SocketOptions, val: SocketOptionsSecureTransport);
+    pub fn set_secure_transport(this: &SocketOptions, val: socket_options::SecureTransport);
 }
 impl SocketOptions {
     pub fn new() -> SocketOptions {
@@ -319,7 +319,7 @@ pub struct SocketOptionsBuilder {
     inner: SocketOptions,
 }
 impl SocketOptionsBuilder {
-    pub fn secure_transport(self, val: SocketOptionsSecureTransport) -> Self {
+    pub fn secure_transport(self, val: socket_options::SecureTransport) -> Self {
         self.inner.set_secure_transport(val);
         self
     }
@@ -465,11 +465,15 @@ pub mod cloudflare {
         }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SocketOptionsSecureTransport {
-    Off = "off",
-    On = "on",
+pub mod socket_options {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum SecureTransport {
+        Off = "off",
+        On = "on",
+    }
 }
 #[doc = r" A key of the map `M`: the property it names, and the type"]
 #[doc = r" of that property's value."]

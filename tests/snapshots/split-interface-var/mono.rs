@@ -124,9 +124,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type UnderlyingByteSource;
     #[wasm_bindgen(method, getter, js_name = "type")]
-    pub fn type_(this: &UnderlyingByteSource) -> UnderlyingByteSourceType;
+    pub fn type_(this: &UnderlyingByteSource) -> underlying_byte_source::Type;
     #[wasm_bindgen(method, setter)]
-    pub fn set_type(this: &UnderlyingByteSource, val: UnderlyingByteSourceType);
+    pub fn set_type(this: &UnderlyingByteSource, val: underlying_byte_source::Type);
     #[wasm_bindgen(method, setter, js_name = "type")]
     fn __set_type_bytes(this: &UnderlyingByteSource, val: impl ::wasm_bindgen::JsStringLike);
 }
@@ -338,8 +338,12 @@ pub mod streams {
         pub fn more<T>(this: &Chunk<T>) -> Result<(), JsValue>;
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UnderlyingByteSourceType {
-    Bytes = "bytes",
+pub mod underlying_byte_source {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Type {
+        Bytes = "bytes",
+    }
 }

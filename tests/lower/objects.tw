@@ -52,17 +52,17 @@ interface Search {
 interface Streaming {
   @js(object = { stream = true })
   new();
-  get stream(): StreamingStream;
-  set stream(value: StreamingStream);
+  get stream(): Streaming.Stream;
+  set stream(value: Streaming.Stream);
   get ranking(): SearchRanking?;
   set ranking(value: SearchRanking);
 }
 
 interface Headers2 {
   @js(object = { "x-custom-cost" = xCustomCost })
-  new(xCustomCost: Headers2XCustomCost);
-  get "x-custom-cost"(): Headers2XCustomCost;
-  set "x-custom-cost"(value: Headers2XCustomCost);
+  new(xCustomCost: Headers2.XCustomCost);
+  get "x-custom-cost"(): Headers2.XCustomCost;
+  set "x-custom-cost"(value: Headers2.XCustomCost);
 }
 
 search(s: Search, t: Streaming, h: PartialHeaders2) throws;
@@ -198,8 +198,8 @@ interface Headers2XCustomCostTotal {
 interface PartialHeaders2 {
   @js(object)
   new();
-  get "x-custom-cost"(): PartialHeaders2XCustomCost?;
-  set "x-custom-cost"(value: PartialHeaders2XCustomCost);
+  get "x-custom-cost"(): PartialHeaders2.XCustomCost?;
+  set "x-custom-cost"(value: PartialHeaders2.XCustomCost);
 }
 
 enum Filter {
@@ -230,18 +230,24 @@ interface Record<V> {
 
 interface Object {}
 
-enum StreamingStream {
-  @js(true) True;
+namespace Streaming {
+  enum Stream {
+    @js(true) True;
+  }
 }
 
-enum Headers2XCustomCost {
-  Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
-  Headers2XCustomCostTotal(Headers2XCustomCostTotal);
-  Str(str);
+namespace Headers2 {
+  enum XCustomCost {
+    Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
+    Headers2XCustomCostTotal(Headers2XCustomCostTotal);
+    Str(str);
+  }
 }
 
-enum PartialHeaders2XCustomCost {
-  Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
-  Headers2XCustomCostTotal(Headers2XCustomCostTotal);
-  Str(str);
+namespace PartialHeaders2 {
+  enum XCustomCost {
+    Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
+    Headers2XCustomCostTotal(Headers2XCustomCostTotal);
+    Str(str);
+  }
 }

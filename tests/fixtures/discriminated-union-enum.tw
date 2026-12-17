@@ -9,8 +9,8 @@ module "discriminated-union-enum" {
     new inline(contentId: str);
     @js(object = { disposition = "attachment", filename = filename })
     new attachment(filename: str);
-    get disposition(): AttachmentDisposition;
-    set disposition(value: AttachmentDisposition);
+    get disposition(): Attachment.Disposition;
+    set disposition(value: Attachment.Disposition);
     get contentId(): str?;
     set contentId(value: str);
     get filename(): str?;
@@ -23,8 +23,8 @@ module "discriminated-union-enum" {
     new "200"(body: str);
     @js(object = { code = 404, reason = reason })
     new "404"(reason: str);
-    get code(): ReplyCode;
-    set code(value: ReplyCode);
+    get code(): Reply.Code;
+    set code(value: Reply.Code);
     get body(): str?;
     set body(value: str);
     get reason(): str?;
@@ -37,32 +37,38 @@ module "discriminated-union-enum" {
     new text(data: str);
     @js(object = { kind = "binary", data = data })
     new binary(data: ArrayBuffer);
-    get kind(): PayloadKind;
-    set kind(value: PayloadKind);
-    get data(): PayloadData;
-    set data(value: PayloadData);
+    get kind(): Payload.Kind;
+    set kind(value: Payload.Kind);
+    get data(): Payload.Data;
+    set data(value: Payload.Data);
   }
 
   send(attachment: Attachment, reply: Reply, payload: Payload) throws;
 
-  enum AttachmentDisposition {
-    @js("inline") Inline;
-    @js("attachment") Attachment;
+  namespace Attachment {
+    enum Disposition {
+      @js("inline") Inline;
+      @js("attachment") Attachment;
+    }
   }
 
-  enum ReplyCode {
-    @js(200) N200;
-    @js(404) N404;
+  namespace Reply {
+    enum Code {
+      @js(200) N200;
+      @js(404) N404;
+    }
   }
 
-  enum PayloadKind {
-    @js("text") Text;
-    @js("binary") Binary;
-  }
+  namespace Payload {
+    enum Kind {
+      @js("text") Text;
+      @js("binary") Binary;
+    }
 
-  enum PayloadData {
-    Str(str);
-    ArrayBuffer(ArrayBuffer);
+    enum Data {
+      Str(str);
+      ArrayBuffer(ArrayBuffer);
+    }
   }
 
   export { send, Attachment, Reply, Payload };

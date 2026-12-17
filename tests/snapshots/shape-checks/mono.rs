@@ -146,133 +146,145 @@ pub mod shapes {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Shapes")]
-        pub fn pick(kind: f64) -> Result<PickResult, JsValue>;
+        pub fn pick(kind: f64) -> Result<pick::Return, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "pickAny", js_namespace = "Shapes")]
-        pub fn pick_any(kind: f64) -> Result<PickAnyResult, JsValue>;
+        pub fn pick_any(kind: f64) -> Result<pick_any::Return, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "pickOrText", js_namespace = "Shapes")]
-        pub fn pick_or_text(kind: f64) -> Result<PickOrTextResult, JsValue>;
+        pub fn pick_or_text(kind: f64) -> Result<pick_or_text::Return, JsValue>;
     }
-    #[wasm_bindgen(private, fallback)]
-    #[derive(Clone, Debug)]
-    pub enum PickResult {
-        Ticket(Ticket),
-        RoundingOptions(RoundingOptions),
-    }
-    impl ::core::convert::From<Ticket> for PickResult {
-        fn from(value: Ticket) -> Self {
-            Self::Ticket(value)
+    pub mod pick {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private, fallback)]
+        #[derive(Clone, Debug)]
+        pub enum Return {
+            Ticket(super::Ticket),
+            RoundingOptions(super::RoundingOptions),
+        }
+        impl ::core::convert::From<super::Ticket> for Return {
+            fn from(value: super::Ticket) -> Self {
+                Self::Ticket(value)
+            }
+        }
+        impl ::core::convert::From<&super::Ticket> for Return {
+            fn from(value: &super::Ticket) -> Self {
+                Self::Ticket(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<super::RoundingOptions> for Return {
+            fn from(value: super::RoundingOptions) -> Self {
+                Self::RoundingOptions(value)
+            }
+        }
+        impl ::core::convert::From<&super::RoundingOptions> for Return {
+            fn from(value: &super::RoundingOptions) -> Self {
+                Self::RoundingOptions(::core::clone::Clone::clone(value))
+            }
         }
     }
-    impl ::core::convert::From<&Ticket> for PickResult {
-        fn from(value: &Ticket) -> Self {
-            Self::Ticket(::core::clone::Clone::clone(value))
+    pub mod pick_any {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private, fallback)]
+        #[derive(Clone, Debug)]
+        pub enum Return {
+            Ticket(super::Ticket),
+            Object(Object),
+        }
+        impl ::core::convert::From<super::Ticket> for Return {
+            fn from(value: super::Ticket) -> Self {
+                Self::Ticket(value)
+            }
+        }
+        impl ::core::convert::From<&super::Ticket> for Return {
+            fn from(value: &super::Ticket) -> Self {
+                Self::Ticket(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<Object> for Return {
+            fn from(value: Object) -> Self {
+                Self::Object(value)
+            }
+        }
+        impl ::core::convert::From<&Object> for Return {
+            fn from(value: &Object) -> Self {
+                Self::Object(::core::clone::Clone::clone(value))
+            }
+        }
+        impl ::core::convert::From<super::RoundingOptions> for Return {
+            fn from(value: super::RoundingOptions) -> Self {
+                Self::Object(::core::convert::Into::into(value))
+            }
+        }
+        impl ::core::convert::From<&super::RoundingOptions> for Return {
+            fn from(value: &super::RoundingOptions) -> Self {
+                Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                    value,
+                )))
+            }
+        }
+        impl ::core::convert::From<super::Init> for Return {
+            fn from(value: super::Init) -> Self {
+                Self::Object(::core::convert::Into::into(value))
+            }
+        }
+        impl ::core::convert::From<&super::Init> for Return {
+            fn from(value: &super::Init) -> Self {
+                Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                    value,
+                )))
+            }
         }
     }
-    impl ::core::convert::From<RoundingOptions> for PickResult {
-        fn from(value: RoundingOptions) -> Self {
-            Self::RoundingOptions(value)
+    pub mod pick_or_text {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private, fallback)]
+        #[derive(Clone, Debug)]
+        pub enum Return {
+            String(String),
+            RoundingOptions(super::RoundingOptions),
         }
-    }
-    impl ::core::convert::From<&RoundingOptions> for PickResult {
-        fn from(value: &RoundingOptions) -> Self {
-            Self::RoundingOptions(::core::clone::Clone::clone(value))
+        impl ::core::convert::From<&str> for Return {
+            fn from(value: &str) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
         }
-    }
-    #[wasm_bindgen(private, fallback)]
-    #[derive(Clone, Debug)]
-    pub enum PickAnyResult {
-        Ticket(Ticket),
-        Object(Object),
-    }
-    impl ::core::convert::From<Ticket> for PickAnyResult {
-        fn from(value: Ticket) -> Self {
-            Self::Ticket(value)
+        impl ::core::convert::From<::std::string::String> for Return {
+            fn from(value: ::std::string::String) -> Self {
+                Self::String(value)
+            }
         }
-    }
-    impl ::core::convert::From<&Ticket> for PickAnyResult {
-        fn from(value: &Ticket) -> Self {
-            Self::Ticket(::core::clone::Clone::clone(value))
+        impl ::core::convert::From<&::std::string::String> for Return {
+            fn from(value: &::std::string::String) -> Self {
+                Self::String(value.clone())
+            }
         }
-    }
-    impl ::core::convert::From<Object> for PickAnyResult {
-        fn from(value: Object) -> Self {
-            Self::Object(value)
+        impl ::core::convert::From<::js_sys::JsString> for Return {
+            fn from(value: ::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
         }
-    }
-    impl ::core::convert::From<&Object> for PickAnyResult {
-        fn from(value: &Object) -> Self {
-            Self::Object(::core::clone::Clone::clone(value))
+        impl ::core::convert::From<&::js_sys::JsString> for Return {
+            fn from(value: &::js_sys::JsString) -> Self {
+                Self::String(::std::string::String::from(value))
+            }
         }
-    }
-    impl ::core::convert::From<RoundingOptions> for PickAnyResult {
-        fn from(value: RoundingOptions) -> Self {
-            Self::Object(::core::convert::Into::into(value))
+        impl ::core::convert::From<super::RoundingOptions> for Return {
+            fn from(value: super::RoundingOptions) -> Self {
+                Self::RoundingOptions(value)
+            }
         }
-    }
-    impl ::core::convert::From<&RoundingOptions> for PickAnyResult {
-        fn from(value: &RoundingOptions) -> Self {
-            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-                value,
-            )))
-        }
-    }
-    impl ::core::convert::From<Init> for PickAnyResult {
-        fn from(value: Init) -> Self {
-            Self::Object(::core::convert::Into::into(value))
-        }
-    }
-    impl ::core::convert::From<&Init> for PickAnyResult {
-        fn from(value: &Init) -> Self {
-            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-                value,
-            )))
-        }
-    }
-    #[wasm_bindgen(private, fallback)]
-    #[derive(Clone, Debug)]
-    pub enum PickOrTextResult {
-        String(String),
-        RoundingOptions(RoundingOptions),
-    }
-    impl ::core::convert::From<&str> for PickOrTextResult {
-        fn from(value: &str) -> Self {
-            Self::String(::std::string::String::from(value))
-        }
-    }
-    impl ::core::convert::From<::std::string::String> for PickOrTextResult {
-        fn from(value: ::std::string::String) -> Self {
-            Self::String(value)
-        }
-    }
-    impl ::core::convert::From<&::std::string::String> for PickOrTextResult {
-        fn from(value: &::std::string::String) -> Self {
-            Self::String(value.clone())
-        }
-    }
-    impl ::core::convert::From<::js_sys::JsString> for PickOrTextResult {
-        fn from(value: ::js_sys::JsString) -> Self {
-            Self::String(::std::string::String::from(value))
-        }
-    }
-    impl ::core::convert::From<&::js_sys::JsString> for PickOrTextResult {
-        fn from(value: &::js_sys::JsString) -> Self {
-            Self::String(::std::string::String::from(value))
-        }
-    }
-    impl ::core::convert::From<RoundingOptions> for PickOrTextResult {
-        fn from(value: RoundingOptions) -> Self {
-            Self::RoundingOptions(value)
-        }
-    }
-    impl ::core::convert::From<&RoundingOptions> for PickOrTextResult {
-        fn from(value: &RoundingOptions) -> Self {
-            Self::RoundingOptions(::core::clone::Clone::clone(value))
+        impl ::core::convert::From<&super::RoundingOptions> for Return {
+            fn from(value: &super::RoundingOptions) -> Self {
+                Self::RoundingOptions(::core::clone::Clone::clone(value))
+            }
         }
     }
 }
@@ -366,9 +378,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Choice;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Choice) -> ChoiceKind;
+    pub fn kind(this: &Choice) -> choice::Kind;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Choice, val: ChoiceKind);
+    pub fn set_kind(this: &Choice, val: choice::Kind);
     #[wasm_bindgen(method, getter)]
     pub fn a(this: &Choice) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -430,9 +442,13 @@ impl From<Choice> for ChoiceBuilder {
         Self { inner }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ChoiceKind {
-    A = "a",
-    B = "b",
+pub mod choice {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Kind {
+        A = "a",
+        B = "b",
+    }
 }

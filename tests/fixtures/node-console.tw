@@ -17,8 +17,8 @@ module "node:console" {
     set ignoreErrors(value: bool);
     /// Set color support for this `Console` instance.
     /// @default 'auto'
-    get colorMode(): ConsoleOptionsColorMode?;
-    set colorMode(value: ConsoleOptionsColorMode);
+    get colorMode(): ConsoleOptions.ColorMode?;
+    set colorMode(value: ConsoleOptions.ColorMode);
     /// Set group indentation.
     /// @default 2
     get groupIndentation(): f64?;
@@ -194,9 +194,11 @@ module "node:console" {
     timeStamp(label: str) throws;
   }
 
-  enum ConsoleOptionsColorMode {
-    Bool(bool);
-    Str(str);
+  namespace ConsoleOptions {
+    enum ColorMode {
+      Bool(bool);
+      Str(str);
+    }
   }
 
   export { Console, ConsoleOptions };

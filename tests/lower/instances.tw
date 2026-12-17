@@ -4,7 +4,7 @@ ir 1;
 interface Ok {
   @js(object = { kind = "ok", value = value })
   new(value: str);
-  get kind(): OkKind;
+  get kind(): Ok.Kind;
   get value(): str;
   set value(value: str);
 }
@@ -13,7 +13,7 @@ interface Ok {
 interface Fail {
   @js(object = { kind = "fail", reason = reason })
   new(reason: str);
-  get kind(): FailKind;
+  get kind(): Fail.Kind;
   get reason(): str;
   set reason(value: str);
 }
@@ -21,9 +21,9 @@ interface Fail {
 @js(instance = [kind = "queued", done = false] | [kind = "running", done = false])
 interface Pending {
   @js(object = { kind = kind, done = false })
-  new(kind: PendingKind);
-  get kind(): PendingKind;
-  get done(): PendingDone;
+  new(kind: Pending.Kind);
+  get kind(): Pending.Kind;
+  get done(): Pending.Done;
 }
 
 /// Tested as the `Fail` it extends.
@@ -39,8 +39,8 @@ interface Fatal extends Fail {
 interface Plain {
   @js(object = { label = label })
   new(label: str);
-  get kind(): PlainKind?;
-  set kind(value: PlainKind);
+  get kind(): Plain.Kind?;
+  set kind(value: Plain.Kind);
   get label(): str;
   set label(value: str);
 }
@@ -51,7 +51,7 @@ class Shape {
 
 @js(instance = Shape[sides = 4])
 interface Square extends Shape {
-  get sides(): SquareSides;
+  get sides(): Square.Sides;
 }
 
 /// A discriminated union is one dictionary, tested by each branch.
@@ -70,59 +70,79 @@ interface Reply {
 }
 
 reply(): Reply throws;
-result(): ResultKind throws;
-poll(): PollResult throws;
-fatal(): FatalResult throws;
-shape(): ShapeResult throws;
-send(outcome: SendOutcome) throws;
+result(): result.Return throws;
+poll(): poll.Return throws;
+fatal(): fatal.Return throws;
+shape(): shape.Return throws;
+send(outcome: send.Outcome) throws;
 
-enum OkKind {
-  @js("ok") Ok;
+namespace Ok {
+  enum Kind {
+    @js("ok") Ok;
+  }
 }
 
-enum FailKind {
-  @js("fail") Fail;
+namespace Fail {
+  enum Kind {
+    @js("fail") Fail;
+  }
 }
 
-enum PendingKind {
-  @js("queued") Queued;
-  @js("running") Running;
+namespace Pending {
+  enum Kind {
+    @js("queued") Queued;
+    @js("running") Running;
+  }
+
+  enum Done {
+    @js(false) False;
+  }
 }
 
-enum PendingDone {
-  @js(false) False;
+namespace Plain {
+  enum Kind {
+    @js("plain") Plain;
+  }
 }
 
-enum PlainKind {
-  @js("plain") Plain;
+namespace Square {
+  enum Sides {
+    @js(4) Four;
+  }
 }
 
-enum SquareSides {
-  @js(4) Four;
+namespace result {
+  enum Return {
+    Ok(Ok);
+    Fail(Fail);
+  }
 }
 
-enum ResultKind {
-  Ok(Ok);
-  Fail(Fail);
+namespace poll {
+  enum Return {
+    Ok(Ok);
+    Pending(Pending);
+    Plain(Plain);
+  }
 }
 
-enum PollResult {
-  Ok(Ok);
-  Pending(Pending);
-  Plain(Plain);
+namespace fatal {
+  enum Return {
+    Ok(Ok);
+    Fatal(Fatal);
+  }
 }
 
-enum FatalResult {
-  Ok(Ok);
-  Fatal(Fatal);
+namespace shape {
+  enum Return {
+    Square(Square);
+    Shape(Shape);
+  }
 }
 
-enum ShapeResult {
-  Square(Square);
-  Shape(Shape);
-}
-
-enum SendOutcome {
-  Ok(Ok);
-  Fail(Fail);
+namespace send {
+  enum Outcome {
+    Ok(Ok);
+    Fail(Fail);
+  }
 }

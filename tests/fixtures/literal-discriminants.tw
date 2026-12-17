@@ -15,26 +15,26 @@ module "literal-discriminants" {
 
   interface Scaled {
     @js(object = { scale = scale })
-    new(scale: ScaledScale);
-    get scale(): ScaledScale;
-    set scale(value: ScaledScale);
+    new(scale: Scaled.Scale);
+    get scale(): Scaled.Scale;
+    set scale(value: Scaled.Scale);
   }
 
-  level(): LevelResult throws;
-  direction(): DirectionResult throws;
+  level(): level.Return throws;
+  direction(): direction.Return throws;
 
   interface Feedback {
     @js(object = { value = value })
-    new(value: FeedbackValue!);
-    get value(): FeedbackValue!;
+    new(value: Feedback.Value!);
+    get value(): Feedback.Value!;
   }
 
-  ratio(): RatioResult throws;
-  count(): CountResult throws;
-  wide(): WideResult throws;
-  size(): SizeResult throws;
-  repeat(): RepeatResult throws;
-  flag(): FlagResult throws;
+  ratio(): ratio.Return throws;
+  count(): count.Return throws;
+  wide(): wide.Return throws;
+  size(): size.Return throws;
+  repeat(): repeat.Return throws;
+  flag(): flag.Return throws;
 
   enum KeepAlive {
     @js(0) Zero;
@@ -42,57 +42,77 @@ module "literal-discriminants" {
     @js(2) Two;
   }
 
-  enum ScaledScale {
-    @js(-1) NegOne;
-    @js(0.5) N0Dot5;
+  namespace Scaled {
+    enum Scale {
+      @js(-1) NegOne;
+      @js(0.5) N0Dot5;
+    }
   }
 
-  enum LevelResult {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+  namespace level {
+    enum Return {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
-  enum DirectionResult {
-    @js(-1) NegOne;
-    @js(0) Zero;
-    @js(1) One;
+  namespace direction {
+    enum Return {
+      @js(-1) NegOne;
+      @js(0) Zero;
+      @js(1) One;
+    }
   }
 
-  enum FeedbackValue {
-    @js(-1) NegOne;
-    @js(1) One;
+  namespace Feedback {
+    enum Value {
+      @js(-1) NegOne;
+      @js(1) One;
+    }
   }
 
-  enum RatioResult {
-    @js(0.5) N0Dot5;
-    @js(1) One;
+  namespace ratio {
+    enum Return {
+      @js(0.5) N0Dot5;
+      @js(1) One;
+    }
   }
 
-  enum CountResult {
-    @js(0) Zero;
-    @fallback Other(F64);
+  namespace count {
+    enum Return {
+      @js(0) Zero;
+      @fallback Other(F64);
+    }
   }
 
-  enum WideResult {
-    @js(0) Zero;
-    @js(4294967296) N4294967296;
+  namespace wide {
+    enum Return {
+      @js(0) Zero;
+      @js(4294967296) N4294967296;
+    }
   }
 
-  enum SizeResult {
-    @js("auto") Auto;
-    @js(0) Zero;
+  namespace size {
+    enum Return {
+      @js("auto") Auto;
+      @js(0) Zero;
+    }
   }
 
-  enum RepeatResult {
-    @js(true) True;
-    @js("x") X;
-    @js("y") Y;
+  namespace repeat {
+    enum Return {
+      @js(true) True;
+      @js("x") X;
+      @js("y") Y;
+    }
   }
 
-  enum FlagResult {
-    Bool(bool);
-    ArrayBuffer(ArrayBuffer);
+  namespace flag {
+    enum Return {
+      Bool(bool);
+      ArrayBuffer(ArrayBuffer);
+    }
   }
 
   export { level, direction, ratio, count, wide, size, repeat, flag, KeepAlive, Options, Scaled, Feedback };

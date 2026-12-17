@@ -191,6 +191,14 @@ impl<'a> Validator<'a> {
         self.errors.borrow_mut().push(Error::new(span, message));
     }
 
+    /// A declaration in a namespace is named by a path through it, which
+    /// no built-in is.
+    fn type_name(&self, span: Span, name: &str, cx: &Context<'a>) {
+        if cx.namespace.is_empty() {
+            self.builtin_name(span, name);
+        }
+    }
+
     fn builtin_name(&self, span: Span, name: &str) {
         if is_builtin_name(name) {
             self.err(
@@ -444,7 +452,7 @@ impl<'a> Validator<'a> {
     /// through a type constructor.
     fn alias(&self, a: &'a Alias, cx: &Context<'a>) {
         let span = a.meta.span;
-        self.builtin_name(span, &a.name);
+        self.type_name(span, &a.name, cx);
         let acx = cx.with_tparams(&a.tparams);
         self.tparams(span, &a.tparams, &acx);
         self.in_alias.set(true);
@@ -637,7 +645,7 @@ impl<'a> Validator<'a> {
 
     fn class(&self, c: &'a Class, cx: &Context<'a>, exported: bool) {
         let span = c.meta.span;
-        self.builtin_name(span, &c.name);
+        self.type_name(span, &c.name, cx);
         let ccx = cx.with_class(c);
         self.tparams(span, &c.tparams, &ccx);
         self.assoc(c, &ccx);
@@ -844,7 +852,7 @@ impl<'a> Validator<'a> {
             }
             self.member(m, None, Pos::ImportParam, cx, true);
         }
-        self.builtin_name(span, &e.name);
+        self.type_name(span, &e.name, cx);
         let mut p = cx
             .namespace
             .iter()

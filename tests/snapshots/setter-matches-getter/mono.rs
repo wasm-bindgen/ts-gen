@@ -12,16 +12,16 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "fractionalSecondDigits")]
     pub fn fractional_second_digits(
         this: &DigitsOptions,
-    ) -> Option<DigitsOptionsFractionalSecondDigits>;
+    ) -> Option<digits_options::FractionalSecondDigits>;
     #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
     pub fn set_fractional_second_digits(
         this: &DigitsOptions,
-        val: &DigitsOptionsFractionalSecondDigits,
+        val: &digits_options::FractionalSecondDigits,
     );
     #[wasm_bindgen(method, getter, js_name = "roundingMode")]
-    pub fn rounding_mode(this: &DigitsOptions) -> Option<DigitsOptionsRoundingMode>;
+    pub fn rounding_mode(this: &DigitsOptions) -> Option<digits_options::RoundingMode>;
     #[wasm_bindgen(method, setter, js_name = "roundingMode")]
-    pub fn set_rounding_mode(this: &DigitsOptions, val: DigitsOptionsRoundingMode);
+    pub fn set_rounding_mode(this: &DigitsOptions, val: digits_options::RoundingMode);
 }
 impl DigitsOptions {
     pub fn new() -> DigitsOptions {
@@ -42,11 +42,11 @@ pub struct DigitsOptionsBuilder {
     inner: DigitsOptions,
 }
 impl DigitsOptionsBuilder {
-    pub fn fractional_second_digits(self, val: &DigitsOptionsFractionalSecondDigits) -> Self {
+    pub fn fractional_second_digits(self, val: &digits_options::FractionalSecondDigits) -> Self {
         self.inner.set_fractional_second_digits(val);
         self
     }
-    pub fn rounding_mode(self, val: DigitsOptionsRoundingMode) -> Self {
+    pub fn rounding_mode(self, val: digits_options::RoundingMode) -> Self {
         self.inner.set_rounding_mode(val);
         self
     }
@@ -65,12 +65,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RequiredDigits;
     #[wasm_bindgen(method, getter)]
-    pub fn digits(this: &RequiredDigits) -> RequiredDigitsDigits;
+    pub fn digits(this: &RequiredDigits) -> required_digits::Digits;
     #[wasm_bindgen(method, setter)]
-    pub fn set_digits(this: &RequiredDigits, val: &RequiredDigitsDigits);
+    pub fn set_digits(this: &RequiredDigits, val: &required_digits::Digits);
 }
 impl RequiredDigits {
-    pub fn new(digits: &RequiredDigitsDigits) -> RequiredDigits {
+    pub fn new(digits: &required_digits::Digits) -> RequiredDigits {
         let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_digits(digits);
         inner
@@ -82,12 +82,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Toggle;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Toggle) -> ToggleMode;
+    pub fn mode(this: &Toggle) -> toggle::Mode;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Toggle, val: &ToggleMode);
+    pub fn set_mode(this: &Toggle, val: &toggle::Mode);
 }
 impl Toggle {
-    pub fn new(mode: &ToggleMode) -> Toggle {
+    pub fn new(mode: &toggle::Mode) -> Toggle {
         let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
         inner
@@ -101,13 +101,13 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn effort(this: &Reasoning) -> Option<ReasoningEffort>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_effort(this: &Reasoning, val: ReasoningEffortKind);
+    pub fn set_effort(this: &Reasoning, val: reasoning::Effort);
     #[wasm_bindgen(method, setter, js_name = "effort")]
     fn __set_effort_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn verbosity(this: &Reasoning) -> Option<ReasoningVerbosity>;
+    pub fn verbosity(this: &Reasoning) -> Option<reasoning::Verbosity>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_verbosity(this: &Reasoning, val: ReasoningVerbosity);
+    pub fn set_verbosity(this: &Reasoning, val: reasoning::Verbosity);
     #[wasm_bindgen(method, setter, js_name = "verbosity")]
     fn __set_verbosity_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
 }
@@ -138,7 +138,7 @@ pub struct ReasoningBuilder {
     inner: Reasoning,
 }
 impl ReasoningBuilder {
-    pub fn effort(self, val: ReasoningEffortKind) -> Self {
+    pub fn effort(self, val: reasoning::Effort) -> Self {
         self.inner.set_effort(val);
         self
     }
@@ -146,7 +146,7 @@ impl ReasoningBuilder {
         self.inner.set_effort_with_null();
         self
     }
-    pub fn verbosity(self, val: ReasoningVerbosity) -> Self {
+    pub fn verbosity(self, val: reasoning::Verbosity) -> Self {
         self.inner.set_verbosity(val);
         self
     }
@@ -171,58 +171,74 @@ pub enum ReasoningEffort {
     Medium = "medium",
     High = "high",
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum DigitsOptionsFractionalSecondDigits {
-    Auto = "auto",
-    F64(f64),
-}
-impl ::core::convert::From<f64> for DigitsOptionsFractionalSecondDigits {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+pub mod digits_options {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum FractionalSecondDigits {
+        Auto = "auto",
+        F64(f64),
+    }
+    impl ::core::convert::From<f64> for FractionalSecondDigits {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum RoundingMode {
+        Ceil = "ceil",
+        Floor = "floor",
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DigitsOptionsRoundingMode {
-    Ceil = "ceil",
-    Floor = "floor",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum RequiredDigitsDigits {
-    Auto = "auto",
-    F64(f64),
-}
-impl ::core::convert::From<f64> for RequiredDigitsDigits {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+pub mod required_digits {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Digits {
+        Auto = "auto",
+        F64(f64),
+    }
+    impl ::core::convert::From<f64> for Digits {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ToggleMode {
-    Bool(bool),
-    X = "x",
-    Y = "y",
-}
-impl ::core::convert::From<bool> for ToggleMode {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
+pub mod toggle {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Mode {
+        Bool(bool),
+        X = "x",
+        Y = "y",
+    }
+    impl ::core::convert::From<bool> for Mode {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReasoningEffortKind {
-    Minimal = "minimal",
-    Low = "low",
-    Medium = "medium",
-    High = "high",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReasoningVerbosity {
-    Low = "low",
-    Medium = "medium",
-    High = "high",
+pub mod reasoning {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Effort {
+        Minimal = "minimal",
+        Low = "low",
+        Medium = "medium",
+        High = "high",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Verbosity {
+        Low = "low",
+        Medium = "medium",
+        High = "high",
+    }
 }

@@ -15,7 +15,7 @@ module "x:shapes" {
     b() throws;
   }
 
-  list(): ListResult throws;
+  list(): list.Return throws;
 
   type Id = str;
 
@@ -24,9 +24,11 @@ module "x:shapes" {
     B(B);
   }
 
-  enum ListResult {
-    StrArray(arr<str>);
-    Future(future<AOrB>);
+  namespace list {
+    enum Return {
+      StrArray(arr<str>);
+      Future(future<AOrB>);
+    }
   }
 
   export { list, Base, A, B, Id };

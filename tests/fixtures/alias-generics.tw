@@ -9,7 +9,7 @@ interface Request<Meta = Any> {
 }
 
 class Client {
-  send(input: ClientInput) throws;
+  send(input: Client.Input) throws;
   sendDefault(input: Info) throws;
   pairs(): future<(f64, str)>;
   same(): future<(f64, f64)>;
@@ -49,19 +49,23 @@ module "hidden" {
 module "uses" {
   tag(t: (str, "shapes"._Shape)) throws;
   triple(t: (f64, str, "hidden".Hidden)) throws;
-  either(e: EitherE) throws;
+  either(e: either.E) throws;
 
-  enum EitherE {
-    F64(f64);
-    Hidden("hidden".Hidden);
+  namespace either {
+    enum E {
+      F64(f64);
+      Hidden("hidden".Hidden);
+    }
   }
 
   export { tag, triple, either };
 }
 
-enum ClientInput {
-  Request(.Request<Request<Any>>);
-  Str(str);
+namespace Client {
+  enum Input {
+    Request(.Request<Request<Any>>);
+    Str(str);
+  }
 }
 
 enum Info {

@@ -14,25 +14,25 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn feed(this: &Walker, result: &IteratorNext) -> Result<(), JsValue>;
     #[wasm_bindgen(method, getter)]
-    pub fn style(this: &Walker) -> DurationFormatStyle;
+    pub fn style(this: &Walker) -> IntlDurationFormatStyle;
     #[wasm_bindgen(method, setter)]
-    pub fn set_style(this: &Walker, val: DurationFormatStyle);
+    pub fn set_style(this: &Walker, val: IntlDurationFormatStyle);
     #[wasm_bindgen(method, getter)]
-    pub fn written(this: &Walker) -> WalkerWritten;
+    pub fn written(this: &Walker) -> walker::Written;
     #[wasm_bindgen(method, setter)]
-    pub fn set_written(this: &Walker, val: WalkerWritten);
+    pub fn set_written(this: &Walker, val: walker::Written);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn format(style: DurationFormatStyle) -> Result<(), JsValue>;
+    pub fn format(style: IntlDurationFormatStyle) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "format")]
     pub fn format_with_display(
-        style: DurationFormatStyle,
-        display: DurationFormatDisplayOption,
+        style: IntlDurationFormatStyle,
+        display: IntlDurationFormatDisplayOption,
     ) -> Result<(), JsValue>;
 }
 pub mod clock {
@@ -41,12 +41,24 @@ pub mod clock {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Clock")]
-        pub fn style() -> Result<DurationFormatStyle, JsValue>;
+        pub fn style() -> Result<IntlDurationFormatStyle, JsValue>;
+    }
+}
+pub mod walker {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Written {
+        Long = "long",
+        Short = "short",
+        Narrow = "narrow",
+        Digital = "digital",
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WalkerWritten {
+pub enum IntlDurationFormatStyle {
     Long = "long",
     Short = "short",
     Narrow = "narrow",
@@ -54,15 +66,7 @@ pub enum WalkerWritten {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DurationFormatStyle {
-    Long = "long",
-    Short = "short",
-    Narrow = "narrow",
-    Digital = "digital",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DurationFormatDisplayOption {
+pub enum IntlDurationFormatDisplayOption {
     Always = "always",
     Auto = "auto",
 }

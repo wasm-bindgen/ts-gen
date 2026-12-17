@@ -195,9 +195,10 @@ skip only by the messages in its `SKIPS`.
 A name is stable under additions where it depends on nothing that can be
 added: itself, and what owns it (LOWERING.md, "Declared and named").
 `names-grow` holds that of new declarations. `names-extend` adds members
-to a class or an interface the text declares, where an overload still
-renames its siblings' variants: it is in `OPEN`, the oracles that don't
-hold yet, which a run takes only by name.
+to a class or an interface the text declares, where a member still
+renames what its owner has: a parameter of other arms the enum of a
+property of its name, an instance member a static of its name. It is in
+`OPEN`, the oracles that don't hold yet, which a run takes only by name.
 
 `tests/growth/` holds the additions that renamed a declaration once, each
 a `.d.ts` with a `//! @added` line: the names of what is above the line

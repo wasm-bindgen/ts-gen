@@ -747,13 +747,13 @@ external fun unbox_AutoOrHourOrMinuteOrHoursOrMinutes(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_AutoOrHourOrMinuteOrHoursOrMinutes(p0: Int): JsAny?
 
-/** tw:unbox StepperNextResult */
+/** tw:unbox Stepper.NextResult */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_StepperNextResult(p0: JsAny?): Int
+external fun unbox_Stepper_NextResult(p0: JsAny?): Int
 
-/** tw:box StepperNextResult */
+/** tw:box Stepper.NextResult */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_StepperNextResult(p0: Int, p1: JsAny?): JsAny?
+external fun box_Stepper_NextResult(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:unbox AutoOrHourOrWeek */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -771,13 +771,13 @@ external fun unbox_AutoOrHour(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_AutoOrHour(p0: Int): JsAny?
 
-/** tw:unbox AiSizesResult */
+/** tw:unbox Ai.SizesResult */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_AiSizesResult(p0: JsAny?): Int
+external fun unbox_Ai_SizesResult(p0: JsAny?): Int
 
-/** tw:box AiSizesResult */
+/** tw:box Ai.SizesResult */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_AiSizesResult(p0: Int, p1: Double, p2: JsAny?): JsAny?
+external fun box_Ai_SizesResult(p0: Int, p1: Double, p2: JsAny?): JsAny?
 
 /** tw:unbox YearOrMonthOrDayOrHourOrMinuteOrSecond */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

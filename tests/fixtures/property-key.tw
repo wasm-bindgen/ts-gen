@@ -3,32 +3,40 @@ ir 1;
 with std;
 
 module "property-key" {
-  hasKey(key: HasKeyKey): bool throws;
-  firstKey(): FirstKeyResult throws;
-  keys(): arr<KeysResult> throws;
-  setValue(value: SetValueValue) throws;
+  hasKey(key: hasKey.Key): bool throws;
+  firstKey(): firstKey.Return throws;
+  keys(): arr<keys.Return> throws;
+  setValue(value: setValue.Value) throws;
 
-  enum HasKeyKey {
-    Str(str);
-    F64(f64);
-    Symbol(Symbol);
+  namespace hasKey {
+    enum Key {
+      Str(str);
+      F64(f64);
+      Symbol(Symbol);
+    }
   }
 
-  enum FirstKeyResult {
-    Str(str);
-    F64(f64);
-    Symbol(Symbol);
+  namespace firstKey {
+    enum Return {
+      Str(str);
+      F64(f64);
+      Symbol(Symbol);
+    }
   }
 
-  enum KeysResult {
-    Str(str);
-    F64(f64);
-    Symbol(Symbol);
+  namespace keys {
+    enum Return {
+      Str(str);
+      F64(f64);
+      Symbol(Symbol);
+    }
   }
 
-  enum SetValueValue {
-    Str(str);
-    F64(f64);
+  namespace setValue {
+    enum Value {
+      Str(str);
+      F64(f64);
+    }
   }
 
   export { hasKey, firstKey, keys, setValue };

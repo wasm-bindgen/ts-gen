@@ -1428,8 +1428,8 @@ fn std_lib() {
     assert_eq!(
         skipped,
         [
-            "BigInt64Array#sort(fn(i64,i64)->BigInt64ArrayCompareFn)",
-            "BigUint64Array#sort(fn(u64,u64)->BigUint64ArrayCompareFn)",
+            "BigInt64Array#sort(fn(i64,i64)->BigInt64Array.CompareFn)",
+            "BigUint64Array#sort(fn(u64,u64)->BigUint64Array.CompareFn)",
         ],
         "std skips members"
     );

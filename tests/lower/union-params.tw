@@ -21,12 +21,12 @@ interface Part {
 send(body: Body) throws;
 sendMaybe() throws;
 sendMaybe(body: Body) throws;
-sendAny(body: SendAnyBody) throws;
+sendAny(body: sendAny.Body) throws;
 sendPiece(piece: Piece) throws;
 sendPayload(body: Body) throws;
 sendLoose(body: Body) throws;
 wrapDefault(w: Wrapped) throws;
-wrapBlob(w: WrapBlobW) throws;
+wrapBlob(w: wrapBlob.W) throws;
 tagged(t: Tagged) throws;
 
 interface Handler {
@@ -34,7 +34,7 @@ interface Handler {
   take(piece: Piece) throws;
 }
 
-scalar(v: ScalarV!) throws;
+scalar(v: scalar.V!) throws;
 sendRest(body: Body) throws;
 
 interface Settings {
@@ -58,15 +58,15 @@ interface Universal {
 }
 
 configure(s: Universal) throws;
-compare(operand: CompareOperand) throws;
+compare(operand: compare.Operand) throws;
 
 interface Filter {
   @js(object)
   new();
-  get eq(): FilterEq?;
-  set eq(value: FilterEq!);
-  get ne(): FilterNe?;
-  set ne(value: FilterNe);
+  get eq(): Filter.Eq?;
+  set eq(value: Filter.Eq!);
+  get ne(): Filter.Ne?;
+  set ne(value: Filter.Ne);
 }
 
 namespace Flag {
@@ -80,11 +80,11 @@ namespace Flag {
 interface Flagged {
   @js(object)
   new();
-  get flag(): FlaggedFlag?;
-  set flag(value: FlaggedFlag);
+  get flag(): Flagged.Flag?;
+  set flag(value: Flagged.Flag);
 }
 
-flagged(flag: FlaggedFlag) throws;
+flagged(flag: flagged.Flag) throws;
 
 class Box<T> {
   get value(): T;
@@ -92,12 +92,12 @@ class Box<T> {
 }
 
 digest(data: buffer): ArrayBuffer throws;
-store(key: str, value: StoreValue) throws;
-storeBlob(value: StoreBlobValue) throws;
+store(key: str, value: store.Value) throws;
+storeBlob(value: storeBlob.Value) throws;
 load(): buffer! throws;
-loadText(): LoadTextResult throws;
+loadText(): loadText.Return throws;
 join(parts: arr<buffer>): future<buffer>;
-boxed(): Box<BoxedResult> throws;
+boxed(): Box<boxed.Return> throws;
 /// * `data`
 hash(data: buffer) throws;
 /// * `data`
@@ -120,8 +120,8 @@ interface Frame {
   new(payload: buffer);
   get payload(): buffer;
   set payload(value: buffer);
-  get tag(): FrameTag?;
-  set tag(value: FrameTag);
+  get tag(): Frame.Tag?;
+  set tag(value: Frame.Tag);
 }
 
 enum Body {
@@ -164,9 +164,11 @@ interface ArrayBufferView {}
 
 class Uint8Array {}
 
-enum SendAnyBody {
-  Str(str);
-  Blob(Blob);
+namespace sendAny {
+  enum Body {
+    Str(str);
+    Blob(Blob);
+  }
 }
 
 enum Wrapped {
@@ -174,9 +176,11 @@ enum Wrapped {
   Part(.Part);
 }
 
-enum WrapBlobW {
-  Blob(Blob);
-  Part(.Part);
+namespace wrapBlob {
+  enum W {
+    Blob(Blob);
+    Part(.Part);
+  }
 }
 
 enum Tagged {
@@ -184,56 +188,81 @@ enum Tagged {
   Stream(.Stream);
 }
 
-enum ScalarV {
-  Str(str);
-  F64(f64);
+namespace scalar {
+  enum V {
+    Str(str);
+    F64(f64);
+  }
 }
 
-enum CompareOperand {
-  Str(str);
-  F64(f64);
-  Bool(bool);
+namespace compare {
+  enum Operand {
+    Str(str);
+    F64(f64);
+    Bool(bool);
+  }
 }
 
-enum FilterEq {
-  Str(str);
-  F64(f64);
-  Bool(bool);
+namespace Filter {
+  enum Eq {
+    Str(str);
+    F64(f64);
+    Bool(bool);
+  }
+
+  enum Ne {
+    Str(str);
+    F64(f64);
+    Bool(bool);
+  }
 }
 
-enum FilterNe {
-  Str(str);
-  F64(f64);
-  Bool(bool);
+namespace Flagged {
+  enum Flag {
+    Str(str);
+    Bool(bool);
+  }
 }
 
-enum FlaggedFlag {
-  Str(str);
-  Bool(bool);
+namespace flagged {
+  enum Flag {
+    Str(str);
+    Bool(bool);
+  }
 }
 
-enum StoreValue {
-  Str(str);
-  Buffer(buffer);
+namespace store {
+  enum Value {
+    Str(str);
+    Buffer(buffer);
+  }
 }
 
-enum StoreBlobValue {
-  Blob(Blob);
-  Buffer(buffer);
-  Str(str);
+namespace storeBlob {
+  enum Value {
+    Blob(Blob);
+    Buffer(buffer);
+    Str(str);
+  }
 }
 
-enum LoadTextResult {
-  Buffer(buffer);
-  Str(str);
+namespace loadText {
+  enum Return {
+    Buffer(buffer);
+    Str(str);
+  }
 }
 
-enum BoxedResult {
-  ArrayBuffer(ArrayBuffer);
-  ArrayBufferView(ArrayBufferView);
+namespace boxed {
+  enum Return {
+    ArrayBuffer(ArrayBuffer);
+    ArrayBufferView(ArrayBufferView);
+  }
 }
 
-enum FrameTag {
-  Buffer(buffer);
-  Str(str);
+namespace Frame {
+  enum Tag {
+    Buffer(buffer);
+    Str(str);
+  }
 }

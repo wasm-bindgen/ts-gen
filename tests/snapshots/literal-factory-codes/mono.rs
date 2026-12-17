@@ -10,9 +10,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ok_;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &Ok_) -> OkCode;
+    pub fn code(this: &Ok_) -> ok::Code;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Ok_, val: OkCode);
+    pub fn set_code(this: &Ok_, val: ok::Code);
     #[wasm_bindgen(method, setter, js_name = "code")]
     fn __set_code_200(this: &Ok_, val: f64);
     #[wasm_bindgen(method, getter)]
@@ -42,9 +42,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Missing;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &Missing) -> MissingCode;
+    pub fn code(this: &Missing) -> missing::Code;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Missing, val: MissingCode);
+    pub fn set_code(this: &Missing, val: missing::Code);
     #[wasm_bindgen(method, setter, js_name = "code")]
     fn __set_code_404(this: &Missing, val: f64);
     #[wasm_bindgen(method, getter)]
@@ -95,15 +95,23 @@ pub enum Code {
     N200 = 200u32,
     N404 = 404u32,
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum OkCode {
-    N200 = 200u32,
+pub mod ok {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Code {
+        N200 = 200u32,
+    }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum MissingCode {
-    N404 = 404u32,
+pub mod missing {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Code {
+        N404 = 404u32,
+    }
 }

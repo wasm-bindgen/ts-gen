@@ -42,24 +42,30 @@ namespace Shapes {
     set body(value: str);
   }
 
-  pick(kind: f64): PickResult throws;
-  pickAny(kind: f64): PickAnyResult throws;
-  pickOrText(kind: f64): PickOrTextResult throws;
+  pick(kind: f64): pick.Return throws;
+  pickAny(kind: f64): pickAny.Return throws;
+  pickOrText(kind: f64): pickOrText.Return throws;
 
-  enum PickResult {
-    Ticket(Ticket);
-    RoundingOptions(RoundingOptions);
+  namespace pick {
+    enum Return {
+      Ticket(Ticket);
+      RoundingOptions(RoundingOptions);
+    }
   }
 
-  enum PickAnyResult {
-    Ticket(Ticket);
-    RoundingOptions(RoundingOptions);
-    Init(Init);
+  namespace pickAny {
+    enum Return {
+      Ticket(Ticket);
+      RoundingOptions(RoundingOptions);
+      Init(Init);
+    }
   }
 
-  enum PickOrTextResult {
-    RoundingOptions(RoundingOptions);
-    Str(str);
+  namespace pickOrText {
+    enum Return {
+      RoundingOptions(RoundingOptions);
+      Str(str);
+    }
   }
 }
 
@@ -84,17 +90,19 @@ module "shape-checks" {
     new a(a: f64);
     @js(object = { kind = "b", b = b })
     new b(b: str);
-    get kind(): ChoiceKind;
-    set kind(value: ChoiceKind);
+    get kind(): Choice.Kind;
+    set kind(value: Choice.Kind);
     get a(): f64?;
     set a(value: f64);
     get b(): str?;
     set b(value: str);
   }
 
-  enum ChoiceKind {
-    @js("a") A;
-    @js("b") B;
+  namespace Choice {
+    enum Kind {
+      @js("a") A;
+      @js("b") B;
+    }
   }
 
   export { ModuleOptions, Choice };

@@ -550,9 +550,9 @@ export enum AutoOrHourOrMinuteOrHoursOrMinutes {
   Minutes = 5,
 }
 
-export sealed class StepperNextResult {
-  case StepperNextResultStep(value: Step<externref>)
-  case StepperNextResultDone(value: Done<externref>)
+export sealed class Stepper_NextResult {
+  case Stepper_NextResultStep(value: Step<externref>)
+  case Stepper_NextResultDone(value: Done<externref>)
 }
 
 export enum AutoOrHourOrWeek {
@@ -566,9 +566,9 @@ export enum AutoOrHour {
   Hour = 2,
 }
 
-export sealed class AiSizesResult {
-  case AiSizesResultF64(value: f64)
-  case AiSizesResultStr(value: String)
+export sealed class Ai_SizesResult {
+  case Ai_SizesResultF64(value: f64)
+  case Ai_SizesResultStr(value: String)
 }
 
 export enum YearOrMonthOrDayOrHourOrMinuteOrSecond {
@@ -1178,9 +1178,9 @@ export extension class Done<R> on externref {
 }
 
 export extension class Stepper<T, R> on externref {
-  next(): StepperNextResult {
+  next(): Stepper_NextResult {
     let (r0, r1) = __Stepper_next<T, R>((this as externref));
-    return (__StepperNextResult_decode(r0, r1) as StepperNextResult);
+    return (__Stepper_NextResult_decode(r0, r1) as Stepper_NextResult);
   }
 }
 
@@ -1473,9 +1473,9 @@ export extension class Ai on externref {
     let (r0, r1, r2) = __Ai_size((this as externref), key);
     return (__SizesKind_decode(r0, r1, r2) as SizesKind);
   }
-  sizes(): AiSizesResult {
+  sizes(): Ai_SizesResult {
     let (r0, r1, r2) = __Ai_sizes((this as externref));
-    return (__AiSizesResult_decode(r0, r1, r2) as AiSizesResult);
+    return (__Ai_SizesResult_decode(r0, r1, r2) as Ai_SizesResult);
   }
 }
 
@@ -2211,9 +2211,9 @@ export function __tw_trampoline2<U>(env: anyref, p0_0: f64): U {
   return result;
 }
 
-export function __StepperNextResult_decode(arm: i32, s0: externref | null): StepperNextResult | null {
-  if (arm == 1) { return new StepperNextResultStep((s0 as Step<externref>)); }
-  if (arm == 2) { return new StepperNextResultDone((s0 as Done<externref>)); }
+export function __Stepper_NextResult_decode(arm: i32, s0: externref | null): Stepper_NextResult | null {
+  if (arm == 1) { return new Stepper_NextResultStep((s0 as Step<externref>)); }
+  if (arm == 2) { return new Stepper_NextResultDone((s0 as Done<externref>)); }
   return null;
 }
 
@@ -2261,9 +2261,9 @@ export function __SizesKind_decode(arm: i32, s0: f64, s1: externref | null): Siz
   return null;
 }
 
-export function __AiSizesResult_decode(arm: i32, s0: f64, s1: externref | null): AiSizesResult | null {
-  if (arm == 1) { return new AiSizesResultF64(s0); }
-  if (arm == 2) { return new AiSizesResultStr(String.fromHandle(s1 as externref)); }
+export function __Ai_SizesResult_decode(arm: i32, s0: f64, s1: externref | null): Ai_SizesResult | null {
+  if (arm == 1) { return new Ai_SizesResultF64(s0); }
+  if (arm == 2) { return new Ai_SizesResultStr(String.fromHandle(s1 as externref)); }
   return null;
 }
 

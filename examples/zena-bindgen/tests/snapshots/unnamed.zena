@@ -295,14 +295,14 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
-export sealed class WebSocketOptions {
-  case WebSocketOptionsBool(value: boolean)
-  case WebSocketOptionsAddEventListenerOptions(value: AddEventListenerOptions)
+export sealed class WebSocket_Options {
+  case WebSocket_OptionsBool(value: boolean)
+  case WebSocket_OptionsAddEventListenerOptions(value: AddEventListenerOptions)
 }
 
-export sealed class DispatchResult {
-  case DispatchResultCloseEvent(value: CloseEvent)
-  case DispatchResultMessageEvent(value: MessageEvent)
+export sealed class dispatch_Return {
+  case dispatch_ReturnCloseEvent(value: CloseEvent)
+  case dispatch_ReturnMessageEvent(value: MessageEvent)
 }
 
 export extension class Event on externref {
@@ -396,8 +396,8 @@ export extension class WebSocket on externref {
   addEventListener(type_: String, listener: (a0: Event) => externref | null): void {
     __WebSocket_addEventListener((this as externref), type_, (listener as anyref));
   }
-  addEventListener(type_: String, listener: (a0: Event) => externref | null, options: WebSocketOptions): void {
-    let (t1, t2, t3) = __WebSocketOptions_encode(options);
+  addEventListener(type_: String, listener: (a0: Event) => externref | null, options: WebSocket_Options): void {
+    let (t1, t2, t3) = __WebSocket_Options_encode(options);
     __WebSocket_addEventListener2((this as externref), type_, (listener as anyref), t1, t2, t3);
   }
 }
@@ -501,7 +501,7 @@ declare function __Document_createElement(p0: externref, p1: String): HTMLElemen
 @external("tw:js/global", "WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any)", "tw, throws:err")
 declare function __WebSocket_addEventListener(p0: externref, p1: String, p2: anyref): void;
 
-@external("tw:js/global", "WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any,WebSocketOptions)", "tw, throws:err")
+@external("tw:js/global", "WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any,WebSocket.Options)", "tw, throws:err")
 declare function __WebSocket_addEventListener2(p0: externref, p1: String, p2: anyref, p3: i32, p4: i32, p5: externref | null): void;
 
 @external("tw:js/global", "AddEventListenerOptions.new()", "tw")
@@ -564,10 +564,10 @@ export function __tw_trampoline(env: anyref, p0_0: Event): externref | null {
   return result;
 }
 
-export function __WebSocketOptions_encode(v: WebSocketOptions | null): inline (i32, i32, externref | null) {
+export function __WebSocket_Options_encode(v: WebSocket_Options | null): inline (i32, i32, externref | null) {
   if (v == null) { return (0, 0, null); }
-  if (v is WebSocketOptionsBool) { return (1, (if ((v as WebSocketOptionsBool).value) 1 else 0), null); }
-  if (v is WebSocketOptionsAddEventListenerOptions) { return (2, 0, ((v as WebSocketOptionsAddEventListenerOptions).value as externref)); }
+  if (v is WebSocket_OptionsBool) { return (1, (if ((v as WebSocket_OptionsBool).value) 1 else 0), null); }
+  if (v is WebSocket_OptionsAddEventListenerOptions) { return (2, 0, ((v as WebSocket_OptionsAddEventListenerOptions).value as externref)); }
   return (0, 0, null);
 }
 
@@ -579,9 +579,9 @@ export function __tw_trampoline2(env: anyref, p0_0: Event): void {
   __tw_entered();
 }
 
-export function __DispatchResult_decode(arm: i32, s0: externref | null): DispatchResult | null {
-  if (arm == 1) { return new DispatchResultCloseEvent((s0 as CloseEvent)); }
-  if (arm == 2) { return new DispatchResultMessageEvent((s0 as MessageEvent)); }
+export function __dispatch_Return_decode(arm: i32, s0: externref | null): dispatch_Return | null {
+  if (arm == 1) { return new dispatch_ReturnCloseEvent((s0 as CloseEvent)); }
+  if (arm == 2) { return new dispatch_ReturnMessageEvent((s0 as MessageEvent)); }
   return null;
 }
 
@@ -593,19 +593,19 @@ export function addEventListenerWithEventListenerObject(type_: String, handler: 
   __addEventListener2(type_, handler);
 }
 
-export function dispatch(event: CloseEvent): DispatchResult {
+export function dispatch(event: CloseEvent): dispatch_Return {
   let (r0, r1) = __dispatch(event);
-  return (__DispatchResult_decode(r0, r1) as DispatchResult);
+  return (__dispatch_Return_decode(r0, r1) as dispatch_Return);
 }
 
-export function dispatch(event: MessageEvent): DispatchResult {
+export function dispatch(event: MessageEvent): dispatch_Return {
   let (r0, r1) = __dispatch2(event);
-  return (__DispatchResult_decode(r0, r1) as DispatchResult);
+  return (__dispatch_Return_decode(r0, r1) as dispatch_Return);
 }
 
-export function dispatch(event: Event): DispatchResult {
+export function dispatch(event: Event): dispatch_Return {
   let (r0, r1) = __dispatch3(event);
-  return (__DispatchResult_decode(r0, r1) as DispatchResult);
+  return (__dispatch_Return_decode(r0, r1) as dispatch_Return);
 }
 
 export function pick<T>(x: T): T {

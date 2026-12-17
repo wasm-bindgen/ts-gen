@@ -75,7 +75,7 @@ get tally(): f64;
 interface Filter2 {
   @js(object = { SKIP = 1 })
   new();
-  get SKIP(): Filter2SKIP;
+  get SKIP(): Filter2.SKIP;
 }
 
 enum Filter {
@@ -106,6 +106,8 @@ module "remote" {
 
 interface Object {}
 
-enum Filter2SKIP {
-  @js(1) One;
+namespace Filter2 {
+  enum SKIP {
+    @js(1) One;
+  }
 }

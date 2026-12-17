@@ -160,39 +160,43 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn tagged(t: &ArrayTuple<(Number, events::Shadowed)>) -> Result<(), JsValue>;
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum LooseX {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for LooseX {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod loose {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum X {
+        String(String),
+        F64(f64),
     }
-}
-impl ::core::convert::From<::std::string::String> for LooseX {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+    impl ::core::convert::From<&str> for X {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&::std::string::String> for LooseX {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+    impl ::core::convert::From<::std::string::String> for X {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
     }
-}
-impl ::core::convert::From<::js_sys::JsString> for LooseX {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&::std::string::String> for X {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
     }
-}
-impl ::core::convert::From<&::js_sys::JsString> for LooseX {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<::js_sys::JsString> for X {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<f64> for LooseX {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+    impl ::core::convert::From<&::js_sys::JsString> for X {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<f64> for X {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }

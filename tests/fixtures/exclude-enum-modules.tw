@@ -1,8 +1,8 @@
 // ts-gen-wasm-bindgen --lib-name grades --export grades --export other --export .Grade .grade .Level .level
 ir 1;
 
-grade(): GradeResult throws;
-level(): LevelResult throws;
+grade(): grade.Return throws;
+level(): level.Return throws;
 
 enum Grade {
   @js(0) Zero;
@@ -27,7 +27,7 @@ module "grades" {
     }
   }
 
-  grade(): GradeResult throws;
+  grade(): grade.Return throws;
 
   namespace Inner {
     namespace Fine {
@@ -38,18 +38,22 @@ module "grades" {
       }
     }
 
-    grade(): GradeResult throws;
-    outer(): OuterResult throws;
+    grade(): grade.Return throws;
+    outer(): outer.Return throws;
 
-    enum GradeResult {
-      @js(0) Zero;
-      @js(7) Seven;
+    namespace grade {
+      enum Return {
+        @js(0) Zero;
+        @js(7) Seven;
+      }
     }
 
-    enum OuterResult {
-      @js(0) Zero;
-      @js(5) Five;
-      @js(10) N10;
+    namespace outer {
+      enum Return {
+        @js(0) Zero;
+        @js(5) Five;
+        @js(10) N10;
+      }
     }
   }
 
@@ -68,17 +72,21 @@ module "grades" {
     }
   }
 
-  rate(): RateResult throws;
+  rate(): rate.Return throws;
 
-  enum GradeResult {
-    @js(0) Zero;
-    @js(5) Five;
-    @js(10) N10;
+  namespace grade {
+    enum Return {
+      @js(0) Zero;
+      @js(5) Five;
+      @js(10) N10;
+    }
   }
 
-  enum RateResult {
-    @js(0) Zero;
-    @js(3) Three;
+  namespace rate {
+    enum Return {
+      @js(0) Zero;
+      @js(3) Three;
+    }
   }
 
   export { grade, Inner, rate, ExcludeRateMax, Scale, Slow };
@@ -93,8 +101,8 @@ module "other" {
     }
   }
 
-  grade(): GradeResult throws;
-  global(): GlobalResult throws;
+  grade(): grade.Return throws;
+  global(): global.Return throws;
 
   namespace Tier {
     enum Level {
@@ -104,8 +112,8 @@ module "other" {
     }
   }
 
-  level(): LevelResult throws;
-  rootLevel(): RootLevelResult throws;
+  level(): level.Return throws;
+  rootLevel(): rootLevel.Return throws;
 
   interface ExcludeRateMax {
     @js(object = { y = y })
@@ -122,44 +130,58 @@ module "other" {
     }
   }
 
-  rate(): RateResult throws;
+  rate(): rate.Return throws;
 
-  enum GradeResult {
-    @js(0) Zero;
-    @js(9) Nine;
+  namespace grade {
+    enum Return {
+      @js(0) Zero;
+      @js(9) Nine;
+    }
   }
 
-  enum GlobalResult {
-    @js(0) Zero;
-    @js(1) One;
-    @js(2) Two;
+  namespace global {
+    enum Return {
+      @js(0) Zero;
+      @js(1) One;
+      @js(2) Two;
+    }
   }
 
-  enum LevelResult {
-    @js(0) Zero;
-    @js(3) Three;
+  namespace level {
+    enum Return {
+      @js(0) Zero;
+      @js(3) Three;
+    }
   }
 
-  enum RootLevelResult {
-    @js(0) Zero;
-    @js(1) One;
+  namespace rootLevel {
+    enum Return {
+      @js(0) Zero;
+      @js(1) One;
+    }
   }
 
-  enum RateResult {
-    @js(0) Zero;
-    @js(4) Four;
+  namespace rate {
+    enum Return {
+      @js(0) Zero;
+      @js(4) Four;
+    }
   }
 
   export { grade, global, level, rootLevel, rate, ExcludeRateMax, Scale, Tier, Fast };
 }
 
-enum GradeResult {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+namespace grade {
+  enum Return {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
+  }
 }
 
-enum LevelResult {
-  @js(0) Zero;
-  @js(1) One;
+namespace level {
+  enum Return {
+    @js(0) Zero;
+    @js(1) One;
+  }
 }

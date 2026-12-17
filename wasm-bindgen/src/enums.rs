@@ -22,7 +22,7 @@ use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 use ts_gen_abi::union;
 
 use crate::decls::{overloads, Mod};
-use crate::names::{ident, js_namespace_attr, At};
+use crate::names::{ident, At};
 use crate::types::{Pos, Unbound};
 use crate::unions::{Arms, Variant};
 use crate::Gen;
@@ -130,19 +130,17 @@ impl<'a> Gen<'a> {
     pub(crate) fn enumeration(&self, e: &'a Enum, at: &At<'_>) -> TokenStream {
         let loc = at.loc(&e.name);
         let id = self.type_ident(&loc);
-        self.enum_named(e, &loc, None, &id, &self.js_namespace(at), at)
+        self.enum_named(e, &loc, None, &id, at)
     }
 
     /// [`Gen::enumeration`] of the enum `e` at `loc`, the IR's own or
-    /// the lib `lib`'s, declared in `at` under the name `id`. `js` is
-    /// the JS namespace that holds it.
+    /// the lib `lib`'s, declared in `at` under the name `id`.
     fn enum_named(
         &self,
         e: &'a Enum,
         loc: &Location,
         lib: Option<usize>,
         id: &syn::Ident,
-        js: &[String],
         at: &At<'_>,
     ) -> TokenStream {
         let Some(flat) = self.unit_enum(loc, lib, e) else {
@@ -162,10 +160,7 @@ impl<'a> Gen<'a> {
             true => crate::callables::doc(doc),
             false => quote! {},
         };
-        let mut attrs = vec![quote! { private }];
-        if numbers {
-            attrs.extend(js_namespace_attr(js));
-        }
+        let attrs = vec![quote! { private }];
         let arms = flat.arms.iter().enumerate().filter_map(|(i, a)| {
             let name = ident(&a.arm.name);
             let doc = doc(&a.arm.meta.doc);
@@ -225,7 +220,7 @@ impl<'a> Gen<'a> {
         let Some(variants) = self.payload_variants(loc, lib, e, at) else {
             return TokenStream::new();
         };
-        self.warn_merged(&id.to_string(), &variants);
+        self.warn_merged(&loc.path.join("."), &variants);
         if let [Variant {
             payload: Some(one), ..
         }] = &variants.variants[..]
@@ -297,8 +292,7 @@ impl<'a> Gen<'a> {
             let Some((_, TypeDecl::Enum(e))) = found else {
                 continue;
             };
-            let js = self.symbols.js_path(None, &loc.path[..loc.path.len() - 1]);
-            items.push(self.enum_named(e, &loc, Some(lib), &ident(&name), &js, &At::default()));
+            items.push(self.enum_named(e, &loc, Some(lib), &ident(&name), &At::default()));
         }
         quote! { #(#items)* }
     }
@@ -988,25 +982,25 @@ mod tests {
     /// bare from any module.
     #[test]
     fn a_lib_enum_no_crate_declares_is_declared_once_at_the_top_level() {
-        let ir = "class C { style(s: Intl.NumberFormatOptionsStyle): Intl.NumberFormatOptionsStyle?; digits(d: Intl.DurationFormatOptionsFractionalDigits); prim(): DateToPrimitiveResult; take(p: DateToPrimitiveResult, c: arr<BigInt64ArrayCompareFn>); }\nnamespace N { again(s: Intl.NumberFormatOptionsStyle); }";
+        let ir = "class C { style(s: Intl.NumberFormatOptionsStyle): Intl.NumberFormatOptionsStyle?; digits(d: Intl.DurationFormatOptions.FractionalDigits); prim(): Date.ToPrimitiveResult; take(p: Date.ToPrimitiveResult, c: arr<BigInt64Array.CompareFn>); }\nnamespace N { again(s: Intl.NumberFormatOptionsStyle); }";
         let out = check(
             ir,
             &[
-                "pub fn style(this: &C, s: NumberFormatOptionsStyle) -> Option<NumberFormatOptionsStyle>;",
-                "pub fn digits(this: &C, d: DurationFormatOptionsFractionalDigits);",
+                "pub fn style(this: &C, s: IntlNumberFormatOptionsStyle)\n        -> Option<IntlNumberFormatOptionsStyle>;",
+                "pub fn digits(this: &C, d: IntlDurationFormatOptionsFractionalDigits);",
                 "pub fn prim(this: &C) -> DateToPrimitiveResult;",
                 "pub fn take(this: &C, p: &DateToPrimitiveResult, c: &[BigInt64ArrayCompareFn]);",
                 "pub fn take_with_str(this: &C, p: &str, c: &[BigInt64ArrayCompareFn]);",
                 "pub fn take_with_f64(this: &C, p: f64, c: &[BigInt64ArrayCompareFn]);",
-                "pub fn again(s: NumberFormatOptionsStyle);",
-                "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",
-                "#[repr(u32)]\npub enum DurationFormatOptionsFractionalDigits {\n    Zero = 0u32,",
+                "pub fn again(s: IntlNumberFormatOptionsStyle);",
+                "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum IntlNumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",
+                "#[repr(u32)]\npub enum IntlDurationFormatOptionsFractionalDigits {\n    Zero = 0u32,",
                 "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum DateToPrimitiveResult {\n    String(String),\n    F64(f64),\n}",
                 "pub enum BigInt64ArrayCompareFn {\n    F64(f64),\n    BigInt(BigInt),\n}",
                 "impl ::core::convert::From<f64> for DateToPrimitiveResult {",
             ],
         );
-        for name in ["NumberFormatOptionsStyle", "DateToPrimitiveResult"] {
+        for name in ["IntlNumberFormatOptionsStyle", "DateToPrimitiveResult"] {
             assert_eq!(
                 out.matches(&format!("pub enum {name} ")).count(),
                 1,
@@ -1023,12 +1017,12 @@ mod tests {
     #[test]
     fn a_lib_enum_is_named_apart_from_the_outputs_types() {
         check(
-            "enum Mine { Style(Intl.NumberFormatOptionsStyle); Compare(BigInt64ArrayCompareFn); }\nf(a: Mine);\nnamespace N { class DurationFormatStyle {} g(p: Intl.DurationFormatStyle, q: DurationFormatStyle); }",
+            "enum Mine { Style(Intl.NumberFormatOptionsStyle); Compare(BigInt64Array.CompareFn); }\nf(a: Mine);\nnamespace N { class IntlDurationFormatStyle {} g(p: Intl.DurationFormatStyle, q: IntlDurationFormatStyle); }",
             &[
-                "pub enum Mine {\n    NumberFormatOptionsStyle(NumberFormatOptionsStyle),\n    F64(f64),\n    BigInt(BigInt),\n}",
-                "pub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",",
-                "pub fn g(p: DurationFormatStyle2, q: &DurationFormatStyle);",
-                "pub enum DurationFormatStyle2 {\n    Long = \"long\",",
+                "pub enum Mine {\n    IntlNumberFormatOptionsStyle(IntlNumberFormatOptionsStyle),\n    F64(f64),\n    BigInt(BigInt),\n}",
+                "pub enum IntlNumberFormatOptionsStyle {\n    Decimal = \"decimal\",",
+                "pub fn g(p: IntlDurationFormatStyle2, q: &IntlDurationFormatStyle);",
+                "pub enum IntlDurationFormatStyle2 {\n    Long = \"long\",",
             ],
         );
     }

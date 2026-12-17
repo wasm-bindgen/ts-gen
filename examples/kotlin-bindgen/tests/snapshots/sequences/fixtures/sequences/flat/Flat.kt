@@ -15,9 +15,9 @@ external fun ret_externref(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun digest_Uint8Array(p0: JsAny?): JsAny?
 
-/** tw:js/global fill(FillValues) */
+/** tw:js/global fill(fill.Values) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun fill_FillValues(p0: Int, p1: JsAny?)
+external fun fill_fill_Values(p0: Int, p1: JsAny?)
 
 /** tw:js/global big(BigInt64Array) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -54,9 +54,9 @@ external fun tuples(): JsAny?
 /**
  * * `buf` - filled with random bytes
  */
-/** tw:js/global random(RandomBuf) */
+/** tw:js/global random(random.Buf) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun random_RandomBuf(p0: Int, p1: JsAny?)
+external fun random_random_Buf(p0: Int, p1: JsAny?)
 
 /**
  * * `buf` - filled with random bytes
@@ -68,9 +68,9 @@ external fun random_mut_u8(p0: JsAny?)
 /**
  * * `data` - copied by the callee
  */
-/** tw:js/global write(f64,WriteData) */
+/** tw:js/global write(f64,write.Data) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun write_f64_WriteData(p0: Double, p1: Int, p2: JsAny?)
+external fun write_f64_write_Data(p0: Double, p1: Int, p2: JsAny?)
 
 /**
  * * `data` - copied by the callee
@@ -91,9 +91,9 @@ external fun uniformMaybe_Float32List(p0: Int, p1: JsAny?)
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun uniformMaybe_Float32List_f64(p0: Int, p1: JsAny?, p2: Double)
 
-/** tw:js/global label(LabelValue) */
+/** tw:js/global label(label.Value) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun label_LabelValue(p0: Int, p1: Int, p2: JsAny?)
+external fun label_label_Value(p0: Int, p1: Int, p2: JsAny?)
 
 /** tw:js/global current() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -127,39 +127,39 @@ external fun unbox_Float32List(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Float32List(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox FillValues */
+/** tw:unbox fill.Values */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_FillValues(p0: JsAny?): Int
+external fun unbox_fill_Values(p0: JsAny?): Int
 
-/** tw:box FillValues */
+/** tw:box fill.Values */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_FillValues(p0: Int, p1: JsAny?): JsAny?
+external fun box_fill_Values(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox RandomBuf */
+/** tw:unbox random.Buf */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_RandomBuf(p0: JsAny?): Int
+external fun unbox_random_Buf(p0: JsAny?): Int
 
-/** tw:box RandomBuf */
+/** tw:box random.Buf */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_RandomBuf(p0: Int, p1: JsAny?): JsAny?
+external fun box_random_Buf(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox WriteData */
+/** tw:unbox write.Data */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_WriteData(p0: JsAny?): Int
+external fun unbox_write_Data(p0: JsAny?): Int
 
-/** tw:box WriteData */
+/** tw:box write.Data */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_WriteData(p0: Int, p1: JsAny?): JsAny?
+external fun box_write_Data(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox LabelValue */
+/** tw:unbox label.Value */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_LabelValue(p0: JsAny?): Int
+external fun unbox_label_Value(p0: JsAny?): Int
 
 /** tw:ret i32 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_i32(): Int
 
-/** tw:box LabelValue */
+/** tw:box label.Value */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_LabelValue(p0: Int, p1: Int, p2: JsAny?): JsAny?
+external fun box_label_Value(p0: Int, p1: Int, p2: JsAny?): JsAny?
 

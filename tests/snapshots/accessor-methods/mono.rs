@@ -62,39 +62,43 @@ impl Element {
         self.__set_owner_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ElementTitle {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for ElementTitle {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod element {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Title {
+        String(String),
+        F64(f64),
     }
-}
-impl ::core::convert::From<::std::string::String> for ElementTitle {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+    impl ::core::convert::From<&str> for Title {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&::std::string::String> for ElementTitle {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+    impl ::core::convert::From<::std::string::String> for Title {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
     }
-}
-impl ::core::convert::From<::js_sys::JsString> for ElementTitle {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&::std::string::String> for Title {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
     }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ElementTitle {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<::js_sys::JsString> for Title {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<f64> for ElementTitle {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
+    impl ::core::convert::From<&::js_sys::JsString> for Title {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<f64> for Title {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
     }
 }

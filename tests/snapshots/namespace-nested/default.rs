@@ -42,7 +42,7 @@ pub mod outer {
             A = "a",
             B = "b",
         }
-        # [wasm_bindgen (private , js_namespace = ["Outer" , "Inner"])]
+        #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         #[repr(u32)]
         pub enum Level {

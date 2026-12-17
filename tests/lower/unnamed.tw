@@ -40,7 +40,7 @@ interface Document {
 
 interface WebSocket {
   addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K] = Event) -> Any) throws;
-  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K] = Event) -> Any, options: WebSocketOptions) throws;
+  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K] = Event) -> Any, options: WebSocket.Options) throws;
 }
 
 interface AddEventListenerOptions {
@@ -74,7 +74,7 @@ class Search {
   all(query: str): future<SearchResponse>;
 }
 
-dispatch(event: DispatchEvent): DispatchResult throws;
+dispatch(event: dispatch.Event): dispatch.Return throws;
 
 class Unused {}
 
@@ -89,18 +89,22 @@ enum Either {
 
 class Uint8Array {}
 
-enum WebSocketOptions {
-  Bool(bool);
-  AddEventListenerOptions(AddEventListenerOptions);
+namespace WebSocket {
+  enum Options {
+    Bool(bool);
+    AddEventListenerOptions(AddEventListenerOptions);
+  }
 }
 
-enum DispatchEvent {
-  CloseEvent(CloseEvent);
-  MessageEvent(MessageEvent);
-  Event(Event);
-}
+namespace dispatch {
+  enum Event {
+    CloseEvent(CloseEvent);
+    MessageEvent(MessageEvent);
+    Event(.Event);
+  }
 
-enum DispatchResult {
-  CloseEvent(CloseEvent);
-  MessageEvent(MessageEvent);
+  enum Return {
+    CloseEvent(CloseEvent);
+    MessageEvent(MessageEvent);
+  }
 }

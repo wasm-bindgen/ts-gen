@@ -2,55 +2,59 @@
 ir 1;
 
 interface Reasoning {
-  get generateSummary(): ReasoningGenerateSummary?;
-  set generateSummary(value: ReasoningGenerateSummary);
-  get summary(): ReasoningSummary?;
-  set summary(value: ReasoningSummary);
+  get generateSummary(): Reasoning.GenerateSummary?;
+  set generateSummary(value: Reasoning.GenerateSummary);
+  get summary(): Reasoning.Summary?;
+  set summary(value: Reasoning.Summary);
   /// The same name under the same owner shares the property's enum.
-  retry(summary: ReasoningSummary) throws;
-  swap(mode: ReasoningMode): ReasoningSwapResult throws;
+  retry(summary: Reasoning.Summary) throws;
+  swap(mode: Reasoning.Mode): Reasoning.SwapResult throws;
 }
 
 class Pen {
-  static get tip(): PenTip;
-  static set tip(value: PenTip);
-  static get cap(): PenCap;
-  static set cap(value: PenCap);
-  get ink(): PenInk;
-  set ink(value: PenInk);
+  static get tip(): Pen.Tip;
+  static set tip(value: Pen.Tip);
+  static get cap(): Pen.Cap;
+  static set cap(value: Pen.Cap);
+  get ink(): Pen.Ink;
+  set ink(value: Pen.Ink);
 }
 
-enum ReasoningGenerateSummary {
-  @js("auto") Auto;
-  @js("concise") Concise;
+namespace Reasoning {
+  enum GenerateSummary {
+    @js("auto") Auto;
+    @js("concise") Concise;
+  }
+
+  enum Summary {
+    @js("auto") Auto;
+    @js("concise") Concise;
+  }
+
+  enum Mode {
+    @js("fast") Fast;
+    @js("slow") Slow;
+  }
+
+  enum SwapResult {
+    @js("fast") Fast;
+    @js("slow") Slow;
+  }
 }
 
-enum ReasoningSummary {
-  @js("auto") Auto;
-  @js("concise") Concise;
-}
+namespace Pen {
+  enum Tip {
+    @js("fine") Fine;
+    @js("broad") Broad;
+  }
 
-enum ReasoningMode {
-  @js("fast") Fast;
-  @js("slow") Slow;
-}
+  enum Cap {
+    @js("fine") Fine;
+    @js("broad") Broad;
+  }
 
-enum ReasoningSwapResult {
-  @js("fast") Fast;
-  @js("slow") Slow;
-}
-
-enum PenTip {
-  @js("fine") Fine;
-  @js("broad") Broad;
-}
-
-enum PenCap {
-  @js("fine") Fine;
-  @js("broad") Broad;
-}
-
-enum PenInk {
-  @js("fine") Fine;
-  @js("broad") Broad;
+  enum Ink {
+    @js("fine") Fine;
+    @js("broad") Broad;
+  }
 }

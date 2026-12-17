@@ -11,9 +11,9 @@ extern "C" {
     pub type Speech;
     #[doc = " No alias: the leading arms, then how many more."]
     #[wasm_bindgen(method, getter)]
-    pub fn voice(this: &Speech) -> SpeechVoice;
+    pub fn voice(this: &Speech) -> speech::Voice;
     #[wasm_bindgen(method, setter)]
-    pub fn set_voice(this: &Speech, val: SpeechVoice);
+    pub fn set_voice(this: &Speech, val: speech::Voice);
     #[doc = " An alias names its union whole, at any length."]
     #[wasm_bindgen(method, getter)]
     pub fn language(this: &Speech) -> Language;
@@ -21,14 +21,14 @@ extern "C" {
     pub fn set_language(this: &Speech, val: Language);
     #[doc = " The alias's arms written out are the alias's enum."]
     #[wasm_bindgen(method, getter)]
-    pub fn spoken(this: &Speech) -> SpeechSpoken;
+    pub fn spoken(this: &Speech) -> speech::Spoken;
     #[wasm_bindgen(method, setter)]
-    pub fn set_spoken(this: &Speech, val: SpeechSpoken);
+    pub fn set_spoken(this: &Speech, val: speech::Spoken);
     #[doc = " Every other string is no arm of the name, nor of the count."]
     #[wasm_bindgen(method, getter)]
-    pub fn accent(this: &Speech) -> SpeechAccent;
+    pub fn accent(this: &Speech) -> speech::Accent;
     #[wasm_bindgen(method, setter)]
-    pub fn set_accent(this: &Speech, val: &SpeechAccent);
+    pub fn set_accent(this: &Speech, val: &speech::Accent);
 }
 impl Speech {
     #[doc = " * `voice` - No alias: the leading arms, then how many more."]
@@ -36,10 +36,10 @@ impl Speech {
     #[doc = " * `spoken` - The alias's arms written out are the alias's enum."]
     #[doc = " * `accent` - Every other string is no arm of the name, nor of the count."]
     pub fn new(
-        voice: SpeechVoice,
+        voice: speech::Voice,
         language: Language,
-        spoken: SpeechSpoken,
-        accent: &SpeechAccent,
+        spoken: speech::Spoken,
+        accent: &speech::Accent,
     ) -> Speech {
         let inner: Speech = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_voice(voice);
@@ -76,22 +76,22 @@ pub enum Language {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " An argument, a return and a property of one union share its enum."]
-    pub fn speak(voice: SpeakVoice);
+    pub fn speak(voice: speak::Voice);
 }
 #[wasm_bindgen]
 extern "C" {
     #[doc = " An argument, a return and a property of one union share its enum."]
     #[wasm_bindgen(catch, js_name = "speak")]
-    pub fn try_speak(voice: SpeakVoice) -> Result<(), JsValue>;
+    pub fn try_speak(voice: speak::Voice) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn spoken() -> SpokenResult;
+    pub fn spoken() -> spoken::Return;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "spoken")]
-    pub fn try_spoken() -> Result<SpokenResult, JsValue>;
+    pub fn try_spoken() -> Result<spoken::Return, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -124,25 +124,25 @@ extern "C" {
     pub type Message;
     #[doc = " The first two arms are kept, whatever their length."]
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &Message) -> MessageContent;
+    pub fn content(this: &Message) -> message::Content;
     #[doc = " So are two long ones, where the count is shorter than the rest."]
     #[wasm_bindgen(method, getter)]
-    pub fn part(this: &Message) -> MessagePartKind;
+    pub fn part(this: &Message) -> message::Part;
     #[doc = " Two arms are spelled whole."]
     #[wasm_bindgen(method, getter)]
-    pub fn image(this: &Message) -> MessageImage;
+    pub fn image(this: &Message) -> message::Image;
     #[doc = " As are three, where the count would be no shorter than the last."]
     #[wasm_bindgen(method, getter)]
-    pub fn audio(this: &Message) -> MessageAudio;
+    pub fn audio(this: &Message) -> message::Audio;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn content() -> ContentResult;
+    pub fn content() -> content::Return;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "content")]
-    pub fn try_content() -> Result<ContentResult, JsValue>;
+    pub fn try_content() -> Result<content::Return, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -187,16 +187,16 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Codes;
     #[wasm_bindgen(method, getter)]
-    pub fn request(this: &Codes) -> CodesRequest;
+    pub fn request(this: &Codes) -> codes::Request;
     #[wasm_bindgen(method, setter)]
-    pub fn set_request(this: &Codes, val: CodesRequest);
+    pub fn set_request(this: &Codes, val: codes::Request);
     #[wasm_bindgen(method, getter)]
-    pub fn upload(this: &Codes) -> CodesUpload;
+    pub fn upload(this: &Codes) -> codes::Upload;
     #[wasm_bindgen(method, setter)]
-    pub fn set_upload(this: &Codes, val: CodesUpload);
+    pub fn set_upload(this: &Codes, val: codes::Upload);
 }
 impl Codes {
-    pub fn new(request: CodesRequest, upload: CodesUpload) -> Codes {
+    pub fn new(request: codes::Request, upload: codes::Upload) -> Codes {
         let inner: Codes = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_request(request);
         inner.set_upload(upload);
@@ -210,19 +210,19 @@ extern "C" {
     pub type Connection;
     #[doc = " 64 characters: unchanged."]
     #[wasm_bindgen(method, getter)]
-    pub fn phase(this: &Connection) -> ConnectionPhase;
+    pub fn phase(this: &Connection) -> connection::Phase;
     #[wasm_bindgen(method, setter)]
-    pub fn set_phase(this: &Connection, val: ConnectionPhase);
+    pub fn set_phase(this: &Connection, val: connection::Phase);
     #[doc = " 65 characters: shortened."]
     #[wasm_bindgen(method, getter)]
-    pub fn state(this: &Connection) -> ConnectionState;
+    pub fn state(this: &Connection) -> connection::State;
     #[wasm_bindgen(method, setter)]
-    pub fn set_state(this: &Connection, val: ConnectionState);
+    pub fn set_state(this: &Connection, val: connection::State);
 }
 impl Connection {
     #[doc = " * `phase` - 64 characters: unchanged."]
     #[doc = " * `state` - 65 characters: shortened."]
-    pub fn new(phase: ConnectionPhase, state: ConnectionState) -> Connection {
+    pub fn new(phase: connection::Phase, state: connection::State) -> Connection {
         let inner: Connection = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_phase(phase);
         inner.set_state(state);
@@ -282,12 +282,12 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn attached() -> AttachedResult;
+    pub fn attached() -> attached::Return;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "attached")]
-    pub fn try_attached() -> Result<AttachedResult, JsValue>;
+    pub fn try_attached() -> Result<attached::Return, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -340,589 +340,641 @@ impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrlWi
         )
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpeechVoice {
-    Alloy = "alloy",
-    Ash = "ash",
-    Ballad = "ballad",
-    Coral = "coral",
-    Echo = "echo",
-    Fable = "fable",
-    Nova = "nova",
-    Onyx = "onyx",
-    Sage = "sage",
-    Shimmer = "shimmer",
-    Verse = "verse",
-    Marin = "marin",
-    Cedar = "cedar",
-    Amber = "amber",
-    Breeze = "breeze",
-    Cove = "cove",
-    Ember = "ember",
-    Juniper = "juniper",
-    Maple = "maple",
-    Vale = "vale",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpeechSpoken {
-    Afrikaans = "afrikaans",
-    Arabic = "arabic",
-    Armenian = "armenian",
-    Azerbaijani = "azerbaijani",
-    Belarusian = "belarusian",
-    Bosnian = "bosnian",
-    Bulgarian = "bulgarian",
-    Catalan = "catalan",
-    Chinese = "chinese",
-    Croatian = "croatian",
-    Czech = "czech",
-    Danish = "danish",
-    Dutch = "dutch",
-    English = "english",
-    Estonian = "estonian",
-    Finnish = "finnish",
-    French = "french",
-    Galician = "galician",
-    German = "german",
-    Greek = "greek",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum SpeechAccent {
-    Received = "received",
-    Estuary = "estuary",
-    Scouse = "scouse",
-    Geordie = "geordie",
-    Brummie = "brummie",
-    Cockney = "cockney",
-    Yorkshire = "yorkshire",
-    Glaswegian = "glaswegian",
-    Cardiff = "cardiff",
-    Belfast = "belfast",
-    String(String),
-}
-impl ::core::convert::From<&str> for SpeechAccent {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod speech {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Voice {
+        Alloy = "alloy",
+        Ash = "ash",
+        Ballad = "ballad",
+        Coral = "coral",
+        Echo = "echo",
+        Fable = "fable",
+        Nova = "nova",
+        Onyx = "onyx",
+        Sage = "sage",
+        Shimmer = "shimmer",
+        Verse = "verse",
+        Marin = "marin",
+        Cedar = "cedar",
+        Amber = "amber",
+        Breeze = "breeze",
+        Cove = "cove",
+        Ember = "ember",
+        Juniper = "juniper",
+        Maple = "maple",
+        Vale = "vale",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Spoken {
+        Afrikaans = "afrikaans",
+        Arabic = "arabic",
+        Armenian = "armenian",
+        Azerbaijani = "azerbaijani",
+        Belarusian = "belarusian",
+        Bosnian = "bosnian",
+        Bulgarian = "bulgarian",
+        Catalan = "catalan",
+        Chinese = "chinese",
+        Croatian = "croatian",
+        Czech = "czech",
+        Danish = "danish",
+        Dutch = "dutch",
+        English = "english",
+        Estonian = "estonian",
+        Finnish = "finnish",
+        French = "french",
+        Galician = "galician",
+        German = "german",
+        Greek = "greek",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Accent {
+        Received = "received",
+        Estuary = "estuary",
+        Scouse = "scouse",
+        Geordie = "geordie",
+        Brummie = "brummie",
+        Cockney = "cockney",
+        Yorkshire = "yorkshire",
+        Glaswegian = "glaswegian",
+        Cardiff = "cardiff",
+        Belfast = "belfast",
+        String(String),
+    }
+    impl ::core::convert::From<&str> for Accent {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Accent {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Accent {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Accent {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Accent {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
 }
-impl ::core::convert::From<::std::string::String> for SpeechAccent {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+pub mod speak {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Voice {
+        Alloy = "alloy",
+        Ash = "ash",
+        Ballad = "ballad",
+        Coral = "coral",
+        Echo = "echo",
+        Fable = "fable",
+        Nova = "nova",
+        Onyx = "onyx",
+        Sage = "sage",
+        Shimmer = "shimmer",
+        Verse = "verse",
+        Marin = "marin",
+        Cedar = "cedar",
+        Amber = "amber",
+        Breeze = "breeze",
+        Cove = "cove",
+        Ember = "ember",
+        Juniper = "juniper",
+        Maple = "maple",
+        Vale = "vale",
     }
 }
-impl ::core::convert::From<&::std::string::String> for SpeechAccent {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+pub mod spoken {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Return {
+        Alloy = "alloy",
+        Ash = "ash",
+        Ballad = "ballad",
+        Coral = "coral",
+        Echo = "echo",
+        Fable = "fable",
+        Nova = "nova",
+        Onyx = "onyx",
+        Sage = "sage",
+        Shimmer = "shimmer",
+        Verse = "verse",
+        Marin = "marin",
+        Cedar = "cedar",
+        Amber = "amber",
+        Breeze = "breeze",
+        Cove = "cove",
+        Ember = "ember",
+        Juniper = "juniper",
+        Maple = "maple",
+        Vale = "vale",
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for SpeechAccent {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod message {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Content {
+        String(String),
+        WorkersAiTextGenerationMessagesContentPartImageUrl(
+            super::WorkersAiTextGenerationMessagesContentPartImageUrl,
+        ),
+        WorkersAiTextGenerationMessagesContentPartInputAudio(
+            super::WorkersAiTextGenerationMessagesContentPartInputAudio,
+        ),
+    }
+    impl ::core::convert::From<&str> for Content {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Content {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Content {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Content {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Content {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Content {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Content {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(
+                value,
+            ))
+        }
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartInputAudio>
+        for Content
+    {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartInputAudio>
+        for Content
+    {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
+                value,
+            ))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Part {
+        WorkersAiTextGenerationMessagesContentPartImageUrl(
+            super::WorkersAiTextGenerationMessagesContentPartImageUrl,
+        ),
+        WorkersAiTextGenerationMessagesContentPartInputAudio(
+            super::WorkersAiTextGenerationMessagesContentPartInputAudio,
+        ),
+        String(String),
+        F64(f64),
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Part {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Part {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(
+                value,
+            ))
+        }
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartInputAudio> for Part {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartInputAudio> for Part {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
+                value,
+            ))
+        }
+    }
+    impl ::core::convert::From<&str> for Part {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Part {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Part {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Part {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Part {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<f64> for Part {
+        fn from(value: f64) -> Self {
+            Self::F64(value)
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Image {
+        WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(
+            super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
+        ),
+        String(String),
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail>
+        for Image
+    {
+        fn from(
+            value: super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
+        ) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail>
+        for Image
+    {
+        fn from(
+            value: &super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
+        ) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(
+                ::core::clone::Clone::clone(value),
+            )
+        }
+    }
+    impl ::core::convert::From<&str> for Image {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Image {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Image {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Image {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Image {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Audio {
+        WorkersAiTextGenerationMessagesContentPartInputAudio(
+            super::WorkersAiTextGenerationMessagesContentPartInputAudio,
+        ),
+        WorkersAiTextGenerationMessagesContentPartImageUrl(
+            super::WorkersAiTextGenerationMessagesContentPartImageUrl,
+        ),
+        String(String),
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartInputAudio> for Audio {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartInputAudio> for Audio {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
+                value,
+            ))
+        }
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Audio {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Audio {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(
+                value,
+            ))
+        }
+    }
+    impl ::core::convert::From<&str> for Audio {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Audio {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Audio {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Audio {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Audio {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for SpeechAccent {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod content {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        String(String),
+        WorkersAiTextGenerationMessagesContentPartImageUrl(
+            super::WorkersAiTextGenerationMessagesContentPartImageUrl,
+        ),
+        WorkersAiTextGenerationMessagesContentPartInputAudio(
+            super::WorkersAiTextGenerationMessagesContentPartInputAudio,
+        ),
+    }
+    impl ::core::convert::From<&str> for Return {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Return {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Return {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Return {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Return {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Return {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Return {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(
+                value,
+            ))
+        }
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartInputAudio> for Return {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartInputAudio>
+        for Return
+    {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
+                value,
+            ))
+        }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpeakVoice {
-    Alloy = "alloy",
-    Ash = "ash",
-    Ballad = "ballad",
-    Coral = "coral",
-    Echo = "echo",
-    Fable = "fable",
-    Nova = "nova",
-    Onyx = "onyx",
-    Sage = "sage",
-    Shimmer = "shimmer",
-    Verse = "verse",
-    Marin = "marin",
-    Cedar = "cedar",
-    Amber = "amber",
-    Breeze = "breeze",
-    Cove = "cove",
-    Ember = "ember",
-    Juniper = "juniper",
-    Maple = "maple",
-    Vale = "vale",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpokenResult {
-    Alloy = "alloy",
-    Ash = "ash",
-    Ballad = "ballad",
-    Coral = "coral",
-    Echo = "echo",
-    Fable = "fable",
-    Nova = "nova",
-    Onyx = "onyx",
-    Sage = "sage",
-    Shimmer = "shimmer",
-    Verse = "verse",
-    Marin = "marin",
-    Cedar = "cedar",
-    Amber = "amber",
-    Breeze = "breeze",
-    Cove = "cove",
-    Ember = "ember",
-    Juniper = "juniper",
-    Maple = "maple",
-    Vale = "vale",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MessageContent {
-    String(String),
-    WorkersAiTextGenerationMessagesContentPartImageUrl(
-        WorkersAiTextGenerationMessagesContentPartImageUrl,
-    ),
-    WorkersAiTextGenerationMessagesContentPartInputAudio(
-        WorkersAiTextGenerationMessagesContentPartInputAudio,
-    ),
-}
-impl ::core::convert::From<&str> for MessageContent {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod send {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Content {
+        String(String),
+        WorkersAiTextGenerationMessagesContentPartImageUrl(
+            super::WorkersAiTextGenerationMessagesContentPartImageUrl,
+        ),
+        WorkersAiTextGenerationMessagesContentPartInputAudio(
+            super::WorkersAiTextGenerationMessagesContentPartInputAudio,
+        ),
+    }
+    impl ::core::convert::From<&str> for Content {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Content {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Content {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Content {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Content {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Content {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Content {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(
+                value,
+            ))
+        }
+    }
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartInputAudio>
+        for Content
+    {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
+        }
+    }
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartInputAudio>
+        for Content
+    {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
+                value,
+            ))
+        }
     }
 }
-impl ::core::convert::From<::std::string::String> for MessageContent {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+pub mod codes {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Request {
+        ServerError = "server_error",
+        RateLimitExceeded = "rate_limit_exceeded",
+        InvalidPrompt = "invalid_prompt",
+        VectorStoreTimeout = "vector_store_timeout",
+        InvalidImage = "invalid_image",
+        InvalidImageFormat = "invalid_image_format",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Upload {
+        ServerError = "server_error",
+        RateLimitExceeded = "rate_limit_exceeded",
+        InvalidPrompt = "invalid_prompt",
+        EmptyImageFile = "empty_image_file",
+        ImageTooLarge = "image_too_large",
+        ImageTooSmall = "image_too_small",
     }
 }
-impl ::core::convert::From<&::std::string::String> for MessageContent {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+pub mod connection {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Phase {
+        Connecting = "connecting",
+        Negotiating = "negotiating",
+        Established = "established",
+        Reconnecting = "reconnecting",
+        Disconnected = "disconnected",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum State {
+        Connecting = "connecting",
+        Negotiating = "negotiating",
+        Established = "established",
+        Reconnecting = "reconnecting",
+        Disconnecting = "disconnecting",
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for MessageContent {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod attached {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        WorkersAiTextGenerationMessagesContentPartImageUrl(
+            super::WorkersAiTextGenerationMessagesContentPartImageUrl,
+        ),
+        WorkersAiTextGenerationMessagesContentPartInputAudio(
+            super::WorkersAiTextGenerationMessagesContentPartInputAudio,
+        ),
+        WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(
+            super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
+        ),
     }
-}
-impl ::core::convert::From<&::js_sys::JsString> for MessageContent {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Return {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
+        }
     }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartImageUrl> for MessageContent {
-    fn from(value: WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartImageUrl> for Return {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(
+                value,
+            ))
+        }
     }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrl> for MessageContent {
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartInputAudio> for Return {
+        fn from(value: super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
+        }
     }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartInputAudio>
-    for MessageContent
-{
-    fn from(value: WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartInputAudio>
+        for Return
+    {
+        fn from(value: &super::WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
+                value,
+            ))
+        }
     }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio>
-    for MessageContent
-{
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
-            value,
-        ))
+    impl ::core::convert::From<super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail>
+        for Return
+    {
+        fn from(
+            value: super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
+        ) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(value)
+        }
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MessagePartKind {
-    WorkersAiTextGenerationMessagesContentPartImageUrl(
-        WorkersAiTextGenerationMessagesContentPartImageUrl,
-    ),
-    WorkersAiTextGenerationMessagesContentPartInputAudio(
-        WorkersAiTextGenerationMessagesContentPartInputAudio,
-    ),
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartImageUrl> for MessagePartKind {
-    fn from(value: WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrl>
-    for MessagePartKind
-{
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartInputAudio>
-    for MessagePartKind
-{
-    fn from(value: WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio>
-    for MessagePartKind
-{
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
-            value,
-        ))
-    }
-}
-impl ::core::convert::From<&str> for MessagePartKind {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for MessagePartKind {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for MessagePartKind {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for MessagePartKind {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for MessagePartKind {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<f64> for MessagePartKind {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MessageImage {
-    WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(
-        WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
-    ),
-    String(String),
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail>
-    for MessageImage
-{
-    fn from(value: WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail>
-    for MessageImage
-{
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(
-            ::core::clone::Clone::clone(value),
-        )
-    }
-}
-impl ::core::convert::From<&str> for MessageImage {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for MessageImage {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for MessageImage {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for MessageImage {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for MessageImage {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MessageAudio {
-    WorkersAiTextGenerationMessagesContentPartInputAudio(
-        WorkersAiTextGenerationMessagesContentPartInputAudio,
-    ),
-    WorkersAiTextGenerationMessagesContentPartImageUrl(
-        WorkersAiTextGenerationMessagesContentPartImageUrl,
-    ),
-    String(String),
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartInputAudio> for MessageAudio {
-    fn from(value: WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio> for MessageAudio {
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
-            value,
-        ))
-    }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartImageUrl> for MessageAudio {
-    fn from(value: WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrl> for MessageAudio {
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<&str> for MessageAudio {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for MessageAudio {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for MessageAudio {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for MessageAudio {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for MessageAudio {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ContentResult {
-    String(String),
-    WorkersAiTextGenerationMessagesContentPartImageUrl(
-        WorkersAiTextGenerationMessagesContentPartImageUrl,
-    ),
-    WorkersAiTextGenerationMessagesContentPartInputAudio(
-        WorkersAiTextGenerationMessagesContentPartInputAudio,
-    ),
-}
-impl ::core::convert::From<&str> for ContentResult {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for ContentResult {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for ContentResult {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for ContentResult {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ContentResult {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartImageUrl> for ContentResult {
-    fn from(value: WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrl> for ContentResult {
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartInputAudio> for ContentResult {
-    fn from(value: WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio>
-    for ContentResult
-{
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
-            value,
-        ))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum SendContent {
-    String(String),
-    WorkersAiTextGenerationMessagesContentPartImageUrl(
-        WorkersAiTextGenerationMessagesContentPartImageUrl,
-    ),
-    WorkersAiTextGenerationMessagesContentPartInputAudio(
-        WorkersAiTextGenerationMessagesContentPartInputAudio,
-    ),
-}
-impl ::core::convert::From<&str> for SendContent {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for SendContent {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for SendContent {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for SendContent {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for SendContent {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartImageUrl> for SendContent {
-    fn from(value: WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrl> for SendContent {
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartInputAudio> for SendContent {
-    fn from(value: WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio> for SendContent {
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
-            value,
-        ))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CodesRequest {
-    ServerError = "server_error",
-    RateLimitExceeded = "rate_limit_exceeded",
-    InvalidPrompt = "invalid_prompt",
-    VectorStoreTimeout = "vector_store_timeout",
-    InvalidImage = "invalid_image",
-    InvalidImageFormat = "invalid_image_format",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CodesUpload {
-    ServerError = "server_error",
-    RateLimitExceeded = "rate_limit_exceeded",
-    InvalidPrompt = "invalid_prompt",
-    EmptyImageFile = "empty_image_file",
-    ImageTooLarge = "image_too_large",
-    ImageTooSmall = "image_too_small",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ConnectionPhase {
-    Connecting = "connecting",
-    Negotiating = "negotiating",
-    Established = "established",
-    Reconnecting = "reconnecting",
-    Disconnected = "disconnected",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ConnectionState {
-    Connecting = "connecting",
-    Negotiating = "negotiating",
-    Established = "established",
-    Reconnecting = "reconnecting",
-    Disconnecting = "disconnecting",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum AttachedResult {
-    WorkersAiTextGenerationMessagesContentPartImageUrl(
-        WorkersAiTextGenerationMessagesContentPartImageUrl,
-    ),
-    WorkersAiTextGenerationMessagesContentPartInputAudio(
-        WorkersAiTextGenerationMessagesContentPartInputAudio,
-    ),
-    WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(
-        WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
-    ),
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartImageUrl> for AttachedResult {
-    fn from(value: WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrl> for AttachedResult {
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartImageUrl) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrl(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartInputAudio>
-    for AttachedResult
-{
-    fn from(value: WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio>
-    for AttachedResult
-{
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartInputAudio) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartInputAudio(::core::clone::Clone::clone(
-            value,
-        ))
-    }
-}
-impl ::core::convert::From<WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail>
-    for AttachedResult
-{
-    fn from(value: WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(value)
-    }
-}
-impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail>
-    for AttachedResult
-{
-    fn from(value: &WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail) -> Self {
-        Self::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(
-            ::core::clone::Clone::clone(value),
-        )
+    impl ::core::convert::From<&super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail>
+        for Return
+    {
+        fn from(
+            value: &super::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
+        ) -> Self {
+            Self::WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(
+                ::core::clone::Clone::clone(value),
+            )
+        }
     }
 }

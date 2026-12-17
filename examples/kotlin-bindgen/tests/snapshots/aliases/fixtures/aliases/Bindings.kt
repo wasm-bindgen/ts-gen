@@ -75,13 +75,13 @@ var <T : JsAny?> Box<T>.value: T
 
 external interface Flag : JsAny
 
-var Flag.mode: FlagModeKind
+var Flag.mode: Flag_Mode
     get() {
         val r0 = fixtures.aliases.flat.Flag_get_mode(this)
-        return FlagModeKind.fromIndex(r0)
+        return Flag_Mode.fromIndex(r0)
     }
     set(value) {
-        fixtures.aliases.flat.Flag_set_mode_FlagModeKind(this, value.index)
+        fixtures.aliases.flat.Flag_set_mode_Flag_Mode(this, value.index)
     }
 
 external interface Corner2 : JsAny
@@ -180,8 +180,8 @@ fun locate() {
     try { fixtures.aliases.flat.locate() } catch (e: kotlin.js.JsException) { throw raisePointErr(e) }
 }
 
-fun Flag(mode: FlagModeKind): Flag {
-    val r0 = fixtures.aliases.flat.Flag_new_FlagModeKind(mode.index)
+fun Flag(mode: Flag_Mode): Flag {
+    val r0 = fixtures.aliases.flat.Flag_new_Flag_Mode(mode.index)
     return r0!!.unsafeCast<Flag>()
 }
 
@@ -256,29 +256,29 @@ fun JsAny.toLonely(): Lonely {
     return decodeLonely(r1, s2)!!
 }
 
-/** `FieldsResult` as its box: its arm's JS value. */
-fun FieldsResult.toJs(): JsAny {
-    val w0 = encodeFieldsResult(this)
-    return fixtures.aliases.flat.box_FieldsResult(w0.arm, w0.s0, w0.s1)!!
+/** `Return` as its box: its arm's JS value. */
+fun Return.toJs(): JsAny {
+    val w0 = encodeReturn(this)
+    return fixtures.aliases.flat.box_fields_Return(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `FieldsResult` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toFieldsResult(): FieldsResult {
-    val r1 = fixtures.aliases.flat.unbox_FieldsResult(this)
+/** The `Return` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toReturn(): Return {
+    val r1 = fixtures.aliases.flat.unbox_fields_Return(this)
     val s2 = fixtures.aliases.flat.ret_externref()
     val s3 = fixtures.aliases.flat.ret_i32()
-    return decodeFieldsResult(r1, s2, s3)!!
+    return decodeReturn(r1, s2, s3)!!
 }
 
-/** `FlagModeKind` as its box: its arm's JS value. */
-fun FlagModeKind.toJs(): JsAny {
-    return fixtures.aliases.flat.box_FlagModeKind(this.index)!!
+/** `Flag_Mode` as its box: its arm's JS value. */
+fun Flag_Mode.toJs(): JsAny {
+    return fixtures.aliases.flat.box_Flag_Mode(this.index)!!
 }
 
-/** The `FlagModeKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toFlagModeKind(): FlagModeKind {
-    val r0 = fixtures.aliases.flat.unbox_FlagModeKind(this)
-    return FlagModeKind.fromIndex(r0)
+/** The `Flag_Mode` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFlag_Mode(): Flag_Mode {
+    val r0 = fixtures.aliases.flat.unbox_Flag_Mode(this)
+    return Flag_Mode.fromIndex(r0)
 }
 
 /** `FieldsKind` as its box: its arm's JS value. */
@@ -369,32 +369,32 @@ fun decodeLonely(arm: Int, s0: JsAny?): Lonely? = when (arm) {
     else -> throw IllegalStateException("Lonely: arm $arm")
 }
 
-sealed interface FieldsResult {
-    data class Str(val value: String) : FieldsResult
-    data class Bool(val value: Boolean) : FieldsResult
+sealed interface Return {
+    data class Str(val value: String) : Return
+    data class Bool(val value: Boolean) : Return
 }
 
-class FieldsResultWire(val arm: Int, val s0: JsAny?, val s1: Int)
+class ReturnWire(val arm: Int, val s0: JsAny?, val s1: Int)
 
-fun encodeFieldsResult(v: FieldsResult?): FieldsResultWire = when (v) {
-    null -> FieldsResultWire(0, null, 0)
-    is FieldsResult.Str -> FieldsResultWire(1, v.value.toJsString(), 0)
-    is FieldsResult.Bool -> FieldsResultWire(2, null, (if (v.value) 1 else 0))
+fun encodeReturn(v: Return?): ReturnWire = when (v) {
+    null -> ReturnWire(0, null, 0)
+    is Return.Str -> ReturnWire(1, v.value.toJsString(), 0)
+    is Return.Bool -> ReturnWire(2, null, (if (v.value) 1 else 0))
 }
 
-fun decodeFieldsResult(arm: Int, s0: JsAny?, s1: Int): FieldsResult? = when (arm) {
+fun decodeReturn(arm: Int, s0: JsAny?, s1: Int): Return? = when (arm) {
     0 -> null
-    1 -> FieldsResult.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> FieldsResult.Bool((s1 != 0))
-    else -> throw IllegalStateException("FieldsResult: arm $arm")
+    1 -> Return.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> Return.Bool((s1 != 0))
+    else -> throw IllegalStateException("Return: arm $arm")
 }
 
-enum class FlagModeKind(val index: Int) {
+enum class Flag_Mode(val index: Int) {
     On(1),
     Off(2);
 
     companion object {
-        fun fromIndex(index: Int): FlagModeKind = entries.first { it.index == index }
+        fun fromIndex(index: Int): Flag_Mode = entries.first { it.index == index }
     }
 }
 

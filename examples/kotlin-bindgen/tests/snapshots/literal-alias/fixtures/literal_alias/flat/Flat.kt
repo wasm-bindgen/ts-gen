@@ -67,9 +67,9 @@ external fun PublicKeyCredentialDescriptor_get_hint(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PublicKeyCredentialDescriptor_set_hint_PublicKeyCredentialType(p0: JsAny?, p1: Int)
 
-/** tw:js/global Cue.new(CueLine,CueSnap) */
+/** tw:js/global Cue.new(Cue.Line,Cue.Snap) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
-external fun Cue_new_CueLine_CueSnap(p0: Int, p1: Double, p2: Int, p3: Int): JsAny?
+external fun Cue_new_Cue_Line_Cue_Snap(p0: Int, p1: Double, p2: Int, p3: Int): JsAny?
 
 /** tw:ret f64 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -79,17 +79,17 @@ external fun ret_f64(): Double
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_i32(): Int
 
-/** tw:js/global Cue#set:line(CueLine) */
+/** tw:js/global Cue#set:line(Cue.Line) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
-external fun Cue_set_line_CueLine(p0: JsAny?, p1: Int, p2: Double, p3: Int)
+external fun Cue_set_line_Cue_Line(p0: JsAny?, p1: Int, p2: Double, p3: Int)
 
 /** tw:js/global Cue#get:line() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Cue_get_line(p0: JsAny?): Int
 
-/** tw:js/global Cue#set:snap(CueSnap) */
+/** tw:js/global Cue#set:snap(Cue.Snap) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Cue_set_snap_CueSnap(p0: JsAny?, p1: Int)
+external fun Cue_set_snap_Cue_Snap(p0: JsAny?, p1: Int)
 
 /** tw:js/global Cue#get:snap() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -199,21 +199,21 @@ external fun unbox_Minute2(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Minute2(p0: Int): JsAny?
 
-/** tw:unbox CueLine */
+/** tw:unbox Cue.Line */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_CueLine(p0: JsAny?): Int
+external fun unbox_Cue_Line(p0: JsAny?): Int
 
-/** tw:box CueLine */
+/** tw:box Cue.Line */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_CueLine(p0: Int, p1: Double, p2: Int): JsAny?
+external fun box_Cue_Line(p0: Int, p1: Double, p2: Int): JsAny?
 
-/** tw:unbox CueSnap */
+/** tw:unbox Cue.Snap */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_CueSnap(p0: JsAny?): Int
+external fun unbox_Cue_Snap(p0: JsAny?): Int
 
-/** tw:box CueSnap */
+/** tw:box Cue.Snap */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_CueSnap(p0: Int): JsAny?
+external fun box_Cue_Snap(p0: Int): JsAny?
 
 /** tw:unbox HourOrMinute */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

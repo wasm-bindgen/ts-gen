@@ -6,7 +6,7 @@ digest(data: Uint8Array): Uint8Array throws;
 samples(): Float64Array throws;
 clamped(data: Uint8ClampedArray) throws;
 view(data: DataView): DataView throws;
-pair(data: PairData) throws;
+pair(data: pair.Data) throws;
 chunks(): arr<Uint8Array> throws;
 
 interface Frame {
@@ -18,7 +18,9 @@ interface Frame {
   set bytes(value: BigUint64Array);
 }
 
-enum PairData {
-  Uint8Array(Uint8Array);
-  F64Array(arr<f64>);
+namespace pair {
+  enum Data {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
 }

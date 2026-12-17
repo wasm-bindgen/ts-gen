@@ -330,106 +330,110 @@ extern "C" {
         options: bool,
     ) -> Result<(), JsValue>;
 }
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StoreOther {
-    String(String),
-    Store(Store),
-}
-impl ::core::convert::From<&str> for StoreOther {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod store {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum Other {
+        String(String),
+        Store(super::Store),
     }
-}
-impl ::core::convert::From<::std::string::String> for StoreOther {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+    impl ::core::convert::From<&str> for Other {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&::std::string::String> for StoreOther {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+    impl ::core::convert::From<::std::string::String> for Other {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
     }
-}
-impl ::core::convert::From<::js_sys::JsString> for StoreOther {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&::std::string::String> for Other {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
     }
-}
-impl ::core::convert::From<&::js_sys::JsString> for StoreOther {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<::js_sys::JsString> for Other {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<Store> for StoreOther {
-    fn from(value: Store) -> Self {
-        Self::Store(value)
+    impl ::core::convert::From<&::js_sys::JsString> for Other {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&Store> for StoreOther {
-    fn from(value: &Store) -> Self {
-        Self::Store(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<super::Store> for Other {
+        fn from(value: super::Store) -> Self {
+            Self::Store(value)
+        }
     }
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StoreAlgorithm {
-    String(String),
-    Algorithm(Algorithm),
-}
-impl ::core::convert::From<&str> for StoreAlgorithm {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&super::Store> for Other {
+        fn from(value: &super::Store) -> Self {
+            Self::Store(::core::clone::Clone::clone(value))
+        }
     }
-}
-impl ::core::convert::From<::std::string::String> for StoreAlgorithm {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum Algorithm {
+        String(String),
+        Algorithm(super::Algorithm),
     }
-}
-impl ::core::convert::From<&::std::string::String> for StoreAlgorithm {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+    impl ::core::convert::From<&str> for Algorithm {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<::js_sys::JsString> for StoreAlgorithm {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<::std::string::String> for Algorithm {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
     }
-}
-impl ::core::convert::From<&::js_sys::JsString> for StoreAlgorithm {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&::std::string::String> for Algorithm {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
     }
-}
-impl ::core::convert::From<Algorithm> for StoreAlgorithm {
-    fn from(value: Algorithm) -> Self {
-        Self::Algorithm(value)
+    impl ::core::convert::From<::js_sys::JsString> for Algorithm {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&Algorithm> for StoreAlgorithm {
-    fn from(value: &Algorithm) -> Self {
-        Self::Algorithm(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<&::js_sys::JsString> for Algorithm {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum StoreOptions {
-    Bool(bool),
-    GetOptions(GetOptions),
-}
-impl ::core::convert::From<bool> for StoreOptions {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
+    impl ::core::convert::From<super::Algorithm> for Algorithm {
+        fn from(value: super::Algorithm) -> Self {
+            Self::Algorithm(value)
+        }
     }
-}
-impl ::core::convert::From<GetOptions> for StoreOptions {
-    fn from(value: GetOptions) -> Self {
-        Self::GetOptions(value)
+    impl ::core::convert::From<&super::Algorithm> for Algorithm {
+        fn from(value: &super::Algorithm) -> Self {
+            Self::Algorithm(::core::clone::Clone::clone(value))
+        }
     }
-}
-impl ::core::convert::From<&GetOptions> for StoreOptions {
-    fn from(value: &GetOptions) -> Self {
-        Self::GetOptions(::core::clone::Clone::clone(value))
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum Options {
+        Bool(bool),
+        GetOptions(super::GetOptions),
+    }
+    impl ::core::convert::From<bool> for Options {
+        fn from(value: bool) -> Self {
+            Self::Bool(value)
+        }
+    }
+    impl ::core::convert::From<super::GetOptions> for Options {
+        fn from(value: super::GetOptions) -> Self {
+            Self::GetOptions(value)
+        }
+    }
+    impl ::core::convert::From<&super::GetOptions> for Options {
+        fn from(value: &super::GetOptions) -> Self {
+            Self::GetOptions(::core::clone::Clone::clone(value))
+        }
     }
 }

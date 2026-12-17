@@ -291,19 +291,19 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
-export enum AbortErrorName {
+export enum AbortError_Name {
   AbortError = 1,
 }
 
-export enum TimeoutErrorCode {
+export enum TimeoutError_Code {
   N23 = 1,
 }
 
-export enum NotReadyErrorName {
+export enum NotReadyError_Name {
   NotReadyError = 1,
 }
 
-export enum NotReadyErrorRetry {
+export enum NotReadyError_Retry {
   True = 1,
 }
 
@@ -544,7 +544,7 @@ export extension class Kv on externref {
  */
 export extension class AbortError extends DOMException {
   new __wrap(value: externref) : super.__wrap(value);
-  name: AbortErrorName {
+  name: AbortError_Name {
     get {
       return __AbortError_name((this as externref));
     }
@@ -555,7 +555,7 @@ export extension class AbortError extends DOMException {
  * An `AbortError` of one code, through the interface it extends.
  */
 export extension class TimeoutError extends AbortError {
-  code: TimeoutErrorCode {
+  code: TimeoutError_Code {
     get {
       return __TimeoutError_code((this as externref));
     }
@@ -566,12 +566,12 @@ export extension class TimeoutError extends AbortError {
  * A standard error told by its properties, which its constructor doesn't take.
  */
 export extension class NotReadyError extends Error2 {
-  name: NotReadyErrorName {
+  name: NotReadyError_Name {
     get {
       return __NotReadyError_name((this as externref));
     }
   }
-  retry: NotReadyErrorRetry {
+  retry: NotReadyError_Retry {
     get {
       return __NotReadyError_retry((this as externref));
     }
@@ -746,19 +746,19 @@ declare function __Kv_stop(p0: externref): void;
 declare function __Kv_ready(p0: externref): void;
 
 @external("tw:js/global", "AbortError#get:name()", "tw")
-declare function __AbortError_name(p0: externref): AbortErrorName;
+declare function __AbortError_name(p0: externref): AbortError_Name;
 
 @external("tw:js/global", "TimeoutError#get:code()", "tw")
-declare function __TimeoutError_code(p0: externref): TimeoutErrorCode;
+declare function __TimeoutError_code(p0: externref): TimeoutError_Code;
 
 @external("tw:js/global", "NotReadyError.new()", "tw")
 declare function __NotReadyError_new(): externref;
 
 @external("tw:js/global", "NotReadyError#get:name()", "tw")
-declare function __NotReadyError_name(p0: externref): NotReadyErrorName;
+declare function __NotReadyError_name(p0: externref): NotReadyError_Name;
 
 @external("tw:js/global", "NotReadyError#get:retry()", "tw")
-declare function __NotReadyError_retry(p0: externref): NotReadyErrorRetry;
+declare function __NotReadyError_retry(p0: externref): NotReadyError_Retry;
 
 @external("tw:js/global", "Loader#settles()", "tw")
 declare function __Loader_settles(p0: externref): externref;

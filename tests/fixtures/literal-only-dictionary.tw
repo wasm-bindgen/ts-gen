@@ -5,12 +5,12 @@ ir 1;
 interface Placeholder {
   @js(object = { certPresented = "0", certVerified = "NONE", certIssuerDN = "" })
   new();
-  get certPresented(): PlaceholderCertPresented;
-  set certPresented(value: PlaceholderCertPresented);
-  get certVerified(): PlaceholderCertVerified;
-  set certVerified(value: PlaceholderCertVerified);
-  get certIssuerDN(): PlaceholderCertIssuerDN;
-  set certIssuerDN(value: PlaceholderCertIssuerDN);
+  get certPresented(): Placeholder.CertPresented;
+  set certPresented(value: Placeholder.CertPresented);
+  get certVerified(): Placeholder.CertVerified;
+  set certVerified(value: Placeholder.CertVerified);
+  get certIssuerDN(): Placeholder.CertIssuerDN;
+  set certIssuerDN(value: Placeholder.CertIssuerDN);
   get verified(): bool?;
   set verified(value: bool);
 }
@@ -18,11 +18,11 @@ interface Placeholder {
 @js(instance = [kind = "attachment", disposition = "inline"] | [kind = "attachment", disposition = "attachment"])
 interface Attachment {
   @js(object = { kind = "attachment", disposition = disposition, filename = filename })
-  new(disposition: AttachmentDisposition, filename: str);
-  get kind(): AttachmentKind;
-  set kind(value: AttachmentKind);
-  get disposition(): AttachmentDisposition;
-  set disposition(value: AttachmentDisposition);
+  new(disposition: Attachment.Disposition, filename: str);
+  get kind(): Attachment.Kind;
+  set kind(value: Attachment.Kind);
+  get disposition(): Attachment.Disposition;
+  set disposition(value: Attachment.Disposition);
   get filename(): str;
   set filename(value: str);
 }
@@ -33,8 +33,8 @@ interface Part {
   new inline(contentId: str, filename: str);
   @js(object = { disposition = "attachment", filename = filename })
   new attachment(filename: str);
-  get disposition(): PartDisposition;
-  set disposition(value: PartDisposition);
+  get disposition(): Part.Disposition;
+  set disposition(value: Part.Disposition);
   get contentId(): str?;
   set contentId(value: str);
   get filename(): str;
@@ -44,80 +44,88 @@ interface Part {
 @js(instance = [disposition = "inline"] | [disposition = "attachment"])
 interface CappedAttachment {
   @js(object = { disposition = disposition, a = a, b = b, c = c, d = d, e = e, f = f })
-  new(disposition: CappedAttachmentDisposition, a: CappedAttachmentA, b: CappedAttachmentB, c: CappedAttachmentC, d: CappedAttachmentD, e: CappedAttachmentE, f: CappedAttachmentF);
-  get disposition(): CappedAttachmentDisposition;
-  set disposition(value: CappedAttachmentDisposition);
-  get a(): CappedAttachmentA;
-  set a(value: CappedAttachmentA);
-  get b(): CappedAttachmentB;
-  set b(value: CappedAttachmentB);
-  get c(): CappedAttachmentC;
-  set c(value: CappedAttachmentC);
-  get d(): CappedAttachmentD;
-  set d(value: CappedAttachmentD);
-  get e(): CappedAttachmentE;
-  set e(value: CappedAttachmentE);
-  get f(): CappedAttachmentF;
-  set f(value: CappedAttachmentF);
+  new(disposition: CappedAttachment.Disposition, a: CappedAttachment.A, b: CappedAttachment.B, c: CappedAttachment.C, d: CappedAttachment.D, e: CappedAttachment.E, f: CappedAttachment.F);
+  get disposition(): CappedAttachment.Disposition;
+  set disposition(value: CappedAttachment.Disposition);
+  get a(): CappedAttachment.A;
+  set a(value: CappedAttachment.A);
+  get b(): CappedAttachment.B;
+  set b(value: CappedAttachment.B);
+  get c(): CappedAttachment.C;
+  set c(value: CappedAttachment.C);
+  get d(): CappedAttachment.D;
+  set d(value: CappedAttachment.D);
+  get e(): CappedAttachment.E;
+  set e(value: CappedAttachment.E);
+  get f(): CappedAttachment.F;
+  set f(value: CappedAttachment.F);
 }
 
-enum PlaceholderCertPresented {
-  @js("0") Zero;
+namespace Placeholder {
+  enum CertPresented {
+    @js("0") Zero;
+  }
+
+  enum CertVerified {
+    @js("NONE") NONE;
+  }
+
+  enum CertIssuerDN {
+    @js("") Empty;
+  }
 }
 
-enum PlaceholderCertVerified {
-  @js("NONE") NONE;
+namespace Attachment {
+  enum Disposition {
+    @js("inline") Inline;
+    @js("attachment") Attachment;
+  }
+
+  enum Kind {
+    @js("attachment") Attachment;
+  }
 }
 
-enum PlaceholderCertIssuerDN {
-  @js("") Empty;
+namespace Part {
+  enum Disposition {
+    @js("inline") Inline;
+    @js("attachment") Attachment;
+  }
 }
 
-enum AttachmentDisposition {
-  @js("inline") Inline;
-  @js("attachment") Attachment;
-}
+namespace CappedAttachment {
+  enum Disposition {
+    @js("inline") Inline;
+    @js("attachment") Attachment;
+  }
 
-enum AttachmentKind {
-  @js("attachment") Attachment;
-}
+  enum A {
+    Str(str);
+    F64(f64);
+  }
 
-enum PartDisposition {
-  @js("inline") Inline;
-  @js("attachment") Attachment;
-}
+  enum B {
+    Str(str);
+    F64(f64);
+  }
 
-enum CappedAttachmentDisposition {
-  @js("inline") Inline;
-  @js("attachment") Attachment;
-}
+  enum C {
+    Str(str);
+    F64(f64);
+  }
 
-enum CappedAttachmentA {
-  Str(str);
-  F64(f64);
-}
+  enum D {
+    Str(str);
+    F64(f64);
+  }
 
-enum CappedAttachmentB {
-  Str(str);
-  F64(f64);
-}
+  enum E {
+    Str(str);
+    F64(f64);
+  }
 
-enum CappedAttachmentC {
-  Str(str);
-  F64(f64);
-}
-
-enum CappedAttachmentD {
-  Str(str);
-  F64(f64);
-}
-
-enum CappedAttachmentE {
-  Str(str);
-  F64(f64);
-}
-
-enum CappedAttachmentF {
-  Str(str);
-  F64(f64);
+  enum F {
+    Str(str);
+    F64(f64);
+  }
 }

@@ -14,7 +14,7 @@ module "generic-hoisting" {
     send(envelope: Envelope<Any, Loose>): str throws;
     sendLabelled(envelope: Envelope<Str, Loose>): str throws;
     sendAsync(envelope: Envelope<Any, Loose>): future<str>;
-    sendEither(envelope: CourierEnvelope): str throws;
+    sendEither(envelope: Courier.Envelope): str throws;
     sendMaybe(envelope: Envelope<Any, Loose>?, tag: str): str throws;
     static check(envelope: Envelope<Any, Loose>): str throws;
   }
@@ -37,9 +37,11 @@ module "generic-hoisting" {
     Str(str);
   }
 
-  enum CourierEnvelope {
-    Envelope(Envelope<Any, Loose>);
-    Str(str);
+  namespace Courier {
+    enum Envelope {
+      Envelope("generic-hoisting".Envelope<Any, Loose>);
+      Str(str);
+    }
   }
 
   export { Envelope, Courier, post, postAsync, relay, Stack, Queue, Loose };

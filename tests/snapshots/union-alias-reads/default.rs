@@ -268,43 +268,43 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "shift")]
     pub fn try_shift_with_bool(this: &Day, offset: bool) -> Result<Day, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn step(this: &Day, direction: DayDirection, other: &DayLike) -> String;
+    pub fn step(this: &Day, direction: day::Direction, other: &DayLike) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
     pub fn try_step(
         this: &Day,
-        direction: DayDirection,
+        direction: day::Direction,
         other: &DayLike,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "step")]
-    pub fn step_with_day(this: &Day, direction: DayDirection, other: &Day) -> String;
+    pub fn step_with_day(this: &Day, direction: day::Direction, other: &Day) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
     pub fn try_step_with_day(
         this: &Day,
-        direction: DayDirection,
+        direction: day::Direction,
         other: &Day,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "step")]
-    pub fn step_with_zoned(this: &Day, direction: DayDirection, other: &Zoned) -> String;
+    pub fn step_with_zoned(this: &Day, direction: day::Direction, other: &Zoned) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
     pub fn try_step_with_zoned(
         this: &Day,
-        direction: DayDirection,
+        direction: day::Direction,
         other: &Zoned,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "step")]
-    pub fn step_with_other(this: &Day, direction: DayDirection, other: &DayFields) -> String;
+    pub fn step_with_other(this: &Day, direction: day::Direction, other: &DayFields) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
     pub fn try_step_with_other(
         this: &Day,
-        direction: DayDirection,
+        direction: day::Direction,
         other: &DayFields,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, js_name = "step")]
-    pub fn step_with_str(this: &Day, direction: DayDirection, other: &str) -> String;
+    pub fn step_with_str(this: &Day, direction: day::Direction, other: &str) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
     pub fn try_step_with_str(
         this: &Day,
-        direction: DayDirection,
+        direction: day::Direction,
         other: &str,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method)]
@@ -596,9 +596,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FromOptions;
     #[wasm_bindgen(method, getter)]
-    pub fn overflow(this: &FromOptions) -> Option<FromOptionsOverflow>;
+    pub fn overflow(this: &FromOptions) -> Option<from_options::Overflow>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_overflow(this: &FromOptions, val: FromOptionsOverflow);
+    pub fn set_overflow(this: &FromOptions, val: from_options::Overflow);
 }
 impl FromOptions {
     pub fn new() -> FromOptions {
@@ -619,7 +619,7 @@ pub struct FromOptionsBuilder {
     inner: FromOptions,
 }
 impl FromOptionsBuilder {
-    pub fn overflow(self, val: FromOptionsOverflow) -> Self {
+    pub fn overflow(self, val: from_options::Overflow) -> Self {
         self.inner.set_overflow(val);
         self
     }
@@ -639,9 +639,9 @@ extern "C" {
     pub type RelativeOptions;
     #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, getter, js_name = "relativeTo")]
-    pub fn relative_to(this: &RelativeOptions) -> Option<RelativeOptionsRelativeTo>;
+    pub fn relative_to(this: &RelativeOptions) -> Option<relative_options::RelativeTo>;
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
-    pub fn set_relative_to(this: &RelativeOptions, val: &RelativeOptionsRelativeTo);
+    pub fn set_relative_to(this: &RelativeOptions, val: &relative_options::RelativeTo);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_zoned_like(this: &RelativeOptions, val: &ZonedLike);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
@@ -821,7 +821,7 @@ pub struct RelativeOptionsBuilder {
     inner: RelativeOptions,
 }
 impl RelativeOptionsBuilder {
-    pub fn relative_to(self, val: &RelativeOptionsRelativeTo) -> Self {
+    pub fn relative_to(self, val: &relative_options::RelativeTo) -> Self {
         self.inner.set_relative_to(val);
         self
     }
@@ -998,13 +998,13 @@ extern "C" {
 extern "C" {
     #[doc = " The kind of value named, as a function return."]
     #[wasm_bindgen(js_name = "relativeTo")]
-    pub fn relative_to(kind: &str) -> RelativeToResult;
+    pub fn relative_to(kind: &str) -> relative_to::Return;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
     #[doc = " The kind of value named, as a function return."]
     #[wasm_bindgen(catch, js_name = "relativeTo")]
-    pub fn try_relative_to(kind: &str) -> Result<RelativeToResult, JsValue>;
+    pub fn try_relative_to(kind: &str) -> Result<relative_to::Return, JsValue>;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
@@ -1337,230 +1337,250 @@ impl ::core::convert::From<&::js_sys::JsString> for Zone {
 pub type Fields = Object;
 #[allow(dead_code)]
 pub type MaybeDay = Option<DayLike>;
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DayDirection {
-    Next = "next",
-    Previous = "previous",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FromOptionsOverflow {
-    Constrain = "constrain",
-    Reject = "reject",
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum RelativeOptionsRelativeTo {
-    Zoned(Zoned),
-    String(String),
-    Day(Day),
-    Object(Object),
-}
-impl ::core::convert::From<Zoned> for RelativeOptionsRelativeTo {
-    fn from(value: Zoned) -> Self {
-        Self::Zoned(value)
+pub mod day {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Direction {
+        Next = "next",
+        Previous = "previous",
     }
 }
-impl ::core::convert::From<&Zoned> for RelativeOptionsRelativeTo {
-    fn from(value: &Zoned) -> Self {
-        Self::Zoned(::core::clone::Clone::clone(value))
+pub mod from_options {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Overflow {
+        Constrain = "constrain",
+        Reject = "reject",
     }
 }
-impl ::core::convert::From<&str> for RelativeOptionsRelativeTo {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+pub mod relative_options {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum RelativeTo {
+        Zoned(super::Zoned),
+        String(String),
+        Day(super::Day),
+        Object(Object),
+    }
+    impl ::core::convert::From<super::Zoned> for RelativeTo {
+        fn from(value: super::Zoned) -> Self {
+            Self::Zoned(value)
+        }
+    }
+    impl ::core::convert::From<&super::Zoned> for RelativeTo {
+        fn from(value: &super::Zoned) -> Self {
+            Self::Zoned(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<&str> for RelativeTo {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for RelativeTo {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for RelativeTo {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for RelativeTo {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for RelativeTo {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<super::Day> for RelativeTo {
+        fn from(value: super::Day) -> Self {
+            Self::Day(value)
+        }
+    }
+    impl ::core::convert::From<&super::Day> for RelativeTo {
+        fn from(value: &super::Day) -> Self {
+            Self::Day(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Object> for RelativeTo {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for RelativeTo {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::ZonedFields> for RelativeTo {
+        fn from(value: super::ZonedFields) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&super::ZonedFields> for RelativeTo {
+        fn from(value: &super::ZonedFields) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<super::DayFields> for RelativeTo {
+        fn from(value: super::DayFields) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&super::DayFields> for RelativeTo {
+        fn from(value: &super::DayFields) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
     }
 }
-impl ::core::convert::From<::std::string::String> for RelativeOptionsRelativeTo {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+pub mod relative_to {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private, fallback)]
+    #[derive(Clone, Debug)]
+    pub enum Return {
+        Zoned(super::Zoned),
+        String(String),
+        Day(super::Day),
+        Object(Object),
+    }
+    impl ::core::convert::From<super::Zoned> for Return {
+        fn from(value: super::Zoned) -> Self {
+            Self::Zoned(value)
+        }
+    }
+    impl ::core::convert::From<&super::Zoned> for Return {
+        fn from(value: &super::Zoned) -> Self {
+            Self::Zoned(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<&str> for Return {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<::std::string::String> for Return {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
+    }
+    impl ::core::convert::From<&::std::string::String> for Return {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
+    }
+    impl ::core::convert::From<::js_sys::JsString> for Return {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<&::js_sys::JsString> for Return {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
+    }
+    impl ::core::convert::From<super::Day> for Return {
+        fn from(value: super::Day) -> Self {
+            Self::Day(value)
+        }
+    }
+    impl ::core::convert::From<&super::Day> for Return {
+        fn from(value: &super::Day) -> Self {
+            Self::Day(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Object> for Return {
+        fn from(value: Object) -> Self {
+            Self::Object(value)
+        }
+    }
+    impl ::core::convert::From<&Object> for Return {
+        fn from(value: &Object) -> Self {
+            Self::Object(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<super::ZonedFields> for Return {
+        fn from(value: super::ZonedFields) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&super::ZonedFields> for Return {
+        fn from(value: &super::ZonedFields) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
+    }
+    impl ::core::convert::From<super::DayFields> for Return {
+        fn from(value: super::DayFields) -> Self {
+            Self::Object(::core::convert::Into::into(value))
+        }
+    }
+    impl ::core::convert::From<&super::DayFields> for Return {
+        fn from(value: &super::DayFields) -> Self {
+            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
+                value,
+            )))
+        }
     }
 }
-impl ::core::convert::From<&::std::string::String> for RelativeOptionsRelativeTo {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+pub mod either {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum Item {
+        Day(super::Day),
+        String(String),
     }
-}
-impl ::core::convert::From<::js_sys::JsString> for RelativeOptionsRelativeTo {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<super::Day> for Item {
+        fn from(value: super::Day) -> Self {
+            Self::Day(value)
+        }
     }
-}
-impl ::core::convert::From<&::js_sys::JsString> for RelativeOptionsRelativeTo {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&super::Day> for Item {
+        fn from(value: &super::Day) -> Self {
+            Self::Day(::core::clone::Clone::clone(value))
+        }
     }
-}
-impl ::core::convert::From<Day> for RelativeOptionsRelativeTo {
-    fn from(value: Day) -> Self {
-        Self::Day(value)
+    impl ::core::convert::From<&str> for Item {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&Day> for RelativeOptionsRelativeTo {
-    fn from(value: &Day) -> Self {
-        Self::Day(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<::std::string::String> for Item {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
+        }
     }
-}
-impl ::core::convert::From<Object> for RelativeOptionsRelativeTo {
-    fn from(value: Object) -> Self {
-        Self::Object(value)
+    impl ::core::convert::From<&::std::string::String> for Item {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
+        }
     }
-}
-impl ::core::convert::From<&Object> for RelativeOptionsRelativeTo {
-    fn from(value: &Object) -> Self {
-        Self::Object(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<::js_sys::JsString> for Item {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<ZonedFields> for RelativeOptionsRelativeTo {
-    fn from(value: ZonedFields) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&ZonedFields> for RelativeOptionsRelativeTo {
-    fn from(value: &ZonedFields) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
-impl ::core::convert::From<DayFields> for RelativeOptionsRelativeTo {
-    fn from(value: DayFields) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&DayFields> for RelativeOptionsRelativeTo {
-    fn from(value: &DayFields) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum RelativeToResult {
-    Zoned(Zoned),
-    String(String),
-    Day(Day),
-    Object(Object),
-}
-impl ::core::convert::From<Zoned> for RelativeToResult {
-    fn from(value: Zoned) -> Self {
-        Self::Zoned(value)
-    }
-}
-impl ::core::convert::From<&Zoned> for RelativeToResult {
-    fn from(value: &Zoned) -> Self {
-        Self::Zoned(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<&str> for RelativeToResult {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for RelativeToResult {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for RelativeToResult {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for RelativeToResult {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for RelativeToResult {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Day> for RelativeToResult {
-    fn from(value: Day) -> Self {
-        Self::Day(value)
-    }
-}
-impl ::core::convert::From<&Day> for RelativeToResult {
-    fn from(value: &Day) -> Self {
-        Self::Day(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Object> for RelativeToResult {
-    fn from(value: Object) -> Self {
-        Self::Object(value)
-    }
-}
-impl ::core::convert::From<&Object> for RelativeToResult {
-    fn from(value: &Object) -> Self {
-        Self::Object(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<ZonedFields> for RelativeToResult {
-    fn from(value: ZonedFields) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&ZonedFields> for RelativeToResult {
-    fn from(value: &ZonedFields) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
-impl ::core::convert::From<DayFields> for RelativeToResult {
-    fn from(value: DayFields) -> Self {
-        Self::Object(::core::convert::Into::into(value))
-    }
-}
-impl ::core::convert::From<&DayFields> for RelativeToResult {
-    fn from(value: &DayFields) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum EitherItem {
-    Day(Day),
-    String(String),
-}
-impl ::core::convert::From<Day> for EitherItem {
-    fn from(value: Day) -> Self {
-        Self::Day(value)
-    }
-}
-impl ::core::convert::From<&Day> for EitherItem {
-    fn from(value: &Day) -> Self {
-        Self::Day(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<&str> for EitherItem {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for EitherItem {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for EitherItem {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for EitherItem {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for EitherItem {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<&::js_sys::JsString> for Item {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
 }

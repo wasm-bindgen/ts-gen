@@ -12,50 +12,50 @@ module "literal-overloads" {
     get(key: arr<str>, type: TypeText): future<Map<Str, Str!>>;
     get(key: arr<str>, type: TypeJson): future<Map<Str, Any>>;
     /// A literal union is one overload with several arms.
-    mode(kind: KVNamespaceKind): bool throws;
+    mode(kind: KVNamespace.Kind): bool throws;
   }
 
   interface Headers {
-    getAll(name: HeadersName): arr<str> throws;
+    getAll(name: Headers.Name): arr<str> throws;
   }
 
   interface Lone {
-    open(mode: LoneMode, path: str): str throws;
-    seek(whence: LoneWhence): str throws;
-    seek(whence: LoneWhence, offset: f64): str throws;
-    both(a: LoneA, b: LoneB): str throws;
+    open(mode: Lone.Mode, path: str): str throws;
+    seek(whence: Lone.Whence): str throws;
+    seek(whence: Lone.Whence, offset: f64): str throws;
+    both(a: Lone.A, b: Lone.B): str throws;
     /// The promise forms follow.
-    load(kind: LoneLoadKind): future<str!>;
-    spread(kind: LoneSpreadKind, ...items: arr<str>): str throws;
+    load(kind: Lone.LoadKind): future<str!>;
+    spread(kind: Lone.SpreadKind, ...items: arr<str>): str throws;
     close(): str throws;
-    close(how: LoneHow): str throws;
-    get(name: LoneGetName): f64 throws;
+    close(how: Lone.How): str throws;
+    get(name: Lone.GetName): f64 throws;
     get(name: str): str throws;
     find(name: str): str throws;
-    find(name: LoneFindName): f64 throws;
-    reset(kind: LoneResetKind!): str throws;
-    write(data: LoneWriteData): str throws;
+    find(name: Lone.FindName): f64 throws;
+    reset(kind: Lone.ResetKind!): str throws;
+    write(data: Lone.WriteData): str throws;
     act(action: ActionPdf, options: str): str throws;
     act(action: ActionPng, scale: f64): str throws;
-    put(format: LoneFormat, data: LonePutData): str throws;
+    put(format: Lone.Format, data: Lone.PutData): str throws;
     put(format: f64, data: str, extractable: bool): str throws;
     /// A `buffer` result still reads as its bytes, beside its handle.
-    read(kind: LoneReadKind): buffer throws;
+    read(kind: Lone.ReadKind): buffer throws;
   }
 
   lone(): Lone throws;
 
   class LoneClass<T = Any> {
-    new(kind: LoneClassKind) throws;
-    static make(kind: LoneClassKind): LoneClass<Any> throws;
+    new(kind: LoneClass.Kind) throws;
+    static make(kind: LoneClass.Kind): LoneClass<Any> throws;
     get kind(): str;
   }
 
-  loneFree(kind: LoneFreeKind, n: f64): str throws;
+  loneFree(kind: loneFree.Kind, n: f64): str throws;
 
   class SubtleCrypto {
-    exportKey(format: SubtleCryptoExportKeyFormat, key: str): future<Object>;
-    exportKey(format: SubtleCryptoFormat, key: str): future<ArrayBuffer>;
+    exportKey(format: SubtleCrypto.ExportKeyFormat, key: str): future<Object>;
+    exportKey(format: SubtleCrypto.Format, key: str): future<ArrayBuffer>;
     static describe(format: FormatJwk): str throws;
     static describe(format: FormatRaw): str throws;
   }
@@ -64,24 +64,24 @@ module "literal-overloads" {
     get(key: Key, type: TypeText): future<str!>;
     get<ExpectedValue = Any>(key: Key, type: TypeJson): future<ExpectedValue!>;
     /// A `null` arm on a generic receiver keeps the receiver's `Key`.
-    put(key: Key, kind: KVStoreKind, value: str!) throws;
+    put(key: Key, kind: KVStore.Kind, value: str!) throws;
   }
 
   class Picker {
-    pick(kind: PickerKind, x: ArrayBuffer!) throws;
-    static make(kind: PickerKind, x: str!): Picker throws;
+    pick(kind: Picker.Kind, x: ArrayBuffer!) throws;
+    static make(kind: Picker.Kind, x: str!): Picker throws;
     /// The `null` arm's wrappers and extern drop `T`, which only it named.
-    put<T>(kind: PickerKind, x: T!) throws;
+    put<T>(kind: Picker.Kind, x: T!) throws;
     /// Under mono, each `null` arm has a `_js_string` sibling.
-    name(kind: PickerKind, x: ArrayBuffer!): str throws;
+    name(kind: Picker.Kind, x: ArrayBuffer!): str throws;
     /// Each `null` arm is its own promise.
-    load(kind: PickerKind, x: ArrayBuffer!): future<str!>;
+    load(kind: Picker.Kind, x: ArrayBuffer!): future<str!>;
   }
 
   interface Clash {
-    mode(kind: ClashModeKind!) throws;
+    mode(kind: Clash.ModeKind!) throws;
     f(x: ArrayBuffer!) throws;
-    f(kind: ClashFKind, x: ArrayBuffer!) throws;
+    f(kind: Clash.FKind, x: ArrayBuffer!) throws;
   }
 
   interface Repeats {
@@ -90,17 +90,17 @@ module "literal-overloads" {
   }
 
   class Boxed<T = Any> {
-    new(kind: BoxedKind) throws;
-    static label(kind: BoxedKind): str throws;
-    static of<T>(kind: BoxedKind, value: T): Boxed<T> throws;
+    new(kind: Boxed.Kind) throws;
+    static label(kind: Boxed.Kind): str throws;
+    static of<T>(kind: Boxed.Kind, value: T): Boxed<T> throws;
     /// A static's `null` arm lands where its return puts it.
-    static from<T>(kind: BoxedKind, value: T!): Boxed<T> throws;
+    static from<T>(kind: Boxed.Kind, value: T!): Boxed<T> throws;
   }
 
-  pickFree<T>(kind: PickFreeKind, x: T!) throws;
+  pickFree<T>(kind: pickFree.Kind, x: T!) throws;
 
   class Opener {
-    new(kind: OpenerKind, x: ArrayBuffer!) throws;
+    new(kind: Opener.Kind, x: ArrayBuffer!) throws;
   }
 
   interface GetOptions<Type> {
@@ -135,8 +135,8 @@ module "literal-overloads" {
   interface StoreReader {
     @js(object = { mode = "byob" })
     new();
-    get mode(): StoreReaderMode;
-    set mode(value: StoreReaderMode);
+    get mode(): StoreReader.Mode;
+    set mode(value: StoreReader.Mode);
     get size(): f64?;
     set size(value: f64);
   }
@@ -145,16 +145,16 @@ module "literal-overloads" {
   interface StoreOptions {
     @js(object = { mode = "byob" })
     new();
-    get mode(): StoreOptionsMode;
-    set mode(value: StoreOptionsMode);
+    get mode(): StoreOptions.Mode;
+    set mode(value: StoreOptions.Mode);
   }
 
   @js(instance = [mode = "exclusive"])
   interface StoreHow {
     @js(object = { mode = "exclusive" })
     new();
-    get mode(): StoreHowMode;
-    set mode(value: StoreHowMode);
+    get mode(): StoreHow.Mode;
+    set mode(value: StoreHow.Mode);
   }
 
   store(): Store throws;
@@ -189,58 +189,77 @@ module "literal-overloads" {
     @js("stream") Stream;
   }
 
-  enum KVNamespaceKind {
-    @js("fast") Fast;
-    @js("safe") Safe;
+  namespace KVNamespace {
+    enum Kind {
+      @js("fast") Fast;
+      @js("safe") Safe;
+    }
   }
 
-  enum HeadersName {
-    @js("Set-Cookie") SetCookie;
+  namespace Headers {
+    enum Name {
+      @js("Set-Cookie") SetCookie;
+    }
   }
 
-  enum LoneMode {
-    @js("r") R;
-  }
+  namespace Lone {
+    enum Mode {
+      @js("r") R;
+    }
 
-  enum LoneWhence {
-    @js("start") Start;
-  }
+    enum Whence {
+      @js("start") Start;
+    }
 
-  enum LoneA {
-    @js("x") X;
-  }
+    enum A {
+      @js("x") X;
+    }
 
-  enum LoneB {
-    @js("y") Y;
-  }
+    enum B {
+      @js("y") Y;
+    }
 
-  enum LoneLoadKind {
-    @js("blob") Blob;
-  }
+    enum LoadKind {
+      @js("blob") Blob;
+    }
 
-  enum LoneSpreadKind {
-    @js("all") All;
-  }
+    enum SpreadKind {
+      @js("all") All;
+    }
 
-  enum LoneHow {
-    @js("now") Now;
-  }
+    enum How {
+      @js("now") Now;
+    }
 
-  enum LoneGetName {
-    @js("a") A;
-  }
+    enum GetName {
+      @js("a") A;
+    }
 
-  enum LoneFindName {
-    @js("b") B;
-  }
+    enum FindName {
+      @js("b") B;
+    }
 
-  enum LoneResetKind {
-    @js("hard") Hard;
-  }
+    enum ResetKind {
+      @js("hard") Hard;
+    }
 
-  enum LoneWriteData {
-    @js("eof") Eof;
-    ArrayBuffer(ArrayBuffer);
+    enum WriteData {
+      @js("eof") Eof;
+      ArrayBuffer(ArrayBuffer);
+    }
+
+    enum Format {
+      @js("raw") Raw;
+    }
+
+    enum PutData {
+      Str(str);
+      F64(f64);
+    }
+
+    enum ReadKind {
+      @js("all") All;
+    }
   }
 
   enum ActionPdf {
@@ -251,35 +270,28 @@ module "literal-overloads" {
     @js("png") Png;
   }
 
-  enum LoneFormat {
-    @js("raw") Raw;
+  namespace LoneClass {
+    enum Kind {
+      @js("only") Only;
+    }
   }
 
-  enum LonePutData {
-    Str(str);
-    F64(f64);
+  namespace loneFree {
+    enum Kind {
+      @js("only") Only;
+    }
   }
 
-  enum LoneReadKind {
-    @js("all") All;
-  }
+  namespace SubtleCrypto {
+    enum ExportKeyFormat {
+      @js("jwk") Jwk;
+    }
 
-  enum LoneClassKind {
-    @js("only") Only;
-  }
-
-  enum LoneFreeKind {
-    @js("only") Only;
-  }
-
-  enum SubtleCryptoExportKeyFormat {
-    @js("jwk") Jwk;
-  }
-
-  enum SubtleCryptoFormat {
-    @js("raw") Raw;
-    @js("pkcs8") Pkcs8;
-    @js("spki") Spki;
+    enum Format {
+      @js("raw") Raw;
+      @js("pkcs8") Pkcs8;
+      @js("spki") Spki;
+    }
   }
 
   enum FormatJwk {
@@ -290,24 +302,30 @@ module "literal-overloads" {
     @js("raw") Raw;
   }
 
-  enum KVStoreKind {
-    @js("a") A;
-    @js("b") B;
+  namespace KVStore {
+    enum Kind {
+      @js("a") A;
+      @js("b") B;
+    }
   }
 
-  enum PickerKind {
-    @js("a") A;
-    @js("b") B;
+  namespace Picker {
+    enum Kind {
+      @js("a") A;
+      @js("b") B;
+    }
   }
 
-  enum ClashModeKind {
-    @js("x") X;
-    @js("y") Y;
-  }
+  namespace Clash {
+    enum ModeKind {
+      @js("x") X;
+      @js("y") Y;
+    }
 
-  enum ClashFKind {
-    @js("a") A;
-    @js("b") B;
+    enum FKind {
+      @js("a") A;
+      @js("b") B;
+    }
   }
 
   enum AOrB {
@@ -320,31 +338,43 @@ module "literal-overloads" {
     @js("c") C;
   }
 
-  enum BoxedKind {
-    @js("a") A;
-    @js("b") B;
+  namespace Boxed {
+    enum Kind {
+      @js("a") A;
+      @js("b") B;
+    }
   }
 
-  enum PickFreeKind {
-    @js("a") A;
-    @js("b") B;
+  namespace pickFree {
+    enum Kind {
+      @js("a") A;
+      @js("b") B;
+    }
   }
 
-  enum OpenerKind {
-    @js("a") A;
-    @js("b") B;
+  namespace Opener {
+    enum Kind {
+      @js("a") A;
+      @js("b") B;
+    }
   }
 
-  enum StoreReaderMode {
-    @js("byob") Byob;
+  namespace StoreReader {
+    enum Mode {
+      @js("byob") Byob;
+    }
   }
 
-  enum StoreOptionsMode {
-    @js("byob") Byob;
+  namespace StoreOptions {
+    enum Mode {
+      @js("byob") Byob;
+    }
   }
 
-  enum StoreHowMode {
-    @js("exclusive") Exclusive;
+  namespace StoreHow {
+    enum Mode {
+      @js("exclusive") Exclusive;
+    }
   }
 
   enum NsHttpWwwW3Org1999Xhtml {

@@ -146,67 +146,75 @@ pub mod uses {
         #[wasm_bindgen(catch, js_name = "either")]
         pub fn either_with_e(e: &super::hidden::Hidden) -> Result<(), JsValue>;
     }
+    pub mod either {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private, fallback)]
+        #[derive(Clone, Debug)]
+        pub enum E {
+            F64(f64),
+            Hidden(super::super::hidden::Hidden),
+        }
+        impl ::core::convert::From<f64> for E {
+            fn from(value: f64) -> Self {
+                Self::F64(value)
+            }
+        }
+        impl ::core::convert::From<super::super::hidden::Hidden> for E {
+            fn from(value: super::super::hidden::Hidden) -> Self {
+                Self::Hidden(value)
+            }
+        }
+        impl ::core::convert::From<&super::super::hidden::Hidden> for E {
+            fn from(value: &super::super::hidden::Hidden) -> Self {
+                Self::Hidden(::core::clone::Clone::clone(value))
+            }
+        }
+    }
+}
+pub mod client {
+    #[allow(unused_imports)]
+    use super::*;
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
-    pub enum EitherE {
-        F64(f64),
-        Hidden(super::hidden::Hidden),
+    pub enum Input {
+        String(String),
+        Request(super::Request<super::Request>),
     }
-    impl ::core::convert::From<f64> for EitherE {
-        fn from(value: f64) -> Self {
-            Self::F64(value)
+    impl ::core::convert::From<&str> for Input {
+        fn from(value: &str) -> Self {
+            Self::String(::std::string::String::from(value))
         }
     }
-    impl ::core::convert::From<super::hidden::Hidden> for EitherE {
-        fn from(value: super::hidden::Hidden) -> Self {
-            Self::Hidden(value)
+    impl ::core::convert::From<::std::string::String> for Input {
+        fn from(value: ::std::string::String) -> Self {
+            Self::String(value)
         }
     }
-    impl ::core::convert::From<&super::hidden::Hidden> for EitherE {
-        fn from(value: &super::hidden::Hidden) -> Self {
-            Self::Hidden(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<&::std::string::String> for Input {
+        fn from(value: &::std::string::String) -> Self {
+            Self::String(value.clone())
         }
     }
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum ClientInput {
-    String(String),
-    Request(Request<Request>),
-}
-impl ::core::convert::From<&str> for ClientInput {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
+    impl ::core::convert::From<::js_sys::JsString> for Input {
+        fn from(value: ::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<::std::string::String> for ClientInput {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
+    impl ::core::convert::From<&::js_sys::JsString> for Input {
+        fn from(value: &::js_sys::JsString) -> Self {
+            Self::String(::std::string::String::from(value))
+        }
     }
-}
-impl ::core::convert::From<&::std::string::String> for ClientInput {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
+    impl ::core::convert::From<super::Request<super::Request>> for Input {
+        fn from(value: super::Request<super::Request>) -> Self {
+            Self::Request(value)
+        }
     }
-}
-impl ::core::convert::From<::js_sys::JsString> for ClientInput {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ClientInput {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Request<Request>> for ClientInput {
-    fn from(value: Request<Request>) -> Self {
-        Self::Request(value)
-    }
-}
-impl ::core::convert::From<&Request<Request>> for ClientInput {
-    fn from(value: &Request<Request>) -> Self {
-        Self::Request(::core::clone::Clone::clone(value))
+    impl ::core::convert::From<&super::Request<super::Request>> for Input {
+        fn from(value: &super::Request<super::Request>) -> Self {
+            Self::Request(::core::clone::Clone::clone(value))
+        }
     }
 }
 #[wasm_bindgen(private, fallback)]

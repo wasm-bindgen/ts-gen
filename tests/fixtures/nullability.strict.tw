@@ -34,8 +34,8 @@ module "nullability" {
     set owner(value: Registry!);
     get values(): arr<f64>?!;
     set values(value: arr<f64>!);
-    get key(): SettingsKey?!;
-    set key(value: SettingsKey!);
+    get key(): Settings.Key?!;
+    set key(value: Settings.Key!);
   }
 
   interface Slot {
@@ -94,11 +94,11 @@ module "nullability" {
   registryOptional() throws;
   registryOptional(r: Registry!) throws;
   scalar() throws;
-  scalar(x: ScalarX!) throws;
-  scalarNull(x: ScalarNullX!) throws;
+  scalar(x: scalar.X!) throws;
+  scalarNull(x: scalarNull.X!) throws;
   scalarOptional() throws;
-  scalarOptional(x: ScalarOptionalX!) throws;
-  pair(x: PairX) throws;
+  scalarOptional(x: scalarOptional.X!) throws;
+  pair(x: pair.X) throws;
   leading(a: str?, b: f64) throws;
   leadingNull(a: str?!, b: f64) throws;
   trailing(a: f64) throws;
@@ -114,8 +114,8 @@ module "nullability" {
   chainThree(a: str?, b: f64!) throws;
   chainThree(a: str?, b: f64?!, c: bool) throws;
   chainUnion() throws;
-  chainUnion(a: ChainUnionA) throws;
-  chainUnion(a: ChainUnionA?, b: f64) throws;
+  chainUnion(a: chainUnion.A) throws;
+  chainUnion(a: chainUnion.A?, b: f64) throws;
   chainAlias() throws;
   chainAlias(a: Source) throws;
   chainAlias(a: Source?, b: f64) throws;
@@ -144,9 +144,9 @@ module "nullability" {
   numbersBoth(xs: arr<f64>!): arr<f64>?! throws;
   numbersOptional() throws;
   numbersOptional(xs: arr<f64>!) throws;
-  bytes(xs: BytesXs!) throws;
+  bytes(xs: bytes.Xs!) throws;
   bytesBoth() throws;
-  bytesBoth(xs: BytesBothXs!) throws;
+  bytesBoth(xs: bytesBoth.Xs!) throws;
   jsdoc(x: str!) throws;
   absent() throws;
   absentAfter(x: str) throws;
@@ -157,8 +157,8 @@ module "nullability" {
     new inline(contentId: str, filename: str);
     @js(object = { disposition = "attachment", filename = filename })
     new attachment(filename: str);
-    get disposition(): AttachmentDisposition;
-    set disposition(value: AttachmentDisposition);
+    get disposition(): Attachment.Disposition;
+    set disposition(value: Attachment.Disposition);
     get contentId(): str?;
     set contentId(value: str);
     get filename(): str;
@@ -175,8 +175,8 @@ module "nullability" {
     new none();
     @js(object = { kind = "skip" })
     new skip();
-    get kind(): UploadKind;
-    set kind(value: UploadKind);
+    get kind(): Upload.Kind;
+    set kind(value: Upload.Kind);
     get path(): str?!;
     set path(value: str!);
   }
@@ -189,8 +189,8 @@ module "nullability" {
     new image(src: str);
     @js(object = { kind = "blank", src = null })
     new blank();
-    get kind(): CoverKind;
-    set kind(value: CoverKind);
+    get kind(): Cover.Kind;
+    set kind(value: Cover.Kind);
     get src(): str!;
     set src(value: str!);
   }
@@ -206,60 +206,82 @@ module "nullability" {
 
   type OptStr = str?;
 
-  enum SettingsKey {
-    Str(str);
-    F64(f64);
+  namespace Settings {
+    enum Key {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum ScalarX {
-    Str(str);
-    F64(f64);
+  namespace scalar {
+    enum X {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum ScalarNullX {
-    Str(str);
-    F64(f64);
+  namespace scalarNull {
+    enum X {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum ScalarOptionalX {
-    Str(str);
-    F64(f64);
+  namespace scalarOptional {
+    enum X {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum PairX {
-    Str(str);
-    F64(f64);
+  namespace pair {
+    enum X {
+      Str(str);
+      F64(f64);
+    }
   }
 
-  enum ChainUnionA {
-    Str(str);
-    StrArray(arr<str>);
+  namespace chainUnion {
+    enum A {
+      Str(str);
+      StrArray(arr<str>);
+    }
   }
 
-  enum BytesXs {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace bytes {
+    enum Xs {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum BytesBothXs {
-    Uint8Array(Uint8Array);
-    F64Array(arr<f64>);
+  namespace bytesBoth {
+    enum Xs {
+      Uint8Array(Uint8Array);
+      F64Array(arr<f64>);
+    }
   }
 
-  enum AttachmentDisposition {
-    @js("inline") Inline;
-    @js("attachment") Attachment;
+  namespace Attachment {
+    enum Disposition {
+      @js("inline") Inline;
+      @js("attachment") Attachment;
+    }
   }
 
-  enum UploadKind {
-    @js("file") File;
-    @js("none") None;
-    @js("skip") Skip;
+  namespace Upload {
+    enum Kind {
+      @js("file") File;
+      @js("none") None;
+      @js("skip") Skip;
+    }
   }
 
-  enum CoverKind {
-    @js("image") Image;
-    @js("blank") Blank;
+  namespace Cover {
+    enum Kind {
+      @js("image") Image;
+      @js("blank") Blank;
+    }
   }
 
   export { Registry, Holder, Body, optional, nullable, both, optionalBoth, aliased, aliasedNull, optAliasedNull, count, countNull, countOptional, flag, registry, registryNull, registryOptional, scalar, scalarNull, scalarOptional, pair, leading, leadingNull, trailing, chain, chainOptional, chainThree, chainUnion, chainAlias, modeArg, modeBoth, modeOptional, emptiesOnly, generic, genericBoth, inner, innerBoth, callback, record, holder, fetchNull, fetchOptional, fetchBoth, fetchGeneric, numbers, numbersBoth, numbersOptional, bytes, bytesBoth, jsdoc, absent, absentAfter, send, upload, cover, Settings, Slot, Attachment, Upload, Cover, MaybeStr, OptStr, Mode, Source };
