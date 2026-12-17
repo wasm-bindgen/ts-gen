@@ -67,3 +67,12 @@ async fn a_promise_resolves_to_the_variant() {
     assert_eq!(later_repeat("true").await.unwrap(), Repeat::True);
     assert_eq!(later_repeat("x").await.unwrap(), Repeat::X);
 }
+
+#[wasm_bindgen_test]
+fn an_open_set_of_numbers_reads_its_literals_apart() {
+    assert!(matches!(status_of("200"), Status::N200));
+    assert!(matches!(status_of("404"), Status::N404));
+    assert!(matches!(status_of("500"), Status::F64(n) if n == 500.0));
+    assert_eq!(describe_status(&Status::N404), "number:404");
+    assert_eq!(describe_status(&500.0.into()), "number:500");
+}

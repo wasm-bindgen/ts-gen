@@ -787,13 +787,9 @@ impl ::core::convert::From<&Item> for LayoutAgain {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LayoutCounted {
-    F64(f64),
+    One = 1,
     Item(Item),
-}
-impl ::core::convert::From<f64> for LayoutCounted {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
+    F64(f64),
 }
 impl ::core::convert::From<Item> for LayoutCounted {
     fn from(value: Item) -> Self {
@@ -803,6 +799,11 @@ impl ::core::convert::From<Item> for LayoutCounted {
 impl ::core::convert::From<&Item> for LayoutCounted {
     fn from(value: &Item) -> Self {
         Self::Item(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<f64> for LayoutCounted {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
     }
 }
 #[wasm_bindgen(private)]

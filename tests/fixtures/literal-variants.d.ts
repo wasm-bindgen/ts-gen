@@ -24,3 +24,9 @@ export interface Options {
 }
 
 export declare function describeOptions(options: Options): string;
+
+// Number literals beside `number` are an open set: each literal a variant,
+// and every other number the payload's.
+export type Status = 200 | 404 | number;
+export declare function statusOf(source: string): Status;
+export declare function describeStatus(status: Status): string;

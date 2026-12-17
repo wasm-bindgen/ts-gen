@@ -13,3 +13,5 @@ export const describeAll = (digits) => digits.map(describe).join(",");
 export const laterRepeat = async (source) => values[source];
 export const describeOptions = (options) =>
   `${describe(options.repeat)},${describe(options.digits)}`;
+export const statusOf = (source) => Number(source);
+export const describeStatus = describe;

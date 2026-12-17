@@ -21,6 +21,8 @@ module "literal-variants" {
   }
 
   describeOptions(options: Options): str throws;
+  statusOf(source: str): Status throws;
+  describeStatus(status: Status): str throws;
 
   enum Repeat {
     @js(true) True;
@@ -36,5 +38,11 @@ module "literal-variants" {
     @js(0.5) N0Dot5;
   }
 
-  export { describeRepeat, describeDigits, repeatOf, digitsOf, maybeDigits, everyDigit, describeAll, laterRepeat, describeOptions, Repeat, Digits, Options };
+  enum Status {
+    @js(200) N200;
+    @js(404) N404;
+    @fallback Other(F64);
+  }
+
+  export { describeRepeat, describeDigits, repeatOf, digitsOf, maybeDigits, everyDigit, describeAll, laterRepeat, describeOptions, statusOf, describeStatus, Repeat, Digits, Options, Status };
 }

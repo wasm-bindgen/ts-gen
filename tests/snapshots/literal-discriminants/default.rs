@@ -123,12 +123,12 @@ extern "C" {
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn count() -> f64;
+    pub fn count() -> CountResult;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "count")]
-    pub fn try_count() -> Result<f64, JsValue>;
+    pub fn try_count() -> Result<CountResult, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
@@ -199,7 +199,17 @@ pub enum FeedbackValue {
     One = 1i32,
 }
 pub type RatioResult = f64;
-pub type CountResult = f64;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum CountResult {
+    Zero = 0,
+    F64(f64),
+}
+impl ::core::convert::From<f64> for CountResult {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SizeResult {

@@ -88,6 +88,17 @@ fn numbers(flat: &Flat<'_>) -> Option<Vec<i64>> {
     }
 }
 
+/// The value of a variant of the literal `l`.
+pub(crate) fn literal_value(l: &Literal) -> Option<TokenStream> {
+    Some(match l {
+        Literal::Str(s) => quote! { #s },
+        Literal::Bool(b) => quote! { #b },
+        Literal::Int(n) => proc_macro2::Literal::i64_unsuffixed(*n).into_token_stream(),
+        Literal::Float(n) => proc_macro2::Literal::f64_unsuffixed(n.0).into_token_stream(),
+        Literal::Null => return None,
+    })
+}
+
 /// Whether one of `numbers` is negative.
 fn signed(numbers: &[i64]) -> bool {
     numbers.iter().any(|n| *n < 0)
@@ -202,15 +213,7 @@ impl<'a> Gen<'a> {
                     proc_macro2::Literal::u32_suffixed(n as u32).into_token_stream()
                 }
                 // A unit `@fallback` has no value to be a variant of.
-                (None, _) => match a.arm.meta.attrs.js.literal()? {
-                    Literal::Str(s) => quote! { #s },
-                    Literal::Bool(b) => quote! { #b },
-                    Literal::Int(n) => proc_macro2::Literal::i64_unsuffixed(*n).into_token_stream(),
-                    Literal::Float(n) => {
-                        proc_macro2::Literal::f64_unsuffixed(n.0).into_token_stream()
-                    }
-                    Literal::Null => return None,
-                },
+                (None, _) => literal_value(a.arm.meta.attrs.js.literal()?)?,
             };
             Some(quote! { #doc #name = #value })
         });
@@ -431,14 +434,17 @@ impl<'a> Gen<'a> {
     fn stated_arms(&self, this: EnumRef<'a>) -> Result<Vec<Type>, Unread> {
         let flat = enums::flatten(&self.symbols, this).map_err(|_| None)?;
         let numbers = matches!(flat.shape, Shape::Carrier(_));
+        let payloads = matches!(flat.shape, Shape::Payload);
         let mut arms: Vec<Type> = Vec::new();
         for a in &flat.arms {
             let literal = a.arm.meta.attrs.js.literal();
             let arm = match &a.arm.payload[..] {
                 [] if numbers => Type::Lit(Literal::Int(a.value)),
-                // A literal that is no string is a value of its primitive.
+                // Among literals of its primitive alone, one that is no
+                // string is a value of that primitive.
                 [] => match literal.ok_or(None)? {
                     l @ Literal::Str(_) => Type::Lit(l.clone()),
+                    l if payloads => Type::Lit(l.clone()),
                     l => ts_gen_abi::keyed::base(l),
                 },
                 [t] => {
@@ -1103,23 +1109,39 @@ mod tests {
     }
 
     #[test]
-    fn integer_literals_that_fit_32_bits_are_an_enum_and_other_numbers_a_number() {
+    fn integer_literals_that_fit_32_bits_are_an_enum_and_other_numbers_alone_a_number() {
         let out = check(
             "enum Level { @js(0) Zero; @js(1) One; }\n\
              enum Step { @js(-1) Back; @js(1) On; }\n\
              enum Wide { @js(1) One; @js(5000000000) Big; }\n\
              enum Ratio { @js(0.5) Half; @js(1) One; }\n\
-             enum Status { @js(200) Ok; @js(404) Missing; @fallback Other(F64); }\n\
-             use(l: Level, s: Step, w: Wide, r: Ratio, t: Status): Status;",
+             use(l: Level, s: Step, w: Wide, r: Ratio);",
             &[
                 "#[repr(u32)]\npub enum Level {\n    Zero = 0u32,\n    One = 1u32,\n}",
                 "#[repr(i32)]\npub enum Step {\n    Back = -1i32,\n    On = 1i32,\n}",
                 "pub type Ratio = f64;",
-                "pub type Status = f64;",
-                "pub fn use_(l: Level, s: Step, w: f64, r: f64, t: f64) -> f64;",
+                "pub fn use_(l: Level, s: Step, w: f64, r: f64);",
             ],
         );
         assert!(!out.contains("Wide"), "{out}");
+    }
+
+    /// Number literals beside every other number are an open set, as
+    /// string literals beside every other string are: the enum of them,
+    /// each literal a variant and the rest its payload's.
+    #[test]
+    fn an_open_set_of_numbers_is_its_enum() {
+        check(
+            "enum Status { @js(200) Ok; @js(404) Missing; @fallback Other(F64); }\n\
+             enum Width { @js(\"auto\") Auto; @js(0) Zero; @fallback Other(F64); }\n\
+             use(t: Status, w: Width): Status;",
+            &[
+                "#[derive(Clone, Debug)]\npub enum Status {\n    N200 = 200,\n    N404 = 404,\n    F64(f64),\n}",
+                "pub enum Width {\n    Auto = \"auto\",\n    Zero = 0,\n    F64(f64),\n}",
+                "impl ::core::convert::From<f64> for Status {",
+                "pub fn use_(t: &Status, w: &Width) -> Status;",
+            ],
+        );
     }
 
     #[test]

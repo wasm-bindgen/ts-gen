@@ -231,7 +231,10 @@ impl<'a> Gen<'a> {
             let name = ident(&v.name);
             match (&v.ty, &v.payload) {
                 (_, Some(payload)) => quote! { #name(#payload) },
-                (Type::Lit(Literal::Str(s)), _) => quote! { #name = #s },
+                (Type::Lit(l), _) => match crate::enums::literal_value(l) {
+                    Some(value) => quote! { #name = #value },
+                    None => quote! { #name },
+                },
                 _ => quote! { #name },
             }
         });
@@ -476,7 +479,7 @@ fn variants(
     let mut out = Vec::new();
     for (ty, payload) in kept {
         let base = match (&ty, &payload) {
-            (Type::Lit(Literal::Str(_)), _) => shared::arm_name(&ty),
+            (Type::Lit(_), _) => shared::arm_name(&ty),
             // A record is named as written, where it reads as the
             // `Object` of its values, and a list by the name of its
             // elements, whatever they read as.

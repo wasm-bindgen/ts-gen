@@ -3514,9 +3514,10 @@ each element, and a read is written back as it is:
 
 A variant is an arm a read can tell from the others, in the IR's order.
 
-* A string literal arm is a unit variant whose discriminant is the
-  literal (`Auto = "auto"`), which wasm-bindgen routes as that value. It
-  is named for its value in PascalCase: two of one name are numbered
+* A literal arm is a unit variant whose discriminant is the literal
+  (`Auto = "auto"`, `Zero = 0`), which wasm-bindgen routes as that
+  value. It is named for its value, a string's in PascalCase: two of
+  one name are numbered
   (`"a b"` and `"A_B"` are `AB` and `AB2`), a literal without a word is
   its symbols spelled out (`"*"` is `Star`), and the empty string is
   `Empty`. A string enum's variant of the same literal has the same
@@ -4424,13 +4425,14 @@ as a string enum is, each arm a variant of its own literal, and is read
 and written whole and by value: both are exact, as JS gives and takes
 no value but the enum's.
 
-Literals of one primitive that are no strings are that primitive.
-Integers alone that fit 32 bits are a [numeric
-enum](#string-and-numeric-enums). The number arms of an enum that has a
-payload are its one `F64(f64)`, where the first is declared, and so is
-the `@fallback Other(F64)` that ends them, so an open set of numbers,
-or numbers that are no integers alone, is [one variant](#one-variant),
-`f64`:
+Literals of one primitive that are no strings are that primitive, so
+numbers that are no integers alone are `f64`. Integers alone that fit
+32 bits are a [numeric enum](#string-and-numeric-enums). In an enum
+with a payload each literal arm is a [variant of its
+literal](#variants) too, so number literals beside the `@fallback
+Other(F64)` that ends them are an open set of numbers, as string
+literals beside `Other(Str)` are one of strings: borrowed, with a
+`From<f64>`.
 
 | IR                                                                      | Rust                                           |
 |-------------------------------------------------------------------------|------------------------------------------------|
@@ -4438,7 +4440,7 @@ or numbers that are no integers alone, is [one variant](#one-variant),
 | `enum DigitsKind { @js("auto") Auto; @js(0) Zero; @js(1) One; }`        | `enum DigitsKind { Auto = "auto", Zero = 0, One = 1 }` |
 | `enum RatioKind { @js(false) False; @js(0.5) N0Dot5; }`                 | `enum RatioKind { False = false, N0Dot5 = 0.5 }` |
 | `enum Flag { @js(true) True; @js(false) False; }`, `flag(x: Flag): Flag` | `fn flag(x: bool) -> bool`                     |
-| `enum Status { @js(200) N200; @js(404) N404; @fallback Other(F64); }`   | `pub type Status = f64;`                       |
+| `enum Status { @js(200) N200; @js(404) N404; @fallback Other(F64); }`   | `enum Status { N200 = 200, N404 = 404, F64(f64) }` |
 | `enum Ratio { @js(0.5) N0Dot5; @js(1) One; }`                           | `pub type Ratio = f64;`                        |
 
 No one primitive carries literals of more than one kind, so a list

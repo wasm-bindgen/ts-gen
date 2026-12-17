@@ -118,6 +118,21 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "describeOptions")]
     pub fn describe_options_js_string(options: &Options) -> Result<JsString, JsValue>;
 }
+#[wasm_bindgen(module = "literal-variants", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "statusOf")]
+    pub fn status_of(source: impl ::wasm_bindgen::JsStringLike) -> Result<Status, JsValue>;
+}
+#[wasm_bindgen(module = "literal-variants", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeStatus")]
+    pub fn describe_status(status: &Status) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "literal-variants", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeStatus")]
+    pub fn describe_status_js_string(status: &Status) -> Result<JsString, JsValue>;
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Repeat {
@@ -133,4 +148,16 @@ pub enum Digits {
     One = 1,
     NegOne = -1,
     N0Dot5 = 0.5,
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Status {
+    N200 = 200,
+    N404 = 404,
+    F64(f64),
+}
+impl ::core::convert::From<f64> for Status {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
 }
