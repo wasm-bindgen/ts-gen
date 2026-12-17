@@ -148,4 +148,13 @@ export namespace probe {
   resolvedCallback(): future<fn(u32) -> str>;
   tail(): future<str>;
   touch(): str;
+  /// Two enums with a static of one name: each export is its enum's own.
+  enum Hue {
+    @js("red") Red;
+    static pick(i: u32): u32;
+  }
+  enum Tint {
+    @js("pale") Pale;
+    static pick(i: u32): u32;
+  }
 }

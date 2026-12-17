@@ -219,3 +219,8 @@ suspend fun probe_tail(): String {
 /** A function JS gives under a `?!` is called, and either empty is none. */
 fun probe_touch(): String =
     (0u..2u).joinToString(" ") { n -> probe.ext.ontouchstart(n)?.invoke("a")?.toString() ?: "none" }
+
+/** An enum's static is named under its enum, so two enums' statics of one name are two functions. */
+fun probe_Hue_pick(i: UInt): UInt = i + 1u
+
+fun probe_Tint_pick(i: UInt): UInt = i + 10u

@@ -755,6 +755,7 @@ fn tour(mode: &str, recorded: &str) {
 /// called, and a Kotlin lambda is given where no parameter takes it: as an
 /// arm of an enum's box (`WebAssembly`'s `ImportValue`), in a callback's
 /// result, in an `Arr`, and as the value an export's future resolves with.
+/// An enum's exported static is the app's function under the enum's name.
 #[test]
 fn kotlin_runtime() {
     if skipped(true) {
@@ -774,7 +775,8 @@ fn kotlin_runtime() {
          bytes: 256\nhinted: 28\nwords: AB\njoin: a-b3\ncallback: soon\nlisten: a!nb\nattempt: attempted\n\
          generic: word 42 1\nmistaken: a TypeError, a TypeError\n\
          cancelled: rejected (stopped)\nimports: 42\nreply: 21 text\n\
-         boxed callbacks: ab,Ba\nresolved callback: n4\ntail: true a bc\ntouch: a! none none\nspill empty: true\n"
+         boxed callbacks: ab,Ba\nresolved callback: n4\ntail: true a bc\ntouch: a! none none\n\
+         enum statics: 2 11\nspill empty: true\n"
     );
 }
 

@@ -116,5 +116,6 @@ lines.push(`boxed callbacks: ${probe.boxedCallbacks()}`);
 lines.push(`resolved callback: ${(await probe.resolvedCallback())(4)}`);
 lines.push(`tail: ${await probe.tail()}`);
 lines.push(`touch: ${probe.touch()}`);
+lines.push(`enum statics: ${probe.Hue.pick(1)} ${probe.Tint.pick(1)}`);
 lines.push(`spill empty: ${spillEmpty()}`);
 process.stdout.write(lines.join('\n') + '\n');
