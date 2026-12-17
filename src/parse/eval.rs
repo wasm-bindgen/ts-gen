@@ -2238,7 +2238,8 @@ impl<'g> Eval<'g> {
         let depth = |scope: ScopeId| chain.iter().position(|s| *s == scope);
         let innermost = named
             .iter()
-            .filter_map(|(_, (scope, anchor))| Some((depth(*scope)?, *scope, *anchor)))
+            .filter_map(|(_, (head, _))| *head)
+            .filter_map(|(scope, anchor)| Some((depth(scope)?, scope, anchor)))
             .min_by_key(|(depth, ..)| *depth);
         match (innermost, depth(place.scope)) {
             (Some((depth, scope, Some(anchor))), Some(own))
@@ -2246,7 +2247,7 @@ impl<'g> Eval<'g> {
                     && self.rewrites.contains(&anchor)
                     && named
                         .iter()
-                        .all(|(name, at)| self.binder(scope, name) == Some(*at)) =>
+                        .all(|(path, read)| self.referent(scope, path) == *read) =>
             {
                 Placement { anchor, scope }
             }
@@ -2254,24 +2255,36 @@ impl<'g> Eval<'g> {
         }
     }
 
-    /// Each name `ty`, written in `scope` under `env`, refers by, with its
-    /// [`binder`](Self::binder).
+    /// Each path `ty`, written in `scope` under `env`, refers by, with its
+    /// [`referent`](Self::referent).
     fn named_by(
         &self,
         ty: &TypeRef,
         scope: ScopeId,
         env: &Env,
-        out: &mut Vec<(String, (ScopeId, Option<TypeId>))>,
+        out: &mut Vec<(Vec<String>, Referent)>,
     ) {
         let mut paths = Vec::new();
         references(ty, &mut |segments, _| paths.push(segments.to_vec()));
         for segments in paths {
             if let Some(bound) = env.get(&segments[0]).filter(|_| segments.len() == 1) {
                 self.named_by(&bound.ty, bound.scope, &bound.env, out);
-            } else if let Some(at) = self.binder(scope, &segments[0]) {
-                out.push((segments[0].clone(), at));
+            } else {
+                let read = self.referent(scope, &segments);
+                out.push((segments, read));
             }
         }
+    }
+
+    /// What `path` is at `scope`: the [`binder`](Self::binder) of its first
+    /// name, and what a qualified one resolves to, which a namespace an
+    /// import names decides and no binder does.
+    fn referent(&self, scope: ScopeId, path: &[String]) -> Referent {
+        let whole = match path.len() {
+            1 => None,
+            _ => self.gctx.resolve_path(scope, &path.join(".")),
+        };
+        (self.binder(scope, &path[0]), whole)
     }
 
     /// The scope that binds `name` as `scope` reads it, and the declaration
@@ -2383,6 +2396,9 @@ fn own_prop<'a>(props: &'a [crate::ir::ObjectProp], members: &[TypeRef]) -> Opti
         })
         .map(|p| p.name.as_str())
 }
+
+/// What a path refers to from a scope: see [`Eval::referent`].
+type Referent = (Option<(ScopeId, Option<TypeId>)>, Option<TypeId>);
 
 /// The identity of a dictionary's members, so one shape is one type.
 type DictKey = Vec<(String, String, bool, bool)>;

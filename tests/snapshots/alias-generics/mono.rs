@@ -59,6 +59,34 @@ extern "C" {
     pub fn boxed(this: &Client, items: &[impl ::wasm_bindgen::JsStringLike])
         -> Result<(), JsValue>;
 }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Labelled<T = JsValue>;
+    #[wasm_bindgen(method, getter)]
+    pub fn value<T>(this: &Labelled<T>) -> T
+    where
+        T: ::wasm_bindgen::convert::FromWasmAbi;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_value<T>(this: &Labelled<T>, val: T)
+    where
+        T: ::wasm_bindgen::convert::IntoWasmAbi;
+    #[wasm_bindgen(method, getter)]
+    pub fn label<T>(this: &Labelled<T>) -> String;
+    #[wasm_bindgen(method, getter, js_name = "label")]
+    pub fn label_js_string<T>(this: &Labelled<T>) -> JsString;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_label<T>(this: &Labelled<T>, val: impl ::wasm_bindgen::JsStringLike);
+}
+impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Labelled<T> {
+    pub fn new(value: T, label: impl ::wasm_bindgen::JsStringLike) -> Labelled<T> {
+        let inner: Labelled<T> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_value(value);
+        inner.set_label(label);
+        inner
+    }
+}
 #[allow(dead_code)]
 pub type Pair<A, B = String> = ArrayTuple<(A, B)>;
 #[allow(dead_code)]
@@ -127,6 +155,11 @@ pub mod uses {
     #[wasm_bindgen(module = "uses", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch)]
+        pub fn part(p: &PartialLabelledShape) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen(module = "uses", experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch)]
         pub fn tag(t: &ArrayTuple<(JsString, super::shapes::_Shape)>) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "uses", experimental_generic_mono)]
@@ -145,6 +178,58 @@ pub mod uses {
     extern "C" {
         #[wasm_bindgen(catch, js_name = "either")]
         pub fn either_with_e(e: &super::hidden::Hidden) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen(module = "uses", experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type PartialLabelledShape;
+        #[wasm_bindgen(method, getter)]
+        pub fn value(this: &PartialLabelledShape) -> Option<super::shapes::_Shape>;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_value(this: &PartialLabelledShape, val: &super::shapes::_Shape);
+        #[wasm_bindgen(method, getter)]
+        pub fn label(this: &PartialLabelledShape) -> Option<String>;
+        #[wasm_bindgen(method, getter, js_name = "label")]
+        pub fn label_js_string(this: &PartialLabelledShape) -> Option<JsString>;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_label(this: &PartialLabelledShape, val: impl ::wasm_bindgen::JsStringLike);
+    }
+    impl PartialLabelledShape {
+        pub fn new() -> PartialLabelledShape {
+            Self::builder().build()
+        }
+        pub fn builder() -> PartialLabelledShapeBuilder {
+            PartialLabelledShapeBuilder {
+                inner: JsCast::unchecked_into(js_sys::Object::new()),
+            }
+        }
+    }
+    impl Default for PartialLabelledShape {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    pub struct PartialLabelledShapeBuilder {
+        inner: PartialLabelledShape,
+    }
+    impl PartialLabelledShapeBuilder {
+        pub fn value(self, val: &super::shapes::_Shape) -> Self {
+            self.inner.set_value(val);
+            self
+        }
+        pub fn label(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+            self.inner.set_label(val);
+            self
+        }
+        pub fn build(self) -> PartialLabelledShape {
+            self.inner
+        }
+    }
+    impl From<PartialLabelledShape> for PartialLabelledShapeBuilder {
+        fn from(inner: PartialLabelledShape) -> Self {
+            Self { inner }
+        }
     }
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
