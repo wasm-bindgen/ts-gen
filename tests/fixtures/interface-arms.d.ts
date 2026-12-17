@@ -99,6 +99,14 @@ interface ParcelSigned extends ParcelNote {
   readonly kind: "signed";
 }
 
+// Extends a class and an interface with a test, and has the interface's:
+// the class written ahead of it doesn't hide it.
+interface ParcelSent extends Parcel, Sent {}
+
+interface ParcelStamped extends ParcelSent {
+  readonly stamp: string;
+}
+
 declare abstract class Depot {
   get(key: string): ParcelBody | Parcel | null;
   // Written the other way round, the interface is still tested first.
@@ -128,6 +136,8 @@ declare abstract class Depot {
   // The class is written first, and the interface told by a literal is
   // tested ahead of it: its arm would never be read after the class's.
   signed(key: string): Parcel | ParcelSigned;
+  // Each is tested ahead of what it extends.
+  stamped(key: string): Parcel | ParcelSent | ParcelStamped;
   // A buffer is tested ahead of the interface, and the interface ahead of
   // its class, however the three are written.
   view(key: string): Parcel | ArrayBuffer | ArrayBufferView | ParcelBytes;

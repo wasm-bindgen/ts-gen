@@ -350,30 +350,50 @@ impl Lowerer<'_> {
             return known.unwrap_or(false);
         }
         self.decided.borrow_mut().insert(id, None);
-        let is = !literal_props(i).is_empty()
-            || i.extends
-                .iter()
-                .any(|h| self.heritage_id(h).is_some_and(|p| self.is_tested(p)))
-            || self.extends_declared(i) && !self.added_props(i).is_empty();
+        let is = self.interface_test(i).is_some();
         self.decided.borrow_mut().insert(id, Some(is));
         is
     }
 
-    /// The parent an interface's values are tested as: the first that is
-    /// a class, or an interface with an `instance`. Its place in
-    /// `extends`, with its declaration where the source has one.
-    fn tested_parent(&self, i: &InterfaceDecl) -> Option<(usize, Option<TypeId>)> {
-        i.extends
-            .iter()
-            .enumerate()
-            .find_map(|(n, h)| match self.heritage_id(h) {
+    /// What the `instance` of an interface is made of, `None` for one
+    /// with none: [`Self::is_tested`] is whether it has one, and
+    /// [`Self::interface_instance`] writes it.
+    ///
+    /// One that declares properties of literal types names the first
+    /// parent a value can be tested as, a class or an interface with an
+    /// `instance`, as it is an instance of that. Any other names the
+    /// first interface with an `instance` alone, whose test its values
+    /// pass, and no class: a class ahead of it in `extends` doesn't hide
+    /// it.
+    fn interface_test(&self, i: &InterfaceDecl) -> Option<InterfaceTest> {
+        let literals = literal_props(i);
+        let named = |class: bool| {
+            i.extends.iter().position(|h| match self.heritage_id(h) {
                 Some(id) => match &self.gctx.get_type(id).kind {
-                    TypeKind::Class(_) => Some((n, Some(id))),
-                    TypeKind::Interface(_) if self.is_tested(id) => Some((n, Some(id))),
-                    _ => None,
+                    TypeKind::Class(_) => class,
+                    TypeKind::Interface(_) => self.is_tested(id),
+                    _ => false,
                 },
-                None => (self.names_lib(h) == Some(abi::ClassKind::Class)).then_some((n, None)),
+                None => class && self.names_lib(h) == Some(abi::ClassKind::Class),
             })
+        };
+        if !literals.is_empty() {
+            return Some(InterfaceTest {
+                of: named(true),
+                literals,
+                added: Vec::new(),
+            });
+        }
+        let of = named(false);
+        let added = match self.extends_declared(i) {
+            true => self.added_props(i),
+            false => Vec::new(),
+        };
+        (of.is_some() || !added.is_empty()).then_some(InterfaceTest {
+            of,
+            literals,
+            added,
+        })
     }
 
     /// Whether the interface `i` extends a class or an interface, which
@@ -418,7 +438,9 @@ impl Lowerer<'_> {
     /// Whether a property of the type `t`, written in `scope`, holds a
     /// value in every object that has it: `t` admits neither `null` nor
     /// `undefined`, as written or through its aliases. `any`, `unknown`
-    /// and a type parameter admit both.
+    /// and a type parameter admit both, and so may a type that isn't
+    /// evaluated, which is read as `any`: a conditional type, a `typeof`
+    /// query.
     fn holds_value(&self, t: &TypeRef, scope: ScopeId, depth: usize) -> bool {
         match t {
             TypeRef::Null
@@ -448,7 +470,28 @@ impl Lowerer<'_> {
                     _ => true,
                 }
             }
-            _ => true,
+            // What isn't evaluated reads as `any`.
+            TypeRef::KeyOf(_)
+            | TypeRef::IndexedAccess(..)
+            | TypeRef::Mapped(_)
+            | TypeRef::Unresolved(_) => false,
+            TypeRef::Boolean
+            | TypeRef::Number
+            | TypeRef::String
+            | TypeRef::BigInt
+            | TypeRef::Object
+            | TypeRef::Symbol
+            | TypeRef::ArrayBufferView
+            | TypeRef::PropertyKey
+            | TypeRef::AbiScalar(_)
+            | TypeRef::Array(_)
+            | TypeRef::Tuple(_)
+            | TypeRef::Function(_)
+            | TypeRef::StringLiteral(_)
+            | TypeRef::NumberLiteral(_)
+            | TypeRef::BooleanLiteral(_)
+            | TypeRef::Template { .. }
+            | TypeRef::ObjectLiteral(_) => true,
         }
     }
 
@@ -524,9 +567,12 @@ impl Lowerer<'_> {
         match &self.gctx.get_type(id).kind {
             TypeKind::Class(c) => Some((c, Vec::new())),
             TypeKind::Interface(i) if depth < 16 => {
-                let (_, parent) = self.tested_parent(i)?;
-                let (class, mut props) = self.tested_as(parent?, depth + 1)?;
-                for (name, literals) in literal_props(i) {
+                // A test that names nothing it extends names no class: its
+                // values aren't known for one's by it.
+                let test = self.interface_test(i)?;
+                let parent = self.heritage_id(&i.extends[test.of?])?;
+                let (class, mut props) = self.tested_as(parent, depth + 1)?;
+                for (name, literals) in test.literals {
                     props.push((name, literals.into_iter().next()?));
                 }
                 Some((class, props))
@@ -587,8 +633,9 @@ impl Lowerer<'_> {
     /// One that declares none is told from what it extends, a class or
     /// an interface, by the properties it adds ([`Self::added_props`]),
     /// each tested for being there. The test names an interface it
-    /// extends that has one, and no class: what it extends is any object
-    /// where that is an interface with no test.
+    /// extends that has one, the first of them, and no class: what it
+    /// extends is any object where that is an interface with no test.
+    /// With nothing to add it is the test of that interface.
     ///
     /// ```ts
     /// interface R2ObjectBody extends R2Object {
@@ -602,31 +649,16 @@ impl Lowerer<'_> {
         i: &InterfaceDecl,
         parents: &[(&Heritage, abi::TypeRef)],
     ) -> Option<abi::JsEntry> {
-        let props = literal_props(i);
-        let added = match props.is_empty() {
-            true => self.added_props(i),
-            false => Vec::new(),
-        };
-        let head = self.tested_parent(i);
-        // With no property of its own it has the test of an interface.
-        let inherited = head.is_some_and(|(_, id)| {
-            id.is_some_and(|id| matches!(self.gctx.get_type(id).kind, TypeKind::Interface(_)))
+        let test = self.interface_test(i)?;
+        let of = test.of.and_then(|n| {
+            parents
+                .iter()
+                .find(|(h, _)| std::ptr::eq(*h, &i.extends[n]))
+                .map(|(_, r)| r.path.clone())
         });
-        let adds = !added.is_empty() && self.extends_declared(i);
-        if props.is_empty() && !inherited && !adds {
-            return None;
-        }
-        let of = head
-            .filter(|_| !props.is_empty() || inherited)
-            .and_then(|(n, _)| {
-                parents
-                    .iter()
-                    .find(|(h, _)| std::ptr::eq(*h, &i.extends[n]))
-                    .map(|(_, r)| r.path.clone())
-            });
         let mut alts: Vec<Vec<(String, Option<abi::Literal>)>> =
-            vec![added.into_iter().map(|name| (name, None)).collect()];
-        for (name, literals) in &props {
+            vec![test.added.into_iter().map(|name| (name, None)).collect()];
+        for (name, literals) in &test.literals {
             alts = alts
                 .iter()
                 .flat_map(|a| {
@@ -637,6 +669,10 @@ impl Lowerer<'_> {
                     })
                 })
                 .collect();
+        }
+        // The parent it names is one the IR can't.
+        if of.is_none() && alts.iter().any(|props| props.is_empty()) {
+            return None;
         }
         Some(abi::JsEntry::Instance(
             alts.into_iter()
@@ -3869,6 +3905,17 @@ fn union_instance(d: &DiscriminatedUnionDecl) -> Option<abi::JsEntry> {
     }
     let tests = !alts.is_empty() && alts.iter().all(|a| !a.props.is_empty());
     (tests && alts.len() <= 4).then_some(abi::JsEntry::Instance(alts))
+}
+
+/// What an interface's `instance` is made of (IR.md §4).
+struct InterfaceTest {
+    /// The parent it names, by its place in `extends`.
+    of: Option<usize>,
+    /// The properties of a literal type it declares, each `===` one of
+    /// its literals.
+    literals: Vec<(String, Vec<abi::Literal>)>,
+    /// The required properties it adds, each tested for being there.
+    added: Vec<String>,
 }
 
 /// The properties of an interface that tell its values from another

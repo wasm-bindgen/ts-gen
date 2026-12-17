@@ -785,7 +785,9 @@ enum R2BucketGetResult { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }
   isn't optional and whose type holds neither `null` nor `undefined`, and
   is named by an identifier. The type is read through its aliases
   (`type Etag = string | undefined`), and `any`, `unknown` and a type
-  parameter may hold either, so a property of one isn't required. A
+  parameter may hold either, so a property of one isn't required. Nor
+  is one of a type that isn't evaluated and reads as `any`: a
+  conditional type, a `typeof` query. A
   method doesn't count, nor does a property a
   class or interface above it declares, in the input, a `with` lib or the
   standard library, as the values of that one have it too.
@@ -799,7 +801,10 @@ enum R2BucketGetResult { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }
   `interface Shape`, `interface Cube extends Shape` adding `volume` is
   `[volume]`, and `interface Box extends Cube` adding `lid` is
   `Cube[lid]`. Over `interface Fail { kind: "fail" }`,
-  `interface Fatal extends Fail { code: number }` is `Fail[code]`.
+  `interface Fatal extends Fail { code: number }` is `Fail[code]`. It
+  is the first such interface in `extends`, wherever a class is written
+  there: `interface Fatal extends Base, Fail`, over a class `Base`, is
+  `Fail[code]` too, and `Fail` where it adds nothing.
 * An interface with a required property of a literal type is tested by
   that instead, as an instance of the class it extends
   ([IR.md §4](IR.md#instance)).

@@ -87,6 +87,12 @@ fn install() -> Depot {
             flag: (key) => (key === 'flag' ? having(key, { true: true }) : new globalThis.Parcel(key)),
             signed: (key) =>
                 key === 'signed' ? having(key, { kind: 'signed' }) : new globalThis.Parcel(key),
+            stamped: (key) =>
+                key === 'stamped'
+                    ? having(key, { status: 'sent', at: 4, stamp: 'paid' })
+                    : key === 'sent'
+                      ? having(key, { status: 'sent', at: 4 })
+                      : new globalThis.Parcel(key),
             view: bytes,
             window: bytes,
             chunk: bytes,
@@ -312,6 +318,21 @@ fn an_interface_told_by_a_literal_is_read_ahead_of_the_class_it_extends() {
         matches!(depot.signed("signed"), DepotSignedResult::ParcelSigned(s) if s.key() == "signed")
     );
     assert!(matches!(depot.signed("plain"), DepotSignedResult::Parcel(p) if p.key() == "plain"));
+}
+
+// `ParcelSent` extends the class and an interface told by its `status`,
+// whose test it has, and `ParcelStamped` adds a `stamp` to that: each is
+// read ahead of what it extends.
+#[wasm_bindgen_test]
+fn an_interface_over_a_class_and_a_tested_interface_is_told_by_the_interface() {
+    let depot = install();
+    assert!(
+        matches!(depot.stamped("stamped"), DepotStampedResult::ParcelStamped(s) if s.stamp() == "paid")
+    );
+    assert!(
+        matches!(depot.stamped("sent"), DepotStampedResult::ParcelSent(s) if s.key() == "sent")
+    );
+    assert!(matches!(depot.stamped("plain"), DepotStampedResult::Parcel(p) if p.key() == "plain"));
 }
 
 // A buffer and a view have a `byteLength` too and are read ahead of the

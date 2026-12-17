@@ -211,6 +211,24 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
+    # [wasm_bindgen (extends = Parcel , extends = Sent , extends = Object , is_type_of = [status = "sent"])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelSent;
+    #[wasm_bindgen(method, getter)]
+    pub fn status(this: &ParcelSent) -> SentStatus;
+    #[wasm_bindgen(method, getter)]
+    pub fn at(this: &ParcelSent) -> f64;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = ParcelSent , extends = Object , is_type_of = [status = "sent" , stamp])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelStamped;
+    #[wasm_bindgen(method, getter)]
+    pub fn stamp(this: &ParcelStamped) -> String;
+}
+#[wasm_bindgen]
+extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Depot;
@@ -286,6 +304,10 @@ extern "C" {
     pub fn signed(this: &Depot, key: &str) -> DepotSignedResult;
     #[wasm_bindgen(method, catch, js_name = "signed")]
     pub fn try_signed(this: &Depot, key: &str) -> Result<DepotSignedResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn stamped(this: &Depot, key: &str) -> DepotStampedResult;
+    #[wasm_bindgen(method, catch, js_name = "stamped")]
+    pub fn try_stamped(this: &Depot, key: &str) -> Result<DepotStampedResult, JsValue>;
     #[wasm_bindgen(method)]
     pub fn view(this: &Depot, key: &str) -> DepotViewResult;
     #[wasm_bindgen(method, catch, js_name = "view")]
@@ -857,6 +879,43 @@ impl ::core::convert::From<Parcel> for DepotSignedResult {
     }
 }
 impl ::core::convert::From<&Parcel> for DepotSignedResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotStampedResult {
+    ParcelStamped(ParcelStamped),
+    ParcelSent(ParcelSent),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<ParcelStamped> for DepotStampedResult {
+    fn from(value: ParcelStamped) -> Self {
+        Self::ParcelStamped(value)
+    }
+}
+impl ::core::convert::From<&ParcelStamped> for DepotStampedResult {
+    fn from(value: &ParcelStamped) -> Self {
+        Self::ParcelStamped(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelSent> for DepotStampedResult {
+    fn from(value: ParcelSent) -> Self {
+        Self::ParcelSent(value)
+    }
+}
+impl ::core::convert::From<&ParcelSent> for DepotStampedResult {
+    fn from(value: &ParcelSent) -> Self {
+        Self::ParcelSent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotStampedResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotStampedResult {
     fn from(value: &Parcel) -> Self {
         Self::Parcel(::core::clone::Clone::clone(value))
     }

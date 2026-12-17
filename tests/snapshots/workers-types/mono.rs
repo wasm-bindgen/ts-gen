@@ -821,7 +821,7 @@ pub mod web_assembly {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = WorkerGlobalScope , extends = Object , is_type_of = [DOMException , WorkerGlobalScope , self , crypto])]
+    # [wasm_bindgen (extends = WorkerGlobalScope , extends = Object , is_type_of = [self , crypto , caches , scheduler])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ServiceWorkerGlobalScope;
     #[wasm_bindgen(method, getter, js_name = "DOMException")]

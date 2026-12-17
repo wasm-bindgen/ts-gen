@@ -554,14 +554,17 @@ is told from it by what it adds: its test is the presence of each
 required property it declares that no class or interface it extends
 does, up to four, in the order declared. A property is required when it
 isn't optional and its type holds neither `null` nor `undefined`, which
-`any`, `unknown` and a type parameter may; a method isn't one. So
+`any`, `unknown`, a type parameter and a type the producer reads as `Any`
+may; a method isn't one. So
 `R2ObjectBody` above is `[body, bodyUsed]`, and `R2ObjectBody | R2Object`
 reads a body as the interface and any other object as the `R2Object` it
 extends, an interface with no `instance`. The test is the same over a
 class: it names none, and the class's own arm, listed after it
 ([§8](#8-enums)), reads the class's other instances. It does name an
-interface it extends that has an `instance`: `interface Fatal extends
-Fail` adding `code` is `Fail[code]`. An interface that adds no required
+interface it extends that has an `instance`, the first of them, beside
+a class or not: `interface Fatal extends Fail` adding `code` is
+`Fail[code]`, as `interface Fatal extends Base, Fail` over a class
+`Base` is. An interface that adds no required
 property is tested as the interface it extends that has an `instance`,
 or has none, and can't be told from what it extends ([§8](#8-enums)).
 One that extends nothing has none either.

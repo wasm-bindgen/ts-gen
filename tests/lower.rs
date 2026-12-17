@@ -411,38 +411,81 @@ fn attr_matches_a_side_file() {
     assert_eq!(by_attr, by_side);
 }
 
-/// The enums of `items`, each as the path that names it from anywhere.
-fn enum_paths(
+/// The enums of `items`, or else its classes and interfaces, each as the
+/// path that names it from anywhere.
+fn decl_paths(
     items: &[ts_gen_abi::ir::Decl],
+    enums: bool,
     base: &ts_gen_abi::ir::Base,
     ns: &mut Vec<String>,
     out: &mut Vec<ts_gen_abi::ir::Path>,
 ) {
     use ts_gen_abi::ir::{Base, Decl, Path};
     for d in items {
-        match d {
+        let name = match d {
             Decl::Namespace(n) => {
                 ns.push(n.name.clone());
-                enum_paths(&n.items, base, ns, out);
+                decl_paths(&n.items, enums, base, ns, out);
                 ns.pop();
+                continue;
             }
-            Decl::Module(m) => enum_paths(
-                &m.items,
-                &Base::Module(m.spec.clone()),
-                &mut Vec::new(),
-                out,
-            ),
-            Decl::Enum(e) => {
-                let mut segments = ns.clone();
-                segments.push(e.name.clone());
-                out.push(Path {
-                    base: base.clone(),
-                    segments,
-                });
+            Decl::Module(m) => {
+                let base = Base::Module(m.spec.clone());
+                decl_paths(&m.items, enums, &base, &mut Vec::new(), out);
+                continue;
             }
-            Decl::Class(_) | Decl::Member(_) | Decl::Alias(_) => {}
+            Decl::Enum(e) if enums => &e.name,
+            Decl::Class(c) if !enums => &c.name,
+            Decl::Enum(_) | Decl::Class(_) | Decl::Member(_) | Decl::Alias(_) => continue,
+        };
+        let mut segments = ns.clone();
+        segments.push(name.clone());
+        out.push(Path {
+            base: base.clone(),
+            segments,
+        });
+    }
+}
+
+/// An `instance` that names an interface is that interface's test, so
+/// the interface has one: no fixture's IR tests a value as an interface
+/// with none, which is no class to be an instance of.
+#[test]
+fn an_instance_names_no_interface_without_one() {
+    // Blessing writes the IRs this reads.
+    if std::env::var_os("BLESS").is_some() {
+        return;
+    }
+    use ts_gen_abi::instance::{self, Head};
+    use ts_gen_abi::ir::Base;
+    use ts_gen_abi::resolve::Context;
+    let std = ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap();
+    let dir = root().join("tests/fixtures");
+    let (mut untested, mut tests) = (Vec::new(), 0);
+    for name in stems(&dir, ".tw") {
+        let src = std::fs::read_to_string(dir.join(format!("{name}.tw"))).unwrap();
+        let ir = ts_gen_abi::text::parse(&src).unwrap();
+        let keys = ts_gen_abi::key::Keys::with_libs(&ir, &[&std]);
+        let mut paths = Vec::new();
+        decl_paths(&ir.items, false, &Base::Root, &mut Vec::new(), &mut paths);
+        for path in paths {
+            let Some(alts) = instance::of_type(&keys.symbols, &path, &Context::default()) else {
+                continue;
+            };
+            tests += 1;
+            for alt in alts {
+                if let Some(Head::Interface(of)) = alt.head {
+                    untested.push(format!(
+                        "{name}.tw: `{}` is tested as `{}`",
+                        ts_gen_abi::text::print_path(&path),
+                        ts_gen_abi::text::print_path(&of)
+                    ));
+                }
+            }
         }
     }
+    assert!(tests > 100, "{tests} tests read");
+    assert_eq!(untested, [] as [&str; 0]);
 }
 
 /// An arm of a class or an interface that is listed after one whose test
@@ -452,6 +495,10 @@ fn enum_paths(
 /// enum as one no order of reads.
 #[test]
 fn an_arm_another_takes_every_value_of_is_warned_of() {
+    // Blessing writes the IRs this reads.
+    if std::env::var_os("BLESS").is_some() {
+        return;
+    }
     use ts_gen_abi::instance::{self, Alt};
     use ts_gen_abi::ir::{Base, JsEntries, Type};
     use ts_gen_abi::resolve::{Context, TypeDecl};
@@ -465,7 +512,7 @@ fn an_arm_another_takes_every_value_of_is_warned_of() {
         let keys = ts_gen_abi::key::Keys::with_libs(&ir, &[&std]);
         let symbols = &keys.symbols;
         let mut paths = Vec::new();
-        enum_paths(&ir.items, &Base::Root, &mut Vec::new(), &mut paths);
+        decl_paths(&ir.items, true, &Base::Root, &mut Vec::new(), &mut paths);
         for path in paths {
             let e = enums::resolve(symbols, &path, &Context::default()).unwrap();
             let enum_name = ts_gen_abi::key::location(e.loc.as_ref().unwrap());

@@ -97,6 +97,14 @@ interface ParcelSigned extends ParcelNote {
   get kind(): ParcelSignedKind;
 }
 
+@js(instance = Sent)
+interface ParcelSent extends Parcel, Sent {}
+
+@js(instance = ParcelSent[stamp])
+interface ParcelStamped extends ParcelSent {
+  get stamp(): str;
+}
+
 class Depot {
   get(key: str): DepotGetResult! throws;
   head(key: str): DepotHeadResult throws;
@@ -116,6 +124,7 @@ class Depot {
   flag(key: str): DepotFlagResult throws;
   failed(key: str): DepotFailedResult throws;
   signed(key: str): DepotSignedResult throws;
+  stamped(key: str): DepotStampedResult throws;
   view(key: str): DepotViewResult throws;
   window(key: str): DepotWindowResult throws;
   chunk(key: str): DepotChunkResult throws;
@@ -231,6 +240,12 @@ enum DepotFailedResult {
 
 enum DepotSignedResult {
   ParcelSigned(ParcelSigned);
+  Parcel(Parcel);
+}
+
+enum DepotStampedResult {
+  ParcelStamped(ParcelStamped);
+  ParcelSent(ParcelSent);
   Parcel(Parcel);
 }
 

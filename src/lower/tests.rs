@@ -2668,6 +2668,8 @@ interface Loose<T, K extends string> extends R2Object {
   both: Etag & Name;
   named: Name;
   keyed: K;
+  cond: T extends string ? string : undefined;
+  query: typeof R2Object;
 }
 interface CodedError extends Error { name: string; message: string; code: number }
 interface Named { name: string }
@@ -2689,7 +2691,8 @@ declare class R2Bucket {
             // Four are read, as of literals.
             "@js(instance = [a, b, c, d])",
             // What may hold `null` or `undefined` isn't required: `any`,
-            // `unknown`, a type parameter, and an alias of such a type.
+            // `unknown`, a type parameter, an alias of such a type, and a
+            // type that isn't evaluated, which reads as `any`.
             "@js(instance = [named, keyed])",
             // A standard error's own aren't added.
             "@js(instance = [code])",
@@ -2811,6 +2814,79 @@ declare function h(): Body | Response | Base | string;"#;
     assert!(
         !warnings.iter().any(|w| w.contains("told apart")),
         "{warnings:#?}"
+    );
+}
+
+/// An interface that extends a class and an interface with a test has
+/// that interface's test, wherever the class is written in `extends`:
+/// what extends it names it, and it is one with a test to name.
+#[test]
+fn an_interface_over_a_class_and_a_tested_interface_has_the_test_of_the_interface() {
+    let src = r#"
+declare class Base { readonly key: string; }
+interface Tagged { readonly kind: "ok"; }
+interface Combo extends Base, Tagged {}
+interface ComboChild extends Combo {}
+interface Other extends Tagged, Base {}
+interface OtherChild extends Other {}
+interface Adds extends Base, Tagged { readonly extra: number; }
+interface AddsChild extends Adds { readonly more: number; }
+interface Lit extends Base, Tagged { readonly sort: "lit"; }
+declare function combo(): Combo | Base;
+declare function child(): Base | ComboChild;
+declare function adds(): Tagged | AddsChild | Adds;"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    for decl in [
+        "@js(instance = Tagged)\ninterface Combo extends Base, Tagged {}",
+        "@js(instance = Combo)\ninterface ComboChild extends Combo {}",
+        "@js(instance = Tagged)\ninterface Other extends Tagged, Base {}",
+        "@js(instance = Other)\ninterface OtherChild extends Other {}",
+        "@js(instance = Tagged[extra])\ninterface Adds extends Base, Tagged {",
+        "@js(instance = Adds[more])\ninterface AddsChild extends Adds {",
+        // A literal makes it an instance of the class, as it was.
+        "@js(instance = Base[sort = \"lit\"])\ninterface Lit extends Base, Tagged {",
+        "enum ComboResult {\n  Combo(Combo);\n  Base(Base);\n}",
+        "enum ChildResult {\n  ComboChild(ComboChild);\n  Base(Base);\n}",
+        "enum AddsResult {\n  AddsChild(AddsChild);\n  Adds(Adds);\n  Tagged(Tagged);\n}",
+    ] {
+        assert!(text.contains(decl), "no `{decl}` in\n{text}");
+    }
+    let warnings: Vec<String> = lowered.diagnostics.iter().map(|d| d.to_string()).collect();
+    let of_arms = |w: &&String| w.contains("told apart") || w.contains("reads as `");
+    assert_eq!(warnings.iter().filter(of_arms).count(), 0, "{warnings:#?}");
+}
+
+/// An error arm is constructed with the arguments of a class its
+/// interface's test names. An interface told by what it adds names no
+/// class, so one that extends it is constructed with the message alone.
+#[test]
+fn an_error_told_through_an_interface_that_names_no_class_takes_the_message_alone() {
+    let src = r#"
+declare class CustomError extends Error {
+  constructor(message: string, name?: string);
+  readonly name: string;
+}
+interface SubErr extends CustomError { readonly code: number; }
+interface Denied extends SubErr { readonly name: "Denied"; }
+interface Direct extends CustomError { readonly name: "Direct"; }
+interface Mid extends Direct {}
+/** @throws {Denied} */
+declare function a(): void;
+/** @throws {Direct} */
+declare function b(): void;
+/** @throws {Mid} */
+declare function c(): void;"#;
+    assert_lines(
+        &ir(src),
+        &[
+            "@js(instance = [code])",
+            "@js(instance = SubErr[name = \"Denied\"])",
+            "  @js(instance = Denied) Denied(Str);",
+            "  @js(instance = Direct, args = ($payload, \"Direct\")) Direct(Str);",
+            "  @js(instance = Mid, args = ($payload, \"Direct\")) Mid(Str);",
+        ],
     );
 }
 

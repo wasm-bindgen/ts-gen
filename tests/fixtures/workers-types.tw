@@ -520,7 +520,7 @@ namespace WebAssembly {
 /// Available only in secure contexts.
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/ServiceWorkerGlobalScope)
-@js(instance = [DOMException, WorkerGlobalScope, self, crypto])
+@js(instance = [self, crypto, caches, scheduler])
 interface ServiceWorkerGlobalScope extends WorkerGlobalScope {
   get DOMException(): Any;
   set DOMException(value: Any);
