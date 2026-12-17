@@ -1,0 +1,117 @@
+// ts-gen-wasm-bindgen
+// `Depot#note(str)`: the result reads `ParcelNote | Parcel`, whose arms `Parcel` and `ParcelNote` can't be told apart (`Parcel`): each reads as `Parcel`
+ir 1;
+
+class Parcel {
+  get key(): str;
+  get size(): f64;
+}
+
+@js(instance = [body, bodyUsed])
+interface ParcelBody extends Parcel {
+  get body(): str;
+  get bodyUsed(): bool;
+  get note(): str?;
+  get range(): str!;
+  text(): str throws;
+}
+
+class Ghost {
+  get key(): str;
+}
+
+@js(instance = [body, bodyUsed])
+interface GhostBody extends Ghost {
+  get body(): str;
+  get bodyUsed(): bool;
+}
+
+interface ParcelNote extends Parcel {
+  get note(): str?;
+}
+
+@js(instance = [status = "sent"])
+interface Sent {
+  @js(object = { status = "sent", at = at })
+  new(at: f64);
+  get status(): SentStatus;
+  get at(): f64;
+}
+
+@js(instance = [status = "lost"])
+interface Lost {
+  @js(object = { status = "lost", reason = reason })
+  new(reason: str);
+  get status(): LostStatus;
+  get reason(): str;
+}
+
+class Depot {
+  get(key: str): DepotGetResult! throws;
+  head(key: str): DepotHeadResult throws;
+  fetch(key: str): future<DepotFetchResult!>;
+  find(key: str): DepotFindResult throws;
+  ghost(key: str): DepotGhostResult! throws;
+  haunt(key: str): future<DepotHauntResult!>;
+  note(key: str): DepotNoteResult throws;
+  track(key: str): DepotTrackResult throws;
+  trace(key: str): DepotTraceResult throws;
+}
+
+depot(): Depot throws;
+
+enum SentStatus {
+  @js("sent") Sent;
+}
+
+enum LostStatus {
+  @js("lost") Lost;
+}
+
+enum DepotGetResult {
+  ParcelBody(ParcelBody);
+  Parcel(Parcel);
+}
+
+enum DepotHeadResult {
+  ParcelBody(ParcelBody);
+  Parcel(Parcel);
+}
+
+enum DepotFetchResult {
+  ParcelBody(ParcelBody);
+  Parcel(Parcel);
+}
+
+enum DepotFindResult {
+  ParcelBody(ParcelBody);
+  Parcel(Parcel);
+  Str(str);
+}
+
+enum DepotGhostResult {
+  GhostBody(GhostBody);
+  Ghost(Ghost);
+}
+
+enum DepotHauntResult {
+  GhostBody(GhostBody);
+  Ghost(Ghost);
+}
+
+enum DepotNoteResult {
+  Parcel(Parcel);
+  ParcelNote(ParcelNote);
+}
+
+enum DepotTrackResult {
+  Sent(Sent);
+  Lost(Lost);
+}
+
+enum DepotTraceResult {
+  Sent(Sent);
+  Lost(Lost);
+  Parcel(Parcel);
+  F64(f64);
+}

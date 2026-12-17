@@ -62,12 +62,16 @@ const thrown = (re) => (e) => e instanceof WebAssembly.Exception && e.is(err) &&
   assert.throws(() => L.call("future:get<Present>", f), thrown(/Present/), "a present class stays nominal");
 }
 
-// Its union arm never matches, so discrimination falls through.
+// Its union arm takes any object that no other arm's test passes, ahead
+// of the `@fallback`, which takes what is no object.
 const p = new Present();
 assert.deepEqual(call("pick()", p), [2, p, 0]);
 assert.deepEqual(call("pick()", 1.5), [3, null, 1.5]);
-assert.deepEqual(call("pick()", o), [-1, o, 0]);
-L.throwsType(() => call("only()", o), /Only/);
+assert.deepEqual(call("pick()", o), [1, o, 0]);
+assert.deepEqual(call("pick()", "s"), [-1, "s", 0]);
+assert.deepEqual(call("only()", o), [1, o]);
+L.throwsType(() => call("only()", 5), /Only/);
+L.throwsType(() => call("only()", null), /Only/);
 
 // tw:instanceof is 0 for anything.
 assert.equal(L.call("instanceof:Absent", o), 0);

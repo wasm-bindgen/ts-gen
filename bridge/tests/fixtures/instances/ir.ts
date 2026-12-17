@@ -10,6 +10,11 @@ interface Plain {}
 @js(instance = Square[color = "red"]) interface RedSquare extends Square {}
 @js(instance = RangeError[coded = true]) interface Coded {}
 @js(instance = Absent[tag = "a"]) interface TaggedAbsent extends Absent {}
+// No `instance`: tested as any object, though each is a `Shape`.
+interface Solid extends Shape {}
+// Told from a `Shape` by a property it adds, in any object.
+@js(instance = [volume]) interface Cube extends Shape {}
+@js(instance = Cube[lid, color = "red"]) interface Box extends Cube {}
 
 enum Outcome {
   Ok(Ok);
@@ -24,6 +29,20 @@ enum Thing {
   Plain(Plain);
   N(f64);
 }
+enum Either {
+  Shape(Shape);
+  Solid(Solid);
+}
+enum Sized {
+  Box(Box);
+  Cube(Cube);
+  Shape(Shape);
+}
+enum Kept {
+  Absent(Absent);
+  Shape(Shape);
+  N(f64);
+}
 enum Fault extends err {
   @js(instance = DOMException[name = "AbortError"], args = ($payload, "AbortError")) Abort(Str);
   @js(instance = Coded[code = 7]) Seven(Str);
@@ -36,6 +55,10 @@ enum Fault extends err {
 
 outcome(): Outcome;
 thing(): Thing;
+either(): Either;
+sized(): Sized;
+kept(): Kept;
+cube(): Cube;
 square(): Square;
 ok(): Ok?;
 tagged(): TaggedAbsent;

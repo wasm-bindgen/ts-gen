@@ -4,7 +4,8 @@
 // `instance`. A union of such interfaces is then discriminated, and
 // beside the class it narrows the interface is tested first. A property
 // of several literals makes an alternative of each. An optional property,
-// or one of no literal, tests nothing.
+// or one of no literal, tests nothing, but for a required one an
+// interface adds to what it extends, which it is told from by having it.
 
 interface Ok {
   readonly kind: "ok";
@@ -18,7 +19,7 @@ interface Pending {
   readonly kind: "queued" | "running";
   readonly done: false;
 }
-/** Tested as the `Fail` it extends. */
+/** Told from the `Fail` it extends by the `code` it adds. */
 interface Fatal extends Fail {
   code: number;
 }

@@ -389,7 +389,10 @@ impl Reads<'_> {
         let read = union::with_flat(symbols, t, cx, |flat| {
             let mut found = Vec::new();
             if incoming && flat.shape == enums::Shape::Payload {
-                for (test, arms) in union::indistinct(symbols, flat) {
+                // In the order its enum's arms are listed in.
+                let mut tested = flat.clone();
+                tested.discrimination = order::tested(symbols, flat);
+                for (test, arms) in union::indistinct(symbols, &tested) {
                     let names: Vec<String> = arms
                         .iter()
                         .map(|&i| format!("`{}`", flat.arms[i].arm.name))

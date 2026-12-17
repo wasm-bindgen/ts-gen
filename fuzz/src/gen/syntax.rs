@@ -463,8 +463,12 @@ impl Syntax<'_, '_> {
     }
 
     fn instance_pred(&mut self) -> InstancePred {
-        let props: Vec<(String, Literal)> = (0..self.src.count(2))
-            .map(|_| (ident(self.src), self.literal()))
+        // A property is `===` a literal, or with none is there.
+        let props: Vec<(String, Option<Literal>)> = (0..self.src.count(2))
+            .map(|_| {
+                let name = ident(self.src);
+                (name, (!self.src.chance(64)).then(|| self.literal()))
+            })
             .collect();
         // Only one that tests a property can name no class.
         let of = match !props.is_empty() && self.src.chance(64) {

@@ -20,6 +20,8 @@ import tw:js/global Response#get:status(): (externref) -> (i32)
 ## `instance`
 import tw:js/global AbortError#get:name(): (externref) -> (i64, i64)
 import tw:js/global Ok#get:kind(): (externref) -> (i64, i64)
+import tw:js/global R2ObjectBody#get:body(): (externref) -> (externref)
+import tw:js/global R2ObjectBody#get:bodyUsed(): (externref) -> (i32)
 
 ## 5. Modules and import modules
 import cloudflare:workers DurableObject.new(DurableObjectState,Env): (externref, externref) -> (externref)

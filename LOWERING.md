@@ -254,9 +254,11 @@ A union lowers to an `enum` of its arms, in the order the TypeScript
 writes them ([IR.md §8](IR.md#8-enums)). An enum's arms are tested as
 declared and a union is unordered, so an arm is listed ahead of an
 earlier one whose test would take its values: a string literal ahead of
-`string`, a class ahead of an interface with no `instance` and a subclass
+`string`, a class ahead of an interface with no `instance`, a subclass
 ahead of its class (`Event | MessageEvent` is `MessageEvent(MessageEvent);
-Event(Event);`), and `any` or a type parameter last. Arms whose tests
+Event(Event);`), an interface that is [told from the class it
+extends](#an-interface-that-extends-a-class) ahead of that class, and
+`any` or a type parameter last. Arms whose tests
 share no value stay as written. `null` and `undefined` are its
 empties, written on the use and never arms
 ([Optional and nullable types](#optional-and-nullable-types)). The IR has
@@ -730,6 +732,66 @@ enum, don't (see [Duplicate identifiers](#duplicate-identifiers)). As in
 TypeScript, a method's overloads accumulate across the merged declarations
 (see [overloads](#overloads-and-parameters)), while a property,
 getter or setter declared again stays one member.
+
+### An interface that extends a class
+
+Every value of an interface that extends a class is an instance of the
+class, so in a union with it the class's `instanceof` would take them
+all. workers-types declares one:
+
+```ts
+declare abstract class R2Object {
+  readonly key: string;
+}
+interface R2ObjectBody extends R2Object {
+  get body(): ReadableStream;
+  get bodyUsed(): boolean;
+  text(): Promise<string>;
+}
+declare abstract class R2Bucket {
+  get(key: string): Promise<R2ObjectBody | R2Object | null>;
+}
+```
+
+The interface is told from the class by what it adds: its `instance`
+([IR.md §4](IR.md#instance)) tests for each required property it
+declares that nothing it extends does, and its arm is listed ahead of the
+class's.
+
+```
+class R2Object {
+  get key(): str;
+}
+@js(instance = [body, bodyUsed])
+interface R2ObjectBody extends R2Object {
+  get body(): ReadableStream;
+  get bodyUsed(): bool;
+  text(): future<str>;
+}
+enum R2BucketGetResult { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }
+```
+
+* A property counts when it is required, a property or a getter that
+  isn't optional and whose type holds neither `null` nor `undefined`, and
+  is named by an identifier. A method doesn't, nor does a property a
+  class or interface above it declares, in the input, a `with` lib or the
+  standard library, as the class's own values have it too.
+* Up to four are tested, in the order declared.
+* The class is extended directly or through interfaces. With `class
+  Shape`, `interface Cube extends Shape` adding `volume` is `[volume]`,
+  and `interface Box extends Cube` adding `lid` is `Cube[lid]`: an
+  interface it extends that has an `instance` is named by the test. The
+  class never is, since a runtime may not define it
+  ([IR.md §8](IR.md#8-enums)).
+* An interface that extends one with an `instance` and no class is told
+  from it the same way: over `interface Fail { kind: "fail" }`,
+  `interface Fatal extends Fail { code: number }` is `Fail[code]`.
+* An interface with a required property of a literal type is tested by
+  that instead ([IR.md §4](IR.md#instance)).
+* One that adds no required property has no `instance` of its own: it
+  is tested as the interface it extends that has one (`instance = Box`),
+  or else as any object. Read beside that interface or its class it
+  can't be told from it, which [is warned of](#ir-lowering-warnings).
 
 ### Optional methods
 
@@ -2759,7 +2821,11 @@ are:
     required property of a literal type (`kind: "ok"`) is tested by it
     (`@js(instance = ...)`, IR.md §4), so two of them are only reported
     when they declare the same literals. An array ahead of a tuple is
-    reported with it, as it takes the tuple too. The warning is located
+    reported with it, as it takes the tuple too. So is a class with an
+    interface that extends it and [adds no required
+    property](#an-interface-that-extends-a-class), whose values are all
+    instances of the class: `Solid | Shape`, with `interface Solid extends
+    Shape {}`, reads each as `Shape`. The warning is located
     at each member that reads the enum, by its key
     (`` `RequestInit#get:body()` ``), and names the result or the
     parameter, the enum, the arms and the test they share. A JS value is

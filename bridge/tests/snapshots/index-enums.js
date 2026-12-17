@@ -748,6 +748,10 @@ function $h12(v, cx) {
     const t7 = $instance(v, $cls0, "ReadableStream");
     return [3, 0, 0, t7];
   }
+  if ($cls0 === null && $isObject(v)) {
+    const t8 = $instance(v, $cls0, "ReadableStream");
+    return [3, 0, 0, t8];
+  }
   $fail("Body", v);
 }
 
@@ -1030,6 +1034,11 @@ function $h30(v, cx) {
     if (v === undefined) $fail("ReadableStream!", v);
     const t1 = (v == null ? null : $instance(v, $cls0, "ReadableStream!"));
     return [1, t1];
+  }
+  if ($cls0 === null && $isObject(v)) {
+    if (v === undefined) $fail("ReadableStream!", v);
+    const t2 = (v == null ? null : $instance(v, $cls0, "ReadableStream!"));
+    return [1, t2];
   }
   {
     return [-1, v];

@@ -17,11 +17,12 @@ pub enum Head {
 }
 
 /// One alternative of a test: an instance of `head`, any object when it
-/// has none, with each property `===` its literal.
+/// has none, with each property `===` its literal, or `in` the value
+/// where it has none.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Alt {
     pub head: Option<Head>,
-    pub props: Vec<(String, Literal)>,
+    pub props: Vec<(String, Option<Literal>)>,
 }
 
 /// `preds`, written in `cx`, as the alternatives a value is tested
@@ -43,6 +44,79 @@ pub fn of_type(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<V
         props: Vec::new(),
     };
     alts(symbols, &[pred], cx)
+}
+
+/// The test of an arm that holds the class or interface `path` names in
+/// `cx` (IR.md §8): its `instance`, or else `instanceof` a class. `None`
+/// for an interface with neither, which is tested as any object.
+pub fn of_arm(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<Vec<Alt>> {
+    if let Some(alts) = of_type(symbols, path, cx) {
+        return Some(alts);
+    }
+    match class(symbols, path, cx) {
+        head @ Head::Class(..) => Some(vec![Alt {
+            head: Some(head),
+            props: Vec::new(),
+        }]),
+        _ => None,
+    }
+}
+
+/// What every value of the class or interface `path` names in `cx`
+/// passes: its arm's test ([`of_arm`]), and for an interface that of each
+/// class and interface it extends as well, which its own test needn't
+/// state. `None` where that is any object.
+pub fn held(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<Vec<Alt>> {
+    held_at(symbols, path, cx, 0)
+}
+
+fn held_at(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>, depth: usize) -> Option<Vec<Alt>> {
+    let own = of_arm(symbols, path, cx);
+    let (Some((_, TypeDecl::Class(c))), Some(inside)) =
+        (symbols.resolve_decl(path, cx), symbols.inside(path, cx))
+    else {
+        return own;
+    };
+    if depth == 32 || c.kind != ClassKind::Interface {
+        return own;
+    }
+    let parents = c
+        .extends
+        .iter()
+        .filter_map(|p| held_at(symbols, &p.path, &inside, depth + 1));
+    parents.fold(own, |held, parent| match held {
+        Some(held) => Some(both(symbols, &held, &parent)),
+        None => Some(parent),
+    })
+}
+
+/// The test of passing `a` and `b`: each pair of their alternatives that
+/// one value can pass, as the narrower class of the two with the
+/// properties of both. `a` where there is none.
+fn both(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> Vec<Alt> {
+    let mut out: Vec<Alt> = Vec::new();
+    for x in a {
+        for y in b {
+            let head = match (&x.head, &y.head) {
+                (None, h) | (h, None) => h.clone(),
+                (Some(xh), Some(yh)) if is_a(symbols, xh, yh, 0) => Some(xh.clone()),
+                (Some(xh), Some(yh)) if is_a(symbols, yh, xh, 0) => Some(yh.clone()),
+                _ => continue,
+            };
+            let mut props = x.props.clone();
+            for prop in &y.props {
+                add(&mut props, prop);
+            }
+            let alt = Alt { head, props };
+            if !out.contains(&alt) {
+                out.push(alt);
+            }
+        }
+    }
+    match out.is_empty() {
+        true => a.to_vec(),
+        false => out,
+    }
 }
 
 /// The class an error arm's `new` names in `cx` (IR.md §15): an IR
@@ -69,7 +143,8 @@ pub fn constructs(symbols: &Symbols<'_>, preds: &[InstancePred], cx: &Context<'_
 
 /// Whether every value that passes `a` passes `b`: each alternative of
 /// `a` tests for the class of one of `b`'s, or a subclass of it, and for
-/// every property that one does.
+/// every property that one does. A property that is `===` a literal is
+/// `in` the value too.
 pub fn implies(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> bool {
     a.iter().all(|x| {
         b.iter().any(|y| {
@@ -78,7 +153,12 @@ pub fn implies(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> bool {
                 (None, Some(_)) => false,
                 (Some(x), Some(y)) => is_a(symbols, x, y, 0),
             };
-            head && y.props.iter().all(|p| x.props.contains(p))
+            let tested = |(k, is): &(String, Option<Literal>)| {
+                x.props
+                    .iter()
+                    .any(|(xk, xis)| xk == k && (is.is_none() || xis == is))
+            };
+            head && y.props.iter().all(tested)
         })
     })
 }
@@ -121,7 +201,10 @@ pub fn spell(alts: &[Alt]) -> String {
                 let props: Vec<String> = a
                     .props
                     .iter()
-                    .map(|(k, v)| format!("{k} = {}", crate::text::literal(v)))
+                    .map(|(k, v)| match v {
+                        Some(v) => format!("{k} = {}", crate::text::literal(v)),
+                        None => k.clone(),
+                    })
                     .collect();
                 s.push_str(&format!("[{}]", props.join(", ")));
             }
@@ -129,6 +212,21 @@ pub fn spell(alts: &[Alt]) -> String {
         })
         .collect();
     alts.join(" | ")
+}
+
+/// Adds `prop` to the properties one alternative tests: once, and a
+/// property that is `===` a literal isn't also tested for being there.
+fn add(props: &mut Vec<(String, Option<Literal>)>, prop: &(String, Option<Literal>)) {
+    let (k, is) = prop;
+    match is {
+        Some(_) if props.contains(prop) => {}
+        Some(_) => {
+            props.retain(|(pk, pis)| pk != k || pis.is_some());
+            props.push(prop.clone());
+        }
+        None if props.iter().any(|(pk, _)| pk == k) => {}
+        None => props.push(prop.clone()),
+    }
 }
 
 type Seen = Vec<(Option<usize>, Location)>;
@@ -150,9 +248,7 @@ fn expand(
         };
         for mut a in heads {
             for prop in &p.props {
-                if !a.props.contains(prop) {
-                    a.props.push(prop.clone());
-                }
+                add(&mut a.props, prop);
             }
             if !out.contains(&a) {
                 out.push(a);

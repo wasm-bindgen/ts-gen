@@ -605,7 +605,10 @@ fn js_entry(e: &JsEntry) -> String {
                         let props: Vec<String> = p
                             .props
                             .iter()
-                            .map(|(k, v)| format!("{k} = {}", literal(v)))
+                            .map(|(k, v)| match v {
+                                Some(v) => format!("{k} = {}", literal(v)),
+                                None => k.clone(),
+                            })
                             .collect();
                         let _ = write!(s, "[{}]", props.join(", "));
                     }

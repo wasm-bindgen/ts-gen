@@ -6,8 +6,8 @@
 
 use std::collections::HashMap;
 
-use ts_gen_abi::enums;
-use ts_gen_abi::instance::{self, Alt, Head};
+use ts_gen_abi::enums::{self, Flat};
+use ts_gen_abi::instance::{self, Alt};
 use ts_gen_abi::ir::{self as abi, JsEntries};
 use ts_gen_abi::key::Keys;
 use ts_gen_abi::resolve::{Context, Location, Symbols, Target, TypeDecl};
@@ -18,8 +18,10 @@ enum Test {
     Nothing,
     /// `=== lit`, by the `typeof` of its literal.
     Literal(&'static str),
-    /// A class or an `instance`, by what it tests for.
-    Instance(Vec<Alt>),
+    /// A class or an `instance`, by what it tests for, and what each
+    /// value it is for passes: an interface's are those of a class it
+    /// extends too.
+    Instance(Vec<Alt>, Vec<Alt>),
     /// A typed array.
     View,
     /// An array, a tuple, a function or a thenable.
@@ -45,12 +47,12 @@ fn takes(symbols: &Symbols<'_>, a: &Test, b: &Test) -> bool {
         (a, Enum(arms)) => arms.iter().any(|b| takes(symbols, a, b)),
         (Nothing, _) | (_, Nothing) | (Any, Any) => false,
         (Any, _) => true,
-        (Object, Instance(_) | View | Nominal | Buffer) => true,
+        (Object, Instance(..) | View | Nominal | Buffer) => true,
         // Any class may be a view's.
-        (Buffer, Instance(_) | View) => true,
+        (Buffer, Instance(..) | View) => true,
         (Str, Literal("string")) | (Number, Literal("number")) => true,
-        (Instance(a), Instance(b)) => {
-            instance::implies(symbols, b, a) && !instance::implies(symbols, a, b)
+        (Instance(a, of_a), Instance(b, of_b)) => {
+            instance::implies(symbols, of_b, a) && !instance::implies(symbols, of_a, b)
         }
         _ => false,
     }
@@ -67,7 +69,7 @@ impl<'a> Tests<'a> {
         }
         if let Some(preds) = a.meta.attrs.js.instance() {
             return match instance::alts(self.symbols, preds, cx) {
-                Some(alts) => Test::Instance(alts),
+                Some(alts) => Test::Instance(alts.clone(), alts),
                 None => Test::Nominal,
             };
         }
@@ -111,20 +113,16 @@ impl<'a> Tests<'a> {
             }
             T::Named(r) => match self.symbols.resolve(&r.path, cx) {
                 Some(Target::TypeParam | Target::Assoc) => Test::Any,
-                Some(Target::Decl(loc, TypeDecl::Class(c))) => {
+                Some(Target::Decl(loc, TypeDecl::Class(_))) => {
                     if loc.module.is_none() && loc.path == [ts_gen_abi::layout::SYMBOL] {
                         return Test::Primitive;
                     }
-                    if let Some(alts) = instance::of_type(self.symbols, &r.path, cx) {
-                        return Test::Instance(alts);
-                    }
-                    match instance::class(self.symbols, &r.path, cx) {
-                        head @ Head::Class(..) => Test::Instance(vec![Alt {
-                            head: Some(head),
-                            props: Vec::new(),
-                        }]),
-                        _ if c.kind == abi::ClassKind::Class => Test::Nominal,
-                        _ => Test::Object,
+                    match instance::of_arm(self.symbols, &r.path, cx) {
+                        Some(alts) => {
+                            let held = instance::held(self.symbols, &r.path, cx);
+                            Test::Instance(alts.clone(), held.unwrap_or(alts))
+                        }
+                        None => Test::Object,
                     }
                 }
                 Some(Target::Decl(_, TypeDecl::Enum(_))) => {
@@ -181,6 +179,44 @@ fn visit(
     order.push(y);
 }
 
+/// The order arms of the tests `of` are listed in, as indices into them.
+fn sequence(symbols: &Symbols<'_>, of: &[Test]) -> Vec<usize> {
+    // `x` is tested first: `y` takes values that are its, and not the
+    // other way round too.
+    let first =
+        |x: usize, y: usize| takes(symbols, &of[y], &of[x]) && !takes(symbols, &of[x], &of[y]);
+    let (mut seen, mut order) = (vec![false; of.len()], Vec::with_capacity(of.len()));
+    for y in 0..of.len() {
+        visit(y, &first, &mut seen, &mut order);
+    }
+    order
+}
+
+/// The discrimination order of `flat` once [`arms`] has listed its own
+/// arms: what a union that is yet to be declared an enum is tested in.
+pub(super) fn tested(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<usize> {
+    let tests = Tests { symbols };
+    let own = |&i: &usize| {
+        let a = &flat.arms[i];
+        !a.is_fallback() && std::ptr::eq(a.owner.decl, flat.this.decl)
+    };
+    let at: Vec<usize> = flat.discrimination.iter().copied().filter(own).collect();
+    let of: Vec<Test> = at
+        .iter()
+        .map(|&i| {
+            let a = &flat.arms[i];
+            let open = &mut vec![flat.this.decl as *const abi::Enum];
+            tests.arm(a.arm, &a.context(), open)
+        })
+        .collect();
+    let mut out = flat.discrimination.clone();
+    let slots: Vec<usize> = (0..out.len()).filter(|&k| at.contains(&out[k])).collect();
+    for (slot, k) in slots.into_iter().zip(sequence(symbols, &of)) {
+        out[slot] = at[k];
+    }
+    out
+}
+
 /// Lists each enum's arms in an order that reads every one, and gives a
 /// warning for each pair no order does: two nested enums that each hold an
 /// arm the other's takes.
@@ -212,15 +248,7 @@ pub(super) fn arms(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
                 .iter()
                 .map(|&i| tests.arm(&e.arms[i], &cx, &mut vec![e as *const abi::Enum]))
                 .collect();
-            // `x` is tested first: `y` takes values that are its, and
-            // not the other way round too.
-            let first = |x: usize, y: usize| {
-                takes(tests.symbols, &of[y], &of[x]) && !takes(tests.symbols, &of[x], &of[y])
-            };
-            let (mut seen, mut order) = (vec![false; at.len()], Vec::with_capacity(at.len()));
-            for y in 0..at.len() {
-                visit(y, &first, &mut seen, &mut order);
-            }
+            let order = sequence(tests.symbols, &of);
             for (k, &x) in order.iter().enumerate() {
                 for &y in &order[k + 1..] {
                     if takes(tests.symbols, &of[x], &of[y]) {
@@ -391,6 +419,41 @@ mod tests {
         // Every alternative has to pass the other test: `Either` narrows
         // `Shape` alone, and `Ball` narrows both.
         assert_eq!(names(&ir, "Alts"), ["Ok", "Ball", "Either", "Shape"]);
+    }
+
+    #[test]
+    fn a_class_is_listed_ahead_of_an_interface_that_extends_it() {
+        let (ir, warnings) = ordered(
+            "class Shape {}\ninterface Solid extends Shape {}\n\
+             enum Either { Solid(Solid); Shape(Shape); }",
+        );
+        // The interface is tested as any object, so the class's arm is
+        // read only ahead of it. What it then takes of the interface's is
+        // a read's to warn of (`union::indistinct`).
+        assert_eq!(names(&ir, "Either"), ["Shape", "Solid"]);
+        assert_eq!(warnings, [] as [&str; 0]);
+    }
+
+    #[test]
+    fn an_interface_is_listed_ahead_of_the_class_its_values_are_of() {
+        let (ir, warnings) = ordered(
+            "class Shape {}\nclass Round extends Shape {}\nclass Blob {}\ninterface Plain {}\n\
+             @js(instance = [volume]) interface Cube extends Shape {}\n\
+             @js(instance = Cube[lid]) interface Box extends Cube {}\n\
+             @js(instance = [volume]) interface Sized {}\n\
+             enum Sizes { Shape(Shape); Plain(Plain); Cube(Cube); Blob(Blob); Box(Box); }\n\
+             enum Apart { Round(Round); Cube(Cube); Sized(Sized); Blob(Blob); }",
+        );
+        // Its test names no class, and each of its values is the class's:
+        // the class's arm would take them.
+        assert_eq!(
+            names(&ir, "Sizes"),
+            ["Box", "Cube", "Shape", "Blob", "Plain"]
+        );
+        // A subclass takes only some of them, and an interface of the
+        // same test that extends no class is no narrower.
+        assert_eq!(names(&ir, "Apart"), ["Round", "Cube", "Sized", "Blob"]);
+        assert_eq!(warnings, [] as [&str; 0]);
     }
 
     #[test]

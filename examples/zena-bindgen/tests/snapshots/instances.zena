@@ -99,7 +99,7 @@ export extension class Pending on externref {
 }
 
 /**
- * Tested as the `Fail` it extends.
+ * Told from the `Fail` it extends by the `code` it adds.
  */
 export extension class Fatal extends Fail {
   code: f64 {

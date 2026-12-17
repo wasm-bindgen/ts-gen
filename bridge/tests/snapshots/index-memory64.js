@@ -584,6 +584,10 @@ function $h6(v, cx) {
     const t4 = $instance(v, $cls0, "Request");
     return [2, 0n, 0n, t4];
   }
+  if ($cls0 === null && $isObject(v)) {
+    const t5 = $instance(v, $cls0, "Request");
+    return [2, 0n, 0n, t5];
+  }
   $fail("Body", v);
 }
 

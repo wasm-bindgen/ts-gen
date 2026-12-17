@@ -796,13 +796,15 @@ impl JsEntries for [JsEntry] {
 pub const PAYLOAD: &str = "$payload";
 
 /// One alternative of an `instance` test: a value that is an instance of
-/// `of`, when it names one, and has each property `===` its literal.
+/// `of`, when it names one, and passes each property's test.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstancePred {
     /// A class, an interface with an `instance` of its own, or else a JS
     /// global. `None` tests the properties of any object.
     pub of: Option<Path>,
-    pub props: Vec<(String, Literal)>,
+    /// Each property the value has: one `===` its literal, and one with
+    /// none `in` the value, whatever it holds.
+    pub props: Vec<(String, Option<Literal>)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

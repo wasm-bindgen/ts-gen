@@ -192,6 +192,7 @@ module "es-module-lexer" {
     get le(): f64;
   }
 
+  @js(instance = [idx])
   interface ParseError extends Error {
     @js(object = { idx = idx })
     new(idx: f64);

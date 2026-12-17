@@ -427,6 +427,14 @@ function $h1(v, cx) {
     const t3 = $num(v, "f64");
     return [3, null, t3];
   }
+  if ($cls0 === null && $isObject(v)) {
+    const t4 = $instance(v, $cls0, "Absent");
+    return [1, t4, 0];
+  }
+  if ($cls2 === null && $isObject(v)) {
+    const t5 = $instance(v, $cls2, "Present");
+    return [2, t5, 0];
+  }
   {
     return [-1, v, 0];
   }
@@ -436,6 +444,10 @@ function $h2(v, cx) {
   if ($isInstance(v, $cls0)) {
     const t1 = $instance(v, $cls0, "Absent");
     return [1, t1];
+  }
+  if ($cls0 === null && $isObject(v)) {
+    const t2 = $instance(v, $cls0, "Absent");
+    return [1, t2];
   }
   $fail("Only", v);
 }

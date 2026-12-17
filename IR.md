@@ -498,12 +498,22 @@ interface AbortError extends DOMException {
 interface Ok {
   get kind(): str;
 }
+
+@js(instance = [body, bodyUsed])
+interface R2ObjectBody extends R2Object {
+  get body(): ReadableStream;
+  get bodyUsed(): bool;
+}
 ```
 
 * The test is alternatives joined by `|`, and a value passes the first it
   passes. Each is a path, property predicates in brackets, or both:
-  `value instanceof <path>`, then `value.<prop> === <literal>` for each. One
-  with no path takes any non-null object.
+  `value instanceof <path>`, then each predicate in order. A property with a
+  literal is `value.<prop> === <literal>`, and one with none is
+  `"<prop>" in value`: the property is there, on the value or its
+  prototypes, whatever it holds. The two mix freely
+  (`Shape[sides = 4, area]`). An alternative with no path takes any
+  non-null object.
 * A path names an IR class, tested by `instanceof` its JS value; a class or
   interface with an `instance`, tested by that, so a test is written in
   terms of another (`AbortError[code = 23]`); or else a JS global
@@ -516,7 +526,9 @@ interface Ok {
   the properties, and an arm test and `tw:instanceof` never match.
 * A property is read as written: a read that throws (a proxy, a getter)
   throws from the conversion, except in an error arm's test, which then
-  doesn't match ([§15](#15-exceptions)).
+  doesn't match ([§15](#15-exceptions)). A property that is only tested
+  for being there isn't read, so no getter runs, and a proxy's `has` trap
+  that throws is such a throw.
 * It is the declaration's test wherever one is derived from the type: the
   `("tw:instanceof", "<path>")` check, which an interface with an `instance`
   has too; the value check of a result or argument
@@ -536,6 +548,22 @@ four such properties are read, a string before a boolean before a number
 where there are more. A discriminated union of object types, which reads
 as one interface, has an alternative of each branch, by the literal each
 discriminator has there, up to four branches.
+
+An interface with no such property that extends a class or an interface
+with an `instance`, itself or through the interfaces it extends, is told
+from it by what it adds: its test is the presence of each required
+property it declares that no class or interface it extends does, up to
+four, in the order declared. A property is required when it isn't
+optional and its type holds neither `null` nor `undefined`; a method
+isn't one. So `R2ObjectBody` above is `[body, bodyUsed]`, and
+`R2ObjectBody | R2Object` reads a body as the interface and any other
+`R2Object` as the class. The test names no class: workerd has no
+`R2Object` to be an instance of ([§8](#8-enums)), and a value that
+reaches the test where the two are read is the class's. It does name an
+interface it extends that has an `instance`: `interface Fatal extends
+Fail` adding `code` is `Fail[code]`. An interface that adds no required
+property is tested as the interface it extends, or has no `instance`, and
+can't be told from what it extends ([§8](#8-enums)).
 
 ## 5. Modules and import modules
 
@@ -1522,7 +1550,14 @@ instantiate time, and for a class with no value:
   read, a host array's element) degrades to the interface test (a
   non-null object);
 * its arm test never matches, so discrimination falls through to later
-  arms;
+  arms. An arm whose whole test is the class's `instanceof` then takes any
+  object that no arm's test passes: it is tried after the other arms, the
+  first such arm first, and ahead of the `@fallback`. So
+  `enum Got { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }` reads
+  workerd's objects, which are instances of no class it names: one with
+  the interface's properties ([§4](#instance)) as `R2ObjectBody`, and any
+  other as `R2Object`. An arm with an `instance`, its own or its type's,
+  isn't such an arm;
 * `("tw:instanceof", ...)` returns 0.
 
 Arm tests run in the order the arms are declared: the child's arms, then
@@ -1536,6 +1571,9 @@ whose test takes its values too:
   `future<T, E>` ahead of an interface with no `instance`, which takes
   any object;
 * a subclass ahead of its class, and `Shape[sides = 4]` ahead of `Shape`;
+* an interface with an `instance` ahead of a class it extends, whose
+  values its own are: `[body, bodyUsed]` names no class, and
+  `R2ObjectBody` is still listed ahead of the `R2Object` it extends;
 * a `buffer` after the view classes, which it takes, and ahead of an
   interface;
 * `Any` and a type parameter after every other arm.
@@ -1563,6 +1601,11 @@ Two arms with the same test, such as two interfaces with no `instance`,
 two numbers, two arrays or two tuples of one length, can't be told apart: the first in this
 order takes every value that passes the test, and the others are never
 read. An array arm tested ahead of a tuple arm takes every tuple as well.
+So does a class ahead of an interface with no `instance` that extends
+it, as every value of the interface is an instance of the class: with
+`interface Solid extends Shape {}`, `enum E { Shape(Shape); Solid(Solid); }`
+reads a `Solid` as `Shape`, and listing `Solid` first would read every
+`Shape` as `Solid`.
 Writing the enum is unaffected, since the language names the arm.
 The producer warns of each member that reads such an enum
 (LOWERING.md: IR lowering warnings).
@@ -4088,7 +4131,8 @@ jsentry     = string | number | "true" | "false"        // enum arm literal
             | "let" ident "=" expr | "cancel" "=" expr
 instance    = pred ("|" pred)*
 pred        = path props? | props
-props       = "[" ident "=" literal ("," ident "=" literal)* "]"
+props       = "[" prop ("," prop)* "]"
+prop        = ident ("=" literal)?
 tmpl        = telem ("," telem)* ","?
 telem       = expr | "$payload" | "..." ident
 expr        = literal | "undefined" | "[" (expr ("," expr)*)? "]"

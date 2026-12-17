@@ -461,13 +461,18 @@ impl<'a> Gen<'a> {
         }
         extend(quote! { Object });
         attrs.extend(instance.map(|_| quote! { no_deref }));
-        // A shape names no JS class: any object is one.
+        // An interface names no JS class: a value is one by the test its
+        // `instance` states, and any object is one that has none.
         let shape = c.kind == ClassKind::Interface;
         let renamed = !shape && needs_js_name(&id, &js);
         attrs.extend(renamed.then(|| quote! { js_name = #js }));
-        match shape {
-            true => attrs.push(quote! { is_type_of = JsValue::is_object }),
-            false => attrs.extend(js_namespace_attr(&self.js_namespace(at))),
+        if !shape {
+            attrs.extend(js_namespace_attr(&self.js_namespace(at)));
+        }
+        match self.type_test(&loc) {
+            Some(test) => attrs.push(quote! { is_type_of = #test }),
+            None if shape => attrs.push(quote! { is_type_of = JsValue::is_object }),
+            None => {}
         }
         let owner = Owner::Type {
             ident: &id,

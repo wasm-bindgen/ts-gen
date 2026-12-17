@@ -187,8 +187,8 @@ fn sample_reads_as_written() {
             InstancePred {
                 of: Some(Path::new(["DOMException"])),
                 props: vec![
-                    ("name".into(), Literal::Str("NotFoundError".into())),
-                    ("code".into(), Literal::Int(8)),
+                    ("name".into(), Some(Literal::Str("NotFoundError".into()))),
+                    ("code".into(), Some(Literal::Int(8))),
                 ],
             },
             InstancePred {
@@ -840,7 +840,7 @@ fn a_number_names_the_arm_of_its_literal() {
 
 #[test]
 fn an_instance_goes_on_a_declaration() {
-    let src = "ir 1;\n\nclass Shape {}\n\n@js(instance = Shape[sides = 4, regular = true] | [kind = \"square\", n = -1])\ninterface Square extends Shape {}\n\n@js(name = \"T\", instance = Tagged[tag = true])\nclass Tagged {}\n\nenum E extends err {\n  @js(instance = [code = 1], new = RangeError, args = ($payload, \"x\", undefined)) A(Str);\n}\n";
+    let src = "ir 1;\n\nclass Shape {}\n\n@js(instance = Shape[sides = 4, edges, regular = true] | [kind = \"square\", n = -1] | Shape[area] | [solid, hollow])\ninterface Square extends Shape {}\n\n@js(name = \"T\", instance = Tagged[tag = true])\nclass Tagged {}\n\nenum E extends err {\n  @js(instance = [code = 1], new = RangeError, args = ($payload, \"x\", undefined)) A(Str);\n}\n";
     let ir = parse(src);
     let Decl::Class(c) = &ir.items[1] else {
         panic!()
@@ -851,16 +851,26 @@ fn an_instance_goes_on_a_declaration() {
             InstancePred {
                 of: Some(Path::new(["Shape"])),
                 props: vec![
-                    ("sides".into(), Literal::Int(4)),
-                    ("regular".into(), Literal::Bool(true)),
+                    ("sides".into(), Some(Literal::Int(4))),
+                    // A property with no literal is tested for being there.
+                    ("edges".into(), None),
+                    ("regular".into(), Some(Literal::Bool(true))),
                 ],
             },
             InstancePred {
                 of: None,
                 props: vec![
-                    ("kind".into(), Literal::Str("square".into())),
-                    ("n".into(), Literal::Int(-1)),
+                    ("kind".into(), Some(Literal::Str("square".into()))),
+                    ("n".into(), Some(Literal::Int(-1))),
                 ],
+            },
+            InstancePred {
+                of: Some(Path::new(["Shape"])),
+                props: vec![("area".into(), None)],
+            },
+            InstancePred {
+                of: None,
+                props: vec![("solid".into(), None), ("hollow".into(), None)],
             },
         ]
     );
@@ -878,6 +888,19 @@ fn an_instance_goes_on_a_declaration() {
     let printed = text::print(&ir);
     assert_eq!(text::print(&parse(&printed)), printed);
     assert_eq!(printed, src);
+    // A property is a name, with a literal where it has an `=`, and
+    // brackets hold one.
+    for bad in [
+        "[body =]",
+        "[= 1]",
+        "[body kind]",
+        "Shape[\"body\"]",
+        "[]",
+        "Shape[]",
+    ] {
+        let src = format!("ir 1;\n@js(instance = {bad}) interface I {{}}\n");
+        assert!(text::parse(&src).is_err(), "{bad}");
+    }
 }
 
 #[test]

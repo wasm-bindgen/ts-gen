@@ -7,7 +7,7 @@
 //! into `@js(args = (...))`. Overloads whose keys still collide are renamed
 //! after their constants.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use ts_gen_abi::ir as abi;
 use ts_gen_abi::ir::JsEntries;
@@ -335,7 +335,8 @@ impl Lowerer<'_> {
     }
 
     /// Whether an interface has an `instance` (IR.md §4): it declares a
-    /// property of a literal type, or an interface it extends does.
+    /// property of a literal type, or an interface it extends does, or it
+    /// adds a required property to a parent it's tested as.
     pub(crate) fn is_tested(&self, id: TypeId, depth: usize) -> bool {
         let i = match &self.gctx.get_type(id).kind {
             TypeKind::Interface(i) => i,
@@ -344,27 +345,114 @@ impl Lowerer<'_> {
         };
         !literal_props(i).is_empty()
             || depth < 16
-                && i.extends.iter().any(|h| {
+                && (i.extends.iter().any(|h| {
                     self.heritage_id(h)
                         .is_some_and(|p| self.is_tested(p, depth + 1))
-                })
+                }) || !self.added_props(i).is_empty() && self.extends_tested(i, depth + 1))
     }
 
     /// The parent an interface's values are tested as: the first that is
     /// a class, or an interface with an `instance`. Its place in
     /// `extends`, with its declaration where the source has one.
-    fn tested_parent(&self, i: &InterfaceDecl) -> Option<(usize, Option<TypeId>)> {
+    fn tested_parent(&self, i: &InterfaceDecl, depth: usize) -> Option<(usize, Option<TypeId>)> {
         i.extends
             .iter()
             .enumerate()
             .find_map(|(n, h)| match self.heritage_id(h) {
                 Some(id) => match &self.gctx.get_type(id).kind {
                     TypeKind::Class(_) => Some((n, Some(id))),
-                    TypeKind::Interface(_) if self.is_tested(id, 0) => Some((n, Some(id))),
+                    TypeKind::Interface(_) if self.is_tested(id, depth + 1) => Some((n, Some(id))),
                     _ => None,
                 },
                 None => self.names_class(h).then_some((n, None)),
             })
+    }
+
+    /// Whether an interface has a [`Self::tested_parent`], or an interface
+    /// it extends does: a value of it is one of each of them.
+    fn extends_tested(&self, i: &InterfaceDecl, depth: usize) -> bool {
+        self.tested_parent(i, depth).is_some()
+            || i.extends.iter().any(|h| {
+                let parent = self.heritage_id(h).map(|id| &self.gctx.get_type(id).kind);
+                matches!(parent, Some(TypeKind::Interface(p))
+                    if depth < 16 && self.extends_tested(p, depth + 1))
+            })
+    }
+
+    /// The properties an interface adds that each of its values has, by
+    /// which it's told from what it extends (IR.md §4): each required
+    /// one, of no empty, that nothing it extends declares, by a name a
+    /// test can write. The first four, as a test of literals reads.
+    fn added_props(&self, i: &InterfaceDecl) -> Vec<String> {
+        let mut inherited = HashSet::new();
+        for h in &i.extends {
+            self.declared_by(h, 0, &mut inherited);
+        }
+        let mut added: Vec<String> = Vec::new();
+        for m in &i.members {
+            let Member::Getter(g) = m else { continue };
+            let held = g.type_ref.split_empties().is_none()
+                && !matches!(
+                    g.type_ref,
+                    TypeRef::Null | TypeRef::Undefined | TypeRef::Void | TypeRef::Never
+                );
+            let name = &g.js_name;
+            if !g.optional
+                && held
+                && ts_gen_abi::text::is_ident(name)
+                && !inherited.contains(name)
+                && !added.contains(name)
+            {
+                added.push(name.clone());
+            }
+        }
+        added.truncate(4);
+        added
+    }
+
+    /// The JS names of the instance members the parent `h` names declares
+    /// or inherits, into `out`.
+    fn declared_by(&self, h: &Heritage, depth: usize, out: &mut HashSet<String>) {
+        if depth == 16 {
+            return;
+        }
+        let names = |members: &[Member], out: &mut HashSet<String>| {
+            out.extend(members.iter().filter_map(|m| match m {
+                Member::Getter(g) => Some(g.js_name.clone()),
+                Member::Setter(s) => Some(s.js_name.clone()),
+                Member::Method(m) => Some(m.js_name.clone()),
+                _ => None,
+            }))
+        };
+        let Some(id) = self.heritage_id(h) else {
+            let TypeRef::Reference { segments, .. } = &h.type_ref else {
+                return;
+            };
+            let name = segments.join(".");
+            match self.lib_types.contains_key(&name) {
+                true => lib_members(&self.opts.with, &name, depth, out),
+                false if STANDARD_ERRORS.contains(&name.as_str()) => {
+                    out.extend(ERROR_MEMBERS.iter().map(|m| m.to_string()))
+                }
+                false => {}
+            }
+            return;
+        };
+        match &self.gctx.get_type(id).kind {
+            TypeKind::Class(c) => {
+                names(&c.members, out);
+                if let Some(parent) = &c.extends {
+                    self.declared_by(parent, depth + 1, out);
+                }
+            }
+            TypeKind::Interface(p) => {
+                names(&p.members, out);
+                for parent in &p.extends {
+                    self.declared_by(parent, depth + 1, out);
+                }
+            }
+            _ => {}
+        }
     }
 
     /// Whether a heritage clause the source doesn't declare names a class
@@ -391,7 +479,7 @@ impl Lowerer<'_> {
         match &self.gctx.get_type(id).kind {
             TypeKind::Class(c) => Some((c, Vec::new())),
             TypeKind::Interface(i) if depth < 16 => {
-                let (_, parent) = self.tested_parent(i)?;
+                let (_, parent) = self.tested_parent(i, 0)?;
                 let (class, mut props) = self.tested_as(parent?, depth + 1)?;
                 for (name, literals) in literal_props(i) {
                     props.push((name, literals.into_iter().next()?));
@@ -450,34 +538,56 @@ impl Lowerer<'_> {
     /// ```
     ///
     /// is `@js(instance = DOMException[name = "AbortError"])`.
+    ///
+    /// One that declares none is told from such a parent, its own or an
+    /// interface's it extends, by the properties it adds
+    /// ([`Self::added_props`]), each tested for being there. The test
+    /// names an interface that has one, and no class, which may have no
+    /// value where the interface's values are read:
+    ///
+    /// ```ts
+    /// interface R2ObjectBody extends R2Object {
+    ///   readonly body: ReadableStream;
+    /// }
+    /// ```
+    ///
+    /// is `@js(instance = [body])`.
     fn interface_instance(
         &self,
         i: &InterfaceDecl,
         parents: &[(&Heritage, abi::TypeRef)],
     ) -> Option<abi::JsEntry> {
-        let head = self.tested_parent(i);
         let props = literal_props(i);
+        let added = match props.is_empty() {
+            true => self.added_props(i),
+            false => Vec::new(),
+        };
+        let head = self.tested_parent(i, 0);
         // With no property of its own it has the test of an interface.
         let inherited = head.is_some_and(|(_, id)| {
             id.is_some_and(|id| matches!(self.gctx.get_type(id).kind, TypeKind::Interface(_)))
         });
-        if props.is_empty() && !inherited {
+        let adds = !added.is_empty() && self.extends_tested(i, 0);
+        if props.is_empty() && !inherited && !adds {
             return None;
         }
-        let of = head.and_then(|(n, _)| {
-            parents
-                .iter()
-                .find(|(h, _)| std::ptr::eq(*h, &i.extends[n]))
-                .map(|(_, r)| r.path.clone())
-        });
-        let mut alts: Vec<Vec<(String, abi::Literal)>> = vec![Vec::new()];
+        let of = head
+            .filter(|_| !props.is_empty() || inherited)
+            .and_then(|(n, _)| {
+                parents
+                    .iter()
+                    .find(|(h, _)| std::ptr::eq(*h, &i.extends[n]))
+                    .map(|(_, r)| r.path.clone())
+            });
+        let mut alts: Vec<Vec<(String, Option<abi::Literal>)>> =
+            vec![added.into_iter().map(|name| (name, None)).collect()];
         for (name, literals) in &props {
             alts = alts
                 .iter()
                 .flat_map(|a| {
                     literals.iter().map(move |l| {
                         let mut a = a.clone();
-                        a.push((name.clone(), l.clone()));
+                        a.push((name.clone(), Some(l.clone())));
                         a
                     })
                 })
@@ -3693,7 +3803,7 @@ fn literal(t: &TypeRef) -> Option<abi::Literal> {
 fn union_instance(d: &DiscriminatedUnionDecl) -> Option<abi::JsEntry> {
     let mut alts: Vec<abi::InstancePred> = Vec::new();
     for branch in &d.branches {
-        let props: Vec<(String, abi::Literal)> = d
+        let props: Vec<(String, Option<abi::Literal>)> = d
             .discriminators
             .iter()
             .filter(|name| ts_gen_abi::text::is_ident(name))
@@ -3701,7 +3811,7 @@ fn union_instance(d: &DiscriminatedUnionDecl) -> Option<abi::JsEntry> {
             .map(|name| {
                 branch.iter().find_map(|m| match m {
                     Member::Getter(g) if g.js_name == *name && !g.optional => {
-                        Some((name.clone(), literal(&g.type_ref)?))
+                        Some((name.clone(), Some(literal(&g.type_ref)?)))
                     }
                     _ => None,
                 })
@@ -3750,6 +3860,35 @@ fn literal_props(i: &InterfaceDecl) -> Vec<(String, Vec<abi::Literal>)> {
     }
     props
 }
+
+/// The JS names of the instance members the `with` lib class `name`
+/// declares or inherits, into `out`.
+fn lib_members(libs: &[abi::Ir], name: &str, depth: usize, out: &mut HashSet<String>) {
+    fn find<'a>(items: &'a [abi::Decl], path: &[&str]) -> Option<&'a abi::Class> {
+        let (first, rest) = path.split_first()?;
+        items.iter().find_map(|d| match d {
+            abi::Decl::Class(c) if rest.is_empty() && c.name == *first => Some(c),
+            abi::Decl::Namespace(n) if !rest.is_empty() && n.name == *first => find(&n.items, rest),
+            _ => None,
+        })
+    }
+    let path: Vec<&str> = name.split('.').collect();
+    let Some(class) = libs.iter().find_map(|lib| find(&lib.items, &path)) else {
+        return;
+    };
+    for m in class.members.iter().filter(|m| !m.is_static) {
+        let name = m.meta.attrs.js.rename().or(m.kind.name());
+        out.extend(name.map(String::from));
+    }
+    if depth < 16 {
+        for parent in &class.extends {
+            lib_members(libs, &parent.path.segments.join("."), depth + 1, out);
+        }
+    }
+}
+
+/// The members every standard error has.
+const ERROR_MEMBERS: &[&str] = &["name", "message", "stack", "cause"];
 
 /// The error classes every JS host has, declared or not.
 const STANDARD_ERRORS: &[&str] = &[

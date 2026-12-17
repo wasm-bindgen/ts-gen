@@ -329,6 +329,10 @@ function $h3(v, cx) {
     const t2 = $instance(v, $cls0, "Headers");
     return [2, t2];
   }
+  if ($cls0 === null && $isObject(v)) {
+    const t3 = $instance(v, $cls0, "Headers");
+    return [2, t3];
+  }
   $fail("HeadersInit", v);
 }
 
@@ -413,6 +417,10 @@ function $h15(v) {
     return $h4(v);
   }
   if ($isInstance(v, $cls0)) {
+    if (!($isValue(v, $cls0))) $fail("Headers", v);
+    return v;
+  }
+  if ($cls0 === null && $isObject(v)) {
     if (!($isValue(v, $cls0))) $fail("Headers", v);
     return v;
   }

@@ -2638,6 +2638,167 @@ declare namespace inner {
     assert_eq!(enums(&text), ["SignalMapLabel", "SignalMapKind"], "{text}");
 }
 
+/// An interface that extends a class is told from it by the required
+/// properties it adds, each tested for being there in any object, so a
+/// union of the two reads both: the interface's arm first, however it's
+/// written.
+#[test]
+fn an_interface_is_told_from_its_class_by_what_it_adds() {
+    let src = r#"
+declare abstract class R2Object { readonly key: string; size: number; }
+interface R2ObjectBody extends R2Object {
+  readonly body: string;
+  readonly key: string;
+  readonly bodyUsed: boolean;
+  etag?: string;
+  range: string | undefined;
+  uploaded: Date | null;
+  "x-custom": string;
+  text(): Promise<string>;
+}
+interface Wide extends R2Object { a: string; b: string; c: string; d: string; e: string }
+interface CodedError extends Error { name: string; message: string; code: number }
+interface Named { name: string }
+interface Nick extends Named { nick: string }
+declare class R2Bucket {
+  get(key: string): Promise<R2ObjectBody | R2Object | null>;
+  put(value: R2ObjectBody | R2Object): void;
+  head(key: string): R2Object | R2ObjectBody | string;
+}"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    // Not what the class declares, what may be absent or empty, a name
+    // that is no identifier, or a method.
+    assert_lines(
+        &text,
+        &[
+            "@js(instance = [body, bodyUsed])",
+            // Four are read, as of literals.
+            "@js(instance = [a, b, c, d])",
+            // A standard error's own aren't added.
+            "@js(instance = [code])",
+            // One that extends no class is any object.
+            "interface Nick extends Named {",
+        ],
+    );
+    assert!(!text.contains("instance = Named"), "{text}");
+    // Each of its values is the class's, so its arm is listed first.
+    assert!(
+        text.contains(
+            "enum R2BucketGetResult {\n  R2ObjectBody(R2ObjectBody);\n  R2Object(R2Object);\n}"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "enum R2BucketHeadResult {\n  R2ObjectBody(R2ObjectBody);\n  R2Object(R2Object);\n  Str(str);\n}"
+        ),
+        "{text}"
+    );
+    let warnings: Vec<String> = lowered.diagnostics.iter().map(|d| d.to_string()).collect();
+    assert!(
+        !warnings.iter().any(|w| w.contains("told apart")),
+        "{warnings:#?}"
+    );
+}
+
+/// Through the interfaces between: one that adds nothing has no test of
+/// its own, and one that extends it is still told from the class.
+#[test]
+fn an_interface_is_told_from_the_class_an_interface_it_extends_does() {
+    let src = r#"
+declare class Shape { readonly sides: number; }
+interface Solid extends Shape {}
+interface Cube extends Solid { readonly volume: number }
+interface Box extends Cube { readonly lid: boolean }
+interface Crate extends Box {}
+declare namespace shop {
+  interface Carton extends Solid { readonly flaps: number }
+}
+declare function pick(): Shape | Cube | Box | shop.Carton | Crate;"#;
+    let text = ir(src);
+    assert_lines(
+        &text,
+        &[
+            "interface Solid extends Shape {}",
+            "@js(instance = [volume])",
+            // An interface with a test is the parent it's tested as.
+            "@js(instance = Cube[lid])",
+            "@js(instance = Box)",
+            "  @js(instance = [flaps])",
+        ],
+    );
+    assert!(
+        text.contains(
+            "enum PickResult {\n  Box(Box);\n  Crate(Crate);\n  Cube(Cube);\n  Carton(shop.Carton);\n  Shape(Shape);\n}"
+        ),
+        "{text}"
+    );
+    // One that adds nothing to an interface with a test has that test.
+    let lowered = {
+        let (module, gctx) = crate::parse_source(src, None).unwrap();
+        lower_with(&module, &gctx, &Options::default())
+    };
+    let warnings: Vec<String> = lowered.diagnostics.iter().map(|d| d.to_string()).collect();
+    assert_eq!(
+        warnings,
+        ["`pick()`: the result reads `Shape | Cube | Box | shop.Carton | Crate`, whose arms `Box` and `Crate` can't be told apart (`[volume, lid]`): each reads as `Box`"]
+    );
+}
+
+/// An interface that adds no required property to the class it extends
+/// has no test of its own: it is tested as any object, after the class,
+/// whose arm takes each of its values. The read warns of it.
+#[test]
+fn an_interface_arm_its_class_takes_is_warned_of() {
+    let src = r#"
+declare class Shape { readonly sides: number; }
+interface Solid extends Shape { readonly sides: number; volume?: number; area(): number }
+interface Dense extends Solid {}
+declare class Other {}
+interface Named { name: string }
+declare class Shapes {
+  get(): Promise<Solid | Shape | null>;
+  dense(): Dense | Shape;
+  other(): Other | Solid;
+  put(value: Solid | Shape): void;
+  find(): Shape | Named;
+}"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    assert_lines(&text, &["interface Solid extends Shape {"]);
+    assert!(!text.contains("instance"), "{text}");
+    // The class is still listed first.
+    assert!(
+        text.contains("enum ShapesGetResult {\n  Shape(Shape);\n  Solid(Solid);\n}"),
+        "{text}"
+    );
+    let warnings: Vec<String> = lowered.diagnostics.iter().map(|d| d.to_string()).collect();
+    let told: Vec<&String> = warnings
+        .iter()
+        .filter(|w| w.contains("told apart"))
+        .collect();
+    // Not of another class's arm, of a write, or of an interface that
+    // extends no class.
+    assert_eq!(told.len(), 2, "{warnings:#?}");
+    assert!(
+        told[0].contains(
+            "`Shapes#get()`: the result reads `Solid | Shape`, whose arms `Shape` and `Solid` can't be told apart (`Shape`): each reads as `Shape`"
+        ),
+        "{}",
+        told[0]
+    );
+    assert!(
+        told[1].contains(
+            "`Shapes#dense()`: the result reads `Dense | Shape`, whose arms `Shape` and `Dense` can't be told apart (`Shape`): each reads as `Shape`"
+        ),
+        "{}",
+        told[1]
+    );
+}
+
 /// A lookup's enum warns of the arms a read can't tell apart, as any
 /// union read does: in a result, and in what a callback is called with,
 /// through an alias too.

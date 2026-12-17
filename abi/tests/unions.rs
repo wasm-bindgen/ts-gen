@@ -217,6 +217,9 @@ fn an_instance_reads_through_the_declarations_it_names() {
          @js(instance = Fail[code = 1] | Red | TypeError | Plain[x = true]) interface Mixed {}\n\
          @js(instance = Tagged[tag = true]) class Tagged {}\n\
          @js(instance = B) interface A {}\n@js(instance = A) interface B {}\n\
+         @js(instance = Shape[area]) interface Solid extends Shape {}\n\
+         @js(instance = Solid[area = 4, volume, area]) interface Cube extends Solid {}\n\
+         @js(instance = Square[sides] | [body, bodyUsed]) interface Sided {}\n\
          namespace ns { class Shape {}\n@js(instance = Shape) interface Inner {} }",
     );
     let symbols = Symbols::new(&ir);
@@ -235,6 +238,14 @@ fn an_instance_reads_through_the_declarations_it_names() {
         "[kind = \"fail\", code = 1] | [kind = \"fatal\", code = 1] | Shape[sides = 4, color = \"red\"] | TypeError | Plain[x = true]"
     );
     assert_eq!(spell("Tagged").unwrap(), "Tagged[tag = true]");
+    // A property with no literal is tested for being there, which one
+    // `===` a literal is.
+    assert_eq!(spell("Solid").unwrap(), "Shape[area]");
+    assert_eq!(spell("Cube").unwrap(), "Shape[area = 4, volume]");
+    assert_eq!(
+        spell("Sided").unwrap(),
+        "Shape[sides = 4] | [body, bodyUsed]"
+    );
     // A path is read where the declaration that writes it is.
     assert_eq!(spell("ns.Inner").unwrap(), "ns.Shape");
     let preds = [InstancePred {
@@ -242,6 +253,92 @@ fn an_instance_reads_through_the_declarations_it_names() {
         props: Vec::new(),
     }];
     assert_eq!(instance::alts(&symbols, &preds, &cx), None);
+}
+
+/// A test implies another that every value passing it passes: a subclass
+/// its class, and a test of more properties one of fewer.
+#[test]
+fn a_test_implies_the_tests_it_narrows() {
+    use ts_gen_abi::instance;
+    use ts_gen_abi::resolve::{Context, Symbols};
+    let ir = parse(
+        "class Shape {}\nclass Round extends Shape {}\ninterface Plain {}\n\
+         @js(instance = Shape[area]) interface Solid extends Shape {}\n\
+         @js(instance = Solid[volume]) interface Cube extends Solid {}\n\
+         @js(instance = Shape[area = 4]) interface Four extends Shape {}\n\
+         @js(instance = Round[area]) interface Ball extends Round {}\n\
+         @js(instance = [area]) interface Sized {}\n\
+         @js(instance = [area] | [volume]) interface Either {}",
+    );
+    let symbols = Symbols::new(&ir);
+    let cx = Context::default();
+    let alts = |name: &str| instance::of_arm(&symbols, &Path::new([name]), &cx);
+    let implies =
+        |a: &str, b: &str| instance::implies(&symbols, &alts(a).unwrap(), &alts(b).unwrap());
+    // An interface with no `instance` is tested as any object.
+    assert_eq!(alts("Plain"), None);
+    for (narrow, wide) in [
+        ("Round", "Shape"),
+        // The presence of a property narrows the class, and each one more
+        // the test before it.
+        ("Solid", "Shape"),
+        ("Cube", "Solid"),
+        ("Cube", "Shape"),
+        // A property `===` a literal is there.
+        ("Four", "Solid"),
+        ("Ball", "Solid"),
+        ("Solid", "Sized"),
+        ("Sized", "Either"),
+        ("Cube", "Either"),
+    ] {
+        assert!(implies(narrow, wide), "{narrow} is a {wide}");
+        assert!(!implies(wide, narrow), "{wide} is no {narrow}");
+        assert!(implies(narrow, narrow), "{narrow}");
+    }
+    for (a, b) in [("Round", "Solid"), ("Four", "Cube"), ("Ball", "Four")] {
+        assert!(!implies(a, b) && !implies(b, a), "{a} and {b}");
+    }
+}
+
+/// A value of an interface is one of each class and interface it extends,
+/// which its own test needn't say.
+#[test]
+fn an_interface_holds_what_it_extends_does() {
+    use ts_gen_abi::instance;
+    use ts_gen_abi::resolve::{Context, Symbols};
+    let ir = parse(
+        "class Shape {}\nclass Round extends Shape {}\ninterface Plain {}\n\
+         interface Solid extends Shape {}\n\
+         @js(instance = [volume]) interface Cube extends Solid {}\n\
+         @js(instance = Cube[lid]) interface Box extends Cube {}\n\
+         @js(instance = [kind = \"a\"]) interface Tagged extends Plain {}\n\
+         @js(instance = Shape[sides = 4]) interface Square extends Round {}\n\
+         interface Both extends Solid, Tagged {}\n\
+         @js(instance = [a] | [b]) interface Either extends Shape, Tagged {}\n\
+         namespace ns { class Shape {}\ninterface Inner extends Shape {} }",
+    );
+    let symbols = Symbols::new(&ir);
+    let cx = Context::default();
+    let held = |name: &str| {
+        instance::held(&symbols, &Path::new(name.split('.')), &cx)
+            .map(|alts| instance::spell(&alts))
+    };
+    assert_eq!(held("Shape").unwrap(), "Shape");
+    // An interface with no test is any object, and the class's still.
+    assert_eq!(held("Plain"), None);
+    assert_eq!(held("Solid").unwrap(), "Shape");
+    assert_eq!(held("ns.Inner").unwrap(), "ns.Shape");
+    // Its own test is of the properties, and names no class.
+    assert_eq!(held("Cube").unwrap(), "Shape[volume]");
+    assert_eq!(held("Box").unwrap(), "Shape[volume, lid]");
+    assert_eq!(held("Tagged").unwrap(), "[kind = \"a\"]");
+    // The narrower class of the two.
+    assert_eq!(held("Square").unwrap(), "Round[sides = 4]");
+    assert_eq!(held("Both").unwrap(), "Shape[kind = \"a\"]");
+    assert_eq!(
+        held("Either").unwrap(),
+        "Shape[a, kind = \"a\"] | Shape[b, kind = \"a\"]"
+    );
 }
 
 #[test]
@@ -263,6 +360,20 @@ enum Shown {{ Pair((str, f64)); Many(arr<str>); }}
 @js(instance = Ta) interface Tc {{}}
 enum Tagged {{ A(Ta); B(Tb); Plain(Ia); @js(instance = Stream[kind = \"a\"]) S(Ia); Stream(Stream); }}
 enum Same {{ A(Ta); C(Tc); @js(instance = [kind = \"a\"]) Own(Ib); }}
+class Reader extends Stream {{}}
+interface Held extends Stream {{}}
+interface Kept extends Held {{}}
+interface Read extends Reader {{}}
+enum Shadowed {{ Stream(Stream); Held(Held); }}
+enum Through {{ Reader(Reader); Stream(Stream); Kept(Kept); Text(str); Obj(Ia); }}
+enum Narrower {{ Reader(Reader); Held(Held); }}
+enum Wider {{ @js(instance = Stream | [kind = \"a\"]) Any(Ia); Read(Read); }}
+enum Under {{ Held(Held); Stream(Stream); }}
+@js(instance = [body]) interface Bodied extends Stream {{}}
+@js(instance = [body]) interface Again extends Stream {{}}
+enum Present {{ Bodied(Bodied); Stream(Stream); Held(Held); }}
+enum Twice {{ Bodied(Bodied); Again(Again); }}
+enum Late {{ Stream(Stream); Bodied(Bodied); }}
 "
     ));
     let symbols = Symbols::new(&ir);
@@ -296,6 +407,25 @@ enum Same {{ A(Ta); C(Tc); @js(instance = [kind = \"a\"]) Own(Ib); }}
     // written out.
     assert_eq!(sets("Tagged"), Vec::<String>::new());
     assert_eq!(sets("Same"), ["`[kind = \"a\"]`: A C Own"]);
+    // An interface is tested as any object, and one that extends a class
+    // holds that class's instances alone: an arm that tests for the class
+    // takes them all, whichever of the two is first.
+    assert_eq!(sets("Shadowed"), ["`Stream`: Stream Held"]);
+    assert_eq!(sets("Under"), ["an object: Held Stream"]);
+    // Through the interfaces between, into the first arm that takes them.
+    assert_eq!(
+        sets("Through"),
+        ["`Stream`: Stream Kept", "an object: Kept Obj"]
+    );
+    assert_eq!(sets("Wider"), ["`Stream | [kind = \"a\"]`: Any Read"]);
+    // A subclass's arm takes only some of them.
+    assert_eq!(sets("Narrower"), Vec::<String>::new());
+    // One tested by a property it adds is told from its class, and one
+    // that adds none still isn't.
+    assert_eq!(sets("Present"), ["`Stream`: Stream Held"]);
+    assert_eq!(sets("Twice"), ["`[body]`: Bodied Again"]);
+    // It has a test of its own, which an order reads it by.
+    assert_eq!(sets("Late"), Vec::<String>::new());
 }
 
 #[test]

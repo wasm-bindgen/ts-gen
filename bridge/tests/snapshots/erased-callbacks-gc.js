@@ -693,6 +693,18 @@ function $h10(v, cx) {
     const t4 = $instance(v, $cls3, "WebAssembly.Table");
     return [4, t4];
   }
+  if ($cls1 === null && $isObject(v)) {
+    const t5 = $instance(v, $cls1, "WebAssembly.Global");
+    return [2, t5];
+  }
+  if ($cls2 === null && $isObject(v)) {
+    const t6 = $instance(v, $cls2, "WebAssembly.Memory");
+    return [3, t6];
+  }
+  if ($cls3 === null && $isObject(v)) {
+    const t7 = $instance(v, $cls3, "WebAssembly.Table");
+    return [4, t7];
+  }
   $fail("WebAssembly.ExportValue", v);
 }
 

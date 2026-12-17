@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use crate::enums::{self, Flat, Shape};
+use crate::instance::{implies, Alt};
 use crate::ir::*;
 use crate::key::{Keyed, Keys, Role};
 use crate::naming;
@@ -237,6 +238,7 @@ pub fn clash(keys: &Keys<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
 }
 
 const ARRAY: &str = "an array";
+const OBJECT: &str = "an object";
 const TUPLE: &str = "an array of ";
 
 /// Each set of `flat`'s arms that run the same arm test (§8), with what
@@ -244,9 +246,13 @@ const TUPLE: &str = "an array of ";
 /// order. The bridge can't tell them apart: reading, the first takes
 /// every value of the others. Fallbacks and nested enums aren't compared.
 /// A tuple's test is also its length, and a tuple tested after an array
-/// is also in the array's set.
+/// is also in the array's set. So is an interface tested as any object
+/// in the set of a class it extends, whichever of the two is tested
+/// first: each of its values is the class's ([`crate::instance::held`]).
 pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<usize>)> {
-    let mut sets: Vec<(String, Vec<usize>)> = Vec::new();
+    let mut sets: Vec<(Test, Vec<usize>)> = Vec::new();
+    // What the values of each interface tested so far as any object pass.
+    let mut held: Vec<Vec<Alt>> = Vec::new();
     for &i in &flat.discrimination {
         let a = &flat.arms[i];
         if a.arm.payload.is_empty() || a.is_fallback() {
@@ -261,31 +267,80 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
             .instance()
             .and_then(|preds| crate::instance::alts(symbols, preds, &acx));
         let test = match (own, a.arm.payload.as_slice()) {
-            (Some(alts), _) => Some(format!("`{}`", crate::instance::spell(&alts))),
+            (Some(alts), _) => Some(Test::instance(alts)),
             (None, [t]) => test(symbols, t, &acx),
-            (None, ts) => Some(format!("{TUPLE}{}", ts.len())),
+            (None, ts) => Some(Test::spelled(format!("{TUPLE}{}", ts.len()))),
         };
         let Some(test) = test else { continue };
         // An array's test passes a tuple of any length.
-        if test.starts_with(TUPLE) {
-            if let Some((_, arms)) = sets.iter_mut().find(|(t, _)| t == ARRAY) {
+        if test.spelled.starts_with(TUPLE) {
+            if let Some((_, arms)) = sets.iter_mut().find(|(t, _)| t.spelled == ARRAY) {
                 arms.push(i);
             }
         }
-        match sets.iter_mut().find(|(t, _)| *t == test) {
+        // An interface's values are those of a class it extends, so the
+        // first test to take them all reads them, and a test that would
+        // isn't reached after the interface's, which takes any object.
+        let takes = |by: &Option<Vec<Alt>>, of: &Vec<Alt>| {
+            by.as_ref().is_some_and(|by| implies(symbols, of, by))
+        };
+        if let Some(of) = &test.held {
+            let reads = |(t, _): &&mut (Test, Vec<usize>)| takes(&t.alts, of);
+            if let Some((_, arms)) = sets.iter_mut().find(reads) {
+                arms.push(i);
+            }
+        }
+        if held.iter().any(|of| takes(&test.alts, of)) {
+            if let Some((_, arms)) = sets.iter_mut().find(|(t, _)| t.spelled == OBJECT) {
+                arms.push(i);
+            }
+        }
+        held.extend(test.held.clone());
+        match sets.iter_mut().find(|(t, _)| t.spelled == test.spelled) {
             Some((_, arms)) => arms.push(i),
             None => sets.push((test, vec![i])),
         }
     }
     sets.retain(|(_, arms)| arms.len() > 1);
-    sets
+    sets.into_iter()
+        .map(|(t, arms)| (t.spelled, arms))
+        .collect()
+}
+
+/// The test one arm runs, for telling two apart.
+struct Test {
+    /// The test as a warning names it, equal where two tests are.
+    spelled: String,
+    /// The alternatives of a class's or an `instance`'s.
+    alts: Option<Vec<Alt>>,
+    /// What each value of an interface tested as any object passes
+    /// ([`crate::instance::held`]).
+    held: Option<Vec<Alt>>,
+}
+
+impl Test {
+    fn spelled(spelled: impl Into<String>) -> Test {
+        Test {
+            spelled: spelled.into(),
+            alts: None,
+            held: None,
+        }
+    }
+
+    fn instance(alts: Vec<Alt>) -> Test {
+        Test {
+            spelled: format!("`{}`", crate::instance::spell(&alts)),
+            alts: Some(alts),
+            held: None,
+        }
+    }
 }
 
 /// The arm test a payload of type `t` runs (§8), where two equal tests
 /// can't tell their arms apart; `None` for a nested enum, which is
 /// discriminated by its own arms.
-fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
-    Some(match symbols.head(t, cx) {
+fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Test> {
+    Some(Test::spelled(match symbols.head(t, cx) {
         Type::Str | Type::StrBox => "`string`".into(),
         Type::Scalar(s) | Type::ScalarBox(s) => scalar(s).into(),
         Type::BigInt | Type::BigIntBox => "`bigint`".into(),
@@ -302,16 +357,19 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
             Some((_, TypeDecl::Enum(_))) => {
                 scalar(crate::enums::carrier(symbols, &r.path, cx)?).into()
             }
-            Some((_, TypeDecl::Class(c))) if c.meta.attrs.js.instance().is_some() => {
-                let alts = crate::instance::of_type(symbols, &r.path, cx)?;
-                format!("`{}`", crate::instance::spell(&alts))
+            Some((_, TypeDecl::Class(_))) => {
+                return Some(match crate::instance::of_arm(symbols, &r.path, cx) {
+                    Some(alts) => Test::instance(alts),
+                    None => Test {
+                        held: crate::instance::held(symbols, &r.path, cx),
+                        ..Test::spelled(OBJECT)
+                    },
+                })
             }
-            Some((_, TypeDecl::Class(c))) if c.kind == ClassKind::Interface => "an object".into(),
-            Some((loc, TypeDecl::Class(_))) => format!("`{}`", crate::key::location(&loc)),
             _ => return None,
         },
         _ => return None,
-    })
+    }))
 }
 
 /// The `typeof` a scalar's arm tests for.

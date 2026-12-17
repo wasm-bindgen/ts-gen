@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 
 use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
+use ts_gen_abi::instance::{self, Head};
 use ts_gen_abi::ir::{Bound, ClassKind, Decl, Ir, Literal, Path, Scalar, Type, TypeParam, TypeRef};
 use ts_gen_abi::naming as shared;
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
@@ -83,6 +84,38 @@ pub(crate) fn under_empties(mut t: Type, undefined: bool, null: bool) -> Type {
     t
 }
 
+/// `name` as the identifier a test in JS spells a class or a property
+/// by, where it is one in Rust too.
+fn js_ident(name: &str) -> Option<proc_macro2::Ident> {
+    let mut chars = name.chars();
+    let first = chars.next()?;
+    let plain = (first.is_ascii_alphabetic() || first == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && name != "_";
+    plain.then(|| proc_macro2::Ident::new(name, proc_macro2::Span::call_site()))
+}
+
+/// The literal a test in JS holds a property `===` to.
+fn test_literal(l: &Literal) -> TokenStream {
+    let signed = |negative: bool, n: proc_macro2::Literal| match negative {
+        true => quote! { -#n },
+        false => quote! { #n },
+    };
+    match l {
+        Literal::Str(s) => quote! { #s },
+        Literal::Int(n) => signed(
+            *n < 0,
+            proc_macro2::Literal::u64_unsuffixed(n.unsigned_abs()),
+        ),
+        Literal::Float(n) => signed(
+            n.0.is_sign_negative(),
+            proc_macro2::Literal::f64_unsuffixed(n.0.abs()),
+        ),
+        Literal::Bool(b) => quote! { #b },
+        Literal::Null => quote! { null },
+    }
+}
+
 /// `t` with each path as its names alone: what a warning spells,
 /// however the type was reached.
 fn by_name(t: &Type) -> Type {
@@ -152,17 +185,71 @@ impl<'a> Gen<'a> {
         Ok(arms)
     }
 
-    /// Whether `t` is a shape: an interface the output declares, which
-    /// has no runtime class.
+    /// Whether `t` is a shape: an interface the output declares that has
+    /// no runtime class and no test of its own ([`Gen::type_test`]), so
+    /// any object is one.
     pub(crate) fn is_shape(&self, t: &Type, cx: &Context<'_>) -> bool {
-        let Type::Named(r) = t else { return false };
+        self.declared_interface(t, cx)
+            .is_some_and(|loc| self.type_test(&loc).is_none())
+    }
+
+    /// Where the interface `t` names in `cx` is, for one the output
+    /// declares.
+    fn declared_interface(&self, t: &Type, cx: &Context<'_>) -> Option<Location> {
+        let Type::Named(r) = t else { return None };
         let lib = self.symbols.lib_of(&r.path, cx).is_some();
-        match self.symbols.resolve_decl(&r.path, cx) {
-            Some((loc, TypeDecl::Class(c))) => {
-                c.kind == ClassKind::Interface && !lib && !self.stands_for_external(c, &loc)
+        match self.symbols.resolve_decl(&r.path, cx)? {
+            (loc, TypeDecl::Class(c)) => {
+                let declared =
+                    c.kind == ClassKind::Interface && !lib && !self.stands_for_external(c, &loc);
+                declared.then_some(loc)
             }
-            _ => false,
+            _ => None,
         }
+    }
+
+    /// The `instance` of the class or interface at `loc` as `is_type_of`
+    /// takes a test in JS: alternatives joined by `|`, each a JS class, properties
+    /// in brackets, or both. `None` when it has no `instance`, or one that
+    /// names a class its `extern` block can't: a class of another module,
+    /// or a name that is no identifier in Rust.
+    pub(crate) fn type_test(&self, loc: &Location) -> Option<TokenStream> {
+        let alts = instance::of_type(&self.symbols, &loc.absolute(), &Context::default())?;
+        let lone = alts.len() == 1;
+        let alts = alts.iter().map(|a| {
+            let class = match &a.head {
+                None => None,
+                Some(Head::Class(of, lib)) if of.module == loc.module => {
+                    Some(self.js_path_of(of, *lib))
+                }
+                Some(Head::Global(p) | Head::Interface(p)) if loc.module.is_none() => {
+                    Some(p.segments.clone())
+                }
+                Some(_) => return None,
+            };
+            let class = match class {
+                Some(c) => Some(c.iter().map(|s| js_ident(s)).collect::<Option<Vec<_>>>()?),
+                None => None,
+            };
+            let props = a.props.iter().map(|(name, is)| {
+                let name = match js_ident(name) {
+                    Some(id) => quote! { #id },
+                    None => quote! { #name },
+                };
+                match is.as_ref().map(test_literal) {
+                    Some(is) => quote! { #name = #is },
+                    None => name,
+                }
+            });
+            // A path alone is a Rust function to `is_type_of`.
+            Some(match class {
+                Some(c) if a.props.is_empty() && !lone => quote! { #(#c).* },
+                Some(c) => quote! { #(#c).* [#(#props),*] },
+                None => quote! { [#(#props),*] },
+            })
+        });
+        let alts = alts.collect::<Option<Vec<_>>>()?;
+        Some(quote! { #(#alts)|* })
     }
 
     /// The variants the arms `arms` of an enum make, each payload as
@@ -173,6 +260,7 @@ impl<'a> Gen<'a> {
         let mut shapes: Vec<(Type, Option<TokenStream>)> = Vec::new();
         let mut payloads: Vec<String> = Vec::new();
         let mut catch_all = false;
+        let mut tested = false;
         // A `buffer` is one of two classes.
         let classes = |a: &Type| match a {
             Type::Buffer => vec![global("ArrayBuffer"), global("ArrayBufferView")],
@@ -193,6 +281,7 @@ impl<'a> Gen<'a> {
                 payloads.push(text);
                 shapes.push((a, Some(payload)));
             } else {
+                tested |= self.declared_interface(&a, &cx).is_some();
                 payloads.push(text);
                 kept.push((a, Some(payload)));
             }
@@ -212,8 +301,23 @@ impl<'a> Gen<'a> {
             true => Some((global("Object"), Some(quote! { Object }))),
             false => shapes.pop(),
         };
-        let fallback = shape.is_some() && !catch_all;
-        kept.extend(shape);
+        // Among interfaces that are tested, the last class or interface
+        // of the IR's own takes what none of them does, as a shape would:
+        // such a class may have no value at runtime to be an instance of.
+        let own = |(a, _): &(Type, Option<TokenStream>)| match a {
+            Type::Named(r) => {
+                let class = self.symbols.resolve_decl(&r.path, &cx);
+                matches!(class, Some((_, TypeDecl::Class(_))))
+                    && self.symbols.lib_of(&r.path, &cx).is_none()
+            }
+            _ => false,
+        };
+        let last = match shape {
+            None if tested && !catch_all => kept.iter().rposition(own).map(|i| kept.remove(i)),
+            shape => shape,
+        };
+        let fallback = last.is_some() && !catch_all;
+        kept.extend(last);
         if catch_all {
             kept.push((Type::Any, Some(quote! { JsValue })));
         }
@@ -736,6 +840,70 @@ mod tests {
                 ],
             );
         }
+    }
+
+    const TESTED: &str = "ir 1;\nclass R2Object { get key(): str; }\n@js(instance = [body, bodyUsed]) interface R2ObjectBody extends R2Object { get body(): str; get bodyUsed(): bool; }\n@js(instance = [kind = \"ok\"]) interface Ok { get kind(): str; }\n@js(instance = [kind = \"fail\"] | [kind = \"fatal\", code = -1, lost = null, hard = true, rate = 0.5]) interface Fail { get kind(): str; }\ninterface Plain { get a(): f64; }\n";
+
+    #[test]
+    fn an_instance_is_the_test_of_its_type() {
+        let ir = format!("{TESTED}@js(instance = DOMException[name = \"AbortError\"]) interface AbortError {{ get name(): str; }}\n@js(instance = R2Object) interface Whole extends R2Object {{}}\n@js(instance = ns.Deep | R2Object | Whole) interface Either {{}}\n@js(instance = Shape[sides = 4]) class Shape {{ get sides(): f64; }}\nnamespace ns {{ @js(name = \"Deeper\") class Deep {{}} }}\nclass C {{ a(): R2ObjectBody; b(): Ok; c(): Fail; d(): Plain; e(): AbortError; f(): Whole; g(): Either; h(): Shape; }}");
+        check(
+            &ir,
+            &GenerateOptions::new(),
+            &[
+                "(extends = R2Object , extends = Object , is_type_of = [body , bodyUsed])]",
+                "is_type_of = [kind = \"ok\"])]",
+                "is_type_of = [kind = \"fail\"] | [kind = \"fatal\" , code = - 1 , lost = null , hard = true , rate = 0.5])]",
+                "is_type_of = DOMException [name = \"AbortError\"])]",
+                // A path alone would be a Rust function.
+                "is_type_of = R2Object [])]",
+                // A class is named by its JS path, and a test written in
+                // terms of another is that test.
+                "is_type_of = ns . Deeper | R2Object)]",
+                "(extends = Object , is_type_of = Shape [sides = 4])]",
+                // An interface with no `instance` is any object.
+                "(extends = Object , is_type_of = JsValue :: is_object)]",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_test_that_names_a_class_of_another_module_is_any_object() {
+        let ir = "ir 1;\nclass Shape {}\nmodule \"m\" {\n  class Local {}\n  @js(instance = Shape[sides = 4]) interface Square { get sides(): f64; }\n  @js(instance = Local[sides = 3] | [flat = true]) interface Tri { get sides(): f64; }\n  class C { a(): Square; b(): Tri; }\n  export { C, Local, Square, Tri };\n}";
+        let options = GenerateOptions::new().roots(vec![crate::Root::Module("m".into())]);
+        let out = rust(ir, &options);
+        all(
+            &out,
+            &[
+                "is_type_of = JsValue :: is_object)]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Square;",
+                "is_type_of = Local [sides = 3] | [flat = true])]",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_tested_interface_is_a_variant_in_its_place_and_the_last_class_takes_the_rest() {
+        let ir = format!("{TESTED}enum Got {{ R2ObjectBody(R2ObjectBody); R2Object(R2Object); }}\nenum Head {{ R2ObjectBody(R2ObjectBody); R2Object(R2Object); Str(str); }}\nenum OkOrFail {{ Ok(Ok); Fail(Fail); }}\nenum Scaled {{ Ok(Ok); Fail(Fail); N(f64); }}\nenum Mixed {{ Ok(Ok); R2Object(R2Object); Plain(Plain); }}\nenum Open {{ Ok(Ok); R2Object(R2Object); Rest(Any); }}\nenum Bytes {{ Ok(Ok); Fail(Fail); View(Uint8Array); }}\nclass C {{ a(): Got; b(): Head; c(): OkOrFail; d(): Scaled; e(): Mixed; f(): Open; g(): Bytes; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        all(
+            &out,
+            &[
+                // The class has no value in every runtime, so what its
+                // interface doesn't take is read as it, unchecked.
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Got {\n    R2ObjectBody(R2ObjectBody),\n    R2Object(R2Object),\n}",
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Head {\n    R2ObjectBody(R2ObjectBody),\n    String(String),\n    R2Object(R2Object),\n}",
+                // Tested interfaces are told apart, where shapes would
+                // share the one `Object`.
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum OkOrFail {\n    Ok(Ok_),\n    Fail(Fail),\n}",
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Scaled {\n    Ok(Ok_),\n    F64(f64),\n    Fail(Fail),\n}",
+                // A class of a lib is one of every runtime.
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Bytes {\n    Ok(Ok_),\n    Uint8Array(Uint8Array),\n    Fail(Fail),\n}",
+                // A shape is still the last.
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Mixed {\n    Ok(Ok_),\n    R2Object(R2Object),\n    Plain(Plain),\n}",
+                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum Open {\n    Ok(Ok_),\n    R2Object(R2Object),\n    JsValue(JsValue),\n}",
+            ],
+        );
+        assert_eq!(warnings(&ir, &GenerateOptions::new()), "");
     }
 
     #[test]

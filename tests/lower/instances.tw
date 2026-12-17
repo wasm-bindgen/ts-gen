@@ -26,8 +26,8 @@ interface Pending {
   get done(): PendingDone;
 }
 
-/// Tested as the `Fail` it extends.
-@js(instance = Fail)
+/// Told from the `Fail` it extends by the `code` it adds.
+@js(instance = Fail[code])
 interface Fatal extends Fail {
   @js(object = { kind = "fail", reason = reason, code = code })
   new(reason: str, code: f64);

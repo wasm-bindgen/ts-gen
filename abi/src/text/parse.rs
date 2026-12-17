@@ -1044,10 +1044,17 @@ impl<'a> Parser<'a> {
                     };
                     let mut props = Vec::new();
                     if self.eat("[") {
+                        // Brackets that test nothing print as nothing.
+                        if self.is("]") {
+                            return self.unexpected("a property");
+                        }
                         props = self.list("]", false, |p| {
                             let k = p.ident("a property")?;
-                            p.expect("=")?;
-                            Ok((k, p.literal()?))
+                            let is = match p.eat("=") {
+                                true => Some(p.literal()?),
+                                false => None,
+                            };
+                            Ok((k, is))
                         })?;
                         self.expect("]")?;
                     }

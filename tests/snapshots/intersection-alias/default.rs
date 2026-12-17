@@ -225,7 +225,7 @@ impl<R: ::wasm_bindgen::JsGeneric> From<Range<R>> for RangeBuilder<R> {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [done = false] | [done = true])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ReadResult<R: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]

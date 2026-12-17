@@ -52,7 +52,7 @@ val Pending.done: PendingDone
     }
 
 /**
- * Tested as the `Fail` it extends.
+ * Told from the `Fail` it extends by the `code` it adds.
  */
 external interface Fatal : Fail
 
