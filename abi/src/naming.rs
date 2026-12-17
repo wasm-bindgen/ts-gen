@@ -245,18 +245,28 @@ pub fn identifier(words: String) -> String {
 }
 
 /// The name of the arm a union has for a type (§8), as the producer names
-/// a declared enum's: a literal by its words (`UntilFound`), a number by
+/// a declared enum's: a number literal by the number as it is written
+/// (`404`, `-1`, `0.5`), and any other type by its [`arm_word`].
+/// [`crate::union::decl`] tells apart two that share one.
+pub fn arm_name(t: &Type) -> String {
+    match t {
+        Type::Lit(l @ (Literal::Int(_) | Literal::Float(_))) => crate::text::print_literal(l),
+        t => arm_word(t),
+    }
+}
+
+/// The word an arm for a type adds to a name that is an identifier, its
+/// enum's among them: a literal by its words (`UntilFound`), a number by
 /// [`identifier`] (`N404`, `Zero`) with `Neg` before a negative one's
 /// magnitude (`NegOne`, `Neg16`), a literal with no word by its symbols
 /// (`LtEq`), a path by its last name (`Blob`, an alias's `ZonedLike`), a
 /// union by its arms' ([`union_name`]), and any other type by its word
-/// (`Str`, `F64Array`). [`crate::union::decl`] tells apart two that share
-/// one.
-pub fn arm_name(t: &Type) -> String {
+/// (`Str`, `F64Array`).
+pub fn arm_word(t: &Type) -> String {
     match t {
-        Type::Vec(e) | Type::VecBox(e) => format!("{}Vec", arm_name(e)),
-        Type::Array(e) | Type::ArrBox(e) => format!("{}Array", arm_name(e)),
-        Type::Nullable(t, _) => arm_name(t),
+        Type::Vec(e) | Type::VecBox(e) => format!("{}Vec", arm_word(e)),
+        Type::Array(e) | Type::ArrBox(e) => format!("{}Array", arm_word(e)),
+        Type::Nullable(t, _) => arm_word(t),
         Type::Named(r) => identifier(pascal(
             r.path.segments.last().map_or("Named", |s| s.as_str()),
         )),
@@ -265,7 +275,7 @@ pub fn arm_name(t: &Type) -> String {
             format!("Neg{}", digit_word(&magnitude).unwrap_or(&magnitude))
         }
         Type::Lit(_) => identifier(type_word(t)),
-        Type::Union(arms) => union_name(arms.iter().map(arm_name)),
+        Type::Union(arms) => union_name(arms.iter().map(arm_word)),
         t => type_word(t),
     }
 }

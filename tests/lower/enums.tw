@@ -116,9 +116,9 @@ tinted(): TintedResult throws;
 
 namespace Fine {
   enum Grade {
-    @js(0) Zero;
-    @js(5) Five;
-    @js(10) N10;
+    0;
+    5;
+    10;
     @js("auto") Auto;
   }
 
@@ -207,9 +207,9 @@ enum More {
 }
 
 enum Code {
-  @js(200) N200;
-  @js(404) N404;
-  @js(-1) NegOne;
+  200;
+  404;
+  -1;
 }
 
 enum Mode {
@@ -219,9 +219,9 @@ enum Mode {
 }
 
 enum Grade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
   @js("auto") Auto;
 }
 
@@ -239,8 +239,8 @@ enum Tone {
 }
 
 enum Rank {
-  @js(1) One;
-  @js(2) Two;
+  1;
+  2;
   @js(true) True;
   @js("off") Off;
 }
@@ -265,14 +265,14 @@ enum AlignWhere {
 }
 
 enum RetryC {
-  @js(1) One;
-  @js(2) Two;
-  @js(3) Three;
+  1;
+  2;
+  3;
 }
 
 enum RatioResult {
-  @js(0.5) N0Dot5;
-  @js(1) One;
+  0.5;
+  1;
 }
 
 enum RegionCode {
@@ -301,15 +301,15 @@ enum ZonesZone {
 }
 
 enum ScaleGrade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum ScaleMaybe {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum TimerSpan {
@@ -318,15 +318,15 @@ enum TimerSpan {
 }
 
 enum GradeG {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum GradeResult {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum SpannedS {
@@ -346,14 +346,14 @@ enum MixTone {
 }
 
 enum RankR {
-  @js(1) One;
-  @js(2) Two;
+  1;
+  2;
   @js(true) True;
 }
 
 enum RankedResult {
-  @js(1) One;
-  @js(2) Two;
+  1;
+  2;
   @js(true) True;
 }
 
@@ -371,9 +371,9 @@ enum TintedResult {
 }
 
 enum MarksGrade {
-  @js(0) Zero;
-  @js(5) Five;
-  @js(10) N10;
+  0;
+  5;
+  10;
 }
 
 enum MarksSpan {
@@ -382,9 +382,9 @@ enum MarksSpan {
 }
 
 enum MarksG {
-  @js(0) Zero;
-  @js(5) Five;
-  @js(10) N10;
+  0;
+  5;
+  10;
 }
 
 enum MarksS {
@@ -433,9 +433,9 @@ enum CanvasCrop {
 }
 
 enum CanvasQuality {
-  @js(1) One;
-  @js(2) Two;
-  @js(3) Three;
+  1;
+  2;
+  3;
 }
 
 enum CanvasHint {

@@ -6,7 +6,7 @@ import { Option, Some, None, none, some } from 'zena:core';
 function __tw_entered(): void {}
 
 export enum Filter2SKIP {
-  One = 1,
+  _1 = 1,
 }
 
 export extension class Cloudflare on externref {

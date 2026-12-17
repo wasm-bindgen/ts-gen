@@ -152,41 +152,41 @@ pub mod inner {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeG {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+        _0 = 0u32,
+        _1 = 1u32,
+        _2 = 2u32,
     }
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeResult {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+        _0 = 0u32,
+        _1 = 1u32,
+        _2 = 2u32,
     }
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum DialG {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+        _0 = 0u32,
+        _1 = 1u32,
+        _2 = 2u32,
     }
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum DialStart {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+        _0 = 0u32,
+        _1 = 1u32,
+        _2 = 2u32,
     }
     #[wasm_bindgen(private, js_namespace = "Inner")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradedGrade {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+        _0 = 0u32,
+        _1 = 1u32,
+        _2 = 2u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
@@ -315,9 +315,9 @@ pub mod fine {
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            Zero = 0,
-            Five = 5,
-            N10 = 10,
+            _0 = 0,
+            _5 = 5,
+            _10 = 10,
             Auto = "auto",
         }
     }
@@ -352,25 +352,25 @@ pub mod fine {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeG {
-        Zero = 0u32,
-        Five = 5u32,
-        N10 = 10u32,
+        _0 = 0u32,
+        _5 = 5u32,
+        _10 = 10u32,
     }
     #[wasm_bindgen(private, js_namespace = "Fine")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeResult {
-        Zero = 0u32,
-        Five = 5u32,
-        N10 = 10u32,
+        _0 = 0u32,
+        _5 = 5u32,
+        _10 = 10u32,
     }
     #[wasm_bindgen(private, js_namespace = "Fine")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradedGrade {
-        Zero = 0u32,
-        Five = 5u32,
-        N10 = 10u32,
+        _0 = 0u32,
+        _5 = 5u32,
+        _10 = 10u32,
     }
 }
 #[wasm_bindgen]
@@ -432,30 +432,30 @@ pub mod steep {
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Level {
-        Zero = 0,
-        Seven = 7,
+        _0 = 0,
+        _7 = 7,
         Top = "top",
     }
     #[wasm_bindgen(private, js_namespace = "Steep")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum LevelL {
-        Zero = 0u32,
-        Seven = 7u32,
+        _0 = 0u32,
+        _7 = 7u32,
     }
     #[wasm_bindgen(private, js_namespace = "Steep")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum LevelResult {
-        Zero = 0u32,
-        Seven = 7u32,
+        _0 = 0u32,
+        _7 = 7u32,
     }
     #[wasm_bindgen(private, js_namespace = "Steep")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum LevelledLevel {
-        Zero = 0u32,
-        Seven = 7u32,
+        _0 = 0u32,
+        _7 = 7u32,
     }
 }
 pub mod coarse {
@@ -467,8 +467,8 @@ pub mod coarse {
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            Zero = 0,
-            N50 = 50,
+            _0 = 0,
+            _50 = 50,
             Auto = "auto",
         }
     }
@@ -478,8 +478,8 @@ pub mod coarse {
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            Zero = 0,
-            N100 = 100,
+            _0 = 0,
+            _100 = 100,
             Auto = "auto",
         }
     }
@@ -507,15 +507,15 @@ pub mod coarse {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeResult {
-        Zero = 0u32,
-        N50 = 50u32,
+        _0 = 0u32,
+        _50 = 50u32,
     }
     #[wasm_bindgen(private, js_namespace = "Coarse")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum WideResult {
-        Zero = 0u32,
-        N100 = 100u32,
+        _0 = 0u32,
+        _100 = 100u32,
     }
 }
 pub mod mixed {
@@ -527,8 +527,8 @@ pub mod mixed {
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            Zero = 0,
-            Nine = 9,
+            _0 = 0,
+            _9 = 9,
             Auto = "auto",
         }
     }
@@ -573,24 +573,24 @@ pub mod mixed {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeResult {
-        Zero = 0u32,
-        Nine = 9u32,
+        _0 = 0u32,
+        _9 = 9u32,
     }
     #[wasm_bindgen(private, js_namespace = "Mixed")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RootResult {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+        _0 = 0u32,
+        _1 = 1u32,
+        _2 = 2u32,
     }
     #[wasm_bindgen(private, js_namespace = "Mixed")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradedGrade {
-        Zero = 0u32,
-        One = 1u32,
-        Two = 2u32,
+        _0 = 0u32,
+        _1 = 1u32,
+        _2 = 2u32,
     }
 }
 pub mod near {
@@ -609,23 +609,23 @@ pub mod near {
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Range {
-        Zero = 0,
-        One = 1,
+        _0 = 0,
+        _1 = 1,
         Any = "any",
     }
     #[wasm_bindgen(private, js_namespace = "Near")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RangeR {
-        Zero = 0u32,
-        One = 1u32,
+        _0 = 0u32,
+        _1 = 1u32,
     }
     #[wasm_bindgen(private, js_namespace = "Near")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RangeResult {
-        Zero = 0u32,
-        One = 1u32,
+        _0 = 0u32,
+        _1 = 1u32,
     }
 }
 pub mod far {
@@ -661,30 +661,30 @@ pub mod far {
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Range {
-        Zero = 0,
-        Nine = 9,
+        _0 = 0,
+        _9 = 9,
         Any = "any",
     }
     #[wasm_bindgen(private, js_namespace = "Far")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RangeR {
-        Zero = 0u32,
-        Nine = 9u32,
+        _0 = 0u32,
+        _9 = 9u32,
     }
     #[wasm_bindgen(private, js_namespace = "Far")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RangeResult {
-        Zero = 0u32,
-        Nine = 9u32,
+        _0 = 0u32,
+        _9 = 9u32,
     }
     #[wasm_bindgen(private, js_namespace = "Far")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum RangedRange {
-        Zero = 0u32,
-        Nine = 9u32,
+        _0 = 0u32,
+        _9 = 9u32,
     }
 }
 pub mod fi {
@@ -699,8 +699,8 @@ pub mod fi {
             #[wasm_bindgen(private)]
             #[derive(Debug, Clone, Copy, PartialEq, Eq)]
             pub enum Grade {
-                Zero = 0,
-                Three = 3,
+                _0 = 0,
+                _3 = 3,
                 Auto = "auto",
             }
         }
@@ -735,15 +735,15 @@ pub mod fi {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         #[repr(u32)]
         pub enum GradeResult {
-            Zero = 0u32,
-            Three = 3u32,
+            _0 = 0u32,
+            _3 = 3u32,
         }
         # [wasm_bindgen (private , js_namespace = ["Fi" , "ne"])]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         #[repr(u32)]
         pub enum GradedGrade {
-            Zero = 0u32,
-            Three = 3u32,
+            _0 = 0u32,
+            _3 = 3u32,
         }
     }
 }
@@ -773,8 +773,8 @@ pub mod deep {
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Grade {
-            Zero = 0,
-            Four = 4,
+            _0 = 0,
+            _4 = 4,
             Auto = "auto",
         }
     }
@@ -792,8 +792,8 @@ pub mod deep {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GradeResult {
-        Zero = 0u32,
-        Four = 4u32,
+        _0 = 0u32,
+        _4 = 4u32,
     }
 }
 #[wasm_bindgen]
@@ -837,8 +837,8 @@ pub mod engine {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum GearedGear {
-        Zero = 0u32,
-        One = 1u32,
+        _0 = 0u32,
+        _1 = 1u32,
     }
 }
 #[wasm_bindgen(private)]
@@ -880,8 +880,8 @@ pub mod runner {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum PacedPace {
-        Zero = 0u32,
-        Two = 2u32,
+        _0 = 0u32,
+        _2 = 2u32,
     }
 }
 pub mod other {
@@ -975,30 +975,30 @@ extern "C" {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Grade {
-    Zero = 0,
-    One = 1,
-    Two = 2,
+    _0 = 0,
+    _1 = 1,
+    _2 = 2,
     Auto = "auto",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
-    Zero = 0,
-    One = 1,
+    _0 = 0,
+    _1 = 1,
     Top = "top",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Speed {
-    Zero = 0,
-    One = 1,
+    _0 = 0,
+    _1 = 1,
     Max = "max",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pace {
-    Zero = 0,
-    Two = 2,
+    _0 = 0,
+    _2 = 2,
     Max = "max",
 }
 #[wasm_bindgen(private)]
@@ -1013,25 +1013,25 @@ pub enum Tone {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum GradeG {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum GradeResult {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum GradedGrade {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -1073,22 +1073,22 @@ impl ::core::convert::From<f64> for ValueV {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelL {
-    Zero = 0u32,
-    One = 1u32,
+    _0 = 0u32,
+    _1 = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelResult {
-    Zero = 0u32,
-    One = 1u32,
+    _0 = 0u32,
+    _1 = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelledLevel {
-    Zero = 0u32,
-    One = 1u32,
+    _0 = 0u32,
+    _1 = 1u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

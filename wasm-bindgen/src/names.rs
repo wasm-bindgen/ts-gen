@@ -92,9 +92,19 @@ impl<'a> At<'a> {
 }
 
 /// A Rust identifier for `name`: invalid characters dropped, a leading
-/// digit prefixed, a keyword raw or, where it can't be, suffixed.
+/// digit prefixed, a keyword raw or, where it can't be, suffixed. A name
+/// that is a number, as an arm of a number literal has, keeps its sign
+/// and its point: `-1` is `_Neg1` and `0.5` `_0_5`.
 pub(crate) fn ident(name: &str) -> syn::Ident {
-    let kept: String = name
+    let number = name
+        .chars()
+        .all(|c| c.is_ascii_digit() || "-+.eE".contains(c))
+        && name.parse::<f64>().is_ok();
+    let spelled = match number {
+        true => name.replace('-', "Neg").replace('.', "_"),
+        false => name.to_string(),
+    };
+    let kept: String = spelled
         .chars()
         .filter(|c| c.is_alphanumeric() || *c == '_')
         .collect();
@@ -103,7 +113,7 @@ pub(crate) fn ident(name: &str) -> syn::Ident {
             Some(_) => naming::to_pascal_case(name),
             None => "__unknown__".to_string(),
         }
-    } else if kept.starts_with(|c: char| c.is_ascii_digit()) {
+    } else if number || kept.starts_with(|c: char| c.is_ascii_digit()) {
         format!("_{kept}")
     } else {
         kept

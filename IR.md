@@ -1277,6 +1277,7 @@ too, declared and named by the producer ([Unions](#unions)).
 | `Name(T);`, `Name(A, B);` | payload arm |
 | `Name = 1;` | numeric value in a carrier enum, otherwise an explicit index |
 | `Name = .Other;` | alias: not counted as an index; resolves through bases |
+| `200;`, `-1;`, `0.5;` | a unit arm named by a number, which is its JS literal: `@js(200) "200";` |
 | `@js("lit")`, `@js(true)`, `@js(0)`, `@js(0.5)` | the arm's JS literal: a string, a boolean or a number (JS ABI only) |
 | `@fallback` | catches anything unmatched; must be last |
 
@@ -1327,18 +1328,18 @@ until(other: OtherKind): Duration;
 * **Literals alone are each an arm.** `true | "x" | "y"` is
   `enum ModeKind { @js(true) True; @js("x") X; @js("y") Y; }`,
   `"auto" | 0 | 1` is
-  `enum DigitsKind { @js("auto") Auto; @js(0) Zero; @js(1) One; }` and
+  `enum DigitsKind { @js("auto") Auto; 0; 1; }` and
   `200 | 404 | -1` is
-  `enum Code { @js(200) N200; @js(404) N404; @js(-1) NegOne; }`: unit
+  `enum Code { 200; 404; -1; }`: unit
   arms on an `i32` index, a closed set, read by `===` on each literal
   and written as the literal of the index, as an enum of string
   literals is. A number of any size is one more literal, and so is one
-  that is no integer (`@js(0.5) N0Dot5`). A boolean literal beside an
+  that is no integer (`0.5;`). A boolean literal beside an
   arm that is no literal, and a number literal beside one that is no
   literal or `number`, is its primitive (below). A carrier enum is only
   one the source declares numeric.
 * **A literal alone is the enum of it**: `"screen"` is
-  `enum C1T { @js("screen") Screen; }`, `3` `enum C2N { @js(3) Three; }`
+  `enum C1T { @js("screen") Screen; }`, `3` `enum C2N { 3; }`
   and `true` `enum C2B { @js(true) True; }`, in every position a value
   crosses, a parameter's included. A use of it reads and writes the one
   value, and one more literal is one more arm of the same enum, so a
@@ -1349,12 +1350,12 @@ until(other: OtherKind): Duration;
   `"fast" | "slow" | string` is
   `enum Mode { @js("fast") Fast; @js("slow") Slow; @fallback Other(Str); }`
   and `200 | 404 | number` is
-  `enum Status { @js(200) N200; @js(404) N404; @fallback Other(F64); }`:
+  `enum Status { 200; 404; @fallback Other(F64); }`:
   the last arm is the `@fallback`, with index -1, and takes what no other
   arm's test takes, as a box, unchecked. An enum has one `@fallback`, so
   where `string` and `number` each stand beside literals of their own,
   both are tested arms after the literals: `"a" | 1 | string | number`
-  is `enum … { @js("a") A; @js(1) One; Str(str); F64(f64); }`, a closed
+  is `enum … { @js("a") A; 1; Str(str); F64(f64); }`, a closed
   set.
 * **Arms aren't a set.** Two arms of one type are two arms of one test,
   and the first takes every value read (below).
@@ -1370,11 +1371,12 @@ until(other: OtherKind): Duration;
   `A`, `B` and `C`, an `i32` from 1 to 3. Beside any other type the set
   is a nested enum arm (`Base(Base)`).
 * **An arm is named for what it holds**, by the shared ts-gen-abi helper
-  (§7): a literal by its words (`UntilFound`, `True`) or, with none, its
-  symbols (`"<="` is `LtEq`), a name that is a lone digit by its word
-  (`0` and `"0"` are `Zero`) and any other that starts with a digit
-  after `N` (`N404`, `N2d`), a negative number by `Neg` and its
-  magnitude (`NegOne`, `Neg16`), a path by its last name (`Blob`, an
+  (§7): a number literal by the number (`200`, `-1`, `0.5`), which a
+  generator spells as its language's identifier, any other literal by
+  its words (`UntilFound`, `True`) or, with none, its symbols (`"<="`
+  is `LtEq`), a string that is a lone digit by its word (`"0"` is
+  `Zero`) and any other that starts with a digit after `N` (`"404"` is
+  `N404`, `"2d"` `N2d`), a path by its last name (`Blob`, an
   enum's `ZonedLike`), any other type by its type's word (`Str`, `F64`,
   `U8Vec`), the string that ends string literals `Other`, and two that
   would share one told apart (`F64Array`, `F64Array2`).
@@ -1410,7 +1412,7 @@ written:
   arm, then a `bool` one.
 * `string` beside string literals, and `number` beside number literals,
   is the `@fallback` that ends them, wherever it's written, an open set:
-  `1 | Blob | number` is `@js(1) One; Blob(Blob); @fallback Other(F64);`.
+  `1 | Blob | number` is `1; Blob(Blob); @fallback Other(F64);`.
   Its literals are tested first, so the fallback takes every other
   string or number. With both, each is a tested arm, and each literal is
   tested ahead of its primitive.
@@ -4044,7 +4046,7 @@ assoc       = "type" name "=" "match" ident "{" row ("," row)* ","? "}" ";"
 row         = type "=>" type
 extends     = "extends" typeref ("," typeref)*
 enum        = "enum" name (":" inttype | "extends" path ("," path)*)? "{" (arm | doc* attr* "static" member)* "}"
-arm         = doc* attr* name ("(" type ("," type)* ")")? ("=" (int | "." name))? ";"
+arm         = doc* attr* (name | number) ("(" type ("," type)* ")")? ("=" (int | "." (name | number)))? ";"
 module      = "module" string "{" item* exportlist? "}"
 exportlist  = "export" "{" name ("as" name)? ("," name ("as" name)?)* "}" ";"
 member      = "export"? "static"? ( "get" name "(" ")" ":" type throws?

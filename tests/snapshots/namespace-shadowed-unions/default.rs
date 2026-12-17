@@ -172,8 +172,8 @@ pub mod shadow {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
     pub enum Step {
-        Five = 5u32,
-        Six = 6u32,
+        _5 = 5u32,
+        _6 = 6u32,
     }
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
@@ -454,9 +454,9 @@ impl ::core::convert::From<f64> for Value {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Step {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[allow(dead_code)]
 pub type Baz = kept::Baz;

@@ -246,7 +246,7 @@ fun decodeFilter(arm: Int, s0: JsAny?): Filter? = when (arm) {
 }
 
 enum class Filter2SKIP(val index: Int) {
-    One(1);
+    _1(1);
 
     companion object {
         fun fromIndex(index: Int): Filter2SKIP = entries.first { it.index == index }

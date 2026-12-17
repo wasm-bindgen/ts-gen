@@ -252,21 +252,21 @@ pub mod inner {
     pub enum BoxedCode {
         X = "x",
         Y = "y",
-        One = 1,
+        _1 = 1,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum BoxedMaybe {
         X = "x",
         Y = "y",
-        One = 1,
+        _1 = 1,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum BoxedLast {
         X = "x",
         Y = "y",
-        One = 1,
+        _1 = 1,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -274,28 +274,28 @@ pub mod inner {
         X = "x",
         Y = "y",
         Z = "z",
-        One = 1,
+        _1 = 1,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HeldCode {
         X = "x",
         Y = "y",
-        One = 1,
+        _1 = 1,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HeldLast {
         X = "x",
         Y = "y",
-        Two = 2,
+        _2 = 2,
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum NestedCode {
         R = "r",
         S = "s",
-        One = 1,
+        _1 = 1,
     }
 }
 pub mod deep {

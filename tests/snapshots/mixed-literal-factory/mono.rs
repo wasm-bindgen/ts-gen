@@ -141,7 +141,7 @@ pub enum BoolOrStringsMode {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NumberOrStringsMode {
-    Zero = 0,
+    _0 = 0,
     X = "x",
     Y = "y",
 }
@@ -150,17 +150,17 @@ pub enum NumberOrStringsMode {
 pub enum MixedMode {
     X = "x",
     Y = "y",
-    One = 1,
-    Two = 2,
+    _1 = 1,
+    _2 = 2,
     False = false,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LevelLevel {
-    Zero = 0u32,
-    One = 1u32,
-    Two = 2u32,
+    _0 = 0u32,
+    _1 = 1u32,
+    _2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

@@ -200,7 +200,14 @@ fn arm(out: &mut String, indent: &str, a: &Arm) {
         }
     }
     out.push_str(indent);
-    if !a.meta.attrs.js.is_empty() {
+    // An arm named by its number literal is written as the number alone.
+    let number = match a.meta.attrs.js.as_slice() {
+        [JsEntry::Literal(l @ (Literal::Int(_) | Literal::Float(_)))] => {
+            Some(literal(l)).filter(|n| *n == a.name)
+        }
+        _ => None,
+    };
+    if number.is_none() && !a.meta.attrs.js.is_empty() {
         out.push_str(&js_attr(&a.meta.attrs.js));
         out.push(' ');
     }
@@ -211,7 +218,9 @@ fn arm(out: &mut String, indent: &str, a: &Arm) {
         out.push_str("@once ");
     }
     // A `static` arm would read back as a static member.
-    if a.name == "static" {
+    if let Some(n) = &number {
+        out.push_str(n);
+    } else if a.name == "static" {
         out.push_str(&quote(&a.name));
     } else {
         out.push_str(&name(&a.name));
@@ -223,6 +232,10 @@ fn arm(out: &mut String, indent: &str, a: &Arm) {
     match &a.value {
         Some(ArmValue::Int(n)) => {
             let _ = write!(out, " = {n}");
+        }
+        // An arm named by a number is named as it is written.
+        Some(ArmValue::Alias(n)) if number_name(n) => {
+            let _ = write!(out, " = .{n}");
         }
         Some(ArmValue::Alias(n)) => {
             let _ = write!(out, " = .{}", name(n));
@@ -528,6 +541,12 @@ pub(super) fn ty(t: &Type) -> String {
         Type::Index(m, k, Some(top)) => format!("{}[{}] = {}", operand(m), ty(k), ty(top)),
         Type::Union(arms) => union(arms),
     }
+}
+
+/// Whether `s` is a number as [`literal`] writes one.
+fn number_name(s: &str) -> bool {
+    s.parse::<i64>().is_ok_and(|n| n.to_string() == s)
+        || (s.parse().ok().and_then(Float::new)).is_some_and(|n| n.to_string() == s)
 }
 
 pub(crate) fn literal(l: &Literal) -> String {

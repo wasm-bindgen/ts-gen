@@ -60,9 +60,9 @@ fn kinds(flat: &Flat<'_>) -> [bool; 3] {
     ]
 }
 
-/// Whether each literal of `flat`'s arms is a string.
+/// Whether `flat`'s arms have a literal and each is a string.
 fn strings(flat: &Flat<'_>) -> bool {
-    matches!(kinds(flat), [_, false, false])
+    kinds(flat) == [true, false, false]
 }
 
 /// Whether wasm-bindgen has an enum of the literals of `flat`'s arms:
@@ -513,6 +513,21 @@ impl<'a> Gen<'a> {
         flat.is_ok_and(|f| numbers(&f).is_some()) && self.unit_enum(loc, lib, e).is_none()
     }
 
+    /// Whether the enum `e` at `loc` is one of numbers alone that Rust
+    /// declares no enum for: ones that don't fit 32 bits, or that are no
+    /// integers.
+    pub(crate) fn number_enum(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> bool {
+        let this = EnumRef {
+            loc: Some(loc.clone()),
+            lib,
+            decl: e,
+        };
+        let flat = enums::flatten(&self.symbols, this);
+        flat.is_ok_and(|f| {
+            numbers(&f).is_some() || f.shape == Shape::Unit && kinds(&f) == [false, true, false]
+        }) && self.unit_enum(loc, lib, e).is_none()
+    }
+
     /// Whether `t`, written in `cx`, names an enum that is any value: one
     /// with an arm no binding states, or with no arm.
     pub(crate) fn any_enum(&self, t: &Type, cx: &Context<'_>) -> bool {
@@ -695,16 +710,16 @@ mod tests {
                   get digits(): DigitsKind?;\n  set digits(value: DigitsKind);\n  \
                   get ratio(): RatioKind;\n  get each(): arr<ModeKind>;\n}\n\
                   enum ModeKind { @js(true) True; @js(\"x\") X; @js(\"y\") Y; }\n\
-                  enum DigitsKind { @js(\"auto\") Auto; @js(0) Zero; @js(1) One; @js(-1) NegOne; }\n\
-                  enum RatioKind { @js(false) False; @js(0.5) N0Dot5; @js(2) Two; }\n\
+                  enum DigitsKind { @js(\"auto\") Auto; 0; 1; -1; }\n\
+                  enum RatioKind { @js(false) False; 0.5; 2; }\n\
                   enum Flag { @js(true) True; @js(false) False; }\nflag(x: Flag): Flag;\n\
-                  enum Ratio { @js(0.5) N0Dot5; @js(1) One; }\nratio(x: Ratio): Ratio;";
+                  enum Ratio { 0.5; 1; }\nratio(x: Ratio): Ratio;";
         let out = check(
             ir,
             &[
                 "#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum ModeKind {\n    True = true,\n    X = \"x\",\n    Y = \"y\",\n}",
-                "pub enum DigitsKind {\n    Auto = \"auto\",\n    Zero = 0,\n    One = 1,\n    NegOne = -1,\n}",
-                "pub enum RatioKind {\n    False = false,\n    N0Dot5 = 0.5,\n    Two = 2,\n}",
+                "pub enum DigitsKind {\n    Auto = \"auto\",\n    _0 = 0,\n    _1 = 1,\n    _Neg1 = -1,\n}",
+                "pub enum RatioKind {\n    False = false,\n    _0_5 = 0.5,\n    _2 = 2,\n}",
                 "pub fn mode(this: &Toggle) -> ModeKind;",
                 "pub fn set_mode(this: &Toggle, val: ModeKind);",
                 "pub fn digits(this: &Toggle) -> Option<DigitsKind>;",
@@ -777,7 +792,7 @@ mod tests {
     #[test]
     fn a_parameter_of_literals_of_more_than_one_kind_is_its_enum() {
         let ir = "enum ModeKind { @js(true) True; @js(\"x\") X; }\n\
-                  enum Digits { @js(\"auto\") Auto; @js(0) Zero; @js(1) One; }\n\
+                  enum Digits { @js(\"auto\") Auto; 0; 1; }\n\
                   interface I {\n  @js(object = { mode = mode }) new(mode: ModeKind);\n  \
                   m(mode: ModeKind, digits: Digits);\n  \
                   get mode(): ModeKind;\n  set mode(value: ModeKind);\n  \
@@ -1050,7 +1065,7 @@ mod tests {
                 "pub fn take_with_f64(this: &C, p: f64, c: &[BigInt64ArrayCompareFn]);",
                 "pub fn again(s: NumberFormatOptionsStyle);",
                 "#[wasm_bindgen(private)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum NumberFormatOptionsStyle {\n    Decimal = \"decimal\",\n    Percent = \"percent\",\n    Currency = \"currency\",\n    Unit = \"unit\",\n}",
-                "#[repr(u32)]\npub enum DurationFormatOptionsFractionalDigits {\n    Zero = 0u32,",
+                "#[repr(u32)]\npub enum DurationFormatOptionsFractionalDigits {\n    _0 = 0u32,",
                 "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum DateToPrimitiveResult {\n    String(String),\n    F64(f64),\n}",
                 "pub enum BigInt64ArrayCompareFn {\n    F64(f64),\n    BigInt(BigInt),\n}",
                 "impl ::core::convert::From<f64> for DateToPrimitiveResult {",
@@ -1111,13 +1126,13 @@ mod tests {
     #[test]
     fn integer_literals_that_fit_32_bits_are_an_enum_and_other_numbers_alone_a_number() {
         let out = check(
-            "enum Level { @js(0) Zero; @js(1) One; }\n\
+            "enum Level { 0; 1; }\n\
              enum Step { @js(-1) Back; @js(1) On; }\n\
              enum Wide { @js(1) One; @js(5000000000) Big; }\n\
              enum Ratio { @js(0.5) Half; @js(1) One; }\n\
              use(l: Level, s: Step, w: Wide, r: Ratio);",
             &[
-                "#[repr(u32)]\npub enum Level {\n    Zero = 0u32,\n    One = 1u32,\n}",
+                "#[repr(u32)]\npub enum Level {\n    _0 = 0u32,\n    _1 = 1u32,\n}",
                 "#[repr(i32)]\npub enum Step {\n    Back = -1i32,\n    On = 1i32,\n}",
                 "pub type Ratio = f64;",
                 "pub fn use_(l: Level, s: Step, w: f64, r: f64);",
@@ -1132,14 +1147,30 @@ mod tests {
     #[test]
     fn an_open_set_of_numbers_is_its_enum() {
         check(
-            "enum Status { @js(200) Ok; @js(404) Missing; @fallback Other(F64); }\n\
-             enum Width { @js(\"auto\") Auto; @js(0) Zero; @fallback Other(F64); }\n\
+            "enum Status { 200; 404; @fallback Other(F64); }\n\
+             enum Width { @js(\"auto\") Auto; 0; @fallback Other(F64); }\n\
              use(t: Status, w: Width): Status;",
             &[
-                "#[derive(Clone, Debug)]\npub enum Status {\n    N200 = 200,\n    N404 = 404,\n    F64(f64),\n}",
-                "pub enum Width {\n    Auto = \"auto\",\n    Zero = 0,\n    F64(f64),\n}",
+                "#[derive(Clone, Debug)]\npub enum Status {\n    _200 = 200,\n    _404 = 404,\n    F64(f64),\n}",
+                "pub enum Width {\n    Auto = \"auto\",\n    _0 = 0,\n    F64(f64),\n}",
                 "impl ::core::convert::From<f64> for Status {",
                 "pub fn use_(t: &Status, w: &Width) -> Status;",
+            ],
+        );
+    }
+
+    /// An arm named by its number is a variant named for it: the number
+    /// after `_`, its sign `Neg` and its point `_`.
+    #[test]
+    fn a_number_arm_is_a_variant_named_for_its_number() {
+        check(
+            "enum Digits { @js(\"auto\") Auto; 0; 1; -1; 0.5; }\n\
+             enum Level { 0; 1; }\nenum Step { -1; 1; }\n\
+             use(d: Digits, l: Level, s: Step);",
+            &[
+                "pub enum Digits {\n    Auto = \"auto\",\n    _0 = 0,\n    _1 = 1,\n    _Neg1 = -1,\n    _0_5 = 0.5,\n}",
+                "#[repr(u32)]\npub enum Level {\n    _0 = 0u32,\n    _1 = 1u32,\n}",
+                "#[repr(i32)]\npub enum Step {\n    _Neg1 = -1i32,\n    _1 = 1i32,\n}",
             ],
         );
     }
@@ -1151,6 +1182,14 @@ mod tests {
             &["pub enum Kind {\n    Text = \"text\",\n}"],
         );
         assert!(!out.contains("doc") && !out.contains("Unknown"), "{out}");
+    }
+
+    /// wasm-bindgen has no enum of no variant, so an enum whose one arm
+    /// is a unit `@fallback` is no string enum.
+    #[test]
+    fn a_unit_fallback_alone_is_no_string_enum() {
+        let out = check("enum Only { @fallback Unknown; }\nuse(k: Only): Only;", &[]);
+        assert!(!out.contains("enum Only"), "{out}");
     }
 
     #[test]

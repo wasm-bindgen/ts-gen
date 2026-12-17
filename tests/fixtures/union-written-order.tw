@@ -44,13 +44,13 @@ enum LayoutAgain {
 }
 
 enum LayoutCounted {
-  @js(1) One;
+  1;
   Item(Item);
   @fallback Other(F64);
 }
 
 enum LayoutWidth {
-  @js(2) Two;
-  @js(4) Four;
+  2;
+  4;
   @js("auto") Auto;
 }

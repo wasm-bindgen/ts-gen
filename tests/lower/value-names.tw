@@ -107,5 +107,5 @@ module "remote" {
 interface Object {}
 
 enum Filter2SKIP {
-  @js(1) One;
+  1;
 }

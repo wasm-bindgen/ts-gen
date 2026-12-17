@@ -394,7 +394,7 @@ impl<'a> Gen<'a> {
                             let lib = self.symbols.lib_of(&r.path, cx);
                             // Under mono the numbers an enum holds are
                             // its type, and ones none holds are numbers.
-                            self.wide_enum(loc, lib, e)
+                            self.number_enum(loc, lib, e)
                                 || !mono
                                     && self.carried(loc, lib, e) == Some(Type::Scalar(Scalar::F64))
                         }
@@ -618,6 +618,16 @@ mod tests {
             has(&out, "#[wasm_bindgen(slice = \"array\")] b: Option<&[f64]>");
         }
         has(&rust(ir, &mono()), "c: &[Small]");
+    }
+
+    #[test]
+    fn numbers_that_are_no_integers_reach_js_as_an_array_under_mono() {
+        let ir = "ir 1;\nenum Ratio { 0.5; -0.5; }\nf(a: arr<Ratio>, b: arr<Ratio>?);";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            has(&out, "#[wasm_bindgen(slice = \"array\")] a: &[f64]");
+            has(&out, "#[wasm_bindgen(slice = \"array\")] b: Option<&[f64]>");
+        }
     }
 
     #[test]

@@ -95,8 +95,8 @@ module "slice-args" {
   type BufferSource = buffer;
 
   enum LiteralsValues {
-    @js(1) One;
-    @js(2) Two;
+    1;
+    2;
   }
 
   enum BytesValues {

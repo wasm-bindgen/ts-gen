@@ -166,16 +166,16 @@ pub enum Repeat {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Digits {
     Auto = "auto",
-    Zero = 0,
-    One = 1,
-    NegOne = -1,
-    N0Dot5 = 0.5,
+    _0 = 0,
+    _1 = 1,
+    _Neg1 = -1,
+    _0_5 = 0.5,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum Status {
-    N200 = 200,
-    N404 = 404,
+    _200 = 200,
+    _404 = 404,
     F64(f64),
 }
 impl ::core::convert::From<f64> for Status {

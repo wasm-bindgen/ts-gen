@@ -202,7 +202,7 @@ impl ::core::convert::From<&Uint8Array> for ErasedContent {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErasedTags {
-    N32 = 32,
+    _32 = 32,
     Foo = "foo",
 }
 #[wasm_bindgen(private)]
@@ -214,7 +214,7 @@ pub enum NoErasureVariant {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FetchValueResult {
-    N32 = 32,
+    _32 = 32,
     Foo = "foo",
 }
 #[wasm_bindgen(private)]
@@ -261,6 +261,6 @@ impl ::core::convert::From<&ArrayBuffer> for LookupFindResult {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FetchMaybeResult {
-    N32 = 32,
+    _32 = 32,
     Foo = "foo",
 }

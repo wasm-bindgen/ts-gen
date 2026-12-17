@@ -1545,8 +1545,8 @@ enum class AgentMemoryMessageRole(val index: Int) {
 }
 
 enum class ScaleBy(val index: Int) {
-    NegOne(1),
-    Two(2);
+    _Neg1(1),
+    _2(2);
 
     companion object {
         fun fromIndex(index: Int): ScaleBy = entries.first { it.index == index }
@@ -1709,8 +1709,8 @@ enum class AttachmentDisposition(val index: Int) {
 }
 
 enum class StatusCode(val index: Int) {
-    N200(1),
-    N404(2);
+    _200(1),
+    _404(2);
 
     companion object {
         fun fromIndex(index: Int): StatusCode = entries.first { it.index == index }

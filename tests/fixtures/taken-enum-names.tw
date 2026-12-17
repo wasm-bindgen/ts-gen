@@ -37,9 +37,9 @@ interface Levels {
 }
 
 enum Grade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
   @js("auto") Auto;
 }
 
@@ -137,9 +137,9 @@ enum ReadResult {
 }
 
 enum GradeResult {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum ValueV {
@@ -148,9 +148,9 @@ enum ValueV {
 }
 
 enum HeldGrade {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }
 
 enum HeldEither {
@@ -164,7 +164,7 @@ enum EitherResult {
 }
 
 enum LevelsLevel {
-  @js(0) Zero;
-  @js(1) One;
-  @js(2) Two;
+  0;
+  1;
+  2;
 }

@@ -1,7 +1,7 @@
 // Runtime for tests/fixtures/literal-variants.d.ts: each literal as JS
 // is given it and gives it.
 const describe = (value) => `${typeof value}:${value}`;
-const values = { true: true, false: false, x: "x", y: "y", auto: "auto", 0: 0, 1: 1, "-1": -1, 0.5: 0.5, 7: 7 };
+const values = { true: true, x: "x", y: "y", auto: "auto", 0: 0, 1: 1, "-1": -1, 0.5: 0.5 };
 
 export const describeRepeat = describe;
 export const describeDigits = describe;

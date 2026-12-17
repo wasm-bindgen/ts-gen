@@ -9,9 +9,11 @@ val kotlinKeywords = setOf(
 /**
  * A Kotlin identifier for any name: `[A-Za-z0-9_]`, every other character
  * replaced by `_` with runs collapsed, and no leading digit. A name with no
- * letters or digits is spelled out instead.
+ * letters or digits is spelled out instead. A name that is a number, as an
+ * arm of a number literal has, keeps its sign: `-1` is `_Neg1`.
  */
 fun sanitize(s: String): String {
+    if (numberName.matches(s)) return "_" + s.replace("-", "Neg").replace(".", "_").replace("+", "")
     val t = buildString {
         for (c in s) {
             val ok = c.isLetterOrDigit() && c.code < 128 || c == '_'
@@ -22,6 +24,8 @@ fun sanitize(s: String): String {
     val u = if (t.isEmpty() || t[0].isDigit()) "_$t" else t
     return if (u.all { it == '_' }) "${u}1" else u
 }
+
+private val numberName = Regex("-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?")
 
 private val symbolNames = mapOf(
     '$' to "dollar", '&' to "amp", '+' to "plus", '`' to "backtick", '\'' to "quote", '_' to "underscore",

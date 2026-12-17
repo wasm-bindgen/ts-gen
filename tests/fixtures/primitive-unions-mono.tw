@@ -74,8 +74,8 @@ module "primitive-unions-mono" {
   }
 
   enum SetLevelLevel {
-    @js(1) One;
-    @js(2) Two;
+    1;
+    2;
     @js("auto") Auto;
   }
 

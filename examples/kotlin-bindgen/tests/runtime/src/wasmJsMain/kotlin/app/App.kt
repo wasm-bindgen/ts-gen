@@ -72,8 +72,8 @@ fun probe_digits(n: UInt): Digits = Digits.fromIndex(n.toInt())
 fun probe_digitsOf(d: Digits): UInt = when (d) {
     Digits.Auto -> 1u
     Digits.True -> 2u
-    Digits.Zero -> 3u
-    Digits.NegOne -> 4u
+    Digits._0 -> 3u
+    Digits._Neg1 -> 4u
 }
 
 fun probe_adder(): JsAny? = { x: UInt -> x + 1u }.toJs()

@@ -16,18 +16,18 @@ fn mixed_literal_factory_compile() {
     bool_or_strings.set_mode(read);
 
     let number_or_strings = NumberOrStrings::new(NumberOrStringsMode::X);
-    number_or_strings.set_mode(NumberOrStringsMode::Zero);
+    number_or_strings.set_mode(NumberOrStringsMode::_0);
     number_or_strings.set_mode(NumberOrStringsMode::Y);
     let _: NumberOrStringsMode = number_or_strings.mode();
 
-    let mixed = Mixed::new(MixedMode::Two);
+    let mixed = Mixed::new(MixedMode::_2);
     mixed.set_mode(MixedMode::X);
-    mixed.set_mode(MixedMode::One);
+    mixed.set_mode(MixedMode::_1);
     mixed.set_mode(MixedMode::False);
     let _: MixedMode = mixed.mode();
 
-    let level = Level::new(LevelLevel::Zero);
-    level.set_level(LevelLevel::Two);
+    let level = Level::new(LevelLevel::_0);
+    level.set_level(LevelLevel::_2);
 
     let _: Open = Open::new(&OpenMode::X);
     let _: Open = Open::new(&"z".into());

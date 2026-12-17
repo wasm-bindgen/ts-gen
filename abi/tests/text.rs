@@ -382,6 +382,10 @@ fn errors_are_positioned() {
             "2:9: `f64` is not an integer carrier",
         ),
         (
+            "ir 1;\nenum E { @js(1) 200; }",
+            "2:17: an arm named by a number has that number as its literal",
+        ),
+        (
             "ir 1;\nenum E { A(); }",
             "2:11: an empty payload; write a unit arm without `()`",
         ),
@@ -796,6 +800,42 @@ fn an_arm_has_a_literal_of_any_kind() {
         ]
     );
     assert_eq!(text::print(&ir), src);
+}
+
+/// A number where an arm's name stands is the arm's name and its
+/// literal. An arm of another name, or of a number that is not its
+/// literal, states both.
+#[test]
+fn a_number_names_the_arm_of_its_literal() {
+    let src = "ir 1;\n\nenum E {\n  200;\n  -1;\n  0.5;\n  1e21;\n  7 = 4;\n  @js(\"x\") \"9\";\n  @js(3) Three;\n  Latest = .200;\n}\n";
+    let ir = parse(src);
+    let Decl::Enum(e) = &ir.items[0] else {
+        panic!()
+    };
+    let arms: Vec<_> = (e.arms.iter())
+        .map(|a| (a.name.as_str(), a.meta.attrs.js.literal().cloned()))
+        .collect();
+    assert_eq!(
+        arms,
+        [
+            ("200", Some(Literal::Int(200))),
+            ("-1", Some(Literal::Int(-1))),
+            ("0.5", Some(Literal::Float(Float(0.5)))),
+            ("1e21", Some(Literal::Float(Float(1e21)))),
+            ("7", Some(Literal::Int(7))),
+            ("9", Some(Literal::Str("x".into()))),
+            ("Three", Some(Literal::Int(3))),
+            ("Latest", None),
+        ]
+    );
+    assert_eq!(e.arms[4].value, Some(ArmValue::Int(4)));
+    assert_eq!(e.arms[7].value, Some(ArmValue::Alias("200".into())));
+    assert_eq!(text::print(&ir), src);
+    // The literal written out reads as the same arm.
+    assert_eq!(
+        parse("ir 1;\nenum E { @js(200) \"200\"; }"),
+        parse("ir 1;\nenum E { 200; }")
+    );
 }
 
 #[test]

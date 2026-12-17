@@ -65,6 +65,11 @@ pub fn print_type(t: &Type) -> String {
     print::ty(t)
 }
 
+/// A literal in the text format's spelling (`"auto"`, `404`, `0.5`).
+pub fn print_literal(l: &crate::ir::Literal) -> String {
+    print::literal(l)
+}
+
 /// A path in the text format's spelling (`.Inner`, `"node:buffer".Buffer`).
 pub fn print_path(p: &Path) -> String {
     print::path(p)

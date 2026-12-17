@@ -1361,11 +1361,20 @@ impl Valid<'_, '_> {
             self.path(b.home, &b.name)
         });
         let mut arms = Vec::new();
-        let unit = |g: &mut Self, literal: Literal| Arm {
-            meta: js(vec![JsEntry::Literal(literal)]),
-            name: g.fresh("Arm"),
-            payload: Vec::new(),
-            value: None,
+        // A number's arm is named by the number, as the producer names it.
+        let unit = |g: &mut Self, literal: Literal| {
+            let fresh = g.fresh("Arm");
+            Arm {
+                name: match &literal {
+                    Literal::Int(_) | Literal::Float(_) => {
+                        ts_gen_abi::text::print_literal(&literal)
+                    }
+                    _ => fresh,
+                },
+                meta: js(vec![JsEntry::Literal(literal)]),
+                payload: Vec::new(),
+                value: None,
+            }
         };
         match shape {
             Shape::Literal => {

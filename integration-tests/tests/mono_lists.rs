@@ -175,8 +175,8 @@ fn named_union_lists_keep_the_alias_enum_as_their_element() {
 fn literal_lists_keep_the_enum_as_their_element() {
     assert_eq!(modes(&[Mode::Slow, Mode::Fast]), [Mode::Slow, Mode::Fast]);
     assert_eq!(
-        levels(&[LevelsValues::Two, LevelsValues::One]),
-        [LevelsResult::Two, LevelsResult::One]
+        levels(&[LevelsValues::_2, LevelsValues::_1]),
+        [LevelsResult::_2, LevelsResult::_1]
     );
     assert_eq!(
         maybe_kinds(&[
@@ -191,7 +191,7 @@ fn literal_lists_keep_the_enum_as_their_element() {
     let options = ModeOptions::builder()
         .modes(&[Mode::Fast])
         .kinds(&[ModeOptionsKinds::Y, ModeOptionsKinds::X])
-        .levels(&[ModeOptionsLevels::Two])
+        .levels(&[ModeOptionsLevels::_2])
         .build();
     assert_eq!(
         describe_mode_options(&options),
@@ -203,5 +203,5 @@ fn literal_lists_keep_the_enum_as_their_element() {
         Some(vec![ModeOptionsKinds::Y, ModeOptionsKinds::X])
     );
     options.set_levels(&options.levels().unwrap());
-    assert_eq!(options.levels(), Some(vec![ModeOptionsLevels::Two]));
+    assert_eq!(options.levels(), Some(vec![ModeOptionsLevels::_2]));
 }

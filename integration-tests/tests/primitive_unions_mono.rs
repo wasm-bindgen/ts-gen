@@ -36,7 +36,7 @@ fn primitive_union_signatures_compile(js_string: &JsString, symbol: &Symbol, big
     set_keyed_with_symbol(symbol);
 
     // `1 | 2 | "auto"`: literals alone are the one enum of them.
-    set_level(SetLevelLevel::One);
+    set_level(SetLevelLevel::_1);
     set_level(SetLevelLevel::Auto);
     // `string | number | null`: `null` is its own arm.
     set_nullable("s");

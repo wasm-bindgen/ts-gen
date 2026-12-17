@@ -188,7 +188,7 @@ enum AbortErrorName {
 }
 
 enum TimeoutErrorCode {
-  @js(23) N23;
+  23;
 }
 
 enum NotReadyErrorName {

@@ -34,9 +34,9 @@ export enum Last {
 }
 
 export enum Fine_Grade {
-  Zero = 1,
-  Five = 2,
-  N10 = 3,
+  _0 = 1,
+  _5 = 2,
+  _10 = 3,
   Auto = 4,
 }
 
@@ -57,9 +57,9 @@ export enum More {
 }
 
 export enum Code {
-  N200 = 1,
-  N404 = 2,
-  NegOne = 3,
+  _200 = 1,
+  _404 = 2,
+  _Neg1 = 3,
 }
 
 export sealed class Mode {
@@ -69,9 +69,9 @@ export sealed class Mode {
 }
 
 export enum Grade {
-  Zero = 1,
-  One = 2,
-  Two = 3,
+  _0 = 1,
+  _1 = 2,
+  _2 = 3,
   Auto = 4,
 }
 
@@ -83,8 +83,8 @@ export enum Tone {
 }
 
 export enum Rank {
-  One = 1,
-  Two = 2,
+  _1 = 1,
+  _2 = 2,
   True = 3,
   Off = 4,
 }
@@ -95,14 +95,14 @@ export enum AlignWhere {
 }
 
 export enum RetryC {
-  One = 1,
-  Two = 2,
-  Three = 3,
+  _1 = 1,
+  _2 = 2,
+  _3 = 3,
 }
 
 export enum RatioResult {
-  N0Dot5 = 1,
-  One = 2,
+  _0_5 = 1,
+  _1 = 2,
 }
 
 export enum RegionCode {
@@ -131,15 +131,15 @@ export enum ZonesZone {
 }
 
 export enum ScaleGrade {
-  Zero = 1,
-  One = 2,
-  Two = 3,
+  _0 = 1,
+  _1 = 2,
+  _2 = 3,
 }
 
 export enum ScaleMaybe {
-  Zero = 1,
-  One = 2,
-  Two = 3,
+  _0 = 1,
+  _1 = 2,
+  _2 = 3,
 }
 
 export sealed class TimerSpan {
@@ -148,15 +148,15 @@ export sealed class TimerSpan {
 }
 
 export enum GradeG {
-  Zero = 1,
-  One = 2,
-  Two = 3,
+  _0 = 1,
+  _1 = 2,
+  _2 = 3,
 }
 
 export enum GradeResult {
-  Zero = 1,
-  One = 2,
-  Two = 3,
+  _0 = 1,
+  _1 = 2,
+  _2 = 3,
 }
 
 export sealed class SpannedS {
@@ -176,14 +176,14 @@ export enum MixTone {
 }
 
 export enum RankR {
-  One = 1,
-  Two = 2,
+  _1 = 1,
+  _2 = 2,
   True = 3,
 }
 
 export enum RankedResult {
-  One = 1,
-  Two = 2,
+  _1 = 1,
+  _2 = 2,
   True = 3,
 }
 
@@ -201,9 +201,9 @@ export sealed class TintedResult {
 }
 
 export enum MarksGrade {
-  Zero = 1,
-  Five = 2,
-  N10 = 3,
+  _0 = 1,
+  _5 = 2,
+  _10 = 3,
 }
 
 export sealed class MarksSpan {
@@ -212,9 +212,9 @@ export sealed class MarksSpan {
 }
 
 export enum MarksG {
-  Zero = 1,
-  Five = 2,
-  N10 = 3,
+  _0 = 1,
+  _5 = 2,
+  _10 = 3,
 }
 
 export sealed class MarksS {
@@ -263,9 +263,9 @@ export enum CanvasCrop {
 }
 
 export enum CanvasQuality {
-  One = 1,
-  Two = 2,
-  Three = 3,
+  _1 = 1,
+  _2 = 2,
+  _3 = 3,
 }
 
 export sealed class CanvasHint {

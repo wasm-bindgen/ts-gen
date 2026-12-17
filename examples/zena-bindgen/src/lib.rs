@@ -914,8 +914,15 @@ fn class_cx(loc: &Location) -> Context<'_> {
 }
 
 /// A Zena identifier for any text: invalid characters become `_`, and a
-/// keyword takes a trailing `_`.
+/// keyword takes a trailing `_`. A name that is a number, as an arm of a
+/// number literal has, keeps its sign: `-1` is `_Neg1`.
 pub fn ident(s: &str) -> String {
+    let number =
+        s.chars().all(|c| c.is_ascii_digit() || "-+.eE".contains(c)) && s.parse::<f64>().is_ok();
+    let s = match number {
+        true => s.replace('-', "Neg").replace('+', ""),
+        false => s.to_string(),
+    };
     let mut out: String = s
         .chars()
         .map(|c| {
@@ -926,7 +933,7 @@ pub fn ident(s: &str) -> String {
             }
         })
         .collect();
-    if out.is_empty() || out.starts_with(|c: char| c.is_ascii_digit()) {
+    if number || out.is_empty() || out.starts_with(|c: char| c.is_ascii_digit()) {
         out.insert(0, '_');
     }
     if KEYWORDS.contains(&out.as_str()) {

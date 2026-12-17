@@ -381,26 +381,26 @@ fn a_union_reads_as_the_enum_of_its_arms() {
         // Number literals alone are each an arm, whatever their size.
         (
             "200 | 404 | -1",
-            "enum N200OrN404OrNegOne { @js(200) N200; @js(404) N404; @js(-1) NegOne; }",
+            "enum N200OrN404OrNegOne { 200; 404; -1; }",
         ),
         // A lone digit is its word, a string's as a number's, and two of
         // one name are told apart.
-        ("0 | 4294967295", "enum ZeroOrN4294967295 { @js(0) Zero; @js(4294967295) N4294967295; }"),
-        ("-16 | 4294967295", "enum Neg16OrN4294967295 { @js(-16) Neg16; @js(4294967295) N4294967295; }"),
-        ("0.5 | -0.25 | 1e21", "enum N0Dot5OrNeg0Dot25OrN1E21 { @js(0.5) N0Dot5; @js(-0.25) Neg0Dot25; @js(1e21) N1E21; }"),
+        ("0 | 4294967295", "enum ZeroOrN4294967295 { 0; 4294967295; }"),
+        ("-16 | 4294967295", "enum Neg16OrN4294967295 { -16; 4294967295; }"),
+        ("0.5 | -0.25 | 1e21", "enum N0Dot5OrNeg0Dot25OrN1E21 { 0.5; -0.25; 1e21; }"),
         // An `F64` that ends number literals is every other number.
         (
             "200 | 404 | F64",
-            "enum N200OrN404 { @js(200) N200; @js(404) N404; @fallback Other(F64); }",
+            "enum N200OrN404 { 200; 404; @fallback Other(F64); }",
         ),
-        ("0.5 | F64", "enum N0Dot5OrF64 { @js(0.5) N0Dot5; @fallback Other(F64); }"),
+        ("0.5 | F64", "enum N0Dot5OrF64 { 0.5; @fallback Other(F64); }"),
         (
             r#"1 | "lo" | f64 | Str"#,
-            r#"enum OneOrLoOrF64 { @js(1) One; @js("lo") Lo; F64(f64); @fallback Other(Str); }"#,
+            r#"enum OneOrLoOrF64 { 1; @js("lo") Lo; F64(f64); @fallback Other(Str); }"#,
         ),
         (
             r#""lo" | 1 | Str | f64"#,
-            r#"enum LoOrOneOrStrOrF64 { @js("lo") Lo; @js(1) One; Str(Str); F64(f64); }"#,
+            r#"enum LoOrOneOrStrOrF64 { @js("lo") Lo; 1; Str(Str); F64(f64); }"#,
         ),
         (
             r#""0" | "9" | "10""#,
@@ -414,9 +414,9 @@ fn a_union_reads_as_the_enum_of_its_arms() {
         ),
         (
             r#""auto" | 0 | 16 | -1 | false"#,
-            r#"enum AutoOrZeroOrN16OrNegOneOrFalse { @js("auto") Auto; @js(0) Zero; @js(16) N16; @js(-1) NegOne; @js(false) False; }"#,
+            r#"enum AutoOrZeroOrN16OrNegOneOrFalse { @js("auto") Auto; 0; 16; -1; @js(false) False; }"#,
         ),
-        ("true | 1", "enum TrueOrOne { @js(true) True; @js(1) One; }"),
+        ("true | 1", "enum TrueOrOne { @js(true) True; 1; }"),
         // A `Str` that ends string literals is every other string.
         (
             r#""fast" | "slow" | Str"#,
@@ -500,18 +500,31 @@ fn arm_names() {
         ("\"*\"", "Star"),
         ("\"$_\"", "DollarUnderscore"),
         ("\" \"", "Empty"),
-        ("404", "N404"),
-        ("7", "Seven"),
+        ("404", "404"),
+        ("7", "7"),
         ("\"7\"", "Seven"),
         ("\"2d\"", "N2d"),
-        ("-1", "NegOne"),
-        ("-16", "Neg16"),
+        ("-1", "-1"),
+        ("-16", "-16"),
+        ("0.5", "0.5"),
         ("Map<str, f64>", "Map"),
         ("str | Blob", "StrOrBlob"),
         ("M[\"a\"]", "M"),
     ];
     for (src, want) in cases {
         assert_eq!(naming::arm_name(&ty(src)), want, "for {src}");
+    }
+    // A number names its arm, and an identifier has its word.
+    let words = [
+        ("404", "N404"),
+        ("7", "Seven"),
+        ("-1", "NegOne"),
+        ("-16", "Neg16"),
+        ("0.5", "N0Dot5"),
+        ("arr<404>", "N404Array"),
+    ];
+    for (src, want) in words {
+        assert_eq!(naming::arm_word(&ty(src)), want, "for {src}");
     }
     assert_eq!(naming::union_name(["Str", "Blob"]), "StrOrBlob");
 }

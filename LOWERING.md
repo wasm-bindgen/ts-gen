@@ -275,11 +275,11 @@ Literals alone, of more than one kind or numbers alone, are one enum of
 them, each an arm in the order written ([IR.md §8](IR.md#unions)):
 `mode: true | "x" | "y"` in `Options` is
 `enum OptionsMode { @js(true) True; @js("x") X; @js("y") Y; }`,
-`"auto" | 0 | 1 | 2` is `Auto`, `Zero`, `One`, `Two`, `Mode | 1` is
-`Fast`, `Slow`, `One`, and `level: 0 | 1 | 2` in `Options` is
-`enum OptionsLevel { @js(0) Zero; @js(1) One; @js(2) Two; }`. A number
+`"auto" | 0 | 1 | 2` is `Auto`, `0`, `1`, `2`, `Mode | 1` is
+`Fast`, `Slow`, `1`, and `level: 0 | 1 | 2` in `Options` is
+`enum OptionsLevel { 0; 1; 2; }`. A number
 is a literal of any size, and one that is no integer is one too:
-`0.5 | "auto"` is `@js(0.5) N0Dot5; @js("auto") Auto;`. It is the type
+`0.5 | "auto"` is `0.5; @js("auto") Auto;`. It is the type
 of every use, read or written: a result, a parameter, a setter's value,
 a constructor's field. So adding a literal of any kind to them adds one
 arm. A carrier enum is only a TypeScript `enum` of numbers
@@ -288,13 +288,12 @@ arm. A carrier enum is only a TypeScript `enum` of numbers
 Literals beside their own primitive are an open set, which ends in the
 primitive as its `@fallback`, taking every other value as a box:
 `"fast" | "slow" | string` is `@js("fast") Fast; @js("slow") Slow;
-@fallback Other(Str);`, and `200 | 404 | number` is `@js(200) N200;
-@js(404) N404; @fallback Other(F64);`, a literal that is no integer
-included. The set holds the union's other members too: `1 | Blob |
-number` is `@js(1) One; Blob(Blob); @fallback Other(F64);`. An enum has
+@fallback Other(Str);`, and `200 | 404 | number` is `200; 404;
+@fallback Other(F64);`, a literal that is no integer included. The set holds the union's other members too: `1 | Blob |
+number` is `1; Blob(Blob); @fallback Other(F64);`. An enum has
 one `@fallback`, so where `string` and `number` each stand beside
 literals of their own, both are tested arms, after the literals they
-take: `"a" | 1 | string | number` is `@js("a") A; @js(1) One; Str(str);
+take: `"a" | 1 | string | number` is `@js("a") A; 1; Str(str);
 F64(f64);`. Beside a primitive with no literals of its own, the other
 is still the fallback: `"a" | string | number` is `@js("a") A;
 F64(f64); @fallback Other(Str);`.
@@ -377,15 +376,17 @@ string | number` beside `set x(v: string | number | boolean)` are
 the results of two overloads, and a
 function type's parameter and its result.
 
-An arm is named for what it holds ([IR.md §8](IR.md#8-enums)), and a
-name is an identifier. One that is a lone digit is its word, a number's
-as a string's (`0` and `"0"` are `Zero`, to `Nine`); any other that
-starts with a digit takes `N` (`404` is `N404`, `"2d"` is `N2d`); and a
-negative number is `Neg` before its magnitude (`NegOne`, `Neg16`). So
-`0 | 1 | 2` is `enum ZeroOrOneOrTwo: i32 { Zero = 0; One = 1; Two = 2; }`
-and `200 | 404 | -1` has `N200`, `N404` and `NegOne`. A name the
-producer makes of a property's or a literal's words is spelt the same
-way: the parameter of a required property `0` is `zero`.
+An arm is named for what it holds ([IR.md §8](IR.md#8-enums)). A
+number literal's arm is named by the number, and written as it: `200 |
+404 | -1` has the arms `200;`, `404;` and `-1;`, and each generator
+spells the name as its language's identifier. Any other name the
+producer makes is an identifier, an enum's own name included, where a
+number is spelt as a word. One that is a lone digit is its word, a
+number's as a string's (`0` and `"0"` are `Zero`, to `Nine`); any other
+that starts with a digit takes `N` (`404` is `N404`, `"2d"` is `N2d`);
+and a negative number is `Neg` before its magnitude (`NegOne`,
+`Neg16`). So `0 | 1 | 2` is `enum ZeroOrOneOrTwo { 0; 1; 2; }`, and the
+parameter of a required property `0` is `zero`.
 
 ```ts
 interface Mail {
@@ -2235,7 +2236,7 @@ enum Kind {
   @js("text") Text;
   @js("bytes") Bytes;
 }
-enum KeepAlive { @js(0) Zero; @js(1) One; }
+enum KeepAlive { 0; 1; }
 ```
 
 ### Member aliases and constant initialisers

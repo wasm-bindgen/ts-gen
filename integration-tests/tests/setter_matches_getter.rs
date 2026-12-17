@@ -12,11 +12,11 @@ use ts_gen_integration_tests::setter_matches_getter::{
 #[wasm_bindgen_test]
 fn mixed_literal_enum_round_trips() {
     let options = DigitsOptions::builder()
-        .fractional_second_digits(DigitsOptionsFractionalSecondDigits::Three)
+        .fractional_second_digits(DigitsOptionsFractionalSecondDigits::_3)
         .build();
     assert_eq!(
         options.fractional_second_digits(),
-        Some(DigitsOptionsFractionalSecondDigits::Three)
+        Some(DigitsOptionsFractionalSecondDigits::_3)
     );
 
     options.set_fractional_second_digits(DigitsOptionsFractionalSecondDigits::Auto);
@@ -25,10 +25,10 @@ fn mixed_literal_enum_round_trips() {
         Some(DigitsOptionsFractionalSecondDigits::Auto)
     );
 
-    options.set_fractional_second_digits(DigitsOptionsFractionalSecondDigits::Nine);
+    options.set_fractional_second_digits(DigitsOptionsFractionalSecondDigits::_9);
     assert_eq!(
         options.fractional_second_digits(),
-        Some(DigitsOptionsFractionalSecondDigits::Nine)
+        Some(DigitsOptionsFractionalSecondDigits::_9)
     );
 
     assert_eq!(
@@ -36,8 +36,8 @@ fn mixed_literal_enum_round_trips() {
         RequiredDigitsDigits::Auto
     );
     assert_eq!(
-        RequiredDigits::new(RequiredDigitsDigits::Two).digits(),
-        RequiredDigitsDigits::Two
+        RequiredDigits::new(RequiredDigitsDigits::_2).digits(),
+        RequiredDigitsDigits::_2
     );
 }
 

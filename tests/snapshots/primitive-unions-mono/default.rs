@@ -1242,8 +1242,8 @@ impl ::core::convert::From<&Symbol> for SetKeyedValue {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SetLevelLevel {
-    One = 1,
-    Two = 2,
+    _1 = 1,
+    _2 = 2,
     Auto = "auto",
 }
 #[wasm_bindgen(private)]

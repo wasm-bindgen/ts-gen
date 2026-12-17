@@ -787,7 +787,7 @@ impl ::core::convert::From<&Item> for LayoutAgain {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LayoutCounted {
-    One = 1,
+    _1 = 1,
     Item(Item),
     F64(f64),
 }
@@ -809,7 +809,7 @@ impl ::core::convert::From<f64> for LayoutCounted {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutWidth {
-    Two = 2,
-    Four = 4,
+    _2 = 2,
+    _4 = 4,
     Auto = "auto",
 }

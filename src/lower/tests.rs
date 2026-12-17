@@ -1458,20 +1458,20 @@ interface Pair {
     );
     assert_eq!(
         enum_arms(&text, "Status"),
-        ["@js(200) N200;", "@js(404) N404;", "@fallback Other(F64);"]
+        ["200;", "404;", "@fallback Other(F64);"]
     );
     assert_eq!(
         enum_arms(&text, "Step"),
-        ["@js(0.5) N0Dot5;", "@js(1) One;", "@fallback Other(F64);"]
+        ["0.5;", "1;", "@fallback Other(F64);"]
     );
     assert_eq!(
         enum_arms(&text, "ElN"),
-        ["@js(1) One;", "Blob(Blob);", "@fallback Other(F64);"]
+        ["1;", "Blob(Blob);", "@fallback Other(F64);"]
     );
     assert_lines(&text, &["  code(): ElCodeResult throws;"]);
     assert_eq!(
         enum_arms(&text, "ElCodeResult"),
-        ["@js(200) N200;", "@fallback Other(F64);"]
+        ["200;", "@fallback Other(F64);"]
     );
     assert_eq!(
         accessors(&text, "first"),
@@ -1497,7 +1497,7 @@ type Nums = 1 | number | string;
     );
     assert_eq!(
         enum_arms(&text, "Both"),
-        ["@js(1) One;", "F64(f64);", "@js(\"a\") A;", "Str(str);"]
+        ["1;", "F64(f64);", "@js(\"a\") A;", "Str(str);"]
     );
     assert_eq!(
         enum_arms(&text, "Strs"),
@@ -1505,7 +1505,7 @@ type Nums = 1 | number | string;
     );
     assert_eq!(
         enum_arms(&text, "Nums"),
-        ["@js(1) One;", "Str(str);", "@fallback Other(F64);"]
+        ["1;", "Str(str);", "@fallback Other(F64);"]
     );
 }
 
@@ -3732,7 +3732,7 @@ interface Retries { delay: Duration | (() => void) }"#);
     );
     assert_eq!(
         enum_arms(&text, "BoxedCode"),
-        [r#"@js("a") A;"#, r#"@js("b") B;"#, "@js(1) One;"]
+        [r#"@js("a") A;"#, r#"@js("b") B;"#, "1;"]
     );
     assert_eq!(
         constructors(&text, "Open"),
@@ -3776,10 +3776,7 @@ interface Scale { by: -1 | 2; unit: string }"#);
         constructors(&text, "Scale"),
         ["@js(object = { by = by, unit = unit }) new(by: ScaleBy, unit: str);"]
     );
-    assert_eq!(
-        enum_arms(&text, "ScaleBy"),
-        ["@js(-1) NegOne;", "@js(2) Two;"]
-    );
+    assert_eq!(enum_arms(&text, "ScaleBy"), ["-1;", "2;"]);
     // An alias of them is the same shape as the literals written in place.
     let text = ir(r#"
 type Level = "low" | "high";
@@ -3866,8 +3863,8 @@ interface Either { v: A | B | "x" }"#);
         [
             r#"@js("x") X;"#,
             r#"@js("y") Y;"#,
-            "@js(1) One;",
-            "@js(2) Two;",
+            "1;",
+            "2;",
             "@js(false) False;"
         ]
     );
@@ -4478,13 +4475,7 @@ declare function step(by: Step, at?: 1 | "end" | null): Step;
     );
     assert_eq!(
         enum_arms(&text, "OptionsDigits"),
-        [
-            r#"@js("auto") Auto;"#,
-            "@js(0) Zero;",
-            "@js(1) One;",
-            "@js(2) Two;",
-            "@js(3) Three;"
-        ]
+        [r#"@js("auto") Auto;"#, "0;", "1;", "2;", "3;"]
     );
     assert_eq!(
         accessors(&text, "mode"),
@@ -4504,8 +4495,8 @@ declare function step(by: Step, at?: 1 | "end" | null): Step;
         [
             r#"@js("low") Low;"#,
             r#"@js("high") High;"#,
-            "@js(16) N16;",
-            "@js(-1) NegOne;",
+            "16;",
+            "-1;",
             "@js(false) False;"
         ]
     );
@@ -4516,10 +4507,7 @@ declare function step(by: Step, at?: 1 | "end" | null): Step;
             "step(by: Step, at: StepAt): Step throws;",
         ],
     );
-    assert_eq!(
-        enum_arms(&text, "StepAt"),
-        ["@js(1) One;", r#"@js("end") End;"#]
-    );
+    assert_eq!(enum_arms(&text, "StepAt"), ["1;", r#"@js("end") End;"#]);
     assert!(!text.contains("union"), "{text}");
 }
 
@@ -4584,21 +4572,12 @@ interface Kept {
     ] {
         assert_eq!(accessors(&text, name), lines, "{text}");
     }
-    assert_eq!(
-        enum_arms(&text, "KeptLevel"),
-        ["@js(0) Zero;", "@js(1) One;", "@js(2) Two;"]
-    );
-    assert_eq!(
-        enum_arms(&text, "KeptWide"),
-        ["@js(1) One;", "@js(5000000000) N5000000000;"]
-    );
-    assert_eq!(
-        enum_arms(&text, "KeptPart"),
-        ["@js(0.5) N0Dot5;", "@js(0.25) N0Dot25;"]
-    );
+    assert_eq!(enum_arms(&text, "KeptLevel"), ["0;", "1;", "2;"]);
+    assert_eq!(enum_arms(&text, "KeptWide"), ["1;", "5000000000;"]);
+    assert_eq!(enum_arms(&text, "KeptPart"), ["0.5;", "0.25;"]);
     assert_eq!(
         enum_arms(&text, "KeptAuto"),
-        ["@js(0.5) N0Dot5;", r#"@js("auto") Auto;"#]
+        ["0.5;", r#"@js("auto") Auto;"#]
     );
     assert!(!text.contains(": i32") && !text.contains(": i64"), "{text}");
     assert!(!text.contains("widens"), "{text}");
@@ -4625,7 +4604,7 @@ interface Opts { mode: "byob" }"#);
         ],
     );
     assert_eq!(enum_arms(&text, "C1T"), [r#"@js("screen") Screen;"#]);
-    assert_eq!(enum_arms(&text, "C2N"), ["@js(3) Three;"]);
+    assert_eq!(enum_arms(&text, "C2N"), ["3;"]);
     assert_eq!(enum_arms(&text, "C2B"), ["@js(true) True;"]);
     assert_eq!(enum_arms(&text, "Lone"), [r#"@js("only") Only;"#]);
     // An object constructor fills it, as the one value it takes.
