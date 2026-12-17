@@ -50,6 +50,10 @@
 //! `"params"` and `"result"` are the type as written, for a generator's
 //! surface.
 //!
+//! A key parameter (`K in keyof M`, §13) is among a member's `"tparams"`,
+//! its `"bound"` a `"keyof"`. The `"sig"` is the erased reading, where a
+//! key is a string.
+//!
 //! A function flowing to JS is the language's, and one flowing back is
 //! JS's (§18). So where a box's `"inner"`, a future's `"value"` or an enum
 //! declaration's `"layout"` holds a function, what `tw:box` or `resolve`
