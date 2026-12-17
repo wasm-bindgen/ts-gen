@@ -93,11 +93,11 @@
 //! enum's and its bases', each with its `"index"`, or in a carrier enum
 //! its `"value"` (§8).
 //!
-//! An enum declaration's `"extends"` are its bases, each named as a layout
-//! names its enum: by `"path"`, `"lib"` and `"origin"`. Its `"arms"` are
-//! its own as declared, each the `"name"` of one in its `"layout"`, with
-//! its `"doc"` and its `"alias"`: the arm that an alias arm (`C = .A`) is
-//! another name of, which has no layout of its own.
+//! An enum declaration's `"extends"` are its bases, each a reference as a
+//! class's are: an `enum` by `"path"` and `"lib"`, or the built-in `err`.
+//! Its `"arms"` are its own as declared, each the `"name"` of one in its
+//! `"layout"`, with its `"doc"` and its `"alias"`: the arm that an alias
+//! arm (`C = .A`) is another name of, which has no layout of its own.
 //!
 //! Under `throws = status` (§15) an import that reports a status leads its
 //! core results with it. A member's import `"sig"`, a `"box"`/`"unbox"`,
@@ -666,10 +666,11 @@ fn walk_decls<'a>(
                 let extends = (e.extends.iter())
                     .filter_map(|p| enums::resolve(&l.keys.symbols, p, cx))
                     .map(|b| {
+                        let of = if b.loc.is_some() { "enum" } else { ERR };
                         Json::obj()
+                            .set("of", Json::str(of))
                             .set("path", Json::str(b.to_string()))
                             .set("lib", lib_name(l, b.lib))
-                            .set("origin", Json::str(origin(b.loc.is_some())))
                             .done()
                     })
                     .collect();
@@ -1227,19 +1228,10 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
     .done()
 }
 
-/// A declared enum's `"origin"`, or the built-in `err`'s.
-fn origin(declared: bool) -> &'static str {
-    if declared {
-        "decl"
-    } else {
-        "err"
-    }
-}
-
 fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
     let origin = match &e.origin {
-        Origin::Decl(_) => origin(true),
-        Origin::Err => origin(false),
+        Origin::Decl(_) => "decl",
+        Origin::Err => "err",
         Origin::Nested => "nested",
     };
     let carrier = matches!(e.shape, Shape::Carrier(_));

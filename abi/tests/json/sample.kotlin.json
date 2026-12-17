@@ -27,6 +27,24 @@
       "path": "Body",
       "module": null,
       "name": "Body",
+      "extends": [],
+      "arms": [
+        {
+          "name": "Text",
+          "alias": null,
+          "doc": null
+        },
+        {
+          "name": "Bytes",
+          "alias": null,
+          "doc": null
+        },
+        {
+          "name": "Stream",
+          "alias": null,
+          "doc": null
+        }
+      ],
       "doc": "A response body.",
       "layout": {
         "path": "Body",
@@ -113,6 +131,24 @@
       "path": "Method",
       "module": null,
       "name": "Method",
+      "extends": [],
+      "arms": [
+        {
+          "name": "Get",
+          "alias": null,
+          "doc": null
+        },
+        {
+          "name": "Post",
+          "alias": null,
+          "doc": null
+        },
+        {
+          "name": "Other",
+          "alias": null,
+          "doc": null
+        }
+      ],
       "doc": null,
       "layout": {
         "path": "Method",
@@ -171,6 +207,19 @@
       "path": "Flags",
       "module": null,
       "name": "Flags",
+      "extends": [],
+      "arms": [
+        {
+          "name": "Read",
+          "alias": null,
+          "doc": null
+        },
+        {
+          "name": "Write",
+          "alias": null,
+          "doc": null
+        }
+      ],
       "doc": null,
       "layout": {
         "path": "Flags",
@@ -183,14 +232,14 @@
         "arms": [
           {
             "name": "Read",
-            "index": 1,
+            "value": 1,
             "fallback": false,
             "payload": [],
             "slots": []
           },
           {
             "name": "Write",
-            "index": 2,
+            "value": 2,
             "fallback": false,
             "payload": [],
             "slots": []
@@ -223,6 +272,20 @@
       "path": "KvError",
       "module": null,
       "name": "KvError",
+      "extends": [
+        {
+          "of": "err",
+          "path": "err",
+          "lib": null
+        }
+      ],
+      "arms": [
+        {
+          "name": "NotFound",
+          "alias": null,
+          "doc": null
+        }
+      ],
       "doc": null,
       "layout": {
         "path": "KvError",
@@ -4443,14 +4506,14 @@
                 "arms": [
                   {
                     "name": "Read",
-                    "index": 1,
+                    "value": 1,
                     "fallback": false,
                     "payload": [],
                     "slots": []
                   },
                   {
                     "name": "Write",
-                    "index": 2,
+                    "value": 2,
                     "fallback": false,
                     "payload": [],
                     "slots": []
@@ -4479,14 +4542,14 @@
                 "arms": [
                   {
                     "name": "Read",
-                    "index": 1,
+                    "value": 1,
                     "fallback": false,
                     "payload": [],
                     "slots": []
                   },
                   {
                     "name": "Write",
-                    "index": 2,
+                    "value": 2,
                     "fallback": false,
                     "payload": [],
                     "slots": []

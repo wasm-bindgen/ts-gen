@@ -102,7 +102,7 @@ class DeclL(
     val export: Boolean,
     val tparams: List<TParam>,
     val assoc: List<AssocL>,
-    /** Each base, a `class` or an `interface` with its type arguments. */
+    /** Each base: a `class` or an `interface` with its type arguments, or an enum's `enum` or `err`. */
     val extends: List<TArg>,
     val doc: String?,
     /** An enum's layout, as JS gives it. */

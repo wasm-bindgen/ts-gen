@@ -47,7 +47,11 @@ fn eq(j: &Json, key: &str, want: Json) {
 /// A declaration's doc. `@fallback` is an arm's and `@once` a parameter's,
 /// and the `@js` entries are the bridge's.
 fn meta(m: &Meta, j: &Json) {
-    let Meta { doc, attrs, span: _ } = m;
+    let Meta {
+        doc,
+        attrs,
+        span: _,
+    } = m;
     eq(j, "doc", opt(doc));
     let Attrs {
         js: _,
@@ -210,6 +214,8 @@ fn enum_(e: &Enum, j: &Json) {
     for (p, b) in extends.iter().zip(bases) {
         let last = p.segments.last().unwrap();
         assert!(str_of(get(b, "path")).ends_with(last.as_str()));
+        let of = if p.is_err() { ERR } else { "enum" };
+        eq(b, "of", Json::Str(of.into()));
     }
     // An enum that has no layout under the profile still has its arms.
     let layout = find(j, "layout");
@@ -236,7 +242,11 @@ fn enum_(e: &Enum, j: &Json) {
             payload,
             value,
         } = a;
-        let Meta { doc, attrs, span: _ } = m;
+        let Meta {
+            doc,
+            attrs,
+            span: _,
+        } = m;
         let Attrs {
             js: _,
             fallback,
@@ -275,7 +285,11 @@ fn member(m: &Member, j: &Json) {
         result,
         throws,
     } = m;
-    let Meta { doc, attrs, span: _ } = mm;
+    let Meta {
+        doc,
+        attrs,
+        span: _,
+    } = mm;
     let Attrs {
         js: _,
         fallback,
@@ -344,14 +358,21 @@ fn parity(file: &str, src: &str, libs: &[&Ir]) {
         members: Vec::new(),
     };
     walk.items(items, false);
-    assert!(walk.decls.next().is_none(), "{file}: a declaration too many");
+    assert!(
+        walk.decls.next().is_none(),
+        "{file}: a declaration too many"
+    );
     let layouts = Layouts::with_libs(&ir, libs, &profile);
     let keyed = layouts.keys.members();
     let js = arr(get(&out, "members"));
     assert_eq!(keyed.len(), js.len(), "{file}");
     assert_eq!(keyed.len(), walk.members.len(), "{file}: a member unkeyed");
     for ((k, m), j) in keyed.iter().zip(walk.members).zip(js) {
-        assert!(std::ptr::eq(k.member, m), "{file}: `{}` out of order", k.key);
+        assert!(
+            std::ptr::eq(k.member, m),
+            "{file}: `{}` out of order",
+            k.key
+        );
         eq(j, "key", Json::Str(k.key.clone()));
         member(m, j);
     }
