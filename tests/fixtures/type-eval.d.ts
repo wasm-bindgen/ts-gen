@@ -99,6 +99,8 @@ export declare namespace Scoped {
   type NotFast = Exclude<Mode, "fast">;
   interface Settings { mode?: Mode | undefined; depth: number }
   function apply(settings: Partial<Settings>, mode: NotFast): void;
+  // A utility is declared beside what it names: `configure`'s `PartialOptions`.
+  function reset(options: Partial<Options>): void;
 }
 
 // Methods have no property type: a utility over a class keeps only its

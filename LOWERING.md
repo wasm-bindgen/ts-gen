@@ -2478,9 +2478,14 @@ interface Sized { … }            // size?
   another instantiation already has. An instantiation keeps its name at
   every use, so `PartialTemporalLike<DateLikeObject>` is the one
   `PartialDateLikeObject` in both `PlainDate#with` and `PlainMonthDay#with`.
-* **One spelling is one type.** Two evaluations spelled the same in the
-  same scope share a declaration, whichever declarations write them:
-  every `Pick<Options, "size">` is the one `PickOptionsSize`. An
+* **One spelling is one type.** Two evaluations spelled the same share
+  a declaration, whichever declarations write them: every
+  `Pick<Options, "size">` is the one `PickOptionsSize`. A utility's
+  dictionary is declared beside the innermost declaration its arguments
+  or members name, not beside its use, so a `Partial<Options>` written
+  in `namespace Scoped` is the `PartialOptions` beside `Options` that
+  one written outside it is, and a use added anywhere renames neither. A
+  mapped type's is declared beside its use. An
   evaluation is a utility's or a mapped type's result. Nothing is shared
   for having the same members: `Omit<Options, "fixed">` in one function
   and `Pick<Options, "name" | "size">` in another are an

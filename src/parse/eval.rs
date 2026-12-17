@@ -1331,6 +1331,7 @@ impl<'g> Eval<'g> {
             if props == source {
                 return self.eval(first, scope, env, dest, &spell(first), place);
             }
+            let place = self.beside(args, scope, env, &props, dest, place);
             return self.synth_dict(props, hint, true, dest, place);
         }
         let subject = self.eval(first, scope, env, dest, hint, place)?;
@@ -2211,6 +2212,71 @@ impl<'g> Eval<'g> {
             kind: SynthKind::Enum(key.1),
         });
         TypeRef::ident(name)
+    }
+
+    /// Where a utility's dictionary is declared: beside the innermost
+    /// declaration its arguments or members name, which every use that
+    /// spells it the same shares, and at `place` where that's no further out
+    /// or isn't the input's to declare beside.
+    fn beside(
+        &self,
+        args: &[TypeRef],
+        scope: ScopeId,
+        env: &Env,
+        props: &[Prop],
+        dest: ScopeId,
+        place: Placement,
+    ) -> Placement {
+        let mut named = Vec::new();
+        for arg in args {
+            self.declared(arg, scope, env, &mut named);
+        }
+        for p in props {
+            self.declared(&p.type_ref, dest, &Env::default(), &mut named);
+        }
+        let chain = self.gctx.scopes.chain(dest);
+        let depth = |scope: ScopeId| chain.iter().position(|s| *s == scope);
+        let Some(own) = depth(place.scope) else {
+            return place;
+        };
+        let mut innermost: Option<(usize, Placement)> = None;
+        for to in named {
+            let listed = self.rewrites.contains(&to.anchor);
+            match depth(to.scope) {
+                Some(at) if innermost.is_none_or(|(least, _)| at < least) => {
+                    innermost = Some((at, to));
+                }
+                Some(_) => {}
+                // One of another input is in scope wherever this is.
+                None if !listed => {}
+                None => return place,
+            }
+        }
+        match innermost {
+            Some((at, to)) if at > own && self.rewrites.contains(&to.anchor) => to,
+            _ => place,
+        }
+    }
+
+    /// The place of each declaration `ty`, written in `scope` under `env`,
+    /// names.
+    fn declared(&self, ty: &TypeRef, scope: ScopeId, env: &Env, out: &mut Vec<Placement>) {
+        let mut paths = Vec::new();
+        references(ty, &mut |segments, _| paths.push(segments.to_vec()));
+        for segments in paths {
+            if let Some(bound) = env.get(&segments[0]).filter(|_| segments.len() == 1) {
+                self.declared(&bound.ty, bound.scope, &bound.env, out);
+            } else if let Some(synth) = self.synth(scope, &segments) {
+                out.push(synth.place);
+            } else if let Some(Binding::Declared(id)) =
+                self.gctx.scopes.resolve_binding(scope, &segments[0])
+            {
+                out.push(Placement {
+                    anchor: id,
+                    scope: self.gctx.get_type(id).scope_id,
+                });
+            }
+        }
     }
 
     /// The dictionary of `props`, declared under `hint` unless one of the
