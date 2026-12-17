@@ -48,9 +48,17 @@ declare module "hidden" {
   export { Triple, Either };
 }
 
+interface Labelled<T> {
+  value: T;
+  label: string;
+}
+
 declare module "uses" {
   import * as S from "shapes";
   import * as H from "hidden";
+  // A utility's dictionary stays where each name of its members is in
+  // scope: `S` is this block's, though `Labelled` is a global.
+  export function part(p: Partial<Labelled<S.Shape>>): void;
   export function tag(t: S.Tagged<string>): void;
   // No path from `uses` reaches the unexported `Hidden`, so `H.Triple<number>`
   // is not chased and names the alias.

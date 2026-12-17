@@ -1331,6 +1331,7 @@ impl<'g> Eval<'g> {
             if props == source {
                 return self.eval(first, scope, env, dest, &spell(first), place);
             }
+            let place = self.beside(args, scope, env, &props, dest, place);
             return self.synth_dict(props, hint, true, dest, place);
         }
         let subject = self.eval(first, scope, env, dest, hint, place)?;
@@ -2213,6 +2214,100 @@ impl<'g> Eval<'g> {
         TypeRef::ident(name)
     }
 
+    /// Where a utility's dictionary is declared: beside the innermost
+    /// declaration its arguments or members name, which every use that
+    /// spells it the same shares, and at `place` where that's no further out,
+    /// isn't the input's to declare beside, or doesn't see each of them.
+    fn beside(
+        &self,
+        args: &[TypeRef],
+        scope: ScopeId,
+        env: &Env,
+        props: &[Prop],
+        dest: ScopeId,
+        place: Placement,
+    ) -> Placement {
+        let mut named = Vec::new();
+        for arg in args {
+            self.named_by(arg, scope, env, &mut named);
+        }
+        for p in props {
+            self.named_by(&p.type_ref, dest, &Env::default(), &mut named);
+        }
+        let chain = self.gctx.scopes.chain(dest);
+        let depth = |scope: ScopeId| chain.iter().position(|s| *s == scope);
+        let innermost = named
+            .iter()
+            .filter_map(|(_, (head, _))| *head)
+            .filter_map(|(scope, anchor)| Some((depth(scope)?, scope, anchor)))
+            .min_by_key(|(depth, ..)| *depth);
+        match (innermost, depth(place.scope)) {
+            (Some((depth, scope, Some(anchor))), Some(own))
+                if depth > own
+                    && self.rewrites.contains(&anchor)
+                    && named
+                        .iter()
+                        .all(|(path, read)| self.referent(scope, path) == *read) =>
+            {
+                Placement { anchor, scope }
+            }
+            _ => place,
+        }
+    }
+
+    /// Each path `ty`, written in `scope` under `env`, refers by, with its
+    /// [`referent`](Self::referent).
+    fn named_by(
+        &self,
+        ty: &TypeRef,
+        scope: ScopeId,
+        env: &Env,
+        out: &mut Vec<(Vec<String>, Referent)>,
+    ) {
+        let mut paths = Vec::new();
+        references(ty, &mut |segments, _| paths.push(segments.to_vec()));
+        for segments in paths {
+            if let Some(bound) = env.get(&segments[0]).filter(|_| segments.len() == 1) {
+                self.named_by(&bound.ty, bound.scope, &bound.env, out);
+            } else {
+                let read = self.referent(scope, &segments);
+                out.push((segments, read));
+            }
+        }
+    }
+
+    /// What `path` is at `scope`: the [`binder`](Self::binder) of its first
+    /// name, and what a qualified one resolves to, which a namespace an
+    /// import names decides and no binder does.
+    fn referent(&self, scope: ScopeId, path: &[String]) -> Referent {
+        let whole = match path.len() {
+            1 => None,
+            _ => self.gctx.resolve_path(scope, &path.join(".")),
+        };
+        (self.binder(scope, &path[0]), whole)
+    }
+
+    /// The scope that binds `name` as `scope` reads it, and the declaration
+    /// it is there: none for an import not yet resolved.
+    fn binder(&self, scope: ScopeId, name: &str) -> Option<(ScopeId, Option<TypeId>)> {
+        if let Some(synth) = self.synth(scope, std::slice::from_ref(&name.to_string())) {
+            return Some((synth.place.scope, Some(synth.place.anchor)));
+        }
+        match self.gctx.scopes.resolve_binding(scope, name) {
+            Some(Binding::Declared(id)) => Some((self.gctx.get_type(id).scope_id, Some(id))),
+            Some(_) => None,
+            None => {
+                let chain = self.gctx.scopes.chain(scope);
+                let imports = self.gctx.pending_imports.iter();
+                let import = imports
+                    .filter(|i| i.local_name == name)
+                    .filter_map(|i| Some((chain.iter().position(|s| *s == i.scope)?, i.scope)))
+                    .min()?;
+                Some((import.1, None))
+            }
+        }
+    }
+
     /// The dictionary of `props`, declared under `hint` unless one of the
     /// same members has a name this use takes: the same name's, or its
     /// anchor's where neither is an evaluation.
@@ -2301,6 +2396,9 @@ fn own_prop<'a>(props: &'a [crate::ir::ObjectProp], members: &[TypeRef]) -> Opti
         })
         .map(|p| p.name.as_str())
 }
+
+/// What a path refers to from a scope: see [`Eval::referent`].
+type Referent = (Option<(ScopeId, Option<TypeId>)>, Option<TypeId>);
 
 /// The identity of a dictionary's members, so one shape is one type.
 type DictKey = Vec<(String, String, bool, bool)>;

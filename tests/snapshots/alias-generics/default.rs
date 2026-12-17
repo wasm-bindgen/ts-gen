@@ -58,6 +58,28 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "boxed")]
     pub fn try_boxed(this: &Client, items: &[String]) -> Result<(), JsValue>;
 }
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Labelled<T: ::wasm_bindgen::JsGeneric = JsValue>;
+    #[wasm_bindgen(method, getter)]
+    pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>) -> T;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>, val: &T);
+    #[wasm_bindgen(method, getter)]
+    pub fn label<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>) -> String;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_label<T: ::wasm_bindgen::JsGeneric>(this: &Labelled<T>, val: &str);
+}
+impl<T: ::wasm_bindgen::JsGeneric> Labelled<T> {
+    pub fn new(value: &T, label: &str) -> Labelled<T> {
+        let inner: Labelled<T> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_value(value);
+        inner.set_label(label);
+        inner
+    }
+}
 #[allow(dead_code)]
 pub type Pair<A, B = JsString> = ArrayTuple<(A, B)>;
 #[allow(dead_code)]
@@ -125,6 +147,15 @@ pub mod uses {
     use super::*;
     #[wasm_bindgen(module = "uses")]
     extern "C" {
+        pub fn part(p: &PartialLabelledShape);
+    }
+    #[wasm_bindgen(module = "uses")]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "part")]
+        pub fn try_part(p: &PartialLabelledShape) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen(module = "uses")]
+    extern "C" {
         pub fn tag(t: &ArrayTuple<(JsString, super::shapes::_Shape)>);
     }
     #[wasm_bindgen(module = "uses")]
@@ -161,6 +192,56 @@ pub mod uses {
     extern "C" {
         #[wasm_bindgen(catch, js_name = "either")]
         pub fn try_either_with_e(e: &super::hidden::Hidden) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen(module = "uses")]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type PartialLabelledShape;
+        #[wasm_bindgen(method, getter)]
+        pub fn value(this: &PartialLabelledShape) -> Option<super::shapes::_Shape>;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_value(this: &PartialLabelledShape, val: &super::shapes::_Shape);
+        #[wasm_bindgen(method, getter)]
+        pub fn label(this: &PartialLabelledShape) -> Option<String>;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_label(this: &PartialLabelledShape, val: &str);
+    }
+    impl PartialLabelledShape {
+        pub fn new() -> PartialLabelledShape {
+            Self::builder().build()
+        }
+        pub fn builder() -> PartialLabelledShapeBuilder {
+            PartialLabelledShapeBuilder {
+                inner: JsCast::unchecked_into(js_sys::Object::new()),
+            }
+        }
+    }
+    impl Default for PartialLabelledShape {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    pub struct PartialLabelledShapeBuilder {
+        inner: PartialLabelledShape,
+    }
+    impl PartialLabelledShapeBuilder {
+        pub fn value(self, val: &super::shapes::_Shape) -> Self {
+            self.inner.set_value(val);
+            self
+        }
+        pub fn label(self, val: &str) -> Self {
+            self.inner.set_label(val);
+            self
+        }
+        pub fn build(self) -> PartialLabelledShape {
+            self.inner
+        }
+    }
+    impl From<PartialLabelledShape> for PartialLabelledShapeBuilder {
+        fn from(inner: PartialLabelledShape) -> Self {
+            Self { inner }
+        }
     }
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]

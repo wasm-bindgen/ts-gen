@@ -605,6 +605,16 @@ pub mod scoped {
     }
     #[wasm_bindgen(module = "type-eval")]
     extern "C" {
+        #[wasm_bindgen(js_namespace = "Scoped")]
+        pub fn reset(options: &super::PartialOptions);
+    }
+    #[wasm_bindgen(module = "type-eval")]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "reset", js_namespace = "Scoped")]
+        pub fn try_reset(options: &super::PartialOptions) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen(module = "type-eval")]
+    extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialSettings;

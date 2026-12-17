@@ -157,6 +157,7 @@ module "type-eval" {
     }
 
     apply(settings: PartialSettings, mode: NotFast) throws;
+    reset(options: PartialOptions) throws;
 
     interface PartialSettings {
       @js(object)

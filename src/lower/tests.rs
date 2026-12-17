@@ -5679,3 +5679,49 @@ fn an_inline_object_type_is_no_evaluation_of_its_declaration() {
     assert!(after.contains("f(a: PickKvId, b: FB) throws;"), "{after}");
     assert!(before.contains("f(b: FB, a: PickKvId) throws;"), "{before}");
 }
+
+#[test]
+fn a_utility_is_declared_beside_what_it_spells_wherever_it_is_used() {
+    let base = "interface D { a: string; b: number }
+         declare namespace N { function f(): Partial<D>; }";
+    let alone = ir(base);
+    let added = ir(&format!("{base}\ntype T = (x: Partial<D>) => void;"));
+    for out in [&alone, &added] {
+        assert!(out.contains("f(): PartialD throws;"), "{out}");
+        assert_eq!(out.matches("interface PartialD").count(), 1, "{out}");
+        assert!(out.contains("\ninterface PartialD {"), "{out}");
+    }
+    assert!(added.contains("type T = fn(PartialD);"), "{added}");
+
+    let inner = ir("declare namespace N {
+           interface D { a: string }
+           namespace M { function f(): Partial<D>; }
+           function g(): Partial<D>;
+         }
+         interface D { b: string }
+         declare function h(): Partial<D>;");
+    assert!(inner.contains("\n  interface PartialD {"), "{inner}");
+    assert!(inner.contains("f(): PartialD throws;"), "{inner}");
+    assert!(inner.contains("g(): PartialD throws;"), "{inner}");
+    assert_eq!(inner.matches("interface PartialD").count(), 2, "{inner}");
+}
+
+#[test]
+fn a_utility_stays_where_each_name_of_its_members_is_in_scope() {
+    let out = ir(r#"
+declare module "dep" { export interface X { x: string } }
+declare module "m" {
+  import { X } from "dep";
+  global { interface Box<T> { value: T; label: string } }
+  export namespace N { function f(): Partial<Box<X>>; }
+}
+"#);
+    assert_lines(
+        &out,
+        &[
+            "    f(): PartialBoxX throws;",
+            "    interface PartialBoxX {",
+            "      get value(): X?;",
+        ],
+    );
+}

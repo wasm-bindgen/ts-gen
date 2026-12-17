@@ -1,5 +1,5 @@
-// ts-gen-wasm-bindgen --export .Request .Info .Pair .Same .Boxed .Client --export shapes --export hidden --export uses
-// parse (x3) warning: Found export declaration without --lib-name; treating as global
+// ts-gen-wasm-bindgen --export .Request .Info .Pair .Same .Boxed .Client .Labelled --export shapes --export hidden --export uses
+// parse (x4) warning: Found export declaration without --lib-name; treating as global
 ir 1;
 
 interface Request<Meta = Any> {
@@ -14,6 +14,15 @@ class Client {
   pairs(): future<(f64, str)>;
   same(): future<(f64, f64)>;
   boxed(items: arr<str>) throws;
+}
+
+interface Labelled<T> {
+  @js(object = { value = value, label = label })
+  new(value: T, label: str);
+  get value(): T;
+  set value(value: T);
+  get label(): str;
+  set label(value: str);
 }
 
 type Pair<A, B = str> = (A, B);
@@ -47,16 +56,26 @@ module "hidden" {
 }
 
 module "uses" {
+  part(p: PartialLabelledShape) throws;
   tag(t: (str, "shapes"._Shape)) throws;
   triple(t: (f64, str, "hidden".Hidden)) throws;
   either(e: EitherE) throws;
+
+  interface PartialLabelledShape {
+    @js(object)
+    new();
+    get value(): "shapes"._Shape?;
+    set value(value: "shapes"._Shape);
+    get label(): str?;
+    set label(value: str);
+  }
 
   enum EitherE {
     F64(f64);
     Hidden("hidden".Hidden);
   }
 
-  export { tag, triple, either };
+  export { part, tag, triple, either };
 }
 
 enum ClientInput {
