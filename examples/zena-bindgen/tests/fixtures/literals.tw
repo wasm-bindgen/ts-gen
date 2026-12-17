@@ -4,8 +4,8 @@ ir 1;
 enum Digits {
   @js("auto") Auto;
   @js(true) True;
-  @js(0) Zero;
-  @js(-1) NegOne;
+  0;
+  -1;
 }
 
 /// What JS is given for `d`: its type and its value.
