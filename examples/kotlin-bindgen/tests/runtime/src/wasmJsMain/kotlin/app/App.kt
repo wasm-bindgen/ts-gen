@@ -4,8 +4,8 @@ package app
 import probe.Err
 import probe.Digits
 import probe.ErrException
-import probe.ExportValue
-import probe.ImportValue
+import probe.WebAssembly_ExportValue
+import probe.WebAssembly_ImportValue
 import probe.Listener
 import probe.Mode
 import probe.ProbeError
@@ -181,7 +181,7 @@ suspend fun probe_cancelled(): String {
  */
 fun probe_imports(): String {
     val env = probe.ext.imports()
-    env.setAt("answer", ImportValue.ExportValue(ExportValue.Fn { 42.toJsNumber() }).toJs())
+    env.setAt("answer", WebAssembly_ImportValue.ExportValue(WebAssembly_ExportValue.Fn { 42.toJsNumber() }).toJs())
     return probe.ext.instantiate(env)
 }
 

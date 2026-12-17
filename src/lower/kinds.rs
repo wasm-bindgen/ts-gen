@@ -29,7 +29,7 @@
 use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
-use ts_gen_abi::ir as abi;
+use ts_gen_abi::ir::{self as abi, JsEntries};
 use ts_gen_abi::resolve::{libs_for, Context, Symbols, Target, TypeDecl};
 use ts_gen_abi::text::print_type;
 
@@ -208,6 +208,7 @@ pub(super) fn name_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
         uses: IndexMap::new(),
         named: HashMap::new(),
         within: HashSet::new(),
+        owner_js: HashMap::new(),
         aliases: HashMap::new(),
         aliased: Vec::new(),
         scoped: HashMap::new(),
@@ -360,6 +361,8 @@ struct Pass<'a> {
     /// What each namespace of the container declares, with the names
     /// given in it.
     within: HashSet<(String, String)>,
+    /// The JS name of each owner namespace whose IR name was escaped.
+    owner_js: HashMap<String, String>,
     /// The aliases of the container that are each the enum of its own
     /// union, by the union's arms.
     aliases: HashMap<String, Vec<String>>,
@@ -482,7 +485,8 @@ impl<'a> Pass<'a> {
         self.uses.clear();
         self.aliases.clear();
         self.within.clear();
-        for d in from {
+        self.owner_js.clear();
+        for d in to.iter() {
             match d {
                 abi::Decl::Namespace(n) => {
                     let names = n.items.iter().filter_map(|d| d.name());
@@ -490,6 +494,9 @@ impl<'a> Pass<'a> {
                         .extend(names.map(|i| (n.name.clone(), i.to_string())));
                 }
                 abi::Decl::Class(c) => {
+                    if let Some(js) = c.meta.attrs.js.rename() {
+                        self.owner_js.insert(c.name.clone(), js.to_string());
+                    }
                     let statics = c.members.iter().filter(|m| m.is_static);
                     let names = statics.filter_map(|m| match &m.kind {
                         abi::MemberKind::New(n) => n.as_ref(),
@@ -499,6 +506,19 @@ impl<'a> Pass<'a> {
                     });
                     self.within
                         .extend(names.map(|i| (c.name.clone(), i.clone())));
+                }
+                abi::Decl::Enum(e) => {
+                    if let Some(js) = e.meta.attrs.js.rename() {
+                        self.owner_js.insert(e.name.clone(), js.to_string());
+                    }
+                }
+                abi::Decl::Member(m) => {
+                    if let abi::MemberKind::Method(name) = &m.kind {
+                        let ir = names::escape_type(name);
+                        if ir != *name {
+                            self.owner_js.entry(ir).or_insert_with(|| name.clone());
+                        }
+                    }
                 }
                 _ => {}
             }
@@ -531,11 +551,8 @@ impl<'a> Pass<'a> {
                 .position(|d| matches!(d, abi::Decl::Namespace(n) if n.name == owner));
             let at = at.unwrap_or_else(|| {
                 let mut meta = abi::Meta::default();
-                if let Some(js) = owner
-                    .strip_suffix('_')
-                    .filter(|js| abi::is_builtin_name(js))
-                {
-                    meta.attrs.js.push(abi::JsEntry::Name(js.to_string()));
+                if let Some(js) = self.owner_js.get(&owner) {
+                    meta.attrs.js.push(abi::JsEntry::Name(js.clone()));
                 }
                 kept.push(abi::Decl::Namespace(abi::Namespace {
                     meta,

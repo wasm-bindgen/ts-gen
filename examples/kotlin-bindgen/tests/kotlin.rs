@@ -866,6 +866,67 @@ fn kotlin_given_error() {
     assert!(!bindings.contains("TimerHandler.toJs()"), "{bindings}");
 }
 
+#[test]
+fn kotlin_with_lib_function_owned_enum() {
+    if skipped(false) {
+        return;
+    }
+    let lib = ts_gen_abi::text::parse(
+        "ir 1;\nlib mylib;\n\nconnect(address: connect.Address);\n\n\
+         namespace connect {\n  enum Address {\n    Str(str);\n    F64(f64);\n  }\n}\n",
+    )
+    .unwrap();
+    ts_gen_abi::validate::validate(&lib).unwrap();
+    let app = ts_gen_abi::text::parse("ir 1;\nwith mylib;\n\nforward(address: connect.Address);\n")
+        .unwrap();
+    ts_gen_abi::validate::validate_with(
+        &app,
+        ts_gen_abi::validate::Options {
+            libs: std::slice::from_ref(&lib),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let lib_json = json::lower(&lib, &kotlin_profile());
+    let app_json = json::lower_with(&app, &[&lib], &kotlin_profile());
+
+    let generator = generator();
+    let dir = work().join("with-lib-fn-enum");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |name: &str, doc: &Json, args: &[&str]| {
+        let input = dir.join(format!("{name}.json"));
+        let out_dir = dir.join(name);
+        std::fs::write(&input, doc.pretty()).unwrap();
+        let out = Command::new(&generator)
+            .arg(&input)
+            .arg(&out_dir)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        std::fs::read_to_string(out_dir.join(format!("{name}/Bindings.kt"))).unwrap()
+    };
+    let lib_kt = run("mylib", &lib_json, &["--package", "mylib"]);
+    let app_kt = run(
+        "app",
+        &app_json,
+        &["--package", "app", "--lib", "mylib=mylib"],
+    );
+    assert!(
+        lib_kt.contains("sealed interface connect_Address"),
+        "{lib_kt}"
+    );
+    assert!(
+        app_kt.contains("fun forward(address: mylib.connect_Address)"),
+        "{app_kt}"
+    );
+}
+
 /// An arm has one Kotlin type both ways. A function that returns a future
 /// is a `suspend` function where Kotlin provides it, so the arm holds
 /// that, and one from JS is adapted to it: workers-types'

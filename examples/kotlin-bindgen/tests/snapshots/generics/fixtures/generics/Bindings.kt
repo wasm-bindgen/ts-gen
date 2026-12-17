@@ -492,14 +492,14 @@ fun format(): String {
     return r0!!.unsafeCast<JsString>().toString()
 }
 
-fun format(locales: LocalesArgument): String {
-    val w0 = encodeLocalesArgument(locales)
+fun format(locales: Intl_LocalesArgument): String {
+    val w0 = encodeIntl_LocalesArgument(locales)
     val r1 = try { fixtures.generics.flat.format_Intl_LocalesArgument(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r1!!.unsafeCast<JsString>().toString()
 }
 
-fun format(locales: String): String = format(LocalesArgument.Str(locales))
-fun format(locales: List<String>): String = format(LocalesArgument.StrArray(locales))
+fun format(locales: String): String = format(Intl_LocalesArgument.Str(locales))
+fun format(locales: List<String>): String = format(Intl_LocalesArgument.StrArray(locales))
 
 fun <Units : JsAny?> RoundToOptions(smallestUnit: Units): RoundToOptions<Units> {
     val r0 = fixtures.generics.flat.RoundToOptions_new_Units(smallestUnit)
@@ -684,17 +684,17 @@ fun JsAny.toPluralize(): Pluralize {
     return Pluralize.fromIndex(r0)
 }
 
-/** `LocalesArgument` as its box: its arm's JS value. */
-fun LocalesArgument.toJs(): JsAny {
-    val w0 = encodeLocalesArgument(this)
+/** `Intl_LocalesArgument` as its box: its arm's JS value. */
+fun Intl_LocalesArgument.toJs(): JsAny {
+    val w0 = encodeIntl_LocalesArgument(this)
     return fixtures.generics.flat.box_Intl_LocalesArgument(w0.arm, w0.s0)!!
 }
 
-/** The `LocalesArgument` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLocalesArgument(): LocalesArgument {
+/** The `Intl_LocalesArgument` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toIntl_LocalesArgument(): Intl_LocalesArgument {
     val r1 = fixtures.generics.flat.unbox_Intl_LocalesArgument(this)
     val s2 = fixtures.generics.flat.ret_externref()
-    return decodeLocalesArgument(r1, s2)!!
+    return decodeIntl_LocalesArgument(r1, s2)!!
 }
 
 /** `Hour` as its box: its arm's JS value. */
@@ -1236,24 +1236,24 @@ enum class Pluralize(val index: Int) {
     }
 }
 
-sealed interface LocalesArgument {
-    data class Str(val value: String) : LocalesArgument
-    data class StrArray(val value: List<String>) : LocalesArgument
+sealed interface Intl_LocalesArgument {
+    data class Str(val value: String) : Intl_LocalesArgument
+    data class StrArray(val value: List<String>) : Intl_LocalesArgument
 }
 
-class LocalesArgumentWire(val arm: Int, val s0: JsAny?)
+class Intl_LocalesArgumentWire(val arm: Int, val s0: JsAny?)
 
-fun encodeLocalesArgument(v: LocalesArgument?): LocalesArgumentWire = when (v) {
-    null -> LocalesArgumentWire(0, null)
-    is LocalesArgument.Str -> LocalesArgumentWire(1, v.value.toJsString())
-    is LocalesArgument.StrArray -> LocalesArgumentWire(2, v.value.map { it.toJsString() }.toJsArray())
+fun encodeIntl_LocalesArgument(v: Intl_LocalesArgument?): Intl_LocalesArgumentWire = when (v) {
+    null -> Intl_LocalesArgumentWire(0, null)
+    is Intl_LocalesArgument.Str -> Intl_LocalesArgumentWire(1, v.value.toJsString())
+    is Intl_LocalesArgument.StrArray -> Intl_LocalesArgumentWire(2, v.value.map { it.toJsString() }.toJsArray())
 }
 
-fun decodeLocalesArgument(arm: Int, s0: JsAny?): LocalesArgument? = when (arm) {
+fun decodeIntl_LocalesArgument(arm: Int, s0: JsAny?): Intl_LocalesArgument? = when (arm) {
     0 -> null
-    1 -> LocalesArgument.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> LocalesArgument.StrArray(s0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } })
-    else -> throw IllegalStateException("LocalesArgument: arm $arm")
+    1 -> Intl_LocalesArgument.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> Intl_LocalesArgument.StrArray(s0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } })
+    else -> throw IllegalStateException("Intl_LocalesArgument: arm $arm")
 }
 
 enum class Hour(val index: Int) {

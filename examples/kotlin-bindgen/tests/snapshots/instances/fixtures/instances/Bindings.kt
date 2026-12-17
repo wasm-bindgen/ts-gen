@@ -205,13 +205,13 @@ fun shape(): shape_Return {
     return decodeshape_Return(r0, s1)!!
 }
 
-fun send(outcome: Outcome) {
-    val w0 = encodeOutcome(outcome)
+fun send(outcome: send_Outcome) {
+    val w0 = encodesend_Outcome(outcome)
     try { fixtures.instances.flat.send_send_Outcome(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun send(outcome: Ok) = send(Outcome.Ok(outcome))
-fun send(outcome: Fail) = send(Outcome.Fail(outcome))
+fun send(outcome: Ok) = send(send_Outcome.Ok(outcome))
+fun send(outcome: Fail) = send(send_Outcome.Fail(outcome))
 
 /** `Ok_Kind` as its box: its arm's JS value. */
 fun Ok_Kind.toJs(): JsAny {
@@ -331,17 +331,17 @@ fun JsAny.toshape_Return(): shape_Return {
     return decodeshape_Return(r1, s2)!!
 }
 
-/** `Outcome` as its box: its arm's JS value. */
-fun Outcome.toJs(): JsAny {
-    val w0 = encodeOutcome(this)
+/** `send_Outcome` as its box: its arm's JS value. */
+fun send_Outcome.toJs(): JsAny {
+    val w0 = encodesend_Outcome(this)
     return fixtures.instances.flat.box_send_Outcome(w0.arm, w0.s0)!!
 }
 
-/** The `Outcome` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOutcome(): Outcome {
+/** The `send_Outcome` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.tosend_Outcome(): send_Outcome {
     val r1 = fixtures.instances.flat.unbox_send_Outcome(this)
     val s2 = fixtures.instances.flat.ret_externref()
-    return decodeOutcome(r1, s2)!!
+    return decodesend_Outcome(r1, s2)!!
 }
 
 enum class Ok_Kind(val index: Int) {
@@ -476,24 +476,24 @@ fun decodeshape_Return(arm: Int, s0: JsAny?): shape_Return? = when (arm) {
     else -> throw IllegalStateException("shape_Return: arm $arm")
 }
 
-sealed interface Outcome {
-    data class Ok(val value: fixtures.instances.Ok) : Outcome
-    data class Fail(val value: fixtures.instances.Fail) : Outcome
+sealed interface send_Outcome {
+    data class Ok(val value: fixtures.instances.Ok) : send_Outcome
+    data class Fail(val value: fixtures.instances.Fail) : send_Outcome
 }
 
-class OutcomeWire(val arm: Int, val s0: JsAny?)
+class send_OutcomeWire(val arm: Int, val s0: JsAny?)
 
-fun encodeOutcome(v: Outcome?): OutcomeWire = when (v) {
-    null -> OutcomeWire(0, null)
-    is Outcome.Ok -> OutcomeWire(1, v.value)
-    is Outcome.Fail -> OutcomeWire(2, v.value)
+fun encodesend_Outcome(v: send_Outcome?): send_OutcomeWire = when (v) {
+    null -> send_OutcomeWire(0, null)
+    is send_Outcome.Ok -> send_OutcomeWire(1, v.value)
+    is send_Outcome.Fail -> send_OutcomeWire(2, v.value)
 }
 
-fun decodeOutcome(arm: Int, s0: JsAny?): Outcome? = when (arm) {
+fun decodesend_Outcome(arm: Int, s0: JsAny?): send_Outcome? = when (arm) {
     0 -> null
-    1 -> Outcome.Ok(s0!!.unsafeCast<Ok>())
-    2 -> Outcome.Fail(s0!!.unsafeCast<Fail>())
-    else -> throw IllegalStateException("Outcome: arm $arm")
+    1 -> send_Outcome.Ok(s0!!.unsafeCast<Ok>())
+    2 -> send_Outcome.Fail(s0!!.unsafeCast<Fail>())
+    else -> throw IllegalStateException("send_Outcome: arm $arm")
 }
 
 sealed interface Err {

@@ -272,13 +272,13 @@ fun wrapDefault(w: Wrapped) {
 fun wrapDefault(w: Chunk) = wrapDefault(Wrapped.Chunk(w))
 fun wrapDefault(w: Part) = wrapDefault(Wrapped.Part(w))
 
-fun wrapBlob(w: W) {
-    val w0 = encodeW(w)
+fun wrapBlob(w: wrapBlob_W) {
+    val w0 = encodewrapBlob_W(w)
     try { fixtures.union_params.flat.wrapBlob_wrapBlob_W(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun wrapBlob(w: Blob) = wrapBlob(W.Blob(w))
-fun wrapBlob(w: Part) = wrapBlob(W.Part(w))
+fun wrapBlob(w: Blob) = wrapBlob(wrapBlob_W.Blob(w))
+fun wrapBlob(w: Part) = wrapBlob(wrapBlob_W.Part(w))
 
 fun tagged(t: Tagged) {
     val w0 = encodeTagged(t)
@@ -288,13 +288,13 @@ fun tagged(t: Tagged) {
 fun tagged(t: Blob) = tagged(Tagged.Blob(t))
 fun tagged(t: Stream) = tagged(Tagged.Stream(t))
 
-fun scalar(v: V?) {
-    val w0 = encodeV(v)
+fun scalar(v: scalar_V?) {
+    val w0 = encodescalar_V(v)
     try { fixtures.union_params.flat.scalar_scalar_V(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun scalar(v: String) = scalar(V.Str(v))
-fun scalar(v: Double) = scalar(V.F64(v))
+fun scalar(v: String) = scalar(scalar_V.Str(v))
+fun scalar(v: Double) = scalar(scalar_V.F64(v))
 
 fun sendRest(body: Body) {
     val w0 = encodeBody(body)
@@ -319,14 +319,14 @@ fun configure(s: Universal) {
     try { fixtures.union_params.flat.configure_Universal(s) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun compare(operand: Operand) {
-    val w0 = encodeOperand(operand)
+fun compare(operand: compare_Operand) {
+    val w0 = encodecompare_Operand(operand)
     try { fixtures.union_params.flat.compare_compare_Operand(w0.arm, w0.s0, w0.s1, w0.s2) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun compare(operand: String) = compare(Operand.Str(operand))
-fun compare(operand: Double) = compare(Operand.F64(operand))
-fun compare(operand: Boolean) = compare(Operand.Bool(operand))
+fun compare(operand: String) = compare(compare_Operand.Str(operand))
+fun compare(operand: Double) = compare(compare_Operand.F64(operand))
+fun compare(operand: Boolean) = compare(compare_Operand.Bool(operand))
 
 fun Filter(): Filter {
     val r0 = fixtures.union_params.flat.Filter_new()
@@ -545,17 +545,17 @@ fun JsAny.toWrapped(): Wrapped {
     return decodeWrapped(r1, s2)!!
 }
 
-/** `W` as its box: its arm's JS value. */
-fun W.toJs(): JsAny {
-    val w0 = encodeW(this)
+/** `wrapBlob_W` as its box: its arm's JS value. */
+fun wrapBlob_W.toJs(): JsAny {
+    val w0 = encodewrapBlob_W(this)
     return fixtures.union_params.flat.box_wrapBlob_W(w0.arm, w0.s0)!!
 }
 
-/** The `W` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toW(): W {
+/** The `wrapBlob_W` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.towrapBlob_W(): wrapBlob_W {
     val r1 = fixtures.union_params.flat.unbox_wrapBlob_W(this)
     val s2 = fixtures.union_params.flat.ret_externref()
-    return decodeW(r1, s2)!!
+    return decodewrapBlob_W(r1, s2)!!
 }
 
 /** `Tagged` as its box: its arm's JS value. */
@@ -571,33 +571,33 @@ fun JsAny.toTagged(): Tagged {
     return decodeTagged(r1, s2)!!
 }
 
-/** `V` as its box: its arm's JS value. */
-fun V.toJs(): JsAny {
-    val w0 = encodeV(this)
+/** `scalar_V` as its box: its arm's JS value. */
+fun scalar_V.toJs(): JsAny {
+    val w0 = encodescalar_V(this)
     return fixtures.union_params.flat.box_scalar_V(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `V` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toV(): V {
+/** The `scalar_V` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toscalar_V(): scalar_V {
     val r1 = fixtures.union_params.flat.unbox_scalar_V(this)
     val s2 = fixtures.union_params.flat.ret_externref()
     val s3 = fixtures.union_params.flat.ret_f64()
-    return decodeV(r1, s2, s3)!!
+    return decodescalar_V(r1, s2, s3)!!
 }
 
-/** `Operand` as its box: its arm's JS value. */
-fun Operand.toJs(): JsAny {
-    val w0 = encodeOperand(this)
+/** `compare_Operand` as its box: its arm's JS value. */
+fun compare_Operand.toJs(): JsAny {
+    val w0 = encodecompare_Operand(this)
     return fixtures.union_params.flat.box_compare_Operand(w0.arm, w0.s0, w0.s1, w0.s2)!!
 }
 
-/** The `Operand` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOperand(): Operand {
+/** The `compare_Operand` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.tocompare_Operand(): compare_Operand {
     val r1 = fixtures.union_params.flat.unbox_compare_Operand(this)
     val s2 = fixtures.union_params.flat.ret_externref()
     val s3 = fixtures.union_params.flat.ret_f64()
     val s4 = fixtures.union_params.flat.ret_i32()
-    return decodeOperand(r1, s2, s3, s4)!!
+    return decodecompare_Operand(r1, s2, s3, s4)!!
 }
 
 /** `Filter_Eq` as its box: its arm's JS value. */
@@ -878,24 +878,24 @@ fun decodeWrapped(arm: Int, s0: JsAny?): Wrapped? = when (arm) {
     else -> throw IllegalStateException("Wrapped: arm $arm")
 }
 
-sealed interface W {
-    data class Blob(val value: fixtures.union_params.Blob) : W
-    data class Part(val value: fixtures.union_params.Part) : W
+sealed interface wrapBlob_W {
+    data class Blob(val value: fixtures.union_params.Blob) : wrapBlob_W
+    data class Part(val value: fixtures.union_params.Part) : wrapBlob_W
 }
 
-class WWire(val arm: Int, val s0: JsAny?)
+class wrapBlob_WWire(val arm: Int, val s0: JsAny?)
 
-fun encodeW(v: W?): WWire = when (v) {
-    null -> WWire(0, null)
-    is W.Blob -> WWire(1, v.value)
-    is W.Part -> WWire(2, v.value)
+fun encodewrapBlob_W(v: wrapBlob_W?): wrapBlob_WWire = when (v) {
+    null -> wrapBlob_WWire(0, null)
+    is wrapBlob_W.Blob -> wrapBlob_WWire(1, v.value)
+    is wrapBlob_W.Part -> wrapBlob_WWire(2, v.value)
 }
 
-fun decodeW(arm: Int, s0: JsAny?): W? = when (arm) {
+fun decodewrapBlob_W(arm: Int, s0: JsAny?): wrapBlob_W? = when (arm) {
     0 -> null
-    1 -> W.Blob(s0!!.unsafeCast<Blob>())
-    2 -> W.Part(s0!!.unsafeCast<Part>())
-    else -> throw IllegalStateException("W: arm $arm")
+    1 -> wrapBlob_W.Blob(s0!!.unsafeCast<Blob>())
+    2 -> wrapBlob_W.Part(s0!!.unsafeCast<Part>())
+    else -> throw IllegalStateException("wrapBlob_W: arm $arm")
 }
 
 sealed interface Tagged {
@@ -918,47 +918,47 @@ fun decodeTagged(arm: Int, s0: JsAny?): Tagged? = when (arm) {
     else -> throw IllegalStateException("Tagged: arm $arm")
 }
 
-sealed interface V {
-    data class Str(val value: String) : V
-    data class F64(val value: Double) : V
+sealed interface scalar_V {
+    data class Str(val value: String) : scalar_V
+    data class F64(val value: Double) : scalar_V
 }
 
-class VWire(val arm: Int, val s0: JsAny?, val s1: Double)
+class scalar_VWire(val arm: Int, val s0: JsAny?, val s1: Double)
 
-fun encodeV(v: V?): VWire = when (v) {
-    null -> VWire(0, null, 0.0)
-    is V.Str -> VWire(1, v.value.toJsString(), 0.0)
-    is V.F64 -> VWire(2, null, v.value)
+fun encodescalar_V(v: scalar_V?): scalar_VWire = when (v) {
+    null -> scalar_VWire(0, null, 0.0)
+    is scalar_V.Str -> scalar_VWire(1, v.value.toJsString(), 0.0)
+    is scalar_V.F64 -> scalar_VWire(2, null, v.value)
 }
 
-fun decodeV(arm: Int, s0: JsAny?, s1: Double): V? = when (arm) {
+fun decodescalar_V(arm: Int, s0: JsAny?, s1: Double): scalar_V? = when (arm) {
     0 -> null
-    1 -> V.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> V.F64(s1)
-    else -> throw IllegalStateException("V: arm $arm")
+    1 -> scalar_V.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> scalar_V.F64(s1)
+    else -> throw IllegalStateException("scalar_V: arm $arm")
 }
 
-sealed interface Operand {
-    data class Str(val value: String) : Operand
-    data class F64(val value: Double) : Operand
-    data class Bool(val value: Boolean) : Operand
+sealed interface compare_Operand {
+    data class Str(val value: String) : compare_Operand
+    data class F64(val value: Double) : compare_Operand
+    data class Bool(val value: Boolean) : compare_Operand
 }
 
-class OperandWire(val arm: Int, val s0: JsAny?, val s1: Double, val s2: Int)
+class compare_OperandWire(val arm: Int, val s0: JsAny?, val s1: Double, val s2: Int)
 
-fun encodeOperand(v: Operand?): OperandWire = when (v) {
-    null -> OperandWire(0, null, 0.0, 0)
-    is Operand.Str -> OperandWire(1, v.value.toJsString(), 0.0, 0)
-    is Operand.F64 -> OperandWire(2, null, v.value, 0)
-    is Operand.Bool -> OperandWire(3, null, 0.0, (if (v.value) 1 else 0))
+fun encodecompare_Operand(v: compare_Operand?): compare_OperandWire = when (v) {
+    null -> compare_OperandWire(0, null, 0.0, 0)
+    is compare_Operand.Str -> compare_OperandWire(1, v.value.toJsString(), 0.0, 0)
+    is compare_Operand.F64 -> compare_OperandWire(2, null, v.value, 0)
+    is compare_Operand.Bool -> compare_OperandWire(3, null, 0.0, (if (v.value) 1 else 0))
 }
 
-fun decodeOperand(arm: Int, s0: JsAny?, s1: Double, s2: Int): Operand? = when (arm) {
+fun decodecompare_Operand(arm: Int, s0: JsAny?, s1: Double, s2: Int): compare_Operand? = when (arm) {
     0 -> null
-    1 -> Operand.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> Operand.F64(s1)
-    3 -> Operand.Bool((s2 != 0))
-    else -> throw IllegalStateException("Operand: arm $arm")
+    1 -> compare_Operand.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> compare_Operand.F64(s1)
+    3 -> compare_Operand.Bool((s2 != 0))
+    else -> throw IllegalStateException("compare_Operand: arm $arm")
 }
 
 sealed interface Filter_Eq {

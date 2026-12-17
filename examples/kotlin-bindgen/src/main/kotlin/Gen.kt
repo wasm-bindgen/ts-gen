@@ -82,7 +82,7 @@ class Gen(
     private var at = ""
 
     init {
-        names += declNames(low.decls, low.members)
+        names += declNames(low.decls)
         for (d in low.decls) if (d.kind == "class" || d.kind == "interface") classes[d.path] = d
         for (d in low.decls) {
             val e = d.enum ?: continue
@@ -111,21 +111,17 @@ class Gen(
     private fun declOf(l: EnumL): DeclL? = enumDecls[l.path]
 
     /**
-     * Kotlin names for declarations: simple, or by path where simple names collide. An enum in
-     * its owner's namespace, a class's, an interface's or a function's, is always by path: its
-     * name is its use's alone (`Request.Cache`).
+     * Kotlin names for declarations: simple, or by path where simple names collide. An enum in a
+     * namespace is always by path (`Request.Cache` → `Request_Cache`), so its name doesn't depend
+     * on `members` and matches across `--with` libs.
      */
-    private fun declNames(decls: List<DeclL>, functions: List<MemberL> = emptyList()): Map<String, String> {
+    private fun declNames(decls: List<DeclL>): Map<String, String> {
         val typed = decls.filter { it.kind in setOf("class", "interface", "enum", "alias") }
         val count = typed.groupingBy { sanitize(it.name) }.eachCount()
-        val owners = decls.filter { it.kind == "class" || it.kind == "interface" }.map { it.path }.toSet() +
-            functions.filter { it.owner == null && it.name != null }.map { m ->
-                (m.module?.let { "\"$it\"." } ?: "") + (m.namespace + m.name!!).joinToString(".")
-            }
         return typed.associate { d ->
             val simple = sanitize(d.name)
-            val owned = d.kind == "enum" && d.path.substringBeforeLast('.', "") in owners
-            val n = if (count[simple] == 1 && !owned) simple else sanitize(d.path)
+            val inNamespace = d.path != (d.module?.let { "\"$it\"." } ?: "") + d.name
+            val n = if (count[simple] == 1 && !(d.kind == "enum" && inNamespace)) simple else sanitize(d.path)
             d.path to if (n in reserved) "${n}_" else n
         }
     }

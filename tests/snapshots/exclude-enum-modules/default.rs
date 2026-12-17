@@ -6,12 +6,12 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> grade::Return2;
+    pub fn grade() -> grade::Return;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<grade::Return2, JsValue>;
+    pub fn try_grade() -> Result<grade::Return, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -62,12 +62,12 @@ pub mod scale {
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(js_name = "grade")]
-    pub fn grade_2() -> grade::Return;
+    pub fn grade_2() -> grade::Return2;
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade_2() -> Result<grade::Return, JsValue>;
+    pub fn try_grade_2() -> Result<grade::Return2, JsValue>;
 }
 pub mod inner {
     #[allow(unused_imports)]
@@ -178,7 +178,7 @@ pub mod grade {
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum Return {
+    pub enum Return2 {
         Zero = 0u32,
         Five = 5u32,
         N10 = 10u32,
@@ -186,7 +186,7 @@ pub mod grade {
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
-    pub enum Return2 {
+    pub enum Return {
         Zero = 0u32,
         One = 1u32,
         Two = 2u32,

@@ -256,18 +256,18 @@ fun JsAny.toLonely(): Lonely {
     return decodeLonely(r1, s2)!!
 }
 
-/** `Return` as its box: its arm's JS value. */
-fun Return.toJs(): JsAny {
-    val w0 = encodeReturn(this)
+/** `fields_Return` as its box: its arm's JS value. */
+fun fields_Return.toJs(): JsAny {
+    val w0 = encodefields_Return(this)
     return fixtures.aliases.flat.box_fields_Return(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `Return` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toReturn(): Return {
+/** The `fields_Return` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.tofields_Return(): fields_Return {
     val r1 = fixtures.aliases.flat.unbox_fields_Return(this)
     val s2 = fixtures.aliases.flat.ret_externref()
     val s3 = fixtures.aliases.flat.ret_i32()
-    return decodeReturn(r1, s2, s3)!!
+    return decodefields_Return(r1, s2, s3)!!
 }
 
 /** `Flag_Mode` as its box: its arm's JS value. */
@@ -369,24 +369,24 @@ fun decodeLonely(arm: Int, s0: JsAny?): Lonely? = when (arm) {
     else -> throw IllegalStateException("Lonely: arm $arm")
 }
 
-sealed interface Return {
-    data class Str(val value: String) : Return
-    data class Bool(val value: Boolean) : Return
+sealed interface fields_Return {
+    data class Str(val value: String) : fields_Return
+    data class Bool(val value: Boolean) : fields_Return
 }
 
-class ReturnWire(val arm: Int, val s0: JsAny?, val s1: Int)
+class fields_ReturnWire(val arm: Int, val s0: JsAny?, val s1: Int)
 
-fun encodeReturn(v: Return?): ReturnWire = when (v) {
-    null -> ReturnWire(0, null, 0)
-    is Return.Str -> ReturnWire(1, v.value.toJsString(), 0)
-    is Return.Bool -> ReturnWire(2, null, (if (v.value) 1 else 0))
+fun encodefields_Return(v: fields_Return?): fields_ReturnWire = when (v) {
+    null -> fields_ReturnWire(0, null, 0)
+    is fields_Return.Str -> fields_ReturnWire(1, v.value.toJsString(), 0)
+    is fields_Return.Bool -> fields_ReturnWire(2, null, (if (v.value) 1 else 0))
 }
 
-fun decodeReturn(arm: Int, s0: JsAny?, s1: Int): Return? = when (arm) {
+fun decodefields_Return(arm: Int, s0: JsAny?, s1: Int): fields_Return? = when (arm) {
     0 -> null
-    1 -> Return.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> Return.Bool((s1 != 0))
-    else -> throw IllegalStateException("Return: arm $arm")
+    1 -> fields_Return.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> fields_Return.Bool((s1 != 0))
+    else -> throw IllegalStateException("fields_Return: arm $arm")
 }
 
 enum class Flag_Mode(val index: Int) {

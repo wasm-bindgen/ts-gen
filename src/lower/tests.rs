@@ -3062,6 +3062,48 @@ declare module "m" {
     );
 }
 
+#[test]
+fn an_owner_s_enum_avoids_enums_the_namespace_pass_added_inside_it() {
+    let text = ir(r#"
+declare namespace Foo {
+  export interface Inner {
+    f(x: string | number): void;
+    f(x: string | boolean): void;
+  }
+}
+interface Foo {
+  strOrBool: "a" | "b";
+}
+"#);
+    assert_lines(&text, &["  get strOrBool(): Foo.StrOrBoolKind;"]);
+}
+
+#[test]
+fn an_owner_namespace_only_carries_js_name_when_escaped() {
+    let literal = ir(r#"
+interface Unit_ { kind: "a" | "b"; }
+declare function unit_(kind: "c" | "d"): void;
+"#);
+    assert!(
+        !literal.contains("@js(name = \"Unit\")") && !literal.contains("@js(name = \"unit\")"),
+        "{literal}"
+    );
+    assert_lines(&literal, &["namespace Unit_ {", "namespace unit_ {"]);
+
+    let escaped = ir(r#"
+interface Unit { kind: "a" | "b"; }
+declare function unit(kind: "c" | "d"): void;
+declare function mut(kind: "e" | "f"): void;
+"#);
+    for block in [
+        "@js(name = \"Unit\")\nnamespace Unit_ {",
+        "@js(name = \"unit\")\nnamespace unit_ {",
+        "@js(name = \"mut\")\nnamespace mut_ {",
+    ] {
+        assert!(escaped.contains(block), "no `{block}` in\n{escaped}");
+    }
+}
+
 /// The interfaces `text` declares.
 fn interfaces(text: &str) -> Vec<&str> {
     text.lines()

@@ -91,7 +91,7 @@ suspend fun json(request: HttpRequest): Response {
     val invalid = try {
         JSON.parse("{oops")
         "parsed"
-    } catch (e: SyntaxErrException) {
+    } catch (e: JSON_SyntaxErrException) {
         "a SyntaxError"
     }
     copy.setNote("${order.quantity} x ${order.item}, tags ${order.tags}; parsing \"{oops\" threw $invalid")

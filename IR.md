@@ -122,7 +122,7 @@ copies the string into the language's carrier.
   * A user declaration with one of these names is written under an escaped
     name, with `@js(name = "...")` carrying the JS name: `@js(name = "List")
     class List_ {}`. The producer escapes keywords the same way.
-  * A declaration in a namespace may keep the name: a path names it
+  * A type declaration in a namespace may keep the name: a path names it
     through the namespace (`Duration.Unit`), which no built-in is, and a
     bare `Unit` there is still the built-in.
 * Attributes go before a declaration, member or arm, on the line before or

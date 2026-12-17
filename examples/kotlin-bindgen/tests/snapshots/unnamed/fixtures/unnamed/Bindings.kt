@@ -170,16 +170,16 @@ fun SearchResponse(response: String): SearchResponse {
     return r0!!.unsafeCast<SearchResponse>()
 }
 
-fun dispatch(event: dispatch_Event): Return {
+fun dispatch(event: dispatch_Event): dispatch_Return {
     val w0 = encodedispatch_Event(event)
     val r1 = try { fixtures.unnamed.flat.dispatch_dispatch_Event(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s2 = fixtures.unnamed.flat.ret_externref()
-    return decodeReturn(r1, s2)!!
+    return decodedispatch_Return(r1, s2)!!
 }
 
-fun dispatch(event: CloseEvent): Return = dispatch(dispatch_Event.CloseEvent(event))
-fun dispatch(event: MessageEvent): Return = dispatch(dispatch_Event.MessageEvent(event))
-fun dispatch(event: Event): Return = dispatch(dispatch_Event.Event(event))
+fun dispatch(event: CloseEvent): dispatch_Return = dispatch(dispatch_Event.CloseEvent(event))
+fun dispatch(event: MessageEvent): dispatch_Return = dispatch(dispatch_Event.MessageEvent(event))
+fun dispatch(event: Event): dispatch_Return = dispatch(dispatch_Event.Event(event))
 
 fun <T : JsAny?> pick(x: T): T {
     val r0 = try { fixtures.unnamed.flat.pick_T(x) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -226,17 +226,17 @@ fun JsAny.todispatch_Event(): dispatch_Event {
     return decodedispatch_Event(r1, s2)!!
 }
 
-/** `Return` as its box: its arm's JS value. */
-fun Return.toJs(): JsAny {
-    val w0 = encodeReturn(this)
+/** `dispatch_Return` as its box: its arm's JS value. */
+fun dispatch_Return.toJs(): JsAny {
+    val w0 = encodedispatch_Return(this)
     return fixtures.unnamed.flat.box_dispatch_Return(w0.arm, w0.s0)!!
 }
 
-/** The `Return` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toReturn(): Return {
+/** The `dispatch_Return` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.todispatch_Return(): dispatch_Return {
     val r1 = fixtures.unnamed.flat.unbox_dispatch_Return(this)
     val s2 = fixtures.unnamed.flat.ret_externref()
-    return decodeReturn(r1, s2)!!
+    return decodedispatch_Return(r1, s2)!!
 }
 
 sealed interface Either {
@@ -302,24 +302,24 @@ fun decodedispatch_Event(arm: Int, s0: JsAny?): dispatch_Event? = when (arm) {
     else -> throw IllegalStateException("dispatch_Event: arm $arm")
 }
 
-sealed interface Return {
-    data class CloseEvent(val value: fixtures.unnamed.CloseEvent) : Return
-    data class MessageEvent(val value: fixtures.unnamed.MessageEvent) : Return
+sealed interface dispatch_Return {
+    data class CloseEvent(val value: fixtures.unnamed.CloseEvent) : dispatch_Return
+    data class MessageEvent(val value: fixtures.unnamed.MessageEvent) : dispatch_Return
 }
 
-class ReturnWire(val arm: Int, val s0: JsAny?)
+class dispatch_ReturnWire(val arm: Int, val s0: JsAny?)
 
-fun encodeReturn(v: Return?): ReturnWire = when (v) {
-    null -> ReturnWire(0, null)
-    is Return.CloseEvent -> ReturnWire(1, v.value)
-    is Return.MessageEvent -> ReturnWire(2, v.value)
+fun encodedispatch_Return(v: dispatch_Return?): dispatch_ReturnWire = when (v) {
+    null -> dispatch_ReturnWire(0, null)
+    is dispatch_Return.CloseEvent -> dispatch_ReturnWire(1, v.value)
+    is dispatch_Return.MessageEvent -> dispatch_ReturnWire(2, v.value)
 }
 
-fun decodeReturn(arm: Int, s0: JsAny?): Return? = when (arm) {
+fun decodedispatch_Return(arm: Int, s0: JsAny?): dispatch_Return? = when (arm) {
     0 -> null
-    1 -> Return.CloseEvent(s0!!.unsafeCast<CloseEvent>())
-    2 -> Return.MessageEvent(s0!!.unsafeCast<MessageEvent>())
-    else -> throw IllegalStateException("Return: arm $arm")
+    1 -> dispatch_Return.CloseEvent(s0!!.unsafeCast<CloseEvent>())
+    2 -> dispatch_Return.MessageEvent(s0!!.unsafeCast<MessageEvent>())
+    else -> throw IllegalStateException("dispatch_Return: arm $arm")
 }
 
 sealed interface Err {

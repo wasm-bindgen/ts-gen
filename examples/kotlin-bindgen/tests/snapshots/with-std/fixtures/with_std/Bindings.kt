@@ -45,44 +45,44 @@ val Error.code: Double
 
 external interface FormatSettings : JsAny
 
-val FormatSettings.locales: LocalesArgument?
+val FormatSettings.locales: Intl_LocalesArgument?
     get() {
         val r0 = fixtures.with_std.flat.FormatSettings_get_locales(this)
         val s1 = fixtures.with_std.flat.ret_externref()
-        return decodeLocalesArgument(r0, s1)
+        return decodeIntl_LocalesArgument(r0, s1)
     }
 
-fun FormatSettings.setLocales(value: LocalesArgument) {
-    val w0 = encodeLocalesArgument(value)
+fun FormatSettings.setLocales(value: Intl_LocalesArgument) {
+    val w0 = encodeIntl_LocalesArgument(value)
     fixtures.with_std.flat.FormatSettings_set_locales_Intl_LocalesArgument(this, w0.arm, w0.s0)
 }
 
-fun FormatSettings.setLocales(value: String) = setLocales(LocalesArgument.Str(value))
-fun FormatSettings.setLocales(value: List<String>) = setLocales(LocalesArgument.StrArray(value))
+fun FormatSettings.setLocales(value: String) = setLocales(Intl_LocalesArgument.Str(value))
+fun FormatSettings.setLocales(value: List<String>) = setLocales(Intl_LocalesArgument.StrArray(value))
 
-val FormatSettings.required: LocalesArgument?
+val FormatSettings.required: Intl_LocalesArgument?
     get() {
         val r0 = fixtures.with_std.flat.FormatSettings_get_required(this)
         val s1 = fixtures.with_std.flat.ret_externref()
-        return decodeLocalesArgument(r0, s1)
+        return decodeIntl_LocalesArgument(r0, s1)
     }
 
-fun FormatSettings.setRequired(value: LocalesArgument) {
-    val w0 = encodeLocalesArgument(value)
+fun FormatSettings.setRequired(value: Intl_LocalesArgument) {
+    val w0 = encodeIntl_LocalesArgument(value)
     fixtures.with_std.flat.FormatSettings_set_required_Intl_LocalesArgument(this, w0.arm, w0.s0)
 }
 
-fun FormatSettings.setRequired(value: String) = setRequired(LocalesArgument.Str(value))
-fun FormatSettings.setRequired(value: List<String>) = setRequired(LocalesArgument.StrArray(value))
+fun FormatSettings.setRequired(value: String) = setRequired(Intl_LocalesArgument.Str(value))
+fun FormatSettings.setRequired(value: List<String>) = setRequired(Intl_LocalesArgument.StrArray(value))
 
-var FormatSettings.nullable: LocalesArgument?
+var FormatSettings.nullable: Intl_LocalesArgument?
     get() {
         val r0 = fixtures.with_std.flat.FormatSettings_get_nullable(this)
         val s1 = fixtures.with_std.flat.ret_externref()
-        return decodeLocalesArgument(r0, s1)
+        return decodeIntl_LocalesArgument(r0, s1)
     }
     set(value) {
-        val w2 = encodeLocalesArgument(value)
+        val w2 = encodeIntl_LocalesArgument(value)
         fixtures.with_std.flat.FormatSettings_set_nullable_Intl_LocalesArgument(this, w2.arm, w2.s0)
     }
 
@@ -117,19 +117,19 @@ fun fail(reason: String): Error {
     return r2!!.unsafeCast<Error>()
 }
 
-fun FormatSettings(required: LocalesArgument?, nullable: LocalesArgument?): FormatSettings {
-    val w0 = encodeLocalesArgument(required)
-    val w1 = encodeLocalesArgument(nullable)
+fun FormatSettings(required: Intl_LocalesArgument?, nullable: Intl_LocalesArgument?): FormatSettings {
+    val w0 = encodeIntl_LocalesArgument(required)
+    val w1 = encodeIntl_LocalesArgument(nullable)
     val r2 = fixtures.with_std.flat.FormatSettings_new_Intl_LocalesArgument_Intl_LocalesArgument(w0.arm, w0.s0, w1.arm, w1.s0)
     return r2!!.unsafeCast<FormatSettings>()
 }
 
-fun FormatSettings(required: String, nullable: LocalesArgument?): FormatSettings = FormatSettings(LocalesArgument.Str(required), nullable)
-fun FormatSettings(required: List<String>, nullable: LocalesArgument?): FormatSettings = FormatSettings(LocalesArgument.StrArray(required), nullable)
-fun FormatSettings(required: LocalesArgument?, nullable: String): FormatSettings = FormatSettings(required, LocalesArgument.Str(nullable))
-fun FormatSettings(required: LocalesArgument?, nullable: List<String>): FormatSettings = FormatSettings(required, LocalesArgument.StrArray(nullable))
+fun FormatSettings(required: String, nullable: Intl_LocalesArgument?): FormatSettings = FormatSettings(Intl_LocalesArgument.Str(required), nullable)
+fun FormatSettings(required: List<String>, nullable: Intl_LocalesArgument?): FormatSettings = FormatSettings(Intl_LocalesArgument.StrArray(required), nullable)
+fun FormatSettings(required: Intl_LocalesArgument?, nullable: String): FormatSettings = FormatSettings(required, Intl_LocalesArgument.Str(nullable))
+fun FormatSettings(required: Intl_LocalesArgument?, nullable: List<String>): FormatSettings = FormatSettings(required, Intl_LocalesArgument.StrArray(nullable))
 
-fun display(style: Style) {
+fun display(style: display_Style) {
     try { fixtures.with_std.flat.display_display_Style(style.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
@@ -143,14 +143,14 @@ fun describe(s: fixtures.std.Symbol): String {
     return r0!!.unsafeCast<JsString>().toString()
 }
 
-fun keyOf(k: K) {
-    val w0 = encodeK(k)
+fun keyOf(k: keyOf_K) {
+    val w0 = encodekeyOf_K(k)
     try { fixtures.with_std.flat.keyOf_keyOf_K(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun keyOf(k: String) = keyOf(K.Str(k))
-fun keyOf(k: Double) = keyOf(K.F64(k))
-fun keyOf(k: fixtures.std.Symbol) = keyOf(K.Symbol(k))
+fun keyOf(k: String) = keyOf(keyOf_K.Str(k))
+fun keyOf(k: Double) = keyOf(keyOf_K.F64(k))
+fun keyOf(k: fixtures.std.Symbol) = keyOf(keyOf_K.Symbol(k))
 
 val tag: fixtures.std.Symbol
     get() {
@@ -158,94 +158,94 @@ val tag: fixtures.std.Symbol
         return r0!!.unsafeCast<fixtures.std.Symbol>()
     }
 
-/** `LocalesArgument` as its box: its arm's JS value. */
-fun LocalesArgument.toJs(): JsAny {
-    val w0 = encodeLocalesArgument(this)
+/** `Intl_LocalesArgument` as its box: its arm's JS value. */
+fun Intl_LocalesArgument.toJs(): JsAny {
+    val w0 = encodeIntl_LocalesArgument(this)
     return fixtures.with_std.flat.box_Intl_LocalesArgument(w0.arm, w0.s0)!!
 }
 
-/** The `LocalesArgument` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLocalesArgument(): LocalesArgument {
+/** The `Intl_LocalesArgument` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toIntl_LocalesArgument(): Intl_LocalesArgument {
     val r1 = fixtures.with_std.flat.unbox_Intl_LocalesArgument(this)
     val s2 = fixtures.with_std.flat.ret_externref()
-    return decodeLocalesArgument(r1, s2)!!
+    return decodeIntl_LocalesArgument(r1, s2)!!
 }
 
-/** `Style` as its box: its arm's JS value. */
-fun Style.toJs(): JsAny {
+/** `display_Style` as its box: its arm's JS value. */
+fun display_Style.toJs(): JsAny {
     return fixtures.with_std.flat.box_display_Style(this.index)!!
 }
 
-/** The `Style` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toStyle(): Style {
+/** The `display_Style` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.todisplay_Style(): display_Style {
     val r0 = fixtures.with_std.flat.unbox_display_Style(this)
-    return Style.fromIndex(r0)
+    return display_Style.fromIndex(r0)
 }
 
-/** `K` as its box: its arm's JS value. */
-fun K.toJs(): JsAny {
-    val w0 = encodeK(this)
+/** `keyOf_K` as its box: its arm's JS value. */
+fun keyOf_K.toJs(): JsAny {
+    val w0 = encodekeyOf_K(this)
     return fixtures.with_std.flat.box_keyOf_K(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `K` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toK(): K {
+/** The `keyOf_K` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.tokeyOf_K(): keyOf_K {
     val r1 = fixtures.with_std.flat.unbox_keyOf_K(this)
     val s2 = fixtures.with_std.flat.ret_externref()
     val s3 = fixtures.with_std.flat.ret_f64()
-    return decodeK(r1, s2, s3)!!
+    return decodekeyOf_K(r1, s2, s3)!!
 }
 
-sealed interface LocalesArgument {
-    data class Str(val value: String) : LocalesArgument
-    data class StrArray(val value: List<String>) : LocalesArgument
+sealed interface Intl_LocalesArgument {
+    data class Str(val value: String) : Intl_LocalesArgument
+    data class StrArray(val value: List<String>) : Intl_LocalesArgument
 }
 
-class LocalesArgumentWire(val arm: Int, val s0: JsAny?)
+class Intl_LocalesArgumentWire(val arm: Int, val s0: JsAny?)
 
-fun encodeLocalesArgument(v: LocalesArgument?): LocalesArgumentWire = when (v) {
-    null -> LocalesArgumentWire(0, null)
-    is LocalesArgument.Str -> LocalesArgumentWire(1, v.value.toJsString())
-    is LocalesArgument.StrArray -> LocalesArgumentWire(2, v.value.map { it.toJsString() }.toJsArray())
+fun encodeIntl_LocalesArgument(v: Intl_LocalesArgument?): Intl_LocalesArgumentWire = when (v) {
+    null -> Intl_LocalesArgumentWire(0, null)
+    is Intl_LocalesArgument.Str -> Intl_LocalesArgumentWire(1, v.value.toJsString())
+    is Intl_LocalesArgument.StrArray -> Intl_LocalesArgumentWire(2, v.value.map { it.toJsString() }.toJsArray())
 }
 
-fun decodeLocalesArgument(arm: Int, s0: JsAny?): LocalesArgument? = when (arm) {
+fun decodeIntl_LocalesArgument(arm: Int, s0: JsAny?): Intl_LocalesArgument? = when (arm) {
     0 -> null
-    1 -> LocalesArgument.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> LocalesArgument.StrArray(s0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } })
-    else -> throw IllegalStateException("LocalesArgument: arm $arm")
+    1 -> Intl_LocalesArgument.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> Intl_LocalesArgument.StrArray(s0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } })
+    else -> throw IllegalStateException("Intl_LocalesArgument: arm $arm")
 }
 
-enum class Style(val index: Int) {
+enum class display_Style(val index: Int) {
     Long(1),
     Short(2);
 
     companion object {
-        fun fromIndex(index: Int): Style = entries.first { it.index == index }
+        fun fromIndex(index: Int): display_Style = entries.first { it.index == index }
     }
 }
 
-sealed interface K {
-    data class Str(val value: String) : K
-    data class F64(val value: Double) : K
-    data class Symbol(val value: fixtures.std.Symbol) : K
+sealed interface keyOf_K {
+    data class Str(val value: String) : keyOf_K
+    data class F64(val value: Double) : keyOf_K
+    data class Symbol(val value: fixtures.std.Symbol) : keyOf_K
 }
 
-class KWire(val arm: Int, val s0: JsAny?, val s1: Double)
+class keyOf_KWire(val arm: Int, val s0: JsAny?, val s1: Double)
 
-fun encodeK(v: K?): KWire = when (v) {
-    null -> KWire(0, null, 0.0)
-    is K.Str -> KWire(1, v.value.toJsString(), 0.0)
-    is K.F64 -> KWire(2, null, v.value)
-    is K.Symbol -> KWire(3, v.value, 0.0)
+fun encodekeyOf_K(v: keyOf_K?): keyOf_KWire = when (v) {
+    null -> keyOf_KWire(0, null, 0.0)
+    is keyOf_K.Str -> keyOf_KWire(1, v.value.toJsString(), 0.0)
+    is keyOf_K.F64 -> keyOf_KWire(2, null, v.value)
+    is keyOf_K.Symbol -> keyOf_KWire(3, v.value, 0.0)
 }
 
-fun decodeK(arm: Int, s0: JsAny?, s1: Double): K? = when (arm) {
+fun decodekeyOf_K(arm: Int, s0: JsAny?, s1: Double): keyOf_K? = when (arm) {
     0 -> null
-    1 -> K.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> K.F64(s1)
-    3 -> K.Symbol(s0!!.unsafeCast<fixtures.std.Symbol>())
-    else -> throw IllegalStateException("K: arm $arm")
+    1 -> keyOf_K.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> keyOf_K.F64(s1)
+    3 -> keyOf_K.Symbol(s0!!.unsafeCast<fixtures.std.Symbol>())
+    else -> throw IllegalStateException("keyOf_K: arm $arm")
 }
 
 sealed interface Err {

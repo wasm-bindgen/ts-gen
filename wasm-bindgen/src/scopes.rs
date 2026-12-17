@@ -303,13 +303,34 @@ type Pending = (Vec<String>, Key, String, bool);
 /// JS name ranks for the names of that module.
 type Declared = (Vec<String>, u8, Location);
 
+/// A Rust module segment as [`ident`] spells it, without `r#`, so two
+/// names converting to one Rust identifier (`Super` and `super_`) share
+/// one key.
+fn mod_segment(name: &str) -> String {
+    use syn::ext::IdentExt;
+    ident(name).unraw().to_string()
+}
+
 impl Names {
     /// The names of what `gen` emits of `items`.
     pub(crate) fn build(gen: &Gen<'_>, items: &[Decl]) -> Names {
         let mut names = Names::default();
-        let (mut values, mut types) = (Vec::new(), Vec::new());
-        names.container(gen, items, &At::default(), &mut values, &mut types);
-        names.shared(types);
+        let mut values = Vec::new();
+        let mut by_depth: BTreeMap<usize, Vec<(&[Decl], At<'_>)>> = BTreeMap::new();
+        by_depth.entry(0).or_default().push((items, At::default()));
+        for d in items {
+            if let Decl::Module(m) = d {
+                let inner = At {
+                    module: Some(&m.spec),
+                    ns: Vec::new(),
+                };
+                let depth = names.rust_mod(gen, inner.module, &[]).len();
+                by_depth.entry(depth).or_default().push((&m.items, inner));
+            }
+        }
+        while let Some((depth, containers)) = by_depth.pop_first() {
+            names.level(gen, depth, containers, &mut values, &mut by_depth);
+        }
         let mut modules: BTreeMap<Vec<String>, Vec<(Key, String, bool)>> = BTreeMap::new();
         for (module, key, candidate, is_fn) in values {
             let named = modules.entry(module).or_default();
@@ -342,94 +363,152 @@ impl Names {
         names
     }
 
-    /// Names the declarations of `items`, a container at `at`, and of the
-    /// containers inside it.
-    fn container<'a>(
+    /// Names every container at Rust module `depth` together so types and
+    /// child modules that share a Rust module see each other before
+    /// descending.
+    fn level<'a>(
         &mut self,
         gen: &Gen<'_>,
-        items: &'a [Decl],
-        at: &At<'a>,
+        depth: usize,
+        containers: Vec<(&'a [Decl], At<'a>)>,
         values: &mut Vec<Pending>,
-        types: &mut Vec<Declared>,
+        by_depth: &mut BTreeMap<usize, Vec<(&'a [Decl], At<'a>)>>,
     ) {
-        // Only the top level of a `module` block has an export list.
-        if at.module.is_some() && at.ns.is_empty() {
-            self.exports(gen, items, at);
-        }
-        for d in items {
-            match d {
-                Decl::Class(c) => self.escaped(&c.name, at),
-                Decl::Enum(e) => self.escaped(&e.name, at),
-                Decl::Alias(a) => self.escaped(&a.name, at),
-                _ => {}
+        let mut types = Vec::new();
+        for (items, at) in &containers {
+            // Only the top level of a `module` block has an export list.
+            if at.module.is_some() && at.ns.is_empty() {
+                self.exports(gen, items, at);
+            }
+            for d in *items {
+                match d {
+                    Decl::Class(c) => self.escaped(&c.name, at),
+                    Decl::Enum(e) => self.escaped(&e.name, at),
+                    Decl::Alias(a) => self.escaped(&a.name, at),
+                    _ => {}
+                }
+            }
+            let ns: Vec<String> = at.ns.iter().map(|s| s.to_string()).collect();
+            let module = self.rust_mod(gen, at.module, &ns);
+            let namespace = self.js_namespace(gen, at);
+            let rank = match namespace.last() {
+                Some(js) if !ns.is_empty() => naming_priority(js, &to_snake_case(js)),
+                _ => 0,
+            };
+            for d in *items {
+                let named = matches!(d, Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_));
+                let loc = d.name().filter(|_| named).map(|name| at.loc(name));
+                if let Some(loc) = loc.filter(|loc| gen.surface.ty(loc).is_some()) {
+                    types.push((module.clone(), rank, loc));
+                }
             }
         }
-        let ns: Vec<String> = at.ns.iter().map(|s| s.to_string()).collect();
-        let module = self.rust_mod(gen, at.module, &ns);
-        let namespace = self.js_namespace(gen, at);
-        let rank = match namespace.last() {
-            Some(js) if !ns.is_empty() => naming_priority(js, &to_snake_case(js)),
-            _ => 0,
-        };
-        let mut idents = HashSet::new();
-        for d in items {
-            let named = matches!(d, Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_));
-            let loc = d.name().filter(|_| named).map(|name| at.loc(name));
-            if let Some(loc) = loc.filter(|loc| gen.surface.ty(loc).is_some()) {
-                idents.insert(self.types.get(&loc).unwrap_or(&loc.path[ns.len()]).clone());
-                types.push((module.clone(), rank, loc));
+        self.shared(types);
+        let mut type_idents: HashMap<Vec<String>, HashSet<String>> = HashMap::new();
+        for (items, at) in &containers {
+            let ns: Vec<String> = at.ns.iter().map(|s| s.to_string()).collect();
+            let module = self.rust_mod(gen, at.module, &ns);
+            let idents = type_idents.entry(module).or_default();
+            for d in *items {
+                let named = matches!(d, Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_));
+                let Some(loc) = d.name().filter(|_| named).map(|name| at.loc(name)) else {
+                    continue;
+                };
+                if gen.surface.ty(&loc).is_none() {
+                    continue;
+                }
+                let own = self
+                    .types
+                    .get(&loc)
+                    .map(String::as_str)
+                    .unwrap_or(&loc.path[ns.len()]);
+                idents.insert(mod_segment(own));
+                for alias in self.aliases(&loc) {
+                    idents.insert(mod_segment(alias));
+                }
             }
         }
         // A module spelled as a type beside it (`interface listen` and
         // its `mod listen`) is numbered: both are types' names in Rust.
-        for d in items {
-            let Decl::Namespace(n) = d else { continue };
-            let inner: Vec<String> = ns.iter().cloned().chain([n.name.clone()]).collect();
-            let name = self
-                .rust_mod(gen, at.module, &inner)
-                .pop()
-                .unwrap_or_default();
-            if idents.contains(&name) {
-                let numbered = (2..).map(|n| format!("{name}_{n}"));
-                let free = numbered.into_iter().find(|n| !idents.contains(n));
-                self.mods.insert(at.loc(&n.name), free.unwrap_or(name));
+        let empty = HashSet::new();
+        for (items, at) in &containers {
+            let ns: Vec<String> = at.ns.iter().map(|s| s.to_string()).collect();
+            let module = self.rust_mod(gen, at.module, &ns);
+            let idents = type_idents.get(&module).unwrap_or(&empty);
+            for d in *items {
+                let child = match d {
+                    Decl::Namespace(n) => Some(n.name.as_str()),
+                    Decl::Enum(e)
+                        if !e.members.is_empty()
+                            && !items
+                                .iter()
+                                .any(|o| matches!(o, Decl::Namespace(n) if n.name == e.name)) =>
+                    {
+                        Some(e.name.as_str())
+                    }
+                    _ => None,
+                };
+                let Some(child) = child else { continue };
+                let loc = at.loc(child);
+                let inner: Vec<String> = ns.iter().cloned().chain([child.to_string()]).collect();
+                let name = self
+                    .rust_mod(gen, at.module, &inner)
+                    .pop()
+                    .unwrap_or_default();
+                if idents.contains(&name) {
+                    let numbered = (2..).map(|n| format!("{name}_{n}"));
+                    let free = numbered.into_iter().find(|n| !idents.contains(n));
+                    self.mods.insert(loc.clone(), free.unwrap_or(name));
+                }
+                if let Some(aliases) = self.mod_aliases.get_mut(&loc) {
+                    for alias in aliases.iter_mut() {
+                        let seg = mod_segment(alias);
+                        if idents.contains(&seg) {
+                            let numbered = (2..).map(|n| format!("{seg}_{n}"));
+                            if let Some(free) = numbered.into_iter().find(|n| !idents.contains(n)) {
+                                *alias = free;
+                            }
+                        }
+                    }
+                }
             }
         }
-        for d in items {
-            match d {
-                Decl::Namespace(n) => {
-                    self.container(gen, &n.items, &at.inside(&n.name), values, types)
-                }
-                Decl::Module(m) => {
-                    let inner = At {
-                        module: Some(&m.spec),
-                        ns: Vec::new(),
-                    };
-                    self.container(gen, &m.items, &inner, values, types)
-                }
-                Decl::Member(m) if !m.export => {
-                    if gen
-                        .surface
-                        .value(&at.loc(m.kind.name().unwrap_or_default()))
-                    {
-                        value(gen, m, at, &module, &namespace, values);
+        for (items, at) in containers {
+            let ns: Vec<String> = at.ns.iter().map(|s| s.to_string()).collect();
+            let module = self.rust_mod(gen, at.module, &ns);
+            let namespace = self.js_namespace(gen, &at);
+            for d in items {
+                match d {
+                    Decl::Namespace(n) => {
+                        by_depth
+                            .entry(depth + 1)
+                            .or_default()
+                            .push((&n.items, at.inside(&n.name)));
                     }
-                }
-                // An enum's statics are the functions of a module of its
-                // name.
-                Decl::Enum(e) => {
-                    let Some(held) = gen.surface.ty(&at.loc(&e.name)) else {
-                        continue;
-                    };
-                    let inner = at.inside(&e.name);
-                    let ns: Vec<String> = inner.ns.iter().map(|s| s.to_string()).collect();
-                    let module = self.rust_mod(gen, inner.module, &ns);
-                    let namespace = self.js_namespace(gen, &inner);
-                    for m in e.members.iter().filter(|m| held.keeps(m)) {
-                        value(gen, m, &inner, &module, &namespace, values);
+                    Decl::Member(m) if !m.export => {
+                        if gen
+                            .surface
+                            .value(&at.loc(m.kind.name().unwrap_or_default()))
+                        {
+                            value(gen, m, &at, &module, &namespace, values);
+                        }
                     }
+                    // An enum's statics are the functions of a module of its
+                    // name.
+                    Decl::Enum(e) => {
+                        let Some(held) = gen.surface.ty(&at.loc(&e.name)) else {
+                            continue;
+                        };
+                        let inner = at.inside(&e.name);
+                        let ns: Vec<String> = inner.ns.iter().map(|s| s.to_string()).collect();
+                        let module = self.rust_mod(gen, inner.module, &ns);
+                        let namespace = self.js_namespace(gen, &inner);
+                        for m in e.members.iter().filter(|m| held.keeps(m)) {
+                            value(gen, m, &inner, &module, &namespace, values);
+                        }
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
         }
     }
@@ -450,6 +529,14 @@ impl Names {
                 own.unwrap_or_default()
             };
             let mut scope = LocalScope::default();
+            for loc in &locs {
+                let own = name(self, loc);
+                for alias in self.aliases(loc) {
+                    if *alias != own {
+                        scope.claim(alias.clone());
+                    }
+                }
+            }
             let mut again = Vec::new();
             for loc in locs {
                 if !scope.claim(name(self, loc)) {
@@ -582,10 +669,11 @@ impl Names {
                 module: module.map(Into::into),
                 path: ns[..=n].to_vec(),
             };
-            out.push(match self.mods.get(&loc) {
+            let seg = match self.mods.get(&loc) {
                 Some(name) => name.clone(),
                 None => to_snake_case(js),
-            });
+            };
+            out.push(mod_segment(&seg));
         }
         out
     }
@@ -856,6 +944,63 @@ mod tests {
                 "pub fn port(this: &listen) -> listen_2::Port;",
                 "pub mod listen_2 {",
             ],
+        );
+    }
+    #[test]
+    fn a_namespace_spelled_as_a_type_in_a_shared_module_or_alias_is_numbered() {
+        // Case-merged parent namespaces (`Outer` + `outer`).
+        let out = rust(
+            "ir 1;\n\
+             namespace Outer { interface listen {} }\n\
+             namespace outer { listen(p: listen.Port); namespace listen { enum Port { Str(str); F64(f64); } } }",
+            &GenerateOptions::new().roots(vec![Root::Ir]),
+        );
+        assert!(out.contains("pub type listen;"), "{out}");
+        assert!(out.contains("pub mod listen_2 {"), "{out}");
+        assert!(!out.contains("pub mod listen {"), "{out}");
+
+        // `--lib-name` flattening a module into the root beside globals.
+        let ir = ts_gen_abi::text::parse(
+            "ir 1;\n\
+             interface listen {}\n\
+             module \"app\" { listen(p: listen.Port); namespace listen { enum Port { Str(str); F64(f64); } } export { listen }; }",
+        )
+        .unwrap();
+        let (out, _) = crate::generate_from_ir(
+            ir,
+            Some("app"),
+            |_| {},
+            &GenerateOptions::new().roots(vec![Root::Ir]),
+        )
+        .unwrap();
+        assert!(out.contains("pub type listen;"), "{out}");
+        assert!(out.contains("pub mod listen_2 {"), "{out}");
+        assert!(!out.contains("pub mod listen {"), "{out}");
+
+        // Type re-export alias colliding with a namespace beside it.
+        let out = rust(
+            "ir 1;\n\
+             module \"m\" { class _A {} listen(p: listen.Port); namespace listen { enum Port { Str(str); F64(f64); } } export { _A as listen, listen }; }",
+            &GenerateOptions::new().roots(vec![Root::Ir]),
+        );
+        assert!(out.contains("pub type listen = _A;"), "{out}");
+        assert!(out.contains("pub mod listen_2 {"), "{out}");
+        assert!(!out.contains("pub mod listen {"), "{out}");
+
+        // Keyword-suffixed module (`Super` → `super_`) colliding with `super_` and `interface super_`.
+        let out = rust(
+            "ir 1;\n\
+             interface super_ { get a(): super_.A; }\n\
+             Super(a: Super.A);\n\
+             namespace super_ { enum A { Str(str); F64(f64); } }\n\
+             namespace Super { enum A { Str(str); Bool(bool); } }",
+            &GenerateOptions::new().roots(vec![Root::Ir]),
+        );
+        assert!(out.contains("pub type super_;"), "{out}");
+        assert!(!out.contains("pub mod super_ {"), "{out}");
+        assert!(
+            out.contains("pub enum A {") && out.contains("pub enum A2 {"),
+            "{out}"
         );
     }
     #[test]
