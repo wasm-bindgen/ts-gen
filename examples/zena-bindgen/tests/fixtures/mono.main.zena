@@ -19,5 +19,7 @@ export function run(item: Item, b: Box<Item>): f64 {
   let e = pair<Item>('k', item);
   store<f64>((1.0, some<f64>(2.0)));
   store<Item>((e[1], none));
+  let t = b.put('label');
+  let u = b.put(item);
   return m.get('a') + (b.value.id as f64);
 }
