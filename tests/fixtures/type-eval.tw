@@ -35,7 +35,7 @@ module "type-eval" {
     get fixed(): bool;
   }
 
-  configure(partial: PartialOptions, required: RequiredOptions, frozen: ReadonlyOptions, picked: PickOptionsNameOrSize, omitted: PickOptionsNameOrSize, unchanged: Sized) throws;
+  configure(partial: PartialOptions, required: RequiredOptions, frozen: ReadonlyOptions, picked: PickOptionsNameOrSize, omitted: OmitOptionsFixed, unchanged: PickOptionsSize) throws;
 
   interface Sized {
     @js(object)
@@ -59,7 +59,7 @@ module "type-eval" {
     @js("second") Second;
   }
 
-  keyed(picked: PickOptionsNameOrSize) throws;
+  keyed(picked: PickOptionsExcludeOptionKeyFixed) throws;
 
   interface Named {
     @js(object = { name = name, fixed = fixed })
@@ -82,7 +82,7 @@ module "type-eval" {
     set size(value: f64);
   }
 
-  mapped(loose: LooseOptions, strict: RequiredOptions, flags: FlagsAOrB, patch: PartialOptions) throws;
+  mapped(loose: LooseOptions, strict: StrictOptions, flags: FlagsAOrB, patch: PatchOptions) throws;
   patch<T>(open: Any) throws;
   size(opts: Options): f64? throws;
 
@@ -183,7 +183,7 @@ module "type-eval" {
 
   listed(): arr<PartialOptions> throws;
   later(): future<PartialOptions>;
-  omitted(o: PickOptionsNameOrSize) throws;
+  omitted(o: OmitOptionsFixed) throws;
 
   interface Indexed {
     @js(object = { p = p, inline = inline, q = q })
@@ -239,6 +239,33 @@ module "type-eval" {
     set size(value: f64);
   }
 
+  interface OmitOptionsFixed {
+    @js(object = { name = name })
+    new(name: str);
+    /// The name.
+    get name(): str;
+    set name(value: str);
+    get size(): f64?;
+    set size(value: f64);
+  }
+
+  interface PickOptionsSize {
+    @js(object)
+    new();
+    get size(): f64?;
+    set size(value: f64);
+  }
+
+  interface PickOptionsExcludeOptionKeyFixed {
+    @js(object = { name = name })
+    new(name: str);
+    /// The name.
+    get name(): str;
+    set name(value: str);
+    get size(): f64?;
+    set size(value: f64);
+  }
+
   interface LooseOptions {
     @js(object)
     new();
@@ -250,6 +277,17 @@ module "type-eval" {
     get fixed(): bool?;
   }
 
+  interface StrictOptions {
+    @js(object = { name = name, size = size, fixed = fixed })
+    new(name: str, size: f64, fixed: bool);
+    /// The name.
+    get name(): str;
+    set name(value: str);
+    get size(): f64;
+    set size(value: f64);
+    get fixed(): bool;
+  }
+
   interface FlagsAOrB {
     @js(object = { a = a, b = b })
     new(a: bool, b: bool);
@@ -257,6 +295,17 @@ module "type-eval" {
     set a(value: bool);
     get b(): bool;
     set b(value: bool);
+  }
+
+  interface PatchOptions {
+    @js(object)
+    new();
+    /// The name.
+    get name(): str?;
+    set name(value: str);
+    get size(): f64?;
+    set size(value: f64);
+    get fixed(): bool?;
   }
 
   interface PartialBox<T> {
@@ -355,5 +404,5 @@ module "type-eval" {
     @js("fixed") Fixed;
   }
 
-  export { roundTo, pickUnit, present, presentAlias, presentOf, configure, keyed, mapped, patch, size, plural, round, extended, fail, Scoped, Widget, widget, unbound, Leads, listed, later, omitted, indexed, Unit_ as Unit, MaybeOptions, OptionalOptions, Maybe, Options, Sized, Minute, OptionKey, NotMinute, Named, Mixed, Plural, Rounding, Box, Holder, Extended, Supplier, Indexed, PartialOptions, RequiredOptions, ReadonlyOptions, PickOptionsNameOrSize, LooseOptions, FlagsAOrB, PartialBox, PartialExtended, IndexedInline };
+  export { roundTo, pickUnit, present, presentAlias, presentOf, configure, keyed, mapped, patch, size, plural, round, extended, fail, Scoped, Widget, widget, unbound, Leads, listed, later, omitted, indexed, Unit_ as Unit, MaybeOptions, OptionalOptions, Maybe, Options, Sized, Minute, OptionKey, NotMinute, Named, Mixed, Plural, Rounding, Box, Holder, Extended, Supplier, Indexed, PartialOptions, RequiredOptions, ReadonlyOptions, PickOptionsNameOrSize, OmitOptionsFixed, PickOptionsSize, PickOptionsExcludeOptionKeyFixed, LooseOptions, StrictOptions, FlagsAOrB, PatchOptions, PartialBox, PartialExtended, IndexedInline };
 }

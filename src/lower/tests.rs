@@ -5151,3 +5151,22 @@ fn a_utility_reads_the_members_of_a_generic_alias() {
         "{out}"
     );
 }
+
+#[test]
+fn a_utility_is_named_for_its_spelling_whatever_shares_its_members() {
+    let out = ir("interface Kv { id: string; name: string }
+         interface Queue { id: string; size: number }
+         type Id = Pick<Kv, \"id\">;
+         declare function a(x: Pick<Kv, \"id\">, y: Pick<Queue, \"id\">): void;
+         declare function b(x: Pick<Queue, \"id\">, y: Omit<Kv, \"name\">): Id;");
+    for line in [
+        "a(x: PickKvId, y: PickQueueId) throws;",
+        "b(x: PickQueueId, y: OmitKvName): Id throws;",
+        "interface Id {",
+        "interface PickKvId {",
+        "interface PickQueueId {",
+        "interface OmitKvName {",
+    ] {
+        assert!(out.contains(line), "{line}\n{out}");
+    }
+}

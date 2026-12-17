@@ -288,6 +288,54 @@ fun OmitOptionsFixed.setSize(value: Double) {
     fixtures.evaluated.flat.OmitOptionsFixed_set_size_f64(this, value)
 }
 
+external interface PickOptionsNameOrSize : JsAny
+
+var PickOptionsNameOrSize.name: String
+    get() {
+        val r0 = fixtures.evaluated.flat.PickOptionsNameOrSize_get_name(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+    set(value) {
+        fixtures.evaluated.flat.PickOptionsNameOrSize_set_name_str(this, value.toJsString())
+    }
+
+val PickOptionsNameOrSize.size: Double?
+    get() {
+        val r0 = fixtures.evaluated.flat.PickOptionsNameOrSize_get_size(this)
+        val s1 = fixtures.evaluated.flat.ret_f64()
+        return (if (r0 == 0) null else s1)
+    }
+
+fun PickOptionsNameOrSize.setSize(value: Double) {
+    fixtures.evaluated.flat.PickOptionsNameOrSize_set_size_f64(this, value)
+}
+
+external interface RequiredOptions : JsAny
+
+var RequiredOptions.name: String
+    get() {
+        val r0 = fixtures.evaluated.flat.RequiredOptions_get_name(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+    set(value) {
+        fixtures.evaluated.flat.RequiredOptions_set_name_str(this, value.toJsString())
+    }
+
+var RequiredOptions.size: Double
+    get() {
+        val r0 = fixtures.evaluated.flat.RequiredOptions_get_size(this)
+        return r0
+    }
+    set(value) {
+        fixtures.evaluated.flat.RequiredOptions_set_size_f64(this, value)
+    }
+
+val RequiredOptions.fixed: Boolean
+    get() {
+        val r0 = fixtures.evaluated.flat.RequiredOptions_get_fixed(this)
+        return (r0 != 0)
+    }
+
 external interface IInline : JsAny
 
 var IInline.x: String
@@ -394,8 +442,8 @@ fun omit(x: OmitOptionsFixed) {
     try { fixtures.evaluated.flat.omit_OmitOptionsFixed(x) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun pick(y: OmitOptionsFixed, z: Strict) {
-    try { fixtures.evaluated.flat.pick_OmitOptionsFixed_Strict(y, z) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun pick(y: PickOptionsNameOrSize, z: RequiredOptions) {
+    try { fixtures.evaluated.flat.pick_PickOptionsNameOrSize_RequiredOptions(y, z) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun Strict(name: String, size: Double, fixed: Boolean): Strict {
@@ -470,6 +518,16 @@ fun AiObjectDetectionOutputItem(): AiObjectDetectionOutputItem {
 fun OmitOptionsFixed(name: String): OmitOptionsFixed {
     val r0 = fixtures.evaluated.flat.OmitOptionsFixed_new_str(name.toJsString())
     return r0!!.unsafeCast<OmitOptionsFixed>()
+}
+
+fun PickOptionsNameOrSize(name: String): PickOptionsNameOrSize {
+    val r0 = fixtures.evaluated.flat.PickOptionsNameOrSize_new_str(name.toJsString())
+    return r0!!.unsafeCast<PickOptionsNameOrSize>()
+}
+
+fun RequiredOptions(name: String, size: Double, fixed: Boolean): RequiredOptions {
+    val r0 = fixtures.evaluated.flat.RequiredOptions_new_str_f64_bool(name.toJsString(), size, (if (fixed) 1 else 0))
+    return r0!!.unsafeCast<RequiredOptions>()
 }
 
 fun IInline(x: String): IInline {

@@ -268,9 +268,6 @@ struct DictName {
     /// The name asked for, which a number may follow in `name`.
     asked: String,
     name: String,
-    /// Whether it names an evaluation, a utility's or a mapped type's
-    /// result, and not an inline object type as written.
-    evaluation: bool,
 }
 
 /// Where a synthesised declaration goes: beside the declaration being
@@ -363,12 +360,12 @@ struct Eval<'g> {
     /// The declarations this pass rewrites.
     rewrites: &'g HashSet<TypeId>,
     enum_names: HashMap<(ScopeId, Vec<String>), String>,
-    /// Each dictionary's names by scope and shape, in the order given. An
-    /// evaluation takes the first an evaluation was given, whichever
-    /// declaration wrote it. An inline object type is named for where it's
-    /// written, so its name is reused by its anchor's other uses and by
-    /// another anchor asking for the same name: `{ id: string }` under two
-    /// unrelated anchors is a dictionary for each.
+    /// Each dictionary's names by scope and shape, in the order given. A
+    /// name is reused by another use asking for it: an evaluation's is its
+    /// spelling, so `Pick<Kv, "id">` and `Pick<Queue, "id">` are a
+    /// dictionary each. An inline object type is named for where it's
+    /// written, so its anchor's other uses share it too, and `{ id: string }`
+    /// under two unrelated anchors is a dictionary for each.
     dict_names: HashMap<(ScopeId, DictKey), Vec<DictName>>,
     /// Non-generic aliases rewritten so far. One is evaluated when first
     /// used, so a utility over an alias reads its result, not its target.
@@ -647,7 +644,6 @@ impl<'g> Eval<'g> {
                     anchor: place.anchor,
                     asked: alias.name.clone(),
                     name: alias.name.clone(),
-                    evaluation: true,
                 });
             props.iter().for_each(|p| self.name(&p.type_ref));
             let members = props_to_members(&props, scope);
@@ -2214,8 +2210,8 @@ impl<'g> Eval<'g> {
     }
 
     /// The dictionary of `props`, declared under `hint` unless one of the
-    /// same members has a name this use takes: an evaluation's, where this
-    /// is one, or else its anchor's or the same name's.
+    /// same members has a name this use takes: the same name's, or its
+    /// anchor's where this is no evaluation.
     fn synth_dict(
         &mut self,
         props: Vec<Prop>,
@@ -2238,9 +2234,9 @@ impl<'g> Eval<'g> {
         };
         let key = (place.scope, dict_key(&props));
         let same = self.dict_names.get(&key).and_then(|named| {
-            named.iter().find(|n| {
-                n.anchor == place.anchor || n.asked == hint || (evaluation && n.evaluation)
-            })
+            named
+                .iter()
+                .find(|n| n.asked == hint || (!evaluation && n.anchor == place.anchor))
         });
         if let Some(same) = same {
             return Some(reference(same.name.clone()));
@@ -2250,7 +2246,6 @@ impl<'g> Eval<'g> {
             anchor: place.anchor,
             asked: hint.to_string(),
             name: name.clone(),
-            evaluation,
         });
         let type_params = captured
             .iter()
@@ -2748,9 +2743,12 @@ mod tests {
             props(kind(&gctx, &module, &at(3))),
             [("name", false, false)]
         );
-        // `size` is already optional, so `Partial` changes nothing.
-        assert_eq!(at(4), at(5));
+        // Each is its own spelling's, with the same members.
+        assert_eq!(at(4), "OmitOptionsNameOrFixed");
         assert_eq!(props(kind(&gctx, &module, &at(4))), [("size", true, false)]);
+        // `size` is already optional, so `Partial` changes nothing.
+        assert_eq!(at(5), "PickOptionsSize");
+        assert_eq!(props(kind(&gctx, &module, &at(5))), [("size", true, false)]);
         assert_eq!(
             props(kind(&gctx, &module, &at(6))),
             [("name", true, false), ("size", true, false)]
@@ -2961,10 +2959,15 @@ mod tests {
             getter("note"),
             Some((TypeRef::union([TypeRef::String, TypeRef::Undefined]), false))
         );
-        // `Required` evaluates to the members `Strict` was promoted with.
+        // `Required` evaluates to the members `Strict` was promoted with,
+        // under its own spelling.
         assert_eq!(
             param_type(&gctx, &module, "f", 2),
-            &TypeRef::ident("Strict")
+            &TypeRef::ident("RequiredOptions")
+        );
+        assert_eq!(
+            props(kind(&gctx, &module, "RequiredOptions")),
+            props(kind(&gctx, &module, "Strict"))
         );
     }
 
@@ -3220,20 +3223,31 @@ mod tests {
     }
 
     #[test]
-    fn evaluations_with_the_same_members_share_the_first_name_given() {
+    fn evaluations_with_the_same_members_are_each_named_for_their_spelling() {
         let options = "interface Options { name: string; size?: number; readonly fixed: boolean }";
         let omit = "declare function a(x: Omit<Options, \"fixed\">): void;";
         let pick = "declare function b(y: Pick<Options, \"name\" | \"size\">): void;";
         assert_eq!(
             declares(&format!("{options}\n{omit}\n{pick}")),
-            ["Options", "a", "b", "OmitOptionsFixed"]
+            [
+                "Options",
+                "a",
+                "b",
+                "OmitOptionsFixed",
+                "PickOptionsNameOrSize"
+            ]
         );
         assert_eq!(
             declares(&format!("{options}\n{pick}\n{omit}")),
-            ["Options", "b", "a", "PickOptionsNameOrSize"]
+            [
+                "Options",
+                "b",
+                "a",
+                "PickOptionsNameOrSize",
+                "OmitOptionsFixed"
+            ]
         );
-        // An alias is promoted first, wherever it's declared, and a mapped
-        // type is an evaluation as a utility is.
+        // Nor is one an alias's for having its members, or a mapped type's.
         assert_eq!(
             declares(&format!(
                 "{options}\n{omit}\n{pick}
@@ -3250,7 +3264,10 @@ mod tests {
                 "Point",
                 "c",
                 "Sized",
-                "FrozenPoint"
+                "OmitOptionsFixed",
+                "PickOptionsNameOrSize",
+                "FrozenPoint",
+                "ReadonlyPoint"
             ]
         );
     }
