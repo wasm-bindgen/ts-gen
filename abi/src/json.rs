@@ -89,7 +89,15 @@
 //!
 //! An enum's layout says what it is the enum of, under `"origin"`: `decl`
 //! (a declared enum, by its `"path"`), `err` (the built-in `err`, §15) or
-//! `nested` (a `T?!`, `{ Null; Value(T?) }`, §9).
+//! `nested` (a `T?!`, `{ Null; Value(T?) }`, §9). Its `"arms"` are the
+//! enum's and its bases', each with its `"index"`, or in a carrier enum
+//! its `"value"` (§8).
+//!
+//! An enum declaration's `"extends"` are its bases, each named as a layout
+//! names its enum: by `"path"`, `"lib"` and `"origin"`. Its `"arms"` are
+//! its own as declared, each the `"name"` of one in its `"layout"`, with
+//! its `"doc"` and its `"alias"`: the arm that an alias arm (`C = .A`) is
+//! another name of, which has no layout of its own.
 //!
 //! Under `throws = status` (§15) an import that reports a status leads its
 //! core results with it. A member's import `"sig"`, a `"box"`/`"unbox"`,
@@ -116,6 +124,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::fmt::Write;
 
+use crate::enums;
 use crate::ir::*;
 use crate::key::{self, Keyed, Role};
 use crate::layout::*;
@@ -607,6 +616,7 @@ fn walk_decls<'a>(
                             .set("name", Json::str(&a.name))
                             .set("param", Json::str(&a.param))
                             .set("rows", Json::Arr(rows))
+                            .set("doc", doc(&a.meta))
                             .done()
                     })
                     .collect();
@@ -653,12 +663,37 @@ fn walk_decls<'a>(
                     Ok(layout) => ("layout", enum_layout(l, &layout)),
                     Err(err) => ("error", Json::str(err.to_string())),
                 };
+                let extends = (e.extends.iter())
+                    .filter_map(|p| enums::resolve(&l.keys.symbols, p, cx))
+                    .map(|b| {
+                        Json::obj()
+                            .set("path", Json::str(b.to_string()))
+                            .set("lib", lib_name(l, b.lib))
+                            .set("origin", Json::str(origin(b.loc.is_some())))
+                            .done()
+                    })
+                    .collect();
+                let arms = (e.arms.iter())
+                    .map(|a| {
+                        let alias = match &a.value {
+                            Some(ArmValue::Alias(of)) => Some(of.clone()),
+                            _ => None,
+                        };
+                        Json::obj()
+                            .set("name", Json::str(&a.name))
+                            .set("alias", Json::opt_str(alias))
+                            .set("doc", doc(&a.meta))
+                            .done()
+                    })
+                    .collect();
                 out.push(
                     Json::obj()
                         .set("kind", Json::str("enum"))
                         .set("path", Json::str(key::location(&loc(&e.name))))
                         .set("module", Json::opt_str(cx.module))
                         .set("name", Json::str(&e.name))
+                        .set("extends", Json::Arr(extends))
+                        .set("arms", Json::Arr(arms))
                         .set("doc", doc(&e.meta))
                         .set(layout.0, layout.1)
                         .some("boxed", boxed)
@@ -722,7 +757,7 @@ fn tparam(l: &Layouts<'_>, p: &TypeParam, cx: &Context<'_>) -> Json {
         Some(Bound::KeyOf(t)) => Json::obj().set("keyof", Json::str(l.keys.ty(t, cx))).done(),
     };
     // The default's layout, for a generator that erases to it; `null` when
-    // it has none (it names a type parameter, for one).
+    // it has none.
     let default = p
         .default
         .as_ref()
@@ -771,13 +806,7 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>) -> Json {
         MemberKind::Set(n) => ("set", Some(n.clone())),
         MemberKind::New(n) => ("new", n.clone()),
     };
-    // The signature is the erased reading, where a key is a string (§13).
-    let tparams = m
-        .tparams
-        .iter()
-        .filter(|p| !matches!(p.bound, Some(Bound::KeyOf(_))))
-        .map(|p| tparam(l, p, &k.cx))
-        .collect();
+    let tparams = m.tparams.iter().map(|p| tparam(l, p, &k.cx)).collect();
     let params = m
         .params
         .iter()
@@ -1198,12 +1227,22 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
     .done()
 }
 
+/// A declared enum's `"origin"`, or the built-in `err`'s.
+fn origin(declared: bool) -> &'static str {
+    if declared {
+        "decl"
+    } else {
+        "err"
+    }
+}
+
 fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
     let origin = match &e.origin {
-        Origin::Decl(_) => "decl",
-        Origin::Err => "err",
+        Origin::Decl(_) => origin(true),
+        Origin::Err => origin(false),
         Origin::Nested => "nested",
     };
+    let carrier = matches!(e.shape, Shape::Carrier(_));
     let shape = match &e.shape {
         Shape::Index => Json::obj().set("kind", Json::str("index")).done(),
         Shape::Carrier(s) => Json::obj()
@@ -1221,7 +1260,7 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
         .map(|a| {
             Json::obj()
                 .set("name", Json::str(&a.name))
-                .set("index", Json::Int(a.index))
+                .set(if carrier { "value" } else { "index" }, Json::Int(a.index))
                 .set("fallback", Json::Bool(a.fallback))
                 .set(
                     "payload",

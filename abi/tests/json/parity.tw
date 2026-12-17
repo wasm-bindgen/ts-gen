@@ -1,0 +1,87 @@
+ir 1;
+
+/// An error.
+enum Base extends err {
+  /// Not found.
+  @js(instance = DOMException[name = "NotFoundError"]) NotFound(Str);
+}
+
+enum More extends Base {
+  @js(instance = TypeError) Type(Str);
+}
+
+/// Tones.
+enum Tone: u32 {
+  /// The first.
+  A = 4;
+  B = 16;
+  /// Another name of the first.
+  C = .A;
+}
+
+enum Shade {
+  @js("light") Light;
+  @js("dark") Dark = 4;
+  @fallback Other;
+  /// Reads one.
+  static parse(s: str): Shade;
+}
+
+interface Events {
+  get click(): str;
+  get key(): f64;
+}
+
+class DOMException {}
+class TypeError {}
+
+/// A target.
+class Target<M: Events = Events> extends DOMException {
+  /// Listens.
+  on<K in keyof M>(type: K, value: M[K] = Any);
+  pick<T in (Str, f64) = Str>(v: T): T;
+  sub<T: Events>(v: T);
+  opt(a: str?, b: Str!, c: Str?!): Str?;
+  each(@once f: fn(str), @js(unshared) v: *u8[]);
+  log(first: str, ...rest: arr<Any>);
+  fail(): str throws More;
+  static make(): Target<Events>;
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+}
+
+class Round<U in (Str, f64) = Str> {
+  /// What a unit rounds to.
+  type Rounded = match U {
+    Str => str,
+    f64 => f64,
+  };
+  round(): Rounded;
+}
+
+/// Two of one.
+type Pair<T> = (T, T);
+
+/// A module.
+module "m" {
+  class A {}
+  f(): A;
+  namespace n {
+    g();
+  }
+  export { f as default, A, n };
+}
+
+export class Counter {
+  new(start: u32);
+  increment(by: u32): u32;
+}
+
+export namespace app {
+  namespace inner {
+    run(): future<unit>;
+  }
+}
+
+export tick();
