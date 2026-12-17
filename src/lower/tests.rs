@@ -5705,3 +5705,23 @@ fn a_utility_is_declared_beside_what_it_spells_wherever_it_is_used() {
     assert!(inner.contains("g(): PartialD throws;"), "{inner}");
     assert_eq!(inner.matches("interface PartialD").count(), 2, "{inner}");
 }
+
+#[test]
+fn a_utility_stays_where_each_name_of_its_members_is_in_scope() {
+    let out = ir(r#"
+declare module "dep" { export interface X { x: string } }
+declare module "m" {
+  import { X } from "dep";
+  global { interface Box<T> { value: T; label: string } }
+  export namespace N { function f(): Partial<Box<X>>; }
+}
+"#);
+    assert_lines(
+        &out,
+        &[
+            "    f(): PartialBoxX throws;",
+            "    interface PartialBoxX {",
+            "      get value(): X?;",
+        ],
+    );
+}

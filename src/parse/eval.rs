@@ -2216,8 +2216,8 @@ impl<'g> Eval<'g> {
 
     /// Where a utility's dictionary is declared: beside the innermost
     /// declaration its arguments or members name, which every use that
-    /// spells it the same shares, and at `place` where that's no further out
-    /// or isn't the input's to declare beside.
+    /// spells it the same shares, and at `place` where that's no further out,
+    /// isn't the input's to declare beside, or doesn't see each of them.
     fn beside(
         &self,
         args: &[TypeRef],
@@ -2229,52 +2229,68 @@ impl<'g> Eval<'g> {
     ) -> Placement {
         let mut named = Vec::new();
         for arg in args {
-            self.declared(arg, scope, env, &mut named);
+            self.named_by(arg, scope, env, &mut named);
         }
         for p in props {
-            self.declared(&p.type_ref, dest, &Env::default(), &mut named);
+            self.named_by(&p.type_ref, dest, &Env::default(), &mut named);
         }
         let chain = self.gctx.scopes.chain(dest);
         let depth = |scope: ScopeId| chain.iter().position(|s| *s == scope);
-        let Some(own) = depth(place.scope) else {
-            return place;
-        };
-        let mut innermost: Option<(usize, Placement)> = None;
-        for to in named {
-            let listed = self.rewrites.contains(&to.anchor);
-            match depth(to.scope) {
-                Some(at) if innermost.is_none_or(|(least, _)| at < least) => {
-                    innermost = Some((at, to));
-                }
-                Some(_) => {}
-                // One of another input is in scope wherever this is.
-                None if !listed => {}
-                None => return place,
+        let innermost = named
+            .iter()
+            .filter_map(|(_, (scope, anchor))| Some((depth(*scope)?, *scope, *anchor)))
+            .min_by_key(|(depth, ..)| *depth);
+        match (innermost, depth(place.scope)) {
+            (Some((depth, scope, Some(anchor))), Some(own))
+                if depth > own
+                    && self.rewrites.contains(&anchor)
+                    && named
+                        .iter()
+                        .all(|(name, at)| self.binder(scope, name) == Some(*at)) =>
+            {
+                Placement { anchor, scope }
             }
-        }
-        match innermost {
-            Some((at, to)) if at > own && self.rewrites.contains(&to.anchor) => to,
             _ => place,
         }
     }
 
-    /// The place of each declaration `ty`, written in `scope` under `env`,
-    /// names.
-    fn declared(&self, ty: &TypeRef, scope: ScopeId, env: &Env, out: &mut Vec<Placement>) {
+    /// Each name `ty`, written in `scope` under `env`, refers by, with its
+    /// [`binder`](Self::binder).
+    fn named_by(
+        &self,
+        ty: &TypeRef,
+        scope: ScopeId,
+        env: &Env,
+        out: &mut Vec<(String, (ScopeId, Option<TypeId>))>,
+    ) {
         let mut paths = Vec::new();
         references(ty, &mut |segments, _| paths.push(segments.to_vec()));
         for segments in paths {
             if let Some(bound) = env.get(&segments[0]).filter(|_| segments.len() == 1) {
-                self.declared(&bound.ty, bound.scope, &bound.env, out);
-            } else if let Some(synth) = self.synth(scope, &segments) {
-                out.push(synth.place);
-            } else if let Some(Binding::Declared(id)) =
-                self.gctx.scopes.resolve_binding(scope, &segments[0])
-            {
-                out.push(Placement {
-                    anchor: id,
-                    scope: self.gctx.get_type(id).scope_id,
-                });
+                self.named_by(&bound.ty, bound.scope, &bound.env, out);
+            } else if let Some(at) = self.binder(scope, &segments[0]) {
+                out.push((segments[0].clone(), at));
+            }
+        }
+    }
+
+    /// The scope that binds `name` as `scope` reads it, and the declaration
+    /// it is there: none for an import not yet resolved.
+    fn binder(&self, scope: ScopeId, name: &str) -> Option<(ScopeId, Option<TypeId>)> {
+        if let Some(synth) = self.synth(scope, std::slice::from_ref(&name.to_string())) {
+            return Some((synth.place.scope, Some(synth.place.anchor)));
+        }
+        match self.gctx.scopes.resolve_binding(scope, name) {
+            Some(Binding::Declared(id)) => Some((self.gctx.get_type(id).scope_id, Some(id))),
+            Some(_) => None,
+            None => {
+                let chain = self.gctx.scopes.chain(scope);
+                let imports = self.gctx.pending_imports.iter();
+                let import = imports
+                    .filter(|i| i.local_name == name)
+                    .filter_map(|i| Some((chain.iter().position(|s| *s == i.scope)?, i.scope)))
+                    .min()?;
+                Some((import.1, None))
             }
         }
     }
