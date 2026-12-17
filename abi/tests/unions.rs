@@ -82,6 +82,7 @@ class R {
   open(x: Open);
   maybe(x: Like?);
   both(x: Like?!);
+  each(x: Like, ...more: arr<str>);
 }
 ",
     );
@@ -107,6 +108,11 @@ class R {
     // The parameter's empties are each variant's.
     assert_eq!(all("R#maybe(Like?)"), ["R#maybe(Stream?)", "R#maybe(str?)"]);
     assert_eq!(all("R#both(Like?!)"), ["R#both(Stream?!)", "R#both(str?!)"]);
+    // A rest parameter is each variant's, as it is the member's.
+    assert_eq!(
+        all("R#each(Like,...arr<str>)"),
+        ["R#each(Stream,...arr<str>)", "R#each(str,...arr<str>)"]
+    );
     assert_eq!(
         errors(&text::print(&ir)["ir 1;\n".len()..]),
         Vec::<String>::new()
@@ -526,4 +532,22 @@ fn a_parameter_of_an_alias_of_an_enum_derives_its_variants() {
     assert_eq!(all("C#f(AB)"), ["C#f(str)", "C#f(f64)"]);
     assert_eq!(all("C#g(AB?)"), ["C#g(str?)", "C#g(f64?)"]);
     assert_eq!(all("C#h(AB?)"), ["C#h(str?)", "C#h(f64?)"]);
+}
+
+/// A rest parameter's call spreads it, which a list's doesn't, whether or
+/// not a template says so.
+#[test]
+fn a_rest_parameter_makes_another_call() {
+    let ir = text::parse(
+        "ir 1;\n\nf(xs: arr<str>);\nf(...xs: arr<str>);\n@js(args = (...ys))\nf(...ys: arr<str>);\n",
+    )
+    .unwrap();
+    let ms: Vec<&Member> = (ir.items.iter())
+        .filter_map(|d| match d {
+            Decl::Member(m) => Some(m),
+            _ => None,
+        })
+        .collect();
+    assert!(!union::same_call(ms[0], ms[1]));
+    assert!(union::same_call(ms[1], ms[2]));
 }

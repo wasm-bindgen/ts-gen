@@ -98,6 +98,16 @@ suspend fun probe_made(): String = probe.ext.settle { delay(1.0); "made" }.await
 /** A `u8[]` is a `ByteArray`, copied each way. */
 fun probe_bytes(): UInt = probe.ext.bytes(byteArrayOf(1, 2, -6)).sumOf { it.toUByte().toUInt() }
 
+/** An overload Kotlin's types don't tell apart from another is named by what it differs from that one in. */
+@Suppress("unused")
+private fun overloadNames() {
+    probe.ext.tally(byteArrayOf(), 1)
+    probe.ext.tally(byteArrayOf())
+    probe.ext.tallyWithVec(byteArrayOf())
+    probe.ext.count(listOf(1u))
+    probe.ext.countWithRest(listOf(1u))
+}
+
 /** A `{@slice view}` parameter is the caller's array: what the callee wrote is in it. */
 fun probe_hinted(): UInt {
     val buf = ByteArray(4)

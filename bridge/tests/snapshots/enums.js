@@ -572,7 +572,17 @@ const $E = [];
 let $cls0 = null;
 let $cls1 = null;
 
-function $h1(arm) {
+function $h1(v, cx) {
+  if (v === "GET") {
+    return 1;
+  }
+  if (v === "POST") {
+    return 2;
+  }
+  $fail("Method", v);
+}
+
+function $h2(arm) {
   switch (arm) {
     case 1: {
       return "GET";
@@ -582,16 +592,6 @@ function $h1(arm) {
     }
   }
   throw new TypeError("an invalid `Method` arm");
-}
-
-function $h2(v, cx) {
-  if (v === "GET") {
-    return 1;
-  }
-  if (v === "POST") {
-    return 2;
-  }
-  $fail("Method", v);
 }
 
 function $h3(arm) {
@@ -805,7 +805,7 @@ function $h15(arm, s0, s1, s2, s3, s4, s5) {
       return [(s1 >>> 0), $liftUtf8($L, s3, s4)];
     }
     case 5: {
-      return $h1(s1);
+      return $h2(s1);
     }
     case 6: {
       return $h16(s1, s3);
@@ -1191,8 +1191,23 @@ function $h43(v, cx) {
   $fail("NumOrFlags", v);
 }
 
+// ("tw:js/global", "Method.parse(str)")
+function $f0(w0_0, w0_1) {
+  const t1 = $liftUtf8($L, w0_0, w0_1);
+  const r = globalThis.Method.parse(t1);
+  const t2 = $h1(r, null);
+  return t2;
+}
+
+// ("tw:js/global", "Method.get:fallback()")
+function $f1() {
+  const r = globalThis.Method.fallback;
+  const t1 = $h1(r, null);
+  return t1;
+}
+
 // ("tw:js/global", "Init#get:url()")
-function $f0(w0_0) {
+function $f2(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1212,23 +1227,23 @@ function $f0(w0_0) {
 }
 
 // ("tw:js/global", "Probe#method(Method)")
-function $f1(w0_0, w1_0) {
-  const t1 = $h1(w1_0);
+function $f3(w0_0, w1_0) {
+  const t1 = $h2(w1_0);
   const r = w0_0.method(t1);
-  const t2 = $h2(r, null);
+  const t2 = $h1(r, null);
   return t2;
 }
 
 // ("tw:js/global", "Probe#optMethod(Method?)")
-function $f2(w0_0, w1_0) {
-  const t1 = (w1_0 === 0 ? undefined : $h1(w1_0));
+function $f4(w0_0, w1_0) {
+  const t1 = (w1_0 === 0 ? undefined : $h2(w1_0));
   const r = w0_0.optMethod(t1);
-  const t2 = (r == null ? 0 : $h2(r, null));
+  const t2 = (r == null ? 0 : $h1(r, null));
   return t2;
 }
 
 // ("tw:js/global", "Probe#mode(Mode)")
-function $f3(w0_0, w1_0) {
+function $f5(w0_0, w1_0) {
   const t1 = $h3(w1_0);
   const r = w0_0.mode(t1);
   const t2 = $h4(r, null);
@@ -1236,7 +1251,7 @@ function $f3(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#digits(Digits)")
-function $f4(w0_0, w1_0) {
+function $f6(w0_0, w1_0) {
   const t1 = $h5(w1_0);
   const r = w0_0.digits(t1);
   const t2 = $h6(r, null);
@@ -1244,7 +1259,7 @@ function $f4(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#optDigits(Digits?)")
-function $f5(w0_0, w1_0) {
+function $f7(w0_0, w1_0) {
   const t1 = (w1_0 === 0 ? undefined : $h5(w1_0));
   const r = w0_0.optDigits(t1);
   const t2 = (r == null ? 0 : $h6(r, null));
@@ -1252,7 +1267,7 @@ function $f5(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#ratio(Ratio)")
-function $f6(w0_0, w1_0, w1_1) {
+function $f8(w0_0, w1_0, w1_1) {
   const t1 = $h7(w1_0, w1_1);
   const r = w0_0.ratio(t1);
   const t2 = $h8(r, null);
@@ -1264,7 +1279,7 @@ function $f6(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#wrapped(Wrapped)")
-function $f7(w0_0, w1_0, w1_1, w1_2) {
+function $f9(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h9(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -1287,7 +1302,7 @@ function $f7(w0_0, w1_0, w1_1, w1_2) {
 }
 
 // ("tw:js/global", "Probe#wrapped(Digits)")
-function $f8(w0_0, w1_0) {
+function $f10(w0_0, w1_0) {
   const t1 = $h5(w1_0);
   const cx = $cx;
   const cxm = cx.n;
@@ -1310,7 +1325,7 @@ function $f8(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#wrapped(str)")
-function $f9(w0_0, w1_0, w1_1) {
+function $f11(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const cx = $cx;
   const cxm = cx.n;
@@ -1333,7 +1348,7 @@ function $f9(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#flags(Flags)")
-function $f10(w0_0, w1_0) {
+function $f12(w0_0, w1_0) {
   const t1 = (w1_0 >>> 0);
   const r = w0_0.flags(t1);
   const t2 = $int(r, 0, 4294967295, "u32");
@@ -1341,7 +1356,7 @@ function $f10(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#optFlags(Flags?)")
-function $f11(w0_0, w1_0, w1_1) {
+function $f13(w0_0, w1_0, w1_1) {
   const t1 = (w1_0 !== 0 ? (w1_1 >>> 0) : undefined);
   const r = w0_0.optFlags(t1);
   const t2 = (r == null ? 0 : 1);
@@ -1352,7 +1367,7 @@ function $f11(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#small(Small)")
-function $f12(w0_0, w1_0) {
+function $f14(w0_0, w1_0) {
   const t1 = (w1_0 << 24 >> 24);
   const r = w0_0.small(t1);
   const t2 = $int(r, -128, 127, "i8");
@@ -1360,7 +1375,7 @@ function $f12(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#body(Body)")
-function $f13(w0_0, w1_0, w1_1, w1_2, w1_3) {
+function $f15(w0_0, w1_0, w1_1, w1_2, w1_3) {
   const t1 = $h11(w1_0, w1_1, w1_2, w1_3);
   const cx = $cx;
   const cxm = cx.n;
@@ -1385,7 +1400,7 @@ function $f13(w0_0, w1_0, w1_1, w1_2, w1_3) {
 }
 
 // ("tw:js/global", "Probe#body(str)")
-function $f14(w0_0, w1_0, w1_1) {
+function $f16(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const cx = $cx;
   const cxm = cx.n;
@@ -1410,7 +1425,7 @@ function $f14(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#body(u8[])")
-function $f15(w0_0, w1_0, w1_1) {
+function $f17(w0_0, w1_0, w1_1) {
   const t1 = $liftVec($L, w1_0, w1_1, Uint8Array);
   const cx = $cx;
   const cxm = cx.n;
@@ -1435,7 +1450,7 @@ function $f15(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#body(ReadableStream)")
-function $f16(w0_0, w1_0) {
+function $f18(w0_0, w1_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1459,7 +1474,7 @@ function $f16(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#optBody(Body?)")
-function $f17(w0_0, w1_0, w1_1, w1_2, w1_3) {
+function $f19(w0_0, w1_0, w1_1, w1_2, w1_3) {
   const t1 = (w1_0 === 0 ? undefined : $h11(w1_0, w1_1, w1_2, w1_3));
   const cx = $cx;
   const cxm = cx.n;
@@ -1484,7 +1499,7 @@ function $f17(w0_0, w1_0, w1_1, w1_2, w1_3) {
 }
 
 // ("tw:js/global", "Probe#optBody(str?)")
-function $f18(w0_0, w1_0, w1_1) {
+function $f20(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? undefined : $liftUtf8($L, w1_0, w1_1));
   const cx = $cx;
   const cxm = cx.n;
@@ -1509,7 +1524,7 @@ function $f18(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#optBody(u8[]?)")
-function $f19(w0_0, w1_0, w1_1) {
+function $f21(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? undefined : $liftVec($L, w1_0, w1_1, Uint8Array));
   const cx = $cx;
   const cxm = cx.n;
@@ -1534,7 +1549,7 @@ function $f19(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#optBody(ReadableStream?)")
-function $f20(w0_0, w1_0) {
+function $f22(w0_0, w1_0) {
   const t1 = (w1_0 ?? undefined);
   const cx = $cx;
   const cxm = cx.n;
@@ -1559,7 +1574,7 @@ function $f20(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#data(Data)")
-function $f21(w0_0, w1_0, w1_1, w1_2) {
+function $f23(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h13(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -1582,7 +1597,7 @@ function $f21(w0_0, w1_0, w1_1, w1_2) {
 }
 
 // ("tw:js/global", "Probe#data(str)")
-function $f22(w0_0, w1_0, w1_1) {
+function $f24(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const cx = $cx;
   const cxm = cx.n;
@@ -1605,7 +1620,7 @@ function $f22(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#data(buffer)")
-function $f23(w0_0, w1_0, w1_1) {
+function $f25(w0_0, w1_0, w1_1) {
   const t1 = $liftVec($L, w1_0, w1_1, Uint8Array);
   const cx = $cx;
   const cxm = cx.n;
@@ -1628,7 +1643,7 @@ function $f23(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#data(ArrayBuffer)")
-function $f24(w0_0, w1_0) {
+function $f26(w0_0, w1_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1650,7 +1665,7 @@ function $f24(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#data(ArrayBufferView)")
-function $f25(w0_0, w1_0) {
+function $f27(w0_0, w1_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1672,7 +1687,7 @@ function $f25(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#value(Value)")
-function $f26(w0_0, w1_0, w1_1, w1_2, w1_3, w1_4, w1_5, w1_6) {
+function $f28(w0_0, w1_0, w1_1, w1_2, w1_3, w1_4, w1_5, w1_6) {
   const t1 = $h15(w1_0, w1_1, w1_2, w1_3, w1_4, w1_5, w1_6);
   const cx = $cx;
   const cxm = cx.n;
@@ -1703,7 +1718,7 @@ function $f26(w0_0, w1_0, w1_1, w1_2, w1_3, w1_4, w1_5, w1_6) {
 }
 
 // ("tw:js/global", "Probe#value(f64)")
-function $f27(w0_0, w1_0) {
+function $f29(w0_0, w1_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1733,7 +1748,7 @@ function $f27(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#value(bool)")
-function $f28(w0_0, w1_0) {
+function $f30(w0_0, w1_0) {
   const t1 = (w1_0 !== 0);
   const cx = $cx;
   const cxm = cx.n;
@@ -1764,7 +1779,7 @@ function $f28(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#value(i64)")
-function $f29(w0_0, w1_0) {
+function $f31(w0_0, w1_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1794,7 +1809,7 @@ function $f29(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#value((u32,str))")
-function $f30(w0_0, w1_0, w1_1, w1_2) {
+function $f32(w0_0, w1_0, w1_1, w1_2) {
   const t1 = [(w1_0 >>> 0), $liftUtf8($L, w1_1, w1_2)];
   const cx = $cx;
   const cxm = cx.n;
@@ -1825,8 +1840,8 @@ function $f30(w0_0, w1_0, w1_1, w1_2) {
 }
 
 // ("tw:js/global", "Probe#value(Method)")
-function $f31(w0_0, w1_0) {
-  const t1 = $h1(w1_0);
+function $f33(w0_0, w1_0) {
+  const t1 = $h2(w1_0);
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1856,7 +1871,7 @@ function $f31(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#value(arr<Request>)")
-function $f32(w0_0, w1_0, w1_1) {
+function $f34(w0_0, w1_0, w1_1) {
   const t1 = $h16(w1_0, w1_1);
   const cx = $cx;
   const cxm = cx.n;
@@ -1887,7 +1902,7 @@ function $f32(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#value(Any)")
-function $f33(w0_0, w1_0) {
+function $f35(w0_0, w1_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1917,7 +1932,7 @@ function $f33(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#strict(Strict)")
-function $f34(w0_0, w1_0, w1_1, w1_2) {
+function $f36(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h19(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -1940,7 +1955,7 @@ function $f34(w0_0, w1_0, w1_1, w1_2) {
 }
 
 // ("tw:js/global", "Probe#strict(u8)")
-function $f35(w0_0, w1_0) {
+function $f37(w0_0, w1_0) {
   const t1 = (w1_0 & 255);
   const cx = $cx;
   const cxm = cx.n;
@@ -1963,7 +1978,7 @@ function $f35(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#strict(str)")
-function $f36(w0_0, w1_0, w1_1) {
+function $f38(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const cx = $cx;
   const cxm = cx.n;
@@ -1986,7 +2001,7 @@ function $f36(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#arg()")
-function $f37(w0_0) {
+function $f39(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -2010,7 +2025,7 @@ function $f37(w0_0) {
 }
 
 // ("tw:js/global", "Probe#unit(AnyUnit)")
-function $f38(w0_0, w1_0) {
+function $f40(w0_0, w1_0) {
   const t1 = $h22(w1_0);
   const r = w0_0.unit(t1);
   const t2 = $h23(r, null);
@@ -2018,7 +2033,7 @@ function $f38(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#time(TimeUnit)")
-function $f39(w0_0, w1_0) {
+function $f41(w0_0, w1_0) {
   const t1 = $h24(w1_0);
   const r = w0_0.time(t1);
   const t2 = $h25(r, null);
@@ -2026,7 +2041,7 @@ function $f39(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#gapped(Gapped)")
-function $f40(w0_0, w1_0, w1_1, w1_2) {
+function $f42(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h26(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -2049,7 +2064,7 @@ function $f40(w0_0, w1_0, w1_1, w1_2) {
 }
 
 // ("tw:js/global", "Probe#gapped(u8)")
-function $f41(w0_0, w1_0) {
+function $f43(w0_0, w1_0) {
   const t1 = (w1_0 & 255);
   const cx = $cx;
   const cxm = cx.n;
@@ -2072,7 +2087,7 @@ function $f41(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#gapped(str)")
-function $f42(w0_0, w1_0, w1_1) {
+function $f44(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const cx = $cx;
   const cxm = cx.n;
@@ -2095,7 +2110,7 @@ function $f42(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#maybe(str?!)")
-function $f43(w0_0, w1_0, w1_1, w1_2) {
+function $f45(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h28(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -2118,7 +2133,7 @@ function $f43(w0_0, w1_0, w1_1, w1_2) {
 }
 
 // ("tw:js/global", "Probe#pick()")
-function $f44(w0_0) {
+function $f46(w0_0) {
   const r = w0_0.pick();
   const t1 = $h30(r, null);
   const t2 = t1[0];
@@ -2129,7 +2144,7 @@ function $f44(w0_0) {
 }
 
 // ("tw:js/global", "Probe#wide()")
-function $f45(w0_0) {
+function $f47(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -2153,7 +2168,7 @@ function $f45(w0_0) {
 }
 
 // ("tw:js/global", "Probe#tri()")
-function $f46(w0_0) {
+function $f48(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -2177,7 +2192,7 @@ function $f46(w0_0) {
 }
 
 // ("tw:js/global", "Probe#either()")
-function $f47(w0_0) {
+function $f49(w0_0) {
   const r = w0_0.either();
   const t1 = $h34(r, null);
   const t2 = t1[0];
@@ -2188,7 +2203,7 @@ function $f47(w0_0) {
 }
 
 // ("tw:js/global", "Probe#sized()")
-function $f48(w0_0) {
+function $f50(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -2212,7 +2227,7 @@ function $f48(w0_0) {
 }
 
 // ("tw:js/global", "Probe#count()")
-function $f49(w0_0) {
+function $f51(w0_0) {
   const r = w0_0.count();
   const t1 = $h36(r, null);
   const t2 = t1[0];
@@ -2225,7 +2240,7 @@ function $f49(w0_0) {
 }
 
 // ("tw:js/global", "Probe#index()")
-function $f50(w0_0) {
+function $f52(w0_0) {
   const r = w0_0.index();
   const t1 = $h37(r, null);
   const t2 = t1[0];
@@ -2238,7 +2253,7 @@ function $f50(w0_0) {
 }
 
 // ("tw:js/global", "Probe#bigOrNum(BigOrNum)")
-function $f51(w0_0, w1_0, w1_1, w1_2) {
+function $f53(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h38(w1_0, w1_1, w1_2);
   const r = w0_0.bigOrNum(t1);
   const t2 = $h39(r, null);
@@ -2252,7 +2267,7 @@ function $f51(w0_0, w1_0, w1_1, w1_2) {
 }
 
 // ("tw:js/global", "Probe#bigOrNum(i64)")
-function $f52(w0_0, w1_0) {
+function $f54(w0_0, w1_0) {
   const r = w0_0.bigOrNum(w1_0);
   const t1 = $h39(r, null);
   const t2 = t1[0];
@@ -2265,7 +2280,7 @@ function $f52(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#bigOrNum(u16)")
-function $f53(w0_0, w1_0) {
+function $f55(w0_0, w1_0) {
   const t1 = (w1_0 & 65535);
   const r = w0_0.bigOrNum(t1);
   const t2 = $h39(r, null);
@@ -2279,7 +2294,7 @@ function $f53(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#bigOrAny()")
-function $f54(w0_0) {
+function $f56(w0_0) {
   const r = w0_0.bigOrAny();
   const t1 = $h40(r, null);
   const t2 = t1[0];
@@ -2292,7 +2307,7 @@ function $f54(w0_0) {
 }
 
 // ("tw:js/global", "Probe#flagsOrName(FlagsOrName)")
-function $f55(w0_0, w1_0, w1_1, w1_2) {
+function $f57(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h41(w1_0, w1_1, w1_2);
   const cx = $cx;
   const cxm = cx.n;
@@ -2315,7 +2330,7 @@ function $f55(w0_0, w1_0, w1_1, w1_2) {
 }
 
 // ("tw:js/global", "Probe#flagsOrName(Flags)")
-function $f56(w0_0, w1_0) {
+function $f58(w0_0, w1_0) {
   const t1 = (w1_0 >>> 0);
   const cx = $cx;
   const cxm = cx.n;
@@ -2338,7 +2353,7 @@ function $f56(w0_0, w1_0) {
 }
 
 // ("tw:js/global", "Probe#flagsOrName(str)")
-function $f57(w0_0, w1_0, w1_1) {
+function $f59(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const cx = $cx;
   const cxm = cx.n;
@@ -2361,7 +2376,7 @@ function $f57(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Probe#numOrFlags()")
-function $f58(w0_0) {
+function $f60(w0_0) {
   const r = w0_0.numOrFlags();
   const t1 = $h43(r, null);
   const t2 = t1[0];
@@ -2378,7 +2393,7 @@ export function instantiate(language, bridge, imports = {}) {
   $cls0 = $class(globalThis.ReadableStream);
   $cls1 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r6: $f6, r7: $f7, r8: $f8, r9: $f9, r11: $f11, r13: $f13, r14: $f14, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, r22: $f22, r23: $f23, r24: $f24, r25: $f25, r26: $f26, r27: $f27, r28: $f28, r29: $f29, r30: $f30, r31: $f31, r32: $f32, r33: $f33, r34: $f34, r35: $f35, r36: $f36, r37: $f37, r40: $f40, r41: $f41, r42: $f42, r43: $f43, r44: $f44, r45: $f45, r46: $f46, r47: $f47, r48: $f48, r49: $f49, r50: $f50, r51: $f51, r52: $f52, r53: $f53, r54: $f54, r55: $f55, r56: $f56, r57: $f57, r58: $f58, throw_value: $throwValue },
+    "tw:glue": { r2: $f2, r8: $f8, r9: $f9, r10: $f10, r11: $f11, r13: $f13, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, r22: $f22, r23: $f23, r24: $f24, r25: $f25, r26: $f26, r27: $f27, r28: $f28, r29: $f29, r30: $f30, r31: $f31, r32: $f32, r33: $f33, r34: $f34, r35: $f35, r36: $f36, r37: $f37, r38: $f38, r39: $f39, r42: $f42, r43: $f43, r44: $f44, r45: $f45, r46: $f46, r47: $f47, r48: $f48, r49: $f49, r50: $f50, r51: $f51, r52: $f52, r53: $f53, r54: $f54, r55: $f55, r56: $f56, r57: $f57, r58: $f58, r59: $f59, r60: $f60, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -2386,65 +2401,67 @@ export function instantiate(language, bridge, imports = {}) {
     ...imports,
     "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull, copy: $B.tcopy },
     "tw:js/global": {
-      "Init#get:url()": $B.f0,
-      "Probe#method(Method)": $f1,
-      "Probe#optMethod(Method?)": $f2,
-      "Probe#mode(Mode)": $f3,
-      "Probe#digits(Digits)": $f4,
-      "Probe#optDigits(Digits?)": $f5,
-      "Probe#ratio(Ratio)": $B.f6,
-      "Probe#wrapped(Wrapped)": $B.f7,
-      "Probe#wrapped(Digits)": $B.f8,
-      "Probe#wrapped(str)": $B.f9,
-      "Probe#flags(Flags)": $f10,
-      "Probe#optFlags(Flags?)": $B.f11,
-      "Probe#small(Small)": $f12,
-      "Probe#body(Body)": $B.f13,
-      "Probe#body(str)": $B.f14,
-      "Probe#body(u8[])": $B.f15,
-      "Probe#body(ReadableStream)": $B.f16,
-      "Probe#optBody(Body?)": $B.f17,
-      "Probe#optBody(str?)": $B.f18,
-      "Probe#optBody(u8[]?)": $B.f19,
-      "Probe#optBody(ReadableStream?)": $B.f20,
-      "Probe#data(Data)": $B.f21,
-      "Probe#data(str)": $B.f22,
-      "Probe#data(buffer)": $B.f23,
-      "Probe#data(ArrayBuffer)": $B.f24,
-      "Probe#data(ArrayBufferView)": $B.f25,
-      "Probe#value(Value)": $B.f26,
-      "Probe#value(f64)": $B.f27,
-      "Probe#value(bool)": $B.f28,
-      "Probe#value(i64)": $B.f29,
-      "Probe#value((u32,str))": $B.f30,
-      "Probe#value(Method)": $B.f31,
-      "Probe#value(arr<Request>)": $B.f32,
-      "Probe#value(Any)": $B.f33,
-      "Probe#strict(Strict)": $B.f34,
-      "Probe#strict(u8)": $B.f35,
-      "Probe#strict(str)": $B.f36,
-      "Probe#arg()": $B.f37,
-      "Probe#unit(AnyUnit)": $f38,
-      "Probe#time(TimeUnit)": $f39,
-      "Probe#gapped(Gapped)": $B.f40,
-      "Probe#gapped(u8)": $B.f41,
-      "Probe#gapped(str)": $B.f42,
-      "Probe#maybe(str?!)": $B.f43,
-      "Probe#pick()": $B.f44,
-      "Probe#wide()": $B.f45,
-      "Probe#tri()": $B.f46,
-      "Probe#either()": $B.f47,
-      "Probe#sized()": $B.f48,
-      "Probe#count()": $B.f49,
-      "Probe#index()": $B.f50,
-      "Probe#bigOrNum(BigOrNum)": $B.f51,
-      "Probe#bigOrNum(i64)": $B.f52,
-      "Probe#bigOrNum(u16)": $B.f53,
-      "Probe#bigOrAny()": $B.f54,
-      "Probe#flagsOrName(FlagsOrName)": $B.f55,
-      "Probe#flagsOrName(Flags)": $B.f56,
-      "Probe#flagsOrName(str)": $B.f57,
-      "Probe#numOrFlags()": $B.f58,
+      "Method.parse(str)": $f0,
+      "Method.get:fallback()": $f1,
+      "Init#get:url()": $B.f2,
+      "Probe#method(Method)": $f3,
+      "Probe#optMethod(Method?)": $f4,
+      "Probe#mode(Mode)": $f5,
+      "Probe#digits(Digits)": $f6,
+      "Probe#optDigits(Digits?)": $f7,
+      "Probe#ratio(Ratio)": $B.f8,
+      "Probe#wrapped(Wrapped)": $B.f9,
+      "Probe#wrapped(Digits)": $B.f10,
+      "Probe#wrapped(str)": $B.f11,
+      "Probe#flags(Flags)": $f12,
+      "Probe#optFlags(Flags?)": $B.f13,
+      "Probe#small(Small)": $f14,
+      "Probe#body(Body)": $B.f15,
+      "Probe#body(str)": $B.f16,
+      "Probe#body(u8[])": $B.f17,
+      "Probe#body(ReadableStream)": $B.f18,
+      "Probe#optBody(Body?)": $B.f19,
+      "Probe#optBody(str?)": $B.f20,
+      "Probe#optBody(u8[]?)": $B.f21,
+      "Probe#optBody(ReadableStream?)": $B.f22,
+      "Probe#data(Data)": $B.f23,
+      "Probe#data(str)": $B.f24,
+      "Probe#data(buffer)": $B.f25,
+      "Probe#data(ArrayBuffer)": $B.f26,
+      "Probe#data(ArrayBufferView)": $B.f27,
+      "Probe#value(Value)": $B.f28,
+      "Probe#value(f64)": $B.f29,
+      "Probe#value(bool)": $B.f30,
+      "Probe#value(i64)": $B.f31,
+      "Probe#value((u32,str))": $B.f32,
+      "Probe#value(Method)": $B.f33,
+      "Probe#value(arr<Request>)": $B.f34,
+      "Probe#value(Any)": $B.f35,
+      "Probe#strict(Strict)": $B.f36,
+      "Probe#strict(u8)": $B.f37,
+      "Probe#strict(str)": $B.f38,
+      "Probe#arg()": $B.f39,
+      "Probe#unit(AnyUnit)": $f40,
+      "Probe#time(TimeUnit)": $f41,
+      "Probe#gapped(Gapped)": $B.f42,
+      "Probe#gapped(u8)": $B.f43,
+      "Probe#gapped(str)": $B.f44,
+      "Probe#maybe(str?!)": $B.f45,
+      "Probe#pick()": $B.f46,
+      "Probe#wide()": $B.f47,
+      "Probe#tri()": $B.f48,
+      "Probe#either()": $B.f49,
+      "Probe#sized()": $B.f50,
+      "Probe#count()": $B.f51,
+      "Probe#index()": $B.f52,
+      "Probe#bigOrNum(BigOrNum)": $B.f53,
+      "Probe#bigOrNum(i64)": $B.f54,
+      "Probe#bigOrNum(u16)": $B.f55,
+      "Probe#bigOrAny()": $B.f56,
+      "Probe#flagsOrName(FlagsOrName)": $B.f57,
+      "Probe#flagsOrName(Flags)": $B.f58,
+      "Probe#flagsOrName(str)": $B.f59,
+      "Probe#numOrFlags()": $B.f60,
     },
   });
   $X = instance.exports;

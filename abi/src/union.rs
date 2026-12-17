@@ -368,8 +368,7 @@ pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
         return Vec::new();
     }
     let import = matches!(k.role, Role::Import(_));
-    let own: Vec<String> = m.params.iter().map(|p| keys.ty(&p.ty, &k.cx)).collect();
-    let tail = format!("({})", own.join(","));
+    let tail = keys.params(m, m.params.iter().map(|p| &p.ty), &k.cx);
     let Some(prefix) = k.key.strip_suffix(&tail) else {
         return Vec::new();
     };
@@ -397,14 +396,14 @@ pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
             tys.push(c[at % c.len()].clone());
             at /= c.len();
         }
-        let spelled: Vec<String> = tys.iter().map(|t| keys.ty(t, &k.cx)).collect();
-        out.push((format!("{prefix}({})", spelled.join(",")), tys));
+        out.push((format!("{prefix}{}", keys.params(m, &tys, &k.cx)), tys));
     }
     out
 }
 
-/// Whether `a` and `b` make the same JS call: the same kind, name and
-/// `@js`, with parameters matched by position.
+/// Whether `a` and `b` make the same JS call: the same kind, name,
+/// arguments ([`Member::args`]) and other `@js`, with parameters matched by
+/// position.
 pub fn same_call(a: &Member, b: &Member) -> bool {
     let norm = |m: &Member| {
         let names: Vec<&str> = m.params.iter().map(|p| p.name.as_str()).collect();
@@ -417,16 +416,16 @@ pub fn same_call(a: &Member, b: &Member) -> bool {
             .attrs
             .js
             .iter()
+            .filter(|j| !matches!(j, JsEntry::Args(_)))
             .map(|j| match j {
                 JsEntry::Object(e) => JsEntry::Object(expr(e, &at)),
-                JsEntry::Args(t) => JsEntry::Args(exprs(t, &at)),
                 JsEntry::Super(t) => JsEntry::Super(exprs(t, &at)),
                 JsEntry::Let(x, e) => JsEntry::Let(x.clone(), expr(e, &at)),
                 JsEntry::Cancel(e) => JsEntry::Cancel(expr(e, &at)),
                 j => j.clone(),
             })
             .collect();
-        (m.kind.clone(), m.is_static, js)
+        (m.kind.clone(), m.is_static, js, exprs(&m.args(), &at))
     };
     norm(a) == norm(b)
 }

@@ -353,6 +353,23 @@ function $release(cx, m) {
   cx.n = m;
 }
 
+// The bridge's return area, the first bytes of its scratch memory, where a
+// JS import writes its results past the first.
+let $ra = null;
+function $ret() {
+  if ($ra === null || $ra.i32.length === 0) {
+    const b = $B.memory.buffer;
+    const o = $B.hdr.value + 8;
+    $ra = {
+      i32: new Int32Array(b, o, 16),
+      i64: new BigInt64Array(b, o, 8),
+      f32: new Float32Array(b, o, 16),
+      f64: new Float64Array(b, o, 8),
+    };
+  }
+  return $ra;
+}
+
 function $lowerUtf8(s, v, cx) {
   const n = v.length;
   if (n === 0) return [1, 0];
@@ -644,14 +661,79 @@ function $f1(w0_0, w1_0) {
   w0_0.onRest(t1);
 }
 
+// ("tw:js/global", "Timer#gather(str,...arr<f64>)")
+function $f2(w0_0, w1_0, w1_1, w2_0, w2_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const t2 = $h6(w2_0, w2_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.gather(t1, ...t2);
+    const t3 = $lowerUtf8($L, $str(r), cx);
+    const t4 = t3[0];
+    const t5 = t3[1];
+    const ra = $ret();
+    ra.i32[0] = t5;
+    return t4;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Timer#gather(str,arr<f64>)")
+function $f3(w0_0, w1_0, w1_1, w2_0, w2_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  const t2 = $h6(w2_0, w2_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.gather(t1, t2);
+    const t3 = $lowerUtf8($L, $str(r), cx);
+    const t4 = t3[0];
+    const t5 = t3[1];
+    const ra = $ret();
+    ra.i32[0] = t5;
+    return t4;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Timer#gatherFixed(...arr<f64>)")
+function $f4(w0_0, w1_0, w1_1) {
+  const t1 = $h6(w1_0, w1_1);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.gather("fixed", ...t1);
+    const t2 = $lowerUtf8($L, $str(r), cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:call", "fn(...arr<f64>)")
-function $f2(w0_0, w1_0, w1_1) {
+function $f5(w0_0, w1_0, w1_1) {
   const t1 = $h6(w1_0, w1_1);
   w0_0(...t1);
 }
 
 // ("tw:call", "fn(str,...arr<f64>)")
-function $f3(w0_0, w1_0, w1_1, w2_0, w2_1) {
+function $f6(w0_0, w1_0, w1_1, w2_0, w2_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const t2 = $h6(w2_0, w2_1);
   w0_0(t1, ...t2);
@@ -662,11 +744,44 @@ function $outgoing(e) {
   }
   return e;
 }
+const $N0 = {
+  sum(...a) {
+    if (a.length >= 1) {
+      $checkLive();
+      const cx = $cx;
+      const cxm = cx.n;
+      try {
+        const t1 = a[0];
+        const t2 = $lowerUtf8($L, $str(t1), cx);
+        const t3 = t2[0];
+        const t4 = t2[1];
+        const t5 = a.slice(1);
+        const t6 = $h3(t5, cx);
+        cx.n = cxm;
+        let r;
+        try {
+          r = $E[2](t3, t4, t6[0], t6[1]);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return r;
+      } catch (e) {
+        $release(cx, cxm);
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`sum` doesn't match its arguments");
+  },
+};
+
+export { $N0 as app };
 
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { throw_value: $throwValue },
+    "tw:glue": { r2: $f2, r3: $f3, r4: $f4, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -676,15 +791,19 @@ export function instantiate(language, bridge, imports = {}) {
     "tw:js/global": {
       "Timer#setTimeout(fn(...arr<f64>))": $f0,
       "Timer#onRest(fn(str,...arr<f64>))": $f1,
+      "Timer#gather(str,...arr<f64>)": $B.f2,
+      "Timer#gather(str,arr<f64>)": $B.f3,
+      "Timer#gatherFixed(...arr<f64>)": $B.f4,
     },
     "tw:call": {
-      "fn(...arr<f64>)": $f2,
-      "fn(str,...arr<f64>)": $f3,
+      "fn(...arr<f64>)": $f5,
+      "fn(str,...arr<f64>)": $f6,
     },
   });
   $X = instance.exports;
   $E[0] = $X["tw:call:fn(...arr<f64>)"];
   $E[1] = $X["tw:call:fn(str,...arr<f64>)"];
+  $E[2] = $X["app.sum(str,...arr<f64>)"];
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }

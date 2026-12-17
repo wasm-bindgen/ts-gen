@@ -104,6 +104,9 @@ class Gen(
         }
     }
 
+    /** The enums with a static member, which their companions take. */
+    private val staticEnums by lazy { low.members.mapNotNullTo(HashSet()) { m -> m.owner?.takeIf { it !in classes } } }
+
     /** An enum's declaration: none for a `T?!` or `err`. */
     private fun declOf(l: EnumL): DeclL? = enumDecls[l.path]
 
@@ -991,13 +994,16 @@ class Gen(
         val fname = flatName(m.key)
         val flat = flatImport(fname, Import(m.module!!, m.key), sig.coreParams, sig.coreResults, kdoc("", m.doc))
         val owner = m.owner?.let { classes[it] }
+        // An enum's static member extends the enum's companion.
+        val ofEnum = m.owner?.takeIf { owner == null }?.let { enums[it] ?: libEnums[it] }
+        val recv = ofEnum?.let { "${enumKt(it)}.Companion." } ?: ""
         val names = paramNames(m)
         val ps = m.params.indices.map { i -> sig.params.first { it.role == "param" && it.index == i }.repr!! }
-        // A spread parameter, last, is a vararg of its elements.
-        val rest = ps.lastOrNull()?.takeIf { m.params.last().spread && it.kind == "array" && !it.nullable }
+        // A rest parameter is a vararg of its elements.
+        val rest = ps.lastOrNull()?.takeIf { m.params.last().rest && it.kind == "array" && !it.nullable }
         val restElem = rest?.let { projected { elem(it.elem)?.kt ?: jsElem(it.elem) } }?.takeIf { it !in unsignedKt }
         fun decl(i: Int, type: String) = if (restElem != null && i == names.lastIndex) "vararg ${names[i]}: $restElem" else "${names[i]}: $type"
-        val psDecl = names.indices.joinToString { i -> decl(i, projected { paramKt(m.params[i], ps[i]) }) }
+        val psDecl = names.indices.joinToString { i -> decl(i, projected { kt(ps[i]) }) }
         val args = names.indices.associateWith { i ->
             if (restElem == null || i != names.lastIndex) names[i]
             else names[i] + if (elem(rest!!.elem) != null) ".toList()" else ".toList().toJsArray()"
@@ -1011,12 +1017,24 @@ class Gen(
         val mtps = tparamDecl(mt)
         val static = owner == null || m.isStatic || m.kind == "new"
         val scope = m.namespace.joinToString(".")
-        fun sigKey(n: String, types: List<String> = ps.map { projected { kt(it) } }) = "${owner?.path ?: scope}|$static|${m.kind}|$n(${types.joinToString()})"
+        fun sigKey(n: String, types: List<String> = ps.map { projected { kt(it) } }) = "${owner?.path ?: ofEnum?.path ?: scope}|$static|${m.kind}|$n(${types.joinToString()})"
         val name = q(sanitize(m.name ?: "new")).let { n ->
-            val variant = m.variant?.takeIf { m.kind == "method" || m.kind == "new" }?.let { q(sanitize(it)) }
+            // An overload Kotlin's types don't tell apart from another is named by the IR types it
+            // differs from that one in, or by whether it takes a rest parameter.
+            val mine = ps.mapIndexed { i, p -> p.ty to m.params[i].rest }
+            val other = claimed.getOrPut(sigKey(n)) { mine }
+            val words = mine.indices.joinToString("") { i ->
+                when {
+                    other[i] == mine[i] -> ""
+                    other[i].first == mine[i].first -> if (mine[i].second) "Rest" else "List"
+                    else -> typeWord(mine[i].first)
+                }
+            }
+            val variant = q(sanitize(sanitize(m.name ?: "new") + "With" + words))
+                .takeIf { words.isNotEmpty() && (m.kind == "method" || m.kind == "new") }
             when {
                 declared.add(sigKey(n)) -> n
-                variant != null && variant != n && declared.add(sigKey(variant)) -> variant
+                variant != null && declared.add(sigKey(variant)) -> variant
                 else -> unsupported("a duplicate Kotlin declaration of `$n`")
             }
         }
@@ -1064,6 +1082,16 @@ class Gen(
             return if (out.isEmpty()) "" else "$out\n"
         }
         when {
+            ofEnum != null && m.kind == "get" ->
+                topLevel.append(doc(0)).append(property("val $recv$name$resKt", body(""), null, 0)).append('\n')
+            ofEnum != null && m.kind == "set" -> {
+                val setName = "set${upperFirst(sanitize(m.name!!))}"
+                topLevel.append(doc(0)).append(block("fun $recv$setName($psDecl)", body(""), 0)).append('\n')
+                    .append(overloads("$recv$setName", setName, emptyList(), 0))
+            }
+            ofEnum != null ->
+                topLevel.append(doc(0)).append(block("fun $mtps$recv$name($psDecl)$resKt", body(""), 0)).append('\n')
+                    .append(overloads("$mtps$recv$name", name, mt, 0))
             owner == null && (m.kind == "get" || m.kind == "set") -> {
                 val out = if (m.namespace.isEmpty()) topLevel else nsText(m.namespace)
                 val n = if (m.namespace.isEmpty()) 0 else 4
@@ -1150,6 +1178,8 @@ class Gen(
 
     private val pendingSetters = HashMap<Pair<String, String?>, MemberL>()
     private val declared = HashSet<String>()
+    /** The IR type of each parameter, and whether it is a rest parameter, of the member that has each Kotlin signature. */
+    private val claimed = HashMap<String, List<Pair<String, Boolean>>>()
     private val usedSetters = HashSet<String>()
 
     private fun exportMember(m: MemberL) {
@@ -1241,7 +1271,7 @@ class Gen(
         val b = importBody(m, sig, fname, args, "", "JsAny")
         val body = b.dropLast(1) + "return $unbox(${b.last().removePrefix("return ")})!!.unsafeCast<JsReference<$app>>().get()"
         val psDecl = m.params.indices.joinToString { i ->
-            "${names[i]}: ${paramKt(m.params[i], sig.params.first { it.role == "param" && it.index == i }.repr!!)}"
+            "${names[i]}: ${kt(sig.params.first { it.role == "param" && it.index == i }.repr!!)}"
         }
         val variant = m.name?.let { upperFirst(sanitize(it)) } ?: ""
         exportOut.append("/** A new `${typeName(owner.path)}` constructed through JS. */\n")
@@ -1249,15 +1279,14 @@ class Gen(
     }
 
     private fun appParams(m: MemberL, sig: Sig) = m.params.indices.joinToString { i ->
-        "${q(sanitize(m.params[i].name))}: ${paramKt(m.params[i], sig.params.first { it.role == "param" && it.index == i }.repr!!)}"
+        "${q(sanitize(m.params[i].name))}: ${kt(sig.params.first { it.role == "param" && it.index == i }.repr!!)}"
     }
 
-    /** A parameter's Kotlin type, by its alias when Kotlin declares one. */
-    private fun paramKt(p: ParamL, r: Repr): String {
-        val k = kt(r)
-        // A function type the language provides may differ from the alias's own reading.
-        val t = p.alias?.let { typeAliases[it] }?.takeIf { k == it || k == "$it?" || k == "($it)?" } ?: return k
-        return typeName(p.alias!!) + opt(r)
+    /** A type's spelling as a word of a name: a view and a copy by what they are. */
+    private fun typeWord(ty: String) = when {
+        ty.startsWith("*") -> "View"
+        ty.endsWith("[]") -> "Vec"
+        else -> Regex("[A-Za-z0-9]+").findAll(ty).joinToString("") { upperFirst(it.value) }
     }
 
     /** The aliases Kotlin declares as a `typealias`: those without type parameters that don't recur. */
@@ -1468,6 +1497,7 @@ class Gen(
             }
             else -> {
                 out.append("sealed interface $name {\n")
+                if (l.path in staticEnums) out.append("    companion object\n")
                 // An arm of the type's own name hides it in its body.
                 val base = if (l.arms.any { q(sanitize(it.name)) == name }) "$pkg.$name" else name
                 for (a in l.arms) {
@@ -1699,10 +1729,9 @@ class Gen(
         val out = StringBuilder()
         for (d in classes.values) {
             if (d.kind == "class" && d.export || d.path in libNames) continue
-            val parents = d.extends.mapIndexedNotNull { i, e ->
-                val base = e.substringBefore('<')
-                val pd = classes[base]?.takeIf { !(it.kind == "class" && it.export) } ?: return@mapIndexedNotNull null
-                hostType(pd.path, d.extendsArgs.getOrNull(i).orEmpty())
+            val parents = d.extends.mapNotNull { base ->
+                val pd = classes[base.path]?.takeIf { !(it.kind == "class" && it.export) } ?: return@mapNotNull null
+                hostType(pd.path, base.args)
             }.ifEmpty { listOf("JsAny") }
             out.append(kdoc("", assocDoc(d)))
             out.append("external interface ${typeName(d.path)}${if (d.tparams.isEmpty()) "" else "<${d.tparams.joinToString { "${sanitize(it.name)} : JsAny?" }}>"} : ${parents.joinToString()}\n\n")

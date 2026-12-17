@@ -44,8 +44,7 @@ module "enum-positions" {
     levels(ls: arr<Level>): arr<Level> throws;
     modes(ms: arr<Mode>): arr<Mode> throws;
     modeArray(ms: ArrayLike<Mode>): ArrayLike<Mode> throws;
-    @js(args = (...ms))
-    rest(ms: arr<Mode>) throws;
+    rest(...ms: arr<Mode>) throws;
     onMode(cb: fn(Mode) -> Level) throws;
     nextMode(): future<Mode>;
     maybeMode(): future<Mode!>;

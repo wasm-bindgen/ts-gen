@@ -1123,6 +1123,9 @@ impl<'a> Validator<'a> {
                 self.err(p.span, format!("parameter `{}` is declared twice", p.name));
             }
             self.ty(&p.ty, role, &mcx, p.span);
+            if p.rest {
+                self.rest(m, p, &label);
+            }
             if p.unshared && !is_view(&p.ty) {
                 self.err(
                     p.span,
@@ -1150,6 +1153,43 @@ impl<'a> Validator<'a> {
             self.throws(t, &mcx, span);
         }
         self.member_js(m, owner, &mcx, role == Pos::ExportParam);
+    }
+
+    /// A rest parameter (§7) is the last one, a sequence whose elements JS
+    /// takes as the call's remaining arguments.
+    fn rest(&self, m: &Member, p: &Param, label: &str) {
+        let name = &p.name;
+        if !m.params.last().is_some_and(|last| std::ptr::eq(last, p)) {
+            self.err(
+                p.span,
+                format!("the rest parameter `...{name}` must be the last parameter"),
+            );
+        }
+        if !matches!(p.ty, Type::Array(_) | Type::ArrBox(_) | Type::Vec(_)) {
+            self.err(
+                p.span,
+                format!(
+                    "`...{name}`: a rest parameter is a sequence, an `arr<T>`, `Arr<T>` or `T[]`"
+                ),
+            );
+        }
+        if matches!(m.kind, MemberKind::Set(_)) {
+            self.err(
+                p.span,
+                format!("setter `{label}` takes one value, and not a rest parameter"),
+            );
+        }
+        let js = &m.meta.attrs.js;
+        let what = match () {
+            () if js.object().is_some() => "builds an object",
+            () if js.contains(&JsEntry::Setter) => "writes a property",
+            () if js.contains(&JsEntry::Index) => "indexes its receiver",
+            () => return,
+        };
+        self.err(
+            p.span,
+            format!("`{label}` {what}, and has no JS call to take a rest parameter"),
+        );
     }
 
     /// `incoming`: an export, whose templates are patterns (§7).
@@ -1421,9 +1461,13 @@ impl<'a> Validator<'a> {
                             format!("`...{n}` must be the last element of `@js({which})`"),
                         );
                     }
+                    let rest = |p: &Param| p.name == *n && p.rest;
                     match scope.read(n, true) {
-                        Some(Type::Array(_) | Type::ArrBox(_) | Type::Vec(_)) => {}
-                        Some(_) => self.err(span, format!("`...{n}` spreads a sequence parameter")),
+                        Some(_) if scope.member.params.iter().any(rest) => {}
+                        Some(_) => self.err(
+                            span,
+                            format!("`...{n}` spreads a rest parameter, which `{n}` isn't declared as (`...{n}: T`)"),
+                        ),
                         None => self.err(
                             span,
                             format!("`@js({which})`: `{label}` has no parameter `{n}`"),
@@ -1698,6 +1742,14 @@ impl<'a> Validator<'a> {
             Expr::Ref { path, call } => (path.as_slice(), call.as_deref()),
         };
         let head = segs[0].as_str();
+        if scope.member.params.iter().any(|p| p.rest && p.name == head) {
+            self.err(
+                span,
+                format!(
+                    "`{head}` is a rest parameter, which a template reads as `...{head}` alone"
+                ),
+            );
+        }
         let (mut value, rest) = if head == "$result" {
             if !scope.result {
                 self.err(span, "`$result` is only in scope in `@js(cancel = ...)`");

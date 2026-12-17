@@ -26,8 +26,7 @@ module "literal-overloads" {
     both(a: LoneA, b: LoneB): str throws;
     /// The promise forms follow.
     load(kind: KindBlob): future<str!>;
-    @js(args = (kind, ...items))
-    spread(kind: KindAll, items: arr<str>): str throws;
+    spread(kind: KindAll, ...items: arr<str>): str throws;
     close(): str throws;
     close(how: LoneHow): str throws;
     get(name: NameA): f64 throws;

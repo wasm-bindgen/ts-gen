@@ -295,6 +295,9 @@ fn param(p: &Param) -> String {
     if p.once {
         s.push_str("@once ");
     }
+    if p.rest {
+        s.push_str("...");
+    }
     let _ = write!(s, "{}: {}", name(&p.name), ty(&p.ty));
     s
 }

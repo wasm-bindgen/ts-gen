@@ -1107,7 +1107,7 @@ mod tests {
 
     #[test]
     fn a_parameter_the_result_never_names_is_dropped_from_both() {
-        let ir = "ir 1;\ninterface S { each<T>(f: fn(T, ...arr<Any>)): f64; @js(args = (...items)) of<T>(items: arr<T>): arr<T>; }";
+        let ir = "ir 1;\ninterface S { each<T>(f: fn(T, ...arr<Any>)): f64; of<T>(...items: arr<T>): arr<T>; }";
         let out = bound(ir, &GenerateOptions::new());
         // A rest is `&[JsValue]`, which names nothing, but for mono.
         let read = [
