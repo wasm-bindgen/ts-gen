@@ -2,7 +2,7 @@
 
 use ts_gen_integration_tests::literal_discriminants::{
     count, direction, flag, level, ratio, repeat, size, wide, DirectionResult, Feedback,
-    FeedbackValue, FlagResult, KeepAlive, Options, RepeatResult, Scaled, SizeResult,
+    FeedbackValue, FlagResult, KeepAlive, LevelResult, Options, RepeatResult, Scaled, SizeResult,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -15,7 +15,7 @@ fn literal_discriminants_compile(feedback: &Feedback) {
     let _: Scaled = Scaled::new(0.5);
 
     match level() {
-        KeepAlive::Zero | KeepAlive::One | KeepAlive::Two => {}
+        LevelResult::Zero | LevelResult::One | LevelResult::Two => {}
     }
     match direction() {
         DirectionResult::NegOne | DirectionResult::Zero | DirectionResult::One => {}

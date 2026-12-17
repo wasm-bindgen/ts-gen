@@ -308,7 +308,11 @@ export enum PickMode {
   Slow = 2,
 }
 
-export enum ModeKind {
+export enum StoreReaderMode {
+  Byob = 1,
+}
+
+export enum StoreGetReaderOptionsMode {
   Byob = 1,
 }
 
@@ -481,7 +485,7 @@ export extension class Store on externref {
 }
 
 export extension class StoreReader on externref {
-  mode: ModeKind {
+  mode: StoreReaderMode {
     get {
       return __StoreReader_mode((this as externref));
     }
@@ -526,7 +530,7 @@ export extension class StoreWriteOptions on externref {
 }
 
 export extension class StoreGetReaderOptions on externref {
-  mode: ModeKind {
+  mode: StoreGetReaderOptionsMode {
     get {
       return __StoreGetReaderOptions_mode((this as externref));
     }
@@ -683,10 +687,10 @@ declare function __Store_lock(p0: externref): String;
 declare function __StoreReader_new(): externref;
 
 @external("tw:js/global", "StoreReader#get:mode()", "tw")
-declare function __StoreReader_mode(p0: externref): ModeKind;
+declare function __StoreReader_mode(p0: externref): StoreReaderMode;
 
-@external("tw:js/global", "StoreReader#set:mode(ModeKind)", "tw")
-declare function __StoreReader_mode2(p0: externref, p1: ModeKind): void;
+@external("tw:js/global", "StoreReader#set:mode(StoreReaderMode)", "tw")
+declare function __StoreReader_mode2(p0: externref, p1: StoreReaderMode): void;
 
 @external("tw:js/global", "StoreReader#get:size()", "tw")
 declare function __StoreReader_size(p0: externref): inline (i32, f64);
@@ -716,10 +720,10 @@ declare function __StoreWriteOptions_ttl2(p0: externref, p1: f64): void;
 declare function __StoreGetReaderOptions_new(): externref;
 
 @external("tw:js/global", "StoreGetReaderOptions#get:mode()", "tw")
-declare function __StoreGetReaderOptions_mode(p0: externref): ModeKind;
+declare function __StoreGetReaderOptions_mode(p0: externref): StoreGetReaderOptionsMode;
 
-@external("tw:js/global", "StoreGetReaderOptions#set:mode(ModeKind)", "tw")
-declare function __StoreGetReaderOptions_mode2(p0: externref, p1: ModeKind): void;
+@external("tw:js/global", "StoreGetReaderOptions#set:mode(StoreGetReaderOptionsMode)", "tw")
+declare function __StoreGetReaderOptions_mode2(p0: externref, p1: StoreGetReaderOptionsMode): void;
 
 @external("tw:js/global", "StoreHow.new()", "tw")
 declare function __StoreHow_new(): externref;

@@ -212,7 +212,6 @@ export function digest(data: Uint8Array): Uint8Array {
   return __digest(data);
 }
 
-// skipped fill(Float32List): `arr<f64>` payloads
 export function fill(values: Float32Array): void {
   __fill(values);
 }
@@ -271,7 +270,6 @@ export function randomWithView(buf: FixedArray<u8>): void {
   __random3(buf);
 }
 
-// skipped write(f64,Float32List): `arr<f64>` payloads
 /**
  * * `data` - copied by the callee
  */

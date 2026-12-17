@@ -506,26 +506,52 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum Float64ArrayOrF64Array {
+pub enum KeepViewData {
     Float64Array(Float64Array),
     VecOfF64(Vec<f64>),
 }
-impl ::core::convert::From<Float64Array> for Float64ArrayOrF64Array {
+impl ::core::convert::From<Float64Array> for KeepViewData {
     fn from(value: Float64Array) -> Self {
         Self::Float64Array(value)
     }
 }
-impl ::core::convert::From<&Float64Array> for Float64ArrayOrF64Array {
+impl ::core::convert::From<&Float64Array> for KeepViewData {
     fn from(value: &Float64Array) -> Self {
         Self::Float64Array(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Vec<f64>> for Float64ArrayOrF64Array {
+impl ::core::convert::From<Vec<f64>> for KeepViewData {
     fn from(value: Vec<f64>) -> Self {
         Self::VecOfF64(value)
     }
 }
-impl ::core::convert::From<&Vec<f64>> for Float64ArrayOrF64Array {
+impl ::core::convert::From<&Vec<f64>> for KeepViewData {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum KeepCopyData {
+    Float64Array(Float64Array),
+    VecOfF64(Vec<f64>),
+}
+impl ::core::convert::From<Float64Array> for KeepCopyData {
+    fn from(value: Float64Array) -> Self {
+        Self::Float64Array(value)
+    }
+}
+impl ::core::convert::From<&Float64Array> for KeepCopyData {
+    fn from(value: &Float64Array) -> Self {
+        Self::Float64Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for KeepCopyData {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for KeepCopyData {
     fn from(value: &Vec<f64>) -> Self {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
@@ -610,52 +636,104 @@ impl ::core::convert::From<&Vec<f64>> for DigestBytes {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum Uint8ArrayOrF64Array {
+pub enum KeepUnsharedViewData {
     Uint8Array(Uint8Array),
     VecOfF64(Vec<f64>),
 }
-impl ::core::convert::From<Uint8Array> for Uint8ArrayOrF64Array {
+impl ::core::convert::From<Uint8Array> for KeepUnsharedViewData {
     fn from(value: Uint8Array) -> Self {
         Self::Uint8Array(value)
     }
 }
-impl ::core::convert::From<&Uint8Array> for Uint8ArrayOrF64Array {
+impl ::core::convert::From<&Uint8Array> for KeepUnsharedViewData {
     fn from(value: &Uint8Array) -> Self {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Vec<f64>> for Uint8ArrayOrF64Array {
+impl ::core::convert::From<Vec<f64>> for KeepUnsharedViewData {
     fn from(value: Vec<f64>) -> Self {
         Self::VecOfF64(value)
     }
 }
-impl ::core::convert::From<&Vec<f64>> for Uint8ArrayOrF64Array {
+impl ::core::convert::From<&Vec<f64>> for KeepUnsharedViewData {
     fn from(value: &Vec<f64>) -> Self {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BufKind {
+pub enum KeepSharedViewData {
     Uint8Array(Uint8Array),
     VecOfF64(Vec<f64>),
 }
-impl ::core::convert::From<Uint8Array> for BufKind {
+impl ::core::convert::From<Uint8Array> for KeepSharedViewData {
     fn from(value: Uint8Array) -> Self {
         Self::Uint8Array(value)
     }
 }
-impl ::core::convert::From<&Uint8Array> for BufKind {
+impl ::core::convert::From<&Uint8Array> for KeepSharedViewData {
     fn from(value: &Uint8Array) -> Self {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Vec<f64>> for BufKind {
+impl ::core::convert::From<Vec<f64>> for KeepSharedViewData {
     fn from(value: Vec<f64>) -> Self {
         Self::VecOfF64(value)
     }
 }
-impl ::core::convert::From<&Vec<f64>> for BufKind {
+impl ::core::convert::From<&Vec<f64>> for KeepSharedViewData {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum FillViewBuf {
+    Uint8Array(Uint8Array),
+    VecOfF64(Vec<f64>),
+}
+impl ::core::convert::From<Uint8Array> for FillViewBuf {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for FillViewBuf {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for FillViewBuf {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for FillViewBuf {
+    fn from(value: &Vec<f64>) -> Self {
+        Self::VecOfF64(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum FillUnsharedViewBuf {
+    Uint8Array(Uint8Array),
+    VecOfF64(Vec<f64>),
+}
+impl ::core::convert::From<Uint8Array> for FillUnsharedViewBuf {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for FillUnsharedViewBuf {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Vec<f64>> for FillUnsharedViewBuf {
+    fn from(value: Vec<f64>) -> Self {
+        Self::VecOfF64(value)
+    }
+}
+impl ::core::convert::From<&Vec<f64>> for FillUnsharedViewBuf {
     fn from(value: &Vec<f64>) -> Self {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }

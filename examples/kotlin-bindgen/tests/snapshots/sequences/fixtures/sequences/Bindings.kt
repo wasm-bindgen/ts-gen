@@ -51,13 +51,13 @@ fun digest(data: Uint8Array): Uint8Array {
     return r2!!.unsafeCast<Uint8Array>()
 }
 
-fun fill(values: Float32List) {
-    val w0 = encodeFloat32List(values)
-    try { fixtures.sequences.flat.fill_Float32List(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun fill(values: FillValues) {
+    val w0 = encodeFillValues(values)
+    try { fixtures.sequences.flat.fill_FillValues(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun fill(values: Float32Array) = fill(Float32List.Float32Array(values))
-fun fill(values: List<Double>) = fill(Float32List.F64Array(values))
+fun fill(values: Float32Array) = fill(FillValues.Float32Array(values))
+fun fill(values: List<Double>) = fill(FillValues.F64Array(values))
 
 fun big(values: BigInt64Array) {
     try { fixtures.sequences.flat.big_BigInt64Array(values) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -115,13 +115,13 @@ fun random(buf: ByteArray) {
 /**
  * * `data` - copied by the callee
  */
-fun write(offset: Double, data: Float32List) {
-    val w0 = encodeFloat32List(data)
-    try { fixtures.sequences.flat.write_f64_Float32List(offset, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun write(offset: Double, data: WriteData) {
+    val w0 = encodeWriteData(data)
+    try { fixtures.sequences.flat.write_f64_WriteData(offset, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun write(offset: Double, data: Float32Array) = write(offset, Float32List.Float32Array(data))
-fun write(offset: Double, data: List<Double>) = write(offset, Float32List.F64Array(data))
+fun write(offset: Double, data: Float32Array) = write(offset, WriteData.Float32Array(data))
+fun write(offset: Double, data: List<Double>) = write(offset, WriteData.F64Array(data))
 
 /**
  * * `data` - copied by the callee
@@ -192,6 +192,19 @@ fun JsAny.toFloat32List(): Float32List {
     return decodeFloat32List(r1, s2)!!
 }
 
+/** `FillValues` as its box: its arm's JS value. */
+fun FillValues.toJs(): JsAny {
+    val w0 = encodeFillValues(this)
+    return fixtures.sequences.flat.box_FillValues(w0.arm, w0.s0)!!
+}
+
+/** The `FillValues` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFillValues(): FillValues {
+    val r1 = fixtures.sequences.flat.unbox_FillValues(this)
+    val s2 = fixtures.sequences.flat.ret_externref()
+    return decodeFillValues(r1, s2)!!
+}
+
 /** `RandomBuf` as its box: its arm's JS value. */
 fun RandomBuf.toJs(): JsAny {
     val w0 = encodeRandomBuf(this)
@@ -203,6 +216,19 @@ fun JsAny.toRandomBuf(): RandomBuf {
     val r1 = fixtures.sequences.flat.unbox_RandomBuf(this)
     val s2 = fixtures.sequences.flat.ret_externref()
     return decodeRandomBuf(r1, s2)!!
+}
+
+/** `WriteData` as its box: its arm's JS value. */
+fun WriteData.toJs(): JsAny {
+    val w0 = encodeWriteData(this)
+    return fixtures.sequences.flat.box_WriteData(w0.arm, w0.s0)!!
+}
+
+/** The `WriteData` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toWriteData(): WriteData {
+    val r1 = fixtures.sequences.flat.unbox_WriteData(this)
+    val s2 = fixtures.sequences.flat.ret_externref()
+    return decodeWriteData(r1, s2)!!
 }
 
 /** `LabelValue` as its box: its arm's JS value. */
@@ -239,6 +265,26 @@ fun decodeFloat32List(arm: Int, s0: JsAny?): Float32List? = when (arm) {
     else -> throw IllegalStateException("Float32List: arm $arm")
 }
 
+sealed interface FillValues {
+    data class Float32Array(val value: fixtures.sequences.Float32Array) : FillValues
+    data class F64Array(val value: List<Double>) : FillValues
+}
+
+class FillValuesWire(val arm: Int, val s0: JsAny?)
+
+fun encodeFillValues(v: FillValues?): FillValuesWire = when (v) {
+    null -> FillValuesWire(0, null)
+    is FillValues.Float32Array -> FillValuesWire(1, v.value)
+    is FillValues.F64Array -> FillValuesWire(2, v.value.map { it.toJsNumber() }.toJsArray())
+}
+
+fun decodeFillValues(arm: Int, s0: JsAny?): FillValues? = when (arm) {
+    0 -> null
+    1 -> FillValues.Float32Array(s0!!.unsafeCast<Float32Array>())
+    2 -> FillValues.F64Array(s0!!.unsafeCast<JsArray<JsNumber>>().let { a -> a.toList().map { it.toDouble() } })
+    else -> throw IllegalStateException("FillValues: arm $arm")
+}
+
 sealed interface RandomBuf {
     data class Uint8Array(val value: fixtures.sequences.Uint8Array) : RandomBuf
     data class F64Array(val value: List<Double>) : RandomBuf
@@ -257,6 +303,26 @@ fun decodeRandomBuf(arm: Int, s0: JsAny?): RandomBuf? = when (arm) {
     1 -> RandomBuf.Uint8Array(s0!!.unsafeCast<Uint8Array>())
     2 -> RandomBuf.F64Array(s0!!.unsafeCast<JsArray<JsNumber>>().let { a -> a.toList().map { it.toDouble() } })
     else -> throw IllegalStateException("RandomBuf: arm $arm")
+}
+
+sealed interface WriteData {
+    data class Float32Array(val value: fixtures.sequences.Float32Array) : WriteData
+    data class F64Array(val value: List<Double>) : WriteData
+}
+
+class WriteDataWire(val arm: Int, val s0: JsAny?)
+
+fun encodeWriteData(v: WriteData?): WriteDataWire = when (v) {
+    null -> WriteDataWire(0, null)
+    is WriteData.Float32Array -> WriteDataWire(1, v.value)
+    is WriteData.F64Array -> WriteDataWire(2, v.value.map { it.toJsNumber() }.toJsArray())
+}
+
+fun decodeWriteData(arm: Int, s0: JsAny?): WriteData? = when (arm) {
+    0 -> null
+    1 -> WriteData.Float32Array(s0!!.unsafeCast<Float32Array>())
+    2 -> WriteData.F64Array(s0!!.unsafeCast<JsArray<JsNumber>>().let { a -> a.toList().map { it.toDouble() } })
+    else -> throw IllegalStateException("WriteData: arm $arm")
 }
 
 sealed interface LabelValue {

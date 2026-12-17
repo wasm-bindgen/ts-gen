@@ -3,16 +3,16 @@ ir 1;
 
 interface Speech {
   @js(object = { voice = voice, language = language, spoken = spoken, accent = accent })
-  new(voice: VoiceKind, language: Language, spoken: Language, accent: SpeechAccent);
+  new(voice: SpeechVoice, language: Language, spoken: SpeechSpoken, accent: SpeechAccent);
   /// No alias: the leading arms, then how many more.
-  get voice(): VoiceKind;
-  set voice(value: VoiceKind);
+  get voice(): SpeechVoice;
+  set voice(value: SpeechVoice);
   /// An alias names its union whole, at any length.
   get language(): Language;
   set language(value: Language);
   /// The alias's arms written out are the alias's enum.
-  get spoken(): Language;
-  set spoken(value: Language);
+  get spoken(): SpeechSpoken;
+  set spoken(value: SpeechSpoken);
   /// Every other string is no arm of the name, nor of the count.
   get accent(): SpeechAccent;
   set accent(value: SpeechAccent);
@@ -42,7 +42,7 @@ enum Language {
 }
 
 /// An argument, a return and a property of one union share its enum.
-speak(voice: VoiceKind) throws;
+speak(voice: SpeakVoice) throws;
 spoken(): SpokenResult throws;
 
 class WorkersAiTextGenerationMessagesContentPartImageUrl {
@@ -59,7 +59,7 @@ class WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail {
 
 class Message {
   /// The first two arms are kept, whatever their length.
-  get content(): ContentKind;
+  get content(): MessageContent;
   /// So are two long ones, where the count is shorter than the rest.
   get part(): MessagePartKind;
   /// Two arms are spelled whole.
@@ -68,8 +68,8 @@ class Message {
   get audio(): MessageAudio;
 }
 
-content(): ContentKind throws;
-send(content: ContentKind) throws;
+content(): ContentResult throws;
+send(content: SendContent) throws;
 
 interface Codes {
   @js(object = { request = request, upload = upload })
@@ -92,7 +92,7 @@ interface Connection {
 }
 
 attach(part: MessagePart): MessagePart throws;
-attached(): MessagePart throws;
+attached(): AttachedResult throws;
 
 enum MessagePart {
   WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
@@ -100,7 +100,7 @@ enum MessagePart {
   WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
 }
 
-enum VoiceKind {
+enum SpeechVoice {
   @js("alloy") Alloy;
   @js("ash") Ash;
   @js("ballad") Ballad;
@@ -123,6 +123,29 @@ enum VoiceKind {
   @js("vale") Vale;
 }
 
+enum SpeechSpoken {
+  @js("afrikaans") Afrikaans;
+  @js("arabic") Arabic;
+  @js("armenian") Armenian;
+  @js("azerbaijani") Azerbaijani;
+  @js("belarusian") Belarusian;
+  @js("bosnian") Bosnian;
+  @js("bulgarian") Bulgarian;
+  @js("catalan") Catalan;
+  @js("chinese") Chinese;
+  @js("croatian") Croatian;
+  @js("czech") Czech;
+  @js("danish") Danish;
+  @js("dutch") Dutch;
+  @js("english") English;
+  @js("estonian") Estonian;
+  @js("finnish") Finnish;
+  @js("french") French;
+  @js("galician") Galician;
+  @js("german") German;
+  @js("greek") Greek;
+}
+
 enum SpeechAccent {
   @js("received") Received;
   @js("estuary") Estuary;
@@ -135,6 +158,29 @@ enum SpeechAccent {
   @js("cardiff") Cardiff;
   @js("belfast") Belfast;
   @fallback Other(Str);
+}
+
+enum SpeakVoice {
+  @js("alloy") Alloy;
+  @js("ash") Ash;
+  @js("ballad") Ballad;
+  @js("coral") Coral;
+  @js("echo") Echo;
+  @js("fable") Fable;
+  @js("nova") Nova;
+  @js("onyx") Onyx;
+  @js("sage") Sage;
+  @js("shimmer") Shimmer;
+  @js("verse") Verse;
+  @js("marin") Marin;
+  @js("cedar") Cedar;
+  @js("amber") Amber;
+  @js("breeze") Breeze;
+  @js("cove") Cove;
+  @js("ember") Ember;
+  @js("juniper") Juniper;
+  @js("maple") Maple;
+  @js("vale") Vale;
 }
 
 enum SpokenResult {
@@ -160,7 +206,7 @@ enum SpokenResult {
   @js("vale") Vale;
 }
 
-enum ContentKind {
+enum MessageContent {
   Str(str);
   WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
   WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
@@ -182,6 +228,18 @@ enum MessageAudio {
   WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
   WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
   Str(str);
+}
+
+enum ContentResult {
+  Str(str);
+  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+}
+
+enum SendContent {
+  Str(str);
+  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
 }
 
 enum CodesRequest {
@@ -216,4 +274,10 @@ enum ConnectionState {
   @js("established") Established;
   @js("reconnecting") Reconnecting;
   @js("disconnecting") Disconnecting;
+}
+
+enum AttachedResult {
+  WorkersAiTextGenerationMessagesContentPartImageUrl(WorkersAiTextGenerationMessagesContentPartImageUrl);
+  WorkersAiTextGenerationMessagesContentPartInputAudio(WorkersAiTextGenerationMessagesContentPartInputAudio);
+  WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail);
 }

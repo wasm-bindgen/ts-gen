@@ -202,14 +202,27 @@ pub type Row = Array<JsString>;
 pub type Id = JsString;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AOrB {
+pub enum ModesValues {
+    A = "a",
+    B = "b",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModesResult {
     A = "a",
     B = "b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum OneOrTwo {
+pub enum CountsValues {
+    One = 1u32,
+    Two = 2u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum CountsResult {
     One = 1u32,
     Two = 2u32,
 }

@@ -10,11 +10,12 @@ use ts_gen_integration_tests::dictionary_polish_mono::{
         spans::{self, HourSpan, Span},
         steps::{self, AnySpan, DaySpan, DaySpan2},
         Approximate, AutoOrHour, AutoOrHourOrHours, AutoOrHourOrMinuteOrHoursOrMinutes,
-        AutoOrMinuteOrMinutes, Bounded, DayOrHourOrDaysOrHours, Gauge, Holder, Hour, HourOrHours,
+        AutoOrMinuteOrMinutes, Bounded, DayOrHourOrDaysOrHours,
+        DayOrHourOrMinuteOrDaysOrHoursOrMinutes, Gauge, Holder, Hour, HourOrHours,
         HourOrMinuteOrHoursOrMinutes, HourSpanning, HourStepping, Minute, MinuteOrMinutes,
         MinuteStepping, NoneOrDayOrHourOrDaysOrHours, Options, OptionsUnit, PartialBoxLikeObject,
-        PartialOmitLikeBoxLikeObject, PickedRounding, PluralizeUnit, Rounder, RounderTo, Rounding,
-        RoundingU, Stepped, TimeLikeObject, TimePicking, TimeUnit, Transition, TransitionDirection,
+        PartialOmitLikeBoxLikeObject, PickedRounding, Rounder, RounderTo, Rounding, RoundingU,
+        Stepped, TimeLikeObject, TimePicking, TimeUnit, Transition, TransitionDirection,
     },
     DayOrHour, HourOrMinuteOrDay,
 };
@@ -66,9 +67,12 @@ fn smallest<U: RoundingU>(rounding: &Rounding<U>) -> Option<U::PluralizeU> {
 fn literal_only_parameters_stay_generic() {
     // The default instantiation reads `U` at its bound, every unit.
     let all: Rounding = Rounding::builder()
-        .smallest_unit(PluralizeUnit::Days)
+        .smallest_unit(DayOrHourOrMinuteOrDaysOrHoursOrMinutes::Days)
         .build();
-    assert!(matches!(all.smallest_unit(), Some(PluralizeUnit::Days)));
+    assert!(matches!(
+        all.smallest_unit(),
+        Some(DayOrHourOrMinuteOrDaysOrHoursOrMinutes::Days)
+    ));
 
     // `Rounding<TimeUnit>` narrows its members through the trait's
     // associated types, both reading and writing.
@@ -157,11 +161,11 @@ fn associated_types_resolve_within_their_family() {
 
     // `Spans.Unit` and `Steps.Unit` are two arguments of `Span`.
     let hour = HourSpan::builder()
-        .largest_unit(spans::LargestUnitKind::Hours)
+        .largest_unit(spans::AutoOrHourOrHours::Hours)
         .build();
     assert!(matches!(
         hour.largest_unit(),
-        Some(spans::LargestUnitKind::Hours)
+        Some(spans::AutoOrHourOrHours::Hours)
     ));
     let day = DaySpan::builder()
         .largest_unit(spans::AutoOrHoursOrDay::Day)
@@ -181,11 +185,11 @@ fn associated_types_resolve_within_their_family() {
     ));
     // Left to its default, `Unit` is `Spans.Unit`, where `Spanned` declares it.
     let any = AnySpan::builder()
-        .largest_unit(spans::LargestUnitKind::Hour)
+        .largest_unit(spans::SpannedLargestUnit::Hour)
         .build();
     assert!(matches!(
         any.largest_unit(),
-        Some(spans::LargestUnitKind::Hour)
+        Some(spans::SpannedLargestUnit::Hour)
     ));
 }
 

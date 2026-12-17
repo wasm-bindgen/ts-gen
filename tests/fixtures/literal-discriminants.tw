@@ -20,7 +20,7 @@ module "literal-discriminants" {
     set scale(value: ScaledScale);
   }
 
-  level(): KeepAlive throws;
+  level(): LevelResult throws;
   direction(): DirectionResult throws;
 
   interface Feedback {
@@ -45,6 +45,12 @@ module "literal-discriminants" {
   enum ScaledScale {
     @js(-1) NegOne;
     @js(0.5) N0Dot5;
+  }
+
+  enum LevelResult {
+    @js(0) Zero;
+    @js(1) One;
+    @js(2) Two;
   }
 
   enum DirectionResult {

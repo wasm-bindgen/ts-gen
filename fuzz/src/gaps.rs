@@ -80,7 +80,7 @@ gaps! {
     GenericArgNoValue: [312], "A generic alias's argument that isn't a value",
         ["lower-total", "lower-siblings"];
     OverloadName: [313, 314], "An overload's name, taken already",
-        ["lower-total"];
+        ["lower-total", "names-grow"];
     PromotedAlias: [316], "An alias promoted to an interface",
         ["lower-siblings", "lower-total"];
     NoValueOrLiteral: [291, 292], "A type with no value, and one literal",
@@ -355,6 +355,12 @@ pub(crate) fn member_name(name: String) -> String {
         true => name + "x",
         false => name,
     }
+}
+
+/// #313, #314: whether a text is left unread for two of its members
+/// having one key, as two overloads that differ in their result do.
+pub(crate) fn key_shared(shared: bool) -> bool {
+    shared && open(Gap::OverloadName)
 }
 
 /// #313, #314: whether an alias keeps its parameter: not one its `body`

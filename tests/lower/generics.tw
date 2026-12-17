@@ -62,8 +62,8 @@ enum Pluralize {
 }
 
 interface RoundingOptions<Units in (YearOrMonthOrDayOrHourOrMinuteOrSecond, MinuteOrSecond, DateUnit, TimeUnit, YearOrMonth, Hour, HourOrMinuteOrSecondOrDay, MonthOrDay, HourOrMinute)> {
-  type PluralUnits = match Units { YearOrMonthOrDayOrHourOrMinuteOrSecond => Plural, MinuteOrSecond => MinutesOrSeconds, DateUnit => YearsOrMonthsOrDays, TimeUnit => HoursOrMinutesOrSeconds, YearOrMonth => YearsOrMonths, Hour => Hours, HourOrMinuteOrSecondOrDay => DaysOrHoursOrMinutesOrSeconds, MonthOrDay => MonthsOrDays, HourOrMinute => HoursOrMinutes };
-  type PluralizeUnits = match Units { YearOrMonthOrDayOrHourOrMinuteOrSecond => Pluralize, MinuteOrSecond => MinuteOrSecondOrMinutesOrSeconds, DateUnit => YearOrMonthOrDayOrYearsOrMonthsOrDays, TimeUnit => HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, YearOrMonth => YearOrMonthOrYearsOrMonths, Hour => HourOrHours, HourOrMinuteOrSecondOrDay => DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds, MonthOrDay => MonthOrDayOrMonthsOrDays, HourOrMinute => HourOrMinuteOrHoursOrMinutes };
+  type PluralUnits = match Units { YearOrMonthOrDayOrHourOrMinuteOrSecond => YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds, MinuteOrSecond => MinutesOrSeconds, DateUnit => YearsOrMonthsOrDays, TimeUnit => HoursOrMinutesOrSeconds, YearOrMonth => YearsOrMonths, Hour => Hours, HourOrMinuteOrSecondOrDay => DaysOrHoursOrMinutesOrSeconds, MonthOrDay => MonthsOrDays, HourOrMinute => HoursOrMinutes };
+  type PluralizeUnits = match Units { YearOrMonthOrDayOrHourOrMinuteOrSecond => YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More, MinuteOrSecond => MinuteOrSecondOrMinutesOrSeconds, DateUnit => YearOrMonthOrDayOrYearsOrMonthsOrDays, TimeUnit => HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, YearOrMonth => YearOrMonthOrYearsOrMonths, Hour => HourOrHours, HourOrMinuteOrSecondOrDay => DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds, MonthOrDay => MonthOrDayOrMonthsOrDays, HourOrMinute => HourOrMinuteOrHoursOrMinutes };
   type LargestUnit = match Units { YearOrMonthOrDayOrHourOrMinuteOrSecond => AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More, MinuteOrSecond => AutoOrMinuteOrSecondOrMinutesOrSeconds, DateUnit => AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays, TimeUnit => AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds, YearOrMonth => AutoOrYearOrMonthOrYearsOrMonths, Hour => AutoOrHourOrHours, HourOrMinuteOrSecondOrDay => AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds, MonthOrDay => AutoOrMonthOrDayOrMonthsOrDays, HourOrMinute => AutoOrHourOrMinuteOrHoursOrMinutes };
   @js(object)
   new();
@@ -318,6 +318,15 @@ interface Record<V> {
 
 class Uint8Array {}
 
+enum YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds {
+  @js("years") Years;
+  @js("months") Months;
+  @js("days") Days;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
+}
+
 enum MinutesOrSeconds {
   @js("minutes") Minutes;
   @js("seconds") Seconds;
@@ -355,6 +364,21 @@ enum MonthsOrDays {
 enum HoursOrMinutes {
   @js("hours") Hours;
   @js("minutes") Minutes;
+}
+
+enum YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More {
+  @js("year") Year;
+  @js("month") Month;
+  @js("day") Day;
+  @js("hour") Hour;
+  @js("minute") Minute;
+  @js("second") Second;
+  @js("years") Years;
+  @js("months") Months;
+  @js("days") Days;
+  @js("hours") Hours;
+  @js("minutes") Minutes;
+  @js("seconds") Seconds;
 }
 
 enum MinuteOrSecondOrMinutesOrSeconds {

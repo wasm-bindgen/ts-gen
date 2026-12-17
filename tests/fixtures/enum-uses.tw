@@ -2,35 +2,55 @@
 ir 1;
 
 interface Reasoning {
-  get generateSummary(): AutoOrConcise?;
-  set generateSummary(value: AutoOrConcise);
-  get summary(): AutoOrConcise?;
-  set summary(value: AutoOrConcise);
+  get generateSummary(): ReasoningGenerateSummary?;
+  set generateSummary(value: ReasoningGenerateSummary);
+  get summary(): ReasoningSummary?;
+  set summary(value: ReasoningSummary);
   /// The same name under the same owner shares the property's enum.
-  retry(summary: AutoOrConcise) throws;
-  swap(mode: FastOrSlow): FastOrSlow throws;
+  retry(summary: ReasoningSummary) throws;
+  swap(mode: ReasoningMode): ReasoningSwapResult throws;
 }
 
 class Pen {
-  static get tip(): FineOrBroad;
-  static set tip(value: FineOrBroad);
-  static get cap(): FineOrBroad;
-  static set cap(value: FineOrBroad);
-  get ink(): FineOrBroad;
-  set ink(value: FineOrBroad);
+  static get tip(): PenTip;
+  static set tip(value: PenTip);
+  static get cap(): PenCap;
+  static set cap(value: PenCap);
+  get ink(): PenInk;
+  set ink(value: PenInk);
 }
 
-enum AutoOrConcise {
+enum ReasoningGenerateSummary {
   @js("auto") Auto;
   @js("concise") Concise;
 }
 
-enum FastOrSlow {
+enum ReasoningSummary {
+  @js("auto") Auto;
+  @js("concise") Concise;
+}
+
+enum ReasoningMode {
   @js("fast") Fast;
   @js("slow") Slow;
 }
 
-enum FineOrBroad {
+enum ReasoningSwapResult {
+  @js("fast") Fast;
+  @js("slow") Slow;
+}
+
+enum PenTip {
+  @js("fine") Fine;
+  @js("broad") Broad;
+}
+
+enum PenCap {
+  @js("fine") Fine;
+  @js("broad") Broad;
+}
+
+enum PenInk {
   @js("fine") Fine;
   @js("broad") Broad;
 }

@@ -74,10 +74,15 @@ pub const ORACLES: &[Oracle] = &[
     oracle::mono::MONO,
     oracle::metamorphic::SPELLING,
     oracle::runtime::ECHO,
+    oracle::growth::GROWTH,
 ];
 
+/// The oracles that don't hold yet, which a run names to take: no run of
+/// every oracle does.
+pub const OPEN: &[Oracle] = &[oracle::growth::EXTEND];
+
 pub fn oracle(name: &str) -> Option<&'static Oracle> {
-    ORACLES.iter().find(|o| o.name == name)
+    ORACLES.iter().chain(OPEN).find(|o| o.name == name)
 }
 
 thread_local! {

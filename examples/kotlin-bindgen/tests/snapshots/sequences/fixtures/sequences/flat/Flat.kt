@@ -15,9 +15,9 @@ external fun ret_externref(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun digest_Uint8Array(p0: JsAny?): JsAny?
 
-/** tw:js/global fill(Float32List) */
+/** tw:js/global fill(FillValues) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun fill_Float32List(p0: Int, p1: JsAny?)
+external fun fill_FillValues(p0: Int, p1: JsAny?)
 
 /** tw:js/global big(BigInt64Array) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -68,9 +68,9 @@ external fun random_mut_u8(p0: JsAny?)
 /**
  * * `data` - copied by the callee
  */
-/** tw:js/global write(f64,Float32List) */
+/** tw:js/global write(f64,WriteData) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun write_f64_Float32List(p0: Double, p1: Int, p2: JsAny?)
+external fun write_f64_WriteData(p0: Double, p1: Int, p2: JsAny?)
 
 /**
  * * `data` - copied by the callee
@@ -127,6 +127,14 @@ external fun unbox_Float32List(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Float32List(p0: Int, p1: JsAny?): JsAny?
 
+/** tw:unbox FillValues */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_FillValues(p0: JsAny?): Int
+
+/** tw:box FillValues */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_FillValues(p0: Int, p1: JsAny?): JsAny?
+
 /** tw:unbox RandomBuf */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_RandomBuf(p0: JsAny?): Int
@@ -134,6 +142,14 @@ external fun unbox_RandomBuf(p0: JsAny?): Int
 /** tw:box RandomBuf */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_RandomBuf(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox WriteData */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_WriteData(p0: JsAny?): Int
+
+/** tw:box WriteData */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_WriteData(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:unbox LabelValue */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

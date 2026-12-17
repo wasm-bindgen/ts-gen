@@ -539,6 +539,14 @@ external fun unbox_Hours(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Hours(p0: Int): JsAny?
 
+/** tw:unbox YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds(p0: JsAny?): Int
+
+/** tw:box YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds(p0: Int): JsAny?
+
 /** tw:unbox MinutesOrSeconds */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_MinutesOrSeconds(p0: JsAny?): Int
@@ -594,6 +602,14 @@ external fun unbox_HoursOrMinutes(p0: JsAny?): Int
 /** tw:box HoursOrMinutes */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_HoursOrMinutes(p0: Int): JsAny?
+
+/** tw:unbox YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More(p0: JsAny?): Int
+
+/** tw:box YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More(p0: Int): JsAny?
 
 /** tw:unbox MinuteOrSecondOrMinutesOrSeconds */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

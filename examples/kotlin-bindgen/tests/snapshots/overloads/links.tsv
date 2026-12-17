@@ -56,7 +56,7 @@ js_code	fixtures.overloads.flat.Store_getReaderByob	tw:js/global	Store#getReader
 js_code	fixtures.overloads.flat.Store_lock	tw:js/global	Store#lock()
 js_code	fixtures.overloads.flat.StoreReader_new	tw:js/global	StoreReader.new()
 js_code	fixtures.overloads.flat.StoreReader_get_mode	tw:js/global	StoreReader#get:mode()
-js_code	fixtures.overloads.flat.StoreReader_set_mode_ModeKind	tw:js/global	StoreReader#set:mode(ModeKind)
+js_code	fixtures.overloads.flat.StoreReader_set_mode_StoreReaderMode	tw:js/global	StoreReader#set:mode(StoreReaderMode)
 js_code	fixtures.overloads.flat.StoreReader_get_size	tw:js/global	StoreReader#get:size()
 js_code	fixtures.overloads.flat.StoreReader_set_size_f64	tw:js/global	StoreReader#set:size(f64)
 js_code	fixtures.overloads.flat.StoreOptions_new_str	tw:js/global	StoreOptions.new(str)
@@ -67,7 +67,7 @@ js_code	fixtures.overloads.flat.StoreWriteOptions_get_ttl	tw:js/global	StoreWrit
 js_code	fixtures.overloads.flat.StoreWriteOptions_set_ttl_f64	tw:js/global	StoreWriteOptions#set:ttl(f64)
 js_code	fixtures.overloads.flat.StoreGetReaderOptions_new	tw:js/global	StoreGetReaderOptions.new()
 js_code	fixtures.overloads.flat.StoreGetReaderOptions_get_mode	tw:js/global	StoreGetReaderOptions#get:mode()
-js_code	fixtures.overloads.flat.StoreGetReaderOptions_set_mode_ModeKind	tw:js/global	StoreGetReaderOptions#set:mode(ModeKind)
+js_code	fixtures.overloads.flat.StoreGetReaderOptions_set_mode_StoreGetReaderOptionsMode	tw:js/global	StoreGetReaderOptions#set:mode(StoreGetReaderOptionsMode)
 js_code	fixtures.overloads.flat.StoreHow_new	tw:js/global	StoreHow.new()
 js_code	fixtures.overloads.flat.StoreHow_get_mode	tw:js/global	StoreHow#get:mode()
 js_code	fixtures.overloads.flat.StoreHow_set_mode_StoreHowMode	tw:js/global	StoreHow#set:mode(StoreHowMode)
@@ -84,8 +84,10 @@ js_code	fixtures.overloads.flat.unbox_NodeChild	tw:unbox	NodeChild
 js_code	fixtures.overloads.flat.box_NodeChild	tw:box	NodeChild
 js_code	fixtures.overloads.flat.unbox_PickMode	tw:unbox	PickMode
 js_code	fixtures.overloads.flat.box_PickMode	tw:box	PickMode
-js_code	fixtures.overloads.flat.unbox_ModeKind	tw:unbox	ModeKind
-js_code	fixtures.overloads.flat.box_ModeKind	tw:box	ModeKind
+js_code	fixtures.overloads.flat.unbox_StoreReaderMode	tw:unbox	StoreReaderMode
+js_code	fixtures.overloads.flat.box_StoreReaderMode	tw:box	StoreReaderMode
+js_code	fixtures.overloads.flat.unbox_StoreGetReaderOptionsMode	tw:unbox	StoreGetReaderOptionsMode
+js_code	fixtures.overloads.flat.box_StoreGetReaderOptionsMode	tw:box	StoreGetReaderOptionsMode
 js_code	fixtures.overloads.flat.unbox_StoreHowMode	tw:unbox	StoreHowMode
 js_code	fixtures.overloads.flat.box_StoreHowMode	tw:box	StoreHowMode
 js_code	fixtures.overloads.flat.box_fn_arr_Any	tw:box	fn(...arr<Any>)

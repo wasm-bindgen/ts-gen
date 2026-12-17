@@ -22,18 +22,18 @@ module "slice-args" {
   bigints(values: arr<bigint>): str throws;
   items(values: arr<Item>): str throws;
   generic<T>(values: arr<T>): str throws;
-  bytes(values: Uint8ArrayOrF64Array): str throws;
+  bytes(values: BytesValues): str throws;
   words(values: WordsValues): str throws;
   unsigned(values: UnsignedValues): str throws;
-  buffered(values: Uint8ArrayOrF64Array): str throws;
-  clamped(values: Uint8ClampedArrayOrF64Array): str throws;
+  buffered(values: BufferedValues): str throws;
+  clamped(values: ClampedValues): str throws;
   pixels(values: PixelsValues): str throws;
   floats(): str throws;
   floats(values: FloatsValues): str throws;
   maybeBytes(): str throws;
-  maybeBytes(values: Uint8ArrayOrF64Array): str throws;
+  maybeBytes(values: MaybeBytesValues): str throws;
   maybeClamped(): str throws;
-  maybeClamped(values: Uint8ClampedArrayOrF64Array): str throws;
+  maybeClamped(values: MaybeClampedValues): str throws;
   mixed(nums: arr<f64>, bytes: MixedBytes): str throws;
   spelled(values: arr<str>): str throws;
   spelled_readonly(values: arr<f64>): str throws;
@@ -99,7 +99,7 @@ module "slice-args" {
     @js(2) Two;
   }
 
-  enum Uint8ArrayOrF64Array {
+  enum BytesValues {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
@@ -114,7 +114,12 @@ module "slice-args" {
     BigIntArray(arr<bigint>);
   }
 
-  enum Uint8ClampedArrayOrF64Array {
+  enum BufferedValues {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
+
+  enum ClampedValues {
     Uint8ClampedArray(Uint8ClampedArray);
     F64Array(arr<f64>);
   }
@@ -128,6 +133,16 @@ module "slice-args" {
   enum FloatsValues {
     F64Array(arr<f64>);
     Float64Array(Float64Array);
+  }
+
+  enum MaybeBytesValues {
+    Uint8Array(Uint8Array);
+    F64Array(arr<f64>);
+  }
+
+  enum MaybeClampedValues {
+    Uint8ClampedArray(Uint8ClampedArray);
+    F64Array(arr<f64>);
   }
 
   enum MixedBytes {

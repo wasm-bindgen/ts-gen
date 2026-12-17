@@ -51,7 +51,7 @@ module "enum-positions" {
     modeMap(): Map<Str, Mode> throws;
     modeRecord(): Record<Mode> throws;
     pair(): (Mode, Level) throws;
-    modeOrNumber(): ModeOrF64 throws;
+    modeOrNumber(): ProbeModeOrNumberResult throws;
     modeOrString(): ProbeModeOrStringResult throws;
     modeOrRegion(): ProbeModeOrRegionResult throws;
     levelOrString(): ProbeLevelOrStringResult throws;
@@ -60,13 +60,13 @@ module "enum-positions" {
     maybeHolder(): Holder<Mode!> throws;
     nextLevel(): future<Level?>;
     nextDetails(): future<Details<Mode>>;
-    modeOrNumberArg(x: ModeOrF64): ModeOrF64 throws;
-    modeOrNumberOrString(x: ProbeX) throws;
+    modeOrNumberArg(x: ProbeModeOrNumberArgX): ProbeModeOrNumberArgResult throws;
+    modeOrNumberOrString(x: ProbeModeOrNumberOrStringX) throws;
   }
 
   type ModeAlias = Mode;
 
-  enum ModeOrF64 {
+  enum ProbeModeOrNumberResult {
     Mode(Mode);
     F64(f64);
   }
@@ -88,7 +88,17 @@ module "enum-positions" {
     Str(str);
   }
 
-  enum ProbeX {
+  enum ProbeModeOrNumberArgX {
+    Mode(Mode);
+    F64(f64);
+  }
+
+  enum ProbeModeOrNumberArgResult {
+    Mode(Mode);
+    F64(f64);
+  }
+
+  enum ProbeModeOrNumberOrStringX {
     Mode(Mode);
     F64(f64);
     Str(str);
