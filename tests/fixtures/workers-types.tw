@@ -1237,6 +1237,7 @@ interface DurableObject {
   webSocketError(ws: WebSocket, error: Any): future<unit>? throws;
 }
 
+@js(instance = [id])
 interface DurableObjectStub<T = unit> extends Fetcher<T> {
   get id(): DurableObjectId;
   get name(): str?;
@@ -3078,7 +3079,7 @@ interface R2UploadedPart {
   set etag(value: str);
 }
 
-class R2Object {
+interface R2Object {
   get key(): str;
   get version(): str;
   get size(): f64;
@@ -9170,6 +9171,7 @@ interface RequestInitCfProperties extends Record<Any> {
   set resolveOverride(value: str);
 }
 
+@js(instance = [url])
 interface RequestInitCfPropertiesImageDraw extends BasicImageTransformations {
   @js(object = { url = url })
   new(url: str);
@@ -10761,6 +10763,7 @@ interface PubSubMessage {
   set payload(value: PubSubMessagePayload);
 }
 
+@js(instance = [kid])
 interface JsonWebKeyWithKid extends JsonWebKey {
   @js(object = { kty = kty, kid = kid })
   new(kty: str, kid: str);

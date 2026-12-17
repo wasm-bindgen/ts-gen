@@ -3,7 +3,7 @@
 //! the union is written, except that an arm is moved ahead of an earlier
 //! one whose test would take its values: a class ahead of an interface, a
 //! literal ahead of `str`, and a class, an array or a function ahead of a
-//! test of properties that names no class.
+//! test for properties being there, which names no class.
 
 use std::collections::HashMap;
 
@@ -20,8 +20,8 @@ enum Test {
     /// `=== lit`, by the `typeof` of its literal.
     Literal(&'static str),
     /// A class or an `instance`, by what it tests for, and what each
-    /// value it is for passes: an interface's are those of a class it
-    /// extends too.
+    /// value it is for passes: those of an interface told by the
+    /// properties it adds are a class's it extends too.
     Instance(Vec<Alt>, Vec<Alt>),
     /// A typed array.
     View,
@@ -50,7 +50,8 @@ fn takes(symbols: &Symbols<'_>, a: &Test, b: &Test) -> bool {
         (Nothing, _) | (_, Nothing) | (Any, Any) => false,
         (Any, _) => true,
         (Object, Instance(..) | View | Nominal | Buffer) => true,
-        // Properties any object may have, an array or a function too.
+        // Properties that are there in any object, an array or a
+        // function too.
         (Instance(a, _), View | Nominal | Buffer) => open(a),
         // Any class may be a view's.
         (Buffer, Instance(b, _)) => !open(b),
@@ -121,10 +122,14 @@ impl<'a> Tests<'a> {
                         return Test::Primitive;
                     }
                     match instance::of_arm(self.symbols, &r.path, cx) {
-                        Some(alts) => {
+                        // Properties that are only there are of any
+                        // object, so its values are known for a class's
+                        // by what the interface extends.
+                        Some(alts) if instance::open(&alts) => {
                             let held = instance::held(self.symbols, &r.path, cx);
                             Test::Instance(alts.clone(), held.unwrap_or(alts))
                         }
+                        Some(alts) => Test::Instance(alts.clone(), alts),
                         None => Test::Object,
                     }
                 }
@@ -420,9 +425,8 @@ mod tests {
         // Neither a subclass nor a test of properties narrows the other.
         assert_eq!(names(&ir, "Apart"), ["Round", "Square"]);
         // Every alternative has to pass the other test: `Either` narrows
-        // `Shape` alone, and `Ball` narrows both. `Ok` names no class, and
-        // follows them.
-        assert_eq!(names(&ir, "Alts"), ["Ball", "Either", "Shape", "Ok"]);
+        // `Shape` alone, and `Ball` narrows both.
+        assert_eq!(names(&ir, "Alts"), ["Ok", "Ball", "Either", "Shape"]);
     }
 
     #[test]
@@ -462,11 +466,14 @@ mod tests {
     }
 
     #[test]
-    fn a_test_that_names_no_class_follows_the_arms_it_could_take_the_values_of() {
+    fn a_test_of_properties_being_there_follows_the_arms_it_could_take_the_values_of() {
         let (ir, warnings) = ordered(
             "class Base {}\nclass Sub extends Base {}\nclass Response {}\ninterface Plain {}\n\
+             interface Mid extends Base {}\n\
              @js(instance = [body, bodyUsed]) interface Body extends Base {}\n\
              @js(instance = [kind = \"ok\"]) interface Ok {}\n\
+             @js(instance = [kind = \"far\"]) interface Far extends Mid {}\n\
+             @js(instance = Ok[code]) interface Coded extends Ok {}\n\
              @js(instance = Base[sides = 4]) interface Square extends Base {}\n\
              @js(instance = Base[ok = true] | [status]) interface Either {}\n\
              enum Mixed { Body(Body); Response(Response); }\n\
@@ -475,6 +482,10 @@ mod tests {
              enum Kinds { Body(Body); Call(fn()); List(arr<str>); Later(future<str>); \
              Bytes(u8[]); Pair(u32, str); Buf(buffer); Text(str); Plain(Plain); }\n\
              enum Tagged { Ok(Ok); Response(Response); Square(Square); }\n\
+             enum Lits { Ok(Ok); Call(fn()); Coded(Coded); List(arr<str>); Bytes(u8[]); \
+             Buf(buffer); Plain(Plain); }\n\
+             enum Beside { Ok(Ok); Body(Body); Response(Response); }\n\
+             enum Reached { Base(Base); Far(Far); }\n\
              enum Named { Either(Either); Response(Response); Body(Body); }",
         );
         // A `Response` has a `body` too, and is no `Body`: a class's arm
@@ -489,9 +500,19 @@ mod tests {
             names(&ir, "Kinds"),
             ["Call", "List", "Later", "Bytes", "Pair", "Buf", "Body", "Text", "Plain"]
         );
-        // A literal is a property like another, and a test of a class's
-        // properties is the class's.
-        assert_eq!(names(&ir, "Tagged"), ["Response", "Square", "Ok"]);
+        // A property that is `===` a literal isn't one of any object: its
+        // test stays where it's written, among classes, arrays, functions
+        // and views, and ahead of a buffer, with or without a property
+        // that is only there.
+        assert_eq!(names(&ir, "Tagged"), ["Ok", "Response", "Square"]);
+        assert_eq!(
+            names(&ir, "Lits"),
+            ["Coded", "Ok", "Call", "List", "Bytes", "Buf", "Plain"]
+        );
+        assert_eq!(names(&ir, "Beside"), ["Ok", "Response", "Body"]);
+        // And is ordered by what it tests alone, not by a class its
+        // interface reaches through one that has no test.
+        assert_eq!(names(&ir, "Reached"), ["Base", "Far"]);
         // One that names a class in an alternative stays as written.
         assert_eq!(names(&ir, "Named"), ["Either", "Response", "Body"]);
         assert_eq!(warnings, [] as [&str; 0]);

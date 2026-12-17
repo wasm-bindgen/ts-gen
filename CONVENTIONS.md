@@ -964,7 +964,8 @@ pub type Square;
   stays a [shape](#shapes-have-no-runtime-class), any object.
 * An alternative with no class takes `typeof value === "object"` that
   isn't `null`. A function isn't one, where the IR's test of any object
-  takes a function too ([IR.md §8](IR.md#8-enums)).
+  takes a function too ([IR.md §8](IR.md#8-enums)): a function with the
+  properties is the interface to a bridge and not to `is_type_of`.
 * As for a shape, it drives `dyn_into`, `dyn_ref` and `has_type`, and
   the arm of a [union's enum](#variants), and not `is_instance_of`. A
   plain read doesn't run it: `fn head() -> R2ObjectBody` is unchecked,
@@ -3617,25 +3618,18 @@ A variant is an arm a read can tell from the others, in the IR's order.
   the other arms by it, so it is a variant in its place, and several are
   a variant each: `enum Outcome { Sent(Sent); Lost(Lost); }` over
   interfaces told by `status` is `Sent(Sent)` and `Lost(Lost)`, where
-  two shapes would be the one `Object`. With no shape arm after them,
-  the last arm that is a class or an interface of the IR's own, and of
-  no lib, goes last and the enum is `#[wasm_bindgen(fallback)]`, so that
-  arm takes what the others don't, unchecked. Such a class may have no
-  value at runtime to be an instance of
-  ([IR.md §8](IR.md#8-enums)): workerd has no `R2Object`, and
+  two shapes would be the one `Object`. Each is checked, as a class's
+  arm is, so the enum is no `fallback` for them, and a value no arm
+  takes, such as an object of another `status`, fails the read as it
+  does in the IR ([IR.md §8](IR.md#8-enums)). Beside a shape, the shape
+  is the last arm and takes the rest: over `interface R2Object`,
   `enum R2BucketGetResult { R2ObjectBody(R2ObjectBody);
-  R2Object(R2Object); }` reads an object with a `body` as
-  `R2ObjectBody` and any other as `R2Object` there, as it does where
-  the class exists. It is the IR's rule but for a value no arm takes,
-  which reads as that last arm where the IR fails the read. An arm isn't
-  moved past one that takes its values or may, as the IR orders them
-  ([IR.md §8](IR.md#8-enums)): over `class MyErr extends Error`,
-  `enum Failed { Ok(Ok); MyErr(MyErr); Error(Error); }` keeps `MyErr`
-  ahead of `Error`, which every `MyErr` is, and has no `fallback`.
+  R2Object(R2Object); }` reads an object with a `body` and a `bodyUsed`
+  as `R2ObjectBody` and any other as `R2Object`.
 * An arm that reads as `JsValue` takes anything, so it is one variant,
   last, and so does an arm of a type no crate declares, which is
   `JsValue` under its name. The shape arm before it keeps its
-  `is_object` check and isn't the fallback, and no arm is moved for it.
+  `is_object` check and isn't the fallback.
 * An arm that is an enum with a payload is that enum's variants, in its
   place, each once. JS tests such an arm as its own arms among the
   others ([IR.md §8](IR.md#flattened-payload-enums)), and a variant

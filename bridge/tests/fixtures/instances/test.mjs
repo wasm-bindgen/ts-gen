@@ -9,7 +9,7 @@ class MadeError extends Error {
 }
 let next;
 const ret = () => (typeof next === "function" ? next() : next);
-Object.assign(globalThis, { Shape, MadeError, outcome: ret, thing: ret, either: ret, sized: ret, kept: ret, cube: ret, square: ret, ok: ret, tagged: ret, risky: ret });
+Object.assign(globalThis, { Shape, MadeError, outcome: ret, thing: ret, either: ret, sized: ret, cube: ret, square: ret, ok: ret, tagged: ret, risky: ret });
 
 const { instantiate, take, fail } = await bridge();
 const fs = await import("node:fs");
@@ -87,12 +87,6 @@ assert.equal(L.call("instanceof:Cube", 8), 0);
 const solid = shape({ sides: 6 });
 assert.deepEqual(call("either()", solid), [1, solid]);
 assert.deepEqual(call("either()", {}), [2, {}]);
-
-// A class with no value takes any object, once no arm's test has passed.
-assert.deepEqual(call("kept()", sh), [2, sh, 0]);
-assert.deepEqual(call("kept()", plain), [1, plain, 0]);
-assert.deepEqual(call("kept()", 1.5), [3, null, 1.5]);
-L.throwsType(() => call("kept()", "s"), /Kept/);
 
 // A value of the type is checked by the same test.
 assert.equal(call("square()", sq), sq);

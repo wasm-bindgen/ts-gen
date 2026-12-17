@@ -2408,7 +2408,7 @@ interface R2UploadedPart {
   partNumber: number;
   etag: string;
 }
-declare abstract class R2Object {
+interface R2Object {
   readonly key: string;
   readonly version: string;
   readonly size: number;

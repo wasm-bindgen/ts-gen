@@ -177,21 +177,23 @@ pub fn implies(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> bool {
     })
 }
 
-/// Whether `alts` names no class: it passes any object with its
-/// properties, which one of a class it doesn't name may be. A `Response`
-/// has a `body` too.
+/// Whether `alts` tests for nothing but properties being there, in any
+/// object: one of a class it doesn't name may have them, as a `Response`
+/// has a `body` too. A property `===` a literal is no such test.
 pub fn open(alts: &[Alt]) -> bool {
-    alts.iter().all(|a| a.head.is_none())
+    let there = |a: &Alt| a.head.is_none() && a.props.iter().all(|(_, is)| is.is_none());
+    alts.iter().all(there)
 }
 
 /// Whether the test `a` passes values the arm of `b` is for, `b` being
 /// the narrower, so that `b` is tested first: `of_a` and `of_b` are what
 /// every value of each arm passes ([`held`]). It passes them all
-/// ([`implies`]), or, naming no class where `b` names one, may pass some.
+/// ([`implies`]), or, [`open`] where `b` names a class, may pass some.
 /// Not where each value `a` is for passes `b`: then `b` is the wider, or
 /// the two are one test and no order tells them apart.
 pub fn takes(symbols: &Symbols<'_>, a: &[Alt], of_a: &[Alt], b: &[Alt], of_b: &[Alt]) -> bool {
-    !implies(symbols, of_a, b) && (implies(symbols, of_b, a) || open(a) && !open(b))
+    let classed = b.iter().any(|y| y.head.is_some());
+    !implies(symbols, of_a, b) && (implies(symbols, of_b, a) || open(a) && classed)
 }
 
 fn is_a(symbols: &Symbols<'_>, sub: &Head, sup: &Head, depth: usize) -> bool {

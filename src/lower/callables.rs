@@ -19,7 +19,7 @@ use super::types::{
     boxed, int_carrier, num_literal, pair_typed_arrays, split_empties, with_empties, Leaf, Leaves,
     Read, Site, Tcx,
 };
-use super::{names, Decided, Lowerer, Place};
+use super::{names, Lowerer, Place};
 use crate::context::TypeId;
 use crate::ir::{
     ClassDecl, DiscriminatedUnionDecl, FunctionDecl, GetterMember, Heritage,
@@ -287,7 +287,7 @@ impl Lowerer<'_> {
             .iter()
             .filter_map(|h| Some((h, self.parent(&h.type_ref, &cx.at(h.scope))?)))
             .collect();
-        let instance = self.interface_instance(id, i, &parents);
+        let instance = self.interface_instance(i, &parents);
         let extends = parents.into_iter().map(|(_, r)| r).collect();
         let mut out = Vec::new();
         for m in &i.members {
@@ -336,32 +336,26 @@ impl Lowerer<'_> {
 
     /// Whether an interface has an `instance` (IR.md §4): it declares a
     /// property of a literal type, or an interface it extends does, or it
-    /// adds a required property to a parent it's tested as.
+    /// adds a required property to a class or an interface it extends.
     pub(crate) fn is_tested(&self, id: TypeId) -> bool {
         let i = match &self.gctx.get_type(id).kind {
             TypeKind::Interface(i) => i,
             TypeKind::DiscriminatedUnion(d) => return union_instance(d).is_some(),
             _ => return false,
         };
-        self.decided(Decided::Tested(id), || {
-            !literal_props(i).is_empty()
-                || i.extends
-                    .iter()
-                    .any(|h| self.heritage_id(h).is_some_and(|p| self.is_tested(p)))
-                || !self.added_props(i).is_empty() && self.extends_tested(id, i)
-        })
-    }
-
-    /// What `decide` gives for `of`, asked once: every interface under
-    /// one asks it of each it extends, and they share those. One that
-    /// reaches itself through what it extends is asked as `false`.
-    fn decided(&self, of: Decided, decide: impl FnOnce() -> bool) -> bool {
-        if let Some(known) = self.decided.borrow().get(&of) {
+        // Asked once: every interface under one asks it of each it
+        // extends, and they share those. One that reaches itself through
+        // what it extends is asked as `false`.
+        if let Some(known) = self.decided.borrow().get(&id) {
             return known.unwrap_or(false);
         }
-        self.decided.borrow_mut().insert(of, None);
-        let is = decide();
-        self.decided.borrow_mut().insert(of, Some(is));
+        self.decided.borrow_mut().insert(id, None);
+        let is = !literal_props(i).is_empty()
+            || i.extends
+                .iter()
+                .any(|h| self.heritage_id(h).is_some_and(|p| self.is_tested(p)))
+            || self.extends_declared(i) && !self.added_props(i).is_empty();
+        self.decided.borrow_mut().insert(id, Some(is));
         is
     }
 
@@ -378,23 +372,20 @@ impl Lowerer<'_> {
                     TypeKind::Interface(_) if self.is_tested(id) => Some((n, Some(id))),
                     _ => None,
                 },
-                None => self.names_class(h).then_some((n, None)),
+                None => (self.names_lib(h) == Some(abi::ClassKind::Class)).then_some((n, None)),
             })
     }
 
-    /// Whether the interface `i`, declared as `id`, has a
-    /// [`Self::tested_parent`], or an interface it extends does: a value
-    /// of it is one of each of them.
-    fn extends_tested(&self, id: TypeId, i: &InterfaceDecl) -> bool {
-        self.decided(Decided::Extends(id), || {
-            self.tested_parent(i).is_some()
-                || i.extends.iter().any(|h| {
-                    self.heritage_id(h)
-                        .is_some_and(|p| match &self.gctx.get_type(p).kind {
-                            TypeKind::Interface(parent) => self.extends_tested(p, parent),
-                            _ => false,
-                        })
-                })
+    /// Whether the interface `i` extends a class or an interface, which
+    /// the properties it adds tell it from: one the source declares, one
+    /// of a `with` lib, or a standard error.
+    fn extends_declared(&self, i: &InterfaceDecl) -> bool {
+        i.extends.iter().any(|h| match self.heritage_id(h) {
+            Some(id) => matches!(
+                self.gctx.get_type(id).kind,
+                TypeKind::Class(_) | TypeKind::Interface(_)
+            ),
+            None => self.names_lib(h).is_some(),
         })
     }
 
@@ -506,16 +497,19 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Whether a heritage clause the source doesn't declare names a class
-    /// with a JS value: a standard error, or a class of a `with` lib.
-    fn names_class(&self, h: &Heritage) -> bool {
+    /// What a heritage clause the source doesn't declare names: a class
+    /// or an interface of a `with` lib, or a standard error, which is a
+    /// class with a JS value.
+    fn names_lib(&self, h: &Heritage) -> Option<abi::ClassKind> {
         let TypeRef::Reference { segments, .. } = &h.type_ref else {
-            return false;
+            return None;
         };
         let name = segments.join(".");
         match self.lib_types.get(&name) {
-            Some((_, _, kind)) => *kind == Some(abi::ClassKind::Class),
-            None => STANDARD_ERRORS.contains(&name.as_str()),
+            Some((_, _, kind)) => *kind,
+            None => STANDARD_ERRORS
+                .contains(&name.as_str())
+                .then_some(abi::ClassKind::Class),
         }
     }
 
@@ -590,11 +584,11 @@ impl Lowerer<'_> {
     ///
     /// is `@js(instance = DOMException[name = "AbortError"])`.
     ///
-    /// One that declares none is told from such a parent, its own or an
-    /// interface's it extends, by the properties it adds
-    /// ([`Self::added_props`]), each tested for being there. The test
-    /// names an interface that has one, and no class, which may have no
-    /// value where the interface's values are read:
+    /// One that declares none is told from what it extends, a class or
+    /// an interface, by the properties it adds ([`Self::added_props`]),
+    /// each tested for being there. The test names an interface it
+    /// extends that has one, and no class: what it extends is any object
+    /// where that is an interface with no test.
     ///
     /// ```ts
     /// interface R2ObjectBody extends R2Object {
@@ -605,7 +599,6 @@ impl Lowerer<'_> {
     /// is `@js(instance = [body])`.
     fn interface_instance(
         &self,
-        id: TypeId,
         i: &InterfaceDecl,
         parents: &[(&Heritage, abi::TypeRef)],
     ) -> Option<abi::JsEntry> {
@@ -619,7 +612,7 @@ impl Lowerer<'_> {
         let inherited = head.is_some_and(|(_, id)| {
             id.is_some_and(|id| matches!(self.gctx.get_type(id).kind, TypeKind::Interface(_)))
         });
-        let adds = !added.is_empty() && self.extends_tested(id, i);
+        let adds = !added.is_empty() && self.extends_declared(i);
         if props.is_empty() && !inherited && !adds {
             return None;
         }

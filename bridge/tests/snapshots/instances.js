@@ -399,10 +399,6 @@ function $h2(v, cx) {
     const t7 = $num(v, "f64");
     return [7, null, t7];
   }
-  if ($cls0 === null && $isObject(v)) {
-    const t8 = $instance(v, $cls0, "Shape");
-    return [3, t8, 0];
-  }
   $fail("Thing", v);
 }
 
@@ -414,10 +410,6 @@ function $h3(v, cx) {
   if ($isObject(v)) {
     const t2 = $some(v, "Solid");
     return [2, t2];
-  }
-  if ($cls0 === null && $isObject(v)) {
-    const t3 = $instance(v, $cls0, "Shape");
-    return [1, t3];
   }
   $fail("Either", v);
 }
@@ -435,38 +427,10 @@ function $h4(v, cx) {
     const t3 = $instance(v, $cls0, "Shape");
     return [3, t3];
   }
-  if ($cls0 === null && $isObject(v)) {
-    const t4 = $instance(v, $cls0, "Shape");
-    return [3, t4];
-  }
   $fail("Sized", v);
 }
 
-function $h5(v, cx) {
-  if ($isInstance(v, $cls1)) {
-    const t1 = $instance(v, $cls1, "Absent");
-    return [1, t1, 0];
-  }
-  if ($isInstance(v, $cls0)) {
-    const t2 = $instance(v, $cls0, "Shape");
-    return [2, t2, 0];
-  }
-  if (typeof v === "number") {
-    const t3 = $num(v, "f64");
-    return [3, null, t3];
-  }
-  if ($cls1 === null && $isObject(v)) {
-    const t4 = $instance(v, $cls1, "Absent");
-    return [1, t4, 0];
-  }
-  if ($cls0 === null && $isObject(v)) {
-    const t5 = $instance(v, $cls0, "Shape");
-    return [2, t5, 0];
-  }
-  $fail("Kept", v);
-}
-
-function $h6(e) {
+function $h5(e) {
   if ($test(() => ($isInstance(e, globalThis.DOMException) && e.name === "AbortError"))) return [2, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.RangeError) && e.coded === true && e.code === 7))) return [3, $message(e)];
   if ($test(() => ($isObject(e) && e.kind === "soft"))) return [4, $message(e)];
@@ -477,7 +441,7 @@ function $h6(e) {
   return [-1, $message(e)];
 }
 
-function $h7(arm, m) {
+function $h6(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
     case 1: return new globalThis.TypeError(msg);
@@ -535,97 +499,84 @@ function $f3() {
   return t3;
 }
 
-// ("tw:js/global", "kept()")
-function $f4() {
-  const r = globalThis.kept();
-  const t1 = $h5(r, null);
-  const t2 = t1[0];
-  const t3 = t1[1];
-  const t4 = t1[2];
-  const ra = $ret();
-  ra.i32[0] = t2;
-  ra.f64[1] = t4;
-  return t3;
-}
-
 // ("tw:js/global", "cube()")
-function $f5() {
+function $f4() {
   const r = globalThis.cube();
   const t1 = $tested(r, ($isObject(r) && "volume" in r), "Cube");
   return t1;
 }
 
 // ("tw:js/global", "square()")
-function $f6() {
+function $f5() {
   const r = globalThis.square();
   const t1 = $tested(r, ($isValue(r, $cls0) && r.sides === 4), "Square");
   return t1;
 }
 
 // ("tw:js/global", "ok()")
-function $f7() {
+function $f6() {
   const r = globalThis.ok();
   const t1 = (r == null ? null : $tested(r, ($isObject(r) && r.kind === "ok"), "Ok?"));
   return t1;
 }
 
 // ("tw:js/global", "tagged()")
-function $f8() {
+function $f7() {
   const r = globalThis.tagged();
   const t1 = $tested(r, ($isValue(r, $cls1) && r.tag === "a"), "TaggedAbsent");
   return t1;
 }
 
 // ("tw:js/global", "risky()")
-function $f9() {
+function $f8() {
   try {
     globalThis.risky();
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
-    const t = $h6(e);
+    const t = $h5(e);
     if ($aborted || ($unwound && $dead())) throw e;
     throw new WebAssembly.Exception($tag0, t);
   }
 }
 
 // ("tw:instanceof", "Shape")
-function $f10(v) {
+function $f9(v) {
   return $isInstance(v, $cls0) ? 1 : 0;
 }
 
 // ("tw:instanceof", "Square")
-function $f11(v) {
+function $f10(v) {
   return ($isInstance(v, $cls0) && v.sides === 4) ? 1 : 0;
 }
 
 // ("tw:instanceof", "RedSquare")
-function $f12(v) {
+function $f11(v) {
   return ($isInstance(v, $cls0) && v.sides === 4 && v.color === "red") ? 1 : 0;
 }
 
 // ("tw:instanceof", "Ok")
-function $f13(v) {
+function $f12(v) {
   return ($isObject(v) && v.kind === "ok") ? 1 : 0;
 }
 
 // ("tw:instanceof", "Fail")
-function $f14(v) {
+function $f13(v) {
   return ($isObject(v) && v.kind === "fail" || $isObject(v) && v.kind === "fatal" && v.code === 1) ? 1 : 0;
 }
 
 // ("tw:instanceof", "TaggedAbsent")
-function $f15(v) {
+function $f14(v) {
   return ($isInstance(v, $cls1) && v.tag === "a") ? 1 : 0;
 }
 
 // ("tw:instanceof", "Cube")
-function $f16(v) {
+function $f15(v) {
   return ($isObject(v) && "volume" in v) ? 1 : 0;
 }
 
 function $outgoing(e) {
   if (e instanceof WebAssembly.Exception) {
-    if (e.is($tag0)) return $h7(e.getArg($tag0, 0), e.getArg($tag0, 1));
+    if (e.is($tag0)) return $h6(e.getArg($tag0, 0), e.getArg($tag0, 1));
   }
   return e;
 }
@@ -679,7 +630,7 @@ export function instantiate(language, bridge, imports = {}) {
   $cls0 = $class(globalThis.Shape);
   $cls1 = $class(globalThis.Absent);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r1: $f1, r2: $f2, r3: $f3, r4: $f4, throw_value: $throwValue },
+    "tw:glue": { r0: $f0, r1: $f1, r2: $f2, r3: $f3, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -691,21 +642,20 @@ export function instantiate(language, bridge, imports = {}) {
       "thing()": $B.f1,
       "either()": $B.f2,
       "sized()": $B.f3,
-      "kept()": $B.f4,
-      "cube()": $f5,
-      "square()": $f6,
-      "ok()": $f7,
-      "tagged()": $f8,
-      "risky()": $f9,
+      "cube()": $f4,
+      "square()": $f5,
+      "ok()": $f6,
+      "tagged()": $f7,
+      "risky()": $f8,
     },
     "tw:instanceof": {
-      "Shape": $f10,
-      "Square": $f11,
-      "RedSquare": $f12,
-      "Ok": $f13,
-      "Fail": $f14,
-      "TaggedAbsent": $f15,
-      "Cube": $f16,
+      "Shape": $f9,
+      "Square": $f10,
+      "RedSquare": $f11,
+      "Ok": $f12,
+      "Fail": $f13,
+      "TaggedAbsent": $f14,
+      "Cube": $f15,
     },
     "tw:tag": {
       "Fault": $tag0,

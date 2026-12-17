@@ -2044,8 +2044,6 @@ impl<'a, 'b> Glue<'a, 'b> {
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
-            // A class with no value takes any object, as its arm does.
-            let mut classes: Vec<String> = Vec::new();
             for &i in &e.tests {
                 let a = &e.arms[i];
                 if a.fallback {
@@ -2059,16 +2057,8 @@ impl<'a, 'b> Glue<'a, 'b> {
                     _ => g.arm_test(&e, a, "v")?,
                 };
                 b.line(format!("if ({t}) return true;"));
-                classes.extend(g.arm_class_value(&e, a)?);
             }
-            match classes.is_empty() {
-                true => b.line("return false;"),
-                false => {
-                    let absent: Vec<String> =
-                        classes.iter().map(|c| format!("{c} === null")).collect();
-                    b.line(format!("return ({}) && $isObject(v);", absent.join(" || ")))
-                }
-            }
+            b.line("return false;");
             Ok(b.finish(&format!("function {name}(v)")))
         })
     }
@@ -2096,9 +2086,9 @@ impl<'a, 'b> Glue<'a, 'b> {
 
     /// An `instance` test (§4): an `instanceof` one of the alternatives'
     /// classes, any object for one that names none, then its property
-    /// predicates, `===` a literal or `in` the value. As a `value` check, a class with no value at runtime
-    /// takes any object, as its own check does (§8). As an arm's test it
-    /// never matches.
+    /// predicates, `===` a literal or `in` the value. As a `value` check,
+    /// a class with no value at runtime takes any object, as its own
+    /// check does (§8). As an arm's test it never matches.
     pub(crate) fn instance_test(&mut self, alts: &[Alt], v: &str, value: bool) -> Result<String> {
         let mut out = Vec::new();
         for a in alts {
@@ -2247,82 +2237,29 @@ impl<'a, 'b> Glue<'a, 'b> {
         mut arm: impl FnMut(&mut Self, &mut Body, &[usize]) -> Result<String>,
     ) -> Result<Body> {
         let mut b = Body::default();
-        // The arms of a class, which take any object where the class has
-        // no value, once no arm's test has passed.
-        let mut classes: Vec<(String, Vec<usize>)> = Vec::new();
-        let leaves = Self::leaves(e, &mut Vec::new());
-        // A `@fallback` takes what reaches it, a nested enum's too.
-        let last = leaves.iter().find(|l| Self::leaf(e, &l.route).1.fallback);
-        for l in &leaves {
+        for l in &Self::leaves(e, &mut Vec::new()) {
             let (x, a) = Self::leaf(e, &l.route);
-            if a.fallback {
-                break;
-            }
-            let test = match self.arm_test(x, a, "v")? {
-                t if t == "false" => continue,
-                t => t,
+            let test = if a.fallback {
+                None
+            } else {
+                match self.arm_test(x, a, "v")? {
+                    t if t == "false" => continue,
+                    t => Some(t),
+                }
             };
-            if let Some(class) = self.arm_class_value(x, a)? {
-                classes.push((class, l.route.clone()));
-            }
-            b.open(format!("if ({test}) {{"));
+            b.open(match &test {
+                Some(t) => format!("if ({t}) {{"),
+                None => "{".into(),
+            });
             let r = arm(self, &mut b, &l.route)?;
             b.line(format!("return {r};"));
             b.close("}");
-        }
-        for (class, route) in &classes {
-            b.open(format!("if ({class} === null && $isObject(v)) {{"));
-            let r = arm(self, &mut b, route)?;
-            b.line(format!("return {r};"));
-            b.close("}");
-        }
-        match last {
-            Some(l) => {
-                b.open("{");
-                let r = arm(self, &mut b, &l.route)?;
-                b.line(format!("return {r};"));
-                b.close("}");
+            if test.is_none() {
+                return Ok(b);
             }
-            None => b.line(format!("$fail({}, v);", js_str(&e.path))),
         }
+        b.line(format!("$fail({}, v);", js_str(&e.path)));
         Ok(b)
-    }
-
-    /// The value of the class an arm tests a value for being an instance
-    /// of, where that is its whole test (§8): `null` at runtime when the
-    /// class has no value, and the arm then takes any object that no
-    /// arm's test passes.
-    fn arm_class_value(&mut self, e: &EnumLayout, a: &ArmLayout) -> Result<Option<String>> {
-        let tested = a.fallback
-            || a.js.literal().is_some()
-            || a.js.instance().is_some()
-            || e.origin == Origin::Nested;
-        let [payload] = a.payload.as_slice() else {
-            return Ok(None);
-        };
-        let mut r = payload;
-        while let Kind::Host {
-            of: Host::Box(inner),
-            ..
-        } = &r.kind
-        {
-            r = inner;
-        }
-        match &r.kind {
-            Kind::Host {
-                of:
-                    of @ Host::Class {
-                        path,
-                        lib,
-                        interface: false,
-                        ..
-                    },
-                ..
-            } if !tested && !of.symbol() && self.type_alts(path, *lib).is_none() => {
-                Ok(Some(self.class_value(path, *lib)?))
-            }
-            _ => Ok(None),
-        }
     }
 
     /// Discriminates `v` into its arm and fills that arm's slots (§8): the

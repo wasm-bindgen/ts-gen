@@ -90,6 +90,7 @@ module "ic" {
 }
 
 module "ix" {
+  @js(instance = [ua, ub])
   interface U extends "ic".T {
     get ua(): "ia".T;
     set ua(value: "ia".T);

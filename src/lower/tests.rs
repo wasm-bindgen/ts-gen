@@ -2693,8 +2693,10 @@ declare class R2Bucket {
             "@js(instance = [named, keyed])",
             // A standard error's own aren't added.
             "@js(instance = [code])",
-            // One that extends no class is any object.
-            "interface Nick extends Named {",
+            // One that extends nothing is any object, and one that
+            // extends it is told from it the same way.
+            "interface Named {",
+            "@js(instance = [nick])",
         ],
     );
     assert!(!text.contains("instance = Named"), "{text}");
@@ -2812,6 +2814,58 @@ declare function h(): Body | Response | Base | string;"#;
     );
 }
 
+/// An interface that extends one with no test, which is any object, is
+/// told from it by the required properties it adds, as it is from a
+/// class: its arm is listed first, however the union is written, and
+/// the two are read. One that adds none can't be, and is warned of.
+#[test]
+fn an_interface_is_told_from_an_interface_it_extends_by_what_it_adds() {
+    let src = r#"
+interface A { readonly key: string; }
+interface B extends A { readonly body: string; note?: string; }
+interface C extends B { readonly lid: boolean; }
+interface Same extends A { readonly key: string; note?: string; text(): string; }
+declare namespace lib { interface Base { id: number } }
+interface Far extends lib.Base { far: number; id: number }
+declare function ba(): B | A;
+declare function ab(): A | B | null;
+declare function cba(): A | B | C;
+declare function same(): Same | A;
+declare function put(value: B | A): void;"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    assert_lines(
+        &text,
+        &[
+            "interface A {",
+            "@js(instance = [body])",
+            // An interface with a test is named by the one that adds to it.
+            "@js(instance = B[lid])",
+            "interface Same extends A {",
+            "@js(instance = [far])",
+        ],
+    );
+    for (name, arms) in [
+        ("Ba", "B(B);\n  A(A);"),
+        ("Ab", "B(B);\n  A(A);"),
+        ("Cba", "C(C);\n  B(B);\n  A(A);"),
+        ("Same", "Same(Same);\n  A(A);"),
+    ] {
+        let decl = format!("enum {name}Result {{\n  {arms}\n}}");
+        assert!(text.contains(&decl), "no `{decl}` in\n{text}");
+    }
+    let warnings: Vec<String> = lowered.diagnostics.iter().map(|d| d.to_string()).collect();
+    let told: Vec<&String> = warnings
+        .iter()
+        .filter(|w| w.contains("told apart"))
+        .collect();
+    assert_eq!(
+        told,
+        ["`same()`: the result reads `Same | A`, whose arms `Same` and `A` can't be told apart (an object): each reads as `Same`"]
+    );
+}
+
 /// Two interfaces that add the same properties to a class have one test,
 /// in whatever order each declares them, and the first takes the values
 /// of both.
@@ -2879,11 +2933,13 @@ fn a_chain_and_a_diamond_of_interfaces_are_each_decided_once() {
             "@js(instance = I38[p39])",
             "@js(instance = A10[a11])",
             "@js(instance = A10[b11])",
-            // With no class under them, none has a test.
-            "interface X11 extends X10, Y10 {",
+            // With no class under them, the first of each has no test.
+            "interface X0 {",
+            "@js(instance = [x1])",
+            "@js(instance = X10[x11])",
+            "@js(instance = X10[y11])",
         ],
     );
-    assert!(!text.contains("instance = X"), "{text}");
     assert!(
         text.contains("enum FResult {\n  I39(I39);\n  Base(Base);\n}"),
         "{text}"

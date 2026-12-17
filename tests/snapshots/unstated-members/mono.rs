@@ -43,7 +43,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Named , extends = Boxed , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Named , extends = Boxed , extends = Object , is_type_of = [id])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Wide<T = JsValue>;
     #[wasm_bindgen(method, getter)]

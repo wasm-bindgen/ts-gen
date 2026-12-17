@@ -99,7 +99,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Response , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Response , extends = Object , is_type_of = [results])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QueryResult<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -161,7 +161,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Base , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Base , extends = Object , is_type_of = [extra])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Plain;
     #[wasm_bindgen(method, getter)]

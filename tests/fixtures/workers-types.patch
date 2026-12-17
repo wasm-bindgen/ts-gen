@@ -1,0 +1,11 @@
+--- a/workers-types.d.ts
++++ b/workers-types.d.ts
+@@ -2408,7 +2408,7 @@
+   partNumber: number;
+   etag: string;
+ }
+-declare abstract class R2Object {
++interface R2Object {
+   readonly key: string;
+   readonly version: string;
+   readonly size: number;

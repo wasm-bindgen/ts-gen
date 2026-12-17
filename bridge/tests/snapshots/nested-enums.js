@@ -460,18 +460,6 @@ function $h1(v, cx) {
     const t11 = t9[1];
     return [2, 4, null, t10, t11];
   }
-  if ($cls0 === null && $isObject(v)) {
-    const t12 = $instance(v, $cls0, "Zoned");
-    return [1, 1, t12, 0, 0];
-  }
-  if ($cls1 === null && $isObject(v)) {
-    const t13 = $instance(v, $cls1, "Day");
-    return [2, 1, t13, 0, 0];
-  }
-  if ($cls0 === null && $isObject(v)) {
-    const t14 = $instance(v, $cls0, "Zoned");
-    return [2, 2, t14, 0, 0];
-  }
   $fail("ZonedLikeOrDayLike", v);
 }
 

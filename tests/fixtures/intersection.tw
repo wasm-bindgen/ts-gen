@@ -37,6 +37,7 @@ module "intersection" {
     set id(value: str);
   }
 
+  @js(instance = [extra])
   interface Derived extends Base {
     @js(object = { id = id, extra = extra })
     new(id: str, extra: str);
@@ -91,6 +92,7 @@ module "intersection" {
     static set odd(value: Derived);
   }
 
+  @js(instance = Derived)
   interface Both extends Derived, Unrelated {
     @js(object = { id = id, extra = extra, other = other })
     new(id: str, extra: str, other: str);
@@ -107,6 +109,7 @@ module "intersection" {
     fetch(input: str): future<str>;
   }
 
+  @js(instance = [id])
   interface Stub extends Fetcher {
     get id(): str;
   }
@@ -115,10 +118,12 @@ module "intersection" {
     call(): T throws;
   }
 
+  @js(instance = [id])
   interface GenericStub<T> extends Provider<T>, Fetcher {
     get id(): str;
   }
 
+  @js(instance = [id])
   interface Unknown extends Missing, Fetcher {
     get id(): str;
   }

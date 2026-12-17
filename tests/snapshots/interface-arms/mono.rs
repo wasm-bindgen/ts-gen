@@ -42,25 +42,46 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Ghost;
+    pub type Pallet;
     #[wasm_bindgen(method, getter)]
-    pub fn key(this: &Ghost) -> String;
+    pub fn key(this: &Pallet) -> String;
     #[wasm_bindgen(method, getter, js_name = "key")]
-    pub fn key_js_string(this: &Ghost) -> JsString;
+    pub fn key_js_string(this: &Pallet) -> JsString;
+    #[wasm_bindgen(method, getter)]
+    pub fn size(this: &Pallet) -> f64;
+}
+impl Pallet {
+    pub fn new(key: impl ::wasm_bindgen::JsStringLike, size: f64) -> Pallet {
+        let inner: Pallet = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_key(key);
+        inner.set_size(size);
+        inner
+    }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Ghost , extends = Object , is_type_of = [body , bodyUsed])]
+    #[wasm_bindgen(method, setter)]
+    fn set_key(this: &Pallet, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter)]
+    fn set_size(this: &Pallet, val: f64);
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Pallet , extends = Object , is_type_of = [body , bodyUsed])]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type GhostBody;
+    pub type PalletBody;
     #[wasm_bindgen(method, getter)]
-    pub fn body(this: &GhostBody) -> String;
+    pub fn body(this: &PalletBody) -> String;
     #[wasm_bindgen(method, getter, js_name = "body")]
-    pub fn body_js_string(this: &GhostBody) -> JsString;
+    pub fn body_js_string(this: &PalletBody) -> JsString;
     #[wasm_bindgen(method, getter, js_name = "bodyUsed")]
-    pub fn body_used(this: &GhostBody) -> bool;
+    pub fn body_used(this: &PalletBody) -> bool;
+    #[wasm_bindgen(method, catch)]
+    pub fn text(this: &PalletBody) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "text")]
+    pub fn text_js_string(this: &PalletBody) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -228,17 +249,17 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<DepotFindResult, JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn ghost(
+    pub async fn load(
         this: &Depot,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Option<DepotGhostResult>, JsValue>;
+    ) -> Result<Option<DepotLoadResult>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "load")]
+    pub fn load_promise(this: &Depot, key: impl ::wasm_bindgen::JsStringLike) -> Promise;
     #[wasm_bindgen(method, catch)]
-    pub async fn haunt(
+    pub fn peek(
         this: &Depot,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Option<DepotHauntResult>, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "haunt")]
-    pub fn haunt_promise(this: &Depot, key: impl ::wasm_bindgen::JsStringLike) -> Promise;
+    ) -> Result<DepotPeekResult, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub fn note(
         this: &Depot,
@@ -315,7 +336,7 @@ pub enum LostStatus {
 pub enum ParcelDeniedReason {
     Denied = "denied",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotGetResult {
     ParcelBody(ParcelBody),
@@ -341,7 +362,7 @@ impl ::core::convert::From<&Parcel> for DepotGetResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotHeadResult {
     ParcelBody(ParcelBody),
@@ -367,7 +388,7 @@ impl ::core::convert::From<&Parcel> for DepotHeadResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotFetchResult {
     ParcelBody(ParcelBody),
@@ -393,12 +414,12 @@ impl ::core::convert::From<&Parcel> for DepotFetchResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotFindResult {
     ParcelBody(ParcelBody),
-    String(String),
     Parcel(Parcel),
+    String(String),
 }
 impl ::core::convert::From<ParcelBody> for DepotFindResult {
     fn from(value: ParcelBody) -> Self {
@@ -408,6 +429,16 @@ impl ::core::convert::From<ParcelBody> for DepotFindResult {
 impl ::core::convert::From<&ParcelBody> for DepotFindResult {
     fn from(value: &ParcelBody) -> Self {
         Self::ParcelBody(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotFindResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotFindResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<&str> for DepotFindResult {
@@ -435,66 +466,56 @@ impl ::core::convert::From<&::js_sys::JsString> for DepotFindResult {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Parcel> for DepotFindResult {
-    fn from(value: Parcel) -> Self {
-        Self::Parcel(value)
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum DepotLoadResult {
+    PalletBody(PalletBody),
+    Pallet(Pallet),
+}
+impl ::core::convert::From<PalletBody> for DepotLoadResult {
+    fn from(value: PalletBody) -> Self {
+        Self::PalletBody(value)
     }
 }
-impl ::core::convert::From<&Parcel> for DepotFindResult {
-    fn from(value: &Parcel) -> Self {
-        Self::Parcel(::core::clone::Clone::clone(value))
+impl ::core::convert::From<&PalletBody> for DepotLoadResult {
+    fn from(value: &PalletBody) -> Self {
+        Self::PalletBody(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Pallet> for DepotLoadResult {
+    fn from(value: Pallet) -> Self {
+        Self::Pallet(value)
+    }
+}
+impl ::core::convert::From<&Pallet> for DepotLoadResult {
+    fn from(value: &Pallet) -> Self {
+        Self::Pallet(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum DepotGhostResult {
-    GhostBody(GhostBody),
-    Ghost(Ghost),
+pub enum DepotPeekResult {
+    PalletBody(PalletBody),
+    Pallet(Pallet),
 }
-impl ::core::convert::From<GhostBody> for DepotGhostResult {
-    fn from(value: GhostBody) -> Self {
-        Self::GhostBody(value)
+impl ::core::convert::From<PalletBody> for DepotPeekResult {
+    fn from(value: PalletBody) -> Self {
+        Self::PalletBody(value)
     }
 }
-impl ::core::convert::From<&GhostBody> for DepotGhostResult {
-    fn from(value: &GhostBody) -> Self {
-        Self::GhostBody(::core::clone::Clone::clone(value))
+impl ::core::convert::From<&PalletBody> for DepotPeekResult {
+    fn from(value: &PalletBody) -> Self {
+        Self::PalletBody(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<Ghost> for DepotGhostResult {
-    fn from(value: Ghost) -> Self {
-        Self::Ghost(value)
+impl ::core::convert::From<Pallet> for DepotPeekResult {
+    fn from(value: Pallet) -> Self {
+        Self::Pallet(value)
     }
 }
-impl ::core::convert::From<&Ghost> for DepotGhostResult {
-    fn from(value: &Ghost) -> Self {
-        Self::Ghost(::core::clone::Clone::clone(value))
-    }
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum DepotHauntResult {
-    GhostBody(GhostBody),
-    Ghost(Ghost),
-}
-impl ::core::convert::From<GhostBody> for DepotHauntResult {
-    fn from(value: GhostBody) -> Self {
-        Self::GhostBody(value)
-    }
-}
-impl ::core::convert::From<&GhostBody> for DepotHauntResult {
-    fn from(value: &GhostBody) -> Self {
-        Self::GhostBody(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<Ghost> for DepotHauntResult {
-    fn from(value: Ghost) -> Self {
-        Self::Ghost(value)
-    }
-}
-impl ::core::convert::From<&Ghost> for DepotHauntResult {
-    fn from(value: &Ghost) -> Self {
-        Self::Ghost(::core::clone::Clone::clone(value))
+impl ::core::convert::From<&Pallet> for DepotPeekResult {
+    fn from(value: &Pallet) -> Self {
+        Self::Pallet(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private, fallback)]
@@ -523,7 +544,7 @@ impl ::core::convert::From<&ParcelNote> for DepotNoteResult {
         Self::ParcelNote(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotTrackResult {
     Sent(Sent),
@@ -549,23 +570,13 @@ impl ::core::convert::From<&Lost> for DepotTrackResult {
         Self::Lost(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotTraceResult {
-    Parcel(Parcel),
     Sent(Sent),
-    F64(f64),
     Lost(Lost),
-}
-impl ::core::convert::From<Parcel> for DepotTraceResult {
-    fn from(value: Parcel) -> Self {
-        Self::Parcel(value)
-    }
-}
-impl ::core::convert::From<&Parcel> for DepotTraceResult {
-    fn from(value: &Parcel) -> Self {
-        Self::Parcel(::core::clone::Clone::clone(value))
-    }
+    Parcel(Parcel),
+    F64(f64),
 }
 impl ::core::convert::From<Sent> for DepotTraceResult {
     fn from(value: Sent) -> Self {
@@ -575,11 +586,6 @@ impl ::core::convert::From<Sent> for DepotTraceResult {
 impl ::core::convert::From<&Sent> for DepotTraceResult {
     fn from(value: &Sent) -> Self {
         Self::Sent(::core::clone::Clone::clone(value))
-    }
-}
-impl ::core::convert::From<f64> for DepotTraceResult {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
     }
 }
 impl ::core::convert::From<Lost> for DepotTraceResult {
@@ -592,7 +598,22 @@ impl ::core::convert::From<&Lost> for DepotTraceResult {
         Self::Lost(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+impl ::core::convert::From<Parcel> for DepotTraceResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotTraceResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<f64> for DepotTraceResult {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotReplyResult {
     Reply(Reply),
@@ -618,7 +639,7 @@ impl ::core::convert::From<&ParcelBody> for DepotReplyResult {
         Self::ParcelBody(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotRowResult {
     VecOfString(Vec<String>),
@@ -644,7 +665,7 @@ impl ::core::convert::From<&ParcelRow> for DepotRowResult {
         Self::ParcelRow(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotCallResult {
     Function(Function<fn() -> JsString>),
@@ -670,7 +691,7 @@ impl ::core::convert::From<&ParcelCall> for DepotCallResult {
         Self::ParcelCall(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotLaterResult {
     Promise(Promise<JsString>),
@@ -696,7 +717,7 @@ impl ::core::convert::From<&ParcelLater> for DepotLaterResult {
         Self::ParcelLater(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotBytesResult {
     Uint8Array(Uint8Array),
@@ -722,7 +743,7 @@ impl ::core::convert::From<&ParcelBytes> for DepotBytesResult {
         Self::ParcelBytes(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotBufferResult {
     ArrayBuffer(ArrayBuffer),
@@ -759,7 +780,7 @@ impl ::core::convert::From<&Parcel> for DepotBufferResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotFlagResult {
     ParcelFlag(ParcelFlag),

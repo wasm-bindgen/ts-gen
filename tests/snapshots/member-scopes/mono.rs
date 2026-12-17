@@ -201,7 +201,7 @@ pub mod ix {
     use super::*;
     #[wasm_bindgen(module = "ix", experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = super :: ic :: T , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = super :: ic :: T , extends = Object , is_type_of = [ua , ub])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type U;
         #[wasm_bindgen(method, getter)]

@@ -3282,7 +3282,7 @@ pub mod tail_stream {
             Self { inner }
         }
     }
-    #[wasm_bindgen(private, fallback)]
+    #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum EventType {
         Onset(Onset),
@@ -3479,7 +3479,7 @@ pub mod tail_stream {
     pub enum HibernatableWebSocketEventInfoCloseType {
         Close = "close",
     }
-    #[wasm_bindgen(private, fallback)]
+    #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum HibernatableWebSocketEventInfoInfo {
         HibernatableWebSocketEventInfoClose(HibernatableWebSocketEventInfoClose),
@@ -3543,7 +3543,7 @@ pub mod tail_stream {
     pub enum FetchResponseInfoType {
         Fetch = "fetch",
     }
-    #[wasm_bindgen(private, fallback)]
+    #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum OnsetInfo {
         FetchEventInfo(FetchEventInfo),
@@ -3661,7 +3661,7 @@ pub mod tail_stream {
     pub enum SpanOpenType {
         SpanOpen = "spanOpen",
     }
-    #[wasm_bindgen(private, fallback)]
+    #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum SpanOpenInfo {
         FetchEventInfo(FetchEventInfo),
@@ -4418,7 +4418,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Fetcher , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Fetcher , extends = Object , is_type_of = [id])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DurableObjectStub<T = Undefined>;
     #[wasm_bindgen(method, getter)]
@@ -16923,7 +16923,7 @@ impl R2UploadedPart {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2Object;
     #[wasm_bindgen(method, getter)]
@@ -44655,7 +44655,7 @@ impl From<RequestInitCfProperties> for RequestInitCfPropertiesBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = BasicImageTransformations , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = BasicImageTransformations , extends = Object , is_type_of = [url])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RequestInitCfPropertiesImageDraw;
     #[doc = " Absolute URL of the image file to use for the drawing. It can be any of"]
@@ -51775,7 +51775,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = JsonWebKey , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = JsonWebKey , extends = Object , is_type_of = [kid])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type JsonWebKeyWithKid;
     #[wasm_bindgen(method, getter)]
@@ -70425,7 +70425,7 @@ impl ::core::convert::From<&AiTextToSpeechOutputObject> for AiTextToSpeechOutput
         Self::AiTextToSpeechOutputObject(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseInputItem {
     ResponseInputItemMessage(ResponseInputItemMessage),
@@ -70495,7 +70495,7 @@ impl ::core::convert::From<&ResponseReasoningItem> for ResponseInputItem {
         Self::ResponseReasoningItem(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseOutputItem {
     ResponseOutputMessage(ResponseOutputMessage),
@@ -70532,7 +70532,7 @@ impl ::core::convert::From<&ResponseReasoningItem> for ResponseOutputItem {
         Self::ResponseReasoningItem(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseInputContent {
     ResponseInputText(ResponseInputText),
@@ -70566,7 +70566,7 @@ pub enum ReasoningEffort {
     Medium = "medium",
     High = "high",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseFunctionCallOutputItem {
     ResponseInputTextContent(ResponseInputTextContent),
@@ -70592,7 +70592,7 @@ impl ::core::convert::From<&ResponseInputImageContent> for ResponseFunctionCallO
         Self::ResponseInputImageContent(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseFormatTextConfig {
     ResponseFormatText(ResponseFormatText),
@@ -71374,7 +71374,7 @@ pub type AiSentenceSimilarityOutput = Array<Number>;
 pub type AiTextClassificationOutput = Array<AiTextClassificationOutputItem>;
 #[allow(dead_code)]
 pub type AiTextToImageOutput = ReadableStream<Uint8Array>;
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseContent {
     ResponseInputText(ResponseInputText),
@@ -71439,7 +71439,7 @@ pub type ResponseFunctionCallOutputItemList = Array;
 pub type ResponseInput = Array;
 #[allow(dead_code)]
 pub type ResponseInputMessageContentList = Array;
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseItem {
     ResponseInputMessageItem(ResponseInputMessageItem),
@@ -71487,7 +71487,7 @@ impl ::core::convert::From<&ResponseFunctionToolCallOutputItem> for ResponseItem
         Self::ResponseFunctionToolCallOutputItem(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseStreamEvent {
     ResponseCompletedEvent(ResponseCompletedEvent),
@@ -71825,7 +71825,7 @@ impl ::core::convert::From<&EventTargetEventListenerOptions> for RemoveEventList
         Self::EventTargetEventListenerOptions(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DispatchEventEvent {
     FetchEvent(FetchEvent),
@@ -75965,7 +75965,7 @@ pub enum ResponsesInputServiceTier {
     Scale = "scale",
     Priority = "priority",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponsesInputToolChoice {
     ToolChoiceOptions(ToolChoiceOptions),
@@ -76043,7 +76043,7 @@ impl ::core::convert::From<&Vec<ResponseInputItem>> for ResponsesOutputInstructi
 pub enum ResponsesOutputObject {
     Response = "response",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponsesOutputToolChoice {
     ToolChoiceOptions(ToolChoiceOptions),
@@ -76149,7 +76149,7 @@ pub enum ResponseIncompleteDetailsReason {
     MaxOutputTokens = "max_output_tokens",
     ContentFilter = "content_filter",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponsePromptVariables {
     String(String),
@@ -76233,7 +76233,7 @@ pub enum ResponseContentReasoningTextType {
 pub enum ResponseCreatedEventType {
     ResponseCreated = "response.created",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseInputTextOrResponseInputImage {
     ResponseInputText(ResponseInputText),
@@ -76579,7 +76579,7 @@ pub enum ResponseOutputItemAddedEventType {
 pub enum ResponseOutputItemDoneEventType {
     ResponseOutputItemDone = "response.output_item.done",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseOutputMessageContent {
     ResponseOutputText(ResponseOutputText),
@@ -78752,7 +78752,7 @@ pub enum RequestInitCfPropertiesImageFlip {
 pub enum RequestInitCfPropertiesImageCompression {
     Fast = "fast",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum IncomingRequestCfPropertiesTlsClientAuth {
     IncomingRequestCfPropertiesTlsClientAuth(IncomingRequestCfPropertiesTLSClientAuth),
@@ -78790,7 +78790,7 @@ impl ::core::convert::From<&IncomingRequestCfPropertiesTLSClientAuthPlaceholder>
         ))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth {
     IncomingRequestCfPropertiesTlsClientAuth(IncomingRequestCfPropertiesTLSClientAuth),
@@ -79554,7 +79554,7 @@ pub enum ImageTransformFlip {
 pub enum ImageTransformSegment {
     Foreground = "foreground",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ImageTransformGravityKind {
     Face = "face",

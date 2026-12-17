@@ -1,10 +1,9 @@
-// An interface that extends a class, read in a union with it, as
-// workers-types declares `R2Bucket#get(): Promise<R2ObjectBody | R2Object | null>`.
-// Every value of the interface is an instance of the class, so it is told
-// from the class by the required properties it adds, and is tested first.
+// An interface read in a union with what it extends, as workers-types
+// declares `R2Bucket#get(): Promise<R2ObjectBody | R2Object | null>`.
+// Every value of the interface is one of what it extends, so it is told
+// from that by the required properties it adds, and is tested first.
 // Exercised against real JS in the integration tests, where `Parcel` is a
-// class of the runtime and `Ghost` is one the runtime never defines, as
-// workerd has no `R2Object`.
+// class of the runtime and `Pallet` an interface, any object.
 
 declare abstract class Parcel {
   readonly key: string;
@@ -20,13 +19,17 @@ interface ParcelBody extends Parcel {
   text(): string;
 }
 
-declare abstract class Ghost {
+// An interface that extends one with no test: `Pallet` is any object, and
+// `PalletBody` one with a `body` and a `bodyUsed`.
+interface Pallet {
   readonly key: string;
+  readonly size: number;
 }
 
-interface GhostBody extends Ghost {
+interface PalletBody extends Pallet {
   readonly body: string;
   readonly bodyUsed: boolean;
+  text(): string;
 }
 
 // Adds nothing a value can be tested for: it can't be told from its class,
@@ -97,8 +100,9 @@ declare abstract class Depot {
   fetch(key: string): Promise<ParcelBody | Parcel | null>;
   // A primitive arm beside the two.
   find(key: string): ParcelBody | Parcel | string;
-  ghost(key: string): GhostBody | Ghost | null;
-  haunt(key: string): Promise<GhostBody | Ghost | null>;
+  load(key: string): Promise<PalletBody | Pallet | null>;
+  // Written the other way round, as `head` is.
+  peek(key: string): Pallet | PalletBody;
   note(key: string): ParcelNote | Parcel;
   track(key: string): Sent | Lost;
   // A class beside interfaces that are tested is tested ahead of them.

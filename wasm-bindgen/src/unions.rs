@@ -262,7 +262,6 @@ impl<'a> Gen<'a> {
         let mut shapes: Vec<(Type, Option<TokenStream>)> = Vec::new();
         let mut payloads: Vec<String> = Vec::new();
         let mut catch_all = false;
-        let mut tested = false;
         // A `buffer` is one of two classes.
         let classes = |a: &Type| match a {
             Type::Buffer => vec![global("ArrayBuffer"), global("ArrayBufferView")],
@@ -283,7 +282,6 @@ impl<'a> Gen<'a> {
                 payloads.push(text);
                 shapes.push((a, Some(payload)));
             } else {
-                tested |= self.declared_interface(&a, &cx).is_some();
                 payloads.push(text);
                 kept.push((a, Some(payload)));
             }
@@ -303,48 +301,8 @@ impl<'a> Gen<'a> {
             true => Some((global("Object"), Some(quote! { Object }))),
             false => shapes.pop(),
         };
-        // Among interfaces that are tested, the last class or interface
-        // of the IR's own takes what none of them does, as a shape would:
-        // such a class may have no value at runtime to be an instance of.
-        let own = |(a, _): &(Type, Option<TokenStream>)| match a {
-            Type::Named(r) => {
-                let class = self.symbols.resolve_decl(&r.path, &cx);
-                matches!(class, Some((_, TypeDecl::Class(_))))
-                    && self.symbols.lib_of(&r.path, &cx).is_none()
-            }
-            _ => false,
-        };
-        // An arm it would be moved past may take its values, as a class
-        // it extends takes them all: it stays ahead of that one, and no
-        // arm takes the rest.
-        let tests = |a: &Type| match a {
-            Type::Named(r) => {
-                let test = instance::of_arm(&self.symbols, &r.path, &cx)?;
-                let held = instance::held(&self.symbols, &r.path, &cx);
-                Some((test.clone(), held.unwrap_or(test)))
-            }
-            _ => None,
-        };
-        let stays = |i: usize| {
-            let Some((test, held)) = tests(&kept[i].0) else {
-                return false;
-            };
-            kept[i + 1..]
-                .iter()
-                .filter_map(|(a, _)| tests(a))
-                .any(|(after, of_after)| {
-                    instance::takes(&self.symbols, &after, &of_after, &test, &held)
-                })
-        };
-        let last = match shape {
-            None if tested && !catch_all => {
-                let moved = kept.iter().rposition(own).filter(|&i| !stays(i));
-                moved.map(|i| kept.remove(i))
-            }
-            shape => shape,
-        };
-        let fallback = last.is_some() && !catch_all;
-        kept.extend(last);
+        let fallback = shape.is_some() && !catch_all;
+        kept.extend(shape);
         if catch_all {
             kept.push((Type::Any, Some(quote! { JsValue })));
         }
@@ -921,23 +879,22 @@ mod tests {
     }
 
     #[test]
-    fn a_tested_interface_is_a_variant_in_its_place_and_the_last_class_takes_the_rest() {
+    fn a_tested_interface_is_a_variant_in_its_place() {
         let ir = format!("{TESTED}enum Got {{ R2ObjectBody(R2ObjectBody); R2Object(R2Object); }}\nenum Head {{ R2ObjectBody(R2ObjectBody); R2Object(R2Object); Str(str); }}\nenum OkOrFail {{ Ok(Ok); Fail(Fail); }}\nenum Scaled {{ Ok(Ok); Fail(Fail); N(f64); }}\nenum Mixed {{ Ok(Ok); R2Object(R2Object); Plain(Plain); }}\nenum Open {{ Ok(Ok); R2Object(R2Object); Rest(Any); }}\nenum Bytes {{ Ok(Ok); Fail(Fail); View(Uint8Array); }}\nclass C {{ a(): Got; b(): Head; c(): OkOrFail; d(): Scaled; e(): Mixed; f(): Open; g(): Bytes; }}");
         let out = rust(&ir, &GenerateOptions::new());
         all(
             &out,
             &[
-                // The class has no value in every runtime, so what its
-                // interface doesn't take is read as it, unchecked.
-                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Got {\n    R2ObjectBody(R2ObjectBody),\n    R2Object(R2Object),\n}",
-                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Head {\n    R2ObjectBody(R2ObjectBody),\n    String(String),\n    R2Object(R2Object),\n}",
+                // Each arm is tested, as listed, and a value none takes
+                // fails the read.
+                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum Got {\n    R2ObjectBody(R2ObjectBody),\n    R2Object(R2Object),\n}",
+                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum Head {\n    R2ObjectBody(R2ObjectBody),\n    R2Object(R2Object),\n    String(String),\n}",
                 // Tested interfaces are told apart, where shapes would
-                // share the one `Object`.
-                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum OkOrFail {\n    Ok(Ok_),\n    Fail(Fail),\n}",
-                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Scaled {\n    Ok(Ok_),\n    F64(f64),\n    Fail(Fail),\n}",
-                // A class of a lib is one of every runtime.
-                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Bytes {\n    Ok(Ok_),\n    Uint8Array(Uint8Array),\n    Fail(Fail),\n}",
-                // A shape is still the last.
+                // share the one `Object`, and an unknown tag is neither.
+                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum OkOrFail {\n    Ok(Ok_),\n    Fail(Fail),\n}",
+                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum Scaled {\n    Ok(Ok_),\n    Fail(Fail),\n    F64(f64),\n}",
+                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum Bytes {\n    Ok(Ok_),\n    Fail(Fail),\n    Uint8Array(Uint8Array),\n}",
+                // A shape is still the last, and takes the rest.
                 "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Mixed {\n    Ok(Ok_),\n    R2Object(R2Object),\n    Plain(Plain),\n}",
                 "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum Open {\n    Ok(Ok_),\n    R2Object(R2Object),\n    JsValue(JsValue),\n}",
             ],
@@ -946,23 +903,21 @@ mod tests {
     }
 
     #[test]
-    fn the_last_class_stays_ahead_of_an_arm_that_takes_its_values() {
-        let ir = "ir 1;\nwith std;\nclass MyErr extends Error { get code(): f64; }\nclass Base {}\nclass Derived extends Base {}\n@js(instance = [kind = \"ok\"]) interface Ok { get kind(): str; }\n@js(instance = [name]) interface Named { get name(): str; }\nenum A { Ok(Ok); MyErr(MyErr); Error(Error); }\nenum B { Ok(Ok); Derived(Derived); Base(Base); Bytes(Uint8Array); }\nenum D { MyErr(MyErr); Error(Error); Ok(Ok); }\nenum E { Base(Base); Named(Named); N(f64); }\nclass C { a(): A; b(): B; d(): D; e(): E; }";
+    fn an_interface_told_from_one_with_no_test_is_read_ahead_of_it() {
+        // `R2Object` as an interface: any object, the one shape of the
+        // enum, after the interface that is told from it.
+        let ir = "ir 1;\ninterface R2Object { get key(): str; }\n@js(instance = [body, bodyUsed]) interface R2ObjectBody extends R2Object { get body(): str; get bodyUsed(): bool; }\nenum Got { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }\nenum Head { R2ObjectBody(R2ObjectBody); R2Object(R2Object); Str(str); }\nclass C { a(): Got; b(): Head; }";
         let out = rust(ir, &GenerateOptions::new());
         all(
             &out,
             &[
-                // An `Error` arm takes every `MyErr`, so `MyErr` isn't
-                // moved after it, and no arm is left to take the rest.
-                "#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum A {\n    Ok(Ok_),\n    MyErr(MyErr),\n    Error(Error),\n}",
-                // A class of another kind takes none of its values.
-                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum B {\n    Ok(Ok_),\n    Derived(Derived),\n    Uint8Array(Uint8Array),\n    Base(Base),\n}",
-                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum D {\n    MyErr(MyErr),\n    Error(Error),\n    Ok(Ok_),\n}",
-                // An interface told by a property is the last already,
-                // past a number, which is none of its values.
-                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum E {\n    Base(Base),\n    F64(f64),\n    Named(Named),\n}",
+                "(extends = Object , is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type R2Object;",
+                "(extends = R2Object , extends = Object , is_type_of = [body , bodyUsed])]",
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Got {\n    R2ObjectBody(R2ObjectBody),\n    R2Object(R2Object),\n}",
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Head {\n    R2ObjectBody(R2ObjectBody),\n    String(String),\n    R2Object(R2Object),\n}",
             ],
         );
+        assert_eq!(warnings(ir, &GenerateOptions::new()), "");
     }
 
     #[test]

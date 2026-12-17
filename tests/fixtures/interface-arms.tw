@@ -17,14 +17,18 @@ interface ParcelBody extends Parcel {
   text(): str throws;
 }
 
-class Ghost {
+interface Pallet {
+  @js(object = { key = key, size = size })
+  new(key: str, size: f64);
   get key(): str;
+  get size(): f64;
 }
 
 @js(instance = [body, bodyUsed])
-interface GhostBody extends Ghost {
+interface PalletBody extends Pallet {
   get body(): str;
   get bodyUsed(): bool;
+  text(): str throws;
 }
 
 interface ParcelNote extends Parcel {
@@ -93,8 +97,8 @@ class Depot {
   head(key: str): DepotHeadResult throws;
   fetch(key: str): future<DepotFetchResult!>;
   find(key: str): DepotFindResult throws;
-  ghost(key: str): DepotGhostResult! throws;
-  haunt(key: str): future<DepotHauntResult!>;
+  load(key: str): future<DepotLoadResult!>;
+  peek(key: str): DepotPeekResult throws;
   note(key: str): DepotNoteResult throws;
   track(key: str): DepotTrackResult throws;
   trace(key: str): DepotTraceResult throws;
@@ -143,14 +147,14 @@ enum DepotFindResult {
   Str(str);
 }
 
-enum DepotGhostResult {
-  GhostBody(GhostBody);
-  Ghost(Ghost);
+enum DepotLoadResult {
+  PalletBody(PalletBody);
+  Pallet(Pallet);
 }
 
-enum DepotHauntResult {
-  GhostBody(GhostBody);
-  Ghost(Ghost);
+enum DepotPeekResult {
+  PalletBody(PalletBody);
+  Pallet(Pallet);
 }
 
 enum DepotNoteResult {
@@ -164,9 +168,9 @@ enum DepotTrackResult {
 }
 
 enum DepotTraceResult {
-  Parcel(Parcel);
   Sent(Sent);
   Lost(Lost);
+  Parcel(Parcel);
   F64(f64);
 }
 

@@ -332,6 +332,7 @@ interface Params extends Req {
   set stream(value: ParamsStream);
 }
 
+@js(instance = [ids])
 interface Multi extends Open {
   @js(object = { name = name, ids = ids })
   new(name: str, ids: arr<str>);

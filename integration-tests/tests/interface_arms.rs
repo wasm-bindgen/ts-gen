@@ -1,10 +1,11 @@
 #![cfg(target_arch = "wasm32")]
 
-// An interface that extends a class, read in a union with it: a value is
-// the interface by the properties it adds, and what has none of them is
-// the class. `Parcel` is a class of the runtime here, and `Ghost` is one
-// the runtime never defines, as workerd has no `R2Object`: its values are
-// plain objects, and the class arm takes what the interface doesn't.
+// An interface read in a union with what it extends: a value is the
+// interface by the properties it adds, and what has none of them is what
+// it extends. `Parcel` is a class of the runtime here, and `Pallet` an
+// interface, as `R2Object` is to `R2ObjectBody`: its values are plain
+// objects.
+use wasm_bindgen::convert::TryFromJsValue;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::*;
 
@@ -24,8 +25,13 @@ fn install() -> Depot {
             get range() { return null; }
             text() { return this.body; }
         }
-        const ghost = (key) => ({ key });
-        const ghostBody = (key) => ({ key, body: `body of ${key}`, bodyUsed: false });
+        const pallet = (key) => ({ key, size: key.length });
+        const palletBody = (key) => ({
+            ...pallet(key),
+            body: `body of ${key}`,
+            bodyUsed: false,
+            text() { return this.body; },
+        });
         const pick = (key, whole, bare) =>
             key === 'none' ? null : key.startsWith('body') ? whole(key) : bare(key);
         const parcel = (key) => pick(key, (k) => new Body(k), (k) => new globalThis.Parcel(k));
@@ -46,8 +52,8 @@ fn install() -> Depot {
             head: parcel,
             fetch: async (key) => parcel(key),
             find: (key) => (key === 'text' ? 'a string' : parcel(key)),
-            ghost: (key) => pick(key, ghostBody, ghost),
-            haunt: async (key) => pick(key, ghostBody, ghost),
+            load: async (key) => pick(key, palletBody, pallet),
+            peek: (key) => pick(key, palletBody, pallet),
             note: (key) => Object.assign(new globalThis.Parcel(key), { note: 'fragile' }),
             track: (key) => (key === 'sent' ? sent : lost),
             trace: (key) =>
@@ -87,14 +93,6 @@ fn parcel(read: Option<DepotGetResult>) -> String {
             format!("body:{}:{}:{}", body.key(), body.body(), body.text())
         }
         Some(DepotGetResult::Parcel(parcel)) => format!("parcel:{}", parcel.key()),
-        None => "none".into(),
-    }
-}
-
-fn ghost(read: Option<DepotGhostResult>) -> String {
-    match read {
-        Some(DepotGhostResult::GhostBody(body)) => format!("body:{}:{}", body.key(), body.body()),
-        Some(DepotGhostResult::Ghost(ghost)) => format!("ghost:{}", ghost.key()),
         None => "none".into(),
     }
 }
@@ -142,25 +140,38 @@ fn a_primitive_arm_stands_beside_the_two() {
     assert!(matches!(depot.find("plain"), DepotFindResult::Parcel(p) if p.size() == 5.0));
 }
 
-// What workerd hands out: an object of no class the runtime names.
+// As `R2Bucket#get` reads an `R2ObjectBody` and an `R2Object`: the one
+// extended is an interface, any object, and each reads as itself.
 #[wasm_bindgen_test]
-fn a_class_the_runtime_lacks_takes_what_its_interface_does_not() {
+async fn an_interface_is_told_from_the_interface_it_extends() {
     let depot = install();
-    let ghost_class = js_sys::eval("typeof Ghost").unwrap();
-    assert_eq!(ghost_class.as_string().as_deref(), Some("undefined"));
-    assert_eq!(ghost(depot.ghost("body")), "body:body:body of body");
-    assert_eq!(ghost(depot.ghost("plain")), "ghost:plain");
-    assert_eq!(ghost(depot.ghost("none")), "none");
+    let body = depot.load("body").await.unwrap();
+    assert!(matches!(
+        body,
+        Some(DepotLoadResult::PalletBody(b)) if b.text() == "body of body" && b.key() == "body"
+    ));
+    let plain = depot.load("plain").await.unwrap();
+    assert!(matches!(plain, Some(DepotLoadResult::Pallet(p)) if p.size() == 5.0));
+    assert!(depot.load("none").await.unwrap().is_none());
 }
 
+// `Pallet | PalletBody` is tested as `PalletBody | Pallet` is.
 #[wasm_bindgen_test]
-async fn an_awaited_value_of_a_class_the_runtime_lacks() {
+fn the_interface_that_adds_is_tested_first_however_the_union_is_written() {
     let depot = install();
-    let body = depot.haunt("body").await.unwrap();
-    assert!(matches!(body, Some(DepotHauntResult::GhostBody(b)) if b.body() == "body of body"));
-    let plain = depot.haunt("plain").await.unwrap();
-    assert!(matches!(plain, Some(DepotHauntResult::Ghost(g)) if g.key() == "plain"));
-    assert!(depot.haunt("none").await.unwrap().is_none());
+    assert!(
+        matches!(depot.peek("body"), DepotPeekResult::PalletBody(b) if b.body() == "body of body")
+    );
+    assert!(matches!(depot.peek("plain"), DepotPeekResult::Pallet(p) if p.key() == "plain"));
+    let body: JsValue = match depot.peek("body") {
+        DepotPeekResult::PalletBody(body) => body.into(),
+        DepotPeekResult::Pallet(_) => panic!("expected the interface that adds"),
+    };
+    assert!(body.has_type::<PalletBody>());
+    assert!(body.has_type::<Pallet>());
+    let plain = JsValue::from(Pallet::new("k", 1.0));
+    assert!(plain.has_type::<Pallet>());
+    assert!(!plain.has_type::<PalletBody>());
 }
 
 // The test is the type's own, so a cast checks it.
@@ -182,11 +193,11 @@ fn a_cast_tests_for_the_properties() {
     assert!(plain.dyn_ref::<ParcelBody>().is_none());
     // A property that is there with no value is there.
     let empty = js_sys::eval("({ body: undefined, bodyUsed: undefined })").unwrap();
-    assert!(empty.has_type::<GhostBody>());
+    assert!(empty.has_type::<ParcelBody>());
     let half = js_sys::eval("({ body: '' })").unwrap();
-    assert!(!half.has_type::<GhostBody>());
-    assert!(!JsValue::NULL.has_type::<GhostBody>());
-    assert!(!JsValue::from_str("body").has_type::<GhostBody>());
+    assert!(!half.has_type::<ParcelBody>());
+    assert!(!JsValue::NULL.has_type::<ParcelBody>());
+    assert!(!JsValue::from_str("body").has_type::<ParcelBody>());
     assert!(JsValue::from(Sent::new(1.0)).has_type::<Sent>());
     assert!(!JsValue::from(Sent::new(1.0)).has_type::<Lost>());
 }
@@ -200,6 +211,26 @@ fn a_literal_property_tells_interfaces_apart() {
     assert!(matches!(depot.trace("lost"), DepotTraceResult::Lost(_)));
     assert!(matches!(depot.trace("count"), DepotTraceResult::F64(n) if n == 7.0));
     assert!(matches!(depot.trace("plain"), DepotTraceResult::Parcel(p) if p.key() == "plain"));
+}
+
+// A tag that no arm's interface declares is none of them: the enum's
+// read fails, where it would take the last arm unchecked were the enum a
+// `fallback`. A binding's result is read the same way, and throws.
+#[wasm_bindgen_test]
+fn an_unknown_tag_fails_the_read() {
+    let depot = install();
+    let held = js_sys::eval("({ status: 'held' })").unwrap();
+    assert!(DepotTrackResult::try_from_js_value(held.clone()).is_err());
+    assert!(!held.has_type::<Sent>() && !held.has_type::<Lost>());
+    let lost = js_sys::eval("({ status: 'lost', reason: 'rain' })").unwrap();
+    assert!(matches!(
+        DepotTrackResult::try_from_js_value(lost),
+        Ok(DepotTrackResult::Lost(_))
+    ));
+    assert!(matches!(
+        depot.try_track("sent"),
+        Ok(DepotTrackResult::Sent(_))
+    ));
 }
 
 // A `Reply` has a `body` and a `bodyUsed`, as a `Response` does beside an

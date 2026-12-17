@@ -550,21 +550,21 @@ as one interface, has an alternative of each branch, by the literal each
 discriminator has there, up to four branches.
 
 An interface with no such property that extends a class or an interface
-with an `instance`, itself or through the interfaces it extends, is told
-from it by what it adds: its test is the presence of each required
-property it declares that no class or interface it extends does, up to
-four, in the order declared. A property is required when it isn't
-optional and its type holds neither `null` nor `undefined`, which `any`,
-`unknown` and a type parameter may; a method isn't one. So
+is told from it by what it adds: its test is the presence of each
+required property it declares that no class or interface it extends
+does, up to four, in the order declared. A property is required when it
+isn't optional and its type holds neither `null` nor `undefined`, which
+`any`, `unknown` and a type parameter may; a method isn't one. So
 `R2ObjectBody` above is `[body, bodyUsed]`, and `R2ObjectBody | R2Object`
-reads a body as the interface and any other `R2Object` as the class. The
-test names no class: workerd has no
-`R2Object` to be an instance of ([§8](#8-enums)), and a value that
-reaches the test where the two are read is the class's. It does name an
+reads a body as the interface and any other object as the `R2Object` it
+extends, an interface with no `instance`. The test is the same over a
+class: it names none, and the class's own arm, listed after it
+([§8](#8-enums)), reads the class's other instances. It does name an
 interface it extends that has an `instance`: `interface Fatal extends
 Fail` adding `code` is `Fail[code]`. An interface that adds no required
-property is tested as the interface it extends, or has no `instance`, and
-can't be told from what it extends ([§8](#8-enums)).
+property is tested as the interface it extends that has an `instance`,
+or has none, and can't be told from what it extends ([§8](#8-enums)).
+One that extends nothing has none either.
 
 ## 5. Modules and import modules
 
@@ -1551,14 +1551,7 @@ instantiate time, and for a class with no value:
   read, a host array's element) degrades to the interface test (a
   non-null object);
 * its arm test never matches, so discrimination falls through to later
-  arms. An arm whose whole test is the class's `instanceof` then takes any
-  object that no arm's test passes: it is tried after the other arms, the
-  first such arm first, and ahead of the `@fallback`. So
-  `enum Got { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }` reads
-  workerd's objects, which are instances of no class it names: one with
-  the interface's properties ([§4](#instance)) as `R2ObjectBody`, and any
-  other as `R2Object`. An arm with an `instance`, its own or its type's,
-  isn't such an arm;
+  arms;
 * `("tw:instanceof", ...)` returns 0.
 
 Arm tests run in the order the arms are declared: the child's arms, then
@@ -1572,15 +1565,17 @@ whose test takes its values too:
   `future<T, E>` ahead of an interface with no `instance`, which takes
   any object;
 * a subclass ahead of its class, and `Shape[sides = 4]` ahead of `Shape`;
-* an interface with an `instance` ahead of a class it extends, whose
-  values its own are: `[body, bodyUsed]` names no class, and
-  `R2ObjectBody` is still listed ahead of the `R2Object` it extends;
+* an interface whose `instance` only tests for properties being there
+  ahead of a class it extends, whose values its own are: `[body,
+  bodyUsed]` names no class, and over `class R2Object` `R2ObjectBody` is
+  still listed ahead of `R2Object`;
 * a class, `T[]`, `arr<T>`, a tuple, `fn(...)`, `future<T, E>` and a
-  `buffer` ahead of any other `instance` that names no class, which
-  takes any object with its properties: a `Response` has a `body` and a
-  `bodyUsed` too, so `Response` is listed ahead of `R2ObjectBody`. A
-  test of a class's properties (`Shape[sides = 4]`) is that class's
-  here;
+  `buffer` ahead of any other such `instance`, which takes any object
+  with its properties: a `Response` has a `body` and a `bodyUsed` too, so
+  `Response` is listed ahead of `R2ObjectBody`. An `instance` that names
+  a class or holds a property `===` a literal (`[kind = "ok"]`,
+  `[kind = "fail", code]`) isn't such a test, and stays where it's
+  declared among them;
 * a `buffer` after the view classes, which it takes, and ahead of an
   interface with no `instance`;
 * `Any` and a type parameter after every other arm.

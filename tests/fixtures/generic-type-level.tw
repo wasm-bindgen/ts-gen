@@ -8,6 +8,7 @@ interface Event {
   get type(): str;
 }
 
+@js(instance = [data])
 interface MessageEvent extends Event {
   @js(object = { type = type, data = data })
   new(type: str, data: str);

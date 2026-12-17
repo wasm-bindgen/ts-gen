@@ -775,10 +775,6 @@ function $h27(v, cx) {
     const t7 = $instance(v, $cls1, "ReadableStream");
     return [3, 0, 0, 0, 0, t7];
   }
-  if ($cls1 === null && $isObject(v)) {
-    const t8 = $instance(v, $cls1, "ReadableStream");
-    return [3, 0, 0, 0, 0, t8];
-  }
   $fail("Body", v);
 }
 

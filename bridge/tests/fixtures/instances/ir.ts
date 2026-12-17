@@ -38,11 +38,6 @@ enum Sized {
   Cube(Cube);
   Shape(Shape);
 }
-enum Kept {
-  Absent(Absent);
-  Shape(Shape);
-  N(f64);
-}
 enum Fault extends err {
   @js(instance = DOMException[name = "AbortError"], args = ($payload, "AbortError")) Abort(Str);
   @js(instance = Coded[code = 7]) Seven(Str);
@@ -57,7 +52,6 @@ outcome(): Outcome;
 thing(): Thing;
 either(): Either;
 sized(): Sized;
-kept(): Kept;
 cube(): Cube;
 square(): Square;
 ok(): Ok?;

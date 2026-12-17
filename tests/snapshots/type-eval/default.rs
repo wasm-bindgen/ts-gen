@@ -474,7 +474,7 @@ impl<T: ::wasm_bindgen::JsGeneric> Holder<T> {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    # [wasm_bindgen (extends = Options , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Options , extends = Object , is_type_of = [extra])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Extended;
     #[wasm_bindgen(method, getter)]

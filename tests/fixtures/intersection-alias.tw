@@ -28,6 +28,7 @@ interface Properties<HostMetadata = Any> extends Base, Geo {
   set hostMetadata(value: HostMetadata);
 }
 
+@js(instance = [results])
 interface QueryResult<T = Any> extends Response {
   @js(object = { success = success, results = results })
   new(success: bool, results: arr<T>);
@@ -44,6 +45,7 @@ interface Endpoint<T> {
   fetch(input: str): future<str>;
 }
 
+@js(instance = [extra])
 interface Plain extends Base {
   @js(object = { colo = colo, extra = extra })
   new(colo: str, extra: str);

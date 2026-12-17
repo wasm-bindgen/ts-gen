@@ -14,6 +14,7 @@ interface Boxed<T> {
   put(value: T) throws;
 }
 
+@js(instance = [id])
 interface Wide<T> extends Named, Boxed<Arr<T>> {
   get id(): f64;
   set id(value: f64);

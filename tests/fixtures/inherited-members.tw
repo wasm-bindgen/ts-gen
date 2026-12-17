@@ -15,6 +15,7 @@ interface Geo {
   set country(value: str);
 }
 
+@js(instance = [c])
 interface Child extends Base, Geo {
   @js(object = { a = a, c = c })
   new(a: str, c: f64);

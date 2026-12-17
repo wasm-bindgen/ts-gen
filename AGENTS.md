@@ -191,6 +191,13 @@ Four layers:
    is snapshotted. A construct the fixtures lack that
    breaks here gets a fixture of its own.
 
+The workers-types that both the corpus check and
+`tests/fixtures/workers-types.d.ts` read is upstream's file with
+`tests/fixtures/workers-types.patch` applied, which corrects a
+declaration that doesn't hold at runtime: `R2Object`, declared a class,
+is no global of workerd, so it is an interface. The recipe fails when
+the patch no longer applies, and a refreshed fixture has it applied.
+
 ## Pipeline
 
 ```text

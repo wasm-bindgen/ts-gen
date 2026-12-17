@@ -256,8 +256,8 @@ declared and a union is unordered, so an arm is listed ahead of an
 earlier one whose test would take its values: a string literal ahead of
 `string`, a class ahead of an interface with no `instance`, a subclass
 ahead of its class (`Event | MessageEvent` is `MessageEvent(MessageEvent);
-Event(Event);`), an interface that is [told from the class it
-extends](#an-interface-that-extends-a-class) ahead of that class and
+Event(Event);`), an interface that is [told from what it
+extends](#an-interface-told-from-what-it-extends) ahead of it and
 after every other class, array, function, promise and buffer, and
 `any` or a type parameter last. Arms whose tests
 share no value stay as written. `null` and `undefined` are its
@@ -734,14 +734,15 @@ TypeScript, a method's overloads accumulate across the merged declarations
 (see [overloads](#overloads-and-parameters)), while a property,
 getter or setter declared again stays one member.
 
-### An interface that extends a class
+### An interface told from what it extends
 
-Every value of an interface that extends a class is an instance of the
-class, so in a union with it the class's `instanceof` would take them
-all. workers-types declares one:
+Every value of an interface is one of each class and interface it
+extends, so in a union with one of them that one's test would take them
+all: `instanceof` for a class, and any object for an interface with no
+`instance`. `R2ObjectBody` is read beside the `R2Object` it extends:
 
 ```ts
-declare abstract class R2Object {
+interface R2Object {
   readonly key: string;
 }
 interface R2ObjectBody extends R2Object {
@@ -754,16 +755,16 @@ declare abstract class R2Bucket {
 }
 ```
 
-The interface is told from the class by what it adds: its `instance`
-([IR.md §4](IR.md#instance)) tests for each required property it
-declares that nothing it extends does, and its arm is listed ahead of the
-class's. An object of another class may have those properties too, as a
-`Response` has a `body` and a `bodyUsed`, so in `R2ObjectBody | Response`
-the `Response` arm is listed first, as is an array's, a function's, a
-promise's and a buffer's.
+The interface is told from what it extends by what it adds: its
+`instance` ([IR.md §4](IR.md#instance)) tests for each required property
+it declares that nothing it extends does, and its arm is listed ahead of
+the other's. An object of another class may have those properties too,
+as a `Response` has a `body` and a `bodyUsed`, so in
+`R2ObjectBody | Response` the `Response` arm is listed first, as is an
+array's, a function's, a promise's and a buffer's.
 
 ```
-class R2Object {
+interface R2Object {
   get key(): str;
 }
 @js(instance = [body, bodyUsed])
@@ -782,23 +783,28 @@ enum R2BucketGetResult { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }
   parameter may hold either, so a property of one isn't required. A
   method doesn't count, nor does a property a
   class or interface above it declares, in the input, a `with` lib or the
-  standard library, as the class's own values have it too.
+  standard library, as the values of that one have it too.
 * Up to four are tested, in the order declared.
-* The class is extended directly or through interfaces. With `class
-  Shape`, `interface Cube extends Shape` adding `volume` is `[volume]`,
-  and `interface Box extends Cube` adding `lid` is `Cube[lid]`: an
-  interface it extends that has an `instance` is named by the test. The
-  class never is, since a runtime may not define it
-  ([IR.md §8](IR.md#8-enums)).
-* An interface that extends one with an `instance` and no class is told
-  from it the same way: over `interface Fail { kind: "fail" }`,
+* What it extends is a class or an interface, of the input, a `with` lib
+  or the standard library, and the test is the same over either. A class
+  is never named by it: over `declare class R2Object` the interface is
+  `[body, bodyUsed]` too, listed ahead of the class, whose `instanceof`
+  reads the rest. An interface that extends nothing has no such test.
+* An interface it extends that has an `instance` is named: with
+  `interface Shape`, `interface Cube extends Shape` adding `volume` is
+  `[volume]`, and `interface Box extends Cube` adding `lid` is
+  `Cube[lid]`. Over `interface Fail { kind: "fail" }`,
   `interface Fatal extends Fail { code: number }` is `Fail[code]`.
 * An interface with a required property of a literal type is tested by
-  that instead ([IR.md §4](IR.md#instance)).
+  that instead, as an instance of the class it extends
+  ([IR.md §4](IR.md#instance)).
 * One that adds no required property has no `instance` of its own: it
   is tested as the interface it extends that has one (`instance = Box`),
-  or else as any object. Read beside that interface or its class it
-  can't be told from it, which [is warned of](#ir-lowering-warnings).
+  or else as any object. Read beside what it extends it can't be told
+  from it, which [is warned of](#ir-lowering-warnings).
+* The test is the interface's wherever a value is checked for being one
+  ([IR.md §4](IR.md#instance)), not in a union alone: a result typed
+  `R2ObjectBody` is one with a `body` and a `bodyUsed`.
 
 ### Optional methods
 
@@ -2830,7 +2836,7 @@ are:
     when they declare the same literals. An array ahead of a tuple is
     reported with it, as it takes the tuple too. So is a class with an
     interface that extends it and [adds no required
-    property](#an-interface-that-extends-a-class), whose values are all
+    property](#an-interface-told-from-what-it-extends), whose values are all
     instances of the class: `Solid | Shape`, with `interface Solid extends
     Shape {}`, reads each as `Shape`. The warning is located
     at each member that reads the enum, by its key
