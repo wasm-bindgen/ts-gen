@@ -127,6 +127,10 @@ declare function mode(m: Mode): Mode;
 declare function speed(m: "fast" | "slow" | string, hint?: "x" | (string & {})): void;
 declare function tier(): "lo" | "hi" | string | number | null;
 
+// Number literals beside `number` are an open set too, each arm named by
+// its number, its sign and its point included.
+declare function openStatus(): 200 | -1 | 0.5 | 1e-7 | number;
+
 // An anonymous literal union has no name: each use writes it, a
 // parameter, a property, a result and a variable alike.
 declare class CompressionStream {

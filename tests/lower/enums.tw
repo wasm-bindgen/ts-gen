@@ -157,6 +157,7 @@ mode(m: Mode): Mode throws;
 speed(m: SpeedM) throws;
 speed(m: SpeedM, hint: SpeedHint) throws;
 tier(): TierResult! throws;
+openStatus(): OpenStatusResult throws;
 
 class CompressionStream {
   new(format: CompressionStreamFormat) throws;
@@ -408,6 +409,14 @@ enum TierResult {
   @js("hi") Hi;
   F64(f64);
   @fallback Other(Str);
+}
+
+enum OpenStatusResult {
+  200;
+  -1;
+  0.5;
+  1e-7;
+  @fallback Other(F64);
 }
 
 enum CompressionStreamFormat {

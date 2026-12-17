@@ -247,6 +247,10 @@ external fun ret_f64(): Double
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun tier(): Int
 
+/** tw:js/global openStatus() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun openStatus(): Int
+
 /** tw:js/global CompressionStream.new(CompressionStreamFormat) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun CompressionStream_new_CompressionStreamFormat(p0: Int): JsAny?
@@ -714,6 +718,14 @@ external fun unbox_TierResult(p0: JsAny?): Int
 /** tw:box TierResult */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_TierResult(p0: Int, p1: Double, p2: JsAny?): JsAny?
+
+/** tw:unbox OpenStatusResult */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_OpenStatusResult(p0: JsAny?): Int
+
+/** tw:box OpenStatusResult */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_OpenStatusResult(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:unbox CompressionStreamFormat */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

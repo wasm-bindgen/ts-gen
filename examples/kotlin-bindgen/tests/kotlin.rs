@@ -837,6 +837,31 @@ fn lowered(ir: &str) -> Json {
     json::lower(&ir, &kotlin_profile())
 }
 
+/// An arm named by a number keeps its sign and its point, and two arms
+/// spelt as one Kotlin name are numbered.
+#[test]
+fn kotlin_number_arms_are_told_apart() {
+    if skipped(false) {
+        return;
+    }
+    let lowered = lowered(
+        "ir 1;\n\nenum Open {\n  200;\n  -1;\n  1;\n  0.5;\n  @fallback Other(F64);\n}\n\n\
+         enum Alike {\n  @js(\"a\") _0;\n  0;\n  @js(\"b\") _Neg1;\n  -1;\n}\n\n\
+         open(): Open;\n\nalike(): Alike;\n",
+    );
+    let (skipped, bindings, _) = generated("number-arms", &lowered);
+    assert_eq!(skipped, BTreeSet::new());
+    for line in [
+        "data object _200 : Open",
+        "data object _Neg1 : Open",
+        "data object _1 : Open",
+        "data object _0_5 : Open",
+        "    _0(1),\n    _02(2),\n    _Neg1(3),\n    _Neg12(4);",
+    ] {
+        assert!(bindings.contains(line), "no `{line}` in:\n{bindings}");
+    }
+}
+
 /// Where `boxed` or `resolved` holds an `error`, the operation has no
 /// layout: the enum's encoder and its box, the member that passes the box
 /// and the export that resolves the future are left out, with its message.

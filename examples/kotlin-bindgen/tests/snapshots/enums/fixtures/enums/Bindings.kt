@@ -409,6 +409,12 @@ fun tier(): TierResult? {
     return decodeTierResult(r0, s1, s2)
 }
 
+fun openStatus(): OpenStatusResult {
+    val r0 = try { fixtures.enums.flat.openStatus() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val s1 = fixtures.enums.flat.ret_externref()
+    return decodeOpenStatusResult(r0, s1)!!
+}
+
 fun CompressionStream(format: CompressionStreamFormat): CompressionStream {
     val r0 = try { fixtures.enums.flat.CompressionStream_new_CompressionStreamFormat(format.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<CompressionStream>()
@@ -1020,6 +1026,19 @@ fun JsAny.toTierResult(): TierResult {
     val s2 = fixtures.enums.flat.ret_f64()
     val s3 = fixtures.enums.flat.ret_externref()
     return decodeTierResult(r1, s2, s3)!!
+}
+
+/** `OpenStatusResult` as its box: its arm's JS value. */
+fun OpenStatusResult.toJs(): JsAny {
+    val w0 = encodeOpenStatusResult(this)
+    return fixtures.enums.flat.box_OpenStatusResult(w0.arm, w0.s0)!!
+}
+
+/** The `OpenStatusResult` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOpenStatusResult(): OpenStatusResult {
+    val r1 = fixtures.enums.flat.unbox_OpenStatusResult(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeOpenStatusResult(r1, s2)!!
 }
 
 /** `CompressionStreamFormat` as its box: its arm's JS value. */
@@ -1876,6 +1895,35 @@ fun decodeTierResult(arm: Int, s0: Double, s1: JsAny?): TierResult? = when (arm)
     3 -> TierResult.F64(s0)
     -1 -> TierResult.Other(s1!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("TierResult: arm $arm")
+}
+
+sealed interface OpenStatusResult {
+    data object _200 : OpenStatusResult
+    data object _Neg1 : OpenStatusResult
+    data object _0_5 : OpenStatusResult
+    data object _1eNeg7 : OpenStatusResult
+    data class Other(val value: JsNumber) : OpenStatusResult
+}
+
+class OpenStatusResultWire(val arm: Int, val s0: JsAny?)
+
+fun encodeOpenStatusResult(v: OpenStatusResult?): OpenStatusResultWire = when (v) {
+    null -> OpenStatusResultWire(0, null)
+    OpenStatusResult._200 -> OpenStatusResultWire(1, null)
+    OpenStatusResult._Neg1 -> OpenStatusResultWire(2, null)
+    OpenStatusResult._0_5 -> OpenStatusResultWire(3, null)
+    OpenStatusResult._1eNeg7 -> OpenStatusResultWire(4, null)
+    is OpenStatusResult.Other -> OpenStatusResultWire(-1, v.value)
+}
+
+fun decodeOpenStatusResult(arm: Int, s0: JsAny?): OpenStatusResult? = when (arm) {
+    0 -> null
+    1 -> OpenStatusResult._200
+    2 -> OpenStatusResult._Neg1
+    3 -> OpenStatusResult._0_5
+    4 -> OpenStatusResult._1eNeg7
+    -1 -> OpenStatusResult.Other(s0!!.unsafeCast<JsNumber>())
+    else -> throw IllegalStateException("OpenStatusResult: arm $arm")
 }
 
 enum class CompressionStreamFormat(val index: Int) {

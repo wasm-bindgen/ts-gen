@@ -240,6 +240,14 @@ export sealed class TierResult {
   case TierResultOther(value: externref)
 }
 
+export sealed class OpenStatusResult {
+  case OpenStatusResult_200
+  case OpenStatusResult_Neg1
+  case OpenStatusResult_0_5
+  case OpenStatusResult_1eNeg7
+  case OpenStatusResultOther(value: externref)
+}
+
 export enum CompressionStreamFormat {
   Gzip = 1,
   Deflate = 2,
@@ -968,6 +976,9 @@ declare function __speed2(p0: i32, p1: externref | null, p2: i32, p3: externref 
 @external("tw:js/global", "tier()", "tw, throws:err")
 declare function __tier(): inline (i32, f64, externref | null);
 
+@external("tw:js/global", "openStatus()", "tw, throws:err")
+declare function __openStatus(): inline (i32, externref | null);
+
 @external("tw:js/global", "paint(PaintMode)", "tw, throws:err")
 declare function __paint(p0: PaintMode): PaintResult;
 
@@ -1270,6 +1281,14 @@ export function __TierResult_decode(arm: i32, s0: f64, s1: externref | null): Ti
   return new TierResultOther((s1 as externref));
 }
 
+export function __OpenStatusResult_decode(arm: i32, s0: externref | null): OpenStatusResult | null {
+  if (arm == 1) { return new OpenStatusResult_200(); }
+  if (arm == 2) { return new OpenStatusResult_Neg1(); }
+  if (arm == 3) { return new OpenStatusResult_0_5(); }
+  if (arm == 4) { return new OpenStatusResult_1eNeg7(); }
+  return new OpenStatusResultOther((s0 as externref));
+}
+
 export function __SpanOf_encode(v: SpanOf | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
   if (v is SpanOfReadableStream) { return (1, ((v as SpanOfReadableStream).value as externref)); }
@@ -1419,6 +1438,11 @@ export function speedWithHint(m: SpeedM, hint: SpeedHint): void {
 export function tier(): TierResult | null {
   let (r0, r1, r2) = __tier();
   return __TierResult_decode(r0, r1, r2);
+}
+
+export function openStatus(): OpenStatusResult {
+  let (r0, r1) = __openStatus();
+  return (__OpenStatusResult_decode(r0, r1) as OpenStatusResult);
 }
 
 export function paint(mode: PaintMode): PaintResult {

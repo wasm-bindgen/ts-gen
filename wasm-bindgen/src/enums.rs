@@ -88,6 +88,19 @@ fn numbers(flat: &Flat<'_>) -> Option<Vec<i64>> {
     }
 }
 
+/// The variant of each arm of `flat`: its name as an identifier, and two
+/// spelt as one numbered.
+fn variant_names(flat: &Flat<'_>) -> Vec<syn::Ident> {
+    let mut used = std::collections::HashSet::new();
+    let arms = flat.arms.iter().map(|a| {
+        let name = ident(&a.arm.name);
+        let numbered = (2..).map(|n| quote::format_ident!("{name}{n}"));
+        let mut names = std::iter::once(name.clone()).chain(numbered);
+        names.find(|n| used.insert(n.clone())).unwrap()
+    });
+    arms.collect()
+}
+
 /// The value of a variant of the literal `l`.
 pub(crate) fn literal_value(l: &Literal) -> Option<TokenStream> {
     Some(match l {
@@ -203,8 +216,9 @@ impl<'a> Gen<'a> {
         if numbers {
             attrs.extend(js_namespace_attr(js));
         }
+        let names = variant_names(&flat);
         let arms = flat.arms.iter().enumerate().filter_map(|(i, a)| {
-            let name = ident(&a.arm.name);
+            let name = &names[i];
             let doc = doc(&a.arm.meta.doc);
             let value = values.as_ref().map(|v| v[i]);
             let value = match (value, signed) {
@@ -218,7 +232,7 @@ impl<'a> Gen<'a> {
             Some(quote! { #doc #name = #value })
         });
         let consts = flat.aliases.iter().map(|(alias, of)| {
-            let (name, of) = (ident(&alias.name), ident(&flat.arms[*of].arm.name));
+            let (name, of) = (ident(&alias.name), &names[*of]);
             let doc = doc(&alias.meta.doc);
             quote! {
                 #doc
@@ -523,8 +537,12 @@ impl<'a> Gen<'a> {
             decl: e,
         };
         let flat = enums::flatten(&self.symbols, this);
+        let number = |a: &FlatArm<'_>| {
+            let literal = a.arm.meta.attrs.js.literal();
+            matches!(literal, Some(Literal::Int(_) | Literal::Float(_)))
+        };
         flat.is_ok_and(|f| {
-            numbers(&f).is_some() || f.shape == Shape::Unit && kinds(&f) == [false, true, false]
+            numbers(&f).is_some() || f.shape == Shape::Unit && f.arms.iter().all(number)
         }) && self.unit_enum(loc, lib, e).is_none()
     }
 
@@ -1171,6 +1189,22 @@ mod tests {
                 "pub enum Digits {\n    Auto = \"auto\",\n    _0 = 0,\n    _1 = 1,\n    _Neg1 = -1,\n    _0_5 = 0.5,\n}",
                 "#[repr(u32)]\npub enum Level {\n    _0 = 0u32,\n    _1 = 1u32,\n}",
                 "#[repr(i32)]\npub enum Step {\n    _Neg1 = -1i32,\n    _1 = 1i32,\n}",
+            ],
+        );
+    }
+
+    /// Two arms spelt as one Rust name are numbered, and an alias names
+    /// the variant of its arm.
+    #[test]
+    fn arms_spelt_alike_are_numbered() {
+        check(
+            "enum Mixed { @js(\"a\") _0; 0; }\n\
+             enum Level { 1; @js(2) _1; Two = ._1; }\n\
+             use(m: Mixed, l: Level);",
+            &[
+                "pub enum Mixed {\n    _0 = \"a\",\n    _02 = 0,\n}",
+                "#[repr(u32)]\npub enum Level {\n    _1 = 1u32,\n    _12 = 2u32,\n}",
+                "pub const Two: Level = Level::_12;",
             ],
         );
     }

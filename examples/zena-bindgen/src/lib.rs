@@ -917,10 +917,9 @@ fn class_cx(loc: &Location) -> Context<'_> {
 /// keyword takes a trailing `_`. A name that is a number, as an arm of a
 /// number literal has, keeps its sign: `-1` is `_Neg1`.
 pub fn ident(s: &str) -> String {
-    let number =
-        s.chars().all(|c| c.is_ascii_digit() || "-+.eE".contains(c)) && s.parse::<f64>().is_ok();
+    let number = ts_gen_abi::text::is_number(s);
     let s = match number {
-        true => s.replace('-', "Neg").replace('+', ""),
+        true => s.replace('-', "Neg"),
         false => s.to_string(),
     };
     let mut out: String = s
@@ -940,6 +939,13 @@ pub fn ident(s: &str) -> String {
         out.push('_');
     }
     out
+}
+
+/// The identifier of each arm of an enum, two spelt as one numbered.
+fn arm_idents(arms: &[ArmLayout]) -> Vec<String> {
+    let mut used = HashSet::new();
+    let name = |a: &ArmLayout| unique(&mut used, ident(&a.name));
+    arms.iter().map(name).collect()
 }
 
 fn unique(used: &mut HashSet<String>, base: String) -> String {
@@ -1644,8 +1650,8 @@ impl<'a> Gen<'a> {
             Shape::Index => {
                 self.int_enums.insert(name.to_string());
                 let _ = writeln!(s, "export enum {name} {{");
-                for a in &layout.arms {
-                    let _ = writeln!(s, "  {} = {},", ident(&a.name), a.index);
+                for (a, name) in layout.arms.iter().zip(arm_idents(&layout.arms)) {
+                    let _ = writeln!(s, "  {name} = {},", a.index);
                 }
                 s.push_str("}\n\n");
             }
@@ -1656,8 +1662,8 @@ impl<'a> Gen<'a> {
                 }
                 self.int_enums.insert(name.to_string());
                 let _ = writeln!(s, "export enum {name} {{");
-                for a in &layout.arms {
-                    let _ = writeln!(s, "  {} = {},", ident(&a.name), a.index as i32);
+                for (a, name) in layout.arms.iter().zip(arm_idents(&layout.arms)) {
+                    let _ = writeln!(s, "  {name} = {},", a.index as i32);
                 }
                 s.push_str("}\n\n");
             }
@@ -1700,7 +1706,7 @@ impl<'a> Gen<'a> {
         if let Some(n) = self.names.get(&key) {
             return n.clone();
         }
-        let n = unique(&mut self.used, ident(&format!("{enum_name}{}", arm.name)));
+        let n = unique(&mut self.used, format!("{enum_name}{}", ident(&arm.name)));
         self.names.insert(key, n.clone());
         n
     }
@@ -2690,8 +2696,9 @@ impl<'a> Gen<'a> {
             layout.path
         );
         let _ = writeln!(t, "export enum {arm} {{");
-        for a in &layout.arms {
-            let _ = writeln!(t, "  {} = {},", ident(&a.name), a.index);
+        let names = arm_idents(&layout.arms);
+        for (a, name) in layout.arms.iter().zip(&names) {
+            let _ = writeln!(t, "  {name} = {},", a.index);
         }
         let _ = writeln!(t, "}}\n");
         let _ = writeln!(
@@ -2706,12 +2713,8 @@ impl<'a> Gen<'a> {
             zena_string(&layout.path)
         );
         self.types.push_str(&t);
-        let fallback = layout
-            .arms
-            .iter()
-            .find(|a| a.fallback)
-            .map(|a| ident(&a.name))
-            .unwrap_or_else(|| ident(&layout.arms[0].name));
+        let fallback = layout.arms.iter().position(|a| a.fallback);
+        let fallback = names[fallback.unwrap_or(0)].clone();
         self.tags.insert(
             layout.path.clone(),
             Tag {

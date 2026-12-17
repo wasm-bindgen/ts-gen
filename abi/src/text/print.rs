@@ -544,7 +544,7 @@ pub(super) fn ty(t: &Type) -> String {
 }
 
 /// Whether `s` is a number as [`literal`] writes one.
-fn number_name(s: &str) -> bool {
+pub(crate) fn number_name(s: &str) -> bool {
     s.parse::<i64>().is_ok_and(|n| n.to_string() == s)
         || (s.parse().ok().and_then(Float::new)).is_some_and(|n| n.to_string() == s)
 }

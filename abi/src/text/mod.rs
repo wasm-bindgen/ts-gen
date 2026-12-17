@@ -70,6 +70,12 @@ pub fn print_literal(l: &crate::ir::Literal) -> String {
     print::literal(l)
 }
 
+/// Whether `s` is a number as the text format writes one, which names
+/// the arm of that number (`200`, `-1`, `0.5`).
+pub fn is_number(s: &str) -> bool {
+    print::number_name(s)
+}
+
 /// A path in the text format's spelling (`.Inner`, `"node:buffer".Buffer`).
 pub fn print_path(p: &Path) -> String {
     print::path(p)

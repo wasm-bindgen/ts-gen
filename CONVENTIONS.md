@@ -4310,7 +4310,8 @@ Numeric enums lower similarly with explicit discriminant values and a
 `#[repr(u32)]` / `#[repr(i32)]` chosen from the value range: a carrier
 enum, by its values, and an enum of integer literals alone, by its
 literals (`enum KeepAlive { 0; 1; }`, which `type KeepAlive = 0 | 1;`
-lowers to, and `enum Step { -1; 0; 1; }`), its variants the IR's arms. wasm-bindgen reads
+lowers to, and `enum Step { -1; 0; 1; }`), its variants the IR's arms,
+two spelt as one name numbered (`_0`, `_02`). wasm-bindgen reads
 one as closed, a number with no variant a thrown error, as the IR reads
 an index enum with no `@fallback`
 ([IR.md §8](IR.md#extensibility)):

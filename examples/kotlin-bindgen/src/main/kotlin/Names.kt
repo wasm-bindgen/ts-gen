@@ -13,7 +13,7 @@ val kotlinKeywords = setOf(
  * arm of a number literal has, keeps its sign: `-1` is `_Neg1`.
  */
 fun sanitize(s: String): String {
-    if (numberName.matches(s)) return "_" + s.replace("-", "Neg").replace(".", "_").replace("+", "")
+    if (numberName.matches(s)) return "_" + s.replace("-", "Neg").replace(".", "_")
     val t = buildString {
         for (c in s) {
             val ok = c.isLetterOrDigit() && c.code < 128 || c == '_'
@@ -25,7 +25,8 @@ fun sanitize(s: String): String {
     return if (u.all { it == '_' }) "${u}1" else u
 }
 
-private val numberName = Regex("-?\\d+(\\.\\d+)?([eE][-+]?\\d+)?")
+/** A number as the IR writes one: `200`, `-1`, `0.5`, `1e-7`. */
+private val numberName = Regex("-?(0|[1-9]\\d*)(\\.\\d+)?(e-?\\d+)?")
 
 private val symbolNames = mapOf(
     '$' to "dollar", '&' to "amp", '+' to "plus", '`' to "backtick", '\'' to "quote", '_' to "underscore",

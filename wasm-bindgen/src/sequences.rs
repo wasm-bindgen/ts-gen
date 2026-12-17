@@ -631,6 +631,16 @@ mod tests {
     }
 
     #[test]
+    fn a_list_of_number_arms_beside_any_other_is_no_array_of_numbers() {
+        let ir = "ir 1;\nenum Open { 0.5; @fallback Unknown; }\nenum Odd { 0.5; Plain; }\n\
+                  f(a: arr<Open>, b: arr<Odd>);";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            assert!(!out.contains("slice = \"array\""), "{out}");
+        }
+    }
+
+    #[test]
     fn a_scalar_is_rusts_and_a_js_number_inside_a_handle() {
         let out = class(
             "f(a: u16, b: i64, c: u53, d: i53, e: f16): future<u32?>; g(a: arr<arr<i64>>, b: future<u8>): arr<u8?>;",
