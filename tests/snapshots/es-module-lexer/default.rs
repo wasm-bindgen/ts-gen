@@ -434,7 +434,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "es-module-lexer")]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = [idx])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParseError;
     #[wasm_bindgen(method, getter)]

@@ -126,6 +126,7 @@ module "type-eval" {
     set partial(value: PartialBox<T>);
   }
 
+  @js(instance = [extra])
   interface Extended extends Options {
     @js(object = { name = name, fixed = fixed, extra = extra })
     new(name: str, fixed: bool, extra: f64);

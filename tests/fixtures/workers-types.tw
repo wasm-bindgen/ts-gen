@@ -137,6 +137,12 @@
 // `TraceItem#get:event()`: the result reads `TraceItemFetchEventInfo | TraceItemJsRpcEventInfo | TraceItemScheduledEventInfo | TraceItemAlarmEventInfo | TraceItemQueueEventInfo | TraceItemEmailEventInfo | TraceItemTailEventInfo | TraceItemCustomEventInfo | TraceItemHibernatableWebSocketEventInfo`, whose arms `TraceItemFetchEventInfo`, `TraceItemJsRpcEventInfo`, `TraceItemScheduledEventInfo`, `TraceItemAlarmEventInfo`, `TraceItemQueueEventInfo`, `TraceItemEmailEventInfo`, `TraceItemTailEventInfo`, `TraceItemCustomEventInfo` and `TraceItemHibernatableWebSocketEventInfo` can't be told apart (an object): each reads as `TraceItemFetchEventInfo`
 // `TraceItemHibernatableWebSocketEventInfo#get:getWebSocketEvent()`: the result reads `TraceItemHibernatableWebSocketEventInfoMessage | TraceItemHibernatableWebSocketEventInfoClose | TraceItemHibernatableWebSocketEventInfoError`, whose arms `TraceItemHibernatableWebSocketEventInfoMessage`, `TraceItemHibernatableWebSocketEventInfoClose` and `TraceItemHibernatableWebSocketEventInfoError` can't be told apart (an object): each reads as `TraceItemHibernatableWebSocketEventInfoMessage`
 // `AiTextGenerationInput#get:tools()`: the result reads `arr<AiTextGenerationToolInput> | arr<AiTextGenerationToolLegacyInput> | Object`, whose arms `AiTextGenerationToolInputArray` and `AiTextGenerationToolLegacyInputArray` can't be told apart (an array): each reads as `AiTextGenerationToolInputArray`
+// `ResponsesInput#get:input()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "user"
+// `ResponsesInput#get:input()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "system"
+// `ResponsesInput#get:input()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "developer"
+// `ResponsesOutput#get:instructions()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "user"
+// `ResponsesOutput#get:instructions()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "system"
+// `ResponsesOutput#get:instructions()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "developer"
 // `Base_Ai_Cf_Baai_Bge_Base_En_V1_5#get:postProcessedOutputs()`: the result reads `Ai_Cf_Baai_Bge_Base_En_V1_5_Output`, whose arms `AiCfBaaiBgeBaseEnV15OutputObject` and `AiCfBaaiBgeBaseEnV15AsyncResponse` can't be told apart (an object): each reads as `AiCfBaaiBgeBaseEnV15OutputObject`
 // `Base_Ai_Cf_Meta_M2M100_1_2B#get:postProcessedOutputs()`: the result reads `Ai_Cf_Meta_M2M100_1_2B_Output`, whose arms `AiCfMetaM2M10012BOutputObject` and `AiCfMetaM2M10012BAsyncResponse` can't be told apart (an object): each reads as `AiCfMetaM2M10012BOutputObject`
 // `Base_Ai_Cf_Baai_Bge_Small_En_V1_5#get:postProcessedOutputs()`: the result reads `Ai_Cf_Baai_Bge_Small_En_V1_5_Output`, whose arms `AiCfBaaiBgeSmallEnV15OutputObject` and `AiCfBaaiBgeSmallEnV15AsyncResponse` can't be told apart (an object): each reads as `AiCfBaaiBgeSmallEnV15OutputObject`
@@ -514,6 +520,7 @@ namespace WebAssembly {
 /// Available only in secure contexts.
 ///
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/ServiceWorkerGlobalScope)
+@js(instance = [self, crypto, caches, scheduler])
 interface ServiceWorkerGlobalScope extends WorkerGlobalScope {
   get DOMException(): Any;
   set DOMException(value: Any);
@@ -1236,6 +1243,7 @@ interface DurableObject {
   webSocketError(ws: WebSocket, error: Any): future<unit>? throws;
 }
 
+@js(instance = [id])
 interface DurableObjectStub<T = unit> extends Fetcher<T> {
   get id(): DurableObjectId;
   get name(): str?;
@@ -2984,6 +2992,7 @@ interface Message<Body = Any> {
   ack() throws;
 }
 
+@js(instance = [messages, queue])
 interface QueueEvent<Body = Any> extends ExtendableEvent {
   get messages(): arr<Message<Body>>;
   get queue(): str;
@@ -3000,6 +3009,7 @@ interface MessageBatch<Body = Any> {
   ackAll() throws;
 }
 
+@js(instance = [code, action])
 interface R2Error extends Error {
   @js(object = { name = name, code = code, message = message, action = action, stack = stack })
   new(name: str, code: f64, message: str, action: str, stack: Any);
@@ -3075,7 +3085,7 @@ interface R2UploadedPart {
   set etag(value: str);
 }
 
-class R2Object {
+interface R2Object {
   get key(): str;
   get version(): str;
   get size(): f64;
@@ -3091,6 +3101,7 @@ class R2Object {
   writeHttpMetadata(headers: Headers) throws;
 }
 
+@js(instance = [body, bodyUsed])
 interface R2ObjectBody extends R2Object {
   get body(): ReadableStream<Any>;
   get bodyUsed(): bool;
@@ -8994,7 +9005,7 @@ interface AutoRagSearchResponse {
 
 /// @deprecated AutoRAG has been replaced by AI Search.
 /// The new API returns different response formats for chat completions.
-@js(instance = AutoRagSearchResponse)
+@js(instance = AutoRagSearchResponse[response])
 interface AutoRagAiSearchResponse extends AutoRagSearchResponse {
   @js(object = { object = "vector_store.search_results.page", search_query = search_query, data = data, has_more = has_more, next_page = next_page, response = response })
   new(search_query: str, data: arr<AutoRagSearchResponseData>, has_more: bool, next_page: str!, response: str);
@@ -9166,6 +9177,7 @@ interface RequestInitCfProperties extends Record<Any> {
   set resolveOverride(value: str);
 }
 
+@js(instance = [url])
 interface RequestInitCfPropertiesImageDraw extends BasicImageTransformations {
   @js(object = { url = url })
   new(url: str);
@@ -10034,7 +10046,7 @@ interface D1Response {
   set meta(value: D1Meta);
 }
 
-@js(instance = D1Response)
+@js(instance = D1Response[results])
 interface D1Result<T = Any> extends D1Response {
   @js(object = { success = true, meta = meta, results = results })
   new(meta: D1Meta, results: arr<T>);
@@ -10123,6 +10135,7 @@ interface EmailSendResult {
 }
 
 /// An email message that is sent to a consumer Worker and can be rejected/forwarded.
+@js(instance = [raw, headers, rawSize])
 interface ForwardableEmailMessage extends "cloudflare:email".EmailMessage {
   /// Stream of the email message content.
   get raw(): ReadableStream<Uint8Array>;
@@ -10562,6 +10575,7 @@ interface ImageTransformationResult {
   image(options: ImageTransformationOutputOptions): ReadableStream<Uint8Array> throws;
 }
 
+@js(instance = [code])
 interface ImagesError extends Error {
   @js(object = { code = code, message = message })
   new(code: f64, message: str);
@@ -10687,6 +10701,7 @@ interface MediaTransformationOutputOptions {
 
 /// Error object for media transformation operations.
 /// Extends the standard Error interface with additional media-specific information.
+@js(instance = [code])
 interface MediaError extends Error {
   @js(object = { code = code, message = message })
   new(code: f64, message: str);
@@ -10754,6 +10769,7 @@ interface PubSubMessage {
   set payload(value: PubSubMessagePayload);
 }
 
+@js(instance = [kid])
 interface JsonWebKeyWithKid extends JsonWebKey {
   @js(object = { kty = kty, kid = kid })
   new(kty: str, kid: str);
@@ -11597,6 +11613,7 @@ enum StreamPaginationComparison {
 }
 
 /// Error object for Stream binding operations.
+@js(instance = [code, statusCode])
 interface StreamError extends Error {
   @js(object = { code = code, statusCode = statusCode, message = message })
   new(code: f64, statusCode: f64, message: str);
@@ -11606,7 +11623,7 @@ interface StreamError extends Error {
   get stack(): str?;
 }
 
-@js(instance = [name = "InternalError"])
+@js(instance = StreamError[name = "InternalError"])
 interface InternalError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "InternalError" })
   new(code: f64, statusCode: f64, message: str);
@@ -11614,7 +11631,7 @@ interface InternalError extends StreamError {
   set name(value: InternalErrorName);
 }
 
-@js(instance = [name = "BadRequestError"])
+@js(instance = StreamError[name = "BadRequestError"])
 interface BadRequestError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "BadRequestError" })
   new(code: f64, statusCode: f64, message: str);
@@ -11622,7 +11639,7 @@ interface BadRequestError extends StreamError {
   set name(value: BadRequestErrorName);
 }
 
-@js(instance = [name = "NotFoundError"])
+@js(instance = StreamError[name = "NotFoundError"])
 interface NotFoundError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "NotFoundError" })
   new(code: f64, statusCode: f64, message: str);
@@ -11630,7 +11647,7 @@ interface NotFoundError extends StreamError {
   set name(value: NotFoundErrorName);
 }
 
-@js(instance = [name = "ForbiddenError"])
+@js(instance = StreamError[name = "ForbiddenError"])
 interface ForbiddenError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "ForbiddenError" })
   new(code: f64, statusCode: f64, message: str);
@@ -11638,7 +11655,7 @@ interface ForbiddenError extends StreamError {
   set name(value: ForbiddenErrorName);
 }
 
-@js(instance = [name = "RateLimitedError"])
+@js(instance = StreamError[name = "RateLimitedError"])
 interface RateLimitedError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "RateLimitedError" })
   new(code: f64, statusCode: f64, message: str);
@@ -11646,7 +11663,7 @@ interface RateLimitedError extends StreamError {
   set name(value: RateLimitedErrorName);
 }
 
-@js(instance = [name = "QuotaReachedError"])
+@js(instance = StreamError[name = "QuotaReachedError"])
 interface QuotaReachedError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "QuotaReachedError" })
   new(code: f64, statusCode: f64, message: str);
@@ -11654,7 +11671,7 @@ interface QuotaReachedError extends StreamError {
   set name(value: QuotaReachedErrorName);
 }
 
-@js(instance = [name = "MaxFileSizeError"])
+@js(instance = StreamError[name = "MaxFileSizeError"])
 interface MaxFileSizeError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "MaxFileSizeError" })
   new(code: f64, statusCode: f64, message: str);
@@ -11662,7 +11679,7 @@ interface MaxFileSizeError extends StreamError {
   set name(value: MaxFileSizeErrorName);
 }
 
-@js(instance = [name = "InvalidURLError"])
+@js(instance = StreamError[name = "InvalidURLError"])
 interface InvalidURLError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "InvalidURLError" })
   new(code: f64, statusCode: f64, message: str);
@@ -11670,7 +11687,7 @@ interface InvalidURLError extends StreamError {
   set name(value: InvalidURLErrorName);
 }
 
-@js(instance = [name = "AlreadyUploadedError"])
+@js(instance = StreamError[name = "AlreadyUploadedError"])
 interface AlreadyUploadedError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "AlreadyUploadedError" })
   new(code: f64, statusCode: f64, message: str);
@@ -11678,7 +11695,7 @@ interface AlreadyUploadedError extends StreamError {
   set name(value: AlreadyUploadedErrorName);
 }
 
-@js(instance = [name = "TooManyWatermarksError"])
+@js(instance = StreamError[name = "TooManyWatermarksError"])
 interface TooManyWatermarksError extends StreamError {
   @js(object = { code = code, statusCode = statusCode, message = message, name = "TooManyWatermarksError" })
   new(code: f64, statusCode: f64, message: str);
@@ -15395,8 +15412,8 @@ enum R2ListOptionsInclude {
 }
 
 enum R2BucketGetResult {
-  R2Object(R2Object);
   R2ObjectBody(R2ObjectBody);
+  R2Object(R2Object);
 }
 
 enum R2BucketValue {

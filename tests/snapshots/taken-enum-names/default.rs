@@ -129,7 +129,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [level = 0] | [level = 1] | [level = 2])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Levels;
     #[wasm_bindgen(method, getter)]

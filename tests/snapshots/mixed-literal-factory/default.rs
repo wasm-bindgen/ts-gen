@@ -6,7 +6,7 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "mixed-literal-factory")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [mode = true] | [mode = "x"] | [mode = "y"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type BoolOrStrings;
     #[wasm_bindgen(method, getter)]
@@ -23,7 +23,7 @@ impl BoolOrStrings {
 }
 #[wasm_bindgen(module = "mixed-literal-factory")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [mode = 0] | [mode = "x"] | [mode = "y"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NumberOrStrings;
     #[wasm_bindgen(method, getter)]
@@ -57,7 +57,7 @@ impl Mixed {
 }
 #[wasm_bindgen(module = "mixed-literal-factory")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [level = 0] | [level = 1] | [level = 2])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Level;
     #[wasm_bindgen(method, getter)]

@@ -9,7 +9,7 @@ class MadeError extends Error {
 }
 let next;
 const ret = () => (typeof next === "function" ? next() : next);
-Object.assign(globalThis, { Shape, MadeError, outcome: ret, thing: ret, square: ret, ok: ret, tagged: ret, risky: ret });
+Object.assign(globalThis, { Shape, MadeError, outcome: ret, thing: ret, either: ret, sized: ret, cube: ret, square: ret, ok: ret, tagged: ret, risky: ret });
 
 const { instantiate, take, fail } = await bridge();
 const fs = await import("node:fs");
@@ -53,6 +53,40 @@ assert.deepEqual(call("thing()", tagged), [4, tagged, 0]);
 assert.deepEqual(call("thing()", sh), [3, sh, 0]);
 assert.deepEqual(call("thing()", plain), [6, plain, 0]);
 assert.deepEqual(call("thing()", 1.5), [7, null, 1.5]);
+
+// An interface that extends a class is told from it by a property it
+// adds, which is there whatever it holds and wherever it's declared.
+const cube = shape({ volume: 8 });
+class Block extends Shape {
+  get volume() {
+    return 1;
+  }
+}
+const block = new Block();
+const hollow = shape({ volume: undefined });
+const box = shape({ volume: 8, lid: false, color: "red" });
+for (const v of [cube, block, hollow, shape({ volume: 8, lid: true }), { volume: 2 }]) {
+  assert.deepEqual(call("sized()", v), [2, v]);
+}
+assert.deepEqual(call("sized()", box), [1, box]);
+assert.deepEqual(call("sized()", sh), [3, sh]);
+for (const v of [{}, null, 8, "volume"]) {
+  L.throwsType(() => call("sized()", v), /Sized/);
+}
+// A value of the type is checked by the same test: the class's own
+// instance is none.
+assert.equal(call("cube()", cube), cube);
+L.throwsType(() => call("cube()", sh), /Cube/);
+L.throwsType(() => call("cube()", 8), /Cube/);
+assert.equal(L.call("instanceof:Cube", block), 1);
+assert.equal(L.call("instanceof:Cube", sh), 0);
+assert.equal(L.call("instanceof:Cube", 8), 0);
+
+// One that adds none has no test, and is any object: its class's arm,
+// tested first, takes each of its values.
+const solid = shape({ sides: 6 });
+assert.deepEqual(call("either()", solid), [1, solid]);
+assert.deepEqual(call("either()", {}), [2, {}]);
 
 // A value of the type is checked by the same test.
 assert.equal(call("square()", sq), sq);

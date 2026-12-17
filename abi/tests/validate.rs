@@ -448,6 +448,9 @@ fn instances() {
     ok("class Shape {}\n@js(instance = Shape[sides = 4]) interface Square extends Shape {}\n@js(instance = Square[color = \"red\"] | [kind = \"red\"]) interface Red {}\nenum E { @js(instance = Red[n = 1]) R(Any); S(Square); }");
     // In its own test a class names its JS value.
     ok("@js(instance = Tagged[tag = true]) class Tagged {}");
+    // A property with no literal is tested for being there, beside any
+    // other, and is a test where it's the only one.
+    ok("class Shape {}\n@js(instance = Shape[area]) interface Solid extends Shape {}\n@js(instance = [body, kind = \"a\"] | [body, bodyUsed]) interface Body {}\nenum E { @js(instance = Solid[volume]) R(Any); @js(instance = [n]) N(Any); }");
     bad(
         "@js(instance = I[k = 1]) interface I {}",
         "the `instance` of `I` is written in terms of itself",

@@ -152,6 +152,7 @@ enum SignedValues: i32 {
   Max = 2147483647;
 }
 
+@js(instance = [id])
 interface MultiExtend extends Serializable, GlobalMixin {
   get id(): str;
   set id(value: str);

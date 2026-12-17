@@ -381,7 +381,7 @@ impl From<ModuleOptions> for ModuleOptionsBuilder {
 }
 #[wasm_bindgen(module = "shape-checks")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [kind = "a"] | [kind = "b"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Choice;
     #[wasm_bindgen(method, getter)]

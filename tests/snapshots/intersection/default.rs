@@ -117,7 +117,7 @@ impl Base {
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
-    # [wasm_bindgen (extends = Base , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Base , extends = Object , is_type_of = [extra])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Derived;
     #[wasm_bindgen(method, getter)]
@@ -306,7 +306,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
-    # [wasm_bindgen (extends = Derived , extends = Unrelated , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Derived , extends = Unrelated , extends = Object , is_type_of = [extra])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Both;
     #[wasm_bindgen(method, getter)]
@@ -372,7 +372,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
-    # [wasm_bindgen (extends = Fetcher , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Fetcher , extends = Object , is_type_of = [id])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Stub;
     #[wasm_bindgen(method, getter)]
@@ -390,7 +390,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
-    # [wasm_bindgen (extends = Provider , extends = Fetcher , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Provider , extends = Fetcher , extends = Object , is_type_of = [id])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type GenericStub<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -408,7 +408,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
-    # [wasm_bindgen (extends = Missing , extends = Fetcher , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Missing , extends = Fetcher , extends = Object , is_type_of = [id])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Unknown;
     #[wasm_bindgen(method, catch)]

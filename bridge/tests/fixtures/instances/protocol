@@ -4,4 +4,5 @@ tw:instanceof RedSquare
 tw:instanceof Ok
 tw:instanceof Fail
 tw:instanceof TaggedAbsent
+tw:instanceof Cube
 tw:tag Fault

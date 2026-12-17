@@ -88,6 +88,7 @@ namespace Temporal {
     set calendar(value: CalendarLike);
   }
 
+  @js(instance = [timeZone])
   interface ZonedDateTimeLikeObject extends DateTimeLikeObject {
     @js(object = { day = day, timeZone = timeZone })
     new(day: f64, timeZone: TimeZoneLike);
@@ -916,6 +917,7 @@ namespace Temporal {
     new();
   }
 
+  @js(instance = [unit])
   interface DurationTotalOptions extends DurationRelativeToOptions {
     @js(object = { unit = unit })
     new(unit: PluralizeUnit);

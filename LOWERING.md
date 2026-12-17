@@ -254,10 +254,18 @@ A union lowers to an `enum` of its arms, in the order the TypeScript
 writes them ([IR.md §8](IR.md#8-enums)). An enum's arms are tested as
 declared and a union is unordered, so an arm is listed ahead of an
 earlier one whose test would take its values: a string literal ahead of
-`string`, a class ahead of an interface with no `instance` and a subclass
+`string`, a class ahead of an interface with no `instance`, a subclass
 ahead of its class (`Event | MessageEvent` is `MessageEvent(MessageEvent);
-Event(Event);`), and `any` or a type parameter last. Arms whose tests
-share no value stay as written. `null` and `undefined` are its
+Event(Event);`), an interface with an `instance` ahead of a class it
+extends, one that is [told from what it
+extends](#an-interface-told-from-what-it-extends) ahead of that and
+after every other class, array, function, promise and buffer, and
+`any` or a type parameter last. Arms whose tests
+share no value stay as written, but for a class beside a buffer, which
+is listed ahead of it unless an arm is tested after the buffer and ahead
+of the class (`ParcelBytes | BufferSource | Parcel`, with `interface
+ParcelBytes extends Parcel` told by its `byteLength`, is `Buffer(buffer);
+ParcelBytes(ParcelBytes); Parcel(Parcel);`). `null` and `undefined` are its
 empties, written on the use and never arms
 ([Optional and nullable types](#optional-and-nullable-types)). The IR has
 no union type: a generator binds the declaration, and the producer alone
@@ -730,6 +738,83 @@ enum, don't (see [Duplicate identifiers](#duplicate-identifiers)). As in
 TypeScript, a method's overloads accumulate across the merged declarations
 (see [overloads](#overloads-and-parameters)), while a property,
 getter or setter declared again stays one member.
+
+### An interface told from what it extends
+
+Every value of an interface is one of each class and interface it
+extends, so in a union with one of them that one's test would take them
+all: `instanceof` for a class, and any object for an interface with no
+`instance`. `R2ObjectBody` is read beside the `R2Object` it extends:
+
+```ts
+interface R2Object {
+  readonly key: string;
+}
+interface R2ObjectBody extends R2Object {
+  get body(): ReadableStream;
+  get bodyUsed(): boolean;
+  text(): Promise<string>;
+}
+declare abstract class R2Bucket {
+  get(key: string): Promise<R2ObjectBody | R2Object | null>;
+}
+```
+
+The interface is told from what it extends by what it adds: its
+`instance` ([IR.md §4](IR.md#instance)) tests for each required property
+it declares that nothing it extends does, and its arm is listed ahead of
+the other's. An object of another class may have those properties too,
+as a `Response` has a `body` and a `bodyUsed`, so in
+`R2ObjectBody | Response` the `Response` arm is listed first, as is an
+array's, a function's, a promise's and a buffer's.
+
+```
+interface R2Object {
+  get key(): str;
+}
+@js(instance = [body, bodyUsed])
+interface R2ObjectBody extends R2Object {
+  get body(): ReadableStream;
+  get bodyUsed(): bool;
+  text(): future<str>;
+}
+enum R2BucketGetResult { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }
+```
+
+* A property counts when it is required, a property or a getter that
+  isn't optional and whose type holds neither `null` nor `undefined`, and
+  is named by an identifier. The type is read through its aliases
+  (`type Etag = string | undefined`), and `any`, `unknown` and a type
+  parameter may hold either, so a property of one isn't required. Nor
+  is one of a type that isn't evaluated and reads as `any`: a
+  conditional type, a `typeof` query. A
+  method doesn't count, nor does a property a
+  class or interface above it declares, in the input, a `with` lib or the
+  standard library, as the values of that one have it too.
+* Up to four are tested, in the order declared.
+* What it extends is a class or an interface, of the input, a `with` lib
+  or the standard library, and the test is the same over either. A class
+  is never named by it: over `declare class R2Object` the interface is
+  `[body, bodyUsed]` too, listed ahead of the class, whose `instanceof`
+  reads the rest. An interface that extends nothing has no such test.
+* An interface it extends that has an `instance` is named: with
+  `interface Shape`, `interface Cube extends Shape` adding `volume` is
+  `[volume]`, and `interface Box extends Cube` adding `lid` is
+  `Cube[lid]`. Over `interface Fail { kind: "fail" }`,
+  `interface Fatal extends Fail { code: number }` is `Fail[code]`. It
+  is the first such interface in `extends`, wherever a class is written
+  there: `interface Fatal extends Base, Fail`, over a class `Base`, is
+  `Fail[code]` too, and `Fail` where it adds nothing.
+* An interface with a required property of a literal type is tested by
+  that instead, as an instance of the class it extends
+  ([IR.md §4](IR.md#instance)).
+* One that adds no required property has no `instance` of its own: it
+  is tested as the interface it extends that has one (`instance = Box`),
+  or else as any object. Read beside what it extends it can't be told
+  from it, which [is warned of](#ir-lowering-warnings).
+* The test is the interface's wherever a value is checked for being one
+  ([IR.md §4](IR.md#instance)), not in a union alone: a result typed
+  `R2ObjectBody` is one with a `body` and a `bodyUsed`.
 
 ### Optional methods
 
@@ -2759,7 +2844,11 @@ are:
     required property of a literal type (`kind: "ok"`) is tested by it
     (`@js(instance = ...)`, IR.md §4), so two of them are only reported
     when they declare the same literals. An array ahead of a tuple is
-    reported with it, as it takes the tuple too. The warning is located
+    reported with it, as it takes the tuple too. So is a class with an
+    interface that extends it and [adds no required
+    property](#an-interface-told-from-what-it-extends), whose values are all
+    instances of the class: `Solid | Shape`, with `interface Solid extends
+    Shape {}`, reads each as `Shape`. The warning is located
     at each member that reads the enum, by its key
     (`` `RequestInit#get:body()` ``), and names the result or the
     parameter, the enum, the arms and the test they share. A JS value is
@@ -2769,6 +2858,22 @@ are:
     the payloads of an enum read there. A parameter or setter that only
     writes the enum isn't reported. Nor, yet, is an enum read as the type
     argument of a class or interface (`Map<Str, E>`).
+  * A payload enum with an arm whose test has an alternative that an arm
+    listed ahead of it takes: over `interface EasyInputMessage { role:
+    "user" }` and `interface ResponseInputItemMessage { role: "user" |
+    "assistant" }`, `EasyInputMessage` is the narrower and is listed
+    first, so of the second's `[role = "user"] | [role = "assistant"]`
+    only an assistant's message is read as it: ``the result reads
+    `ResponseInputItemMessage | EasyInputMessage`, whose arm
+    `ResponseInputItemMessage` reads as `EasyInputMessage` where its
+    `role` is "user"``. It is reported where the arms above are, once
+    for each such alternative. So is an interface's arm that is listed
+    after a class or interface it extends, in a union of union aliases
+    that no order lists it first in: each of its values is that one's,
+    whatever its own test names. An arm whose own test doesn't describe
+    the values an earlier arm takes isn't: an interface after one [told
+    from it](#an-interface-told-from-what-it-extends), a class after an
+    interface that extends it, `[x]` after `[x, y]`.
   * A union of two union aliases that each hold an arm the other's would
     take, such as an interface in each beside a class in the other. A
     nested enum's arms are tested in its place (IR.md §8), so neither

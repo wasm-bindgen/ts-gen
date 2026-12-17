@@ -1514,7 +1514,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [disposition = "inline"] | [disposition = "attachment"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
@@ -1588,7 +1588,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [kind = "file"] | [kind = "none"] | [kind = "skip"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Upload;
     #[wasm_bindgen(method, getter)]
@@ -1677,7 +1677,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [kind = "image"] | [kind = "blank"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cover;
     #[wasm_bindgen(method, getter)]

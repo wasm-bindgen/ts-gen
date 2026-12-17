@@ -61,7 +61,7 @@ impl From<DigitsOptions> for DigitsOptionsBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [digits = "auto"] | [digits = 0] | [digits = 1] | [digits = 2])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RequiredDigits;
     #[wasm_bindgen(method, getter)]
@@ -78,7 +78,7 @@ impl RequiredDigits {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [mode = true] | [mode = "x"] | [mode = "y"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Toggle;
     #[wasm_bindgen(method, getter)]

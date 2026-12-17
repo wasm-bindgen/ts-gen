@@ -38,7 +38,10 @@ fn shapes_accept_any_object() {
     assert!(plain().dyn_into::<shapes::Handle>().is_ok());
     assert!(plain().dyn_into::<GlobalInit>().is_ok());
     assert!(plain().dyn_into::<ModuleOptions>().is_ok());
-    assert!(plain().dyn_into::<Choice>().is_ok());
+    // An object type told by a literal property is tested for it.
+    assert!(plain().dyn_into::<Choice>().is_err());
+    let choice = js_sys::eval("({ kind: 'b', b: 'x' })").unwrap();
+    assert!(choice.dyn_into::<Choice>().is_ok());
     // `is_instance_of` is still a literal `instanceof`, of a global that
     // doesn't exist; see CONVENTIONS.
     assert!(!plain().is_instance_of::<GlobalInit>());

@@ -920,6 +920,64 @@ type Hidden;` with `m` alone.
 In a [union's enum](#variants) a shape arm would take every object
 listed after it, so shape arms dispatch last.
 
+### An interface with a test
+
+An interface with an `instance` ([IR.md §4](IR.md#instance)) is no shape:
+a value is one by that test, which the type states as its `is_type_of`,
+in wasm-bindgen's form of a test in JS. Alternatives are joined by `|`,
+each a JS class, properties in brackets, or both; a property is there
+(`"body" in value`) or `===` a literal.
+
+```
+@js(instance = [body, bodyUsed])
+interface R2ObjectBody extends R2Object { … }
+@js(instance = [kind = "fail"] | [kind = "fatal", code = 1])
+interface Failure { … }
+@js(instance = Shape[sides = 4])
+interface Square extends Shape { … }
+```
+
+```rust
+#[wasm_bindgen(extends = R2Object, extends = Object, is_type_of = [body, bodyUsed])]
+pub type R2ObjectBody;
+#[wasm_bindgen(extends = Object, is_type_of = [kind = "fail"] | [kind = "fatal", code = 1])]
+pub type Failure;
+#[wasm_bindgen(extends = Shape, extends = Object, is_type_of = Shape[sides = 4])]
+pub type Square;
+```
+
+* It is the IR's test with each class and interface it names resolved:
+  an interface with an `instance` named in a test is that test, so
+  `Cube[lid]` over `@js(instance = [volume]) interface Cube` is
+  `[volume, lid]`.
+* A class is its JS path in full (`ns.Deep`), found as the type's own
+  name is: in the `module` of the type's `extern` block, or else a
+  global. A class alone is written `R2Object[]`, since a path alone is a
+  Rust function to `is_type_of`; among alternatives it stands bare
+  (`TypeError | RangeError`). A class the runtime doesn't define makes
+  its alternative false.
+* A property is written as an identifier, or as a string where its name
+  isn't one in Rust (`"content-type"`), or is `true` or `false`, which
+  bare are literals.
+* A test that names a class of another module than the type's, or one
+  whose name is no Rust identifier, can't be written there: the type
+  stays a [shape](#shapes-have-no-runtime-class), any object. So does
+  one whose class's path starts with `move`, a closure's to
+  `is_type_of`, or with a JS keyword that is no value (`class`,
+  `null`), which the macro takes for no class.
+* An alternative with no class takes `typeof value === "object"` that
+  isn't `null`. A function isn't one, where the IR's test of any object
+  takes a function too ([IR.md §8](IR.md#8-enums)): a function with the
+  properties is the interface to a bridge and not to `is_type_of`.
+* As for a shape, it drives `dyn_into`, `dyn_ref` and `has_type`, and
+  the arm of a [union's enum](#variants), and not `is_instance_of`. A
+  plain read doesn't run it: `fn head() -> R2ObjectBody` is unchecked,
+  as every read of an imported type is.
+* A class with an `instance` states it the same way, beside its
+  `js_name` and `js_namespace`.
+* [`--error-enum`](#--error-enum-name--throws-types-become-one-enum)
+  still leaves every interface out.
+
 ### Inherited members
 
 Every `extends` parent becomes a wasm-bindgen `extends =`, but
@@ -1406,7 +1464,7 @@ pub type R2BucketOptions;
 pub fn new(only_if: &R2Conditional) -> R2BucketOptions;
 pub fn new_with_headers(only_if: &Headers) -> R2BucketOptions;
 
-#[wasm_bindgen(extends = D1Response, extends = Object, is_type_of = JsValue::is_object)]
+#[wasm_bindgen(extends = D1Response, extends = Object, is_type_of = [success = true, results])]
 pub type D1Result<T>;
 pub fn results<T>(this: &D1Result<T>) -> Vec<T>;
 ```
@@ -3559,6 +3617,18 @@ A variant is an arm a read can tell from the others, in the IR's order.
   with no runtime witness: whatever the earlier arms don't take lands
   there. Two or more can't be told apart, so they share one
   `Object(Object)` variant, with a warning.
+* An [interface with a test](#an-interface-with-a-test) is told from
+  the other arms by it, so it is a variant in its place, and several are
+  a variant each: `enum Outcome { Sent(Sent); Lost(Lost); }` over
+  interfaces told by `status` is `Sent(Sent)` and `Lost(Lost)`, where
+  two shapes would be the one `Object`. Each is checked, as a class's
+  arm is, so the enum is no `fallback` for them, and a value no arm
+  takes, such as an object of another `status`, fails the read as it
+  does in the IR ([IR.md §8](IR.md#8-enums)). Beside a shape, the shape
+  is the last arm and takes the rest: over `interface R2Object`,
+  `enum R2BucketGetResult { R2ObjectBody(R2ObjectBody);
+  R2Object(R2Object); }` reads an object with a `body` and a `bodyUsed`
+  as `R2ObjectBody` and any other as `R2Object`.
 * An arm that reads as `JsValue` takes anything, so it is one variant,
   last, and so does an arm of a type no crate declares, which is
   `JsValue` under its name. The shape arm before it keeps its
@@ -3580,6 +3650,7 @@ A variant is an arm a read can tell from the others, in the IR's order.
 ```
 enum PickResult { RoundingOptions(RoundingOptions); Ticket(Ticket); }
 enum PickAnyResult { RoundingOptions(RoundingOptions); Init(Init); Ticket(Ticket); }
+enum R2BucketHeadResult { R2ObjectBody(R2ObjectBody); R2Object(R2Object); Str(str); }
 ```
 
 ```rust
@@ -3594,6 +3665,13 @@ pub enum PickResult {
 pub enum PickAnyResult {
     Ticket(Ticket),
     Object(Object),
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum R2BucketHeadResult {
+    R2ObjectBody(R2ObjectBody),
+    String(String),
+    R2Object(R2Object),
 }
 ```
 
@@ -3643,8 +3721,9 @@ an arm [has its arms](#variants), not the alias.
   (`E`, `Option<E>`): a getter, a callable's result, an awaited value
   and a variable alike. No arm stands for the others, so arms that
   share a parent are still told apart: `head(): R2ObjectBody | R2Object`
-  reads its enum of the two, and `find(): string | ArrayBuffer | null`
-  an `Option` of its enum.
+  reads its enum of the two, the interface by the
+  [properties it adds](#an-interface-with-a-test), and
+  `find(): string | ArrayBuffer | null` an `Option` of its enum.
 * **A parameter of a payload enum** binds one function per arm, named
   as [signature flattening](#signature-flattening) names them: a string
   literal arm is a constant of its binding, and an arm that is itself an

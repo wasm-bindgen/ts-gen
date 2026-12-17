@@ -105,7 +105,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Response , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Response , extends = Object , is_type_of = [results])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QueryResult<T = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -178,7 +178,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Base , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Base , extends = Object , is_type_of = [extra])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Plain;
     #[wasm_bindgen(method, getter)]
@@ -251,7 +251,7 @@ impl<R: ::wasm_bindgen::convert::IntoWasmAbi> From<Range<R>> for RangeBuilder<R>
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [done = false] | [done = true])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ReadResult<R = JsValue>;
     #[wasm_bindgen(method, getter)]

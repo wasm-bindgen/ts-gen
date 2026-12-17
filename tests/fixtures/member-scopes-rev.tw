@@ -31,6 +31,7 @@ class X {
 }
 
 module "ix" {
+  @js(instance = [ub, ua])
   interface U extends "ic".T {
     get ub(): "ic".T;
     set ub(value: "ic".T);

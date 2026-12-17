@@ -1229,17 +1229,23 @@ impl Valid<'_, '_> {
     /// alternative more, each of any object where `of` is none. What is
     /// added goes by the names given so far, and takes nothing from the
     /// source: the declarations after it are drawn as they were.
-    fn instance(&mut self, of: Option<Path>, mut props: Vec<(String, Literal)>) -> JsEntry {
+    fn instance(&mut self, of: Option<Path>, props: Vec<(String, Literal)>) -> JsEntry {
         let n = self.next;
+        let mut props: Vec<(String, Option<Literal>)> =
+            props.into_iter().map(|(k, l)| (k, Some(l))).collect();
         if n.is_multiple_of(3) {
-            props.push(("code".to_string(), Literal::Int((n % 8) as i64)));
+            props.push(("code".to_string(), Some(Literal::Int((n % 8) as i64))));
+        }
+        // One that is there, whatever it holds.
+        if n % 7 == 2 {
+            props.push(("detail".to_string(), None));
         }
         if of.is_none() && props.is_empty() {
-            props.push(("name".to_string(), Literal::Str(self.fresh("Err"))));
+            props.push(("name".to_string(), Some(Literal::Str(self.fresh("Err")))));
         }
         let mut preds = vec![InstancePred { of, props }];
         if n % 4 == 1 {
-            let kind = ("kind".to_string(), Literal::Str(self.fresh("Err")));
+            let kind = ("kind".to_string(), Some(Literal::Str(self.fresh("Err"))));
             preds.push(InstancePred {
                 of: None,
                 props: vec![kind],

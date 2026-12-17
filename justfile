@@ -57,7 +57,7 @@ test-integration *ARGS="":
     CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
         cargo +stable test -p ts-gen-integration-tests --target wasm32-unknown-unknown {{ARGS}}
 
-# Generate Rust from the declarations npm pins, workers-types (default and mono) and TypeScript's lib.dom, and check that it compiles against both js-sys APIs (requires wasm32-unknown-unknown). CI runs one corpus against one API per job.
+# Generate Rust from the declarations npm pins, workers-types (default and mono, with tests/fixtures/workers-types.patch applied) and TypeScript's lib.dom, and check that it compiles against both js-sys APIs (requires wasm32-unknown-unknown). CI runs one corpus against one API per job.
 test-corpus names="workers_types workers_types_mono dom" apis="stable unstable":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -73,7 +73,12 @@ test-corpus names="workers_types workers_types_mono dom" apis="stable unstable":
         TS_GEN_WASM_BINDGEN=target/release/ts-gen-wasm-bindgen target/release/ts-gen \
             --input "$1" --output "$out/$2/$2.rs" "${@:3}" 2> "$out/$2.log" || { tail -n 20 "$out/$2.log"; return 1; }
     }
-    workers=$modules/@cloudflare/workers-types/index.d.ts
+    # workers-types as the fixture carries it: upstream with the patch beside
+    # the fixture applied. A patch that no longer applies fails here.
+    workers=$out/workers-types.d.ts
+    patch --forward --fuzz=0 --silent --output=$workers \
+        $modules/@cloudflare/workers-types/index.d.ts tests/fixtures/workers-types.patch \
+        || { echo "tests/fixtures/workers-types.patch doesn't apply to the workers-types npm pins"; exit 1; }
     runs=
     for name in {{names}}; do
         case $name in

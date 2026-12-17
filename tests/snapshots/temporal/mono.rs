@@ -576,7 +576,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = DateTimeLikeObject , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = DateTimeLikeObject , extends = Object , is_type_of = [timeZone])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ZonedDateTimeLikeObject;
         #[wasm_bindgen(method, getter, js_name = "timeZone")]
@@ -863,7 +863,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [direction = "next"] | [direction = "previous"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type TransitionOptions;
         #[wasm_bindgen(method, getter)]
@@ -6278,7 +6278,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = DurationRelativeToOptions , extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = DurationRelativeToOptions , extends = Object , is_type_of = [unit])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DurationTotalOptions;
         #[wasm_bindgen(method, getter)]
@@ -9134,12 +9134,12 @@ pub mod temporal {
             Self::DateTimeLikeObject(::core::clone::Clone::clone(value))
         }
     }
-    #[wasm_bindgen(private, fallback)]
+    #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum ZonedDateTimeLike {
         ZonedDateTime(ZonedDateTime),
-        String(String),
         ZonedDateTimeLikeObject(ZonedDateTimeLikeObject),
+        String(String),
     }
     impl ::core::convert::From<ZonedDateTime> for ZonedDateTimeLike {
         fn from(value: ZonedDateTime) -> Self {
@@ -9149,6 +9149,16 @@ pub mod temporal {
     impl ::core::convert::From<&ZonedDateTime> for ZonedDateTimeLike {
         fn from(value: &ZonedDateTime) -> Self {
             Self::ZonedDateTime(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<ZonedDateTimeLikeObject> for ZonedDateTimeLike {
+        fn from(value: ZonedDateTimeLikeObject) -> Self {
+            Self::ZonedDateTimeLikeObject(value)
+        }
+    }
+    impl ::core::convert::From<&ZonedDateTimeLikeObject> for ZonedDateTimeLike {
+        fn from(value: &ZonedDateTimeLikeObject) -> Self {
+            Self::ZonedDateTimeLikeObject(::core::clone::Clone::clone(value))
         }
     }
     impl ::core::convert::From<&str> for ZonedDateTimeLike {
@@ -9174,16 +9184,6 @@ pub mod temporal {
     impl ::core::convert::From<&::js_sys::JsString> for ZonedDateTimeLike {
         fn from(value: &::js_sys::JsString) -> Self {
             Self::String(::std::string::String::from(value))
-        }
-    }
-    impl ::core::convert::From<ZonedDateTimeLikeObject> for ZonedDateTimeLike {
-        fn from(value: ZonedDateTimeLikeObject) -> Self {
-            Self::ZonedDateTimeLikeObject(value)
-        }
-    }
-    impl ::core::convert::From<&ZonedDateTimeLikeObject> for ZonedDateTimeLike {
-        fn from(value: &ZonedDateTimeLikeObject) -> Self {
-            Self::ZonedDateTimeLikeObject(::core::clone::Clone::clone(value))
         }
     }
     #[wasm_bindgen(private)]
@@ -9682,10 +9682,11 @@ pub mod temporal {
     #[derive(Clone, Debug)]
     pub enum DurationRelativeToOptionsRelativeTo {
         ZonedDateTime(ZonedDateTime),
+        ZonedDateTimeLikeObject(ZonedDateTimeLikeObject),
         String(String),
         PlainDate(PlainDate),
         PlainDateTime(PlainDateTime),
-        Object(Object),
+        DateLikeObject(DateLikeObject),
     }
     impl ::core::convert::From<ZonedDateTime> for DurationRelativeToOptionsRelativeTo {
         fn from(value: ZonedDateTime) -> Self {
@@ -9695,6 +9696,16 @@ pub mod temporal {
     impl ::core::convert::From<&ZonedDateTime> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &ZonedDateTime) -> Self {
             Self::ZonedDateTime(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<ZonedDateTimeLikeObject> for DurationRelativeToOptionsRelativeTo {
+        fn from(value: ZonedDateTimeLikeObject) -> Self {
+            Self::ZonedDateTimeLikeObject(value)
+        }
+    }
+    impl ::core::convert::From<&ZonedDateTimeLikeObject> for DurationRelativeToOptionsRelativeTo {
+        fn from(value: &ZonedDateTimeLikeObject) -> Self {
+            Self::ZonedDateTimeLikeObject(::core::clone::Clone::clone(value))
         }
     }
     impl ::core::convert::From<&str> for DurationRelativeToOptionsRelativeTo {
@@ -9742,38 +9753,14 @@ pub mod temporal {
             Self::PlainDateTime(::core::clone::Clone::clone(value))
         }
     }
-    impl ::core::convert::From<Object> for DurationRelativeToOptionsRelativeTo {
-        fn from(value: Object) -> Self {
-            Self::Object(value)
-        }
-    }
-    impl ::core::convert::From<&Object> for DurationRelativeToOptionsRelativeTo {
-        fn from(value: &Object) -> Self {
-            Self::Object(::core::clone::Clone::clone(value))
-        }
-    }
-    impl ::core::convert::From<ZonedDateTimeLikeObject> for DurationRelativeToOptionsRelativeTo {
-        fn from(value: ZonedDateTimeLikeObject) -> Self {
-            Self::Object(::core::convert::Into::into(value))
-        }
-    }
-    impl ::core::convert::From<&ZonedDateTimeLikeObject> for DurationRelativeToOptionsRelativeTo {
-        fn from(value: &ZonedDateTimeLikeObject) -> Self {
-            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-                value,
-            )))
-        }
-    }
     impl ::core::convert::From<DateLikeObject> for DurationRelativeToOptionsRelativeTo {
         fn from(value: DateLikeObject) -> Self {
-            Self::Object(::core::convert::Into::into(value))
+            Self::DateLikeObject(value)
         }
     }
     impl ::core::convert::From<&DateLikeObject> for DurationRelativeToOptionsRelativeTo {
         fn from(value: &DateLikeObject) -> Self {
-            Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-                value,
-            )))
+            Self::DateLikeObject(::core::clone::Clone::clone(value))
         }
     }
     #[wasm_bindgen(private)]

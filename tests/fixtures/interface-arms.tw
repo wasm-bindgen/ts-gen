@@ -1,0 +1,268 @@
+// ts-gen-wasm-bindgen
+// `Depot#note(str)`: the result reads `ParcelNote | Parcel`, whose arms `Parcel` and `ParcelNote` can't be told apart (`Parcel`): each reads as `Parcel`
+ir 1;
+with std;
+
+class Parcel {
+  get key(): str;
+  get size(): f64;
+}
+
+@js(instance = [body, bodyUsed])
+interface ParcelBody extends Parcel {
+  get body(): str;
+  get bodyUsed(): bool;
+  get note(): str?;
+  get range(): str!;
+  text(): str throws;
+}
+
+interface Pallet {
+  @js(object = { key = key, size = size })
+  new(key: str, size: f64);
+  get key(): str;
+  get size(): f64;
+}
+
+@js(instance = [body, bodyUsed])
+interface PalletBody extends Pallet {
+  get body(): str;
+  get bodyUsed(): bool;
+  text(): str throws;
+}
+
+interface ParcelNote extends Parcel {
+  get note(): str?;
+}
+
+@js(instance = [status = "sent"])
+interface Sent {
+  @js(object = { status = "sent", at = at })
+  new(at: f64);
+  get status(): SentStatus;
+  get at(): f64;
+}
+
+@js(instance = [status = "lost"])
+interface Lost {
+  @js(object = { status = "lost", reason = reason })
+  new(reason: str);
+  get status(): LostStatus;
+  get reason(): str;
+}
+
+class Reply {
+  get body(): str;
+  get bodyUsed(): bool;
+  get status(): f64;
+}
+
+@js(instance = [length])
+interface ParcelRow extends Parcel {
+  get length(): f64;
+}
+
+@js(instance = [name, length])
+interface ParcelCall extends Parcel {
+  get name(): str;
+  get length(): f64;
+}
+
+@js(instance = [then])
+interface ParcelLater extends Parcel {
+  get then(): f64;
+}
+
+@js(instance = [byteLength])
+interface ParcelBytes extends Parcel {
+  get byteLength(): f64;
+}
+
+@js(instance = [true])
+interface ParcelFlag extends Parcel {
+  get true(): bool;
+}
+
+class ParcelError extends Error {
+  get code(): f64;
+}
+
+@js(instance = ParcelError[reason = "denied"])
+interface ParcelDenied extends ParcelError {
+  get reason(): ParcelDeniedReason;
+}
+
+@js(instance = [kind = "signed"])
+interface ParcelSigned extends ParcelNote {
+  get kind(): ParcelSignedKind;
+}
+
+@js(instance = Sent)
+interface ParcelSent extends Parcel, Sent {}
+
+@js(instance = ParcelSent[stamp])
+interface ParcelStamped extends ParcelSent {
+  get stamp(): str;
+}
+
+class Depot {
+  get(key: str): DepotGetResult! throws;
+  head(key: str): DepotHeadResult throws;
+  fetch(key: str): future<DepotFetchResult!>;
+  find(key: str): DepotFindResult throws;
+  load(key: str): future<DepotLoadResult!>;
+  peek(key: str): DepotPeekResult throws;
+  note(key: str): DepotNoteResult throws;
+  track(key: str): DepotTrackResult throws;
+  trace(key: str): DepotTraceResult throws;
+  reply(key: str): DepotReplyResult throws;
+  row(key: str): DepotRowResult throws;
+  call(key: str): DepotCallResult throws;
+  later(key: str): DepotLaterResult throws;
+  bytes(key: str): DepotBytesResult throws;
+  buffer(key: str): DepotBufferResult throws;
+  flag(key: str): DepotFlagResult throws;
+  failed(key: str): DepotFailedResult throws;
+  signed(key: str): DepotSignedResult throws;
+  stamped(key: str): DepotStampedResult throws;
+  view(key: str): DepotViewResult throws;
+  window(key: str): DepotWindowResult throws;
+  chunk(key: str): DepotChunkResult throws;
+}
+
+depot(): Depot throws;
+
+enum SentStatus {
+  @js("sent") Sent;
+}
+
+enum LostStatus {
+  @js("lost") Lost;
+}
+
+enum ParcelDeniedReason {
+  @js("denied") Denied;
+}
+
+enum ParcelSignedKind {
+  @js("signed") Signed;
+}
+
+enum DepotGetResult {
+  ParcelBody(ParcelBody);
+  Parcel(Parcel);
+}
+
+enum DepotHeadResult {
+  ParcelBody(ParcelBody);
+  Parcel(Parcel);
+}
+
+enum DepotFetchResult {
+  ParcelBody(ParcelBody);
+  Parcel(Parcel);
+}
+
+enum DepotFindResult {
+  ParcelBody(ParcelBody);
+  Parcel(Parcel);
+  Str(str);
+}
+
+enum DepotLoadResult {
+  PalletBody(PalletBody);
+  Pallet(Pallet);
+}
+
+enum DepotPeekResult {
+  PalletBody(PalletBody);
+  Pallet(Pallet);
+}
+
+enum DepotNoteResult {
+  Parcel(Parcel);
+  ParcelNote(ParcelNote);
+}
+
+enum DepotTrackResult {
+  Sent(Sent);
+  Lost(Lost);
+}
+
+enum DepotTraceResult {
+  Sent(Sent);
+  Lost(Lost);
+  Parcel(Parcel);
+  F64(f64);
+}
+
+enum DepotReplyResult {
+  Reply(Reply);
+  ParcelBody(ParcelBody);
+}
+
+enum DepotRowResult {
+  StrArray(arr<str>);
+  ParcelRow(ParcelRow);
+}
+
+enum DepotCallResult {
+  Fn(fn() -> str);
+  ParcelCall(ParcelCall);
+}
+
+enum DepotLaterResult {
+  Future(future<str>);
+  ParcelLater(ParcelLater);
+}
+
+enum DepotBytesResult {
+  Uint8Array(Uint8Array);
+  ParcelBytes(ParcelBytes);
+}
+
+enum DepotBufferResult {
+  ArrayBuffer(ArrayBuffer);
+  ParcelBytes(ParcelBytes);
+  Parcel(Parcel);
+}
+
+enum DepotFlagResult {
+  ParcelFlag(ParcelFlag);
+  Parcel(Parcel);
+}
+
+enum DepotFailedResult {
+  ParcelDenied(ParcelDenied);
+  ParcelError(ParcelError);
+  Error(Error);
+}
+
+enum DepotSignedResult {
+  ParcelSigned(ParcelSigned);
+  Parcel(Parcel);
+}
+
+enum DepotStampedResult {
+  ParcelStamped(ParcelStamped);
+  ParcelSent(ParcelSent);
+  Parcel(Parcel);
+}
+
+enum DepotViewResult {
+  Buffer(buffer);
+  ParcelBytes(ParcelBytes);
+  Parcel(Parcel);
+}
+
+enum DepotWindowResult {
+  Buffer(buffer);
+  ParcelBytes(ParcelBytes);
+  Parcel(Parcel);
+}
+
+enum DepotChunkResult {
+  Buffer(buffer);
+  ParcelBytes(ParcelBytes);
+  Parcel(Parcel);
+}

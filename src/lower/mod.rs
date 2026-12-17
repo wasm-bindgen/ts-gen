@@ -389,7 +389,10 @@ impl Reads<'_> {
         let read = union::with_flat(symbols, t, cx, |flat| {
             let mut found = Vec::new();
             if incoming && flat.shape == enums::Shape::Payload {
-                for (test, arms) in union::indistinct(symbols, flat) {
+                // In the order its enum's arms are listed in.
+                let mut tested = flat.clone();
+                tested.discrimination = order::tested(symbols, flat);
+                for (test, arms) in union::indistinct(symbols, &tested) {
                     let names: Vec<String> = arms
                         .iter()
                         .map(|&i| format!("`{}`", flat.arms[i].arm.name))
@@ -399,6 +402,14 @@ impl Reads<'_> {
                         "`{this}`, whose arms {} and {last} can't be told apart ({test}): each reads as {}",
                         rest.join(", "),
                         names[0]
+                    ));
+                }
+                for (arm, by, alt) in union::shadowed(symbols, &tested) {
+                    found.push(format!(
+                        "`{this}`, whose arm `{}` reads as `{}` where {}",
+                        flat.arms[arm].arm.name,
+                        flat.arms[by].arm.name,
+                        ts_gen_abi::instance::describe(&alt)
                     ));
                 }
             }
@@ -675,6 +686,9 @@ pub(crate) struct Lowerer<'a> {
     /// The full path of every interface with an `instance` (IR.md §4),
     /// which the bridge tells from another object as it does a class.
     tested: HashSet<(Option<String>, Vec<String>)>,
+    /// Whether each interface has an `instance` ([`Self::is_tested`]),
+    /// `None` while it's being decided.
+    decided: std::cell::RefCell<HashMap<TypeId, Option<bool>>>,
     /// Every type name used anywhere, so synthesized names stay unique
     /// across the output.
     taken: HashSet<String>,
@@ -785,6 +799,7 @@ impl<'a> Lowerer<'a> {
             exported_names: HashMap::new(),
             classes: HashSet::new(),
             tested: HashSet::new(),
+            decided: Default::default(),
             // A synthesized name mustn't shadow a lib's global (`Object`).
             taken: opts
                 .with
@@ -996,7 +1011,7 @@ impl<'a> Lowerer<'a> {
             TypeKind::Class(_) => {
                 self.classes.insert((place.module.clone(), path.clone()));
             }
-            TypeKind::Interface(_) | TypeKind::DiscriminatedUnion(_) if self.is_tested(id, 0) => {
+            TypeKind::Interface(_) | TypeKind::DiscriminatedUnion(_) if self.is_tested(id) => {
                 self.tested.insert((place.module.clone(), path.clone()));
             }
             TypeKind::StringEnum(e) => {

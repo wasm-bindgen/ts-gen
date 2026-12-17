@@ -821,7 +821,7 @@ pub mod web_assembly {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = WorkerGlobalScope , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = WorkerGlobalScope , extends = Object , is_type_of = [self , crypto , caches , scheduler])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ServiceWorkerGlobalScope;
     #[wasm_bindgen(method, getter, js_name = "DOMException")]
@@ -1882,7 +1882,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "fetch"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type FetchEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -1928,7 +1928,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "jsrpc"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type JsRpcEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -1954,7 +1954,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "scheduled"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ScheduledEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -1990,7 +1990,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "alarm"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type AlarmEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2016,7 +2016,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "queue"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type QueueEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2052,7 +2052,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "email"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type EmailEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2096,7 +2096,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "trace"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type TraceEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2122,7 +2122,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "message"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type HibernatableWebSocketEventInfoMessage;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2151,7 +2151,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "error"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type HibernatableWebSocketEventInfoError;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2180,7 +2180,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "close"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type HibernatableWebSocketEventInfoClose;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2214,17 +2214,17 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "hibernatableWebSocket"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type HibernatableWebSocketEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
         pub fn type_(this: &HibernatableWebSocketEventInfo) -> HibernatableWebSocketEventInfoType;
         #[wasm_bindgen(method, getter)]
-        pub fn info(this: &HibernatableWebSocketEventInfo) -> Object;
+        pub fn info(this: &HibernatableWebSocketEventInfo) -> HibernatableWebSocketEventInfoInfo;
     }
     impl HibernatableWebSocketEventInfo {
         #[doc = " Construct with `type: \"hibernatableWebSocket\"`."]
-        pub fn new(info: &Object) -> HibernatableWebSocketEventInfo {
+        pub fn new(info: &HibernatableWebSocketEventInfoInfo) -> HibernatableWebSocketEventInfo {
             let inner: HibernatableWebSocketEventInfo =
                 JsCast::unchecked_into(js_sys::Object::new());
             inner.__set_type_str("hibernatableWebSocket");
@@ -2265,7 +2265,10 @@ pub mod tail_stream {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(method, setter)]
-        fn set_info(this: &HibernatableWebSocketEventInfo, val: &Object);
+        fn set_info(
+            this: &HibernatableWebSocketEventInfo,
+            val: &HibernatableWebSocketEventInfoInfo,
+        );
         #[wasm_bindgen(method, setter, js_name = "info")]
         fn set_info_with_hibernatable_web_socket_event_info_close(
             this: &HibernatableWebSocketEventInfo,
@@ -2286,7 +2289,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "custom"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type CustomEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2312,7 +2315,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "fetch"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type FetchResponseInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2383,7 +2386,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "onset"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Onset;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2417,7 +2420,7 @@ pub mod tail_stream {
         #[wasm_bindgen(method, getter, js_name = "scriptVersion")]
         pub fn script_version(this: &Onset) -> Option<ScriptVersion>;
         #[wasm_bindgen(method, getter)]
-        pub fn info(this: &Onset) -> Object;
+        pub fn info(this: &Onset) -> OnsetInfo;
     }
     impl Onset {
         #[doc = " Construct with `type: \"onset\"`."]
@@ -2425,7 +2428,7 @@ pub mod tail_stream {
             attributes: &[Attribute],
             span_id: impl ::wasm_bindgen::JsStringLike,
             execution_model: impl ::wasm_bindgen::JsStringLike,
-            info: &Object,
+            info: &OnsetInfo,
         ) -> Onset {
             let inner: Onset = JsCast::unchecked_into(js_sys::Object::new());
             inner.__set_type_str("onset");
@@ -2580,7 +2583,7 @@ pub mod tail_stream {
         #[wasm_bindgen(method, setter, js_name = "executionModel")]
         fn set_execution_model(this: &Onset, val: impl ::wasm_bindgen::JsStringLike);
         #[wasm_bindgen(method, setter)]
-        fn set_info(this: &Onset, val: &Object);
+        fn set_info(this: &Onset, val: &OnsetInfo);
         #[wasm_bindgen(method, setter, js_name = "info")]
         fn set_info_with_fetch_event_info(this: &Onset, val: &FetchEventInfo);
         #[wasm_bindgen(method, setter, js_name = "info")]
@@ -2607,7 +2610,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "outcome"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Outcome;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2643,7 +2646,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "spanOpen"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type SpanOpen;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2657,7 +2660,7 @@ pub mod tail_stream {
         #[wasm_bindgen(method, getter, js_name = "spanId")]
         pub fn span_id_js_string(this: &SpanOpen) -> JsString;
         #[wasm_bindgen(method, getter)]
-        pub fn info(this: &SpanOpen) -> Option<Object>;
+        pub fn info(this: &SpanOpen) -> Option<SpanOpenInfo>;
     }
     impl SpanOpen {
         #[doc = " Construct with `type: \"spanOpen\"`."]
@@ -2683,7 +2686,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "spanClose"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type SpanClose;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2709,7 +2712,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "diagnosticChannel"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DiagnosticChannelEvent;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2745,7 +2748,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "exception"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Exception;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2787,7 +2790,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "log"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Log;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2818,7 +2821,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [diagnosticsType = "droppedEvents"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DroppedEventsDiagnostic;
         #[wasm_bindgen(method, getter, js_name = "diagnosticsType")]
@@ -2846,7 +2849,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "streamDiagnostic"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type StreamDiagnostic;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2872,7 +2875,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "return"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Return;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3012,7 +3015,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        # [wasm_bindgen (extends = Object , is_type_of = [type = "attributes"])]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Attributes;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3279,27 +3282,140 @@ pub mod tail_stream {
             Self { inner }
         }
     }
-    pub type EventType = Object;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum EventType {
+        Onset(Onset),
+        Outcome(Outcome),
+        SpanOpen(SpanOpen),
+        SpanClose(SpanClose),
+        DiagnosticChannelEvent(DiagnosticChannelEvent),
+        Exception(Exception),
+        Log(Log),
+        StreamDiagnostic(StreamDiagnostic),
+        Return(Return),
+        Attributes(Attributes),
+    }
+    impl ::core::convert::From<Onset> for EventType {
+        fn from(value: Onset) -> Self {
+            Self::Onset(value)
+        }
+    }
+    impl ::core::convert::From<&Onset> for EventType {
+        fn from(value: &Onset) -> Self {
+            Self::Onset(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Outcome> for EventType {
+        fn from(value: Outcome) -> Self {
+            Self::Outcome(value)
+        }
+    }
+    impl ::core::convert::From<&Outcome> for EventType {
+        fn from(value: &Outcome) -> Self {
+            Self::Outcome(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<SpanOpen> for EventType {
+        fn from(value: SpanOpen) -> Self {
+            Self::SpanOpen(value)
+        }
+    }
+    impl ::core::convert::From<&SpanOpen> for EventType {
+        fn from(value: &SpanOpen) -> Self {
+            Self::SpanOpen(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<SpanClose> for EventType {
+        fn from(value: SpanClose) -> Self {
+            Self::SpanClose(value)
+        }
+    }
+    impl ::core::convert::From<&SpanClose> for EventType {
+        fn from(value: &SpanClose) -> Self {
+            Self::SpanClose(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<DiagnosticChannelEvent> for EventType {
+        fn from(value: DiagnosticChannelEvent) -> Self {
+            Self::DiagnosticChannelEvent(value)
+        }
+    }
+    impl ::core::convert::From<&DiagnosticChannelEvent> for EventType {
+        fn from(value: &DiagnosticChannelEvent) -> Self {
+            Self::DiagnosticChannelEvent(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Exception> for EventType {
+        fn from(value: Exception) -> Self {
+            Self::Exception(value)
+        }
+    }
+    impl ::core::convert::From<&Exception> for EventType {
+        fn from(value: &Exception) -> Self {
+            Self::Exception(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Log> for EventType {
+        fn from(value: Log) -> Self {
+            Self::Log(value)
+        }
+    }
+    impl ::core::convert::From<&Log> for EventType {
+        fn from(value: &Log) -> Self {
+            Self::Log(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<StreamDiagnostic> for EventType {
+        fn from(value: StreamDiagnostic) -> Self {
+            Self::StreamDiagnostic(value)
+        }
+    }
+    impl ::core::convert::From<&StreamDiagnostic> for EventType {
+        fn from(value: &StreamDiagnostic) -> Self {
+            Self::StreamDiagnostic(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Return> for EventType {
+        fn from(value: Return) -> Self {
+            Self::Return(value)
+        }
+    }
+    impl ::core::convert::From<&Return> for EventType {
+        fn from(value: &Return) -> Self {
+            Self::Return(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Attributes> for EventType {
+        fn from(value: Attributes) -> Self {
+            Self::Attributes(value)
+        }
+    }
+    impl ::core::convert::From<&Attributes> for EventType {
+        fn from(value: &Attributes) -> Self {
+            Self::Attributes(::core::clone::Clone::clone(value))
+        }
+    }
     #[allow(dead_code)]
-    pub type TailEventHandler<Event = Object> =
+    pub type TailEventHandler<Event = JsValue> =
         Function<fn(TailEvent<Event>) -> JsOption<Promise<Undefined>>>;
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
     pub enum TailEventHandlerType {
-        Function(Function<fn(TailEvent<Object>) -> JsOption<Promise<Undefined>>>),
+        Function(Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>),
         TailEventHandlerObject(TailEventHandlerObject),
     }
-    impl ::core::convert::From<Function<fn(TailEvent<Object>) -> JsOption<Promise<Undefined>>>>
+    impl ::core::convert::From<Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>>
         for TailEventHandlerType
     {
-        fn from(value: Function<fn(TailEvent<Object>) -> JsOption<Promise<Undefined>>>) -> Self {
+        fn from(value: Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>) -> Self {
             Self::Function(value)
         }
     }
-    impl ::core::convert::From<&Function<fn(TailEvent<Object>) -> JsOption<Promise<Undefined>>>>
+    impl ::core::convert::From<&Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>>
         for TailEventHandlerType
     {
-        fn from(value: &Function<fn(TailEvent<Object>) -> JsOption<Promise<Undefined>>>) -> Self {
+        fn from(value: &Function<fn(TailEvent) -> JsOption<Promise<Undefined>>>) -> Self {
             Self::Function(::core::clone::Clone::clone(value))
         }
     }
@@ -3363,7 +3479,55 @@ pub mod tail_stream {
     pub enum HibernatableWebSocketEventInfoCloseType {
         Close = "close",
     }
-    pub type HibernatableWebSocketEventInfoInfo = Object;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum HibernatableWebSocketEventInfoInfo {
+        HibernatableWebSocketEventInfoClose(HibernatableWebSocketEventInfoClose),
+        HibernatableWebSocketEventInfoError(HibernatableWebSocketEventInfoError),
+        HibernatableWebSocketEventInfoMessage(HibernatableWebSocketEventInfoMessage),
+    }
+    impl ::core::convert::From<HibernatableWebSocketEventInfoClose>
+        for HibernatableWebSocketEventInfoInfo
+    {
+        fn from(value: HibernatableWebSocketEventInfoClose) -> Self {
+            Self::HibernatableWebSocketEventInfoClose(value)
+        }
+    }
+    impl ::core::convert::From<&HibernatableWebSocketEventInfoClose>
+        for HibernatableWebSocketEventInfoInfo
+    {
+        fn from(value: &HibernatableWebSocketEventInfoClose) -> Self {
+            Self::HibernatableWebSocketEventInfoClose(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<HibernatableWebSocketEventInfoError>
+        for HibernatableWebSocketEventInfoInfo
+    {
+        fn from(value: HibernatableWebSocketEventInfoError) -> Self {
+            Self::HibernatableWebSocketEventInfoError(value)
+        }
+    }
+    impl ::core::convert::From<&HibernatableWebSocketEventInfoError>
+        for HibernatableWebSocketEventInfoInfo
+    {
+        fn from(value: &HibernatableWebSocketEventInfoError) -> Self {
+            Self::HibernatableWebSocketEventInfoError(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<HibernatableWebSocketEventInfoMessage>
+        for HibernatableWebSocketEventInfoInfo
+    {
+        fn from(value: HibernatableWebSocketEventInfoMessage) -> Self {
+            Self::HibernatableWebSocketEventInfoMessage(value)
+        }
+    }
+    impl ::core::convert::From<&HibernatableWebSocketEventInfoMessage>
+        for HibernatableWebSocketEventInfoInfo
+    {
+        fn from(value: &HibernatableWebSocketEventInfoMessage) -> Self {
+            Self::HibernatableWebSocketEventInfoMessage(::core::clone::Clone::clone(value))
+        }
+    }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HibernatableWebSocketEventInfoType {
@@ -3379,7 +3543,109 @@ pub mod tail_stream {
     pub enum FetchResponseInfoType {
         Fetch = "fetch",
     }
-    pub type OnsetInfo = Object;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum OnsetInfo {
+        FetchEventInfo(FetchEventInfo),
+        JsRpcEventInfo(JsRpcEventInfo),
+        ScheduledEventInfo(ScheduledEventInfo),
+        AlarmEventInfo(AlarmEventInfo),
+        QueueEventInfo(QueueEventInfo),
+        EmailEventInfo(EmailEventInfo),
+        TraceEventInfo(TraceEventInfo),
+        HibernatableWebSocketEventInfo(HibernatableWebSocketEventInfo),
+        CustomEventInfo(CustomEventInfo),
+    }
+    impl ::core::convert::From<FetchEventInfo> for OnsetInfo {
+        fn from(value: FetchEventInfo) -> Self {
+            Self::FetchEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&FetchEventInfo> for OnsetInfo {
+        fn from(value: &FetchEventInfo) -> Self {
+            Self::FetchEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<JsRpcEventInfo> for OnsetInfo {
+        fn from(value: JsRpcEventInfo) -> Self {
+            Self::JsRpcEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&JsRpcEventInfo> for OnsetInfo {
+        fn from(value: &JsRpcEventInfo) -> Self {
+            Self::JsRpcEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<ScheduledEventInfo> for OnsetInfo {
+        fn from(value: ScheduledEventInfo) -> Self {
+            Self::ScheduledEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&ScheduledEventInfo> for OnsetInfo {
+        fn from(value: &ScheduledEventInfo) -> Self {
+            Self::ScheduledEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<AlarmEventInfo> for OnsetInfo {
+        fn from(value: AlarmEventInfo) -> Self {
+            Self::AlarmEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&AlarmEventInfo> for OnsetInfo {
+        fn from(value: &AlarmEventInfo) -> Self {
+            Self::AlarmEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<QueueEventInfo> for OnsetInfo {
+        fn from(value: QueueEventInfo) -> Self {
+            Self::QueueEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&QueueEventInfo> for OnsetInfo {
+        fn from(value: &QueueEventInfo) -> Self {
+            Self::QueueEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<EmailEventInfo> for OnsetInfo {
+        fn from(value: EmailEventInfo) -> Self {
+            Self::EmailEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&EmailEventInfo> for OnsetInfo {
+        fn from(value: &EmailEventInfo) -> Self {
+            Self::EmailEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<TraceEventInfo> for OnsetInfo {
+        fn from(value: TraceEventInfo) -> Self {
+            Self::TraceEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&TraceEventInfo> for OnsetInfo {
+        fn from(value: &TraceEventInfo) -> Self {
+            Self::TraceEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<HibernatableWebSocketEventInfo> for OnsetInfo {
+        fn from(value: HibernatableWebSocketEventInfo) -> Self {
+            Self::HibernatableWebSocketEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&HibernatableWebSocketEventInfo> for OnsetInfo {
+        fn from(value: &HibernatableWebSocketEventInfo) -> Self {
+            Self::HibernatableWebSocketEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<CustomEventInfo> for OnsetInfo {
+        fn from(value: CustomEventInfo) -> Self {
+            Self::CustomEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&CustomEventInfo> for OnsetInfo {
+        fn from(value: &CustomEventInfo) -> Self {
+            Self::CustomEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum OnsetType {
@@ -3395,7 +3661,43 @@ pub mod tail_stream {
     pub enum SpanOpenType {
         SpanOpen = "spanOpen",
     }
-    pub type SpanOpenInfo = Object;
+    #[wasm_bindgen(private)]
+    #[derive(Clone, Debug)]
+    pub enum SpanOpenInfo {
+        FetchEventInfo(FetchEventInfo),
+        JsRpcEventInfo(JsRpcEventInfo),
+        Attributes(Attributes),
+    }
+    impl ::core::convert::From<FetchEventInfo> for SpanOpenInfo {
+        fn from(value: FetchEventInfo) -> Self {
+            Self::FetchEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&FetchEventInfo> for SpanOpenInfo {
+        fn from(value: &FetchEventInfo) -> Self {
+            Self::FetchEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<JsRpcEventInfo> for SpanOpenInfo {
+        fn from(value: JsRpcEventInfo) -> Self {
+            Self::JsRpcEventInfo(value)
+        }
+    }
+    impl ::core::convert::From<&JsRpcEventInfo> for SpanOpenInfo {
+        fn from(value: &JsRpcEventInfo) -> Self {
+            Self::JsRpcEventInfo(::core::clone::Clone::clone(value))
+        }
+    }
+    impl ::core::convert::From<Attributes> for SpanOpenInfo {
+        fn from(value: Attributes) -> Self {
+            Self::Attributes(value)
+        }
+    }
+    impl ::core::convert::From<&Attributes> for SpanOpenInfo {
+        fn from(value: &Attributes) -> Self {
+            Self::Attributes(::core::clone::Clone::clone(value))
+        }
+    }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum SpanCloseType {
@@ -4116,7 +4418,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Fetcher , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Fetcher , extends = Object , is_type_of = [id])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DurableObjectStub<T = Undefined>;
     #[wasm_bindgen(method, getter)]
@@ -12152,11 +12454,7 @@ pub mod cloudflare {
         pub enum WorkerEntrypointTailStreamResult {
             Promise(Promise),
             Function(
-                Function<
-                    fn(
-                        super::super::tail_stream::TailEvent<Object>,
-                    ) -> JsOption<Promise<Undefined>>,
-                >,
+                Function<fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>,
             ),
             TailEventHandlerObject(super::super::tail_stream::TailEventHandlerObject),
         }
@@ -12172,18 +12470,12 @@ pub mod cloudflare {
         }
         impl
             ::core::convert::From<
-                Function<
-                    fn(
-                        super::super::tail_stream::TailEvent<Object>,
-                    ) -> JsOption<Promise<Undefined>>,
-                >,
+                Function<fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>,
             > for WorkerEntrypointTailStreamResult
         {
             fn from(
                 value: Function<
-                    fn(
-                        super::super::tail_stream::TailEvent<Object>,
-                    ) -> JsOption<Promise<Undefined>>,
+                    fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>,
                 >,
             ) -> Self {
                 Self::Function(value)
@@ -12191,18 +12483,12 @@ pub mod cloudflare {
         }
         impl
             ::core::convert::From<
-                &Function<
-                    fn(
-                        super::super::tail_stream::TailEvent<Object>,
-                    ) -> JsOption<Promise<Undefined>>,
-                >,
+                &Function<fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>,
             > for WorkerEntrypointTailStreamResult
         {
             fn from(
                 value: &Function<
-                    fn(
-                        super::super::tail_stream::TailEvent<Object>,
-                    ) -> JsOption<Promise<Undefined>>,
+                    fn(super::super::tail_stream::TailEvent) -> JsOption<Promise<Undefined>>,
                 >,
             ) -> Self {
                 Self::Function(::core::clone::Clone::clone(value))
@@ -12898,7 +13184,7 @@ impl<Metadata: ::wasm_bindgen::convert::IntoWasmAbi> From<KVNamespaceListKey<Met
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [list_complete = false] | [list_complete = true])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type KVNamespaceListResult<Metadata = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -15706,7 +15992,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = ExtendableEvent , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = ExtendableEvent , extends = Object , is_type_of = [messages , queue])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QueueEvent<Body = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -15752,7 +16038,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = [code , action])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2Error;
     #[wasm_bindgen(method, getter)]
@@ -16637,7 +16923,7 @@ impl R2UploadedPart {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2Object;
     #[wasm_bindgen(method, getter)]
@@ -16681,7 +16967,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = R2Object , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = R2Object , extends = Object , is_type_of = [body , bodyUsed])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2ObjectBody;
     #[wasm_bindgen(method, getter)]
@@ -17462,7 +17748,7 @@ impl From<R2HTTPMetadata> for R2HTTPMetadataBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [truncated = true] | [truncated = false])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2Objects;
     #[wasm_bindgen(method, getter)]
@@ -17797,7 +18083,7 @@ impl<W: ::wasm_bindgen::convert::IntoWasmAbi> From<UnderlyingSink<W>> for Underl
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "bytes"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type UnderlyingByteSource;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -18268,7 +18554,7 @@ impl From<StreamPipeOptions> for StreamPipeOptionsBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [done = false] | [done = true])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ReadableStreamReadResult<R = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -18662,7 +18948,7 @@ impl From<ReadableStreamBYOBReaderReadableStreamBYOBReaderReadOptions>
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [mode = "byob"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ReadableStreamGetReaderOptions;
     #[doc = " Creates a ReadableStreamBYOBReader and locks the stream to the new reader."]
@@ -22639,7 +22925,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> From<SqlStorageCursorNextReturn<T>
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [secureTransport = "on"] | [secureTransport = "off"] | [secureTransport = "starttls"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Socket;
     #[wasm_bindgen(method, getter)]
@@ -23879,7 +24165,7 @@ impl AiSearchSearchResponse {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "r2"] | [type = "web-crawler"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AiSearchConfig;
     #[doc = " Instance ID (1-32 chars, pattern: ^[a-z0-9_]+(?:-[a-z0-9_]+)*$)"]
@@ -25407,7 +25693,7 @@ impl AiTextGenerationToolLegacyOutput {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AiTextGenerationToolOutput;
     #[wasm_bindgen(method, getter)]
@@ -25911,7 +26197,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "input")]
     pub fn set_input_with_str(this: &ResponsesInput, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "input")]
-    pub fn set_input_with_slice(this: &ResponsesInput, val: &[Object]);
+    pub fn set_input_with_slice(this: &ResponsesInput, val: &[ResponseInputItem]);
     #[wasm_bindgen(method, getter)]
     pub fn instructions(this: &ResponsesInput) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "instructions")]
@@ -26121,7 +26407,7 @@ impl ResponsesInputBuilder {
         self.inner.set_input_with_str(val);
         self
     }
-    pub fn input_with_slice(self, val: &[Object]) -> Self {
+    pub fn input_with_slice(self, val: &[ResponseInputItem]) -> Self {
         self.inner.set_input_with_slice(val);
         self
     }
@@ -26293,7 +26579,7 @@ extern "C" {
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, setter, js_name = "instructions")]
-    pub fn set_instructions_with_slice(this: &ResponsesOutput, val: &[Object]);
+    pub fn set_instructions_with_slice(this: &ResponsesOutput, val: &[ResponseInputItem]);
     #[wasm_bindgen(method, setter, js_name = "instructions")]
     fn __set_instructions_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
@@ -26303,9 +26589,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "object")]
     fn __set_object_response(this: &ResponsesOutput, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
-    pub fn output(this: &ResponsesOutput) -> Option<Vec<Object>>;
+    pub fn output(this: &ResponsesOutput) -> Option<Vec<ResponseOutputItem>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_output(this: &ResponsesOutput, val: &[Object]);
+    pub fn set_output(this: &ResponsesOutput, val: &[ResponseOutputItem]);
     #[wasm_bindgen(method, getter)]
     pub fn parallel_tool_calls(this: &ResponsesOutput) -> Option<bool>;
     #[wasm_bindgen(method, setter)]
@@ -26489,7 +26775,7 @@ impl ResponsesOutputBuilder {
         self.inner.set_instructions_with_str(val);
         self
     }
-    pub fn instructions_with_slice(self, val: &[Object]) -> Self {
+    pub fn instructions_with_slice(self, val: &[ResponseInputItem]) -> Self {
         self.inner.set_instructions_with_slice(val);
         self
     }
@@ -26505,7 +26791,7 @@ impl ResponsesOutputBuilder {
         self.inner.set_object_response();
         self
     }
-    pub fn output(self, val: &[Object]) -> Self {
+    pub fn output(self, val: &[ResponseOutputItem]) -> Self {
         self.inner.set_output(val);
         self
     }
@@ -26620,7 +26906,7 @@ impl From<ResponsesOutput> for ResponsesOutputBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "assistant"] | [role = "system"] | [role = "developer"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EasyInputMessage;
     #[wasm_bindgen(method, getter)]
@@ -26630,7 +26916,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "content")]
     pub fn set_content_with_str(this: &EasyInputMessage, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "content")]
-    pub fn set_content_with_slice(this: &EasyInputMessage, val: &[Object]);
+    pub fn set_content_with_slice(this: &EasyInputMessage, val: &[ResponseInputContent]);
     #[wasm_bindgen(method, getter)]
     pub fn role(this: &EasyInputMessage) -> EasyInputMessageRole;
     #[wasm_bindgen(method, setter)]
@@ -26657,7 +26943,10 @@ impl EasyInputMessage {
     ) -> EasyInputMessage {
         Self::builder_with_str(content, role).build()
     }
-    pub fn new_with_slice(content: &[Object], role: EasyInputMessageRole) -> EasyInputMessage {
+    pub fn new_with_slice(
+        content: &[ResponseInputContent],
+        role: EasyInputMessageRole,
+    ) -> EasyInputMessage {
         Self::builder_with_slice(content, role).build()
     }
     pub fn builder(
@@ -26679,7 +26968,7 @@ impl EasyInputMessage {
         EasyInputMessageBuilder { inner }
     }
     pub fn builder_with_slice(
-        content: &[Object],
+        content: &[ResponseInputContent],
         role: EasyInputMessageRole,
     ) -> EasyInputMessageBuilder {
         let inner: EasyInputMessage = JsCast::unchecked_into(js_sys::Object::new());
@@ -26711,7 +27000,7 @@ impl From<EasyInputMessage> for EasyInputMessageBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponsesFunctionTool;
     #[wasm_bindgen(method, getter)]
@@ -27066,7 +27355,7 @@ impl From<Reasoning> for ReasoningBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "reasoning_text"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseContentReasoningText;
     #[wasm_bindgen(method, getter)]
@@ -27120,7 +27409,7 @@ impl ResponseConversationParam {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.created"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseCreatedEvent;
     #[wasm_bindgen(method, getter)]
@@ -27158,7 +27447,7 @@ impl ResponseCreatedEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "custom_tool_call_output"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseCustomToolCallOutput;
     #[wasm_bindgen(method, getter)]
@@ -27180,7 +27469,10 @@ extern "C" {
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_slice(this: &ResponseCustomToolCallOutput, val: &[Object]);
+    pub fn set_output_with_slice(
+        this: &ResponseCustomToolCallOutput,
+        val: &[ResponseInputTextOrResponseInputImage],
+    );
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(this: &ResponseCustomToolCallOutput) -> ResponseCustomToolCallOutputType;
     #[wasm_bindgen(method, setter)]
@@ -27220,7 +27512,7 @@ impl ResponseCustomToolCallOutput {
     #[doc = " Construct with `type: \"custom_tool_call_output\"`."]
     pub fn new_with_slice(
         call_id: impl ::wasm_bindgen::JsStringLike,
-        output: &[Object],
+        output: &[ResponseInputTextOrResponseInputImage],
     ) -> ResponseCustomToolCallOutput {
         Self::builder_with_slice(call_id, output).build()
     }
@@ -27249,7 +27541,7 @@ impl ResponseCustomToolCallOutput {
     #[doc = " Start a builder with `type: \"custom_tool_call_output\"`."]
     pub fn builder_with_slice(
         call_id: impl ::wasm_bindgen::JsStringLike,
-        output: &[Object],
+        output: &[ResponseInputTextOrResponseInputImage],
     ) -> ResponseCustomToolCallOutputBuilder {
         let inner: ResponseCustomToolCallOutput = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_call_id(call_id);
@@ -27304,7 +27596,7 @@ impl ResponseError {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "error"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseErrorEvent;
     #[wasm_bindgen(method, getter)]
@@ -27413,7 +27705,7 @@ impl ResponseErrorEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.failed"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFailedEvent;
     #[wasm_bindgen(method, getter)]
@@ -27451,7 +27743,7 @@ impl ResponseFailedEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "text"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFormatText;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -27481,7 +27773,7 @@ impl Default for ResponseFormatText {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "json_object"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFormatJSONObject;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -27514,7 +27806,7 @@ impl Default for ResponseFormatJSONObject {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "json_schema"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFormatTextJSONSchemaConfig;
     #[wasm_bindgen(method, getter)]
@@ -27621,7 +27913,7 @@ impl From<ResponseFormatTextJSONSchemaConfig> for ResponseFormatTextJSONSchemaCo
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.function_call_arguments.delta"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionCallArgumentsDeltaEvent;
     #[wasm_bindgen(method, getter)]
@@ -27692,7 +27984,7 @@ impl ResponseFunctionCallArgumentsDeltaEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.function_call_arguments.done"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionCallArgumentsDoneEvent;
     #[wasm_bindgen(method, getter)]
@@ -27774,7 +28066,7 @@ impl ResponseFunctionCallArgumentsDoneEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "function_call"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionToolCall;
     #[wasm_bindgen(method, getter)]
@@ -27866,7 +28158,7 @@ impl From<ResponseFunctionToolCall> for ResponseFunctionToolCallBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = ResponseFunctionToolCall , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = ResponseFunctionToolCall , extends = Object , is_type_of = [type = "function_call"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionToolCallItem;
     #[wasm_bindgen(method, getter)]
@@ -27921,7 +28213,7 @@ impl From<ResponseFunctionToolCallItem> for ResponseFunctionToolCallItemBuilder 
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "function_call_output"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionToolCallOutputItem;
     #[wasm_bindgen(method, getter)]
@@ -27957,7 +28249,10 @@ extern "C" {
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_slice(this: &ResponseFunctionToolCallOutputItem, val: &[Object]);
+    pub fn set_output_with_slice(
+        this: &ResponseFunctionToolCallOutputItem,
+        val: &[ResponseInputTextOrResponseInputImage],
+    );
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(
         this: &ResponseFunctionToolCallOutputItem,
@@ -28008,7 +28303,7 @@ impl ResponseFunctionToolCallOutputItem {
     pub fn new_with_slice(
         id: impl ::wasm_bindgen::JsStringLike,
         call_id: impl ::wasm_bindgen::JsStringLike,
-        output: &[Object],
+        output: &[ResponseInputTextOrResponseInputImage],
     ) -> ResponseFunctionToolCallOutputItem {
         Self::builder_with_slice(id, call_id, output).build()
     }
@@ -28044,7 +28339,7 @@ impl ResponseFunctionToolCallOutputItem {
     pub fn builder_with_slice(
         id: impl ::wasm_bindgen::JsStringLike,
         call_id: impl ::wasm_bindgen::JsStringLike,
-        output: &[Object],
+        output: &[ResponseInputTextOrResponseInputImage],
     ) -> ResponseFunctionToolCallOutputItemBuilder {
         let inner: ResponseFunctionToolCallOutputItem =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -28080,7 +28375,7 @@ pub enum ResponseIncludable {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.incomplete"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseIncompleteEvent;
     #[wasm_bindgen(method, getter)]
@@ -28118,7 +28413,7 @@ impl ResponseIncompleteEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [detail = "low" , type = "input_image"] | [detail = "high" , type = "input_image"] | [detail = "auto" , type = "input_image"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputImage;
     #[wasm_bindgen(method, getter)]
@@ -28188,7 +28483,7 @@ impl From<ResponseInputImage> for ResponseInputImageBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "input_image"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputImageContent;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -28278,7 +28573,7 @@ impl From<ResponseInputImageContent> for ResponseInputImageContentBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "function_call_output"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputItemFunctionCallOutput;
     #[wasm_bindgen(method, getter)]
@@ -28305,7 +28600,10 @@ extern "C" {
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, setter, js_name = "output")]
-    pub fn set_output_with_slice(this: &ResponseInputItemFunctionCallOutput, val: &[Object]);
+    pub fn set_output_with_slice(
+        this: &ResponseInputItemFunctionCallOutput,
+        val: &[ResponseFunctionCallOutputItem],
+    );
     #[wasm_bindgen(method, getter, js_name = "type")]
     pub fn type_(
         this: &ResponseInputItemFunctionCallOutput,
@@ -28380,7 +28678,7 @@ impl ResponseInputItemFunctionCallOutput {
     #[doc = " Construct with `type: \"function_call_output\"`."]
     pub fn new_with_slice(
         call_id: impl ::wasm_bindgen::JsStringLike,
-        output: &[Object],
+        output: &[ResponseFunctionCallOutputItem],
     ) -> ResponseInputItemFunctionCallOutput {
         Self::builder_with_slice(call_id, output).build()
     }
@@ -28411,7 +28709,7 @@ impl ResponseInputItemFunctionCallOutput {
     #[doc = " Start a builder with `type: \"function_call_output\"`."]
     pub fn builder_with_slice(
         call_id: impl ::wasm_bindgen::JsStringLike,
-        output: &[Object],
+        output: &[ResponseFunctionCallOutputItem],
     ) -> ResponseInputItemFunctionCallOutputBuilder {
         let inner: ResponseInputItemFunctionCallOutput =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -28452,13 +28750,13 @@ impl From<ResponseInputItemFunctionCallOutput> for ResponseInputItemFunctionCall
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "system"] | [role = "developer"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputItemMessage;
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &ResponseInputItemMessage) -> Vec<Object>;
+    pub fn content(this: &ResponseInputItemMessage) -> Vec<ResponseInputContent>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &ResponseInputItemMessage, val: &[Object]);
+    pub fn set_content(this: &ResponseInputItemMessage, val: &[ResponseInputContent]);
     #[wasm_bindgen(method, getter)]
     pub fn role(this: &ResponseInputItemMessage) -> ResponseInputItemMessageRole;
     #[wasm_bindgen(method, setter)]
@@ -28480,11 +28778,14 @@ impl ResponseInputItemMessage {
     }
 }
 impl ResponseInputItemMessage {
-    pub fn new(content: &[Object], role: ResponseInputItemMessageRole) -> ResponseInputItemMessage {
+    pub fn new(
+        content: &[ResponseInputContent],
+        role: ResponseInputItemMessageRole,
+    ) -> ResponseInputItemMessage {
         Self::builder(content, role).build()
     }
     pub fn builder(
-        content: &[Object],
+        content: &[ResponseInputContent],
         role: ResponseInputItemMessageRole,
     ) -> ResponseInputItemMessageBuilder {
         let inner: ResponseInputItemMessage = JsCast::unchecked_into(js_sys::Object::new());
@@ -28520,7 +28821,7 @@ impl From<ResponseInputItemMessage> for ResponseInputItemMessageBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "system"] | [role = "developer"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputMessageItem;
     #[wasm_bindgen(method, getter)]
@@ -28530,9 +28831,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_id(this: &ResponseInputMessageItem, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &ResponseInputMessageItem) -> Vec<Object>;
+    pub fn content(this: &ResponseInputMessageItem) -> Vec<ResponseInputContent>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &ResponseInputMessageItem, val: &[Object]);
+    pub fn set_content(this: &ResponseInputMessageItem, val: &[ResponseInputContent]);
     #[wasm_bindgen(method, getter)]
     pub fn role(this: &ResponseInputMessageItem) -> ResponseInputMessageItemRole;
     #[wasm_bindgen(method, setter)]
@@ -28556,14 +28857,14 @@ impl ResponseInputMessageItem {
 impl ResponseInputMessageItem {
     pub fn new(
         id: impl ::wasm_bindgen::JsStringLike,
-        content: &[Object],
+        content: &[ResponseInputContent],
         role: ResponseInputMessageItemRole,
     ) -> ResponseInputMessageItem {
         Self::builder(id, content, role).build()
     }
     pub fn builder(
         id: impl ::wasm_bindgen::JsStringLike,
-        content: &[Object],
+        content: &[ResponseInputContent],
         role: ResponseInputMessageItemRole,
     ) -> ResponseInputMessageItemBuilder {
         let inner: ResponseInputMessageItem = JsCast::unchecked_into(js_sys::Object::new());
@@ -28600,7 +28901,7 @@ impl From<ResponseInputMessageItem> for ResponseInputMessageItemBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "input_text"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputText;
     #[wasm_bindgen(method, getter)]
@@ -28632,7 +28933,7 @@ impl ResponseInputText {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "input_text"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputTextContent;
     #[wasm_bindgen(method, getter)]
@@ -28667,13 +28968,13 @@ impl ResponseInputTextContent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.output_item.added"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputItemAddedEvent;
     #[wasm_bindgen(method, getter)]
-    pub fn item(this: &ResponseOutputItemAddedEvent) -> Object;
+    pub fn item(this: &ResponseOutputItemAddedEvent) -> ResponseOutputItem;
     #[wasm_bindgen(method, setter)]
-    pub fn set_item(this: &ResponseOutputItemAddedEvent, val: &Object);
+    pub fn set_item(this: &ResponseOutputItemAddedEvent, val: &ResponseOutputItem);
     #[wasm_bindgen(method, setter, js_name = "item")]
     pub fn set_item_with_response_output_message(
         this: &ResponseOutputItemAddedEvent,
@@ -28715,7 +29016,7 @@ impl ResponseOutputItemAddedEvent {
 impl ResponseOutputItemAddedEvent {
     #[doc = " Construct with `type: \"response.output_item.added\"`."]
     pub fn new(
-        item: &Object,
+        item: &ResponseOutputItem,
         output_index: f64,
         sequence_number: f64,
     ) -> ResponseOutputItemAddedEvent {
@@ -28768,13 +29069,13 @@ impl ResponseOutputItemAddedEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.output_item.done"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputItemDoneEvent;
     #[wasm_bindgen(method, getter)]
-    pub fn item(this: &ResponseOutputItemDoneEvent) -> Object;
+    pub fn item(this: &ResponseOutputItemDoneEvent) -> ResponseOutputItem;
     #[wasm_bindgen(method, setter)]
-    pub fn set_item(this: &ResponseOutputItemDoneEvent, val: &Object);
+    pub fn set_item(this: &ResponseOutputItemDoneEvent, val: &ResponseOutputItem);
     #[wasm_bindgen(method, setter, js_name = "item")]
     pub fn set_item_with_response_output_message(
         this: &ResponseOutputItemDoneEvent,
@@ -28816,7 +29117,7 @@ impl ResponseOutputItemDoneEvent {
 impl ResponseOutputItemDoneEvent {
     #[doc = " Construct with `type: \"response.output_item.done\"`."]
     pub fn new(
-        item: &Object,
+        item: &ResponseOutputItem,
         output_index: f64,
         sequence_number: f64,
     ) -> ResponseOutputItemDoneEvent {
@@ -28869,7 +29170,7 @@ impl ResponseOutputItemDoneEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [role = "assistant" , status = "in_progress" , type = "message"] | [role = "assistant" , status = "completed" , type = "message"] | [role = "assistant" , status = "incomplete" , type = "message"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputMessage;
     #[wasm_bindgen(method, getter)]
@@ -28879,9 +29180,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_id(this: &ResponseOutputMessage, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &ResponseOutputMessage) -> Vec<Object>;
+    pub fn content(this: &ResponseOutputMessage) -> Vec<ResponseOutputMessageContent>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_content(this: &ResponseOutputMessage, val: &[Object]);
+    pub fn set_content(this: &ResponseOutputMessage, val: &[ResponseOutputMessageContent]);
     #[wasm_bindgen(method, getter)]
     pub fn role(this: &ResponseOutputMessage) -> ResponseOutputMessageRole;
     #[wasm_bindgen(method, setter)]
@@ -28911,7 +29212,7 @@ impl ResponseOutputMessage {
     #[doc = " Construct with `role: \"assistant\"` and `type: \"message\"`."]
     pub fn new(
         id: impl ::wasm_bindgen::JsStringLike,
-        content: &[Object],
+        content: &[ResponseOutputMessageContent],
         status: ResponseOutputMessageStatus,
     ) -> ResponseOutputMessage {
         let inner: ResponseOutputMessage = JsCast::unchecked_into(js_sys::Object::new());
@@ -28925,7 +29226,7 @@ impl ResponseOutputMessage {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "refusal"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputRefusal;
     #[wasm_bindgen(method, getter)]
@@ -28957,7 +29258,7 @@ impl ResponseOutputRefusal {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "output_text"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputText;
     #[wasm_bindgen(method, getter)]
@@ -29014,7 +29315,7 @@ impl From<ResponseOutputText> for ResponseOutputTextBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "reasoning"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningItem;
     #[wasm_bindgen(method, getter)]
@@ -29117,7 +29418,7 @@ impl From<ResponseReasoningItem> for ResponseReasoningItemBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "summary_text"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningSummaryItem;
     #[wasm_bindgen(method, getter)]
@@ -29152,7 +29453,7 @@ impl ResponseReasoningSummaryItem {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "reasoning_text"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningContentItem;
     #[wasm_bindgen(method, getter)]
@@ -29187,7 +29488,7 @@ impl ResponseReasoningContentItem {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.reasoning_text.delta"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningTextDeltaEvent;
     #[wasm_bindgen(method, getter)]
@@ -29259,7 +29560,7 @@ impl ResponseReasoningTextDeltaEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.reasoning_text.done"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningTextDoneEvent;
     #[wasm_bindgen(method, getter)]
@@ -29325,7 +29626,7 @@ impl ResponseReasoningTextDoneEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.refusal.delta"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseRefusalDeltaEvent;
     #[wasm_bindgen(method, getter)]
@@ -29388,7 +29689,7 @@ impl ResponseRefusalDeltaEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.refusal.done"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseRefusalDoneEvent;
     #[wasm_bindgen(method, getter)]
@@ -29461,7 +29762,7 @@ pub enum ResponseStatus {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.completed"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseCompletedEvent;
     #[wasm_bindgen(method, getter)]
@@ -29503,9 +29804,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseTextConfig;
     #[wasm_bindgen(method, getter)]
-    pub fn format(this: &ResponseTextConfig) -> Option<Object>;
+    pub fn format(this: &ResponseTextConfig) -> Option<ResponseFormatTextConfig>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_format(this: &ResponseTextConfig, val: &Object);
+    pub fn set_format(this: &ResponseTextConfig, val: &ResponseFormatTextConfig);
     #[wasm_bindgen(method, setter, js_name = "format")]
     pub fn set_format_with_response_format_text(
         this: &ResponseTextConfig,
@@ -29552,7 +29853,7 @@ pub struct ResponseTextConfigBuilder {
     inner: ResponseTextConfig,
 }
 impl ResponseTextConfigBuilder {
-    pub fn format(self, val: &Object) -> Self {
+    pub fn format(self, val: &ResponseFormatTextConfig) -> Self {
         self.inner.set_format(val);
         self
     }
@@ -29591,7 +29892,7 @@ impl From<ResponseTextConfig> for ResponseTextConfigBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.output_text.delta"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseTextDeltaEvent;
     #[wasm_bindgen(method, getter)]
@@ -29660,7 +29961,7 @@ impl ResponseTextDeltaEvent {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.output_text.done"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseTextDoneEvent;
     #[wasm_bindgen(method, getter)]
@@ -29856,7 +30157,7 @@ impl ResponseUsage {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ToolChoiceFunction;
     #[wasm_bindgen(method, getter)]
@@ -40550,7 +40851,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [encoding = "linear16"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Deepgram_Flux_Input;
     #[doc = " Encoding of the audio stream. Currently only supports raw signed little-endian 16-bit PCM."]
@@ -43328,7 +43629,7 @@ impl ComparisonFilter {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "and"] | [type = "or"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CompoundFilter;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -43360,9 +43661,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_query(this: &AutoRagSearchRequest, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
-    pub fn filters(this: &AutoRagSearchRequest) -> Option<Object>;
+    pub fn filters(this: &AutoRagSearchRequest) -> Option<AutoRagSearchRequestFilters>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_filters(this: &AutoRagSearchRequest, val: &Object);
+    pub fn set_filters(this: &AutoRagSearchRequest, val: &AutoRagSearchRequestFilters);
     #[wasm_bindgen(method, setter, js_name = "filters")]
     pub fn set_filters_with_compound_filter(this: &AutoRagSearchRequest, val: &CompoundFilter);
     #[wasm_bindgen(method, setter, js_name = "filters")]
@@ -43403,7 +43704,7 @@ pub struct AutoRagSearchRequestBuilder {
     inner: AutoRagSearchRequest,
 }
 impl AutoRagSearchRequestBuilder {
-    pub fn filters(self, val: &Object) -> Self {
+    pub fn filters(self, val: &AutoRagSearchRequestFilters) -> Self {
         self.inner.set_filters(val);
         self
     }
@@ -43470,7 +43771,7 @@ pub struct AutoRagAiSearchRequestBuilder {
     inner: AutoRagAiSearchRequest,
 }
 impl AutoRagAiSearchRequestBuilder {
-    pub fn filters(self, val: &Object) -> Self {
+    pub fn filters(self, val: &AutoRagSearchRequestFilters) -> Self {
         self.inner.set_filters(val);
         self
     }
@@ -43517,7 +43818,7 @@ impl From<AutoRagAiSearchRequest> for AutoRagAiSearchRequestBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [stream = true])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagAiSearchRequestStreaming;
     #[wasm_bindgen(method, getter)]
@@ -43545,9 +43846,14 @@ extern "C" {
         val: impl ::wasm_bindgen::JsStringLike,
     );
     #[wasm_bindgen(method, getter)]
-    pub fn filters(this: &AutoRagAiSearchRequestStreaming) -> Option<Object>;
+    pub fn filters(
+        this: &AutoRagAiSearchRequestStreaming,
+    ) -> Option<AutoRagAiSearchRequestStreamingFilters>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_filters(this: &AutoRagAiSearchRequestStreaming, val: &Object);
+    pub fn set_filters(
+        this: &AutoRagAiSearchRequestStreaming,
+        val: &AutoRagAiSearchRequestStreamingFilters,
+    );
     #[wasm_bindgen(method, setter, js_name = "filters")]
     pub fn set_filters_with_compound_filter(
         this: &AutoRagAiSearchRequestStreaming,
@@ -43613,7 +43919,7 @@ impl AutoRagAiSearchRequestStreamingBuilder {
         self.inner.set_system_prompt(val);
         self
     }
-    pub fn filters(self, val: &Object) -> Self {
+    pub fn filters(self, val: &AutoRagAiSearchRequestStreamingFilters) -> Self {
         self.inner.set_filters(val);
         self
     }
@@ -43652,7 +43958,7 @@ impl From<AutoRagAiSearchRequestStreaming> for AutoRagAiSearchRequestStreamingBu
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [object = "vector_store.search_results.page"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagSearchResponse;
     #[wasm_bindgen(method, getter)]
@@ -43730,7 +44036,7 @@ impl AutoRagSearchResponse {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = AutoRagSearchResponse , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = AutoRagSearchResponse , extends = Object , is_type_of = [object = "vector_store.search_results.page" , response])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagAiSearchResponse;
     #[wasm_bindgen(method, getter)]
@@ -44349,7 +44655,7 @@ impl From<RequestInitCfProperties> for RequestInitCfPropertiesBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = BasicImageTransformations , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = BasicImageTransformations , extends = Object , is_type_of = [url])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RequestInitCfPropertiesImageDraw;
     #[doc = " Absolute URL of the image file to use for the drawing. It can be any of"]
@@ -45376,11 +45682,11 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = "tlsClientAuth")]
     pub fn tls_client_auth<HostMetadata>(
         this: &IncomingRequestCfProperties<HostMetadata>,
-    ) -> Object;
+    ) -> IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth;
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
     pub fn set_tls_client_auth<HostMetadata>(
         this: &IncomingRequestCfProperties<HostMetadata>,
-        val: &Object,
+        val: &IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth,
     );
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
     pub fn set_tls_client_auth_with_incoming_request_cf_properties_tls_client_auth<HostMetadata>(
@@ -46565,12 +46871,13 @@ extern "C" {
     #[doc = " The property `certPresented` will be set to `\"1\"` when"]
     #[doc = " the object is populated (i.e. the above conditions were met)."]
     #[wasm_bindgen(method, getter, js_name = "tlsClientAuth")]
-    pub fn tls_client_auth(this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield)
-        -> Object;
+    pub fn tls_client_auth(
+        this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield,
+    ) -> IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth;
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
     pub fn set_tls_client_auth(
         this: &IncomingRequestCfPropertiesCloudflareAccessOrApiShield,
-        val: &Object,
+        val: &IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth,
     );
     #[wasm_bindgen(method, setter, js_name = "tlsClientAuth")]
     pub fn set_tls_client_auth_with_incoming_request_cf_properties_tls_client_auth(
@@ -46596,7 +46903,9 @@ impl IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
     #[doc = ""]
     #[doc = " The property `certPresented` will be set to `\"1\"` when"]
     #[doc = " the object is populated (i.e. the above conditions were met)."]
-    pub fn new(tls_client_auth: &Object) -> IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
+    pub fn new(
+        tls_client_auth: &IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth,
+    ) -> IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
         let inner: IncomingRequestCfPropertiesCloudflareAccessOrApiShield =
             JsCast::unchecked_into(js_sys::Object::new());
         inner.set_tls_client_auth(tls_client_auth);
@@ -47038,7 +47347,7 @@ impl From<IncomingRequestCfPropertiesGeographicInformation>
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [certPresented = "1" , certRevoked = "1"] | [certPresented = "1" , certRevoked = "0"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type IncomingRequestCfPropertiesTLSClientAuth;
     #[doc = " Always `\"1\"`, indicating that the certificate was presented"]
@@ -47399,7 +47708,7 @@ impl IncomingRequestCfPropertiesTLSClientAuth {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [certPresented = "0" , certVerified = "NONE" , certRevoked = "0" , certIssuerDN = ""])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type IncomingRequestCfPropertiesTLSClientAuthPlaceholder;
     #[wasm_bindgen(method, getter, js_name = "certPresented")]
@@ -48140,7 +48449,7 @@ impl From<D1Meta> for D1MetaBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [success = true])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1Response;
     #[wasm_bindgen(method, getter)]
@@ -48170,7 +48479,7 @@ impl D1Response {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = D1Response , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = D1Response , extends = Object , is_type_of = [success = true , results])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1Result<T = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -48462,7 +48771,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [columnNames = true])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1PreparedStatementOptions;
     #[wasm_bindgen(method, getter, js_name = "columnNames")]
@@ -48573,7 +48882,7 @@ impl EmailSendResult {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = cloudflare :: email :: EmailMessage , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = cloudflare :: email :: EmailMessage , extends = Object , is_type_of = [raw , headers , rawSize])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ForwardableEmailMessage;
     #[doc = " Stream of the email message content."]
@@ -48664,7 +48973,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [disposition = "inline"] | [disposition = "attachment"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EmailAttachment;
     #[wasm_bindgen(method, getter)]
@@ -50737,7 +51046,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = [code])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImagesError;
     #[wasm_bindgen(method, getter)]
@@ -51067,7 +51376,7 @@ impl From<MediaTransformationOutputOptions> for MediaTransformationOutputOptions
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = [code])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MediaError;
     #[wasm_bindgen(method, getter)]
@@ -51466,7 +51775,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = JsonWebKey , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = JsonWebKey , extends = Object , is_type_of = [kid])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type JsonWebKeyWithKid;
     #[wasm_bindgen(method, getter)]
@@ -54477,7 +54786,7 @@ pub enum StreamPaginationComparison {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = [code , statusCode])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StreamError;
     #[wasm_bindgen(method, getter)]
@@ -54517,7 +54826,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "InternalError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type InternalError;
     #[wasm_bindgen(method, getter)]
@@ -54558,7 +54867,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "BadRequestError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type BadRequestError;
     #[wasm_bindgen(method, getter)]
@@ -54599,7 +54908,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "NotFoundError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NotFoundError;
     #[wasm_bindgen(method, getter)]
@@ -54640,7 +54949,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "ForbiddenError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ForbiddenError;
     #[wasm_bindgen(method, getter)]
@@ -54681,7 +54990,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "RateLimitedError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RateLimitedError;
     #[wasm_bindgen(method, getter)]
@@ -54725,7 +55034,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "QuotaReachedError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QuotaReachedError;
     #[wasm_bindgen(method, getter)]
@@ -54769,7 +55078,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "MaxFileSizeError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MaxFileSizeError;
     #[wasm_bindgen(method, getter)]
@@ -54813,7 +55122,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "InvalidURLError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type InvalidURLError;
     #[wasm_bindgen(method, getter)]
@@ -54854,7 +55163,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "AlreadyUploadedError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AlreadyUploadedError;
     #[wasm_bindgen(method, getter)]
@@ -54898,7 +55207,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "TooManyWatermarksError"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TooManyWatermarksError;
     #[wasm_bindgen(method, getter)]
@@ -54966,7 +55275,7 @@ impl MarkdownDocument {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [format = "markdown"] | [format = "error"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ConversionResponse;
     #[wasm_bindgen(method, getter)]
@@ -60876,7 +61185,7 @@ impl From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Async_BatchRequests>
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "assistant"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages;
     #[wasm_bindgen(method, getter)]
@@ -65298,7 +65607,7 @@ impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCall
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCalls;
     #[wasm_bindgen(method, getter)]
@@ -67159,7 +67468,7 @@ extern "C" {
 impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction { pub fn new (name : impl :: wasm_bindgen :: JsStringLike , arguments : impl :: wasm_bindgen :: JsStringLike) -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction { let inner : Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction = JsCast :: unchecked_into (js_sys :: Object :: new ()) ; inner . set_name (name) ; inner . set_arguments (arguments) ; inner } }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls;
     #[wasm_bindgen(method, getter)]
@@ -68419,7 +68728,7 @@ impl From<AutoRagSearchRequestReranking> for AutoRagSearchRequestRerankingBuilde
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [type = "text"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagSearchResponseDataContent;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -68973,7 +69282,7 @@ impl From<ImageTransformBorderTop> for ImageTransformBorderTopBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [mode = "remainder"] | [mode = "box-center"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageTransformGravity;
     #[wasm_bindgen(method, getter)]
@@ -70116,9 +70425,139 @@ impl ::core::convert::From<&AiTextToSpeechOutputObject> for AiTextToSpeechOutput
         Self::AiTextToSpeechOutputObject(::core::clone::Clone::clone(value))
     }
 }
-pub type ResponseInputItem = Object;
-pub type ResponseOutputItem = Object;
-pub type ResponseInputContent = Object;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseInputItem {
+    ResponseInputItemMessage(ResponseInputItemMessage),
+    ResponseOutputMessage(ResponseOutputMessage),
+    EasyInputMessage(EasyInputMessage),
+    ResponseFunctionToolCall(ResponseFunctionToolCall),
+    ResponseInputItemFunctionCallOutput(ResponseInputItemFunctionCallOutput),
+    ResponseReasoningItem(ResponseReasoningItem),
+}
+impl ::core::convert::From<ResponseInputItemMessage> for ResponseInputItem {
+    fn from(value: ResponseInputItemMessage) -> Self {
+        Self::ResponseInputItemMessage(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputItemMessage> for ResponseInputItem {
+    fn from(value: &ResponseInputItemMessage) -> Self {
+        Self::ResponseInputItemMessage(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseOutputMessage> for ResponseInputItem {
+    fn from(value: ResponseOutputMessage) -> Self {
+        Self::ResponseOutputMessage(value)
+    }
+}
+impl ::core::convert::From<&ResponseOutputMessage> for ResponseInputItem {
+    fn from(value: &ResponseOutputMessage) -> Self {
+        Self::ResponseOutputMessage(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<EasyInputMessage> for ResponseInputItem {
+    fn from(value: EasyInputMessage) -> Self {
+        Self::EasyInputMessage(value)
+    }
+}
+impl ::core::convert::From<&EasyInputMessage> for ResponseInputItem {
+    fn from(value: &EasyInputMessage) -> Self {
+        Self::EasyInputMessage(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseFunctionToolCall> for ResponseInputItem {
+    fn from(value: ResponseFunctionToolCall) -> Self {
+        Self::ResponseFunctionToolCall(value)
+    }
+}
+impl ::core::convert::From<&ResponseFunctionToolCall> for ResponseInputItem {
+    fn from(value: &ResponseFunctionToolCall) -> Self {
+        Self::ResponseFunctionToolCall(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseInputItemFunctionCallOutput> for ResponseInputItem {
+    fn from(value: ResponseInputItemFunctionCallOutput) -> Self {
+        Self::ResponseInputItemFunctionCallOutput(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputItemFunctionCallOutput> for ResponseInputItem {
+    fn from(value: &ResponseInputItemFunctionCallOutput) -> Self {
+        Self::ResponseInputItemFunctionCallOutput(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseReasoningItem> for ResponseInputItem {
+    fn from(value: ResponseReasoningItem) -> Self {
+        Self::ResponseReasoningItem(value)
+    }
+}
+impl ::core::convert::From<&ResponseReasoningItem> for ResponseInputItem {
+    fn from(value: &ResponseReasoningItem) -> Self {
+        Self::ResponseReasoningItem(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseOutputItem {
+    ResponseOutputMessage(ResponseOutputMessage),
+    ResponseFunctionToolCall(ResponseFunctionToolCall),
+    ResponseReasoningItem(ResponseReasoningItem),
+}
+impl ::core::convert::From<ResponseOutputMessage> for ResponseOutputItem {
+    fn from(value: ResponseOutputMessage) -> Self {
+        Self::ResponseOutputMessage(value)
+    }
+}
+impl ::core::convert::From<&ResponseOutputMessage> for ResponseOutputItem {
+    fn from(value: &ResponseOutputMessage) -> Self {
+        Self::ResponseOutputMessage(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseFunctionToolCall> for ResponseOutputItem {
+    fn from(value: ResponseFunctionToolCall) -> Self {
+        Self::ResponseFunctionToolCall(value)
+    }
+}
+impl ::core::convert::From<&ResponseFunctionToolCall> for ResponseOutputItem {
+    fn from(value: &ResponseFunctionToolCall) -> Self {
+        Self::ResponseFunctionToolCall(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseReasoningItem> for ResponseOutputItem {
+    fn from(value: ResponseReasoningItem) -> Self {
+        Self::ResponseReasoningItem(value)
+    }
+}
+impl ::core::convert::From<&ResponseReasoningItem> for ResponseOutputItem {
+    fn from(value: &ResponseReasoningItem) -> Self {
+        Self::ResponseReasoningItem(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseInputContent {
+    ResponseInputText(ResponseInputText),
+    ResponseInputImage(ResponseInputImage),
+}
+impl ::core::convert::From<ResponseInputText> for ResponseInputContent {
+    fn from(value: ResponseInputText) -> Self {
+        Self::ResponseInputText(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputText> for ResponseInputContent {
+    fn from(value: &ResponseInputText) -> Self {
+        Self::ResponseInputText(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseInputImage> for ResponseInputContent {
+    fn from(value: ResponseInputImage) -> Self {
+        Self::ResponseInputImage(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputImage> for ResponseInputContent {
+    fn from(value: &ResponseInputImage) -> Self {
+        Self::ResponseInputImage(::core::clone::Clone::clone(value))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasoningEffort {
@@ -70127,8 +70566,69 @@ pub enum ReasoningEffort {
     Medium = "medium",
     High = "high",
 }
-pub type ResponseFunctionCallOutputItem = Object;
-pub type ResponseFormatTextConfig = Object;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseFunctionCallOutputItem {
+    ResponseInputTextContent(ResponseInputTextContent),
+    ResponseInputImageContent(ResponseInputImageContent),
+}
+impl ::core::convert::From<ResponseInputTextContent> for ResponseFunctionCallOutputItem {
+    fn from(value: ResponseInputTextContent) -> Self {
+        Self::ResponseInputTextContent(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputTextContent> for ResponseFunctionCallOutputItem {
+    fn from(value: &ResponseInputTextContent) -> Self {
+        Self::ResponseInputTextContent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseInputImageContent> for ResponseFunctionCallOutputItem {
+    fn from(value: ResponseInputImageContent) -> Self {
+        Self::ResponseInputImageContent(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputImageContent> for ResponseFunctionCallOutputItem {
+    fn from(value: &ResponseInputImageContent) -> Self {
+        Self::ResponseInputImageContent(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseFormatTextConfig {
+    ResponseFormatText(ResponseFormatText),
+    ResponseFormatTextJsonSchemaConfig(ResponseFormatTextJSONSchemaConfig),
+    ResponseFormatJsonObject(ResponseFormatJSONObject),
+}
+impl ::core::convert::From<ResponseFormatText> for ResponseFormatTextConfig {
+    fn from(value: ResponseFormatText) -> Self {
+        Self::ResponseFormatText(value)
+    }
+}
+impl ::core::convert::From<&ResponseFormatText> for ResponseFormatTextConfig {
+    fn from(value: &ResponseFormatText) -> Self {
+        Self::ResponseFormatText(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseFormatTextJSONSchemaConfig> for ResponseFormatTextConfig {
+    fn from(value: ResponseFormatTextJSONSchemaConfig) -> Self {
+        Self::ResponseFormatTextJsonSchemaConfig(value)
+    }
+}
+impl ::core::convert::From<&ResponseFormatTextJSONSchemaConfig> for ResponseFormatTextConfig {
+    fn from(value: &ResponseFormatTextJSONSchemaConfig) -> Self {
+        Self::ResponseFormatTextJsonSchemaConfig(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseFormatJSONObject> for ResponseFormatTextConfig {
+    fn from(value: ResponseFormatJSONObject) -> Self {
+        Self::ResponseFormatJsonObject(value)
+    }
+}
+impl ::core::convert::From<&ResponseFormatJSONObject> for ResponseFormatTextConfig {
+    fn from(value: &ResponseFormatJSONObject) -> Self {
+        Self::ResponseFormatJsonObject(::core::clone::Clone::clone(value))
+    }
+}
 pub type Ai_Cf_Baai_Bge_Base_En_V1_5_Output = Object;
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
@@ -70874,15 +71374,288 @@ pub type AiSentenceSimilarityOutput = Array<Number>;
 pub type AiTextClassificationOutput = Array<AiTextClassificationOutputItem>;
 #[allow(dead_code)]
 pub type AiTextToImageOutput = ReadableStream<Uint8Array>;
-pub type ResponseContent = Object;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseContent {
+    ResponseInputText(ResponseInputText),
+    ResponseInputImage(ResponseInputImage),
+    ResponseOutputText(ResponseOutputText),
+    ResponseOutputRefusal(ResponseOutputRefusal),
+    ResponseContentReasoningText(ResponseContentReasoningText),
+}
+impl ::core::convert::From<ResponseInputText> for ResponseContent {
+    fn from(value: ResponseInputText) -> Self {
+        Self::ResponseInputText(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputText> for ResponseContent {
+    fn from(value: &ResponseInputText) -> Self {
+        Self::ResponseInputText(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseInputImage> for ResponseContent {
+    fn from(value: ResponseInputImage) -> Self {
+        Self::ResponseInputImage(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputImage> for ResponseContent {
+    fn from(value: &ResponseInputImage) -> Self {
+        Self::ResponseInputImage(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseOutputText> for ResponseContent {
+    fn from(value: ResponseOutputText) -> Self {
+        Self::ResponseOutputText(value)
+    }
+}
+impl ::core::convert::From<&ResponseOutputText> for ResponseContent {
+    fn from(value: &ResponseOutputText) -> Self {
+        Self::ResponseOutputText(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseOutputRefusal> for ResponseContent {
+    fn from(value: ResponseOutputRefusal) -> Self {
+        Self::ResponseOutputRefusal(value)
+    }
+}
+impl ::core::convert::From<&ResponseOutputRefusal> for ResponseContent {
+    fn from(value: &ResponseOutputRefusal) -> Self {
+        Self::ResponseOutputRefusal(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseContentReasoningText> for ResponseContent {
+    fn from(value: ResponseContentReasoningText) -> Self {
+        Self::ResponseContentReasoningText(value)
+    }
+}
+impl ::core::convert::From<&ResponseContentReasoningText> for ResponseContent {
+    fn from(value: &ResponseContentReasoningText) -> Self {
+        Self::ResponseContentReasoningText(::core::clone::Clone::clone(value))
+    }
+}
 #[allow(dead_code)]
-pub type ResponseFunctionCallOutputItemList = Array<Object>;
+pub type ResponseFunctionCallOutputItemList = Array;
 #[allow(dead_code)]
-pub type ResponseInput = Array<Object>;
+pub type ResponseInput = Array;
 #[allow(dead_code)]
-pub type ResponseInputMessageContentList = Array<Object>;
-pub type ResponseItem = Object;
-pub type ResponseStreamEvent = Object;
+pub type ResponseInputMessageContentList = Array;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseItem {
+    ResponseInputMessageItem(ResponseInputMessageItem),
+    ResponseOutputMessage(ResponseOutputMessage),
+    ResponseFunctionToolCallItem(ResponseFunctionToolCallItem),
+    ResponseFunctionToolCallOutputItem(ResponseFunctionToolCallOutputItem),
+}
+impl ::core::convert::From<ResponseInputMessageItem> for ResponseItem {
+    fn from(value: ResponseInputMessageItem) -> Self {
+        Self::ResponseInputMessageItem(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputMessageItem> for ResponseItem {
+    fn from(value: &ResponseInputMessageItem) -> Self {
+        Self::ResponseInputMessageItem(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseOutputMessage> for ResponseItem {
+    fn from(value: ResponseOutputMessage) -> Self {
+        Self::ResponseOutputMessage(value)
+    }
+}
+impl ::core::convert::From<&ResponseOutputMessage> for ResponseItem {
+    fn from(value: &ResponseOutputMessage) -> Self {
+        Self::ResponseOutputMessage(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseFunctionToolCallItem> for ResponseItem {
+    fn from(value: ResponseFunctionToolCallItem) -> Self {
+        Self::ResponseFunctionToolCallItem(value)
+    }
+}
+impl ::core::convert::From<&ResponseFunctionToolCallItem> for ResponseItem {
+    fn from(value: &ResponseFunctionToolCallItem) -> Self {
+        Self::ResponseFunctionToolCallItem(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseFunctionToolCallOutputItem> for ResponseItem {
+    fn from(value: ResponseFunctionToolCallOutputItem) -> Self {
+        Self::ResponseFunctionToolCallOutputItem(value)
+    }
+}
+impl ::core::convert::From<&ResponseFunctionToolCallOutputItem> for ResponseItem {
+    fn from(value: &ResponseFunctionToolCallOutputItem) -> Self {
+        Self::ResponseFunctionToolCallOutputItem(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseStreamEvent {
+    ResponseCompletedEvent(ResponseCompletedEvent),
+    ResponseCreatedEvent(ResponseCreatedEvent),
+    ResponseErrorEvent(ResponseErrorEvent),
+    ResponseFunctionCallArgumentsDeltaEvent(ResponseFunctionCallArgumentsDeltaEvent),
+    ResponseFunctionCallArgumentsDoneEvent(ResponseFunctionCallArgumentsDoneEvent),
+    ResponseFailedEvent(ResponseFailedEvent),
+    ResponseIncompleteEvent(ResponseIncompleteEvent),
+    ResponseOutputItemAddedEvent(ResponseOutputItemAddedEvent),
+    ResponseOutputItemDoneEvent(ResponseOutputItemDoneEvent),
+    ResponseReasoningTextDeltaEvent(ResponseReasoningTextDeltaEvent),
+    ResponseReasoningTextDoneEvent(ResponseReasoningTextDoneEvent),
+    ResponseRefusalDeltaEvent(ResponseRefusalDeltaEvent),
+    ResponseRefusalDoneEvent(ResponseRefusalDoneEvent),
+    ResponseTextDeltaEvent(ResponseTextDeltaEvent),
+    ResponseTextDoneEvent(ResponseTextDoneEvent),
+}
+impl ::core::convert::From<ResponseCompletedEvent> for ResponseStreamEvent {
+    fn from(value: ResponseCompletedEvent) -> Self {
+        Self::ResponseCompletedEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseCompletedEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseCompletedEvent) -> Self {
+        Self::ResponseCompletedEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseCreatedEvent> for ResponseStreamEvent {
+    fn from(value: ResponseCreatedEvent) -> Self {
+        Self::ResponseCreatedEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseCreatedEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseCreatedEvent) -> Self {
+        Self::ResponseCreatedEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseErrorEvent> for ResponseStreamEvent {
+    fn from(value: ResponseErrorEvent) -> Self {
+        Self::ResponseErrorEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseErrorEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseErrorEvent) -> Self {
+        Self::ResponseErrorEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseFunctionCallArgumentsDeltaEvent> for ResponseStreamEvent {
+    fn from(value: ResponseFunctionCallArgumentsDeltaEvent) -> Self {
+        Self::ResponseFunctionCallArgumentsDeltaEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseFunctionCallArgumentsDeltaEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseFunctionCallArgumentsDeltaEvent) -> Self {
+        Self::ResponseFunctionCallArgumentsDeltaEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseFunctionCallArgumentsDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseFunctionCallArgumentsDoneEvent) -> Self {
+        Self::ResponseFunctionCallArgumentsDoneEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseFunctionCallArgumentsDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseFunctionCallArgumentsDoneEvent) -> Self {
+        Self::ResponseFunctionCallArgumentsDoneEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseFailedEvent> for ResponseStreamEvent {
+    fn from(value: ResponseFailedEvent) -> Self {
+        Self::ResponseFailedEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseFailedEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseFailedEvent) -> Self {
+        Self::ResponseFailedEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseIncompleteEvent> for ResponseStreamEvent {
+    fn from(value: ResponseIncompleteEvent) -> Self {
+        Self::ResponseIncompleteEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseIncompleteEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseIncompleteEvent) -> Self {
+        Self::ResponseIncompleteEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseOutputItemAddedEvent> for ResponseStreamEvent {
+    fn from(value: ResponseOutputItemAddedEvent) -> Self {
+        Self::ResponseOutputItemAddedEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseOutputItemAddedEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseOutputItemAddedEvent) -> Self {
+        Self::ResponseOutputItemAddedEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseOutputItemDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseOutputItemDoneEvent) -> Self {
+        Self::ResponseOutputItemDoneEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseOutputItemDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseOutputItemDoneEvent) -> Self {
+        Self::ResponseOutputItemDoneEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseReasoningTextDeltaEvent> for ResponseStreamEvent {
+    fn from(value: ResponseReasoningTextDeltaEvent) -> Self {
+        Self::ResponseReasoningTextDeltaEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseReasoningTextDeltaEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseReasoningTextDeltaEvent) -> Self {
+        Self::ResponseReasoningTextDeltaEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseReasoningTextDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseReasoningTextDoneEvent) -> Self {
+        Self::ResponseReasoningTextDoneEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseReasoningTextDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseReasoningTextDoneEvent) -> Self {
+        Self::ResponseReasoningTextDoneEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseRefusalDeltaEvent> for ResponseStreamEvent {
+    fn from(value: ResponseRefusalDeltaEvent) -> Self {
+        Self::ResponseRefusalDeltaEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseRefusalDeltaEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseRefusalDeltaEvent) -> Self {
+        Self::ResponseRefusalDeltaEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseRefusalDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseRefusalDoneEvent) -> Self {
+        Self::ResponseRefusalDoneEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseRefusalDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseRefusalDoneEvent) -> Self {
+        Self::ResponseRefusalDoneEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseTextDeltaEvent> for ResponseStreamEvent {
+    fn from(value: ResponseTextDeltaEvent) -> Self {
+        Self::ResponseTextDeltaEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseTextDeltaEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseTextDeltaEvent) -> Self {
+        Self::ResponseTextDeltaEvent(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseTextDoneEvent> for ResponseStreamEvent {
+    fn from(value: ResponseTextDoneEvent) -> Self {
+        Self::ResponseTextDoneEvent(value)
+    }
+}
+impl ::core::convert::From<&ResponseTextDoneEvent> for ResponseStreamEvent {
+    fn from(value: &ResponseTextDoneEvent) -> Self {
+        Self::ResponseTextDoneEvent(::core::clone::Clone::clone(value))
+    }
+}
 #[allow(dead_code)]
 pub type Tool = ResponsesFunctionTool;
 #[allow(dead_code)]
@@ -71052,7 +71825,7 @@ impl ::core::convert::From<&EventTargetEventListenerOptions> for RemoveEventList
         Self::EventTargetEventListenerOptions(::core::clone::Clone::clone(value))
     }
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DispatchEventEvent {
     FetchEvent(FetchEvent),
@@ -73312,18 +74085,8 @@ pub enum R2ListOptionsInclude {
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum R2BucketGetResult {
-    R2Object(R2Object),
     R2ObjectBody(R2ObjectBody),
-}
-impl ::core::convert::From<R2Object> for R2BucketGetResult {
-    fn from(value: R2Object) -> Self {
-        Self::R2Object(value)
-    }
-}
-impl ::core::convert::From<&R2Object> for R2BucketGetResult {
-    fn from(value: &R2Object) -> Self {
-        Self::R2Object(::core::clone::Clone::clone(value))
-    }
+    R2Object(R2Object),
 }
 impl ::core::convert::From<R2ObjectBody> for R2BucketGetResult {
     fn from(value: R2ObjectBody) -> Self {
@@ -73333,6 +74096,16 @@ impl ::core::convert::From<R2ObjectBody> for R2BucketGetResult {
 impl ::core::convert::From<&R2ObjectBody> for R2BucketGetResult {
     fn from(value: &R2ObjectBody) -> Self {
         Self::R2ObjectBody(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<R2Object> for R2BucketGetResult {
+    fn from(value: R2Object) -> Self {
+        Self::R2Object(value)
+    }
+}
+impl ::core::convert::From<&R2Object> for R2BucketGetResult {
+    fn from(value: &R2Object) -> Self {
+        Self::R2Object(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
@@ -75146,7 +75919,7 @@ impl ::core::convert::From<&ResponseConversationParam> for ResponsesInputConvers
 #[derive(Clone, Debug)]
 pub enum ResponsesInputInput {
     String(String),
-    VecOfResponseInputItem(Vec<Object>),
+    VecOfResponseInputItem(Vec<ResponseInputItem>),
 }
 impl ::core::convert::From<&str> for ResponsesInputInput {
     fn from(value: &str) -> Self {
@@ -75173,13 +75946,13 @@ impl ::core::convert::From<&::js_sys::JsString> for ResponsesInputInput {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<Object>> for ResponsesInputInput {
-    fn from(value: Vec<Object>) -> Self {
+impl ::core::convert::From<Vec<ResponseInputItem>> for ResponsesInputInput {
+    fn from(value: Vec<ResponseInputItem>) -> Self {
         Self::VecOfResponseInputItem(value)
     }
 }
-impl ::core::convert::From<&Vec<Object>> for ResponsesInputInput {
-    fn from(value: &Vec<Object>) -> Self {
+impl ::core::convert::From<&Vec<ResponseInputItem>> for ResponsesInputInput {
+    fn from(value: &Vec<ResponseInputItem>) -> Self {
         Self::VecOfResponseInputItem(::core::clone::Clone::clone(value))
     }
 }
@@ -75192,7 +75965,7 @@ pub enum ResponsesInputServiceTier {
     Scale = "scale",
     Priority = "priority",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponsesInputToolChoice {
     ToolChoiceOptions(ToolChoiceOptions),
@@ -75228,7 +76001,7 @@ pub enum ResponsesInputTruncation {
 #[derive(Clone, Debug)]
 pub enum ResponsesOutputInstructions {
     String(String),
-    VecOfResponseInputItem(Vec<Object>),
+    VecOfResponseInputItem(Vec<ResponseInputItem>),
 }
 impl ::core::convert::From<&str> for ResponsesOutputInstructions {
     fn from(value: &str) -> Self {
@@ -75255,13 +76028,13 @@ impl ::core::convert::From<&::js_sys::JsString> for ResponsesOutputInstructions 
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<Object>> for ResponsesOutputInstructions {
-    fn from(value: Vec<Object>) -> Self {
+impl ::core::convert::From<Vec<ResponseInputItem>> for ResponsesOutputInstructions {
+    fn from(value: Vec<ResponseInputItem>) -> Self {
         Self::VecOfResponseInputItem(value)
     }
 }
-impl ::core::convert::From<&Vec<Object>> for ResponsesOutputInstructions {
-    fn from(value: &Vec<Object>) -> Self {
+impl ::core::convert::From<&Vec<ResponseInputItem>> for ResponsesOutputInstructions {
+    fn from(value: &Vec<ResponseInputItem>) -> Self {
         Self::VecOfResponseInputItem(::core::clone::Clone::clone(value))
     }
 }
@@ -75270,7 +76043,7 @@ impl ::core::convert::From<&Vec<Object>> for ResponsesOutputInstructions {
 pub enum ResponsesOutputObject {
     Response = "response",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponsesOutputToolChoice {
     ToolChoiceOptions(ToolChoiceOptions),
@@ -75315,7 +76088,7 @@ pub enum ResponsesOutputTruncation {
 #[derive(Clone, Debug)]
 pub enum EasyInputMessageContent {
     String(String),
-    VecOfResponseInputContent(Vec<Object>),
+    VecOfResponseInputContent(Vec<ResponseInputContent>),
 }
 impl ::core::convert::From<&str> for EasyInputMessageContent {
     fn from(value: &str) -> Self {
@@ -75342,13 +76115,13 @@ impl ::core::convert::From<&::js_sys::JsString> for EasyInputMessageContent {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<Object>> for EasyInputMessageContent {
-    fn from(value: Vec<Object>) -> Self {
+impl ::core::convert::From<Vec<ResponseInputContent>> for EasyInputMessageContent {
+    fn from(value: Vec<ResponseInputContent>) -> Self {
         Self::VecOfResponseInputContent(value)
     }
 }
-impl ::core::convert::From<&Vec<Object>> for EasyInputMessageContent {
-    fn from(value: &Vec<Object>) -> Self {
+impl ::core::convert::From<&Vec<ResponseInputContent>> for EasyInputMessageContent {
+    fn from(value: &Vec<ResponseInputContent>) -> Self {
         Self::VecOfResponseInputContent(::core::clone::Clone::clone(value))
     }
 }
@@ -75376,11 +76149,12 @@ pub enum ResponseIncompleteDetailsReason {
     MaxOutputTokens = "max_output_tokens",
     ContentFilter = "content_filter",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponsePromptVariables {
     String(String),
-    Object(Object),
+    ResponseInputText(ResponseInputText),
+    ResponseInputImage(ResponseInputImage),
 }
 impl ::core::convert::From<&str> for ResponsePromptVariables {
     fn from(value: &str) -> Self {
@@ -75407,38 +76181,24 @@ impl ::core::convert::From<&::js_sys::JsString> for ResponsePromptVariables {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Object> for ResponsePromptVariables {
-    fn from(value: Object) -> Self {
-        Self::Object(value)
-    }
-}
-impl ::core::convert::From<&Object> for ResponsePromptVariables {
-    fn from(value: &Object) -> Self {
-        Self::Object(::core::clone::Clone::clone(value))
-    }
-}
 impl ::core::convert::From<ResponseInputText> for ResponsePromptVariables {
     fn from(value: ResponseInputText) -> Self {
-        Self::Object(::core::convert::Into::into(value))
+        Self::ResponseInputText(value)
     }
 }
 impl ::core::convert::From<&ResponseInputText> for ResponsePromptVariables {
     fn from(value: &ResponseInputText) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
+        Self::ResponseInputText(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<ResponseInputImage> for ResponsePromptVariables {
     fn from(value: ResponseInputImage) -> Self {
-        Self::Object(::core::convert::Into::into(value))
+        Self::ResponseInputImage(value)
     }
 }
 impl ::core::convert::From<&ResponseInputImage> for ResponsePromptVariables {
     fn from(value: &ResponseInputImage) -> Self {
-        Self::Object(::core::convert::Into::into(::core::clone::Clone::clone(
-            value,
-        )))
+        Self::ResponseInputImage(::core::clone::Clone::clone(value))
     }
 }
 #[wasm_bindgen(private)]
@@ -75473,12 +76233,37 @@ pub enum ResponseContentReasoningTextType {
 pub enum ResponseCreatedEventType {
     ResponseCreated = "response.created",
 }
-pub type ResponseInputTextOrResponseInputImage = Object;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseInputTextOrResponseInputImage {
+    ResponseInputText(ResponseInputText),
+    ResponseInputImage(ResponseInputImage),
+}
+impl ::core::convert::From<ResponseInputText> for ResponseInputTextOrResponseInputImage {
+    fn from(value: ResponseInputText) -> Self {
+        Self::ResponseInputText(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputText> for ResponseInputTextOrResponseInputImage {
+    fn from(value: &ResponseInputText) -> Self {
+        Self::ResponseInputText(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseInputImage> for ResponseInputTextOrResponseInputImage {
+    fn from(value: ResponseInputImage) -> Self {
+        Self::ResponseInputImage(value)
+    }
+}
+impl ::core::convert::From<&ResponseInputImage> for ResponseInputTextOrResponseInputImage {
+    fn from(value: &ResponseInputImage) -> Self {
+        Self::ResponseInputImage(::core::clone::Clone::clone(value))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseCustomToolCallOutputOutput {
     String(String),
-    VecOfResponseInputTextOrResponseInputImage(Vec<Object>),
+    VecOfResponseInputTextOrResponseInputImage(Vec<ResponseInputTextOrResponseInputImage>),
 }
 impl ::core::convert::From<&str> for ResponseCustomToolCallOutputOutput {
     fn from(value: &str) -> Self {
@@ -75505,13 +76290,17 @@ impl ::core::convert::From<&::js_sys::JsString> for ResponseCustomToolCallOutput
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<Object>> for ResponseCustomToolCallOutputOutput {
-    fn from(value: Vec<Object>) -> Self {
+impl ::core::convert::From<Vec<ResponseInputTextOrResponseInputImage>>
+    for ResponseCustomToolCallOutputOutput
+{
+    fn from(value: Vec<ResponseInputTextOrResponseInputImage>) -> Self {
         Self::VecOfResponseInputTextOrResponseInputImage(value)
     }
 }
-impl ::core::convert::From<&Vec<Object>> for ResponseCustomToolCallOutputOutput {
-    fn from(value: &Vec<Object>) -> Self {
+impl ::core::convert::From<&Vec<ResponseInputTextOrResponseInputImage>>
+    for ResponseCustomToolCallOutputOutput
+{
+    fn from(value: &Vec<ResponseInputTextOrResponseInputImage>) -> Self {
         Self::VecOfResponseInputTextOrResponseInputImage(::core::clone::Clone::clone(value))
     }
 }
@@ -75593,7 +76382,7 @@ pub enum ResponseFunctionToolCallStatus {
 #[derive(Clone, Debug)]
 pub enum ResponseFunctionToolCallOutputItemOutput {
     String(String),
-    VecOfResponseInputTextOrResponseInputImage(Vec<Object>),
+    VecOfResponseInputTextOrResponseInputImage(Vec<ResponseInputTextOrResponseInputImage>),
 }
 impl ::core::convert::From<&str> for ResponseFunctionToolCallOutputItemOutput {
     fn from(value: &str) -> Self {
@@ -75620,13 +76409,17 @@ impl ::core::convert::From<&::js_sys::JsString> for ResponseFunctionToolCallOutp
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<Object>> for ResponseFunctionToolCallOutputItemOutput {
-    fn from(value: Vec<Object>) -> Self {
+impl ::core::convert::From<Vec<ResponseInputTextOrResponseInputImage>>
+    for ResponseFunctionToolCallOutputItemOutput
+{
+    fn from(value: Vec<ResponseInputTextOrResponseInputImage>) -> Self {
         Self::VecOfResponseInputTextOrResponseInputImage(value)
     }
 }
-impl ::core::convert::From<&Vec<Object>> for ResponseFunctionToolCallOutputItemOutput {
-    fn from(value: &Vec<Object>) -> Self {
+impl ::core::convert::From<&Vec<ResponseInputTextOrResponseInputImage>>
+    for ResponseFunctionToolCallOutputItemOutput
+{
+    fn from(value: &Vec<ResponseInputTextOrResponseInputImage>) -> Self {
         Self::VecOfResponseInputTextOrResponseInputImage(::core::clone::Clone::clone(value))
     }
 }
@@ -75675,7 +76468,7 @@ pub enum ResponseInputImageContentDetail {
 #[derive(Clone, Debug)]
 pub enum ResponseInputItemFunctionCallOutputOutput {
     String(String),
-    VecOfResponseFunctionCallOutputItem(Vec<Object>),
+    VecOfResponseFunctionCallOutputItem(Vec<ResponseFunctionCallOutputItem>),
 }
 impl ::core::convert::From<&str> for ResponseInputItemFunctionCallOutputOutput {
     fn from(value: &str) -> Self {
@@ -75702,13 +76495,17 @@ impl ::core::convert::From<&::js_sys::JsString> for ResponseInputItemFunctionCal
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<Vec<Object>> for ResponseInputItemFunctionCallOutputOutput {
-    fn from(value: Vec<Object>) -> Self {
+impl ::core::convert::From<Vec<ResponseFunctionCallOutputItem>>
+    for ResponseInputItemFunctionCallOutputOutput
+{
+    fn from(value: Vec<ResponseFunctionCallOutputItem>) -> Self {
         Self::VecOfResponseFunctionCallOutputItem(value)
     }
 }
-impl ::core::convert::From<&Vec<Object>> for ResponseInputItemFunctionCallOutputOutput {
-    fn from(value: &Vec<Object>) -> Self {
+impl ::core::convert::From<&Vec<ResponseFunctionCallOutputItem>>
+    for ResponseInputItemFunctionCallOutputOutput
+{
+    fn from(value: &Vec<ResponseFunctionCallOutputItem>) -> Self {
         Self::VecOfResponseFunctionCallOutputItem(::core::clone::Clone::clone(value))
     }
 }
@@ -75782,7 +76579,32 @@ pub enum ResponseOutputItemAddedEventType {
 pub enum ResponseOutputItemDoneEventType {
     ResponseOutputItemDone = "response.output_item.done",
 }
-pub type ResponseOutputMessageContent = Object;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ResponseOutputMessageContent {
+    ResponseOutputText(ResponseOutputText),
+    ResponseOutputRefusal(ResponseOutputRefusal),
+}
+impl ::core::convert::From<ResponseOutputText> for ResponseOutputMessageContent {
+    fn from(value: ResponseOutputText) -> Self {
+        Self::ResponseOutputText(value)
+    }
+}
+impl ::core::convert::From<&ResponseOutputText> for ResponseOutputMessageContent {
+    fn from(value: &ResponseOutputText) -> Self {
+        Self::ResponseOutputText(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ResponseOutputRefusal> for ResponseOutputMessageContent {
+    fn from(value: ResponseOutputRefusal) -> Self {
+        Self::ResponseOutputRefusal(value)
+    }
+}
+impl ::core::convert::From<&ResponseOutputRefusal> for ResponseOutputMessageContent {
+    fn from(value: &ResponseOutputRefusal) -> Self {
+        Self::ResponseOutputRefusal(::core::clone::Clone::clone(value))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResponseOutputMessageStatus {
@@ -77729,9 +78551,59 @@ pub enum CompoundFilterType {
     And = "and",
     Or = "or",
 }
-pub type AutoRagSearchRequestFilters = Object;
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AutoRagSearchRequestFilters {
+    CompoundFilter(CompoundFilter),
+    ComparisonFilter(ComparisonFilter),
+}
+impl ::core::convert::From<CompoundFilter> for AutoRagSearchRequestFilters {
+    fn from(value: CompoundFilter) -> Self {
+        Self::CompoundFilter(value)
+    }
+}
+impl ::core::convert::From<&CompoundFilter> for AutoRagSearchRequestFilters {
+    fn from(value: &CompoundFilter) -> Self {
+        Self::CompoundFilter(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ComparisonFilter> for AutoRagSearchRequestFilters {
+    fn from(value: ComparisonFilter) -> Self {
+        Self::ComparisonFilter(value)
+    }
+}
+impl ::core::convert::From<&ComparisonFilter> for AutoRagSearchRequestFilters {
+    fn from(value: &ComparisonFilter) -> Self {
+        Self::ComparisonFilter(::core::clone::Clone::clone(value))
+    }
+}
 pub type AutoRagAiSearchRequestStreamingStream = bool;
-pub type AutoRagAiSearchRequestStreamingFilters = Object;
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum AutoRagAiSearchRequestStreamingFilters {
+    CompoundFilter(CompoundFilter),
+    ComparisonFilter(ComparisonFilter),
+}
+impl ::core::convert::From<CompoundFilter> for AutoRagAiSearchRequestStreamingFilters {
+    fn from(value: CompoundFilter) -> Self {
+        Self::CompoundFilter(value)
+    }
+}
+impl ::core::convert::From<&CompoundFilter> for AutoRagAiSearchRequestStreamingFilters {
+    fn from(value: &CompoundFilter) -> Self {
+        Self::CompoundFilter(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ComparisonFilter> for AutoRagAiSearchRequestStreamingFilters {
+    fn from(value: ComparisonFilter) -> Self {
+        Self::ComparisonFilter(value)
+    }
+}
+impl ::core::convert::From<&ComparisonFilter> for AutoRagAiSearchRequestStreamingFilters {
+    fn from(value: &ComparisonFilter) -> Self {
+        Self::ComparisonFilter(::core::clone::Clone::clone(value))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AutoRagSearchResponseObject {
@@ -77880,8 +78752,82 @@ pub enum RequestInitCfPropertiesImageFlip {
 pub enum RequestInitCfPropertiesImageCompression {
     Fast = "fast",
 }
-pub type IncomingRequestCfPropertiesTlsClientAuth = Object;
-pub type IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth = Object;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum IncomingRequestCfPropertiesTlsClientAuth {
+    IncomingRequestCfPropertiesTlsClientAuth(IncomingRequestCfPropertiesTLSClientAuth),
+    IncomingRequestCfPropertiesTlsClientAuthPlaceholder(
+        IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+    ),
+}
+impl ::core::convert::From<IncomingRequestCfPropertiesTLSClientAuth>
+    for IncomingRequestCfPropertiesTlsClientAuth
+{
+    fn from(value: IncomingRequestCfPropertiesTLSClientAuth) -> Self {
+        Self::IncomingRequestCfPropertiesTlsClientAuth(value)
+    }
+}
+impl ::core::convert::From<&IncomingRequestCfPropertiesTLSClientAuth>
+    for IncomingRequestCfPropertiesTlsClientAuth
+{
+    fn from(value: &IncomingRequestCfPropertiesTLSClientAuth) -> Self {
+        Self::IncomingRequestCfPropertiesTlsClientAuth(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<IncomingRequestCfPropertiesTLSClientAuthPlaceholder>
+    for IncomingRequestCfPropertiesTlsClientAuth
+{
+    fn from(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Self {
+        Self::IncomingRequestCfPropertiesTlsClientAuthPlaceholder(value)
+    }
+}
+impl ::core::convert::From<&IncomingRequestCfPropertiesTLSClientAuthPlaceholder>
+    for IncomingRequestCfPropertiesTlsClientAuth
+{
+    fn from(value: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Self {
+        Self::IncomingRequestCfPropertiesTlsClientAuthPlaceholder(::core::clone::Clone::clone(
+            value,
+        ))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth {
+    IncomingRequestCfPropertiesTlsClientAuth(IncomingRequestCfPropertiesTLSClientAuth),
+    IncomingRequestCfPropertiesTlsClientAuthPlaceholder(
+        IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
+    ),
+}
+impl ::core::convert::From<IncomingRequestCfPropertiesTLSClientAuth>
+    for IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth
+{
+    fn from(value: IncomingRequestCfPropertiesTLSClientAuth) -> Self {
+        Self::IncomingRequestCfPropertiesTlsClientAuth(value)
+    }
+}
+impl ::core::convert::From<&IncomingRequestCfPropertiesTLSClientAuth>
+    for IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth
+{
+    fn from(value: &IncomingRequestCfPropertiesTLSClientAuth) -> Self {
+        Self::IncomingRequestCfPropertiesTlsClientAuth(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<IncomingRequestCfPropertiesTLSClientAuthPlaceholder>
+    for IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth
+{
+    fn from(value: IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Self {
+        Self::IncomingRequestCfPropertiesTlsClientAuthPlaceholder(value)
+    }
+}
+impl ::core::convert::From<&IncomingRequestCfPropertiesTLSClientAuthPlaceholder>
+    for IncomingRequestCfPropertiesCloudflareAccessOrApiShieldTlsClientAuth
+{
+    fn from(value: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder) -> Self {
+        Self::IncomingRequestCfPropertiesTlsClientAuthPlaceholder(::core::clone::Clone::clone(
+            value,
+        ))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IncomingRequestCfPropertiesGeographicInformationCountry {
@@ -78608,7 +79554,7 @@ pub enum ImageTransformFlip {
 pub enum ImageTransformSegment {
     Foreground = "foreground",
 }
-#[wasm_bindgen(private, fallback)]
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ImageTransformGravityKind {
     Face = "face",
@@ -80981,7 +81927,7 @@ impl ::core::convert::From<&Promise<Response>> for ExportedHandlerFetchHandlerKi
 #[derive(Clone, Debug)]
 pub enum ExportedHandlerTailStreamHandlerKind {
     Promise(Promise),
-    Function(Function<fn(tail_stream::TailEvent<Object>) -> JsOption<Promise<Undefined>>>),
+    Function(Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>),
     TailEventHandlerObject(tail_stream::TailEventHandlerObject),
 }
 impl ::core::convert::From<Promise> for ExportedHandlerTailStreamHandlerKind {
@@ -80994,25 +81940,17 @@ impl ::core::convert::From<&Promise> for ExportedHandlerTailStreamHandlerKind {
         Self::Promise(::core::clone::Clone::clone(value))
     }
 }
-impl
-    ::core::convert::From<
-        Function<fn(tail_stream::TailEvent<Object>) -> JsOption<Promise<Undefined>>>,
-    > for ExportedHandlerTailStreamHandlerKind
+impl ::core::convert::From<Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>>
+    for ExportedHandlerTailStreamHandlerKind
 {
-    fn from(
-        value: Function<fn(tail_stream::TailEvent<Object>) -> JsOption<Promise<Undefined>>>,
-    ) -> Self {
+    fn from(value: Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>) -> Self {
         Self::Function(value)
     }
 }
-impl
-    ::core::convert::From<
-        &Function<fn(tail_stream::TailEvent<Object>) -> JsOption<Promise<Undefined>>>,
-    > for ExportedHandlerTailStreamHandlerKind
+impl ::core::convert::From<&Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>>
+    for ExportedHandlerTailStreamHandlerKind
 {
-    fn from(
-        value: &Function<fn(tail_stream::TailEvent<Object>) -> JsOption<Promise<Undefined>>>,
-    ) -> Self {
+    fn from(value: &Function<fn(tail_stream::TailEvent) -> JsOption<Promise<Undefined>>>) -> Self {
         Self::Function(::core::clone::Clone::clone(value))
     }
 }

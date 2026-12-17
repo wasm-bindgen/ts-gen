@@ -74,6 +74,7 @@ interface Outline {
   set id(value: str);
 }
 
+@js(instance = [radius])
 interface Circle extends Outline {
   @js(object = { id = id, radius = radius })
   new(id: str, radius: f64);

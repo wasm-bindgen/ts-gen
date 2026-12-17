@@ -222,6 +222,23 @@ impl<'a> Gen<'a> {
         js.last().cloned().unwrap_or_default()
     }
 
+    /// The JS path of the class at `loc`, one of the lib `lib` where the
+    /// IR doesn't declare it: what a test in JS names it by.
+    pub(crate) fn js_path_of(&self, loc: &Location, lib: Option<usize>) -> Vec<String> {
+        let module = loc.module.as_deref();
+        if lib.is_some() {
+            return self.symbols.js_path_in(module, &loc.path, lib);
+        }
+        let ns = &loc.path[..loc.path.len().saturating_sub(1)];
+        let at = At {
+            module,
+            ns: ns.iter().map(String::as_str).collect(),
+        };
+        let mut js = self.js_namespace(&at);
+        js.push(self.js_name(loc));
+        js
+    }
+
     /// The name the type at `loc` is declared under, before one the
     /// output spells bare is moved aside: what names its builder.
     pub(crate) fn type_name<'l>(&'l self, loc: &'l Location) -> &'l str {

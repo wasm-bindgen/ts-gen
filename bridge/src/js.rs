@@ -2086,9 +2086,9 @@ impl<'a, 'b> Glue<'a, 'b> {
 
     /// An `instance` test (§4): an `instanceof` one of the alternatives'
     /// classes, any object for one that names none, then its property
-    /// predicates. As a `value` check, a class with no value at runtime
-    /// takes any object, as its own check does (§8). As an arm's test it
-    /// never matches.
+    /// predicates, `===` a literal or `in` the value. As a `value` check,
+    /// a class with no value at runtime takes any object, as its own
+    /// check does (§8). As an arm's test it never matches.
     pub(crate) fn instance_test(&mut self, alts: &[Alt], v: &str, value: bool) -> Result<String> {
         let mut out = Vec::new();
         for a in alts {
@@ -2104,7 +2104,10 @@ impl<'a, 'b> Glue<'a, 'b> {
                 None => format!("$isObject({v})"),
             };
             for (k, l) in &a.props {
-                let _ = write!(t, " && {} === {}", prop(v, k), lit(l));
+                let _ = match l {
+                    Some(l) => write!(t, " && {} === {}", prop(v, k), lit(l)),
+                    None => write!(t, " && {} in {v}", js_str(k)),
+                };
             }
             out.push(t);
         }

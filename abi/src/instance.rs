@@ -1,6 +1,8 @@
 //! The `instance` test of a class, an interface or an enum arm (IR.md §4),
 //! read through the declarations it names.
 
+use std::collections::HashSet;
+
 use crate::ir::*;
 use crate::resolve::{Context, Location, Symbols, TypeDecl};
 
@@ -17,11 +19,12 @@ pub enum Head {
 }
 
 /// One alternative of a test: an instance of `head`, any object when it
-/// has none, with each property `===` its literal.
+/// has none, with each property `===` its literal, or `in` the value
+/// where it has none.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Alt {
     pub head: Option<Head>,
-    pub props: Vec<(String, Literal)>,
+    pub props: Vec<(String, Option<Literal>)>,
 }
 
 /// `preds`, written in `cx`, as the alternatives a value is tested
@@ -43,6 +46,91 @@ pub fn of_type(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<V
         props: Vec::new(),
     };
     alts(symbols, &[pred], cx)
+}
+
+/// The test of an arm that holds the class or interface `path` names in
+/// `cx` (IR.md §8): its `instance`, or else `instanceof` a class. `None`
+/// for an interface with neither, which is tested as any object.
+pub fn of_arm(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<Vec<Alt>> {
+    if let Some(alts) = of_type(symbols, path, cx) {
+        return Some(alts);
+    }
+    match class(symbols, path, cx) {
+        head @ Head::Class(..) => Some(vec![Alt {
+            head: Some(head),
+            props: Vec::new(),
+        }]),
+        _ => None,
+    }
+}
+
+/// What every value of the class or interface `path` names in `cx`
+/// passes: its arm's test ([`of_arm`]), and for an interface that of each
+/// class and interface it extends as well, which its own test needn't
+/// state. `None` where that is any object.
+pub fn held(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<Vec<Alt>> {
+    held_at(symbols, path, cx, &mut HashSet::new())
+}
+
+/// [`held`], with the interfaces whose tests it has: one reached again,
+/// by another of the interfaces that extend it, adds nothing.
+fn held_at(
+    symbols: &Symbols<'_>,
+    path: &Path,
+    cx: &Context<'_>,
+    seen: &mut HashSet<(Option<usize>, Location)>,
+) -> Option<Vec<Alt>> {
+    let (Some((loc, TypeDecl::Class(c))), Some(inside)) =
+        (symbols.resolve_decl(path, cx), symbols.inside(path, cx))
+    else {
+        return of_arm(symbols, path, cx);
+    };
+    if c.kind == ClassKind::Interface && !seen.insert((symbols.lib_of(path, cx), loc)) {
+        return None;
+    }
+    let own = of_arm(symbols, path, cx);
+    if c.kind != ClassKind::Interface {
+        return own;
+    }
+    let mut held = own;
+    for p in &c.extends {
+        if let Some(parent) = held_at(symbols, &p.path, &inside, seen) {
+            held = Some(match held {
+                Some(held) => both(symbols, &held, &parent),
+                None => parent,
+            });
+        }
+    }
+    held
+}
+
+/// The test of passing `a` and `b`: each pair of their alternatives that
+/// one value can pass, as the narrower class of the two with the
+/// properties of both. `a` where there is none.
+fn both(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> Vec<Alt> {
+    let mut out: Vec<Alt> = Vec::new();
+    for x in a {
+        for y in b {
+            let head = match (&x.head, &y.head) {
+                (None, h) | (h, None) => h.clone(),
+                (Some(xh), Some(yh)) if is_a(symbols, xh, yh, 0) => Some(xh.clone()),
+                (Some(xh), Some(yh)) if is_a(symbols, yh, xh, 0) => Some(yh.clone()),
+                _ => continue,
+            };
+            let mut props = x.props.clone();
+            for prop in &y.props {
+                add(&mut props, prop);
+            }
+            let alt = Alt { head, props };
+            if !out.contains(&alt) {
+                out.push(alt);
+            }
+        }
+    }
+    match out.is_empty() {
+        true => a.to_vec(),
+        false => out,
+    }
 }
 
 /// The class an error arm's `new` names in `cx` (IR.md §15): an IR
@@ -69,7 +157,8 @@ pub fn constructs(symbols: &Symbols<'_>, preds: &[InstancePred], cx: &Context<'_
 
 /// Whether every value that passes `a` passes `b`: each alternative of
 /// `a` tests for the class of one of `b`'s, or a subclass of it, and for
-/// every property that one does.
+/// every property that one does. A property that is `===` a literal is
+/// `in` the value too.
 pub fn implies(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> bool {
     a.iter().all(|x| {
         b.iter().any(|y| {
@@ -78,9 +167,70 @@ pub fn implies(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> bool {
                 (None, Some(_)) => false,
                 (Some(x), Some(y)) => is_a(symbols, x, y, 0),
             };
-            head && y.props.iter().all(|p| x.props.contains(p))
+            let tested = |(k, is): &(String, Option<Literal>)| {
+                x.props
+                    .iter()
+                    .any(|(xk, xis)| xk == k && (is.is_none() || xis == is))
+            };
+            head && y.props.iter().all(tested)
         })
     })
+}
+
+/// Whether `alts` tests for nothing but properties being there, in any
+/// object: one of a class it doesn't name may have them, as a `Response`
+/// has a `body` too. A property `===` a literal is no such test.
+pub fn open(alts: &[Alt]) -> bool {
+    let there = |a: &Alt| a.head.is_none() && a.props.iter().all(|(_, is)| is.is_none());
+    alts.iter().all(there)
+}
+
+/// Whether a value of the class `head` is a `buffer`'s too (IR.md §8):
+/// the class is `ArrayBuffer` or a view of one, a typed array or a
+/// `DataView`, or it extends one of them.
+pub fn is_buffer(symbols: &Symbols<'_>, head: &Head) -> bool {
+    buffer_at(symbols, head, 0)
+}
+
+fn buffer_at(symbols: &Symbols<'_>, head: &Head, depth: usize) -> bool {
+    let named = |name: &str| {
+        let view = |s: Scalar| s.typed_array() == Some(name);
+        matches!(name, "ArrayBuffer" | "DataView" | "Uint8ClampedArray")
+            || Scalar::ALL.into_iter().any(view)
+    };
+    let (loc, lib) = match head {
+        Head::Class(loc, lib) => (loc, lib),
+        Head::Global(path) => return matches!(path.segments.as_slice(), [name] if named(name)),
+        Head::Interface(_) => return false,
+    };
+    if loc.module.is_none() && matches!(loc.path.as_slice(), [name] if named(name)) {
+        return true;
+    }
+    let cx = Context {
+        lib: *lib,
+        ..Context::default()
+    };
+    let path = loc.absolute();
+    let (Some((_, TypeDecl::Class(c))), Some(inside)) =
+        (symbols.resolve_decl(&path, &cx), symbols.inside(&path, &cx))
+    else {
+        return false;
+    };
+    depth < 32
+        && c.extends
+            .iter()
+            .any(|p| buffer_at(symbols, &class(symbols, &p.path, &inside), depth + 1))
+}
+
+/// Whether the test `a` passes values the arm of `b` is for, `b` being
+/// the narrower, so that `b` is tested first: `of_a` and `of_b` are what
+/// every value of each arm passes ([`held`]). It passes them all
+/// ([`implies`]), or, [`open`] where `b` names a class, may pass some.
+/// Not where each value `a` is for passes `b`: then `b` is the wider, or
+/// the two are one test and no order tells them apart.
+pub fn takes(symbols: &Symbols<'_>, a: &[Alt], of_a: &[Alt], b: &[Alt], of_b: &[Alt]) -> bool {
+    let classed = b.iter().any(|y| y.head.is_some());
+    !implies(symbols, of_a, b) && (implies(symbols, of_b, a) || open(a) && classed)
 }
 
 fn is_a(symbols: &Symbols<'_>, sub: &Head, sup: &Head, depth: usize) -> bool {
@@ -121,7 +271,10 @@ pub fn spell(alts: &[Alt]) -> String {
                 let props: Vec<String> = a
                     .props
                     .iter()
-                    .map(|(k, v)| format!("{k} = {}", crate::text::literal(v)))
+                    .map(|(k, v)| match v {
+                        Some(v) => format!("{k} = {}", crate::text::literal(v)),
+                        None => k.clone(),
+                    })
                     .collect();
                 s.push_str(&format!("[{}]", props.join(", ")));
             }
@@ -129,6 +282,41 @@ pub fn spell(alts: &[Alt]) -> String {
         })
         .collect();
     alts.join(" | ")
+}
+
+/// What holds of a value that passes `alt`, as a warning says it: the
+/// literals its properties hold (``its `role` is "user"``), or else the
+/// test as it's written.
+pub fn describe(alt: &Alt) -> String {
+    let literals: Option<Vec<String>> = alt
+        .props
+        .iter()
+        .map(|(name, is)| {
+            let is = crate::text::literal(is.as_ref()?);
+            Some(format!("`{name}` is {is}"))
+        })
+        .collect();
+    match literals {
+        Some(literals) if alt.head.is_none() && !literals.is_empty() => {
+            format!("its {}", literals.join(" and "))
+        }
+        _ => format!("it passes `{}`", spell(std::slice::from_ref(alt))),
+    }
+}
+
+/// Adds `prop` to the properties one alternative tests: once, and a
+/// property that is `===` a literal isn't also tested for being there.
+fn add(props: &mut Vec<(String, Option<Literal>)>, prop: &(String, Option<Literal>)) {
+    let (k, is) = prop;
+    match is {
+        Some(_) if props.contains(prop) => {}
+        Some(_) => {
+            props.retain(|(pk, pis)| pk != k || pis.is_some());
+            props.push(prop.clone());
+        }
+        None if props.iter().any(|(pk, _)| pk == k) => {}
+        None => props.push(prop.clone()),
+    }
 }
 
 type Seen = Vec<(Option<usize>, Location)>;
@@ -150,9 +338,7 @@ fn expand(
         };
         for mut a in heads {
             for prop in &p.props {
-                if !a.props.contains(prop) {
-                    a.props.push(prop.clone());
-                }
+                add(&mut a.props, prop);
             }
             if !out.contains(&a) {
                 out.push(a);

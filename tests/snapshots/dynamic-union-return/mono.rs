@@ -65,7 +65,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Object , is_type_of = [variant = "a"] | [variant = "b"])]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NoErasure;
     #[doc = " Literal widening — lowers to `string`, no enum synthesised."]
