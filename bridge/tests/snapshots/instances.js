@@ -430,18 +430,71 @@ function $h4(v, cx) {
   $fail("Sized", v);
 }
 
-function $h5(e) {
+function $h5(v, cx) {
+  if (($isObject(v) && v.role === "user" && Array.isArray(v.content) || $isObject(v) && v.role === "system" && Array.isArray(v.content))) {
+    const t1 = $tested(v, ($isObject(v) && v.role === "user" || $isObject(v) && v.role === "system"), "Listed");
+    return [1, t1];
+  }
+  if (($isObject(v) && v.role === "user" || $isObject(v) && v.role === "assistant" || $isObject(v) && v.role === "system")) {
+    const t2 = $tested(v, ($isObject(v) && v.role === "user" || $isObject(v) && v.role === "assistant" || $isObject(v) && v.role === "system"), "Easy");
+    return [2, t2];
+  }
+  $fail("Message", v);
+}
+
+function $h6(v, cx) {
+  if (($isObject(v) && typeof v.p === "string")) {
+    const t1 = $some(v, "Plain");
+    return [1, t1];
+  }
+  if (($isObject(v) && typeof v.p === "number")) {
+    const t2 = $some(v, "Plain");
+    return [2, t2];
+  }
+  if (($isObject(v) && typeof v.p === "boolean")) {
+    const t3 = $some(v, "Plain");
+    return [3, t3];
+  }
+  if (($isObject(v) && typeof v.p === "bigint")) {
+    const t4 = $some(v, "Plain");
+    return [4, t4];
+  }
+  if (($isObject(v) && Array.isArray(v.p))) {
+    const t5 = $some(v, "Plain");
+    return [5, t5];
+  }
+  if (($isObject(v) && $isInstance(v.p, $cls0))) {
+    const t6 = $some(v, "Plain");
+    return [6, t6];
+  }
+  if (($isObject(v) && $isInstance(v.p, $cls1))) {
+    const t7 = $some(v, "Plain");
+    return [7, t7];
+  }
+  if (($isObject(v) && $isInstance(v.p, globalThis.RangeError))) {
+    const t8 = $some(v, "Plain");
+    return [8, t8];
+  }
+  if ($isObject(v)) {
+    const t9 = $some(v, "Plain");
+    return [9, t9];
+  }
+  $fail("Kinds", v);
+}
+
+function $h7(e) {
   if ($test(() => ($isInstance(e, globalThis.DOMException) && e.name === "AbortError"))) return [2, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.RangeError) && e.coded === true && e.code === 7))) return [3, $message(e)];
   if ($test(() => ($isObject(e) && e.kind === "soft"))) return [4, $message(e)];
   if ($test(() => ($isObject(e) && e.kind === "only"))) return [5, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.TypeError) && e.code === 1))) return [6, $message(e)];
   if ($test(() => $isInstance(e, globalThis.Plain))) return [7, $message(e)];
+  if ($test(() => ($isObject(e) && Array.isArray(e.detail)))) return [8, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.TypeError) || $isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
-function $h6(arm, m) {
+function $h8(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
     case 1: return new globalThis.TypeError(msg);
@@ -527,56 +580,92 @@ function $f7() {
   return t1;
 }
 
-// ("tw:js/global", "risky()")
+// ("tw:js/global", "message()")
 function $f8() {
+  const r = globalThis.message();
+  const t1 = $h5(r, null);
+  const t2 = t1[0];
+  const t3 = t1[1];
+  const ra = $ret();
+  ra.i32[0] = t2;
+  return t3;
+}
+
+// ("tw:js/global", "kinds()")
+function $f9() {
+  const r = globalThis.kinds();
+  const t1 = $h6(r, null);
+  const t2 = t1[0];
+  const t3 = t1[1];
+  const ra = $ret();
+  ra.i32[0] = t2;
+  return t3;
+}
+
+// ("tw:js/global", "placed()")
+function $f10() {
+  const r = globalThis.placed();
+  const t1 = $tested(r, ($isObject(r) && $isValue(r.at, $cls0) && Array.isArray(r.list)), "Placed");
+  return t1;
+}
+
+// ("tw:js/global", "lost()")
+function $f11() {
+  const r = globalThis.lost();
+  const t1 = $tested(r, ($isObject(r) && $isValue(r.at, $cls1)), "Lost");
+  return t1;
+}
+
+// ("tw:js/global", "risky()")
+function $f12() {
   try {
     globalThis.risky();
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
-    const t = $h5(e);
+    const t = $h7(e);
     if ($aborted || ($unwound && $dead())) throw e;
     throw new WebAssembly.Exception($tag0, t);
   }
 }
 
 // ("tw:instanceof", "Shape")
-function $f9(v) {
+function $f13(v) {
   return $isInstance(v, $cls0) ? 1 : 0;
 }
 
 // ("tw:instanceof", "Square")
-function $f10(v) {
+function $f14(v) {
   return ($isInstance(v, $cls0) && v.sides === 4) ? 1 : 0;
 }
 
 // ("tw:instanceof", "RedSquare")
-function $f11(v) {
+function $f15(v) {
   return ($isInstance(v, $cls0) && v.sides === 4 && v.color === "red") ? 1 : 0;
 }
 
 // ("tw:instanceof", "Ok")
-function $f12(v) {
+function $f16(v) {
   return ($isObject(v) && v.kind === "ok") ? 1 : 0;
 }
 
 // ("tw:instanceof", "Fail")
-function $f13(v) {
+function $f17(v) {
   return ($isObject(v) && v.kind === "fail" || $isObject(v) && v.kind === "fatal" && v.code === 1) ? 1 : 0;
 }
 
 // ("tw:instanceof", "TaggedAbsent")
-function $f14(v) {
+function $f18(v) {
   return ($isInstance(v, $cls1) && v.tag === "a") ? 1 : 0;
 }
 
 // ("tw:instanceof", "Cube")
-function $f15(v) {
+function $f19(v) {
   return ($isObject(v) && "volume" in v) ? 1 : 0;
 }
 
 function $outgoing(e) {
   if (e instanceof WebAssembly.Exception) {
-    if (e.is($tag0)) return $h6(e.getArg($tag0, 0), e.getArg($tag0, 1));
+    if (e.is($tag0)) return $h8(e.getArg($tag0, 0), e.getArg($tag0, 1));
   }
   return e;
 }
@@ -630,7 +719,7 @@ export function instantiate(language, bridge, imports = {}) {
   $cls0 = $class(globalThis.Shape);
   $cls1 = $class(globalThis.Absent);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r1: $f1, r2: $f2, r3: $f3, throw_value: $throwValue },
+    "tw:glue": { r0: $f0, r1: $f1, r2: $f2, r3: $f3, r8: $f8, r9: $f9, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -646,16 +735,20 @@ export function instantiate(language, bridge, imports = {}) {
       "square()": $f5,
       "ok()": $f6,
       "tagged()": $f7,
-      "risky()": $f8,
+      "message()": $B.f8,
+      "kinds()": $B.f9,
+      "placed()": $f10,
+      "lost()": $f11,
+      "risky()": $f12,
     },
     "tw:instanceof": {
-      "Shape": $f9,
-      "Square": $f10,
-      "RedSquare": $f11,
-      "Ok": $f12,
-      "Fail": $f13,
-      "TaggedAbsent": $f14,
-      "Cube": $f15,
+      "Shape": $f13,
+      "Square": $f14,
+      "RedSquare": $f15,
+      "Ok": $f16,
+      "Fail": $f17,
+      "TaggedAbsent": $f18,
+      "Cube": $f19,
     },
     "tw:tag": {
       "Fault": $tag0,

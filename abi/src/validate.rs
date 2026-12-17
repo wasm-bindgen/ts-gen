@@ -318,6 +318,29 @@ impl<'a> Validator<'a> {
                 format!("the `instance` of {what} is written in terms of itself"),
             );
         }
+        // A kind's class is what `instanceof` takes: an IR class tested
+        // by its JS value, or else a JS global.
+        for (k, holds) in preds.iter().flat_map(|p| &p.props) {
+            let Holds::Kind(PropKind::Class(class)) = holds else {
+                continue;
+            };
+            let named = match self.symbols.resolve(class, cx) {
+                None => continue,
+                Some(Target::Decl(_, TypeDecl::Class(c))) => match c.kind {
+                    ClassKind::Class if c.meta.attrs.js.instance().is_none() => continue,
+                    ClassKind::Class => "a class with an `instance` of its own",
+                    ClassKind::Interface => "an interface",
+                },
+                Some(_) => "no class",
+            };
+            self.err(
+                span,
+                format!(
+                    "the `instance` of {what} asks `{k}` to be a `{}`, which is {named}: a kind is `str`, `f64`, `bool`, `bigint`, `arr` or a class with no `instance`",
+                    path(class)
+                ),
+            );
+        }
     }
 
     fn rename(&self, span: Span, name: &str) {

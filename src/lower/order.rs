@@ -91,7 +91,12 @@ impl<'a> Tests<'a> {
         }
         if let Some(preds) = a.meta.attrs.js.instance() {
             return match instance::alts(self.symbols, preds, cx) {
-                Some(alts) => Test::Instance(alts.clone(), alts),
+                // Its values are still its payload's: those of what an
+                // interface it holds extends.
+                Some(alts) => {
+                    let held = instance::held_in(self.symbols, &alts, &a.payload, cx);
+                    Test::Instance(alts, held)
+                }
                 None => Test::Nominal,
             };
         }
@@ -337,7 +342,7 @@ pub(super) fn arms(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
     warnings
 }
 
-fn collect<'a>(
+pub(super) fn collect<'a>(
     items: &'a [abi::Decl],
     module: Option<&str>,
     ns: &mut Vec<String>,
@@ -367,7 +372,7 @@ fn collect<'a>(
     }
 }
 
-fn enums(
+pub(super) fn enums(
     items: &mut [abi::Decl],
     module: Option<&str>,
     ns: &mut Vec<String>,
@@ -614,6 +619,35 @@ mod tests {
             names(&ir, "Views"),
             ["Blob", "Chunk", "Buf", "Bytes", "Parcel"]
         );
+        assert_eq!(warnings, [] as [&str; 0]);
+    }
+
+    #[test]
+    fn an_arm_with_a_test_of_its_own_is_listed_as_what_it_holds_is() {
+        let (ir, warnings) = ordered(
+            "class Shape {}\nclass Response {}\n\
+             @js(instance = [volume]) interface Cube extends Shape {}\n\
+             @js(instance = [role = \"user\"]) interface Narrow {}\n\
+             @js(instance = [role = \"user\"] | [role = \"assistant\"]) interface Wide {}\n\
+             @js(instance = [role = \"user\", type = \"tagged\"]) interface Tagged {}\n\
+             enum Told { Wide(Wide); @js(instance = Narrow[content: arr]) Narrow(Narrow); }\n\
+             enum Kept { Wide(Wide); Narrow(Narrow); }\n\
+             enum Between { @js(instance = Narrow[content: arr]) Narrow(Narrow); Tagged(Tagged); Wide(Wide); }\n\
+             enum Classed { Shape(Shape); @js(instance = Cube[lid: bool]) Cube(Cube); Response(Response); }\n\
+             enum Plain { Shape(Shape); Cube(Cube); Response(Response); }",
+        );
+        // A test that asks a property to be of a kind narrows the wider
+        // arm's as the payload's own does.
+        assert_eq!(names(&ir, "Told"), ["Narrow", "Wide"]);
+        assert_eq!(names(&ir, "Kept"), ["Narrow", "Wide"]);
+        // It no longer takes what narrows the payload's, and the two
+        // stay as they are listed.
+        assert_eq!(names(&ir, "Between"), ["Narrow", "Tagged", "Wide"]);
+        // Its values are still those of the class its interface extends,
+        // and a class's arm is still tested ahead of properties any
+        // object may have, of whatever kind.
+        assert_eq!(names(&ir, "Classed"), ["Response", "Cube", "Shape"]);
+        assert_eq!(names(&ir, "Plain"), ["Response", "Cube", "Shape"]);
         assert_eq!(warnings, [] as [&str; 0]);
     }
 

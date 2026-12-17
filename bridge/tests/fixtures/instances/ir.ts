@@ -38,6 +38,27 @@ enum Sized {
   Cube(Cube);
   Shape(Shape);
 }
+// One role is both's: `Listed` is told from `Easy` by the kind of value
+// its `content` holds, in the enum's own test of it.
+@js(instance = [role = "user"] | [role = "system"]) interface Listed {}
+@js(instance = [role = "user"] | [role = "assistant"] | [role = "system"]) interface Easy {}
+enum Message {
+  @js(instance = Listed[content: arr]) Listed(Listed);
+  Easy(Easy);
+}
+enum Kinds {
+  @js(instance = [p: str]) Text(Plain);
+  @js(instance = [p: f64]) Num(Plain);
+  @js(instance = [p: bool]) Flag(Plain);
+  @js(instance = [p: bigint]) Big(Plain);
+  @js(instance = [p: arr]) List(Plain);
+  @js(instance = [p: Shape]) Shaped(Plain);
+  @js(instance = [p: Absent]) Gone(Plain);
+  @js(instance = [p: RangeError]) Ranged(Plain);
+  Plain(Plain);
+}
+@js(instance = [at: Shape, list: arr]) interface Placed {}
+@js(instance = [at: Absent]) interface Lost {}
 enum Fault extends err {
   @js(instance = DOMException[name = "AbortError"], args = ($payload, "AbortError")) Abort(Str);
   @js(instance = Coded[code = 7]) Seven(Str);
@@ -45,6 +66,7 @@ enum Fault extends err {
   @js(instance = [kind = "only"], args = ("only")) Only(Str);
   @js(instance = TypeError[code = 1], new = Made, args = ("fixed", undefined, $payload)) Fixed(Str);
   @js(instance = Plain) Bare(Str);
+  @js(instance = [detail: arr]) Detailed(Str);
 }
 @js(name = "MadeError") class Made {}
 
@@ -56,6 +78,10 @@ cube(): Cube;
 square(): Square;
 ok(): Ok?;
 tagged(): TaggedAbsent;
+message(): Message;
+kinds(): Kinds;
+placed(): Placed;
+lost(): Lost;
 risky(): unit throws Fault;
 export take(o: Ok): u32;
 export fail(arm: u32): unit throws Fault;

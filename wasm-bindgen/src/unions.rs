@@ -11,7 +11,9 @@ use std::collections::{HashMap, HashSet};
 use proc_macro2::{TokenStream, TokenTree};
 use quote::quote;
 use ts_gen_abi::instance::{self, Head};
-use ts_gen_abi::ir::{Bound, ClassKind, Decl, Ir, Literal, Path, Scalar, Type, TypeParam, TypeRef};
+use ts_gen_abi::ir::{
+    Bound, ClassKind, Decl, Holds, Ir, Literal, Path, Scalar, Type, TypeParam, TypeRef,
+};
 use ts_gen_abi::naming as shared;
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 use ts_gen_abi::text::print_type;
@@ -281,18 +283,24 @@ impl<'a> Gen<'a> {
                 Some(c) => Some(c.iter().map(|s| js_ident(s)).collect::<Option<Vec<_>>>()?),
                 None => None,
             };
-            let props = a.props.iter().map(|(name, is)| {
+            let props = a.props.iter().map(|(name, holds)| {
                 // `true` and `false` are literals wherever they're
                 // written, so they are names only quoted.
                 let name = match js_ident(name) {
                     Some(id) if name != "true" && name != "false" => quote! { #id },
                     _ => quote! { #name },
                 };
-                match is.as_ref().map(test_literal) {
-                    Some(is) => quote! { #name = #is },
-                    None => name,
-                }
+                Some(match holds {
+                    Holds::There => name,
+                    Holds::Lit(is) => {
+                        let is = test_literal(is);
+                        quote! { #name = #is }
+                    }
+                    // The kind of a property is no test the macro takes.
+                    Holds::Kind(_) => return None,
+                })
             });
+            let props = props.collect::<Option<Vec<_>>>()?;
             // A path alone is a Rust function to `is_type_of`.
             Some(match class {
                 Some(c) if a.props.is_empty() && !lone => quote! { #(#c).* },

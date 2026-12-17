@@ -504,16 +504,44 @@ interface R2ObjectBody extends R2Object {
   get body(): ReadableStream;
   get bodyUsed(): bool;
 }
+
+@js(instance = [role = "user", content: arr])
+interface Listed {
+  get role(): str;
+  get content(): arr<str>;
+}
 ```
 
 * The test is alternatives joined by `|`, and a value passes the first it
   passes. Each is a path, property predicates in brackets, or both:
   `value instanceof <path>`, then each predicate in order. A property with a
-  literal is `value.<prop> === <literal>`, and one with none is
+  literal is `value.<prop> === <literal>`, one with a kind
+  (`<prop>: <kind>`) holds a value of that kind, and one with neither is
   `"<prop>" in value`: the property is there, on the value or its
-  prototypes, whatever it holds. The two mix freely
-  (`Shape[sides = 4, area]`). An alternative with no path takes any
-  non-null object.
+  prototypes, whatever it holds. The three mix freely
+  (`Shape[sides = 4, area, name: str]`). An alternative with no path takes
+  any non-null object.
+* A kind is one of the kinds of value an arm test tells
+  ([§8](#8-enums)), and a property has one kind at most:
+
+  | kind | test of `value.<prop>` |
+  |---|---|
+  | `str` | `typeof === "string"` |
+  | `f64` | `typeof === "number"`: any number, whatever scalar the property is declared as |
+  | `bool` | `typeof === "boolean"` |
+  | `bigint` | `typeof === "bigint"` |
+  | `arr` | `Array.isArray`: an array or a tuple, of any elements and any length |
+  | a path | `instanceof` the class |
+
+  A kind's path names an IR class with no `instance`, or else a JS
+  global. An interface, or a class with an `instance`, is a validation
+  error there, as one test isn't nested in another; any other built-in
+  word is a syntax error, and a class of a built-in's name is quoted
+  (`at: "str"`). A property that is absent is `undefined`, of no kind, as
+  `null` is, so a kind needs no test of presence beside it. A literal is
+  of its kind, and a kind is there: a value that passes
+  `[role = "user"]` passes `[role: str]`, and one that passes that
+  passes `[role]`.
 * A path names an IR class, tested by `instanceof` its JS value; a class or
   interface with an `instance`, tested by that, so a test is written in
   terms of another (`AbortError[code = 23]`); or else a JS global
@@ -523,8 +551,11 @@ interface R2ObjectBody extends R2Object {
   in terms of itself is a validation error.
 * A class with no value at runtime ([§8](#8-enums)) heads a test as it is
   tested itself: a value check takes any object for it, and still reads
-  the properties, and an arm test and `tw:instanceof` never match.
-* A property is read as written: a read that throws (a proxy, a getter)
+  the properties, and an arm test and `tw:instanceof` never match. A
+  kind's class is the same: a value check takes any object as the
+  property, and an arm test never matches.
+* A property is read as written, once for its literal or its kind: a
+  read that throws (a proxy, a getter)
   throws from the conversion, except in an error arm's test, which then
   doesn't match ([§15](#15-exceptions)). A property that is only tested
   for being there isn't read, so no getter runs, and a proxy's `has` trap
@@ -568,6 +599,11 @@ a class or not: `interface Fatal extends Fail` adding `code` is
 property is tested as the interface it extends that has an `instance`,
 or has none, and can't be told from what it extends ([§8](#8-enums)).
 One that extends nothing has none either.
+
+The producer writes a kind in no interface's test. It writes one on the
+arm of an enum, where the arm's interface is told by it from a later
+arm's ([§8](#8-enums)): what a property holds tells two types apart in
+the union that reads them both, and says nothing of either alone.
 
 ## 5. Modules and import modules
 
@@ -1527,7 +1563,9 @@ language only matches on the arm index.
 
 An arm's test is its own `@js(instance = ...)` ([§4](#instance)), which
 an arm with a payload may have, and otherwise is derived from the arm
-type:
+type. An arm's own test is the whole of its test: what the arm holds
+isn't tested again. Its values are still values of what it holds, which
+the order of the arms (below) goes by as it does by the test.
 
 | arm | test |
 |---|---|
@@ -1575,7 +1613,8 @@ whose test takes its values too:
   class its interface extends through one with no `instance`;
 * a class, `T[]`, `arr<T>`, a tuple, `fn(...)`, `future<T, E>` and a
   `buffer` ahead of any other such `instance`, which takes any object
-  with its properties: a `Response` has a `body` and a `bodyUsed` too, so
+  with its properties, of whatever kind it asks of them: a `Response`
+  has a `body` and a `bodyUsed` too, so
   `Response` is listed ahead of `R2ObjectBody`. An `instance` that names
   a class or holds a property `===` a literal (`[kind = "ok"]`,
   `[kind = "fail", code]`) isn't such a test, and stays where it's
@@ -1615,6 +1654,39 @@ reads a `Solid` as `Shape`, and listing `Solid` first would read every
 Writing the enum is unaffected, since the language names the arm.
 The producer warns of each member that reads such an enum
 (LOWERING.md: IR lowering warnings).
+
+An arm ahead of another may take some of its values and not all: the
+narrower of two tests is listed first, and reads each value of the
+later arm that passes it. Where a property tells the two apart by the
+kind of value it holds, the earlier arm's own test asks for that kind
+([§4](#instance)):
+
+```ts
+@js(instance = [role = "user"] | [role = "system"])
+interface Listed {
+  get role(): str;
+  get content(): arr<str>;
+}
+@js(instance = [role = "user"] | [role = "system"] | [role = "assistant"])
+interface Easy {
+  get role(): str;
+  get content(): Any;
+}
+enum Message {
+  @js(instance = Listed[content: arr]) Listed(Listed);
+  Easy(Easy);
+}
+```
+
+`Listed[content: arr]` is each alternative of `Listed`'s test with the
+property added, so `{ role: "user", content: [] }` is read as `Listed`
+and `{ role: "user", content: "hi" }`, which `Listed`'s own test takes
+too, as `Easy`. The test is the arm's and not the interface's: another
+enum that holds `Listed` tests it by its own arm, and a `Listed` read
+on its own is checked by `[role = "user"] | [role = "system"]`. The
+producer writes such a test where an arm's takes whole an alternative
+of a later arm's (LOWERING.md: an arm told from a later one), and warns
+of an alternative that is still taken.
 
 Arm tests are dispatch, not validation, so they run in every validation
 setting. A tagged union is an enum of interfaces with an `instance`:
@@ -4138,7 +4210,8 @@ jsentry     = string | number | "true" | "false"        // enum arm literal
 instance    = pred ("|" pred)*
 pred        = path (props | "[" "]")? | props
 props       = "[" prop ("," prop)* "]"
-prop        = ident ("=" literal)?
+prop        = ident ("=" literal | ":" kind)?
+kind        = "str" | "f64" | "bool" | "bigint" | "arr" | path   // a class (§4)
 tmpl        = telem ("," telem)* ","?
 telem       = expr | "$payload" | "..." ident
 expr        = literal | "undefined" | "[" (expr ("," expr)*)? "]"

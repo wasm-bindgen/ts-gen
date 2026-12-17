@@ -3019,6 +3019,541 @@ declare function beside(): Body | Wide;"#;
     );
 }
 
+/// The IR of `src` and the warnings of arms a read can't tell apart.
+fn arms_ir(src: &str) -> (String, Vec<String>) {
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    let of_arms = |w: &String| w.contains("told apart") || w.contains("whose arm ");
+    let warnings = lowered.diagnostics.iter().map(|d| d.to_string());
+    (text, warnings.filter(of_arms).collect())
+}
+
+/// The arms of the enum `name` in `text`, each as its line.
+#[track_caller]
+fn arms_of<'a>(text: &'a str, name: &str) -> Vec<&'a str> {
+    let head = format!("enum {name} {{\n");
+    let Some(at) = text.find(&head) else {
+        panic!("no `enum {name}` in\n{text}")
+    };
+    let body = text[at + head.len()..].lines().map(str::trim);
+    body.take_while(|l| *l != "}").collect()
+}
+
+/// The pair workers-types declares: every role of the narrower message
+/// is one of the wider's, so its arm, listed first, would take the
+/// wider's messages of those roles. It requires its content to be a
+/// list, which the wider doesn't, so in the enum its arm is tested for
+/// that too, and a message with a string for content is the wider's.
+#[test]
+fn an_arm_is_told_from_a_later_one_by_the_kind_of_a_property() {
+    let src = r#"
+type ResponseInputMessageContentList = Array<{ text: string }>;
+interface EasyInputMessage {
+  content: string | ResponseInputMessageContentList;
+  role: "user" | "assistant" | "system" | "developer";
+  type?: "message";
+}
+interface ResponseInputItemMessage {
+  content: ResponseInputMessageContentList;
+  role: "user" | "system" | "developer";
+  status?: "in_progress" | "completed";
+  type?: "message";
+}
+interface ResponseOutputMessage { id: string; type: "output"; }
+type ResponseInputItem = EasyInputMessage | ResponseInputItemMessage | ResponseOutputMessage;
+declare function read(): ResponseInputItem;
+declare function other(): ResponseInputItemMessage | EasyInputMessage;
+declare function send(item: ResponseInputItemMessage | EasyInputMessage): void;
+declare function put(item: EasyInputMessage | ResponseInputItemMessage): void;
+declare function list(): Promise<Array<EasyInputMessage | ResponseInputItemMessage> | null>;
+declare function message(): ResponseInputItemMessage;"#;
+    let (text, warnings) = arms_ir(src);
+    let told = "@js(instance = ResponseInputItemMessage[content: arr]) ResponseInputItemMessage(ResponseInputItemMessage);";
+    let wider = "EasyInputMessage(EasyInputMessage);";
+    assert_eq!(
+        arms_of(&text, "ResponseInputItem"),
+        [told, wider, "ResponseOutputMessage(ResponseOutputMessage);"]
+    );
+    // The same test wherever the union is written, in either order, and
+    // where it is only written to.
+    for name in ["OtherResult", "SendItem", "PutItem", "ListResult"] {
+        assert_eq!(arms_of(&text, name), [told, wider], "{name}");
+    }
+    // The interface's own test is as it was: it is the arm's that asks
+    // more, in the enums that hold both.
+    assert_lines(
+        &text,
+        &[
+            r#"@js(instance = [role = "user"] | [role = "system"] | [role = "developer"])"#,
+            r#"@js(instance = [role = "user"] | [role = "assistant"] | [role = "system"] | [role = "developer"])"#,
+            "message(): ResponseInputItemMessage throws;",
+        ],
+    );
+    assert_eq!(warnings, [] as [&str; 0]);
+}
+
+/// The arm's test is the enum's alone to state, so the order its arms
+/// were listed in before it is the order they are listed in with it.
+#[test]
+fn an_arm_told_by_a_kind_stays_where_it_is_listed() {
+    let src = r#"
+interface Wide { role: "user" | "assistant"; content: string | string[]; }
+interface Narrow { role: "user"; content: string[]; }
+interface Tagged { role: "user"; type: "tagged"; content: string; }
+declare class Blob { readonly size: number; }
+declare function a(): Wide | Narrow;
+declare function b(): Wide | Blob | Narrow | Tagged | string;"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    let told = "@js(instance = Narrow[content: arr]) Narrow(Narrow);";
+    assert_eq!(arms_of(&text, "AResult"), [told, "Wide(Wide);"]);
+    // `Tagged` narrows `Narrow`'s own test and stays ahead of it, though
+    // it doesn't narrow the arm's.
+    assert_eq!(
+        arms_of(&text, "BResult"),
+        [
+            "Tagged(Tagged);",
+            told,
+            "Wide(Wide);",
+            "Blob(Blob);",
+            "Str(str);"
+        ]
+    );
+    let mut again = lowered.ir.clone();
+    let warnings = super::order::arms(&mut again, &[]);
+    assert_eq!(again, lowered.ir);
+    assert_eq!(warnings, [] as [&str; 0]);
+    // Nor is there more to tell on a second pass.
+    super::refine::arms(&mut again, &[]);
+    assert_eq!(again, lowered.ir);
+}
+
+/// What the later arm declares of the property decides: it tells the
+/// two apart where the later may hold another kind of value there, or
+/// none.
+#[test]
+fn a_property_tells_arms_apart_where_the_later_arm_may_hold_another_kind() {
+    let narrow = r#"interface Narrow { role: "user"; content: string[]; }"#;
+    let told = "@js(instance = Narrow[content: arr]) Narrow(Narrow);";
+    for (wide, tells) in [
+        // It declares no such property.
+        ("", true),
+        // Optional, nullable, or of another kind too.
+        ("content?: string[];", true),
+        ("content: string[] | null;", true),
+        ("content: string[] | undefined;", true),
+        ("content: string | string[];", true),
+        ("content: string;", true),
+        ("content: Blob;", true),
+        ("content: { length: number };", true),
+        // Any value, as written or as a type that isn't evaluated reads.
+        ("content: any;", true),
+        ("content: unknown;", true),
+        ("content: Blob extends string ? string[] : never;", true),
+        // An array or a tuple of whatever element is the one kind.
+        ("content: string[];", false),
+        ("content: number[];", false),
+        ("content: [string, number];", false),
+        ("content: readonly string[];", false),
+        ("content: List;", false),
+        ("content: string[] | number[];", false),
+        // It declares it only as a method, which is no array.
+        ("content(): string[];", true),
+    ] {
+        let src = format!(
+            "{narrow}\ntype List = Array<string>;\ndeclare class Blob {{ readonly size: number; }}\n\
+             interface Wide {{ role: \"user\" | \"assistant\"; {wide} }}\n\
+             declare function read(): Wide | Narrow;"
+        );
+        let (text, mut warnings) = arms_ir(&src);
+        warnings.retain(|w| w.starts_with("`read()`"));
+        let arms = arms_of(&text, "ReadResult");
+        match tells {
+            true => {
+                assert_eq!(arms, [told, "Wide(Wide);"], "{wide}");
+                assert_eq!(warnings, [] as [&str; 0], "{wide}");
+            }
+            false => {
+                assert_eq!(arms, ["Narrow(Narrow);", "Wide(Wide);"], "{wide}");
+                assert_eq!(
+                    warnings,
+                    ["`read()`: the result reads `Wide | Narrow`, whose arm `Wide` reads as `Narrow` where its `role` is \"user\""],
+                    "{wide}"
+                );
+            }
+        }
+    }
+}
+
+/// The earlier arm's property is one it requires, of one kind a test can
+/// ask for: the first such, in the order it declares them, that the
+/// later arm doesn't hold to that kind.
+#[test]
+fn the_property_is_the_first_the_earlier_arm_requires_of_one_kind() {
+    let wide = r#"interface Wide { role: "user" | "assistant"; }"#;
+    for (narrow, kind) in [
+        ("content: string;", Some("content: str")),
+        ("content: `id-${string}`;", Some("content: str")),
+        ("content: \"a\" | string;", Some("content: str")),
+        ("content: Text;", Some("content: str")),
+        ("content: number;", Some("content: f64")),
+        ("content: Level;", Some("content: f64")),
+        ("content: boolean;", Some("content: bool")),
+        ("content: bigint;", Some("content: bigint")),
+        ("content: string[];", Some("content: arr")),
+        ("content: [string, number];", Some("content: arr")),
+        ("content: string[] | [number];", Some("content: arr")),
+        ("readonly content: string;", Some("content: str")),
+        ("get content(): string;", Some("content: str")),
+        // Not one it may lack, or that may be empty.
+        ("content?: string;", None),
+        ("content: string | null;", None),
+        ("content: string | undefined;", None),
+        // Not one of two kinds, or of any.
+        ("content: string | number;", None),
+        ("content: string | string[];", None),
+        ("content: string | 1;", None),
+        ("content: any;", None),
+        ("content: unknown;", None),
+        ("content: Blob extends string ? string : never;", None),
+        // Not an object's: a class may have no value to test by, and
+        // an interface has none.
+        ("content: Blob;", None),
+        ("content: { text: string };", None),
+        ("content: Uint8Array;", None),
+        ("content: () => void;", None),
+        ("content: Promise<string>;", None),
+        ("content: symbol;", None),
+        // Not a method, nor a property no test can name.
+        ("content(): string;", None),
+        ("\"content-type\": string;", None),
+        // The first that tells, as declared.
+        (
+            "id?: string; any: unknown; n: number; content: string;",
+            Some("n: f64"),
+        ),
+        (
+            "note: string | number; content: string; n: number;",
+            Some("content: str"),
+        ),
+    ] {
+        let src = format!(
+            "{wide}\ntype Text = string;\ndeclare enum Level {{ Low = 1, High = 2 }}\n\
+             declare class Blob {{ readonly size: number; }}\n\
+             interface Narrow {{ role: \"user\"; {narrow} }}\n\
+             declare function read(): Wide | Narrow;"
+        );
+        let (text, mut warnings) = arms_ir(&src);
+        warnings.retain(|w| w.starts_with("`read()`"));
+        let arms = arms_of(&text, "ReadResult");
+        match kind {
+            Some(kind) => {
+                let told = format!("@js(instance = Narrow[{kind}]) Narrow(Narrow);");
+                assert_eq!(arms, [told.as_str(), "Wide(Wide);"], "{narrow}");
+                assert_eq!(warnings, [] as [&str; 0], "{narrow}");
+            }
+            None => {
+                assert_eq!(arms, ["Narrow(Narrow);", "Wide(Wide);"], "{narrow}");
+                assert_eq!(warnings.len(), 1, "{narrow}: {warnings:#?}");
+            }
+        }
+    }
+}
+
+/// A property of a type parameter may hold anything: it is no kind of
+/// the earlier arm's, and the later arm's isn't known for another.
+#[test]
+fn a_type_parameters_property_tells_no_arms_apart() {
+    let src = r#"
+interface Narrow<T> { role: "user"; content: T; }
+interface Listed<T> { role: "user"; content: T[]; }
+interface Wide<T> { role: "user" | "assistant"; content: T; }
+interface Open { role: "user" | "assistant"; content: string | string[]; }
+declare function a(): Open | Narrow<string[]>;
+declare function b(): Wide<string> | Listed<string>;
+declare function c(): Open | Listed<string>;"#;
+    let (text, warnings) = arms_ir(src);
+    assert_eq!(
+        arms_of(&text, "AResult"),
+        ["Narrow(Narrow<Arr<str>>);", "Open(Open);"]
+    );
+    assert_eq!(
+        arms_of(&text, "BResult"),
+        ["Listed(Listed<Str>);", "Wide(Wide<Str>);"]
+    );
+    // An array of one is an array.
+    assert_eq!(
+        arms_of(&text, "CResult"),
+        [
+            "@js(instance = Listed[content: arr]) Listed(Listed<Str>);",
+            "Open(Open);"
+        ]
+    );
+    assert_eq!(
+        warnings,
+        [
+            "`a()`: the result reads `Open | Narrow<Arr<str>>`, whose arm `Open` reads as `Narrow` where its `role` is \"user\"",
+            "`b()`: the result reads `Wide<Str> | Listed<Str>`, whose arm `Wide` reads as `Listed` where its `role` is \"user\"",
+        ]
+    );
+}
+
+/// Each alternative the earlier arm takes is told by a property of its
+/// own, and the arm asks for them all: once for one that tells several.
+/// Where one of them has none the arm is left as it was, so that what
+/// it still takes is warned of.
+#[test]
+fn an_arm_is_told_from_every_alternative_it_takes_or_from_none() {
+    let src = r#"
+interface Narrow { role: "user" | "system"; content: string[]; n: number; }
+interface Wide { role: "user" | "assistant" | "system"; content: string | string[]; }
+interface Counted { role: "user" | "tool"; content: string[]; n?: number; }
+interface Same { role: "user" | "other"; content: string[]; n: number; }
+declare function one(): Wide | Narrow;
+declare function two(): Wide | Narrow | Counted;
+declare function none(): Wide | Narrow | Same;
+declare function alone(): Narrow | Same;"#;
+    let (text, warnings) = arms_ir(src);
+    // Both of the alternatives it takes of `Wide` by its content.
+    assert_eq!(
+        arms_of(&text, "OneResult"),
+        [
+            "@js(instance = Narrow[content: arr]) Narrow(Narrow);",
+            "Wide(Wide);"
+        ]
+    );
+    // `Counted` holds its content to a list too, and is told by `n`:
+    // the properties in the order the arm declares them. What it no
+    // longer takes of `Counted` is `Wide`'s to take, which has no
+    // property of one kind to be told by.
+    assert_eq!(
+        arms_of(&text, "TwoResult"),
+        [
+            "@js(instance = Narrow[content: arr, n: f64]) Narrow(Narrow);",
+            "Wide(Wide);",
+            "Counted(Counted);"
+        ]
+    );
+    // `Same` requires what it does, so nothing tells the two, and a test
+    // that asked for a list would hide that from the warning.
+    assert_eq!(
+        arms_of(&text, "NoneResult"),
+        ["Narrow(Narrow);", "Wide(Wide);", "Same(Same);"]
+    );
+    assert_eq!(
+        arms_of(&text, "AloneResult"),
+        ["Narrow(Narrow);", "Same(Same);"]
+    );
+    assert_eq!(
+        warnings,
+        [
+            "`two()`: the result reads `Wide | Narrow | Counted`, whose arm `Counted` reads as `Wide` where its `role` is \"user\"",
+            "`none()`: the result reads `Wide | Narrow | Same`, whose arm `Wide` reads as `Narrow` where its `role` is \"user\"",
+            "`none()`: the result reads `Wide | Narrow | Same`, whose arm `Wide` reads as `Narrow` where its `role` is \"system\"",
+            "`none()`: the result reads `Wide | Narrow | Same`, whose arm `Same` reads as `Narrow` where its `role` is \"user\"",
+            "`alone()`: the result reads `Narrow | Same`, whose arm `Same` reads as `Narrow` where its `role` is \"user\"",
+        ]
+    );
+}
+
+/// Arms of one test can't be told apart, and the first of them is left
+/// as it is: asking it for a kind would read the others where they hold
+/// another, and say nothing of where they don't.
+#[test]
+fn an_arm_of_a_test_another_shares_is_told_by_no_kind() {
+    let src = r#"
+interface First { role: "user"; content: string[]; }
+interface Second { role: "user"; content: string[]; }
+interface Wide { role: "user" | "assistant"; content: string; }
+declare function read(): First | Second | Wide;"#;
+    let (text, warnings) = arms_ir(src);
+    assert_eq!(
+        arms_of(&text, "ReadResult"),
+        ["First(First);", "Second(Second);", "Wide(Wide);"]
+    );
+    assert_eq!(
+        warnings,
+        [
+            "`read()`: the result reads `First | Second | Wide`, whose arms `First` and `Second` can't be told apart (`[role = \"user\"]`): each reads as `First`",
+            "`read()`: the result reads `First | Second | Wide`, whose arm `Wide` reads as `First` where its `role` is \"user\"",
+        ]
+    );
+}
+
+/// The property is one the arm's interface declares or inherits, and
+/// the later arm's is read the same way. What the arm holds is its
+/// interface however it is named: through an alias, in a namespace or a
+/// module, or of a `with` lib.
+#[test]
+fn an_arms_properties_are_those_of_what_it_holds() {
+    let src = r#"
+interface Base { content: string[]; }
+interface Narrow extends Base { role: "user"; }
+interface Wide { role: "user" | "assistant"; content: string | string[]; }
+interface Held { content: string[]; }
+interface Under extends Held { role: "user" | "assistant"; }
+type Alias = Narrow;
+declare namespace ns {
+  interface Inner { role: "user"; content: string[]; }
+  function inner(): Inner | Wide;
+}
+declare module "pkg" {
+  interface Packed { role: "user"; content: string[]; }
+  interface Loose { role: "user" | "assistant"; content: string; }
+  export function packed(): Packed | Loose;
+}
+declare function inherited(): Wide | Narrow;
+declare function confined(): Under | Narrow;
+declare function aliased(): Wide | Alias;
+declare function nullable(): Wide | Narrow | null;
+declare function outer(): ns.Inner | Wide;"#;
+    let (text, warnings) = arms_ir(src);
+    let told = "@js(instance = Narrow[content: arr]) Narrow(Narrow);";
+    assert_eq!(arms_of(&text, "InheritedResult"), [told, "Wide(Wide);"]);
+    // The later arm inherits the list too.
+    assert_eq!(
+        arms_of(&text, "ConfinedResult"),
+        ["Narrow(Narrow);", "Under(Under);"]
+    );
+    assert_eq!(arms_of(&text, "AliasedResult"), [told, "Wide(Wide);"]);
+    // An empty is the use's, and no arm.
+    assert_lines(&text, &["nullable(): NullableResult! throws;"]);
+    assert_eq!(arms_of(&text, "NullableResult"), [told, "Wide(Wide);"]);
+    assert_eq!(
+        arms_of(&text, "InnerResult"),
+        [
+            "@js(instance = Inner[content: arr]) Inner(Inner);",
+            "Wide(Wide);"
+        ]
+    );
+    assert_eq!(
+        arms_of(&text, "OuterResult"),
+        [
+            "@js(instance = ns.Inner[content: arr]) Inner(ns.Inner);",
+            "Wide(Wide);"
+        ]
+    );
+    assert_eq!(
+        arms_of(&text, "PackedResult"),
+        [
+            "@js(instance = Packed[content: arr]) Packed(Packed);",
+            "Loose(Loose);"
+        ]
+    );
+    assert_eq!(
+        warnings,
+        ["`confined()`: the result reads `Under | Narrow`, whose arm `Under` reads as `Narrow` where its `role` is \"user\""]
+    );
+    // A `with` lib's interfaces, in the IR that reads them.
+    let decls = r#"
+interface Narrow { role: "user"; content: string[]; }
+interface Wide { role: "user" | "assistant"; content: string | string[]; }"#;
+    let (module, gctx) = crate::parse_source(decls, None).unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: ["Narrow", "Wide"].map(String::from).to_vec(),
+        }),
+        ..Options::default()
+    };
+    let lib = lower_with(&module, &gctx, &opts);
+    let opts = Options {
+        with: vec![lib.ir],
+        ..Options::default()
+    };
+    let (module, gctx) =
+        crate::parse_source("declare function read(): Wide | Narrow;", None).unwrap();
+    let lowered = lower_with(&module, &gctx, &opts);
+    let text = ts_gen_abi::text::print(&lowered.ir);
+    assert_eq!(arms_of(&text, "ReadResult"), [told, "Wide(Wide);"]);
+    assert_eq!(lowered.diagnostics, [] as [&str; 0]);
+}
+
+/// A union alias that is an arm is tested by its own arms, in its place
+/// (IR.md §8): its enum is another's to share, so an arm of it is told
+/// only from the arms listed with it there.
+#[test]
+fn a_nested_enums_arm_is_told_from_its_own_enums_arms_alone() {
+    let src = r#"
+interface Narrow { role: "user"; content: string[]; }
+interface Wide { role: "user" | "assistant"; content: string | string[]; }
+interface Other { role: "user" | "tool"; content: string; }
+type Inner = Narrow | Other;
+type Told = Narrow | Wide;
+declare class Blob { readonly size: number; }
+declare function nested(): Inner | Wide | Blob;
+declare function told(): Told | Blob;
+declare function inner(): Inner;"#;
+    let (text, _) = arms_ir(src);
+    assert_eq!(
+        arms_of(&text, "Inner"),
+        [
+            "@js(instance = Narrow[content: arr]) Narrow(Narrow);",
+            "Other(Other);"
+        ]
+    );
+    assert_eq!(
+        arms_of(&text, "Told"),
+        [
+            "@js(instance = Narrow[content: arr]) Narrow(Narrow);",
+            "Wide(Wide);"
+        ]
+    );
+    assert_eq!(
+        arms_of(&text, "NestedResult"),
+        ["Inner(Inner);", "Wide(Wide);", "Blob(Blob);"]
+    );
+    assert_eq!(arms_of(&text, "ToldResult"), ["Told(Told);", "Blob(Blob);"]);
+}
+
+/// An error's arm has the test its `@throws` gives it, and none is
+/// added to it.
+#[test]
+fn an_error_arm_keeps_its_own_test() {
+    let src = r#"
+interface Narrow extends Error { name: "A"; detail: string[]; }
+interface Wide extends Error { name: "A" | "B"; }
+/** @throws {Narrow | Wide} */
+declare function run(): void;
+declare function read(): Narrow | Wide;"#;
+    let (text, _) = arms_ir(src);
+    assert_eq!(
+        arms_of(&text, "NarrowOrWideErr extends err"),
+        [
+            "@js(instance = Narrow) Narrow(Str);",
+            "@js(instance = Wide) Wide(Str);"
+        ]
+    );
+    // The same two as a value are told apart.
+    assert_eq!(
+        arms_of(&text, "ReadResult"),
+        [
+            "@js(instance = Narrow[detail: arr]) Narrow(Narrow);",
+            "Wide(Wide);"
+        ]
+    );
+}
+
+/// A property of literals that the interface's test doesn't read, which
+/// reads four, is of the kind its literals are.
+#[test]
+fn a_literal_the_test_doesnt_read_is_of_its_kind() {
+    let tags = r#"a: "a"; b: "b"; c: "c";"#;
+    for (content, kind) in [(r#""x" | "y""#, "str"), ("1 | 2", "f64"), ("true", "bool")] {
+        let src = format!(
+            "interface Narrow {{ role: \"user\"; {tags} content: {content}; }}\n\
+             interface Wide {{ role: \"user\" | \"assistant\"; {tags} }}\n\
+             declare function read(): Wide | Narrow;"
+        );
+        let (text, warnings) = arms_ir(&src);
+        let told = format!("@js(instance = Narrow[content: {kind}]) Narrow(Narrow);");
+        assert_eq!(arms_of(&text, "ReadResult"), [told.as_str(), "Wide(Wide);"]);
+        assert_eq!(warnings, [] as [&str; 0], "{content}");
+    }
+}
+
 /// Two interfaces that add the same properties to a class have one test,
 /// in whatever order each declares them, and the first takes the values
 /// of both.

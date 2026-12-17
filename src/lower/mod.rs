@@ -13,6 +13,7 @@ mod kinds;
 mod names;
 mod order;
 mod pad;
+mod refine;
 mod tops;
 mod types;
 mod unnamed;
@@ -392,7 +393,13 @@ impl Reads<'_> {
                 // In the order its enum's arms are listed in.
                 let mut tested = flat.clone();
                 tested.discrimination = order::tested(symbols, flat);
-                for (test, arms) in union::indistinct(symbols, &tested) {
+                // And with the test each arm has there once it is told
+                // from a later one by the kind of a property.
+                let (same, shadowed) = refine::told(symbols, &tested, |told| {
+                    let same = union::indistinct(symbols, told);
+                    (same, union::shadowed(symbols, told))
+                });
+                for (test, arms) in same {
                     let names: Vec<String> = arms
                         .iter()
                         .map(|&i| format!("`{}`", flat.arms[i].arm.name))
@@ -404,7 +411,7 @@ impl Reads<'_> {
                         names[0]
                     ));
                 }
-                for (arm, by, alt) in union::shadowed(symbols, &tested) {
+                for (arm, by, alt) in shadowed {
                     found.push(format!(
                         "`{this}`, whose arm `{}` reads as `{}` where {}",
                         flat.arms[arm].arm.name,
@@ -1573,6 +1580,7 @@ impl<'a> Lowerer<'a> {
         for warning in order::arms(&mut ir, &self.opts.with) {
             self.warn(warning);
         }
+        refine::arms(&mut ir, &self.opts.with);
         for warning in indistinct_reads(&ir, &self.opts.with, true) {
             self.warn(warning);
         }

@@ -965,6 +965,9 @@ pub type Square;
   one whose class's path starts with `move`, a closure's to
   `is_type_of`, or with a JS keyword that is no value (`class`,
   `null`), which the macro takes for no class.
+* A test that asks a property to be of a kind of value
+  (`content: arr`, [IR.md §4](IR.md#instance)) isn't written either,
+  and the type stays a shape.
 * An alternative with no class takes `typeof value === "object"` that
   isn't `null`. A function isn't one, where the IR's test of any object
   takes a function too ([IR.md §8](IR.md#8-enums)): a function with the
@@ -3629,6 +3632,12 @@ A variant is an arm a read can tell from the others, in the IR's order.
   `enum R2BucketGetResult { R2ObjectBody(R2ObjectBody);
   R2Object(R2Object); }` reads an object with a `body` and a `bodyUsed`
   as `R2ObjectBody` and any other as `R2Object`.
+* An arm's own test ([IR.md §8](IR.md#8-enums)), which tells it from
+  a later arm by the kind of a property, isn't stated: the variant is
+  read by its type's test, so `enum Message {
+  @js(instance = Listed[content: arr]) Listed(Listed); Easy(Easy); }`
+  reads as `Listed` each value that passes `Listed`'s own test, one
+  whose `content` is a string too.
 * An arm that reads as `JsValue` takes anything, so it is one variant,
   last, and so does an arm of a type no crate declares, which is
   `JsValue` under its name. The shape arm before it keeps its

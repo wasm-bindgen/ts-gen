@@ -19,13 +19,16 @@ pub enum Head {
 }
 
 /// One alternative of a test: an instance of `head`, any object when it
-/// has none, with each property `===` its literal, or `in` the value
-/// where it has none.
+/// has none, with each property `===` its literal, of its kind, or `in`
+/// the value where it asks neither.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Alt {
     pub head: Option<Head>,
-    pub props: Vec<(String, Option<Literal>)>,
+    pub props: Vec<(String, Holds<Head>)>,
 }
+
+/// One property of an alternative.
+pub type Prop = (String, Holds<Head>);
 
 /// `preds`, written in `cx`, as the alternatives a value is tested
 /// against: a class or interface with an `instance` of its own stands for
@@ -106,7 +109,8 @@ fn held_at(
 
 /// The test of passing `a` and `b`: each pair of their alternatives that
 /// one value can pass, as the narrower class of the two with the
-/// properties of both. `a` where there is none.
+/// properties of both, where no property is asked to be two things. `a`
+/// where there is none.
 fn both(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> Vec<Alt> {
     let mut out: Vec<Alt> = Vec::new();
     for x in a {
@@ -119,10 +123,10 @@ fn both(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> Vec<Alt> {
             };
             let mut props = x.props.clone();
             for prop in &y.props {
-                add(&mut props, prop);
+                add(symbols, &mut props, prop);
             }
             let alt = Alt { head, props };
-            if !out.contains(&alt) {
+            if !out.contains(&alt) && !empty(symbols, &alt.props) {
                 out.push(alt);
             }
         }
@@ -130,6 +134,24 @@ fn both(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> Vec<Alt> {
     match out.is_empty() {
         true => a.to_vec(),
         false => out,
+    }
+}
+
+/// What every value of an arm passes whose own test is `own` and whose
+/// payload is `payload`, written in `cx` (IR.md §8): its test, and that
+/// of the class or interface it holds ([`held`]), which its test needn't
+/// name.
+pub fn held_in(symbols: &Symbols<'_>, own: &[Alt], payload: &[Type], cx: &Context<'_>) -> Vec<Alt> {
+    let of = match payload {
+        [t] => match symbols.head(t, cx) {
+            Type::Named(r) => held(symbols, &r.path, cx),
+            _ => None,
+        },
+        _ => None,
+    };
+    match of {
+        Some(of) => both(symbols, own, &of),
+        None => own.to_vec(),
     }
 }
 
@@ -158,30 +180,72 @@ pub fn constructs(symbols: &Symbols<'_>, preds: &[InstancePred], cx: &Context<'_
 /// Whether every value that passes `a` passes `b`: each alternative of
 /// `a` tests for the class of one of `b`'s, or a subclass of it, and for
 /// every property that one does. A property that is `===` a literal is
-/// `in` the value too.
+/// `in` the value too, and of the literal's kind; one of a kind is `in`
+/// the value. An alternative no value passes, which asks a property to
+/// be two things, is no value of `a`.
 pub fn implies(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> bool {
     a.iter().all(|x| {
-        b.iter().any(|y| {
-            let head = match (&x.head, &y.head) {
-                (_, None) => true,
-                (None, Some(_)) => false,
-                (Some(x), Some(y)) => is_a(symbols, x, y, 0),
-            };
-            let tested = |(k, is): &(String, Option<Literal>)| {
-                x.props
-                    .iter()
-                    .any(|(xk, xis)| xk == k && (is.is_none() || xis == is))
-            };
-            head && y.props.iter().all(tested)
-        })
+        empty(symbols, &x.props)
+            || b.iter().any(|y| {
+                let head = match (&x.head, &y.head) {
+                    (_, None) => true,
+                    (None, Some(_)) => false,
+                    (Some(x), Some(y)) => is_a(symbols, x, y, 0),
+                };
+                let tested = |(k, is): &Prop| {
+                    let asks = |(xk, xis): &Prop| xk == k && holds(symbols, xis, is);
+                    x.props.iter().any(asks)
+                };
+                head && y.props.iter().all(tested)
+            })
     })
 }
 
+/// Whether no value passes `props`: one of them is asked to be two
+/// things.
+fn empty(symbols: &Symbols<'_>, props: &[Prop]) -> bool {
+    props.iter().enumerate().any(|(i, (k, is))| {
+        let other = |(xk, xis): &Prop| xk == k && excludes(symbols, is, xis);
+        props[i + 1..].iter().any(other)
+    })
+}
+
+/// Whether a property that passes `x` passes `y`.
+fn holds(symbols: &Symbols<'_>, x: &Holds<Head>, y: &Holds<Head>) -> bool {
+    match (x, y) {
+        (_, Holds::There) => true,
+        (Holds::Lit(l), Holds::Kind(k)) => PropKind::of_literal(l).as_ref() == Some(k),
+        (Holds::Kind(PropKind::Class(x)), Holds::Kind(PropKind::Class(y))) => {
+            is_a(symbols, x, y, 0)
+        }
+        _ => x == y,
+    }
+}
+
+/// Whether no property passes both `x` and `y`: two literals, a literal
+/// and a kind it isn't of, or two kinds no value is both of. An array
+/// may be a class's instance, and one class's another's.
+fn excludes(symbols: &Symbols<'_>, x: &Holds<Head>, y: &Holds<Head>) -> bool {
+    use PropKind::{Array, Class};
+    match (x, y) {
+        (Holds::There, _) | (_, Holds::There) => false,
+        (Holds::Lit(x), Holds::Lit(y)) => x != y,
+        (Holds::Kind(Array | Class(_)), Holds::Kind(Array | Class(_))) => false,
+        (Holds::Kind(x), Holds::Kind(y)) => x != y,
+        (Holds::Lit(_), Holds::Kind(_)) => !holds(symbols, x, y),
+        (Holds::Kind(_), Holds::Lit(_)) => !holds(symbols, y, x),
+    }
+}
+
 /// Whether `alts` tests for nothing but properties being there, in any
-/// object: one of a class it doesn't name may have them, as a `Response`
-/// has a `body` too. A property `===` a literal is no such test.
+/// object, whatever kind each holds: one of a class it doesn't name may
+/// have them, as a `Response` has a `body` too. A property `===` a
+/// literal is no such test.
 pub fn open(alts: &[Alt]) -> bool {
-    let there = |a: &Alt| a.head.is_none() && a.props.iter().all(|(_, is)| is.is_none());
+    let there = |a: &Alt| {
+        let lit = |(_, is): &Prop| matches!(is, Holds::Lit(_));
+        a.head.is_none() && !a.props.iter().any(lit)
+    };
     alts.iter().all(there)
 }
 
@@ -257,24 +321,24 @@ fn is_a(symbols: &Symbols<'_>, sub: &Head, sup: &Head, depth: usize) -> bool {
         })
 }
 
+fn head_name(h: &Head) -> String {
+    match h {
+        Head::Class(loc, _) => crate::key::location(loc),
+        Head::Global(p) | Head::Interface(p) => p.segments.join("."),
+    }
+}
+
 /// A test as it's written, for telling two apart.
 pub fn spell(alts: &[Alt]) -> String {
     let alts: Vec<String> = alts
         .iter()
         .map(|a| {
-            let mut s = match &a.head {
-                Some(Head::Class(loc, _)) => crate::key::location(loc),
-                Some(Head::Global(p) | Head::Interface(p)) => p.segments.join("."),
-                None => String::new(),
-            };
+            let mut s = a.head.as_ref().map(head_name).unwrap_or_default();
             if !a.props.is_empty() {
                 let props: Vec<String> = a
                     .props
                     .iter()
-                    .map(|(k, v)| match v {
-                        Some(v) => format!("{k} = {}", crate::text::literal(v)),
-                        None => k.clone(),
-                    })
+                    .map(|(k, holds)| crate::text::prop(k, holds, &head_name))
                     .collect();
                 s.push_str(&format!("[{}]", props.join(", ")));
             }
@@ -285,14 +349,24 @@ pub fn spell(alts: &[Alt]) -> String {
 }
 
 /// What holds of a value that passes `alt`, as a warning says it: the
-/// literals its properties hold (``its `role` is "user"``), or else the
-/// test as it's written.
+/// literals its properties hold and the kinds they are of (``its `role`
+/// is "user"``, ``its `content` is an array``), or else the test as it's
+/// written.
 pub fn describe(alt: &Alt) -> String {
     let literals: Option<Vec<String>> = alt
         .props
         .iter()
-        .map(|(name, is)| {
-            let is = crate::text::literal(is.as_ref()?);
+        .map(|(name, holds)| {
+            let is = match holds {
+                Holds::There => return None,
+                Holds::Lit(l) => crate::text::literal(l),
+                Holds::Kind(PropKind::Str) => "a string".into(),
+                Holds::Kind(PropKind::Number) => "a number".into(),
+                Holds::Kind(PropKind::Bool) => "a boolean".into(),
+                Holds::Kind(PropKind::BigInt) => "a bigint".into(),
+                Holds::Kind(PropKind::Array) => "an array".into(),
+                Holds::Kind(PropKind::Class(c)) => format!("a `{}`", head_name(c)),
+            };
             Some(format!("`{name}` is {is}"))
         })
         .collect();
@@ -304,19 +378,37 @@ pub fn describe(alt: &Alt) -> String {
     }
 }
 
-/// Adds `prop` to the properties one alternative tests: once, and a
-/// property that is `===` a literal isn't also tested for being there.
-fn add(props: &mut Vec<(String, Option<Literal>)>, prop: &(String, Option<Literal>)) {
+/// Adds `prop` to the properties one alternative tests: once, and no
+/// test of the property that another of them states, as one `===` a
+/// literal is there and of the literal's kind.
+fn add(symbols: &Symbols<'_>, props: &mut Vec<Prop>, prop: &Prop) {
     let (k, is) = prop;
-    match is {
-        Some(_) if props.contains(prop) => {}
-        Some(_) => {
-            props.retain(|(pk, pis)| pk != k || pis.is_some());
-            props.push(prop.clone());
-        }
-        None if props.iter().any(|(pk, _)| pk == k) => {}
-        None => props.push(prop.clone()),
+    if props
+        .iter()
+        .any(|(pk, pis)| pk == k && holds(symbols, pis, is))
+    {
+        return;
     }
+    props.retain(|(pk, pis)| pk != k || !holds(symbols, is, pis));
+    props.push(prop.clone());
+}
+
+/// A property as a test reads it: the class of a kind as what its path
+/// names in `cx`, an IR class or else a JS global.
+fn read(symbols: &Symbols<'_>, (k, holds): &(String, Holds), cx: &Context<'_>) -> Prop {
+    let holds = match holds {
+        Holds::There => Holds::There,
+        Holds::Lit(l) => Holds::Lit(l.clone()),
+        Holds::Kind(PropKind::Class(path)) => {
+            Holds::Kind(PropKind::Class(class(symbols, path, cx)))
+        }
+        Holds::Kind(PropKind::Str) => Holds::Kind(PropKind::Str),
+        Holds::Kind(PropKind::Number) => Holds::Kind(PropKind::Number),
+        Holds::Kind(PropKind::Bool) => Holds::Kind(PropKind::Bool),
+        Holds::Kind(PropKind::BigInt) => Holds::Kind(PropKind::BigInt),
+        Holds::Kind(PropKind::Array) => Holds::Kind(PropKind::Array),
+    };
+    (k.clone(), holds)
 }
 
 type Seen = Vec<(Option<usize>, Location)>;
@@ -338,7 +430,7 @@ fn expand(
         };
         for mut a in heads {
             for prop in &p.props {
-                add(&mut a.props, prop);
+                add(symbols, &mut a.props, &read(symbols, prop, cx));
             }
             if !out.contains(&a) {
                 out.push(a);

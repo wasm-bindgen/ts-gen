@@ -22,6 +22,9 @@ import tw:js/global AbortError#get:name(): (externref) -> (externref)
 import tw:js/global Ok#get:kind(): (externref) -> (externref)
 import tw:js/global R2ObjectBody#get:body(): (externref) -> (externref)
 import tw:js/global R2ObjectBody#get:bodyUsed(): (externref) -> (i32)
+import tw:js/global Listed#get:role(): (externref) -> (externref)
+import tw:js/global Listed#get:content(): (externref) -> (externref)
+  elem arr<str>: host externref
 
 ## 5. Modules and import modules
 import cloudflare:workers DurableObject.new(DurableObjectState,Env): (externref, externref) -> (externref)
@@ -95,6 +98,15 @@ enum DayLike: (i32, externref)
 enum WhereKind: (i32)
 enum SizeKind: (i32, f64, externref)
 enum OtherKind: (i32, i32, externref)
+
+## Flattened payload enums
+import tw:js/global Listed#get:role(): (externref) -> (externref)
+import tw:js/global Listed#get:content(): (externref) -> (externref)
+  elem arr<str>: host externref
+import tw:js/global Easy#get:role(): (externref) -> (externref)
+import tw:js/global Easy#get:content(): (externref) -> (externref)
+enum Message: (i32, externref)
+  enum Message: slots (externref); Listed=1[0] Easy=2[0]
 
 ## Flattened payload enums
 import tw:js/global Ok#get:kind(): (externref) -> (externref)

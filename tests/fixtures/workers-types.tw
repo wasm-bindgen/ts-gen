@@ -137,12 +137,6 @@
 // `TraceItem#get:event()`: the result reads `TraceItemFetchEventInfo | TraceItemJsRpcEventInfo | TraceItemScheduledEventInfo | TraceItemAlarmEventInfo | TraceItemQueueEventInfo | TraceItemEmailEventInfo | TraceItemTailEventInfo | TraceItemCustomEventInfo | TraceItemHibernatableWebSocketEventInfo`, whose arms `TraceItemFetchEventInfo`, `TraceItemJsRpcEventInfo`, `TraceItemScheduledEventInfo`, `TraceItemAlarmEventInfo`, `TraceItemQueueEventInfo`, `TraceItemEmailEventInfo`, `TraceItemTailEventInfo`, `TraceItemCustomEventInfo` and `TraceItemHibernatableWebSocketEventInfo` can't be told apart (an object): each reads as `TraceItemFetchEventInfo`
 // `TraceItemHibernatableWebSocketEventInfo#get:getWebSocketEvent()`: the result reads `TraceItemHibernatableWebSocketEventInfoMessage | TraceItemHibernatableWebSocketEventInfoClose | TraceItemHibernatableWebSocketEventInfoError`, whose arms `TraceItemHibernatableWebSocketEventInfoMessage`, `TraceItemHibernatableWebSocketEventInfoClose` and `TraceItemHibernatableWebSocketEventInfoError` can't be told apart (an object): each reads as `TraceItemHibernatableWebSocketEventInfoMessage`
 // `AiTextGenerationInput#get:tools()`: the result reads `arr<AiTextGenerationToolInput> | arr<AiTextGenerationToolLegacyInput> | Object`, whose arms `AiTextGenerationToolInputArray` and `AiTextGenerationToolLegacyInputArray` can't be told apart (an array): each reads as `AiTextGenerationToolInputArray`
-// `ResponsesInput#get:input()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "user"
-// `ResponsesInput#get:input()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "system"
-// `ResponsesInput#get:input()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "developer"
-// `ResponsesOutput#get:instructions()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "user"
-// `ResponsesOutput#get:instructions()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "system"
-// `ResponsesOutput#get:instructions()`: the result reads `.ResponseInputItem`, whose arm `EasyInputMessage` reads as `ResponseInputItemMessage` where its `role` is "developer"
 // `Base_Ai_Cf_Baai_Bge_Base_En_V1_5#get:postProcessedOutputs()`: the result reads `Ai_Cf_Baai_Bge_Base_En_V1_5_Output`, whose arms `AiCfBaaiBgeBaseEnV15OutputObject` and `AiCfBaaiBgeBaseEnV15AsyncResponse` can't be told apart (an object): each reads as `AiCfBaaiBgeBaseEnV15OutputObject`
 // `Base_Ai_Cf_Meta_M2M100_1_2B#get:postProcessedOutputs()`: the result reads `Ai_Cf_Meta_M2M100_1_2B_Output`, whose arms `AiCfMetaM2M10012BOutputObject` and `AiCfMetaM2M10012BAsyncResponse` can't be told apart (an object): each reads as `AiCfMetaM2M10012BOutputObject`
 // `Base_Ai_Cf_Baai_Bge_Small_En_V1_5#get:postProcessedOutputs()`: the result reads `Ai_Cf_Baai_Bge_Small_En_V1_5_Output`, whose arms `AiCfBaaiBgeSmallEnV15OutputObject` and `AiCfBaaiBgeSmallEnV15AsyncResponse` can't be told apart (an object): each reads as `AiCfBaaiBgeSmallEnV15OutputObject`
@@ -14383,7 +14377,7 @@ enum AiTextToSpeechOutput {
 }
 
 enum ResponseInputItem {
-  ResponseInputItemMessage(ResponseInputItemMessage);
+  @js(instance = ResponseInputItemMessage[content: arr]) ResponseInputItemMessage(ResponseInputItemMessage);
   ResponseOutputMessage(ResponseOutputMessage);
   EasyInputMessage(EasyInputMessage);
   ResponseFunctionToolCall(ResponseFunctionToolCall);
