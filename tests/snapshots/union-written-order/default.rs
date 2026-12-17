@@ -32,7 +32,7 @@ extern "C" {
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
     #[wasm_bindgen(method, getter)]
     pub fn counted(this: &Layout) -> LayoutCounted;
-    #[doc = " A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " Literals of more than one kind are each a variant of their literal, in the order written."]
     #[wasm_bindgen(method, getter)]
     pub fn width(this: &Layout) -> LayoutWidth;
 }
@@ -41,7 +41,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto(
         swapped: &Item,
         again: &Item,
@@ -62,7 +62,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_swapped_and_again_and_f64_and_item(
         swapped: &Item,
         again: &Item,
@@ -83,7 +83,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_swapped_and_again_and_item_and_f64(
         swapped: &Item,
         again: &Item,
@@ -104,7 +104,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_item_and_item(
         swapped: &Item,
         again: &Item,
@@ -124,7 +124,7 @@ impl Layout {
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_swapped(
         swapped: &Item,
         count: f64,
@@ -143,7 +143,7 @@ impl Layout {
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_swapped_and_f64_and_item(
         swapped: &Item,
         count: f64,
@@ -162,7 +162,7 @@ impl Layout {
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_swapped_and_item_and_f64(
         swapped: &Item,
         count: &Item,
@@ -181,7 +181,7 @@ impl Layout {
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_swapped_and_item_and_item(
         swapped: &Item,
         count: &Item,
@@ -200,7 +200,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto(again: &Item, count: f64, counted: f64, width: LayoutWidth) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -214,7 +214,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_again_and_f64_and_item(
         again: &Item,
         count: f64,
@@ -233,7 +233,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_again_and_item_and_f64(
         again: &Item,
         count: &Item,
@@ -252,7 +252,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_item_and_item(
         again: &Item,
         count: &Item,
@@ -270,7 +270,7 @@ impl Layout {
     }
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_auto(count: f64, counted: f64, width: LayoutWidth) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size_auto();
@@ -283,7 +283,7 @@ impl Layout {
     }
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_auto_with_f64_and_item(
         count: f64,
         counted: &Item,
@@ -300,7 +300,7 @@ impl Layout {
     }
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_auto_with_item_and_f64(
         count: &Item,
         counted: f64,
@@ -317,7 +317,7 @@ impl Layout {
     }
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_auto_with_item_and_item(
         count: &Item,
         counted: &Item,
@@ -337,7 +337,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new(
         size: &Item,
         swapped: &Item,
@@ -360,7 +360,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_with_f64_and_item(
         size: &Item,
         swapped: &Item,
@@ -383,7 +383,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_with_item_and_f64(
         size: &Item,
         swapped: &Item,
@@ -406,7 +406,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_with_item_and_item(
         size: &Item,
         swapped: &Item,
@@ -428,7 +428,7 @@ impl Layout {
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_swapped(
         size: &Item,
         swapped: &Item,
@@ -449,7 +449,7 @@ impl Layout {
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_swapped_and_f64_and_item(
         size: &Item,
         swapped: &Item,
@@ -470,7 +470,7 @@ impl Layout {
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_swapped_and_item_and_f64(
         size: &Item,
         swapped: &Item,
@@ -491,7 +491,7 @@ impl Layout {
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_swapped_and_item_and_item(
         size: &Item,
         swapped: &Item,
@@ -512,7 +512,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size(
         size: &Item,
         again: &Item,
@@ -533,7 +533,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_again_and_f64_and_item(
         size: &Item,
         again: &Item,
@@ -554,7 +554,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_again_and_item_and_f64(
         size: &Item,
         again: &Item,
@@ -575,7 +575,7 @@ impl Layout {
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_item_and_item(
         size: &Item,
         again: &Item,
@@ -595,7 +595,7 @@ impl Layout {
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_size(
         size: &Item,
         count: f64,
@@ -614,7 +614,7 @@ impl Layout {
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_size_and_f64_and_item(
         size: &Item,
         count: f64,
@@ -633,7 +633,7 @@ impl Layout {
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_size_and_item_and_f64(
         size: &Item,
         count: &Item,
@@ -652,7 +652,7 @@ impl Layout {
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
     #[doc = " `1`, `Item` and every other number, and not `Count`."]
-    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_size_and_item_and_item(
         size: &Item,
         count: &Item,
