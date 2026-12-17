@@ -305,6 +305,9 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
 /// into [`Flat::arms`], and the alternative. A value it describes is never
 /// read as the arm it's for, where one of the arm's other alternatives
 /// is: `[role = "user"] | [role = "assistant"]` after `[role = "user"]`.
+/// An interface's values are those of each class and interface it
+/// extends ([`crate::instance::held`]), whether its test names them or
+/// not: `[kind = "far"]` after a class its interface extends.
 /// Not arms of one test, which [`indistinct`] gives, nor a test that
 /// doesn't itself describe what the earlier takes: an interface with no
 /// `instance` after one told from it, `[x]` after `[x, y]`.
@@ -313,15 +316,28 @@ pub fn shadowed(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(usize, usize, Al
     let mut ahead: Vec<(usize, Vec<Alt>)> = Vec::new();
     let mut out = Vec::new();
     for &i in &flat.discrimination {
-        let Some(alts) = arm_test(symbols, &flat.arms[i]).and_then(|t| t.alts) else {
+        let Some(test) = arm_test(symbols, &flat.arms[i]) else {
             continue;
         };
+        let Some(alts) = test.alts.clone() else {
+            continue;
+        };
+        let of = test.of();
         for alt in &alts {
+            // What a value that passes this alternative does: an
+            // interface's are those of what it extends too, which its
+            // own test needn't name.
+            let this = std::slice::from_ref(alt);
+            let narrows = |h: &&Alt| implies(symbols, std::slice::from_ref(*h), this);
+            let mut held: Vec<Alt> = of.iter().filter(narrows).cloned().collect();
+            if held.is_empty() {
+                held.push(alt.clone());
+            }
             let takes = |(by, test): &&(usize, Vec<Alt>)| {
                 let one = same
                     .iter()
                     .any(|(_, set)| set.contains(by) && set.contains(&i));
-                !one && implies(symbols, std::slice::from_ref(alt), test)
+                !one && implies(symbols, &held, test)
             };
             if let Some((by, _)) = ahead.iter().find(takes) {
                 out.push((i, *by, alt.clone()));

@@ -1565,10 +1565,11 @@ whose test takes its values too:
   `future<T, E>` ahead of an interface with no `instance`, which takes
   any object;
 * a subclass ahead of its class, and `Shape[sides = 4]` ahead of `Shape`;
-* an interface whose `instance` only tests for properties being there
-  ahead of a class it extends, whose values its own are: `[body,
-  bodyUsed]` names no class, and over `class R2Object` `R2ObjectBody` is
-  still listed ahead of `R2Object`;
+* an interface with an `instance` ahead of a class it extends, whose
+  values its own are, whether its test names the class or not: `[body,
+  bodyUsed]` names none, and over `class R2Object` `R2ObjectBody` is
+  still listed ahead of `R2Object`, as `[kind = "far"]` is ahead of a
+  class its interface extends through one with no `instance`;
 * a class, `T[]`, `arr<T>`, a tuple, `fn(...)`, `future<T, E>` and a
   `buffer` ahead of any other such `instance`, which takes any object
   with its properties: a `Response` has a `body` and a `bodyUsed` too, so
@@ -1576,8 +1577,8 @@ whose test takes its values too:
   a class or holds a property `===` a literal (`[kind = "ok"]`,
   `[kind = "fail", code]`) isn't such a test, and stays where it's
   declared among them;
-* a `buffer` after the view classes, which it takes, and ahead of an
-  interface with no `instance`;
+* a `buffer` after `ArrayBuffer` and the view classes, which it takes,
+  and ahead of an interface with no `instance`;
 * `Any` and a type parameter after every other arm.
 
 An arm declared after one that takes all its values is never read.

@@ -92,6 +92,11 @@ interface ParcelDenied extends ParcelError {
   get reason(): ParcelDeniedReason;
 }
 
+@js(instance = [kind = "signed"])
+interface ParcelSigned extends ParcelNote {
+  get kind(): ParcelSignedKind;
+}
+
 class Depot {
   get(key: str): DepotGetResult! throws;
   head(key: str): DepotHeadResult throws;
@@ -110,6 +115,10 @@ class Depot {
   buffer(key: str): DepotBufferResult throws;
   flag(key: str): DepotFlagResult throws;
   failed(key: str): DepotFailedResult throws;
+  signed(key: str): DepotSignedResult throws;
+  view(key: str): DepotViewResult throws;
+  window(key: str): DepotWindowResult throws;
+  chunk(key: str): DepotChunkResult throws;
 }
 
 depot(): Depot throws;
@@ -124,6 +133,10 @@ enum LostStatus {
 
 enum ParcelDeniedReason {
   @js("denied") Denied;
+}
+
+enum ParcelSignedKind {
+  @js("signed") Signed;
 }
 
 enum DepotGetResult {
@@ -214,4 +227,27 @@ enum DepotFailedResult {
   ParcelDenied(ParcelDenied);
   ParcelError(ParcelError);
   Error(Error);
+}
+
+enum DepotSignedResult {
+  ParcelSigned(ParcelSigned);
+  Parcel(Parcel);
+}
+
+enum DepotViewResult {
+  Buffer(buffer);
+  ParcelBytes(ParcelBytes);
+  Parcel(Parcel);
+}
+
+enum DepotWindowResult {
+  Buffer(buffer);
+  ParcelBytes(ParcelBytes);
+  Parcel(Parcel);
+}
+
+enum DepotChunkResult {
+  Buffer(buffer);
+  ParcelBytes(ParcelBytes);
+  Parcel(Parcel);
 }

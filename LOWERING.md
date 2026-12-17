@@ -256,11 +256,16 @@ declared and a union is unordered, so an arm is listed ahead of an
 earlier one whose test would take its values: a string literal ahead of
 `string`, a class ahead of an interface with no `instance`, a subclass
 ahead of its class (`Event | MessageEvent` is `MessageEvent(MessageEvent);
-Event(Event);`), an interface that is [told from what it
-extends](#an-interface-told-from-what-it-extends) ahead of it and
+Event(Event);`), an interface with an `instance` ahead of a class it
+extends, one that is [told from what it
+extends](#an-interface-told-from-what-it-extends) ahead of that and
 after every other class, array, function, promise and buffer, and
 `any` or a type parameter last. Arms whose tests
-share no value stay as written. `null` and `undefined` are its
+share no value stay as written, but for a class beside a buffer, which
+is listed ahead of it unless an arm is tested after the buffer and ahead
+of the class (`ParcelBytes | BufferSource | Parcel`, with `interface
+ParcelBytes extends Parcel` told by its `byteLength`, is `Buffer(buffer);
+ParcelBytes(ParcelBytes); Parcel(Parcel);`). `null` and `undefined` are its
 empties, written on the use and never arms
 ([Optional and nullable types](#optional-and-nullable-types)). The IR has
 no union type: a generator binds the declaration, and the producer alone
@@ -2857,7 +2862,10 @@ are:
     `ResponseInputItemMessage | EasyInputMessage`, whose arm
     `ResponseInputItemMessage` reads as `EasyInputMessage` where its
     `role` is "user"``. It is reported where the arms above are, once
-    for each such alternative. An arm whose own test doesn't describe
+    for each such alternative. So is an interface's arm that is listed
+    after a class or interface it extends, in a union of union aliases
+    that no order lists it first in: each of its values is that one's,
+    whatever its own test names. An arm whose own test doesn't describe
     the values an earlier arm takes isn't: an interface after one [told
     from it](#an-interface-told-from-what-it-extends), a class after an
     interface that extends it, `[x]` after `[x, y]`.

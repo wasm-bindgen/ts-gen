@@ -45,6 +45,14 @@ fn install() -> Depot {
             get code() { return 7; }
         };
         const having = (key, props) => Object.assign(new globalThis.Parcel(key), props);
+        const bytes = (key) =>
+            key === 'buffer'
+                ? new ArrayBuffer(4)
+                : key === 'view'
+                  ? new Uint8Array(3)
+                  : key === 'sized'
+                    ? having(key, { byteLength: 5 })
+                    : new globalThis.Parcel(key);
         const sent = { status: 'sent', at: 4 };
         const lost = { status: 'lost', reason: 'rain' };
         const depot = {
@@ -77,6 +85,11 @@ fn install() -> Depot {
                       ? new globalThis.ParcelError('lost')
                       : new Error('plain'),
             flag: (key) => (key === 'flag' ? having(key, { true: true }) : new globalThis.Parcel(key)),
+            signed: (key) =>
+                key === 'signed' ? having(key, { kind: 'signed' }) : new globalThis.Parcel(key),
+            view: bytes,
+            window: bytes,
+            chunk: bytes,
         };
         globalThis.depot = () => depot;",
     )
@@ -288,6 +301,52 @@ fn a_subclass_is_read_ahead_of_the_class_it_extends() {
     );
     assert!(matches!(depot.failed("parcel"), DepotFailedResult::ParcelError(e) if e.code() == 7.0));
     assert!(matches!(depot.failed("plain"), DepotFailedResult::Error(e) if e.message() == "plain"));
+}
+
+// Each `ParcelSigned` is a `Parcel`, though its test names only its
+// `kind`: it is read ahead of the class, which the union writes first.
+#[wasm_bindgen_test]
+fn an_interface_told_by_a_literal_is_read_ahead_of_the_class_it_extends() {
+    let depot = install();
+    assert!(
+        matches!(depot.signed("signed"), DepotSignedResult::ParcelSigned(s) if s.key() == "signed")
+    );
+    assert!(matches!(depot.signed("plain"), DepotSignedResult::Parcel(p) if p.key() == "plain"));
+}
+
+// A buffer and a view have a `byteLength` too and are read ahead of the
+// interface, and the interface ahead of its class, in each order the
+// three are written in.
+#[wasm_bindgen_test]
+fn a_buffer_the_interface_and_its_class_are_each_read_however_they_are_written() {
+    let depot = install();
+    assert!(
+        matches!(depot.view("buffer"), DepotViewResult::ArrayBuffer(b) if b.byte_length() == 4)
+    );
+    assert!(matches!(depot.view("view"), DepotViewResult::Uint8Array(b) if b.length() == 3));
+    assert!(matches!(
+        depot.view("sized"),
+        DepotViewResult::ParcelBytes(_)
+    ));
+    assert!(matches!(depot.view("plain"), DepotViewResult::Parcel(p) if p.key() == "plain"));
+    assert!(
+        matches!(depot.window("buffer"), DepotWindowResult::ArrayBuffer(b) if b.byte_length() == 4)
+    );
+    assert!(matches!(depot.window("view"), DepotWindowResult::Uint8Array(b) if b.length() == 3));
+    assert!(matches!(
+        depot.window("sized"),
+        DepotWindowResult::ParcelBytes(_)
+    ));
+    assert!(matches!(depot.window("plain"), DepotWindowResult::Parcel(p) if p.key() == "plain"));
+    assert!(
+        matches!(depot.chunk("buffer"), DepotChunkResult::ArrayBuffer(b) if b.byte_length() == 4)
+    );
+    assert!(matches!(depot.chunk("view"), DepotChunkResult::Uint8Array(b) if b.length() == 3));
+    assert!(matches!(
+        depot.chunk("sized"),
+        DepotChunkResult::ParcelBytes(_)
+    ));
+    assert!(matches!(depot.chunk("plain"), DepotChunkResult::Parcel(p) if p.key() == "plain"));
 }
 
 // A property named `true` is a name in the test, and no literal.

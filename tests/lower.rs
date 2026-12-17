@@ -410,3 +410,125 @@ fn attr_matches_a_side_file() {
     assert_ne!(by_attr, plain);
     assert_eq!(by_attr, by_side);
 }
+
+/// The enums of `items`, each as the path that names it from anywhere.
+fn enum_paths(
+    items: &[ts_gen_abi::ir::Decl],
+    base: &ts_gen_abi::ir::Base,
+    ns: &mut Vec<String>,
+    out: &mut Vec<ts_gen_abi::ir::Path>,
+) {
+    use ts_gen_abi::ir::{Base, Decl, Path};
+    for d in items {
+        match d {
+            Decl::Namespace(n) => {
+                ns.push(n.name.clone());
+                enum_paths(&n.items, base, ns, out);
+                ns.pop();
+            }
+            Decl::Module(m) => enum_paths(
+                &m.items,
+                &Base::Module(m.spec.clone()),
+                &mut Vec::new(),
+                out,
+            ),
+            Decl::Enum(e) => {
+                let mut segments = ns.clone();
+                segments.push(e.name.clone());
+                out.push(Path {
+                    base: base.clone(),
+                    segments,
+                });
+            }
+            Decl::Class(_) | Decl::Member(_) | Decl::Alias(_) => {}
+        }
+    }
+}
+
+/// An arm of a class or an interface that is listed after one whose test
+/// takes every value it is for is never read. No enum of a fixture's IR
+/// lists one so in silence: the two are warned of as arms that can't be
+/// told apart, the later as one that reads as an earlier arm, or the
+/// enum as one no order of reads.
+#[test]
+fn an_arm_another_takes_every_value_of_is_warned_of() {
+    use ts_gen_abi::instance::{self, Alt};
+    use ts_gen_abi::ir::{Base, JsEntries, Type};
+    use ts_gen_abi::resolve::{Context, TypeDecl};
+    use ts_gen_abi::{enums, union};
+    let std = ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap();
+    let dir = root().join("tests/fixtures");
+    let (mut silent, mut arms) = (Vec::new(), 0);
+    for name in stems(&dir, ".tw") {
+        let src = std::fs::read_to_string(dir.join(format!("{name}.tw"))).unwrap();
+        let ir = ts_gen_abi::text::parse(&src).unwrap();
+        let keys = ts_gen_abi::key::Keys::with_libs(&ir, &[&std]);
+        let symbols = &keys.symbols;
+        let mut paths = Vec::new();
+        enum_paths(&ir.items, &Base::Root, &mut Vec::new(), &mut paths);
+        for path in paths {
+            let e = enums::resolve(symbols, &path, &Context::default()).unwrap();
+            let enum_name = ts_gen_abi::key::location(e.loc.as_ref().unwrap());
+            let Ok(flat) = enums::flatten(symbols, e) else {
+                continue;
+            };
+            if flat.shape != enums::Shape::Payload {
+                continue;
+            }
+            // The test an arm runs, `None` for any object, and what each
+            // of its values passes.
+            let test = |i: usize| -> Option<(Option<Vec<Alt>>, Option<Vec<Alt>>)> {
+                let a = &flat.arms[i];
+                let cx = a.context();
+                if a.is_fallback() {
+                    return None;
+                }
+                if let Some(preds) = a.arm.meta.attrs.js.instance() {
+                    let alts = instance::alts(symbols, preds, &cx)?;
+                    return Some((Some(alts.clone()), Some(alts)));
+                }
+                let [t] = a.arm.payload.as_slice() else {
+                    return None;
+                };
+                let Type::Named(r) = symbols.head(t, &cx) else {
+                    return None;
+                };
+                let Some((_, TypeDecl::Class(_))) = symbols.resolve_decl(&r.path, &cx) else {
+                    return None;
+                };
+                let alts = instance::of_arm(symbols, &r.path, &cx);
+                Some((alts, instance::held(symbols, &r.path, &cx)))
+            };
+            let same = union::indistinct(symbols, &flat);
+            let shadowed = union::shadowed(symbols, &flat);
+            for (k, &y) in flat.discrimination.iter().enumerate() {
+                let Some((_, Some(held))) = test(y) else {
+                    continue;
+                };
+                arms += 1;
+                for &x in &flat.discrimination[..k] {
+                    let takes = match test(x) {
+                        Some((Some(by), _)) => instance::implies(symbols, &held, &by),
+                        Some((None, _)) => true,
+                        None => false,
+                    };
+                    let (first, later) = (&flat.arms[x].arm.name, &flat.arms[y].arm.name);
+                    let warned = same
+                        .iter()
+                        .any(|(_, set)| set.contains(&x) && set.contains(&y))
+                        || shadowed.iter().any(|(arm, ..)| *arm == y)
+                        || src.contains(&format!(
+                            "`{enum_name}`: arm `{first}` is tested before `{later}`"
+                        ));
+                    if takes && !warned {
+                        silent.push(format!(
+                            "{name}.tw: `{enum_name}` lists `{later}` after `{first}`"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(arms > 100, "{arms} arms compared");
+    assert_eq!(silent, [] as [&str; 0]);
+}

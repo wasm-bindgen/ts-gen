@@ -203,6 +203,14 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
+    # [wasm_bindgen (extends = ParcelNote , extends = Object , is_type_of = [kind = "signed"])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ParcelSigned;
+    #[wasm_bindgen(method, getter)]
+    pub fn kind(this: &ParcelSigned) -> ParcelSignedKind;
+}
+#[wasm_bindgen]
+extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Depot;
@@ -274,6 +282,22 @@ extern "C" {
     pub fn failed(this: &Depot, key: &str) -> DepotFailedResult;
     #[wasm_bindgen(method, catch, js_name = "failed")]
     pub fn try_failed(this: &Depot, key: &str) -> Result<DepotFailedResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn signed(this: &Depot, key: &str) -> DepotSignedResult;
+    #[wasm_bindgen(method, catch, js_name = "signed")]
+    pub fn try_signed(this: &Depot, key: &str) -> Result<DepotSignedResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn view(this: &Depot, key: &str) -> DepotViewResult;
+    #[wasm_bindgen(method, catch, js_name = "view")]
+    pub fn try_view(this: &Depot, key: &str) -> Result<DepotViewResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn window(this: &Depot, key: &str) -> DepotWindowResult;
+    #[wasm_bindgen(method, catch, js_name = "window")]
+    pub fn try_window(this: &Depot, key: &str) -> Result<DepotWindowResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn chunk(this: &Depot, key: &str) -> DepotChunkResult;
+    #[wasm_bindgen(method, catch, js_name = "chunk")]
+    pub fn try_chunk(this: &Depot, key: &str) -> Result<DepotChunkResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -298,6 +322,11 @@ pub enum LostStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParcelDeniedReason {
     Denied = "denied",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParcelSignedKind {
+    Signed = "signed",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -804,5 +833,175 @@ impl ::core::convert::From<Error> for DepotFailedResult {
 impl ::core::convert::From<&Error> for DepotFailedResult {
     fn from(value: &Error) -> Self {
         Self::Error(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotSignedResult {
+    ParcelSigned(ParcelSigned),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<ParcelSigned> for DepotSignedResult {
+    fn from(value: ParcelSigned) -> Self {
+        Self::ParcelSigned(value)
+    }
+}
+impl ::core::convert::From<&ParcelSigned> for DepotSignedResult {
+    fn from(value: &ParcelSigned) -> Self {
+        Self::ParcelSigned(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotSignedResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotSignedResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotViewResult {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+    ParcelBytes(ParcelBytes),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<ArrayBuffer> for DepotViewResult {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for DepotViewResult {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for DepotViewResult {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for DepotViewResult {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelBytes> for DepotViewResult {
+    fn from(value: ParcelBytes) -> Self {
+        Self::ParcelBytes(value)
+    }
+}
+impl ::core::convert::From<&ParcelBytes> for DepotViewResult {
+    fn from(value: &ParcelBytes) -> Self {
+        Self::ParcelBytes(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotViewResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotViewResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotWindowResult {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+    ParcelBytes(ParcelBytes),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<ArrayBuffer> for DepotWindowResult {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for DepotWindowResult {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for DepotWindowResult {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for DepotWindowResult {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelBytes> for DepotWindowResult {
+    fn from(value: ParcelBytes) -> Self {
+        Self::ParcelBytes(value)
+    }
+}
+impl ::core::convert::From<&ParcelBytes> for DepotWindowResult {
+    fn from(value: &ParcelBytes) -> Self {
+        Self::ParcelBytes(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotWindowResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotWindowResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotChunkResult {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+    ParcelBytes(ParcelBytes),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<ArrayBuffer> for DepotChunkResult {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for DepotChunkResult {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Uint8Array> for DepotChunkResult {
+    fn from(value: Uint8Array) -> Self {
+        Self::Uint8Array(value)
+    }
+}
+impl ::core::convert::From<&Uint8Array> for DepotChunkResult {
+    fn from(value: &Uint8Array) -> Self {
+        Self::Uint8Array(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<ParcelBytes> for DepotChunkResult {
+    fn from(value: ParcelBytes) -> Self {
+        Self::ParcelBytes(value)
+    }
+}
+impl ::core::convert::From<&ParcelBytes> for DepotChunkResult {
+    fn from(value: &ParcelBytes) -> Self {
+        Self::ParcelBytes(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotChunkResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotChunkResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
     }
 }

@@ -93,6 +93,12 @@ interface ParcelDenied extends ParcelError {
   readonly reason: "denied";
 }
 
+// Told by a literal, in a test that doesn't name the class it extends
+// through `ParcelNote`: each of its values is still a `Parcel`.
+interface ParcelSigned extends ParcelNote {
+  readonly kind: "signed";
+}
+
 declare abstract class Depot {
   get(key: string): ParcelBody | Parcel | null;
   // Written the other way round, the interface is still tested first.
@@ -119,6 +125,14 @@ declare abstract class Depot {
   // A subclass stays ahead of the class it extends, whose arm takes its
   // values too.
   failed(key: string): ParcelDenied | ParcelError | Error;
+  // The class is written first, and the interface told by a literal is
+  // tested ahead of it: its arm would never be read after the class's.
+  signed(key: string): Parcel | ParcelSigned;
+  // A buffer is tested ahead of the interface, and the interface ahead of
+  // its class, however the three are written.
+  view(key: string): Parcel | ArrayBuffer | ArrayBufferView | ParcelBytes;
+  window(key: string): ParcelBytes | ArrayBuffer | ArrayBufferView | Parcel;
+  chunk(key: string): ArrayBuffer | ArrayBufferView | Parcel | ParcelBytes;
 }
 
 declare function depot(): Depot;

@@ -2814,6 +2814,40 @@ declare function h(): Body | Response | Base | string;"#;
     );
 }
 
+/// An interface told by a literal is listed ahead of a class its values
+/// are of, which its test doesn't name: one it extends through an
+/// interface with no test, or through one told by what it adds. Beside
+/// another class it stays where it's written.
+#[test]
+fn an_interface_told_by_a_literal_is_read_ahead_of_the_class_it_extends() {
+    let src = r#"
+declare class Base { readonly key: string; }
+declare class Response { readonly ok: boolean; }
+interface Mid extends Base {}
+interface Far extends Mid { readonly kind: "far"; }
+interface StreamError extends Error { readonly code: number; readonly statusCode: number; }
+interface InternalError extends StreamError { name: "InternalError"; }
+declare function a(): Base | Far;
+declare function b(): Error | InternalError;
+declare function c(): InternalError | Response;
+declare function d(): Response | InternalError;"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    for (name, arms) in [
+        ("A", "Far(Far);\n  Base(Base);"),
+        ("B", "InternalError(InternalError);\n  Error(Error);"),
+        ("C", "InternalError(InternalError);\n  Response(Response);"),
+        ("D", "Response(Response);\n  InternalError(InternalError);"),
+    ] {
+        let decl = format!("enum {name}Result {{\n  {arms}\n}}");
+        assert!(text.contains(&decl), "no `{decl}` in\n{text}");
+    }
+    let warnings: Vec<String> = lowered.diagnostics.iter().map(|d| d.to_string()).collect();
+    let of_arms = |w: &&String| w.contains("told apart") || w.contains("reads as `");
+    assert_eq!(warnings.iter().filter(of_arms).count(), 0, "{warnings:#?}");
+}
+
 /// An interface that extends one with no test, which is any object, is
 /// told from it by the required properties it adds, as it is from a
 /// class: its arm is listed first, however the union is written, and

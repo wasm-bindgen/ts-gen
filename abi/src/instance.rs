@@ -185,6 +185,43 @@ pub fn open(alts: &[Alt]) -> bool {
     alts.iter().all(there)
 }
 
+/// Whether a value of the class `head` is a `buffer`'s too (IR.md §8):
+/// the class is `ArrayBuffer` or a view of one, a typed array or a
+/// `DataView`, or it extends one of them.
+pub fn is_buffer(symbols: &Symbols<'_>, head: &Head) -> bool {
+    buffer_at(symbols, head, 0)
+}
+
+fn buffer_at(symbols: &Symbols<'_>, head: &Head, depth: usize) -> bool {
+    let named = |name: &str| {
+        let view = |s: Scalar| s.typed_array() == Some(name);
+        matches!(name, "ArrayBuffer" | "DataView" | "Uint8ClampedArray")
+            || Scalar::ALL.into_iter().any(view)
+    };
+    let (loc, lib) = match head {
+        Head::Class(loc, lib) => (loc, lib),
+        Head::Global(path) => return matches!(path.segments.as_slice(), [name] if named(name)),
+        Head::Interface(_) => return false,
+    };
+    if loc.module.is_none() && matches!(loc.path.as_slice(), [name] if named(name)) {
+        return true;
+    }
+    let cx = Context {
+        lib: *lib,
+        ..Context::default()
+    };
+    let path = loc.absolute();
+    let (Some((_, TypeDecl::Class(c))), Some(inside)) =
+        (symbols.resolve_decl(&path, &cx), symbols.inside(&path, &cx))
+    else {
+        return false;
+    };
+    depth < 32
+        && c.extends
+            .iter()
+            .any(|p| buffer_at(symbols, &class(symbols, &p.path, &inside), depth + 1))
+}
+
 /// Whether the test `a` passes values the arm of `b` is for, `b` being
 /// the narrower, so that `b` is tested first: `of_a` and `of_b` are what
 /// every value of each arm passes ([`held`]). It passes them all

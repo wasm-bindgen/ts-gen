@@ -455,6 +455,10 @@ fn shadowed() {
 @js(instance = [body, bodyUsed]) interface Body extends Stream {{}}
 @js(instance = [x]) interface X {{}}
 @js(instance = [x, y]) interface Xy {{}}
+interface Mid extends Stream {{}}
+@js(instance = [kind = \"far\"]) interface Far extends Mid {{}}
+enum Reached {{ Stream(Stream); Far(Far); }}
+enum Listed {{ Far(Far); Stream(Stream); }}
 enum Roles {{ Easy(Easy); Message(Message); }}
 enum Unordered {{ Message(Message); Easy(Easy); }}
 enum Both {{ Easy(Easy); Reply(Reply); Message(Message); }}
@@ -522,6 +526,10 @@ enum Same {{ Easy(Easy); @js(instance = [role = \"user\"]) Again(Plain); }}
     assert_eq!(found("Silent"), Vec::<String>::new());
     // Arms of one test are `indistinct`'s to report.
     assert_eq!(found("Same"), Vec::<String>::new());
+    // An interface's values are those of a class it extends, whatever
+    // its test names: after the class's arm none of them reads as it.
+    assert_eq!(found("Reached"), ["Far `[kind = \"far\"]` reads as Stream"]);
+    assert_eq!(found("Listed"), Vec::<String>::new());
 }
 
 #[test]
