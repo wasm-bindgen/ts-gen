@@ -948,11 +948,11 @@ fn kotlin_arm_holds_suspend_function() {
     let (skipped, bindings, exports) = generated("arm-held", &lowered);
     assert_eq!(skipped, BTreeSet::new());
     for line in [
-        "data class TailEventHandler(val value: suspend (given.TailEvent) -> Unit) : TailEventHandlerType",
-        "is TailEventHandlerType.TailEventHandler -> TailEventHandlerTypeWire(1, v.value.toJsReference())",
-        "TailEventHandlerType.TailEventHandler({ a0 -> g",
-        "is TailEventHandlerType.TailEventHandlerObject -> TailEventHandlerTypeWire(2, v.value)",
-        "fun tail(handler: suspend (TailEvent) -> Unit) = tail(TailEventHandlerType.TailEventHandler(handler))",
+        "data class TailEventHandler(val value: suspend (given.TailEvent) -> Unit) : TailStream_TailEventHandlerType",
+        "is TailStream_TailEventHandlerType.TailEventHandler -> TailStream_TailEventHandlerTypeWire(1, v.value.toJsReference())",
+        "TailStream_TailEventHandlerType.TailEventHandler({ a0 -> g",
+        "is TailStream_TailEventHandlerType.TailEventHandlerObject -> TailStream_TailEventHandlerTypeWire(2, v.value)",
+        "fun tail(handler: suspend (TailEvent) -> Unit) = tail(TailStream_TailEventHandlerType.TailEventHandler(handler))",
         "data class Load(val value: () -> tsgen.runtime.Future<String>?) : Loader",
         "is Loader.Load -> throw UnsupportedOperationException(\
          \"`fn()->future<str>?` is `() -> tsgen.runtime.Future<String>?` from JS, \
