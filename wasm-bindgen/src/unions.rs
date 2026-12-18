@@ -13,8 +13,8 @@ use quote::quote;
 use ts_gen_abi::enums::FlatArm;
 use ts_gen_abi::instance::{self, Alt, Head};
 use ts_gen_abi::ir::{
-    Bound, ClassKind, Decl, Holds, Ir, JsEntries, Literal, Path, PropKind, Scalar, Type, TypeParam,
-    TypeRef,
+    Base, Bound, ClassKind, Decl, Holds, Ir, JsEntries, Literal, Path, PropKind, Scalar, Type,
+    TypeParam, TypeRef,
 };
 use ts_gen_abi::naming as shared;
 use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
@@ -562,8 +562,8 @@ impl<'a> Gen<'a> {
     /// Another crate's is named in full, as a type of the output may
     /// have its name where the test is written. `None` for a class with
     /// none: one the output doesn't declare, as no root holds it, and
-    /// one of a lib or a global the IR doesn't declare that no other
-    /// crate is known to.
+    /// one of a lib, a global or a value of a module the IR doesn't
+    /// declare that no other crate is known to.
     fn class_path(&self, head: &Head, at: &At<'_>) -> Option<TokenStream> {
         match head {
             Head::Class(loc, lib) => {
@@ -586,10 +586,19 @@ impl<'a> Gen<'a> {
                 self.type_path(loc, decl, *lib, &Context::default(), at)
                     .ok()
             }
-            Head::Global(path) => self.external_path(&Location {
-                module: None,
-                path: path.segments.clone(),
-            }),
+            Head::Global(path) => match &path.base {
+                // What a module exports is no global of its name: it is
+                // the type a mapping of the module has for it.
+                Base::Module(spec) | Base::Lib(_, Some(spec)) => {
+                    let name = path.segments.last()?;
+                    let mapped = self.externals.resolve_in_module(name, spec)?;
+                    mapped.path.parse().ok()
+                }
+                _ => self.external_path(&Location {
+                    module: None,
+                    path: path.segments.clone(),
+                }),
+            },
             Head::Interface(_) => None,
         }
     }
@@ -1428,6 +1437,39 @@ mod tests {
         assert!(
             !out.contains("\nuse crate") && !out.contains("\nuse node_sys"),
             "{out}"
+        );
+    }
+
+    #[test]
+    fn a_value_of_a_module_that_is_no_class_of_the_irs_is_no_global() {
+        // What a module exports under a name is no global of the name,
+        // whatever crate declares the global: it is the type a mapping
+        // of the module has for it, and has no type with none.
+        let ir = "ir 1;\nwith std;\n@js(instance = \"m\".Blob[a]) interface A {}\n@js(instance = [p: \"m\".Date]) interface B {}\n@js(instance = \"ext:x\".Thing[a] | [p: \"ext:x\".inner.Deep] | \"node:buffer\".Buffer) interface C {}\nclass K {}\nenum E { @js(instance = \"m\".Blob[b]) A(A); K(K); }\nclass D { a(): A; b(): B; c(): C; e(): E; }\nmodule \"m\" {\n  get Blob(): f64;\n  get Date(): f64;\n  @js(instance = Date[a] | Blob[b]) interface In {}\n  g(): In;\n  export { Blob, Date, g };\n}";
+        let external = "ext:x=crate::ext,node:*=node_sys::*,Thing=crate::Other";
+        let out = whole(ir, None, external, &["m"]);
+        all(
+            &out,
+            &[
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type A;",
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type B;",
+                "is_type_of = crate :: ext :: Thing & { a } | { p : crate :: ext :: Deep } | node_sys :: buffer :: Buffer)]",
+                "pub enum E {\n    K(K),\n    A(A),\n}",
+                // A name alone in the module is the global.
+                "is_type_of = :: js_sys :: Date & { a } | :: web_sys :: Blob & { b })]",
+            ],
+        );
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let made = crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new());
+        let (_, diagnostics) = made.expect("the IR generates");
+        assert_eq!(
+            diagnostics.warnings,
+            [
+                "`A`: any object is one, as its test `Blob[a]` isn't stated, which names a class that has no type in Rust",
+                "`B`: any object is one, as its test `[p: Date]` isn't stated, which names a class that has no type in Rust",
+                "`C`: any object is one, as its test `Thing[a] | [p: inner.Deep] | Buffer` isn't stated, which names a class that has no type in Rust",
+                "`E`: its arm `A` is read by its type's test, not by `Blob[b]`, which names a class that has no type in Rust",
+            ]
         );
     }
 

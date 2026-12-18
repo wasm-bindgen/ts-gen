@@ -274,28 +274,9 @@ impl ExternalMap {
             });
         }
 
-        // 2. Specific module map
-        if let Some(rust_crate) = self.module_map.get(from_module) {
-            return Some(RustPath {
-                path: format!("{rust_crate}::{type_name}"),
-            });
-        }
-
-        // 3. Wildcard module map
-        for (prefix, rust_crate) in &self.wildcard_map {
-            if from_module.starts_with(prefix) {
-                let module_suffix = &from_module[prefix.len()..];
-                let rust_module = module_suffix.replace('/', "::");
-                if rust_module.is_empty() {
-                    return Some(RustPath {
-                        path: format!("{rust_crate}::{type_name}"),
-                    });
-                } else {
-                    return Some(RustPath {
-                        path: format!("{rust_crate}::{rust_module}::{type_name}"),
-                    });
-                }
-            }
+        // 2. and 3. The module's own mapping, then a wildcard's
+        if let Some(path) = self.resolve_in_module(type_name, from_module) {
+            return Some(path);
         }
 
         // 4. Built-in default (web_sys) — last resort.
@@ -304,6 +285,29 @@ impl ExternalMap {
             .map(|rust_path| RustPath {
                 path: rust_path.clone(),
             })
+    }
+
+    /// Resolve a name by the mappings of the module that exports it
+    /// alone: the module's own, then the longest wildcard prefix's. No
+    /// mapping of a type name applies, nor a default, which are of the
+    /// globals.
+    pub fn resolve_in_module(&self, type_name: &str, from_module: &str) -> Option<RustPath> {
+        if let Some(rust_crate) = self.module_map.get(from_module) {
+            return Some(RustPath {
+                path: format!("{rust_crate}::{type_name}"),
+            });
+        }
+        let (prefix, rust_crate) = self
+            .wildcard_map
+            .iter()
+            .find(|(prefix, _)| from_module.starts_with(prefix))?;
+        let rust_module = from_module[prefix.len()..].replace('/', "::");
+        Some(RustPath {
+            path: match rust_module.is_empty() {
+                true => format!("{rust_crate}::{type_name}"),
+                false => format!("{rust_crate}::{rust_module}::{type_name}"),
+            },
+        })
     }
 
     /// Resolve a type name without a known module (explicit type map only).
@@ -386,6 +390,25 @@ mod tests {
 
         let result2 = map.resolve("Server", "node:http");
         assert_eq!(result2.unwrap().path, "node_sys::http::Server");
+    }
+
+    #[test]
+    fn a_modules_name_resolves_by_the_mappings_of_the_module_alone() {
+        let mut map = ExternalMap::new();
+        map.add_mappings("node:*=node_sys::*,x:foo=crate::ext,Blob=my::Blob");
+        let of = |module: &str| map.resolve_in_module("Blob", module).map(|p| p.path);
+        assert_eq!(of("x:foo").as_deref(), Some("crate::ext::Blob"));
+        assert_eq!(of("node:buffer").as_deref(), Some("node_sys::buffer::Blob"));
+        assert_eq!(of("node:").as_deref(), Some("node_sys::Blob"));
+        // No mapping of the type's name, and no default.
+        assert_eq!(of("other"), None);
+        assert_eq!(map.resolve_in_module("Headers", "other"), None);
+        assert_eq!(map.resolve("Blob", "other").unwrap().path, "my::Blob");
+        assert_eq!(map.resolve("Blob", "x:foo").unwrap().path, "my::Blob");
+        assert_eq!(
+            map.resolve("Headers", "other").unwrap().path,
+            "::web_sys::Headers"
+        );
     }
 
     #[test]

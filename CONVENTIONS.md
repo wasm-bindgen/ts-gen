@@ -1046,7 +1046,12 @@ pub type Square;
   * It names a class that has no type in Rust: a class of the IR that
     no `--export` holds, which the output declares no type for, or a
     global the IR doesn't declare that no crate is known to declare,
-    by `js_sys`, an `--external` or the web platform's defaults.
+    by `js_sys`, an `--external` or the web platform's defaults. A
+    value of a module that is no class of the IR (`"m".Blob`, where
+    the module declares a variable of the name, or isn't declared) is
+    what the module exports and no global of its name: it has the
+    type an `--external` of the module gives it
+    (`m=crate::m` makes it `crate::m::Blob`), and none without one.
   * It tests one property in two ways that are no one type: an array
     that is an instance of a class, or an instance of two classes
     neither of which extends the other.
