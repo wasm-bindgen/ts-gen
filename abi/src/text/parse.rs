@@ -1051,11 +1051,14 @@ impl<'a> Parser<'a> {
                         }
                         props = self.list("]", false, |p| {
                             let k = p.ident("a property")?;
-                            let is = match p.eat("=") {
-                                true => Some(p.literal()?),
-                                false => None,
+                            let holds = if p.eat("=") {
+                                Holds::Lit(p.literal()?)
+                            } else if p.eat(":") {
+                                Holds::Kind(p.kind()?)
+                            } else {
+                                Holds::There
                             };
-                            Ok((k, is))
+                            Ok((k, holds))
                         })?;
                         self.expect("]")?;
                     }
@@ -1067,6 +1070,27 @@ impl<'a> Parser<'a> {
                 Ok(JsEntry::Instance(preds))
             }
             _ => self.unexpected("a `@js` entry"),
+        }
+    }
+
+    /// The kind of a property (§4): a word, or else a class's path. A
+    /// class of a word's name is quoted, as a type of one is.
+    fn kind(&mut self) -> Res<PropKind> {
+        if let (Tok::Ident(word), false) = (self.peek(), is_p(self.peek_at(1), ".")) {
+            if let Some(kind) = PropKind::of_word(word) {
+                self.bump();
+                return Ok(kind);
+            }
+            if is_builtin_name(word) {
+                return self.err(format!(
+                    "`{word}` is no kind: one is `str`, `f64`, `bool`, `bigint`, `arr` or a class"
+                ));
+            }
+        }
+        match self.peek() {
+            Tok::Ident(_) | Tok::Str(_) => Ok(PropKind::Class(self.path("a kind")?)),
+            Tok::P(".") => Ok(PropKind::Class(self.path("a kind")?)),
+            _ => self.unexpected("a kind"),
         }
     }
 

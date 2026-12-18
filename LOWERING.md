@@ -816,6 +816,125 @@ enum R2BucketGetResult { R2ObjectBody(R2ObjectBody); R2Object(R2Object); }
   ([IR.md §4](IR.md#instance)), not in a union alone: a result typed
   `R2ObjectBody` is one with a `body` and a `bodyUsed`.
 
+### An arm told from a later one
+
+Two interfaces of a union may share a discriminator's literal, and the
+one with fewer is listed first, as the narrower test: it then takes
+each value of the other that has a literal of its own. `InputMessage`
+and `EasyMessage` share two roles, and differ in what `content` holds:
+
+```ts
+interface InputMessage {
+  role: "user" | "system";
+  content: InputPart[];
+  status?: string;
+}
+interface EasyMessage {
+  role: "user" | "system" | "assistant";
+  content: string | InputPart[];
+}
+declare function next(): InputMessage | EasyMessage;
+```
+
+By `role` alone `{ role: "user", content: "hi" }` is an `InputMessage`,
+which it isn't. The earlier arm is told from the later one by the kind
+of value a property holds, in a test of the arm's own
+([IR.md §8](IR.md#8-enums)), which is its interface's test with the
+property added:
+
+```
+@js(instance = [role = "user"] | [role = "system"])
+interface InputMessage {
+  get role(): InputMessageRole;
+  get content(): arr<InputPart>;
+  get status(): str?;
+}
+@js(instance = [role = "user"] | [role = "system"] | [role = "assistant"])
+interface EasyMessage {
+  get role(): EasyMessageRole;
+  get content(): EasyMessageContent;
+}
+enum NextResult {
+  @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
+  EasyMessage(EasyMessage);
+}
+```
+
+A message whose `content` is an array is read as `InputMessage`, and
+one whose `content` is a string as `EasyMessage`, whatever its role.
+
+* An arm is given a test where its own takes whole an alternative of a
+  later arm's test, each of which [is otherwise warned
+  of](#ir-lowering-warnings): here `[role = "user"]` and
+  `[role = "system"]` of `EasyMessage`. The arm holds a class or an
+  interface, named or through an alias, and the later arm holds one too.
+* For each such alternative the arm asks one property to be of a kind:
+  the first, as the arm's class or interface declares them and then as
+  each one it extends does, that the arm requires to be of one kind and
+  the later arm doesn't hold to that kind. A property the alternative
+  asks to be of that kind already, by a literal of it, isn't one. A
+  property is what a getter reads, and so is that of an [accessor that
+  is no field](#a-setters-union), by its `@js(getter)` method: `get p():
+  string` beside `set p(v: string | number)` is a string, on either
+  arm.
+* The arm requires a property to be of one kind when the property is
+  required, as [above](#an-interface-told-from-what-it-extends), and
+  each value its type holds is of the same one of five kinds: a string
+  (`str`), a number (`f64`), a boolean (`bool`), a bigint (`bigint`),
+  or an array or a tuple (`arr`). A literal is of its kind, and a union
+  or an enum of one kind's values is of that kind: `"a" | "b"` is a
+  string. An enum with a `@fallback` that holds nothing, which a
+  `with` lib may declare, is of any. `string | string[]` is of two, and an object, a function, a
+  class, a buffer, a typed array and a promise are of none: a property
+  of a class type is never asked for, as a class may have no value at
+  runtime to test by ([IR.md §8](IR.md#8-enums)). A property tagged
+  `i64` or `u64` is of none either, as a number is taken for it too,
+  nor is one of an enum whose values are that wide
+  (`enum Limit: i64`).
+* The later arm holds a property to a kind when it declares the
+  property, on itself or on what it extends, and each value its type
+  holds is of that kind: it may then be neither absent nor `null`. A
+  property of a type parameter's type is held to whatever kind is asked,
+  as each use of the type decides what it is, and an `i64` or a `u64`,
+  or an enum of one, is held to a number and to a bigint, being read
+  from either. A property of a class's or an interface's type is held
+  to an array, which its value may be, as a test takes the two
+  ([IR.md §4](IR.md#instance)): `interface StringList extends
+  Array<string>` is an interface like any other in the IR, so
+  `content: string[]` isn't told from `content: Blob`. A property the later arm
+  doesn't declare, an optional one, and one of `any` aren't held to a
+  kind: `content` of `EasyMessage` holds a string too.
+* The arm is told from every alternative it takes or from none, by one
+  property each, written once in the order the arm's type declares
+  them. Where one alternative has no such property the arm has no test,
+  and each alternative is warned of. An arm that shares its test with
+  another arm, which is warned of too, is given none.
+* An arm told from what it took leaves those values to the next arm,
+  which may take them whole in turn and is then told from them the same
+  way, each arm once in the order tested.
+* The test is the enum's arm's alone. It follows from the enum's arms
+  and their declarations, so it is the same wherever the union is
+  written, as a result or a parameter, and for the arms in any written
+  order, and it moves no arm: the arms are listed as they are without
+  it. The interface's own test is unchanged, as is every other enum
+  that holds it.
+* An arm with a test of its own keeps it, as an error's arm does. An
+  arm of an enum the enum extends is that enum's, and an arm of a
+  union alias named in the union is given its test in the alias's enum,
+  by that enum's arms alone. A nullable union is told as its arms
+  are. Declarations of a namespace, a module and a `with` lib are read
+  as any other.
+* The arms of a union alias named in a union aren't compared with the
+  union's own arms, either way: the alias is one arm of the union's
+  enum, tested by its own arms in its place
+  ([IR.md §8](IR.md#8-enums)). Over `type AC = A | C`, `X | AC` is
+  `enum { X(X); AC(AC); }`, and an `X` that takes whole an alternative
+  of `A` or of `C` is given no test for it, whatever kinds their
+  properties are of, nor is that alternative
+  [warned of](#ir-lowering-warnings): each value of `A` or `C` it
+  describes reads as `X`. Written out, `X | A | C` tells `X` from both
+  or warns of each.
+
 ### Optional methods
 
 TypeScript takes `element?(e: Element): void` and
@@ -2877,13 +2996,21 @@ are:
     `ResponseInputItemMessage | EasyInputMessage`, whose arm
     `ResponseInputItemMessage` reads as `EasyInputMessage` where its
     `role` is "user"``. It is reported where the arms above are, once
-    for each such alternative. So is an interface's arm that is listed
+    for each such alternative, unless the earlier arm is [told from
+    it](#an-arm-told-from-a-later-one) by the kind of a property, which
+    here none is: both declare `role` alone. Both warnings are read off
+    the enum as the IR declares it, its arms in the order and under the
+    tests it has there, so an alternative is reported exactly where the
+    arm ahead of it has no test that tells it. So is an interface's arm that is listed
     after a class or interface it extends, in a union of union aliases
     that no order lists it first in: each of its values is that one's,
     whatever its own test names. An arm whose own test doesn't describe
     the values an earlier arm takes isn't: an interface after one [told
     from it](#an-interface-told-from-what-it-extends), a class after an
-    interface that extends it, `[x]` after `[x, y]`.
+    interface that extends it, `[x]` after `[x, y]`. Nor, yet, is an
+    alternative of an arm of a union alias named in the union, which
+    an arm of the union listed ahead of the alias takes: [the alias's
+    arms are compared with each other alone](#an-arm-told-from-a-later-one).
   * A union of two union aliases that each hold an arm the other's would
     take, such as an interface in each beside a class in the other. A
     nested enum's arms are tested in its place (IR.md §8), so neither

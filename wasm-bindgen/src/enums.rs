@@ -25,7 +25,7 @@ use ts_gen_abi::union;
 use crate::decls::{overloads, Mod};
 use crate::names::{ident, js_namespace_attr, At};
 use crate::types::{Pos, Unbound};
-use crate::unions::{Arms, Variant};
+use crate::unions::{Arms, Tested, Variant};
 use crate::Gen;
 
 /// The enums being read as their arms.
@@ -308,7 +308,7 @@ impl<'a> Gen<'a> {
         e: &'a Enum,
         at: &At<'_>,
     ) -> Option<Arms> {
-        let arms = self.payload_arms(loc, lib, e)?;
+        let arms = self.tested_arms(loc, lib, e)?;
         // It holds any value where it holds itself.
         self.reading.borrow_mut().held.push(loc.clone());
         let mut flat = Vec::new();
@@ -368,28 +368,69 @@ impl<'a> Gen<'a> {
     /// `arms` with each that is an enum of payloads as its own arms, as
     /// JS tests them: among the others, so a class of a later arm is read
     /// before a shape of an earlier one. An enum being read stays an arm.
-    fn flat_arms(&self, arms: Vec<Type>, out: &mut Vec<Type>) {
-        for arm in arms {
+    fn flat_arms(&self, arms: Vec<Tested>, out: &mut Vec<Tested>) {
+        let text = |t: &Option<TokenStream>| t.as_ref().map(|t| t.to_string());
+        for (arm, test) in arms {
             let nested = match &arm {
                 Type::Named(r) => self.unit_less(r, &Context::default()),
                 _ => None,
             };
             let nested = nested.filter(|(loc, _)| !self.reading_enum(loc));
             let Some((loc, e)) = nested else {
-                if !out.contains(&arm) {
-                    out.push(arm);
+                // An arm told another way is another arm of the type.
+                let same = |(a, t): &Tested| *a == arm && text(t) == text(&test);
+                if !out.iter().any(same) {
+                    out.push((arm, test));
                 }
                 continue;
             };
-            match self.payload_arms(&loc, e.lib, e.decl) {
+            match self.tested_arms(&loc, e.lib, e.decl) {
                 Some(inner) => {
                     self.reading.borrow_mut().held.push(loc);
                     self.flat_arms(inner, out);
                     self.reading.borrow_mut().held.pop();
                 }
-                None => out.push(arm),
+                None => out.push((arm, None)),
             }
         }
+    }
+
+    /// The arms of the enum `e` at `loc` ([`Gen::payload_arms`]), each
+    /// with the test of its own it is told by ([`Gen::arm_test`]): an
+    /// arm for each test the arms of one type have.
+    fn tested_arms(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> Option<Vec<Tested>> {
+        let arms = self.payload_arms(loc, lib, e)?;
+        let this = EnumRef {
+            loc: Some(loc.clone()),
+            lib,
+            decl: e,
+        };
+        let flat = enums::flatten(&self.symbols, this).ok()?;
+        let tests: Vec<Tested> = flat
+            .arms
+            .iter()
+            .filter_map(|a| {
+                let [t] = a.arm.payload.as_slice() else {
+                    return None;
+                };
+                let t = self.symbols.absolute(t, &a.context(), &HashMap::new());
+                Some((t, self.arm_test(a)))
+            })
+            .collect();
+        let text = |t: &Option<TokenStream>| t.as_ref().map(|t| t.to_string());
+        let tested = |arm: Type| {
+            let mut of: Vec<Tested> = Vec::new();
+            for (_, test) in tests.iter().filter(|(t, _)| *t == arm) {
+                if !of.iter().any(|(_, t)| text(t) == text(test)) {
+                    of.push((arm.clone(), test.clone()));
+                }
+            }
+            match of.is_empty() {
+                true => vec![(arm, None)],
+                false => of,
+            }
+        };
+        Some(arms.into_iter().flat_map(tested).collect())
     }
 
     /// A unit enum named `path` at `pos`: itself where it crosses as its

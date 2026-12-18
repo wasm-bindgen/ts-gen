@@ -451,6 +451,46 @@ fn instances() {
     // A property with no literal is tested for being there, beside any
     // other, and is a test where it's the only one.
     ok("class Shape {}\n@js(instance = Shape[area]) interface Solid extends Shape {}\n@js(instance = [body, kind = \"a\"] | [body, bodyUsed]) interface Body {}\nenum E { @js(instance = Solid[volume]) R(Any); @js(instance = [n]) N(Any); }");
+    // A property is of a kind: a word, an IR class tested by its JS
+    // value, or a JS global.
+    ok("class Shape {}\nnamespace ns { class Deep {} }\n@js(instance = Shape[name: str, n: f64, on: bool, big: bigint, list: arr, at: Shape, far: ns.Deep, thrown: TypeError, sides = 4, edges]) interface Square extends Shape {}\nenum E { @js(instance = Square[content: arr]) Square(Square); @js(instance = [at: Shape]) N(Any); }");
+    ok("module \"m\" { class Thing {}\n@js(instance = [at: Thing]) interface Has {}\nexport { Thing }; }\n@js(instance = [at: \"m\".Thing]) interface Far {}");
+    // A property has one kind at most in an alternative, and may have
+    // it in each.
+    ok("@js(instance = [p: str] | [p: f64]) interface I {}");
+    ok("@js(instance = [p: str, p: str, q: f64]) interface I {}");
+    bad(
+        "@js(instance = [p: str, q: bool, p: f64]) interface I {}",
+        "the `instance` of `I` asks `p` to be of two kinds, `str` and `f64`: a property has one kind at most",
+    );
+    bad(
+        "class Shape {}\nenum E { @js(instance = [at: Shape, at: arr]) A(Any); }",
+        "the `instance` of arm `A` asks `at` to be of two kinds, `Shape` and `arr`",
+    );
+    bad(
+        "interface Plain {}\n@js(instance = [at: Plain]) interface I {}",
+        "the `instance` of `I` asks `at` to be a `Plain`, which is an interface: a kind is `str`, `f64`, `bool`, `bigint`, `arr` or a class with no `instance`",
+    );
+    bad(
+        "@js(instance = [kind = \"a\"]) interface Tagged {}\nenum E { @js(instance = [at: Tagged]) A(Any); }",
+        "the `instance` of arm `A` asks `at` to be a `Tagged`, which is an interface",
+    );
+    bad(
+        "@js(instance = Tagged[tag = true]) class Tagged {}\n@js(instance = [at: Tagged]) interface I {}",
+        "asks `at` to be a `Tagged`, which is a class with an `instance` of its own",
+    );
+    bad(
+        "enum Mode { @js(\"a\") A; }\n@js(instance = [at: Mode]) interface I {}",
+        "asks `at` to be a `Mode`, which is no class",
+    );
+    bad(
+        "type Name = str;\n@js(instance = [at: Name]) interface I {}",
+        "asks `at` to be a `Name`, which is no class",
+    );
+    bad(
+        "@js(instance = [at: T]) interface I<T> {}",
+        "asks `at` to be a `T`, which is no class",
+    );
     bad(
         "@js(instance = I[k = 1]) interface I {}",
         "the `instance` of `I` is written in terms of itself",

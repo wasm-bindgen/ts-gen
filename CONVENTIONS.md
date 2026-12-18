@@ -926,7 +926,7 @@ An interface with an `instance` ([IR.md §4](IR.md#instance)) is no shape:
 a value is one by that test, which the type states as its `is_type_of`,
 in wasm-bindgen's form of a test in JS. Alternatives are joined by `|`,
 each a JS class, properties in brackets, or both; a property is there
-(`"body" in value`) or `===` a literal.
+(`"body" in value`), `===` a literal, or of a kind of value.
 
 ```
 @js(instance = [body, bodyUsed])
@@ -965,6 +965,29 @@ pub type Square;
   one whose class's path starts with `move`, a closure's to
   `is_type_of`, or with a JS keyword that is no value (`class`,
   `null`), which the macro takes for no class.
+* A property of a kind ([IR.md §4](IR.md#instance)) is written with
+  the kind as JS names it, or the class by its path as a test's own
+  class is:
+
+  | IR kind  | `is_type_of`      | Test of the property            |
+  | -------- | ----------------- | ------------------------------- |
+  | `str`    | `name: string`    | `typeof` is `"string"`          |
+  | `f64`    | `count: number`   | `typeof` is `"number"`          |
+  | `bool`   | `done: boolean`   | `typeof` is `"boolean"`         |
+  | `bigint` | `size: bigint`    | `typeof` is `"bigint"`          |
+  | `arr`    | `content: array`  | `Array.isArray`                 |
+  | a class  | `at: Temporal.Instant` | `instanceof` the class     |
+
+  A class the test can't name leaves the type a shape, as one that
+  heads a test does. A word `typeof` tells is no class to the macro
+  where it stands alone, the five kinds and `object`, `function`,
+  `symbol` and `undefined`: a global class of such a name is written
+  as the global's property (`at: globalThis.string`), and a module's,
+  which has no such path, leaves the type a shape.
+* A property read that throws, a getter's or a proxy's, makes its
+  alternative false, and the next is tried: the test is a question of
+  the value. To a bridge the same read throws from the conversion
+  ([IR.md §4](IR.md#instance)).
 * An alternative with no class takes `typeof value === "object"` that
   isn't `null`. A function isn't one, where the IR's test of any object
   takes a function too ([IR.md §8](IR.md#8-enums)): a function with the
@@ -3629,6 +3652,61 @@ A variant is an arm a read can tell from the others, in the IR's order.
   `enum R2BucketGetResult { R2ObjectBody(R2ObjectBody);
   R2Object(R2Object); }` reads an object with a `body` and a `bodyUsed`
   as `R2ObjectBody` and any other as `R2Object`.
+* An arm with a test of its own ([IR.md §8](IR.md#8-enums)), which
+  tells it from a later arm by the kind of a property, is a variant
+  with that test as its `is_type_of`, in its place. The test is written
+  as [a type's is](#an-interface-with-a-test), with each class and
+  interface it names resolved, so `Listed[content: arr]` is each
+  alternative of `Listed`'s test with the property:
+
+  ```
+  @js(instance = [role = "user"] | [role = "system"])
+  interface Listed { … }
+  enum Message {
+    @js(instance = Listed[content: arr]) Listed(Listed);
+    Easy(Easy);
+  }
+  ```
+
+  ```rust
+  #[wasm_bindgen(private)]
+  #[derive(Clone, Debug)]
+  pub enum Message {
+      #[wasm_bindgen(is_type_of = [role = "user", content: array] | [role = "system", content: array])]
+      Listed(Listed),
+      Easy(Easy),
+  }
+  ```
+
+  * A value that passes the test is the variant, read as its payload
+    unchecked: the type's own test isn't run as well, and stays what a
+    cast to the type checks (`has_type::<Listed>()` is by `role`
+    alone). Any other variant is read by its type's test, as before.
+  * The arm is no [shape](#shapes-have-no-runtime-class) whatever its
+    type is: it is told by its test, in its place, and an untested
+    shape beside it is still the last arm and the enum's `fallback`.
+  * Only an arm that holds a class or an interface has one, as its
+    payload is cast: `@js(instance = [length: f64]) Text(str)` is read
+    as any string.
+  * A class in a variant's test is a global, as an enum is of no
+    module: a test that names a class of a module isn't stated, nor is
+    one the macro can't take for a type either. The variant is then
+    read by its type's test, as before, and may take the later arm's
+    values.
+  * Arms of one Rust payload are one variant, with the test they all
+    have: where one of them has another test, or none, the variant has
+    none, as it would lose that arm's values.
+  * A test that isn't stated, for any of those three reasons, is
+    warned of, as the IR's test is what told the arm from a later one
+    and the producer no longer warns of the two: the enum, the arm,
+    the test and the reason (`` `"mylib".PickResult`: its arm `Sq` is
+    read by its type's test, not by `"mylib".Shape[kind = "sq", side:
+    f64]`, which names a class of a module where a variant's classes
+    are globals ``), or the enum and the payload its arms share.
+  * An arm of an enum that is an arm keeps its test among the enum's
+    variants.
+  * What is written isn't tested: `From` and the `_with_<arm>`
+    bindings of a parameter take each arm's type as they did.
 * An arm that reads as `JsValue` takes anything, so it is one variant,
   last, and so does an arm of a type no crate declares, which is
   `JsValue` under its name. The shape arm before it keeps its

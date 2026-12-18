@@ -318,6 +318,57 @@ impl<'a> Validator<'a> {
                 format!("the `instance` of {what} is written in terms of itself"),
             );
         }
+        // A property has one kind at most (§4).
+        for p in preds {
+            let mut kinds: Vec<(&String, &PropKind)> = Vec::new();
+            for (k, holds) in &p.props {
+                if let Holds::Kind(kind) = holds {
+                    kinds.push((k, kind));
+                }
+            }
+            for (i, (k, kind)) in kinds.iter().enumerate() {
+                let other = kinds[..i]
+                    .iter()
+                    .find(|(xk, xkind)| xk == k && xkind != kind);
+                if let Some((_, other)) = other {
+                    let spell = |kind: &PropKind| match kind {
+                        PropKind::Class(class) => path(class),
+                        kind => kind.word().unwrap_or_default().to_string(),
+                    };
+                    self.err(
+                        span,
+                        format!(
+                            "the `instance` of {what} asks `{k}` to be of two kinds, `{}` and `{}`: a property has one kind at most",
+                            spell(other),
+                            spell(kind)
+                        ),
+                    );
+                }
+            }
+        }
+        // A kind's class is what `instanceof` takes: an IR class tested
+        // by its JS value, or else a JS global.
+        for (k, holds) in preds.iter().flat_map(|p| &p.props) {
+            let Holds::Kind(PropKind::Class(class)) = holds else {
+                continue;
+            };
+            let named = match self.symbols.resolve(class, cx) {
+                None => continue,
+                Some(Target::Decl(_, TypeDecl::Class(c))) => match c.kind {
+                    ClassKind::Class if c.meta.attrs.js.instance().is_none() => continue,
+                    ClassKind::Class => "a class with an `instance` of its own",
+                    ClassKind::Interface => "an interface",
+                },
+                Some(_) => "no class",
+            };
+            self.err(
+                span,
+                format!(
+                    "the `instance` of {what} asks `{k}` to be a `{}`, which is {named}: a kind is `str`, `f64`, `bool`, `bigint`, `arr` or a class with no `instance`",
+                    path(class)
+                ),
+            );
+        }
     }
 
     fn rename(&self, span: Span, name: &str) {

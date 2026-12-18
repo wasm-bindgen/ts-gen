@@ -3,6 +3,8 @@
   (import "tw:glue" "r1" (func $r1 (result externref)))
   (import "tw:glue" "r2" (func $r2 (result externref)))
   (import "tw:glue" "r3" (func $r3 (result externref)))
+  (import "tw:glue" "r8" (func $r8 (result externref)))
+  (import "tw:glue" "r9" (func $r9 (result externref)))
   (import "tw:glue" "throw_value" (func $throw_value (param externref)))
   (memory $m (export "memory") 1)
   (table $st (export "table") 0 externref)
@@ -342,6 +344,18 @@
   (func $f3 (export "f3") (result i32 externref)
     (local $l1 externref)
     (local.set $l1 (call $r3))
+    (i32.load offset=8 (i32.const 0))
+    local.get $l1
+  )
+  (func $f8 (export "f8") (result i32 externref)
+    (local $l1 externref)
+    (local.set $l1 (call $r8))
+    (i32.load offset=8 (i32.const 0))
+    local.get $l1
+  )
+  (func $f9 (export "f9") (result i32 externref)
+    (local $l1 externref)
+    (local.set $l1 (call $r9))
     (i32.load offset=8 (i32.const 0))
     local.get $l1
   )

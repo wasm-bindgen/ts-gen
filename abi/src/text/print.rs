@@ -593,6 +593,30 @@ fn template(ts: &[Expr]) -> String {
     format!("({})", ts.join(", "))
 }
 
+/// One property of an `instance` test, a kind's class written by `class`.
+pub(crate) fn prop<C>(k: &str, holds: &Holds<C>, class: &dyn Fn(&C) -> String) -> String {
+    match holds {
+        Holds::There => k.to_string(),
+        Holds::Lit(l) => format!("{k} = {}", literal(l)),
+        Holds::Kind(kind) => match kind.word() {
+            Some(word) => format!("{k}: {word}"),
+            None => match kind {
+                PropKind::Class(c) => format!("{k}: {}", class(c)),
+                _ => unreachable!("a kind with no word is a class"),
+            },
+        },
+    }
+}
+
+/// A kind's class: a lone name that would read back as a built-in's
+/// word, a kind's or not, is quoted.
+fn kind(p: &Path) -> String {
+    match (&p.base, p.segments.as_slice()) {
+        (Base::Lexical, [s]) if is_builtin_name(s) => quote(s),
+        _ => path(p),
+    }
+}
+
 fn js_entry(e: &JsEntry) -> String {
     match e {
         JsEntry::Literal(l) => literal(l),
@@ -605,10 +629,7 @@ fn js_entry(e: &JsEntry) -> String {
                         let props: Vec<String> = p
                             .props
                             .iter()
-                            .map(|(k, v)| match v {
-                                Some(v) => format!("{k} = {}", literal(v)),
-                                None => k.clone(),
-                            })
+                            .map(|(k, holds)| prop(k, holds, &kind))
                             .collect();
                         let _ = write!(s, "[{}]", props.join(", "));
                     }

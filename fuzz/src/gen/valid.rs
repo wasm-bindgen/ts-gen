@@ -1231,21 +1231,37 @@ impl Valid<'_, '_> {
     /// source: the declarations after it are drawn as they were.
     fn instance(&mut self, of: Option<Path>, props: Vec<(String, Literal)>) -> JsEntry {
         let n = self.next;
-        let mut props: Vec<(String, Option<Literal>)> =
-            props.into_iter().map(|(k, l)| (k, Some(l))).collect();
+        let mut props: Vec<(String, Holds)> =
+            props.into_iter().map(|(k, l)| (k, Holds::Lit(l))).collect();
         if n.is_multiple_of(3) {
-            props.push(("code".to_string(), Some(Literal::Int((n % 8) as i64))));
+            let code = Holds::Lit(Literal::Int((n % 8) as i64));
+            props.push(("code".to_string(), code));
         }
         // One that is there, whatever it holds.
         if n % 7 == 2 {
-            props.push(("detail".to_string(), None));
+            props.push(("detail".to_string(), Holds::There));
+        }
+        // One of a kind: a word's, or a JS global's, which no IR
+        // declares.
+        if n % 5 == 3 {
+            let kind = match (n / 5) % 6 {
+                0 => PropKind::Str,
+                1 => PropKind::Number,
+                2 => PropKind::Bool,
+                3 => PropKind::BigInt,
+                4 => PropKind::Array,
+                _ => PropKind::Class(Path::new(["WeakRef"])),
+            };
+            props.push(("items".to_string(), Holds::Kind(kind)));
         }
         if of.is_none() && props.is_empty() {
-            props.push(("name".to_string(), Some(Literal::Str(self.fresh("Err")))));
+            let name = Holds::Lit(Literal::Str(self.fresh("Err")));
+            props.push(("name".to_string(), name));
         }
         let mut preds = vec![InstancePred { of, props }];
         if n % 4 == 1 {
-            let kind = ("kind".to_string(), Some(Literal::Str(self.fresh("Err"))));
+            let kind = Holds::Lit(Literal::Str(self.fresh("Err")));
+            let kind = ("kind".to_string(), kind);
             preds.push(InstancePred {
                 of: None,
                 props: vec![kind],

@@ -187,8 +187,11 @@ fn sample_reads_as_written() {
             InstancePred {
                 of: Some(Path::new(["DOMException"])),
                 props: vec![
-                    ("name".into(), Some(Literal::Str("NotFoundError".into()))),
-                    ("code".into(), Some(Literal::Int(8))),
+                    (
+                        "name".into(),
+                        Holds::Lit(Literal::Str("NotFoundError".into()))
+                    ),
+                    ("code".into(), Holds::Lit(Literal::Int(8))),
                 ],
             },
             InstancePred {
@@ -839,6 +842,112 @@ fn a_number_names_the_arm_of_its_literal() {
 }
 
 #[test]
+fn a_property_is_of_a_kind() {
+    let src = "ir 1;\n\nclass Shape {}\n\nnamespace ns {\n  class Deep {}\n}\n\n@js(instance = Shape[sides = 4, name: str, n: f64, on: bool, big: bigint, list: arr, edges] | [at: Shape, far: ns.Deep, top: .Shape, of: \"node:buffer\".Buffer, word: \"str\", sized: \"u8\", wide: arr.Inner])\ninterface Square extends Shape {}\n\nenum E {\n  @js(instance = Square[content: arr]) Square(Square);\n}\n";
+    let ir = parse(src);
+    let Decl::Class(c) = &ir.items[2] else {
+        panic!()
+    };
+    let kind = |k: PropKind| Holds::Kind(k);
+    let class = |p: Path| Holds::Kind(PropKind::Class(p));
+    assert_eq!(
+        c.meta.attrs.js.instance().unwrap(),
+        [
+            InstancePred {
+                of: Some(Path::new(["Shape"])),
+                props: vec![
+                    ("sides".into(), Holds::Lit(Literal::Int(4))),
+                    ("name".into(), kind(PropKind::Str)),
+                    ("n".into(), kind(PropKind::Number)),
+                    ("on".into(), kind(PropKind::Bool)),
+                    ("big".into(), kind(PropKind::BigInt)),
+                    ("list".into(), kind(PropKind::Array)),
+                    ("edges".into(), Holds::There),
+                ],
+            },
+            InstancePred {
+                of: None,
+                props: vec![
+                    ("at".into(), class(Path::new(["Shape"]))),
+                    ("far".into(), class(Path::new(["ns", "Deep"]))),
+                    ("top".into(), class(Path::rooted(["Shape"]))),
+                    (
+                        "of".into(),
+                        class(Path {
+                            base: Base::Module("node:buffer".into()),
+                            segments: vec!["Buffer".into()],
+                        })
+                    ),
+                    // A class of a kind's word is quoted, and one inside
+                    // a namespace of one is a path.
+                    ("word".into(), class(Path::new(["str"]))),
+                    ("sized".into(), class(Path::new(["u8"]))),
+                    ("wide".into(), class(Path::new(["arr", "Inner"]))),
+                ],
+            },
+        ]
+    );
+    // An arm's own test takes a kind as a declaration's does.
+    let Decl::Enum(e) = &ir.items[3] else {
+        panic!()
+    };
+    assert_eq!(
+        e.arms[0].meta.attrs.js.instance().unwrap(),
+        [InstancePred {
+            of: Some(Path::new(["Square"])),
+            props: vec![("content".into(), kind(PropKind::Array))],
+        }]
+    );
+    let printed = text::print(&ir);
+    assert_eq!(text::print(&parse(&printed)), printed);
+    assert_eq!(printed, src);
+    for (src, error) in [
+        (
+            "ir 1;\n@js(instance = [p: ]) interface I {}",
+            "2:20: expected a kind, found `]`",
+        ),
+        (
+            "ir 1;\n@js(instance = [p: 1]) interface I {}",
+            "2:20: expected a kind, found `1`",
+        ),
+        // A kind is of no element, and no other type's word is one.
+        (
+            "ir 1;\n@js(instance = [p: arr<str>]) interface I {}",
+            "2:23: expected `]`, found `<`",
+        ),
+        (
+            "ir 1;\n@js(instance = [p: str?]) interface I {}",
+            "2:23: expected `]`, found `?`",
+        ),
+        (
+            "ir 1;\n@js(instance = [p: str = \"a\"]) interface I {}",
+            "2:24: expected `]`, found `=`",
+        ),
+        // A property is `===` a literal or of a kind, by the one sign.
+        (
+            "ir 1;\n@js(instance = [p =: \"a\"]) interface I {}",
+            "2:20: expected a literal, found `:`",
+        ),
+        (
+            "ir 1;\n@js(instance = [p := \"a\"]) interface I {}",
+            "2:20: expected a kind, found `=`",
+        ),
+        // Every number is an `f64` to its test, and a class of a
+        // built-in's name is quoted.
+        (
+            "ir 1;\n@js(instance = [p: u8]) interface I {}",
+            "2:20: `u8` is no kind: one is `str`, `f64`, `bool`, `bigint`, `arr` or a class",
+        ),
+        (
+            "ir 1;\n@js(instance = [p: Str]) interface I {}",
+            "2:20: `Str` is no kind: one is `str`, `f64`, `bool`, `bigint`, `arr` or a class",
+        ),
+    ] {
+        assert_eq!(text::parse(src).unwrap_err().to_string(), error, "{src}");
+    }
+}
+
+#[test]
 fn an_instance_goes_on_a_declaration() {
     let src = "ir 1;\n\nclass Shape {}\n\n@js(instance = Shape[sides = 4, edges, regular = true] | [kind = \"square\", n = -1] | Shape[area] | [solid, hollow])\ninterface Square extends Shape {}\n\n@js(name = \"T\", instance = Tagged[tag = true])\nclass Tagged {}\n\nenum E extends err {\n  @js(instance = [code = 1], new = RangeError, args = ($payload, \"x\", undefined)) A(Str);\n}\n";
     let ir = parse(src);
@@ -851,26 +960,29 @@ fn an_instance_goes_on_a_declaration() {
             InstancePred {
                 of: Some(Path::new(["Shape"])),
                 props: vec![
-                    ("sides".into(), Some(Literal::Int(4))),
+                    ("sides".into(), Holds::Lit(Literal::Int(4))),
                     // A property with no literal is tested for being there.
-                    ("edges".into(), None),
-                    ("regular".into(), Some(Literal::Bool(true))),
+                    ("edges".into(), Holds::There),
+                    ("regular".into(), Holds::Lit(Literal::Bool(true))),
                 ],
             },
             InstancePred {
                 of: None,
                 props: vec![
-                    ("kind".into(), Some(Literal::Str("square".into()))),
-                    ("n".into(), Some(Literal::Int(-1))),
+                    ("kind".into(), Holds::Lit(Literal::Str("square".into()))),
+                    ("n".into(), Holds::Lit(Literal::Int(-1))),
                 ],
             },
             InstancePred {
                 of: Some(Path::new(["Shape"])),
-                props: vec![("area".into(), None)],
+                props: vec![("area".into(), Holds::There)],
             },
             InstancePred {
                 of: None,
-                props: vec![("solid".into(), None), ("hollow".into(), None)],
+                props: vec![
+                    ("solid".into(), Holds::There),
+                    ("hollow".into(), Holds::There)
+                ],
             },
         ]
     );

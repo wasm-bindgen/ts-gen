@@ -31,14 +31,15 @@ wasm-bindgen-test = "0.3.78"
 # with the open js-sys and macro changes the mono bindings use (#5375, #5441,
 # #5443, #5444, #5448, #5450, #5484), #5506's `Err` for an async import
 # that throws before its promise, #5514's boolean and number literals as
-# enum variants and #5532's `is_type_of` that is a test in JS, until these
-# ship in a release. The tag survives rebases of the branches. All four
-# crates must come from the same source.
+# enum variants, #5532's `is_type_of` that is a test in JS and #5533's kind
+# of value a property holds there and `is_type_of` on a union's variant,
+# until these ship in a release. The tag survives rebases of the branches.
+# All four crates must come from the same source.
 [patch.crates-io]
-js-sys = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-d06dcc15" }
-wasm-bindgen = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-d06dcc15" }
-wasm-bindgen-futures = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-d06dcc15" }
-wasm-bindgen-test = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-d06dcc15" }
+js-sys = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-kinds-bb1b482e" }
+wasm-bindgen = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-kinds-bb1b482e" }
+wasm-bindgen-futures = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-kinds-bb1b482e" }
+wasm-bindgen-test = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-kinds-bb1b482e" }
 
 [package]
 categories = ["wasm", "development-tools::ffi"]

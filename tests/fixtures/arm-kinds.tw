@@ -1,0 +1,247 @@
+// ts-gen-wasm-bindgen
+// `Draft`: its required `title` is written as `str | f64`, which isn't its `str` or an arm of it, so `new()` builds the empty object and requires nothing
+// `Inbox#mail(str)`: the result reads `Signed | Posted`, whose arm `Posted` reads as `Signed` where its `kind` is "mail"
+ir 1;
+
+interface InputPart {
+  @js(object = { text = text })
+  new(text: str);
+  get text(): str;
+}
+
+@js(instance = [role = "user"] | [role = "system"])
+interface InputMessage {
+  @js(object = { role = role, content = content })
+  new(role: InputMessageRole, content: arr<InputPart>);
+  get role(): InputMessageRole;
+  get content(): arr<InputPart>;
+  get status(): str?;
+}
+
+@js(instance = [role = "user"] | [role = "system"] | [role = "assistant"])
+interface EasyMessage {
+  @js(object = { role = role, content = content })
+  new(role: EasyMessageRole, content: EasyMessageContent);
+  get role(): EasyMessageRole;
+  get content(): EasyMessageContent;
+}
+
+@js(instance = [tag = "a"])
+interface Flag {
+  @js(object = { tag = "a", value = value })
+  new(value: bool);
+  get tag(): FlagTag;
+  get value(): bool;
+}
+
+@js(instance = [tag = "a"] | [tag = "b"])
+interface Size {
+  @js(object = { tag = tag, value = value })
+  new(tag: SizeTag, value: f64);
+  get tag(): SizeTag;
+  get value(): f64;
+}
+
+@js(instance = [tag = "a"] | [tag = "b"] | [tag = "c"])
+interface Big {
+  @js(object = { tag = tag, value = value })
+  new(tag: BigTag, value: bigint);
+  get tag(): BigTag;
+  get value(): bigint;
+}
+
+@js(instance = [tag = "a"] | [tag = "b"] | [tag = "c"] | [tag = "d"])
+interface Label {
+  @js(object = { tag = tag, value = value })
+  new(tag: LabelTag, value: str);
+  get tag(): LabelTag;
+  get value(): str;
+}
+
+@js(instance = [kind = "note"])
+interface Titled {
+  @js(object = { kind = "note", title = title })
+  new(title: str);
+  get kind(): TitledKind;
+  get title(): str;
+}
+
+@js(instance = [kind = "note"] | [kind = "tally"])
+interface Counted {
+  @js(object = { kind = kind, count = count })
+  new(kind: CountedKind, count: f64);
+  get kind(): CountedKind;
+  get count(): f64;
+}
+
+@js(instance = [kind = "mail"])
+interface Signed {
+  @js(object = { kind = "mail", by = by })
+  new(by: str);
+  get kind(): SignedKind;
+  get by(): str;
+}
+
+@js(instance = [kind = "mail"] | [kind = "card"])
+interface Posted {
+  @js(object = { kind = kind, by = by })
+  new(kind: PostedKind, by: str);
+  get kind(): PostedKind;
+  get by(): str;
+}
+
+@js(instance = [kind = "draft"])
+interface Draft {
+  @js(object)
+  new();
+  get kind(): DraftKind;
+  @js(getter, name = "title")
+  getTitle(): str;
+  @js(setter, name = "title")
+  setTitle(value: DraftTitle);
+}
+
+@js(instance = [kind = "draft"] | [kind = "sheet"])
+interface Sheet {
+  @js(object = { kind = kind, title = title })
+  new(kind: SheetKind, title: f64);
+  get kind(): SheetKind;
+  get title(): f64;
+}
+
+class Inbox {
+  next(key: str): InboxNextResult throws;
+  last(key: str): InboxLastResult throws;
+  find(key: str): InboxFindResult! throws;
+  load(key: str): future<InboxLoadResult>;
+  all(): arr<InboxAllResult> throws;
+  send(item: InboxItem): str throws;
+  value(key: str): InboxValueResult throws;
+  note(key: str): InboxNoteResult throws;
+  mail(key: str): InboxMailResult throws;
+  draft(key: str): InboxDraftResult throws;
+}
+
+inbox(): Inbox throws;
+
+enum InputMessageRole {
+  @js("user") User;
+  @js("system") System;
+}
+
+enum EasyMessageRole {
+  @js("user") User;
+  @js("system") System;
+  @js("assistant") Assistant;
+}
+
+enum EasyMessageContent {
+  Str(str);
+  InputPartArray(arr<InputPart>);
+}
+
+enum FlagTag {
+  @js("a") A;
+}
+
+enum SizeTag {
+  @js("a") A;
+  @js("b") B;
+}
+
+enum BigTag {
+  @js("a") A;
+  @js("b") B;
+  @js("c") C;
+}
+
+enum LabelTag {
+  @js("a") A;
+  @js("b") B;
+  @js("c") C;
+  @js("d") D;
+}
+
+enum TitledKind {
+  @js("note") Note;
+}
+
+enum CountedKind {
+  @js("note") Note;
+  @js("tally") Tally;
+}
+
+enum SignedKind {
+  @js("mail") Mail;
+}
+
+enum PostedKind {
+  @js("mail") Mail;
+  @js("card") Card;
+}
+
+enum DraftKind {
+  @js("draft") Draft;
+}
+
+enum DraftTitle {
+  Str(str);
+  F64(f64);
+}
+
+enum SheetKind {
+  @js("draft") Draft;
+  @js("sheet") Sheet;
+}
+
+enum InboxNextResult {
+  @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
+  EasyMessage(EasyMessage);
+}
+
+enum InboxLastResult {
+  @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
+  EasyMessage(EasyMessage);
+}
+
+enum InboxFindResult {
+  @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
+  EasyMessage(EasyMessage);
+}
+
+enum InboxLoadResult {
+  @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
+  EasyMessage(EasyMessage);
+}
+
+enum InboxAllResult {
+  @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
+  EasyMessage(EasyMessage);
+}
+
+enum InboxItem {
+  @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
+  EasyMessage(EasyMessage);
+}
+
+enum InboxValueResult {
+  @js(instance = Flag[value: bool]) Flag(Flag);
+  @js(instance = Size[value: f64]) Size(Size);
+  @js(instance = Big[value: bigint]) Big(Big);
+  Label(Label);
+}
+
+enum InboxNoteResult {
+  @js(instance = Titled[title: str]) Titled(Titled);
+  Counted(Counted);
+}
+
+enum InboxMailResult {
+  Signed(Signed);
+  Posted(Posted);
+}
+
+enum InboxDraftResult {
+  @js(instance = Draft[title: str]) Draft(Draft);
+  Sheet(Sheet);
+}

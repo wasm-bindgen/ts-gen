@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::enums::{self, Flat, Shape};
-use crate::instance::{implies, Alt};
+use crate::instance::{implies, Alt, Head};
 use crate::ir::*;
 use crate::key::{Keyed, Keys, Role};
 use crate::naming;
@@ -363,7 +363,10 @@ fn arm_test(symbols: &Symbols<'_>, a: &crate::enums::FlatArm<'_>) -> Option<Test
         .instance()
         .and_then(|preds| crate::instance::alts(symbols, preds, &acx));
     match (own, a.arm.payload.as_slice()) {
-        (Some(alts), _) => Some(Test::instance(alts, None)),
+        (Some(alts), payload) => {
+            let held = crate::instance::held_in(symbols, &alts, payload, &acx);
+            Some(Test::instance(alts, Some(held)))
+        }
         (None, [t]) => test(symbols, t, &acx),
         (None, ts) => Some(Test::spelled(format!("{TUPLE}{}", ts.len()))),
     }
@@ -405,27 +408,59 @@ impl Test {
     }
 }
 
+/// The kind of value an arm of type `t` tests for (§8), where a
+/// property's kind in an `instance` test names one (§4): a string, a
+/// number, a boolean, a bigint, an array or a tuple, or an instance of a
+/// class that has no `instance` of its own. `None` for any other test.
+pub fn kind(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<PropKind<Head>> {
+    let scalar = |s: Scalar| match s {
+        Scalar::Bool => PropKind::Bool,
+        Scalar::I64 | Scalar::U64 => PropKind::BigInt,
+        _ => PropKind::Number,
+    };
+    Some(match symbols.head(t, cx) {
+        Type::Str | Type::StrBox => PropKind::Str,
+        Type::Scalar(s) | Type::ScalarBox(s) => scalar(s),
+        Type::BigInt | Type::BigIntBox => PropKind::BigInt,
+        Type::Tuple(_) | Type::TupleBox(_) | Type::Array(_) | Type::ArrBox(_) => PropKind::Array,
+        Type::Named(r) => match symbols.resolve_decl(&r.path, cx)? {
+            // A carrier enum is its carrier's number.
+            (_, TypeDecl::Enum(_)) => scalar(crate::enums::carrier(symbols, &r.path, cx)?),
+            (loc, TypeDecl::Class(c)) => {
+                if c.kind != ClassKind::Class || c.meta.attrs.js.instance().is_some() {
+                    return None;
+                }
+                PropKind::Class(Head::Class(loc, symbols.lib_of(&r.path, cx)))
+            }
+            _ => return None,
+        },
+        _ => return None,
+    })
+}
+
 /// The arm test a payload of type `t` runs (§8), where two equal tests
 /// can't tell their arms apart; `None` for a nested enum, which is
 /// discriminated by its own arms.
 fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Test> {
-    Some(Test::spelled(match symbols.head(t, cx) {
-        Type::Str | Type::StrBox => "`string`".into(),
-        Type::Scalar(s) | Type::ScalarBox(s) => scalar(s).into(),
-        Type::BigInt | Type::BigIntBox => "`bigint`".into(),
+    let head = symbols.head(t, cx);
+    let of_kind = match kind(symbols, &head, cx) {
+        Some(PropKind::Str) => Some("`string`"),
+        Some(PropKind::Number) => Some("`number`"),
+        Some(PropKind::Bool) => Some("`boolean`"),
+        Some(PropKind::BigInt) => Some("`bigint`"),
+        Some(PropKind::Array) => Some(ARRAY),
+        Some(PropKind::Class(_)) | None => None,
+    };
+    Some(Test::spelled(match head {
+        // A tuple's test is also its length.
         Type::Tuple(ts) | Type::TupleBox(ts) => format!("{TUPLE}{}", ts.len()),
-        Type::Array(_) | Type::ArrBox(_) => ARRAY.into(),
+        _ if of_kind.is_some() => of_kind?.into(),
         Type::Fn(_) => "a function".into(),
         Type::Future(..) => "a thenable".into(),
         Type::Vec(e) | Type::VecBox(e) => format!("a `{e:?}[]`"),
         Type::Buffer => "a buffer".into(),
         Type::Any | Type::Nullable(..) => "anything".into(),
         Type::Named(r) => match symbols.resolve_decl(&r.path, cx) {
-            // A carrier enum is its carrier's number, and any other is
-            // discriminated by its own arms.
-            Some((_, TypeDecl::Enum(_))) => {
-                scalar(crate::enums::carrier(symbols, &r.path, cx)?).into()
-            }
             Some((_, TypeDecl::Class(_))) => {
                 let held = crate::instance::held(symbols, &r.path, cx);
                 return Some(match crate::instance::of_arm(symbols, &r.path, cx) {
@@ -436,19 +471,11 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Test> {
                     },
                 });
             }
+            // An enum with no carrier is discriminated by its own arms.
             _ => return None,
         },
         _ => return None,
     }))
-}
-
-/// The `typeof` a scalar's arm tests for.
-fn scalar(s: Scalar) -> &'static str {
-    match s {
-        Scalar::Bool => "`boolean`",
-        Scalar::I64 | Scalar::U64 => "`bigint`",
-        _ => "`number`",
-    }
 }
 
 /// The classes a `buffer` is one of (IR.md §3).

@@ -463,11 +463,23 @@ impl Syntax<'_, '_> {
     }
 
     fn instance_pred(&mut self) -> InstancePred {
-        // A property is `===` a literal, or with none is there.
-        let props: Vec<(String, Option<Literal>)> = (0..self.src.count(2))
+        // A property is `===` a literal, of a kind, or just there.
+        let props: Vec<(String, Holds)> = (0..self.src.count(2))
             .map(|_| {
                 let name = ident(self.src);
-                (name, (!self.src.chance(64)).then(|| self.literal()))
+                let holds = match self.src.below(8) {
+                    0..=3 => Holds::Lit(self.literal()),
+                    4 => Holds::There,
+                    5 => Holds::Kind(PropKind::Class(self.path())),
+                    _ => Holds::Kind(match self.src.below(5) {
+                        0 => PropKind::Str,
+                        1 => PropKind::Number,
+                        2 => PropKind::Bool,
+                        3 => PropKind::BigInt,
+                        _ => PropKind::Array,
+                    }),
+                };
+                (name, holds)
             })
             .collect();
         // Only one that tests a property can name no class.

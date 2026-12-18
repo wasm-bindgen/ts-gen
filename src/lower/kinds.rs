@@ -29,7 +29,7 @@ use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
 use ts_gen_abi::ir as abi;
-use ts_gen_abi::resolve::{libs_for, Context, Symbols, Target, TypeDecl};
+use ts_gen_abi::resolve::{libs_for, Context, Location, Symbols, Target, TypeDecl};
 use ts_gen_abi::text::print_type;
 
 use super::names;
@@ -162,8 +162,13 @@ fn suffixed(words: &str, suffix: &str) -> String {
 
 /// Declares an enum for every union of `ir`, after the declarations of
 /// the container it's written in. What it couldn't declare is returned,
-/// for a warning.
-pub(super) fn name_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
+/// for a warning, with each union an enum is named for where it's
+/// written, as it's written there: a warning of the enum says the
+/// union.
+pub(super) fn name_unions(
+    ir: &mut abi::Ir,
+    libs: &[abi::Ir],
+) -> (Vec<String>, HashMap<Location, String>) {
     let snapshot = ir.clone();
     let with = libs_for(&snapshot, libs).unwrap_or_default();
     let symbols = Symbols::with_libs(&snapshot, &with);
@@ -185,6 +190,7 @@ pub(super) fn name_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
         enums: IndexMap::new(),
         elements: HashMap::new(),
         root: Vec::new(),
+        written: HashMap::new(),
         warnings: Vec::new(),
     };
     pass.seed(&snapshot.items, &Context::default());
@@ -194,11 +200,12 @@ pub(super) fn name_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
         mut warnings,
         mut taken,
         aliased,
+        written,
         ..
     } = pass;
     declared(&ir.items, &mut taken);
     warnings.extend(super::tops::state(ir, libs, &aliased, taken));
-    warnings
+    (warnings, written)
 }
 
 /// Every name a path could mean: declarations at any depth, type
@@ -342,6 +349,8 @@ struct Pass<'a> {
     scoped: HashMap<(Scope, String), String>,
     /// The enums of [`Pass::elements`], declared at the top level.
     root: Vec<abi::Enum>,
+    /// The union each enum of a use is named for, as the use writes it.
+    written: HashMap<Location, String>,
     warnings: Vec<String>,
 }
 
@@ -782,7 +791,9 @@ impl<'a> Pass<'a> {
             T::Union(_) | T::Nullable(..) => match self.symbols.empties(t, cx) {
                 (T::Union(arms), undefined, null) => {
                     let arms = self.refold(t, arms, cx);
-                    optional(self.union(&arms, cx, site), undefined, null)
+                    let named = self.union(&arms, cx, site);
+                    self.wrote(&named, bare(t), cx);
+                    optional(named, undefined, null)
                 }
                 _ => match t {
                     T::Nullable(inner, null) => T::Nullable(fb(self, inner), *null),
@@ -810,7 +821,9 @@ impl<'a> Pass<'a> {
                                 true => &named,
                                 false => site,
                             };
-                            return self.fix(&body, cx, site);
+                            let fixed = self.fix(&body, cx, site);
+                            self.wrote(&fixed, t, cx);
+                            return fixed;
                         }
                     }
                 }
@@ -851,6 +864,24 @@ impl<'a> Pass<'a> {
             | T::BigInt
             | T::BigIntBox
             | T::UnitBox => t.clone(),
+        }
+    }
+
+    /// `named` is what the union `written` in `cx` is: where that is an
+    /// enum a use of the container declares, it is named for `written`,
+    /// an alias's own enum being named for the alias.
+    fn wrote(&mut self, named: &abi::Type, written: &abi::Type, cx: &Context<'a>) {
+        let abi::Type::Named(r) = bare(named) else {
+            return;
+        };
+        let ([name], abi::Base::Lexical) = (r.path.segments.as_slice(), &r.path.base) else {
+            return;
+        };
+        if self.rewriting && self.enums.contains_key(name) {
+            let (module, mut path) = scope(cx);
+            path.push(name.clone());
+            self.written
+                .insert(Location { module, path }, print_type(written));
         }
     }
 

@@ -300,6 +300,147 @@ fn a_test_implies_the_tests_it_narrows() {
     }
 }
 
+/// A property of a kind is there, and one `===` a literal is of the
+/// literal's kind. Two kinds, or a literal and a kind it isn't of, are no
+/// one value's.
+#[test]
+fn a_kind_is_implied_by_what_is_of_it() {
+    use ts_gen_abi::instance;
+    use ts_gen_abi::resolve::{Context, Symbols};
+    let ir = parse(
+        "class Shape {}\nclass Round extends Shape {}\n\
+         namespace ns { class Shape {}\n@js(instance = [at: Shape]) interface Inner {} }\n\
+         @js(instance = [p]) interface There {}\n\
+         @js(instance = [p: str]) interface Text {}\n\
+         @js(instance = [p = \"a\"]) interface A {}\n\
+         @js(instance = [p: f64]) interface Num {}\n\
+         @js(instance = [p = 1]) interface One {}\n\
+         @js(instance = [p = 0.5]) interface Half {}\n\
+         @js(instance = [p: bool]) interface Flag {}\n\
+         @js(instance = [p = true]) interface On {}\n\
+         @js(instance = [p: bigint]) interface Big {}\n\
+         @js(instance = [p: arr]) interface List {}\n\
+         @js(instance = [p: Shape]) interface Shaped {}\n\
+         @js(instance = [p: Round]) interface Rounded {}\n\
+         @js(instance = [p = null]) interface Null {}\n\
+         @js(instance = Text[p = \"a\", p]) interface Told {}\n\
+         @js(instance = There[p: arr]) interface Added {}\n\
+         @js(instance = Text[p = 1] | Num[p: bool] | List[p: str] | [q]) interface Never {}\n\
+         @js(instance = List[p: Shape]) interface Listed {}\n\
+         @js(instance = Shaped[p: Round]) interface Narrowed {}\n\
+         @js(instance = Rounded[p: Shape]) interface Same {}\n\
+         @js(instance = [p: TypeError]) interface Global {}",
+    );
+    assert_eq!(
+        errors(&text::print(&ir)["ir 1;".len()..]),
+        Vec::<String>::new()
+    );
+    let symbols = Symbols::new(&ir);
+    let cx = Context::default();
+    let alts = |name: &str| instance::of_arm(&symbols, &Path::new(name.split('.')), &cx).unwrap();
+    let spell = |name: &str| instance::spell(&alts(name));
+    let implies = |a: &str, b: &str| instance::implies(&symbols, &alts(a), &alts(b));
+    for (narrow, wide) in [
+        ("Text", "There"),
+        ("List", "There"),
+        ("Shaped", "There"),
+        // A literal is of its kind, a number of either sort an `f64`.
+        ("A", "Text"),
+        ("One", "Num"),
+        ("Half", "Num"),
+        ("On", "Flag"),
+        // A subclass's instance is its class's.
+        ("Rounded", "Shaped"),
+    ] {
+        assert!(implies(narrow, wide), "{narrow} is a {wide}");
+        assert!(!implies(wide, narrow), "{wide} is no {narrow}");
+        assert!(implies(narrow, narrow), "{narrow}");
+    }
+    let kinds = ["Text", "Num", "Flag", "Big", "List", "Shaped"];
+    for (i, a) in kinds.iter().enumerate() {
+        for b in &kinds[i + 1..] {
+            assert!(!implies(a, b) && !implies(b, a), "{a} and {b}");
+        }
+    }
+    // A literal is of no other kind, and `null` of none.
+    for (a, b) in [
+        ("A", "Num"),
+        ("One", "Text"),
+        ("On", "Num"),
+        ("Null", "Text"),
+    ] {
+        assert!(!implies(a, b) && !implies(b, a), "{a} and {b}");
+    }
+    // A test added to another states the property once: the narrower of
+    // what both ask of it.
+    assert_eq!(spell("Told"), "[p = \"a\"]");
+    assert_eq!(spell("Added"), "[p: arr]");
+    assert_eq!(spell("Narrowed"), "[p: Round]");
+    assert_eq!(spell("Same"), "[p: Round]");
+    assert_eq!(spell("Listed"), "[p: arr, p: Shape]");
+    assert_eq!(spell("Global"), "[p: TypeError]");
+    // A kind's class is read where the test is written.
+    assert_eq!(spell("ns.Inner"), "[at: ns.Shape]");
+    // An alternative that asks a property to be two things passes no
+    // value, so only its others are the test's.
+    assert_eq!(
+        spell("Never"),
+        "[p: str, p = 1] | [p: f64, p: bool] | [p: arr, p: str] | [q]"
+    );
+    let q = [instance::Alt {
+        head: None,
+        props: vec![("q".into(), Holds::There)],
+    }];
+    assert!(instance::implies(&symbols, &alts("Never"), &q));
+    // A test of kinds alone is of any object, as one of properties
+    // being there is.
+    assert!(instance::open(&alts("Text")) && instance::open(&alts("Listed")));
+    assert!(!instance::open(&alts("A")));
+    // What a warning says of a value.
+    let says = |name: &str| instance::describe(&alts(name)[0]);
+    assert_eq!(says("List"), "its `p` is an array");
+    assert_eq!(says("Text"), "its `p` is a string");
+    assert_eq!(says("Num"), "its `p` is a number");
+    assert_eq!(says("Flag"), "its `p` is a boolean");
+    assert_eq!(says("Big"), "its `p` is a bigint");
+    assert_eq!(says("Shaped"), "its `p` is a `Shape`");
+    assert_eq!(says("There"), "it passes `[p]`");
+}
+
+/// The values of an arm with a test of its own are still its payload's:
+/// those of each class and interface that one extends.
+#[test]
+fn an_arm_with_a_test_holds_what_its_payload_does() {
+    use ts_gen_abi::instance;
+    use ts_gen_abi::resolve::{Context, Symbols};
+    let ir = parse(
+        "class Shape {}\ninterface Plain {}\n\
+         @js(instance = [volume]) interface Cube extends Shape {}\n\
+         @js(instance = [kind = \"a\"] | [kind = \"b\"]) interface Tagged {}",
+    );
+    let symbols = Symbols::new(&ir);
+    let cx = Context::default();
+    let held = |test: &str, payload: &str| {
+        let src = format!("ir 1;\nenum E {{ @js(instance = {test}) A({payload}); }}");
+        let e = text::parse(&src).unwrap();
+        let Decl::Enum(e) = &e.items[0] else { panic!() };
+        let preds = e.arms[0].meta.attrs.js.instance().unwrap();
+        let own = instance::alts(&symbols, preds, &cx).unwrap();
+        instance::spell(&instance::held_in(&symbols, &own, &e.arms[0].payload, &cx))
+    };
+    assert_eq!(held("Cube[lid: arr]", "Cube"), "Shape[volume, lid: arr]");
+    assert_eq!(held("[lid: arr]", "Cube"), "Shape[lid: arr, volume]");
+    // Each alternative with the one of the payload's it is.
+    assert_eq!(
+        held("Tagged[content: arr]", "Tagged"),
+        "[kind = \"a\", content: arr] | [kind = \"b\", content: arr]"
+    );
+    // A payload with no test of its own, or that is no class, adds none.
+    assert_eq!(held("[lid: arr]", "Plain"), "[lid: arr]");
+    assert_eq!(held("TypeError", "Str"), "TypeError");
+    assert_eq!(held("[code = 1]", "Cube, Plain"), "[code = 1]");
+}
+
 /// A value of an interface is one of each class and interface it extends,
 /// which its own test needn't say.
 #[test]
@@ -380,6 +521,8 @@ enum Late {{ Stream(Stream); Bodied(Bodied); }}
 @js(instance = Stream[body]) interface Headed {{}}
 enum Permuted {{ Xy(Xy); Text(str); Yx(Yx); X1y(X1y); Stream(Stream); }}
 enum Either {{ Headed(Headed); Bodied(Bodied); Again(Again); }}
+enum Kinds {{ @js(instance = Ta[content: arr]) A(Ta); C(Tc); @js(instance = [kind = \"a\", content: arr]) Own(Ib); }}
+enum OfClass {{ @js(instance = Bodied[body: str]) Bodied(Bodied); Stream(Stream); Held(Held); }}
 "
     ));
     let symbols = Symbols::new(&ir);
@@ -437,6 +580,12 @@ enum Either {{ Headed(Headed); Bodied(Bodied); Again(Again); }}
     // class the other's interface extends. A narrower test is its own.
     assert_eq!(sets("Permuted"), ["`[x, y]`: Xy Yx"]);
     assert_eq!(sets("Either"), ["`Stream[body]`: Headed Bodied Again"]);
+    // A test that asks a property to be of a kind is another test, and
+    // the same as one that asks it too.
+    assert_eq!(sets("Kinds"), ["`[kind = \"a\", content: arr]`: A Own"]);
+    // An arm's own test leaves its values those of the class its
+    // interface extends: it is told from the class as the interface is.
+    assert_eq!(sets("OfClass"), ["`Stream`: Stream Held"]);
 }
 
 /// An arm tested ahead of another takes each alternative of the other's
@@ -467,6 +616,12 @@ enum Some {{ Stream(Stream); Xy(Xy); Easy(Easy); Mixed(Mixed); }}
 enum Own {{ Easy(Easy); @js(instance = [role = \"user\"] | [role = \"system\"]) Either(Plain); }}
 enum Silent {{ Body(Body); Stream(Stream); Xy(Xy); X(X); Reply(Reply); Easy(Easy); Text(str); Plain(Plain); }}
 enum Same {{ Easy(Easy); @js(instance = [role = \"user\"]) Again(Plain); }}
+enum Told {{ @js(instance = Easy[content: arr]) Easy(Easy); Message(Message); }}
+enum Other {{ @js(instance = Easy[content: arr]) Easy(Easy); @js(instance = Message[content: str]) Message(Message); }}
+enum Still {{ @js(instance = Easy[content: arr]) Easy(Easy); @js(instance = Message[content: arr]) Message(Message); }}
+enum Literal {{ @js(instance = Easy[content: str]) Easy(Easy); @js(instance = Message[content = \"hi\"]) Message(Message); }}
+enum Classed {{ @js(instance = Far[at: Stream]) Far(Far); Stream(Stream); }}
+enum Unclassed {{ Stream(Stream); @js(instance = Far[at: Stream]) Far(Far); }}
 "
     ));
     let symbols = Symbols::new(&ir);
@@ -530,6 +685,28 @@ enum Same {{ Easy(Easy); @js(instance = [role = \"user\"]) Again(Plain); }}
     // its test names: after the class's arm none of them reads as it.
     assert_eq!(found("Reached"), ["Far `[kind = \"far\"]` reads as Stream"]);
     assert_eq!(found("Listed"), Vec::<String>::new());
+    // An earlier arm whose own test asks a property to be of a kind
+    // takes only those values, so the later arm's alternative isn't
+    // taken whole: its test asks no such thing, or another kind.
+    assert_eq!(found("Told"), Vec::<String>::new());
+    assert_eq!(found("Other"), Vec::<String>::new());
+    // It is where its own test asks for that kind too, or for a literal
+    // of it.
+    assert_eq!(
+        found("Still"),
+        ["Message `[role = \"user\", content: arr]` reads as Easy"]
+    );
+    assert_eq!(
+        found("Literal"),
+        ["Message `[role = \"user\", content = \"hi\"]` reads as Easy"]
+    );
+    // An arm with a test of its own still holds what its payload's
+    // interface extends, so the class's arm ahead of it takes it.
+    assert_eq!(found("Classed"), Vec::<String>::new());
+    assert_eq!(
+        found("Unclassed"),
+        ["Far `[kind = \"far\", at: Stream]` reads as Stream"]
+    );
 }
 
 #[test]

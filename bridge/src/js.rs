@@ -343,6 +343,16 @@ fn scalar_test(s: Scalar, v: &str, arm: bool) -> String {
     }
 }
 
+/// A string's arm test (§8).
+fn str_test(v: &str) -> String {
+    format!("typeof {v} === \"string\"")
+}
+
+/// An array's arm test (§8), of any element and length.
+fn array_test(v: &str) -> String {
+    format!("Array.isArray({v})")
+}
+
 /// The JS literal of a niche on its wire type.
 fn niche(s: Scalar, n: i64) -> String {
     match scalar_jv(s) {
@@ -1943,17 +1953,17 @@ impl<'a, 'b> Glue<'a, 'b> {
     fn test_as(&mut self, r: &Repr, v: &str, arm: bool) -> Result<String> {
         let base = match &r.kind {
             Kind::Scalar(s) | Kind::NullScalar(s, _) => scalar_test(*s, v, arm),
-            Kind::Str { .. } => format!("typeof {v} === \"string\""),
+            Kind::Str { .. } => str_test(v),
             // A `unit` value is ignored, not checked (§3).
             Kind::Unit => "true".into(),
-            Kind::Vec { bigint: true, .. } => format!("typeof {v} === \"bigint\""),
+            Kind::Vec { bigint: true, .. } => scalar_test(Scalar::I64, v, true),
             Kind::Vec { buffer: true, .. } => {
                 format!("({v} instanceof ArrayBuffer || ArrayBuffer.isView({v}))")
             }
             Kind::Vec { elem, .. } => format!("{v} instanceof {}", typed_array(*elem)),
-            Kind::Array { .. } => format!("Array.isArray({v})"),
+            Kind::Array { .. } => array_test(v),
             Kind::Tuple { elems, .. } => {
-                format!("(Array.isArray({v}) && {v}.length === {})", elems.len())
+                format!("({} && {v}.length === {})", array_test(v), elems.len())
             }
             Kind::Host { of, .. } => match of {
                 of if of.symbol() => format!("typeof {v} === \"symbol\""),
@@ -2103,10 +2113,14 @@ impl<'a, 'b> Glue<'a, 'b> {
                 }
                 None => format!("$isObject({v})"),
             };
-            for (k, l) in &a.props {
-                let _ = match l {
-                    Some(l) => write!(t, " && {} === {}", prop(v, k), lit(l)),
-                    None => write!(t, " && {} in {v}", js_str(k)),
+            for (k, holds) in &a.props {
+                let _ = match holds {
+                    Holds::Lit(l) => write!(t, " && {} === {}", prop(v, k), lit(l)),
+                    Holds::There => write!(t, " && {} in {v}", js_str(k)),
+                    Holds::Kind(kind) => {
+                        let is = self.kind_test(kind, &prop(v, k), value)?;
+                        write!(t, " && {is}")
+                    }
                 };
             }
             out.push(t);
@@ -2114,6 +2128,27 @@ impl<'a, 'b> Glue<'a, 'b> {
         Ok(match (alts, out.as_slice()) {
             ([a], [t]) if a.props.is_empty() => t.clone(),
             _ => format!("({})", out.join(" || ")),
+        })
+    }
+
+    /// Whether `v`, a property an `instance` test reads, is of `kind`
+    /// (§4): the test an arm of that kind runs (§8), a class's as the
+    /// test's own class is tested.
+    fn kind_test(&mut self, kind: &PropKind<Head>, v: &str, value: bool) -> Result<String> {
+        Ok(match kind {
+            PropKind::Str => str_test(v),
+            PropKind::Number => scalar_test(Scalar::F64, v, true),
+            PropKind::Bool => scalar_test(Scalar::Bool, v, true),
+            PropKind::BigInt => scalar_test(Scalar::I64, v, true),
+            PropKind::Array => array_test(v),
+            PropKind::Class(Head::Class(loc, lib)) => {
+                let c = self.located_class(loc, *lib)?;
+                let is = if value { "$isValue" } else { "$isInstance" };
+                format!("{is}({v}, {c})")
+            }
+            PropKind::Class(h @ (Head::Global(_) | Head::Interface(_))) => {
+                format!("$isInstance({v}, {})", self.head_value(h)?)
+            }
         })
     }
 

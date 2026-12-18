@@ -656,15 +656,16 @@ impl Lowerer<'_> {
                 .find(|(h, _)| std::ptr::eq(*h, &i.extends[n]))
                 .map(|(_, r)| r.path.clone())
         });
-        let mut alts: Vec<Vec<(String, Option<abi::Literal>)>> =
-            vec![test.added.into_iter().map(|name| (name, None)).collect()];
+        let there = |name| (name, abi::Holds::There);
+        let mut alts: Vec<Vec<(String, abi::Holds)>> =
+            vec![test.added.into_iter().map(there).collect()];
         for (name, literals) in &test.literals {
             alts = alts
                 .iter()
                 .flat_map(|a| {
                     literals.iter().map(move |l| {
                         let mut a = a.clone();
-                        a.push((name.clone(), Some(l.clone())));
+                        a.push((name.clone(), abi::Holds::Lit(l.clone())));
                         a
                     })
                 })
@@ -3884,7 +3885,7 @@ fn literal(t: &TypeRef) -> Option<abi::Literal> {
 fn union_instance(d: &DiscriminatedUnionDecl) -> Option<abi::JsEntry> {
     let mut alts: Vec<abi::InstancePred> = Vec::new();
     for branch in &d.branches {
-        let props: Vec<(String, Option<abi::Literal>)> = d
+        let props: Vec<(String, abi::Holds)> = d
             .discriminators
             .iter()
             .filter(|name| ts_gen_abi::text::is_ident(name))
@@ -3892,7 +3893,7 @@ fn union_instance(d: &DiscriminatedUnionDecl) -> Option<abi::JsEntry> {
             .map(|name| {
                 branch.iter().find_map(|m| match m {
                     Member::Getter(g) if g.js_name == *name && !g.optional => {
-                        Some((name.clone(), Some(literal(&g.type_ref)?)))
+                        Some((name.clone(), abi::Holds::Lit(literal(&g.type_ref)?)))
                     }
                     _ => None,
                 })

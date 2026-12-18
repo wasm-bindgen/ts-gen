@@ -9,6 +9,7 @@ mod print;
 
 pub(crate) use print::expr as print_expr;
 pub(crate) use print::literal;
+pub(crate) use print::prop;
 
 use std::fmt::{self, Write};
 

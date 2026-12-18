@@ -802,9 +802,75 @@ pub struct InstancePred {
     /// A class, an interface with an `instance` of its own, or else a JS
     /// global. `None` tests the properties of any object.
     pub of: Option<Path>,
-    /// Each property the value has: one `===` its literal, and one with
-    /// none `in` the value, whatever it holds.
-    pub props: Vec<(String, Option<Literal>)>,
+    /// Each property the value has, and what it holds.
+    pub props: Vec<(String, Holds)>,
+}
+
+/// What an `instance` test asks of a property (§4), a class named as `C`:
+/// by its path as the test is written, and by what the path names as it
+/// is read ([`crate::instance::Alt`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Holds<C = Path> {
+    /// `prop`: it is `in` the value, whatever it holds.
+    There,
+    /// `prop = literal`: it is `===` the literal.
+    Lit(Literal),
+    /// `prop: kind`: what it holds passes the arm test of the kind (§8).
+    Kind(PropKind<C>),
+}
+
+/// The kinds of value a property is tested for, each by the test an arm
+/// of it runs (§8).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PropKind<C = Path> {
+    /// `str`: `typeof` is `"string"`.
+    Str,
+    /// `f64`: `typeof` is `"number"`, whichever scalar it is.
+    Number,
+    /// `bool`: `typeof` is `"boolean"`.
+    Bool,
+    /// `bigint`: `typeof` is `"bigint"`.
+    BigInt,
+    /// `arr`: `Array.isArray`, of any element and length.
+    Array,
+    /// A class: `instanceof` its JS value.
+    Class(C),
+}
+
+impl<C> PropKind<C> {
+    /// The word a kind that names no class is written as (§4).
+    pub fn word(&self) -> Option<&'static str> {
+        Some(match self {
+            PropKind::Str => "str",
+            PropKind::Number => "f64",
+            PropKind::Bool => "bool",
+            PropKind::BigInt => "bigint",
+            PropKind::Array => "arr",
+            PropKind::Class(_) => return None,
+        })
+    }
+
+    /// The kind a word names.
+    pub fn of_word(word: &str) -> Option<PropKind<C>> {
+        Some(match word {
+            "str" => PropKind::Str,
+            "f64" => PropKind::Number,
+            "bool" => PropKind::Bool,
+            "bigint" => PropKind::BigInt,
+            "arr" => PropKind::Array,
+            _ => return None,
+        })
+    }
+
+    /// The kind of value a literal is.
+    pub fn of_literal(l: &Literal) -> Option<PropKind<C>> {
+        match l {
+            Literal::Str(_) => Some(PropKind::Str),
+            Literal::Int(_) | Literal::Float(_) => Some(PropKind::Number),
+            Literal::Bool(_) => Some(PropKind::Bool),
+            Literal::Null => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

@@ -70428,6 +70428,7 @@ impl ::core::convert::From<&AiTextToSpeechOutputObject> for AiTextToSpeechOutput
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseInputItem {
+    # [wasm_bindgen (is_type_of = [role = "user" , content : array] | [role = "system" , content : array] | [role = "developer" , content : array])]
     ResponseInputItemMessage(ResponseInputItemMessage),
     ResponseOutputMessage(ResponseOutputMessage),
     EasyInputMessage(EasyInputMessage),
