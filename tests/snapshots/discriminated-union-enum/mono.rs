@@ -6,7 +6,7 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "discriminated-union-enum", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [disposition = "inline"] | [disposition = "attachment"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { disposition : "inline" | "attachment" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
@@ -78,7 +78,7 @@ impl From<Attachment> for AttachmentBuilder {
 }
 #[wasm_bindgen(module = "discriminated-union-enum", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [code = 200] | [code = 404])]
+    # [wasm_bindgen (extends = Object , is_type_of = { code : 200 | 404 })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Reply;
     #[wasm_bindgen(method, getter)]
@@ -150,7 +150,7 @@ impl From<Reply> for ReplyBuilder {
 }
 #[wasm_bindgen(module = "discriminated-union-enum", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [kind = "text"] | [kind = "binary"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { kind : "text" | "binary" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Payload;
     #[wasm_bindgen(method, getter)]

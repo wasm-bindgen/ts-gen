@@ -243,7 +243,7 @@ pub mod polish {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [done = true])]
+        # [wasm_bindgen (extends = Object , is_type_of = { done : true })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Outcome<T = JsValue>;
         #[wasm_bindgen(method, getter)]
@@ -312,7 +312,7 @@ pub mod polish {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [direction = "next"] | [direction = "previous"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { direction : "next" | "previous" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Transition;
         #[wasm_bindgen(method, getter)]

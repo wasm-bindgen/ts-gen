@@ -36,10 +36,10 @@ wasm-bindgen-test = "0.3.78"
 # until these ship in a release. The tag survives rebases of the branches.
 # All four crates must come from the same source.
 [patch.crates-io]
-js-sys = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-kinds-bb1b482e" }
-wasm-bindgen = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-kinds-bb1b482e" }
-wasm-bindgen-futures = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-kinds-bb1b482e" }
-wasm-bindgen-test = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-kinds-bb1b482e" }
+js-sys = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-31684ebb" }
+wasm-bindgen = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-31684ebb" }
+wasm-bindgen-futures = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-31684ebb" }
+wasm-bindgen-test = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-31684ebb" }
 
 [package]
 categories = ["wasm", "development-tools::ffi"]

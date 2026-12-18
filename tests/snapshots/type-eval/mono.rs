@@ -452,7 +452,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Holder<T> {
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Options , extends = Object , is_type_of = [extra])]
+    # [wasm_bindgen (extends = Options , extends = Object , is_type_of = { extra })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Extended;
     #[wasm_bindgen(method, getter)]

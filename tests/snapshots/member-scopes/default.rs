@@ -227,7 +227,7 @@ pub mod ix {
     use super::*;
     #[wasm_bindgen(module = "ix")]
     extern "C" {
-        # [wasm_bindgen (extends = super :: ic :: T , extends = Object , is_type_of = [ua , ub])]
+        # [wasm_bindgen (extends = super :: ic :: T , extends = Object , is_type_of = { ua , ub })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type U;
         #[wasm_bindgen(method, getter)]

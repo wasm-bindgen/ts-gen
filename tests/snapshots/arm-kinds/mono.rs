@@ -28,7 +28,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "system"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { role : "user" | "system" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type InputMessage;
     #[wasm_bindgen(method, getter)]
@@ -57,7 +57,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "system"] | [role = "assistant"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { role : "user" | "system" | "assistant" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EasyMessage;
     #[wasm_bindgen(method, getter)]
@@ -101,7 +101,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [tag = "a"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { tag : "a" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Flag;
     #[wasm_bindgen(method, getter)]
@@ -127,7 +127,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [tag = "a"] | [tag = "b"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { tag : "a" | "b" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Size;
     #[wasm_bindgen(method, getter)]
@@ -152,7 +152,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [tag = "a"] | [tag = "b"] | [tag = "c"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { tag : "a" | "b" | "c" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Big;
     #[wasm_bindgen(method, getter)]
@@ -177,7 +177,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [tag = "a"] | [tag = "b"] | [tag = "c"] | [tag = "d"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { tag : "a" | "b" | "c" | "d" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Label;
     #[wasm_bindgen(method, getter)]
@@ -204,7 +204,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [kind = "note"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { kind : "note" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Titled;
     #[wasm_bindgen(method, getter)]
@@ -232,7 +232,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [kind = "note"] | [kind = "tally"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { kind : "note" | "tally" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Counted;
     #[wasm_bindgen(method, getter)]
@@ -257,7 +257,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [kind = "mail"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { kind : "mail" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Signed;
     #[wasm_bindgen(method, getter)]
@@ -285,7 +285,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [kind = "mail"] | [kind = "card"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { kind : "mail" | "card" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Posted;
     #[wasm_bindgen(method, getter)]
@@ -312,7 +312,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [kind = "draft"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { kind : "draft" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Draft;
     #[wasm_bindgen(method, getter)]
@@ -364,7 +364,7 @@ impl From<Draft> for DraftBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [kind = "draft"] | [kind = "sheet"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { kind : "draft" | "sheet" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Sheet;
     #[wasm_bindgen(method, getter)]
@@ -605,7 +605,7 @@ pub enum SheetKind {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxNextResult {
-    # [wasm_bindgen (is_type_of = [role = "user" , content : array] | [role = "system" , content : array])]
+    # [wasm_bindgen (is_type_of = { role : "user" | "system" , content : any [] })]
     InputMessage(InputMessage),
     EasyMessage(EasyMessage),
 }
@@ -632,7 +632,7 @@ impl ::core::convert::From<&EasyMessage> for InboxNextResult {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxLastResult {
-    # [wasm_bindgen (is_type_of = [role = "user" , content : array] | [role = "system" , content : array])]
+    # [wasm_bindgen (is_type_of = { role : "user" | "system" , content : any [] })]
     InputMessage(InputMessage),
     EasyMessage(EasyMessage),
 }
@@ -659,7 +659,7 @@ impl ::core::convert::From<&EasyMessage> for InboxLastResult {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxFindResult {
-    # [wasm_bindgen (is_type_of = [role = "user" , content : array] | [role = "system" , content : array])]
+    # [wasm_bindgen (is_type_of = { role : "user" | "system" , content : any [] })]
     InputMessage(InputMessage),
     EasyMessage(EasyMessage),
 }
@@ -686,7 +686,7 @@ impl ::core::convert::From<&EasyMessage> for InboxFindResult {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxLoadResult {
-    # [wasm_bindgen (is_type_of = [role = "user" , content : array] | [role = "system" , content : array])]
+    # [wasm_bindgen (is_type_of = { role : "user" | "system" , content : any [] })]
     InputMessage(InputMessage),
     EasyMessage(EasyMessage),
 }
@@ -713,7 +713,7 @@ impl ::core::convert::From<&EasyMessage> for InboxLoadResult {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxAllResult {
-    # [wasm_bindgen (is_type_of = [role = "user" , content : array] | [role = "system" , content : array])]
+    # [wasm_bindgen (is_type_of = { role : "user" | "system" , content : any [] })]
     InputMessage(InputMessage),
     EasyMessage(EasyMessage),
 }
@@ -740,7 +740,7 @@ impl ::core::convert::From<&EasyMessage> for InboxAllResult {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxItem {
-    # [wasm_bindgen (is_type_of = [role = "user" , content : array] | [role = "system" , content : array])]
+    # [wasm_bindgen (is_type_of = { role : "user" | "system" , content : any [] })]
     InputMessage(InputMessage),
     EasyMessage(EasyMessage),
 }
@@ -767,11 +767,11 @@ impl ::core::convert::From<&EasyMessage> for InboxItem {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxValueResult {
-    # [wasm_bindgen (is_type_of = [tag = "a" , value : boolean])]
+    # [wasm_bindgen (is_type_of = { tag : "a" , value : boolean })]
     Flag(Flag),
-    # [wasm_bindgen (is_type_of = [tag = "a" , value : number] | [tag = "b" , value : number])]
+    # [wasm_bindgen (is_type_of = { tag : "a" | "b" , value : number })]
     Size(Size),
-    # [wasm_bindgen (is_type_of = [tag = "a" , value : bigint] | [tag = "b" , value : bigint] | [tag = "c" , value : bigint])]
+    # [wasm_bindgen (is_type_of = { tag : "a" | "b" | "c" , value : bigint })]
     Big(Big),
     Label(Label),
 }
@@ -818,7 +818,7 @@ impl ::core::convert::From<&Label> for InboxValueResult {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxNoteResult {
-    # [wasm_bindgen (is_type_of = [kind = "note" , title : string])]
+    # [wasm_bindgen (is_type_of = { kind : "note" , title : string })]
     Titled(Titled),
     Counted(Counted),
 }
@@ -871,7 +871,7 @@ impl ::core::convert::From<&Posted> for InboxMailResult {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxDraftResult {
-    # [wasm_bindgen (is_type_of = [kind = "draft" , title : string])]
+    # [wasm_bindgen (is_type_of = { kind : "draft" , title : string })]
     Draft(Draft),
     Sheet(Sheet),
 }

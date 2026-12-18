@@ -50,7 +50,7 @@ impl MixedWithIndex {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = MixedWithIndex , extends = Object , is_type_of = [stream = true])]
+    # [wasm_bindgen (extends = MixedWithIndex , extends = Object , is_type_of = { stream : true })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StreamingRequest;
     #[wasm_bindgen(method, getter)]
@@ -474,7 +474,7 @@ pub enum SignedValues {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Serializable , extends = GlobalMixin , extends = Object , is_type_of = [id])]
+    # [wasm_bindgen (extends = Serializable , extends = GlobalMixin , extends = Object , is_type_of = { id })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MultiExtend;
     #[wasm_bindgen(method, js_name = "customMethod")]

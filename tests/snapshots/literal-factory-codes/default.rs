@@ -6,7 +6,7 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [code = 200])]
+    # [wasm_bindgen (extends = Object , is_type_of = { code : 200 })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ok_;
     #[wasm_bindgen(method, getter)]
@@ -36,7 +36,7 @@ impl Ok_ {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [code = 404])]
+    # [wasm_bindgen (extends = Object , is_type_of = { code : 404 })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Missing;
     #[wasm_bindgen(method, getter)]

@@ -28,7 +28,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Event , extends = Object , is_type_of = [data])]
+    # [wasm_bindgen (extends = Event , extends = Object , is_type_of = { data })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MessageEvent;
     #[wasm_bindgen(method, getter)]

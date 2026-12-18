@@ -1433,7 +1433,7 @@ impl Store {
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [mode = "byob"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { mode : "byob" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StoreReader;
     #[wasm_bindgen(method, getter)]
@@ -1488,7 +1488,7 @@ impl From<StoreReader> for StoreReaderBuilder {
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [mode = "byob"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { mode : "byob" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StoreOptions;
     #[wasm_bindgen(method, getter)]
@@ -1518,7 +1518,7 @@ impl Default for StoreOptions {
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [mode = "exclusive"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { mode : "exclusive" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StoreHow;
     #[wasm_bindgen(method, getter)]

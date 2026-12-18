@@ -469,7 +469,7 @@ impl<'a> Gen<'a> {
         if !shape {
             attrs.extend(js_namespace_attr(&self.js_namespace(at)));
         }
-        match self.type_test(&loc) {
+        match self.type_test(&loc, at) {
             Some(test) => attrs.push(quote! { is_type_of = #test }),
             None if shape => attrs.push(quote! { is_type_of = JsValue::is_object }),
             None => {}

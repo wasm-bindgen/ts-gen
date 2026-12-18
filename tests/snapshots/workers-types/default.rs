@@ -981,7 +981,7 @@ pub mod web_assembly {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = WorkerGlobalScope , extends = Object , is_type_of = [self , crypto , caches , scheduler])]
+    # [wasm_bindgen (extends = WorkerGlobalScope , extends = Object , is_type_of = { self , crypto , caches , scheduler })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ServiceWorkerGlobalScope;
     #[wasm_bindgen(method, getter, js_name = "DOMException")]
@@ -2453,7 +2453,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "fetch"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "fetch" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type FetchEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2491,7 +2491,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "jsrpc"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "jsrpc" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type JsRpcEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2517,7 +2517,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "scheduled"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "scheduled" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ScheduledEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2548,7 +2548,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "alarm"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "alarm" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type AlarmEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2574,7 +2574,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "queue"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "queue" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type QueueEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2605,7 +2605,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "email"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "email" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type EmailEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2641,7 +2641,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "trace"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "trace" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type TraceEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2667,7 +2667,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "message"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "message" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type HibernatableWebSocketEventInfoMessage;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2696,7 +2696,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "error"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "error" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type HibernatableWebSocketEventInfoError;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2725,7 +2725,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "close"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "close" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type HibernatableWebSocketEventInfoClose;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2759,7 +2759,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "hibernatableWebSocket"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "hibernatableWebSocket" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type HibernatableWebSocketEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2834,7 +2834,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "custom"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "custom" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type CustomEventInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2860,7 +2860,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "fetch"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "fetch" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type FetchResponseInfo;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -2925,7 +2925,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "onset"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "onset" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Onset;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3137,7 +3137,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "outcome"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "outcome" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Outcome;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3173,7 +3173,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "spanOpen"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "spanOpen" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type SpanOpen;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3206,7 +3206,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "spanClose"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "spanClose" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type SpanClose;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3232,7 +3232,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "diagnosticChannel"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "diagnosticChannel" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DiagnosticChannelEvent;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3263,7 +3263,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "exception"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "exception" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Exception;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3296,7 +3296,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "log"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "log" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Log;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3327,7 +3327,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [diagnosticsType = "droppedEvents"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { diagnosticsType : "droppedEvents" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DroppedEventsDiagnostic;
         #[wasm_bindgen(method, getter, js_name = "diagnosticsType")]
@@ -3355,7 +3355,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "streamDiagnostic"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "streamDiagnostic" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type StreamDiagnostic;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3381,7 +3381,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "return"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "return" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Return;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -3501,7 +3501,7 @@ pub mod tail_stream {
     }
     #[wasm_bindgen]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [type = "attributes"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { type : "attributes" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Attributes;
         #[wasm_bindgen(method, getter, js_name = "type")]
@@ -4988,7 +4988,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Fetcher , extends = Object , is_type_of = [id])]
+    # [wasm_bindgen (extends = Fetcher , extends = Object , is_type_of = { id })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type DurableObjectStub<T: ::wasm_bindgen::JsGeneric = Undefined>;
     #[wasm_bindgen(method, getter)]
@@ -15956,7 +15956,7 @@ impl<Metadata: ::wasm_bindgen::JsGeneric> From<KVNamespaceListKey<Metadata>>
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [list_complete = false] | [list_complete = true])]
+    # [wasm_bindgen (extends = Object , is_type_of = { list_complete : false | true })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type KVNamespaceListResult<Metadata: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -18598,7 +18598,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = ExtendableEvent , extends = Object , is_type_of = [messages , queue])]
+    # [wasm_bindgen (extends = ExtendableEvent , extends = Object , is_type_of = { messages , queue })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QueueEvent<Body: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -18665,7 +18665,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = [code , action])]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = { code , action })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2Error;
     #[wasm_bindgen(method, getter)]
@@ -19708,7 +19708,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = R2Object , extends = Object , is_type_of = [body , bodyUsed])]
+    # [wasm_bindgen (extends = R2Object , extends = Object , is_type_of = { body , bodyUsed })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2ObjectBody;
     #[wasm_bindgen(method, getter)]
@@ -20506,7 +20506,7 @@ impl From<R2HTTPMetadata> for R2HTTPMetadataBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [truncated = true] | [truncated = false])]
+    # [wasm_bindgen (extends = Object , is_type_of = { truncated : true | false })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type R2Objects;
     #[wasm_bindgen(method, getter)]
@@ -20837,7 +20837,7 @@ impl<W: ::wasm_bindgen::JsGeneric> From<UnderlyingSink<W>> for UnderlyingSinkBui
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "bytes"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "bytes" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type UnderlyingByteSource;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -21307,7 +21307,7 @@ impl From<StreamPipeOptions> for StreamPipeOptionsBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [done = false] | [done = true])]
+    # [wasm_bindgen (extends = Object , is_type_of = { done : false | true })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ReadableStreamReadResult<R: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -21786,7 +21786,7 @@ impl From<ReadableStreamBYOBReaderReadableStreamBYOBReaderReadOptions>
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [mode = "byob"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { mode : "byob" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ReadableStreamGetReaderOptions;
     #[doc = " Creates a ReadableStreamBYOBReader and locks the stream to the new reader."]
@@ -25891,7 +25891,7 @@ impl<T: ::wasm_bindgen::JsGeneric> From<SqlStorageCursorNextReturn<T>>
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [secureTransport = "on"] | [secureTransport = "off"] | [secureTransport = "starttls"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { secureTransport : "on" | "off" | "starttls" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Socket;
     #[wasm_bindgen(method, getter)]
@@ -27198,7 +27198,7 @@ impl AiSearchSearchResponse {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "r2"] | [type = "web-crawler"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "r2" | "web-crawler" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AiSearchConfig;
     #[doc = " Instance ID (1-32 chars, pattern: ^[a-z0-9_]+(?:-[a-z0-9_]+)*$)"]
@@ -28617,7 +28617,7 @@ impl AiTextGenerationToolLegacyOutput {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "function" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AiTextGenerationToolOutput;
     #[wasm_bindgen(method, getter)]
@@ -29780,7 +29780,7 @@ impl From<ResponsesOutput> for ResponsesOutputBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "assistant"] | [role = "system"] | [role = "developer"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { role : "user" | "assistant" | "system" | "developer" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EasyInputMessage;
     #[wasm_bindgen(method, getter)]
@@ -29868,7 +29868,7 @@ impl From<EasyInputMessage> for EasyInputMessageBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "function" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponsesFunctionTool;
     #[wasm_bindgen(method, getter)]
@@ -30196,7 +30196,7 @@ impl From<Reasoning> for ReasoningBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "reasoning_text"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "reasoning_text" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseContentReasoningText;
     #[wasm_bindgen(method, getter)]
@@ -30243,7 +30243,7 @@ impl ResponseConversationParam {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.created"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.created" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseCreatedEvent;
     #[wasm_bindgen(method, getter)]
@@ -30278,7 +30278,7 @@ impl ResponseCreatedEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "custom_tool_call_output"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "custom_tool_call_output" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseCustomToolCallOutput;
     #[wasm_bindgen(method, getter)]
@@ -30406,7 +30406,7 @@ impl ResponseError {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "error"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "error" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseErrorEvent;
     #[wasm_bindgen(method, getter)]
@@ -30504,7 +30504,7 @@ impl ResponseErrorEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.failed"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.failed" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFailedEvent;
     #[wasm_bindgen(method, getter)]
@@ -30539,7 +30539,7 @@ impl ResponseFailedEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "text"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "text" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFormatText;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -30569,7 +30569,7 @@ impl Default for ResponseFormatText {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "json_object"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "json_object" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFormatJSONObject;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -30599,7 +30599,7 @@ impl Default for ResponseFormatJSONObject {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "json_schema"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "json_schema" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFormatTextJSONSchemaConfig;
     #[wasm_bindgen(method, getter)]
@@ -30687,7 +30687,7 @@ impl From<ResponseFormatTextJSONSchemaConfig> for ResponseFormatTextJSONSchemaCo
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.function_call_arguments.delta"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.function_call_arguments.delta" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionCallArgumentsDeltaEvent;
     #[wasm_bindgen(method, getter)]
@@ -30748,7 +30748,7 @@ impl ResponseFunctionCallArgumentsDeltaEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.function_call_arguments.done"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.function_call_arguments.done" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionCallArgumentsDoneEvent;
     #[wasm_bindgen(method, getter)]
@@ -30815,7 +30815,7 @@ impl ResponseFunctionCallArgumentsDoneEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "function_call"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "function_call" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionToolCall;
     #[wasm_bindgen(method, getter)]
@@ -30888,7 +30888,7 @@ impl From<ResponseFunctionToolCall> for ResponseFunctionToolCallBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = ResponseFunctionToolCall , extends = Object , is_type_of = [type = "function_call"])]
+    # [wasm_bindgen (extends = ResponseFunctionToolCall , extends = Object , is_type_of = { type : "function_call" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionToolCallItem;
     #[wasm_bindgen(method, getter)]
@@ -30941,7 +30941,7 @@ impl From<ResponseFunctionToolCallItem> for ResponseFunctionToolCallItemBuilder 
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "function_call_output"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "function_call_output" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseFunctionToolCallOutputItem;
     #[wasm_bindgen(method, getter)]
@@ -31087,7 +31087,7 @@ pub enum ResponseIncludable {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.incomplete"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.incomplete" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseIncompleteEvent;
     #[wasm_bindgen(method, getter)]
@@ -31122,7 +31122,7 @@ impl ResponseIncompleteEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [detail = "low" , type = "input_image"] | [detail = "high" , type = "input_image"] | [detail = "auto" , type = "input_image"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { detail : "low" | "high" | "auto" , type : "input_image" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputImage;
     #[wasm_bindgen(method, getter)]
@@ -31189,7 +31189,7 @@ impl From<ResponseInputImage> for ResponseInputImageBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "input_image"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "input_image" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputImageContent;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -31273,7 +31273,7 @@ impl From<ResponseInputImageContent> for ResponseInputImageContentBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "function_call_output"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "function_call_output" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputItemFunctionCallOutput;
     #[wasm_bindgen(method, getter)]
@@ -31431,7 +31431,7 @@ impl From<ResponseInputItemFunctionCallOutput> for ResponseInputItemFunctionCall
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "system"] | [role = "developer"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { role : "user" | "system" | "developer" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputItemMessage;
     #[wasm_bindgen(method, getter)]
@@ -31502,7 +31502,7 @@ impl From<ResponseInputItemMessage> for ResponseInputItemMessageBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "system"] | [role = "developer"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { role : "user" | "system" | "developer" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputMessageItem;
     #[wasm_bindgen(method, getter)]
@@ -31580,7 +31580,7 @@ impl From<ResponseInputMessageItem> for ResponseInputMessageItemBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "input_text"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "input_text" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputText;
     #[wasm_bindgen(method, getter)]
@@ -31610,7 +31610,7 @@ impl ResponseInputText {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "input_text"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "input_text" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseInputTextContent;
     #[wasm_bindgen(method, getter)]
@@ -31640,7 +31640,7 @@ impl ResponseInputTextContent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.output_item.added"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.output_item.added" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputItemAddedEvent;
     #[wasm_bindgen(method, getter)]
@@ -31738,7 +31738,7 @@ impl ResponseOutputItemAddedEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.output_item.done"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.output_item.done" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputItemDoneEvent;
     #[wasm_bindgen(method, getter)]
@@ -31836,7 +31836,7 @@ impl ResponseOutputItemDoneEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [role = "assistant" , status = "in_progress" , type = "message"] | [role = "assistant" , status = "completed" , type = "message"] | [role = "assistant" , status = "incomplete" , type = "message"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { role : "assistant" , status : "in_progress" | "completed" | "incomplete" , type : "message" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputMessage;
     #[wasm_bindgen(method, getter)]
@@ -31890,7 +31890,7 @@ impl ResponseOutputMessage {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "refusal"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "refusal" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputRefusal;
     #[wasm_bindgen(method, getter)]
@@ -31920,7 +31920,7 @@ impl ResponseOutputRefusal {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "output_text"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "output_text" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseOutputText;
     #[wasm_bindgen(method, getter)]
@@ -31975,7 +31975,7 @@ impl From<ResponseOutputText> for ResponseOutputTextBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "reasoning"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "reasoning" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningItem;
     #[wasm_bindgen(method, getter)]
@@ -32068,7 +32068,7 @@ impl From<ResponseReasoningItem> for ResponseReasoningItemBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "summary_text"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "summary_text" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningSummaryItem;
     #[wasm_bindgen(method, getter)]
@@ -32098,7 +32098,7 @@ impl ResponseReasoningSummaryItem {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "reasoning_text"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "reasoning_text" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningContentItem;
     #[wasm_bindgen(method, getter)]
@@ -32128,7 +32128,7 @@ impl ResponseReasoningContentItem {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.reasoning_text.delta"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.reasoning_text.delta" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningTextDeltaEvent;
     #[wasm_bindgen(method, getter)]
@@ -32187,7 +32187,7 @@ impl ResponseReasoningTextDeltaEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.reasoning_text.done"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.reasoning_text.done" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseReasoningTextDoneEvent;
     #[wasm_bindgen(method, getter)]
@@ -32243,7 +32243,7 @@ impl ResponseReasoningTextDoneEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.refusal.delta"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.refusal.delta" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseRefusalDeltaEvent;
     #[wasm_bindgen(method, getter)]
@@ -32299,7 +32299,7 @@ impl ResponseRefusalDeltaEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.refusal.done"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.refusal.done" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseRefusalDoneEvent;
     #[wasm_bindgen(method, getter)]
@@ -32365,7 +32365,7 @@ pub enum ResponseStatus {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.completed"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.completed" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseCompletedEvent;
     #[wasm_bindgen(method, getter)]
@@ -32492,7 +32492,7 @@ impl From<ResponseTextConfig> for ResponseTextConfigBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.output_text.delta"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.output_text.delta" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseTextDeltaEvent;
     #[wasm_bindgen(method, getter)]
@@ -32554,7 +32554,7 @@ impl ResponseTextDeltaEvent {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "response.output_text.done"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "response.output_text.done" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseTextDoneEvent;
     #[wasm_bindgen(method, getter)]
@@ -32739,7 +32739,7 @@ impl ResponseUsage {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "function" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ToolChoiceFunction;
     #[wasm_bindgen(method, getter)]
@@ -42787,7 +42787,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [encoding = "linear16"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { encoding : "linear16" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Deepgram_Flux_Input;
     #[doc = " Encoding of the audio stream. Currently only supports raw signed little-endian 16-bit PCM."]
@@ -45428,7 +45428,7 @@ impl ComparisonFilter {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "and"] | [type = "or"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "and" | "or" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CompoundFilter;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -45613,7 +45613,7 @@ impl From<AutoRagAiSearchRequest> for AutoRagAiSearchRequestBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [stream = true])]
+    # [wasm_bindgen (extends = Object , is_type_of = { stream : true })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagAiSearchRequestStreaming;
     #[wasm_bindgen(method, getter)]
@@ -45741,7 +45741,7 @@ impl From<AutoRagAiSearchRequestStreaming> for AutoRagAiSearchRequestStreamingBu
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [object = "vector_store.search_results.page"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { object : "vector_store.search_results.page" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagSearchResponse;
     #[wasm_bindgen(method, getter)]
@@ -45812,7 +45812,7 @@ impl AutoRagSearchResponse {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = AutoRagSearchResponse , extends = Object , is_type_of = [object = "vector_store.search_results.page" , response])]
+    # [wasm_bindgen (extends = AutoRagSearchResponse , extends = Object , is_type_of = { object : "vector_store.search_results.page" , response })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagAiSearchResponse;
     #[wasm_bindgen(method, getter)]
@@ -46374,7 +46374,7 @@ impl From<RequestInitCfProperties> for RequestInitCfPropertiesBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = BasicImageTransformations , extends = Object , is_type_of = [url])]
+    # [wasm_bindgen (extends = BasicImageTransformations , extends = Object , is_type_of = { url })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RequestInitCfPropertiesImageDraw;
     #[doc = " Absolute URL of the image file to use for the drawing. It can be any of"]
@@ -48806,7 +48806,7 @@ impl From<IncomingRequestCfPropertiesGeographicInformation>
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [certPresented = "1" , certRevoked = "1"] | [certPresented = "1" , certRevoked = "0"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { certPresented : "1" , certRevoked : "1" | "0" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type IncomingRequestCfPropertiesTLSClientAuth;
     #[doc = " Always `\"1\"`, indicating that the certificate was presented"]
@@ -49042,7 +49042,7 @@ impl IncomingRequestCfPropertiesTLSClientAuth {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [certPresented = "0" , certVerified = "NONE" , certRevoked = "0" , certIssuerDN = ""])]
+    # [wasm_bindgen (extends = Object , is_type_of = { certPresented : "0" , certVerified : "NONE" , certRevoked : "0" , certIssuerDN : "" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type IncomingRequestCfPropertiesTLSClientAuthPlaceholder;
     #[wasm_bindgen(method, getter, js_name = "certPresented")]
@@ -49771,7 +49771,7 @@ impl From<D1Meta> for D1MetaBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [success = true])]
+    # [wasm_bindgen (extends = Object , is_type_of = { success : true })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1Response;
     #[wasm_bindgen(method, getter)]
@@ -49801,7 +49801,7 @@ impl D1Response {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = D1Response , extends = Object , is_type_of = [success = true , results])]
+    # [wasm_bindgen (extends = D1Response , extends = Object , is_type_of = { success : true , results })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1Result<T: ::wasm_bindgen::JsGeneric = JsValue>;
     #[wasm_bindgen(method, getter)]
@@ -50108,7 +50108,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [columnNames = true])]
+    # [wasm_bindgen (extends = Object , is_type_of = { columnNames : true })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type D1PreparedStatementOptions;
     #[wasm_bindgen(method, getter, js_name = "columnNames")]
@@ -50216,7 +50216,7 @@ impl EmailSendResult {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = cloudflare :: email :: EmailMessage , extends = Object , is_type_of = [raw , headers , rawSize])]
+    # [wasm_bindgen (extends = cloudflare :: email :: EmailMessage , extends = Object , is_type_of = { raw , headers , rawSize })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ForwardableEmailMessage;
     #[doc = " Stream of the email message content."]
@@ -50311,7 +50311,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [disposition = "inline"] | [disposition = "attachment"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { disposition : "inline" | "attachment" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type EmailAttachment;
     #[wasm_bindgen(method, getter)]
@@ -52475,7 +52475,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = [code])]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = { code })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImagesError;
     #[wasm_bindgen(method, getter)]
@@ -52840,7 +52840,7 @@ impl From<MediaTransformationOutputOptions> for MediaTransformationOutputOptions
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = [code])]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = { code })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MediaError;
     #[wasm_bindgen(method, getter)]
@@ -53306,7 +53306,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = JsonWebKey , extends = Object , is_type_of = [kid])]
+    # [wasm_bindgen (extends = JsonWebKey , extends = Object , is_type_of = { kid })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type JsonWebKeyWithKid;
     #[wasm_bindgen(method, getter)]
@@ -56088,7 +56088,7 @@ pub enum StreamPaginationComparison {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = [code , statusCode])]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = { code , statusCode })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StreamError;
     #[wasm_bindgen(method, getter)]
@@ -56120,7 +56120,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "InternalError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "InternalError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type InternalError;
     #[wasm_bindgen(method, getter)]
@@ -56157,7 +56157,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "BadRequestError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "BadRequestError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type BadRequestError;
     #[wasm_bindgen(method, getter)]
@@ -56194,7 +56194,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "NotFoundError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "NotFoundError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NotFoundError;
     #[wasm_bindgen(method, getter)]
@@ -56231,7 +56231,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "ForbiddenError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "ForbiddenError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ForbiddenError;
     #[wasm_bindgen(method, getter)]
@@ -56268,7 +56268,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "RateLimitedError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "RateLimitedError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type RateLimitedError;
     #[wasm_bindgen(method, getter)]
@@ -56305,7 +56305,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "QuotaReachedError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "QuotaReachedError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QuotaReachedError;
     #[wasm_bindgen(method, getter)]
@@ -56342,7 +56342,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "MaxFileSizeError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "MaxFileSizeError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MaxFileSizeError;
     #[wasm_bindgen(method, getter)]
@@ -56379,7 +56379,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "InvalidURLError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "InvalidURLError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type InvalidURLError;
     #[wasm_bindgen(method, getter)]
@@ -56416,7 +56416,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "AlreadyUploadedError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "AlreadyUploadedError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AlreadyUploadedError;
     #[wasm_bindgen(method, getter)]
@@ -56453,7 +56453,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = [code , statusCode , name = "TooManyWatermarksError"])]
+    # [wasm_bindgen (extends = StreamError , extends = Object , is_type_of = { code , statusCode , name : "TooManyWatermarksError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type TooManyWatermarksError;
     #[wasm_bindgen(method, getter)]
@@ -56512,7 +56512,7 @@ impl MarkdownDocument {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [format = "markdown"] | [format = "error"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { format : "markdown" | "error" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ConversionResponse;
     #[wasm_bindgen(method, getter)]
@@ -61943,7 +61943,7 @@ impl From<Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast_Async_BatchRequests>
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [role = "user"] | [role = "assistant"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { role : "user" | "assistant" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Meta_Llama_Guard_3_8B_InputMessages;
     #[wasm_bindgen(method, getter)]
@@ -65766,7 +65766,7 @@ impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCall
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "function" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCalls;
     #[wasm_bindgen(method, getter)]
@@ -67419,7 +67419,7 @@ extern "C" {
 impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction { pub fn new (name : & str , arguments : & str) -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction { let inner : Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCallsFunction = JsCast :: unchecked_into (js_sys :: Object :: new ()) ; inner . set_name (name) ; inner . set_arguments (arguments) ; inner } }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "function"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "function" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls;
     #[wasm_bindgen(method, getter)]
@@ -68565,7 +68565,7 @@ impl From<AutoRagSearchRequestReranking> for AutoRagSearchRequestRerankingBuilde
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "text"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "text" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AutoRagSearchResponseDataContent;
     #[wasm_bindgen(method, getter, js_name = "type")]
@@ -69079,7 +69079,7 @@ impl From<ImageTransformBorderTop> for ImageTransformBorderTopBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [mode = "remainder"] | [mode = "box-center"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { mode : "remainder" | "box-center" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageTransformGravity;
     #[wasm_bindgen(method, getter)]
@@ -70188,7 +70188,7 @@ impl ::core::convert::From<&AiTextToSpeechOutputObject> for AiTextToSpeechOutput
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ResponseInputItem {
-    # [wasm_bindgen (is_type_of = [role = "user" , content : array] | [role = "system" , content : array] | [role = "developer" , content : array])]
+    # [wasm_bindgen (is_type_of = { role : "user" | "system" | "developer" , content : any [] })]
     ResponseInputItemMessage(ResponseInputItemMessage),
     ResponseOutputMessage(ResponseOutputMessage),
     EasyInputMessage(EasyInputMessage),
