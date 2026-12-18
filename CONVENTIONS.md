@@ -963,11 +963,18 @@ pub type Square;
   one with a third the same way. It takes the values the alternatives
   did. Two that differ in more are two object types, as are two whose
   property is no literal in one of them (`{ at: string } | { at: 1 }`).
-* A class is the Rust type that imports it, by the path a signature
-  written there names that type by: `Shape`, `ns::Deep` for a
-  namespace's, and what another crate declares for a class the IR
-  doesn't, `Date` of `js_sys` or `DOMException` by the
-  `use ::web_sys::DomException as DOMException` the output has for it.
+* A class is the Rust type that imports it. One the output declares
+  is named by the path a signature written there names it by: `Shape`,
+  `ns::Deep` for a namespace's. One another crate declares, for a
+  class the IR doesn't, is named by its full path: `::js_sys::Date`,
+  `::web_sys::DomException` for `DOMException`, and the path an
+  `--external` maps a type, a qualified name or a module to, as it is
+  given (`node_sys::buffer::Buffer`). So the test brings no `use` into
+  the output, and names that crate's type whatever the output declares
+  under the class's name where the test is written: beside a library's
+  own `class Map`, which is `Map_` and re-exported as `Map`,
+  `@js(instance = Map[kind = "tagged"])` over the standard library's
+  is `::js_sys::Map & { kind: "tagged" }`.
   wasm-bindgen tests `instanceof` the class that type's own declaration
   imports, by its `module`, `js_namespace` and `js_name`, so no name
   of JS is written and a test names the same class wherever it is
@@ -999,7 +1006,7 @@ pub type Square;
   With properties a class is `Shape & { sides: 4 }`. A class alone is
   written `R2Object & {}`, since a path alone is a Rust function to
   `is_type_of`; among alternatives it stands bare
-  (`TypeError | RangeError`). Type arguments aren't written, as they
+  (`Shape | ::js_sys::TypeError`). Type arguments aren't written, as they
   change nothing: a `Box<T>` is `Box`. A class the runtime doesn't
   define makes its alternative false.
 * A Rust type named by one word that is a type in TypeScript is no

@@ -50,7 +50,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "module-arms")]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = Error & { name : "AbortError" })]
+    # [wasm_bindgen (extends = Error , extends = Object , is_type_of = :: js_sys :: Error & { name : "AbortError" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Aborted;
     #[wasm_bindgen(method, getter)]

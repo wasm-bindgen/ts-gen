@@ -285,6 +285,21 @@ impl<'a> Gen<'a> {
         Some(tokens)
     }
 
+    /// [`Gen::external_of`] `loc` by its full path, which names the type
+    /// wherever it is written, whatever is declared there under its
+    /// name, and brings in no `use`.
+    pub(crate) fn external_path(&self, loc: &Location) -> Option<TokenStream> {
+        let (tokens, used) = self.external_of(loc)?;
+        match (used, &loc.module, loc.path.as_slice()) {
+            (Some(path), ..) => path.parse().ok(),
+            (None, None, [name]) => {
+                let id = ident(name);
+                Some(quote! { ::js_sys::#id })
+            }
+            (None, ..) => Some(tokens),
+        }
+    }
+
     /// The class `path`, declared nowhere: what another crate declares
     /// for the name.
     pub(crate) fn undeclared(&self, path: &Path) -> TokenStream {

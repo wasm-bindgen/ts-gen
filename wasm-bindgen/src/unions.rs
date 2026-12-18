@@ -542,9 +542,11 @@ impl<'a> Gen<'a> {
 
     /// The Rust type of the class `head`, as `at` names it: what a test
     /// names a class by, for `instanceof` the class that type imports.
-    /// `None` for a class with none: one the output doesn't declare, as
-    /// no root holds it, and one of a lib or a global the IR doesn't
-    /// declare that no other crate is known to.
+    /// Another crate's is named in full, as a type of the output may
+    /// have its name where the test is written. `None` for a class with
+    /// none: one the output doesn't declare, as no root holds it, and
+    /// one of a lib or a global the IR doesn't declare that no other
+    /// crate is known to.
     fn class_path(&self, head: &Head, at: &At<'_>) -> Option<TokenStream> {
         match head {
             Head::Class(loc, lib) => {
@@ -560,18 +562,14 @@ impl<'a> Gen<'a> {
                 let foreign = lib.is_some()
                     || loc.module.as_ref().is_some_and(mapped)
                     || self.stands_for_external(c, loc);
-                let declared = match foreign {
-                    true => self.external_of(loc).is_some(),
-                    false => self.surface.ty(loc).is_some(),
-                };
-                match declared {
-                    true => self
-                        .type_path(loc, decl, *lib, &Context::default(), at)
-                        .ok(),
-                    false => None,
+                if foreign {
+                    return self.external_path(loc);
                 }
+                self.surface.ty(loc)?;
+                self.type_path(loc, decl, *lib, &Context::default(), at)
+                    .ok()
             }
-            Head::Global(path) => self.external(&Location {
+            Head::Global(path) => self.external_path(&Location {
                 module: None,
                 path: path.segments.clone(),
             }),
@@ -1216,9 +1214,8 @@ mod tests {
                 "is_type_of = { kind : \"ok\" })]",
                 "is_type_of = { kind : \"fail\" } | { kind : \"fatal\" , code : - 1 , lost : null , hard : true , rate : 0.5 })]",
                 // A class is the Rust type that imports it, another
-                // crate's for one the IR doesn't declare.
-                "use ::web_sys::DomException as DOMException;",
-                "is_type_of = DOMException & { name : \"AbortError\" })]",
+                // crate's in full for one the IR doesn't declare.
+                "is_type_of = :: web_sys :: DomException & { name : \"AbortError\" })]",
                 // A path alone would be a Rust function.
                 "is_type_of = R2Object & { })]",
                 // A class is named by its Rust path, whatever its name
@@ -1230,6 +1227,7 @@ mod tests {
                 "(extends = Object , is_type_of = JsValue :: is_object)]",
             ],
         );
+        assert!(!out.contains("use ::web_sys"), "{out}");
         assert_eq!(warnings(&ir, &GenerateOptions::new()), "");
     }
 
@@ -1261,7 +1259,7 @@ mod tests {
                 // In a module's block, whose own classes are in scope.
                 "is_type_of = super :: Shape & { sides : 4 })]",
                 "is_type_of = Local & { sides : 3 } | { flat : true })]",
-                "is_type_of = super :: other :: Far & { at : super :: Shape , to : super :: ns :: Deep , by : Date })]",
+                "is_type_of = super :: other :: Far & { at : super :: Shape , to : super :: ns :: Deep , by : :: js_sys :: Date })]",
                 "is_type_of = super :: Local & { to : super :: super :: ns :: Deep })]",
                 // On a variant, from the module of its enum.
                 "# [wasm_bindgen (is_type_of = Local & { at : super :: Shape })]\n        Local(Local),",
@@ -1309,6 +1307,110 @@ mod tests {
         has(
             &warnings(PLACED, &options),
             "`\"m\".Square`: any object is one, as its test `Shape[sides = 4]` isn't stated, which names a class that has no type in Rust",
+        );
+    }
+
+    /// The whole output of `ir`, its `use`s too, with the module `lib`
+    /// at the top level, `external` mapped and the modules `roots`
+    /// emitted beside the globals.
+    fn whole(ir: &str, lib: Option<&str>, external: &str, roots: &[&str]) -> String {
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let roots = roots.iter().map(|m| crate::Root::Module((*m).into()));
+        let options =
+            GenerateOptions::new().roots([crate::Root::Global].into_iter().chain(roots).collect());
+        let made = crate::generate_from_ir(ir, lib, |map| map.add_mappings(external), &options);
+        made.expect("the IR generates").0
+    }
+
+    #[test]
+    fn another_crates_class_is_its_full_path_whatever_the_output_names_its_name() {
+        // The library's `Map` is re-exported under its name beside the
+        // globals, where the glob import of `js_sys` no longer has it.
+        let ir = "ir 1;\nwith std;\n@js(instance = Map[kind = \"t\"]) interface Tagged extends Map<Str, Str> { get kind(): str; }\n@js(instance = \"lib\".Map[kind = \"t\"]) interface Zoomed { get kind(): str; }\nenum Either { @js(instance = Map[at: Map]) Tagged(Tagged); Zoomed(Zoomed); }\ntagged(): Tagged;\nzoomed(): Zoomed;\neither(): Either;\nmodule \"lib\" {\n  class Map { get zoom(): f64; }\n  @js(instance = Map[zoom = 1]) interface Near extends Map {}\n  @js(instance = .Map[zoom = 1]) interface Far {}\n  near(): Near;\n  far(): Far;\n  export { Map, near, far };\n}";
+        let out = whole(ir, Some("lib"), "", &["lib"]);
+        all(
+            &out,
+            &[
+                "pub use Map_ as Map;",
+                "is_type_of = :: js_sys :: Map & { kind : \"t\" })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Tagged;",
+                "is_type_of = Map_ & { kind : \"t\" })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Zoomed;",
+                "# [wasm_bindgen (is_type_of = :: js_sys :: Map & { at : :: js_sys :: Map })]\n    Tagged(Tagged),",
+                "is_type_of = Map_ & { zoom : 1 })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Near;",
+                "is_type_of = :: js_sys :: Map & { zoom : 1 })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Far;",
+            ],
+        );
+        // In the module of a module under the library's, which reads
+        // the library's names through its glob import of it.
+        let ir = "ir 1;\nwith std;\nmodule \"lib\" {\n  class Map { get zoom(): f64; }\n  export { Map };\n}\nmodule \"lib/sub\" {\n  @js(instance = Map[kind = \"t\"]) interface Tagged extends Map<Str, Str> { get kind(): str; }\n  g(): Tagged;\n  export { g, Tagged };\n}";
+        let out = whole(ir, None, "", &["lib", "lib/sub"]);
+        all(
+            &out,
+            &[
+                "pub use Map_ as Map;",
+                "is_type_of = :: js_sys :: Map & { kind : \"t\" })]",
+            ],
+        );
+        // A namespace and a module that declare a class of the name of
+        // a global's, and an alias and an enum of one.
+        let ir = "ir 1;\nwith std;\ntype Set = str;\nenum WeakMap { A(str); B(f64); }\n@js(instance = Set[a]) interface Aliased {}\n@js(instance = WeakMap[a]) interface Listed {}\naliased(s: Set, m: WeakMap): Aliased;\nlisted(): Listed;\nnamespace ns {\n  class Date { foo(): f64; }\n  class Blob { foo(): f64; }\n  @js(instance = .Date[a]) interface GlobalDated {}\n  @js(instance = Date[a]) interface LocalDated {}\n  @js(instance = [at: .Blob, on: Blob]) interface Kinds {}\n  class C { a(): GlobalDated; b(): LocalDated; c(): Kinds; }\n}\nmodule \"m\" {\n  class Date { foo(): f64; }\n  @js(instance = .Date[a]) interface GlobalDated {}\n  @js(instance = DOMException[a]) interface Failed {}\n  class C { a(): GlobalDated; b(): Failed; }\n  export { C, Date };\n}";
+        let out = whole(ir, None, "", &["m"]);
+        all(
+            &out,
+            &[
+                "is_type_of = :: js_sys :: Set & { a })]",
+                "is_type_of = :: js_sys :: WeakMap & { a })]",
+                "is_type_of = :: js_sys :: Date & { a })]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type GlobalDated;",
+                "is_type_of = Date_ & { a })]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type LocalDated;",
+                "is_type_of = { at : :: web_sys :: Blob , on : Blob })]",
+                "is_type_of = :: web_sys :: DomException & { a })]",
+            ],
+        );
+        assert_eq!(out.matches(":: js_sys :: Date & { a }").count(), 2, "{out}");
+    }
+
+    #[test]
+    fn a_class_of_a_test_brings_no_import_into_the_output() {
+        // A `use` of the global's name would be the library's type twice.
+        let ir = "ir 1;\nwith std;\n@js(instance = Blob[a]) interface X {}\n@js(instance = [p: Headers]) interface Y {}\nenum Z { @js(instance = Request[q: URIError]) X(X); Y(Y); }\nx(): X;\ny(): Y;\nz(): Z;\nmodule \"lib\" {\n  class Blob { get size(): f64; go(): Other; }\n  class Headers { get size(): f64; go(): Other; }\n  class Other { get size(): f64; }\n  export { Blob, Headers, Other };\n}";
+        let out = whole(ir, Some("lib"), "", &["lib"]);
+        all(
+            &out,
+            &[
+                "is_type_of = :: web_sys :: Blob & { a })]",
+                "is_type_of = { p : :: web_sys :: Headers })]",
+                "# [wasm_bindgen (is_type_of = :: web_sys :: Request & { q : :: js_sys :: UriError })]\n    X(X),",
+                "pub type Blob;",
+                "pub type Headers;",
+            ],
+        );
+        let (uses, _) = out.split_once("#[wasm_bindgen]").expect("an item");
+        assert_eq!(
+            uses.lines()
+                .filter(|l| l.starts_with("use "))
+                .collect::<Vec<_>>(),
+            ["use js_sys::*;", "use wasm_bindgen::prelude::*;"],
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_class_an_external_maps_is_the_path_it_is_mapped_to() {
+        // By its name, by its qualified name, by its namespace, by its
+        // module and by a prefix of its module, heading a test and as
+        // the kind of a property.
+        let ir = "ir 1;\nwith std;\n@js(instance = Mapped[a] | Temporal.Instant[b] | Geo.Point[c] | Intl.Collator[d] | \"x:foo\".Foo[e] | \"x:foo\".inner.Deep[f] | \"node:buffer\".Buffer[g]) interface Ext {}\n@js(instance = [a: Mapped, b: Temporal.Instant, c: Geo.Point, d: Intl.Collator, e: \"x:foo\".Foo, f: \"x:foo\".inner.Deep, g: \"node:buffer\".Buffer]) interface Kinds {}\nclass C { a(): Ext; b(): Kinds; }\nmodule \"x:foo\" { class Foo { go(): unit; } namespace inner { class Deep { go(): unit; } } export { Foo, inner }; }\nmodule \"node:buffer\" { class Buffer { go(): unit; } export { Buffer }; }";
+        let external = "Mapped=crate::ext::Mapped,Temporal.Instant=::temporal::Instant,Geo.*=geo::*,x:foo=crate::ext,node:*=node_sys::*";
+        let out = whole(ir, None, external, &[]);
+        all(
+            &out,
+            &[
+                "is_type_of = crate :: ext :: Mapped & { a } | :: temporal :: Instant & { b } | geo :: Point & { c } | :: js_sys :: Intl :: Collator & { d } | crate :: ext :: Foo & { e } | crate :: ext :: Deep & { f } | node_sys :: buffer :: Buffer & { g })]",
+                "is_type_of = { a : crate :: ext :: Mapped , b : :: temporal :: Instant , c : geo :: Point , d : :: js_sys :: Intl :: Collator , e : crate :: ext :: Foo , f : crate :: ext :: Deep , g : node_sys :: buffer :: Buffer })]",
+            ],
+        );
+        assert!(
+            !out.contains("\nuse crate") && !out.contains("\nuse node_sys"),
+            "{out}"
         );
     }
 
@@ -1499,7 +1601,7 @@ mod tests {
         check(
             ir,
             &GenerateOptions::new(),
-            &["is_type_of = Shape & { a : string , b : number , c : boolean , d : bigint , e : any [] , f : Shape , g : ns :: Deep , h : RangeError , true : string })]"],
+            &["is_type_of = Shape & { a : string , b : number , c : boolean , d : bigint , e : any [] , f : Shape , g : ns :: Deep , h : :: js_sys :: RangeError , true : string })]"],
         );
     }
 
@@ -1567,7 +1669,7 @@ mod tests {
             &[
                 "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Shaped {\n    # [wasm_bindgen (is_type_of = { a : string })]\n    Plain(Plain),\n    Other(Other),\n}",
                 // A class's arm is read by the arm's test alone.
-                "pub enum Placed {\n    # [wasm_bindgen (is_type_of = Shape & { at : ns :: Deep } | { at : RangeError })]\n    Shape(Shape),\n    Easy(Easy),\n}",
+                "pub enum Placed {\n    # [wasm_bindgen (is_type_of = Shape & { at : ns :: Deep } | { at : :: js_sys :: RangeError })]\n    Shape(Shape),\n    Easy(Easy),\n}",
             ],
         );
         assert_eq!(warnings(&ir, &GenerateOptions::new()), "");
@@ -1730,7 +1832,7 @@ mod tests {
             ("[role = \"user\", content: arr] | [role = \"system\", content: arr] | [role = \"developer\", content: arr]", "{ role : \"user\" | \"system\" | \"developer\" , content : any [] }"),
             // The property that differs is any one of them, of any
             // literals.
-            ("[id, v = 1, at: Date] | [id, v = \"one\", at: Date] | [id, v = null, at: Date] | [id, v = true, at: Date] | [id, v = 0.5, at: Date] | [id, v = -1, at: Date]", "{ id , v : 1 | \"one\" | null | true | 0.5 | - 1 , at : Date }"),
+            ("[id, v = 1, at: Date] | [id, v = \"one\", at: Date] | [id, v = null, at: Date] | [id, v = true, at: Date] | [id, v = 0.5, at: Date] | [id, v = -1, at: Date]", "{ id , v : 1 | \"one\" | null | true | 0.5 | - 1 , at : :: js_sys :: Date }"),
             ("Shape[sides = 3] | Shape[sides = 4]", "Shape & { sides : 3 | 4 }"),
             // An object stays where the first of its alternatives is.
             ("[kind = \"a\"] | Shape | [kind = \"b\"] | ns.Deep[kind = \"a\"] | ns.Deep[kind = \"c\"]", "{ kind : \"a\" | \"b\" } | Shape | ns :: Deep & { kind : \"a\" | \"c\" }"),
@@ -1741,14 +1843,14 @@ mod tests {
             ("[a = 1, b = 1] | [a = 2, b = 1] | [a = 1, b = 2]", "{ a : 1 | 2 , b : 1 } | { a : 1 , b : 2 }"),
             // Two properties differ.
             ("[a = 1, b = 1] | [a = 2, b = 2]", "{ a : 1 , b : 1 } | { a : 2 , b : 2 }"),
-            ("[a = 1, at: Date] | [a = 2, at: arr]", "{ a : 1 , at : Date } | { a : 2 , at : any [] }"),
+            ("[a = 1, at: Date] | [a = 2, at: arr]", "{ a : 1 , at : :: js_sys :: Date } | { a : 2 , at : any [] }"),
             // The classes differ, or one has none.
             ("Shape[sides = 3] | Solid[sides = 4]", "Shape & { sides : 3 } | Solid & { sides : 4 }"),
             ("Shape[sides = 3] | [sides = 4]", "Shape & { sides : 3 } | { sides : 4 }"),
             // One is no literal.
             ("[a = 1] | [a: str]", "{ a : 1 } | { a : string }"),
             ("[a = \"x\"] | [a]", "{ a : \"x\" } | { a }"),
-            ("[a: str] | [a: f64] | [a: bool] | [a: bigint] | [a: arr] | [a: Date]", "{ a : string } | { a : number } | { a : boolean } | { a : bigint } | { a : any [] } | { a : Date }"),
+            ("[a: str] | [a: f64] | [a: bool] | [a: bigint] | [a: arr] | [a: Date]", "{ a : string } | { a : number } | { a : boolean } | { a : bigint } | { a : any [] } | { a : :: js_sys :: Date }"),
             // The properties differ, or their order does.
             ("[a = 1] | [a = 2, b]", "{ a : 1 } | { a : 2 , b }"),
             ("[a = 1, b] | [a = 2]", "{ a : 1 , b } | { a : 2 }"),
@@ -1756,7 +1858,10 @@ mod tests {
             // An alternative no value passes is none of them.
             ("[a = 1, a = 2, b] | [a = 3, b] | [a = 4, b] | [a = 5, b: str, b: f64]", "{ a : 3 | 4 , b }"),
         ];
-        let named = |head: &Head| class_name(head).replace('.', "::").parse().ok();
+        let named = |head: &Head| match class_name(head).as_str() {
+            "Date" => "::js_sys::Date".parse().ok(),
+            name => name.replace('.', "::").parse().ok(),
+        };
         for (test, spelling) in cases {
             let text = format!("ir 1;\nclass Shape {{}}\nclass Solid {{}}\nnamespace ns {{ class Deep {{}} }}\n@js(instance = {test}) interface T {{}}\nclass C {{ a(): T; }}");
             let ir = ts_gen_abi::text::parse(&text).expect("the IR parses");

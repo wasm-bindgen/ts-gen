@@ -94,6 +94,7 @@ mod slice_args;
 mod slice_args_mono;
 mod slice_hints;
 mod split_interface_var;
+mod std_class_names;
 mod symbol;
 mod temporal_mono;
 mod type_eval;
