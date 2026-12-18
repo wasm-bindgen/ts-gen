@@ -1007,8 +1007,9 @@ pub type Square;
   written `R2Object & {}`, since a path alone is a Rust function to
   `is_type_of`; among alternatives it stands bare
   (`Shape | ::js_sys::TypeError`). Type arguments aren't written, as they
-  change nothing: a `Box<T>` is `Box`. A class the runtime doesn't
-  define makes its alternative false.
+  change nothing: a `Box<T>` is `Box_`, the name its type has in Rust
+  beside the prelude's `Box`. A class the runtime doesn't define makes
+  its alternative false.
 * A Rust type named by one word that is a type in TypeScript is no
   class to the macro by that word alone: `string`, `number`, `boolean`,
   `bigint`, `any`, `unknown`, `symbol`, `object`, `function`,

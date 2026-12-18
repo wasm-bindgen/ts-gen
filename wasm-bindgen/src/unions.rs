@@ -1317,6 +1317,19 @@ mod tests {
     }
 
     #[test]
+    fn a_generic_class_is_named_by_its_rust_type_without_arguments() {
+        // `Box` is `Box_` in Rust, beside the prelude's.
+        let ir = "ir 1;\nclass Box<T> { get value(): T; }\nclass Pair<A, B> { get a(): A; get b(): B; }\n@js(instance = Box[kind = \"full\", of: Pair]) interface Full extends Box<str> { get kind(): str; }\nclass C { a(): Full; }";
+        for options in [GenerateOptions::new(), mono()] {
+            check(
+                ir,
+                &options,
+                &["is_type_of = Box_ & { kind : \"full\" , of : Pair })]"],
+            );
+        }
+    }
+
+    #[test]
     fn a_test_that_names_a_class_with_no_rust_type_isnt_stated() {
         // A global no crate is known to declare, and a class of the IR
         // the roots don't hold, which the output declares no type for.
