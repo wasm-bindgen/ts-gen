@@ -231,6 +231,23 @@ fn object(symbols: &Symbols<'_>, alt: &Alt) -> Result<Option<Object>, String> {
     }))
 }
 
+/// `alt` with each integer as the number JS reads it as, the nearest
+/// double: two integers past 2^53 that are one number there are one
+/// literal, which a property can be asked to be twice.
+fn as_js(alt: &Alt) -> Alt {
+    let read = |(name, holds): &(String, Holds<Head>)| {
+        let holds = match holds {
+            Holds::Lit(Literal::Int(n)) => Holds::Lit(Literal::Int(*n as f64 as i64)),
+            holds => holds.clone(),
+        };
+        (name.clone(), holds)
+    };
+    Alt {
+        head: alt.head.clone(),
+        props: alt.props.iter().map(read).collect(),
+    }
+}
+
 /// Where `a` and `b` differ in the literals of one property alone: of
 /// one class, with the same properties in the same order, each of the
 /// same type but that one, which is a literal or a union of them in
@@ -519,9 +536,10 @@ impl<'a> Gen<'a> {
     fn stated(&self, alts: &[Alt]) -> Result<Vec<Object>, String> {
         let mut objects = Vec::new();
         for alt in alts {
-            let object = object(&self.symbols, alt)
+            let object = object(&self.symbols, &as_js(alt))
                 .map_err(|name| format!("which tests `{name}` in two ways that are no one type"))?;
-            objects.extend(object);
+            // Two alternatives may be one once their numbers are JS's.
+            objects.extend(object.filter(|o| !objects.contains(o)));
         }
         let typed = |head: &Head| self.asked(|| self.class_path(head, &At::default()).is_some());
         let named = |o: &Object| {
@@ -1518,6 +1536,31 @@ mod tests {
                 "`Sole`: no value is one, as its test `Sole[kind = 1, kind = 2]` passes no value",
                 "`E`: its arm `Wide` is never read, as its test `[kind = \"a\", kind = \"c\"] | [kind = \"b\", kind = \"c\"]` passes no value",
             ]
+        );
+    }
+
+    #[test]
+    fn integers_that_are_one_number_to_js_are_one_literal() {
+        // 2^53 + 1 is no number of JS, which reads it as 2^53: a
+        // property asked to be both is asked for one thing.
+        let ir = "ir 1;\n@js(instance = [a = 9007199254740993]) interface Big {}\n@js(instance = Big[a = 9007199254740992]) interface Same {}\n@js(instance = Big[a = 9007199254740994]) interface Next {}\n@js(instance = [a = 9007199254740992, b] | [a = 9007199254740993, b]) interface Twice {}\n@js(instance = [a = 9007199254740993, b] | [a = 1, b] | [a = 9007199254740992, b]) interface Merged {}\n@js(instance = [a = -9007199254740993]) interface Negative {}\n@js(instance = [a = 9007199254740991]) interface Safe {}\nenum E { @js(instance = Big[a = 9007199254740992, b]) Big(Big); Safe(Safe); }\nclass C { a(): Big; b(): Same; c(): Next; d(): Twice; e(): Merged; f(): Negative; g(): Safe; h(): E; }";
+        let out = rust(ir, &GenerateOptions::new());
+        all(
+            &out,
+            &[
+                "is_type_of = { a : 9007199254740992 })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Big;",
+                "is_type_of = { a : 9007199254740992 })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Same;",
+                "is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Next;",
+                "is_type_of = { a : 9007199254740992 , b })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Twice;",
+                "is_type_of = { a : 9007199254740992 | 1 , b })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Merged;",
+                "is_type_of = { a : - 9007199254740992 })]",
+                "is_type_of = { a : 9007199254740991 })]",
+                "# [wasm_bindgen (is_type_of = { a : 9007199254740992 , b })]\n    Big(Big),",
+            ],
+        );
+        assert_eq!(
+            warnings(ir, &GenerateOptions::new()),
+            "`Next`: no value is one, as its test `[a = 9007199254740993, a = 9007199254740994]` passes no value"
         );
     }
 

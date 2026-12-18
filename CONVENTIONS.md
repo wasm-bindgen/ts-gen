@@ -1026,7 +1026,11 @@ pub type Square;
   Where no value is both, as two literals or a string and a number,
   no value passes the alternative, which is left out: over
   `@js(instance = [kind = "a"] | [kind = "b"]) interface Wide`,
-  `Wide[kind = "b"]` is `{ kind: "b" }`.
+  `Wide[kind = "b"]` is `{ kind: "b" }`. An integer is the number JS
+  reads it as, and is written as that number: past 2^53,
+  `9007199254740993` is `9007199254740992`, so a property asked to be
+  both is asked for one thing, and two alternatives that differ in
+  them alone are one.
 * An alternative of an interface with no test is left out as well: no
   value is an instance of one ([IR.md §4](IR.md#instance)).
 * A test with each of its alternatives left out is one no value
