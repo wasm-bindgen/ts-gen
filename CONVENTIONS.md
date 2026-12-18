@@ -969,12 +969,17 @@ pub type Square;
   class the IR doesn't, is named by its full path: `::js_sys::Date`,
   `::web_sys::DomException` for `DOMException`, and the path an
   `--external` maps a type, a qualified name or a module to, as it is
-  given (`node_sys::buffer::Buffer`). So the test brings no `use` into
-  the output, and names that crate's type whatever the output declares
-  under the class's name where the test is written: beside a library's
-  own `class Map`, which is `Map_` and re-exported as `Map`,
-  `@js(instance = Map[kind = "tagged"])` over the standard library's
-  is `::js_sys::Map & { kind: "tagged" }`.
+  given (`node_sys::buffer::Buffer`). A path given from `super` or
+  `self` is read from the root of the output, where the `use` of a
+  mapped type is written, so a test in a module below the root goes up
+  to it first: under `x:foo=super::ext`, `super::ext::Foo` among the
+  globals is `super::super::ext::Foo` in a namespace's module, and
+  under `x:foo=self::ext` it is `super::ext::Foo` there. So the test
+  brings no `use` into the output, and names that crate's type whatever
+  the output declares under the class's name where the test is written:
+  beside a library's own `class Map`, which is `Map_` and re-exported as
+  `Map`, `@js(instance = Map[kind = "tagged"])` over the standard
+  library's is `::js_sys::Map & { kind: "tagged" }`.
   wasm-bindgen tests `instanceof` the class that type's own declaration
   imports, by its `module`, `js_namespace` and `js_name`, so no name
   of JS is written and a test names the same class wherever it is

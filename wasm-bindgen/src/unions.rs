@@ -598,7 +598,7 @@ impl<'a> Gen<'a> {
                     || loc.module.as_ref().is_some_and(mapped)
                     || self.stands_for_external(c, loc);
                 if foreign {
-                    return self.external_path(loc);
+                    return self.external_path(loc, at);
                 }
                 self.surface.ty(loc)?;
                 self.type_path(loc, decl, *lib, &Context::default(), at)
@@ -610,12 +610,15 @@ impl<'a> Gen<'a> {
                 Base::Module(spec) | Base::Lib(_, Some(spec)) => {
                     let name = path.segments.last()?;
                     let mapped = self.externals.resolve_in_module(name, spec)?;
-                    mapped.path.parse().ok()
+                    Some(self.root_relative(mapped.path.parse().ok()?, at))
                 }
-                _ => self.external_path(&Location {
-                    module: None,
-                    path: path.segments.clone(),
-                }),
+                _ => self.external_path(
+                    &Location {
+                        module: None,
+                        path: path.segments.clone(),
+                    },
+                    at,
+                ),
             },
             Head::Interface(_) => None,
         }
@@ -1502,6 +1505,119 @@ mod tests {
                 "`E`: its arm `A` is read by its type's test, not by `Blob[b]`, which names a class that has no type in Rust",
             ]
         );
+    }
+
+    /// A type with a test of every way an `--external` maps a class and
+    /// an enum with a variant of one, in each module of the output: at
+    /// the root, in a namespace and one under it, in a module's block
+    /// and its namespaces, and in the block of a module two deep.
+    fn mapped_at_each_depth(lead: &str, options: GenerateOptions) -> String {
+        let block = |n: usize| {
+            format!(
+                "@js(instance = \"x:foo\".Foo[a] | Mapped[b] | Temporal.Instant[c] | Geo.Point[d] | \"node:buffer\".Buffer[e] | \"ext:x\".Thing[f] | [p: \"x:foo\".Foo]) interface I{n} {{}}\nenum E{n} {{ @js(instance = \"x:foo\".Foo[z] | \"ext:x\".Thing[y]) I(I{n}); Rest(str); }}\nf{n}(m: \"x:foo\".Foo): E{n};\n"
+            )
+        };
+        let ir = format!(
+            "ir 1;\nwith std;\nmodule \"x:foo\" {{ class Foo {{ go(): unit; }} export {{ Foo }}; }}\nmodule \"node:buffer\" {{ class Buffer {{ go(): unit; }} export {{ Buffer }}; }}\n{}namespace ns {{\n{}namespace deep {{\n{}}}\n}}\nmodule \"m\" {{\n{}namespace mns {{\n{}namespace mdeep {{\n{}}}\n}}\nexport {{ I3, E3, f3, mns }};\n}}\nmodule \"lib/sub\" {{\n{}export {{ I6, E6, f6 }};\n}}",
+            block(0), block(1), block(2), block(3), block(4), block(5), block(6)
+        );
+        let ir = ts_gen_abi::text::parse(&ir).expect("the IR parses");
+        let roots = ["m", "lib/sub"].map(|m| crate::Root::Module(m.into()));
+        let options = options.roots([crate::Root::Global].into_iter().chain(roots).collect());
+        let external = format!(
+            "x:foo={lead}ext,Mapped={lead}ext::Mapped,Temporal.Instant={lead}ext::Instant,Geo.*={lead}ext::*,node:*={lead}ext::*,ext:x={lead}ext"
+        );
+        let made = crate::generate_from_ir(ir, None, |map| map.add_mappings(&external), &options);
+        made.expect("the IR generates").0
+    }
+
+    /// The test of the type and of the variant of the block `n` of
+    /// [`mapped_at_each_depth`], `depth` modules below the root, each
+    /// class under `ext`, and a signature there, which names a class by
+    /// the root's `use` of it.
+    fn names_each_under(out: &str, n: usize, depth: usize, ext: &str) {
+        let pad = "    ".repeat(depth + 1);
+        all(
+            out,
+            &[
+                &format!("is_type_of = {ext} :: Foo & {{ a }} | {ext} :: Mapped & {{ b }} | {ext} :: Instant & {{ c }} | {ext} :: Point & {{ d }} | {ext} :: buffer :: Buffer & {{ e }} | {ext} :: Thing & {{ f }} | {{ p : {ext} :: Foo }})]\n{pad}#[derive(Debug, Clone, PartialEq, Eq)]\n{pad}pub type I{n};"),
+                &format!("# [wasm_bindgen (is_type_of = {ext} :: Foo & {{ z }} | {ext} :: Thing & {{ y }})]\n{pad}I{n}(I{n}),"),
+                &format!("pub fn f{n}(m: &Foo) -> "),
+            ],
+        );
+    }
+
+    /// `ext` as a path of `lead`, led to the root from `depth` modules
+    /// below it.
+    fn from_below(depth: usize, lead: &str) -> String {
+        format!("{}{lead}ext", "super :: ".repeat(depth))
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_the_root_is_as_given_at_the_root() {
+        for options in [GenerateOptions::new(), mono()] {
+            let out = mapped_at_each_depth("super::", options.clone());
+            names_each_under(&out, 0, 0, "super :: ext");
+            has(&out, "\nuse super::ext::Foo;\n");
+            let out = mapped_at_each_depth("self::", options);
+            names_each_under(&out, 0, 0, "self :: ext");
+            has(&out, "\nuse self::ext::Foo;\n");
+        }
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_the_root_is_led_to_it_from_a_namespace() {
+        for options in [GenerateOptions::new(), mono()] {
+            let out = mapped_at_each_depth("super::", options.clone());
+            names_each_under(&out, 1, 1, &from_below(1, "super :: "));
+            names_each_under(&out, 2, 2, &from_below(2, "super :: "));
+            // `self` is the root: a `super` up for each module.
+            let out = mapped_at_each_depth("self::", options);
+            names_each_under(&out, 1, 1, &from_below(1, ""));
+            names_each_under(&out, 2, 2, &from_below(2, ""));
+        }
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_the_root_is_led_to_it_from_a_modules_block() {
+        for options in [GenerateOptions::new(), mono()] {
+            let out = mapped_at_each_depth("super::", options.clone());
+            names_each_under(&out, 3, 1, &from_below(1, "super :: "));
+            names_each_under(&out, 6, 2, &from_below(2, "super :: "));
+            let out = mapped_at_each_depth("self::", options);
+            names_each_under(&out, 3, 1, &from_below(1, ""));
+            names_each_under(&out, 6, 2, &from_below(2, ""));
+        }
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_the_root_is_led_to_it_from_a_namespace_of_a_module() {
+        for options in [GenerateOptions::new(), mono()] {
+            let out = mapped_at_each_depth("super::", options.clone());
+            names_each_under(&out, 4, 2, &from_below(2, "super :: "));
+            names_each_under(&out, 5, 3, &from_below(3, "super :: "));
+            let out = mapped_at_each_depth("self::", options);
+            names_each_under(&out, 4, 2, &from_below(2, ""));
+            names_each_under(&out, 5, 3, &from_below(3, ""));
+        }
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_no_module_is_as_given_wherever_it_is_written() {
+        let depths = [0, 1, 2, 1, 2, 3, 2];
+        for options in [GenerateOptions::new(), mono()] {
+            for (lead, ext) in [
+                ("crate::", "crate :: ext"),
+                ("::other::", ":: other :: ext"),
+                ("other::", "other :: ext"),
+                ("", "ext"),
+            ] {
+                let out = mapped_at_each_depth(lead, options.clone());
+                for (n, depth) in depths.into_iter().enumerate() {
+                    names_each_under(&out, n, depth, ext);
+                }
+            }
+        }
     }
 
     #[test]
