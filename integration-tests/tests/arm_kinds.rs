@@ -42,6 +42,11 @@ fn install() -> Inbox {
             counted: { kind: 'note', count: 2 },
             tally: { kind: 'tally', count: 3 },
         };
+        const drafts = {
+            draft: { kind: 'draft', title: 'a draft' },
+            numbered: { kind: 'draft', title: 2 },
+            sheet: { kind: 'sheet', title: 3 },
+        };
         const inbox = {
             next: (key) => messages[key],
             last: (key) => messages[key],
@@ -53,6 +58,7 @@ fn install() -> Inbox {
             value: (key) => values[key],
             note: (key) => notes[key],
             mail: (key) => ({ kind: key, by: 'post' }),
+            draft: (key) => drafts[key],
         };
         globalThis.inbox = () => inbox;
         }",
@@ -240,6 +246,19 @@ fn a_property_the_later_arm_doesnt_declare_tells_them_apart() {
     assert!(matches!(inbox.note("counted"), InboxNoteResult::Counted(c) if c.count() == 2.0));
     assert!(
         matches!(inbox.note("tally"), InboxNoteResult::Counted(c) if c.kind() == CountedKind::Tally)
+    );
+}
+
+// `Draft` reads its `title` by a getter whose setter takes a number too,
+// so the two are methods in the IR: the arm is still told by the string
+// the getter gives, and a draft with a number is a `Sheet`.
+#[wasm_bindgen_test]
+fn an_accessor_that_is_no_field_tells_arms_apart() {
+    let inbox = install();
+    assert!(matches!(inbox.draft("draft"), InboxDraftResult::Draft(d) if d.title() == "a draft"));
+    assert!(matches!(inbox.draft("numbered"), InboxDraftResult::Sheet(s) if s.title() == 2.0));
+    assert!(
+        matches!(inbox.draft("sheet"), InboxDraftResult::Sheet(s) if s.kind() == SheetKind::Sheet)
     );
 }
 

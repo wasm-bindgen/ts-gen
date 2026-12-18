@@ -872,7 +872,11 @@ one whose `content` is a string as `EasyMessage`, whatever its role.
   the first, as the arm's class or interface declares them and then as
   each one it extends does, that the arm requires to be of one kind and
   the later arm doesn't hold to that kind. A property the alternative
-  asks to be of that kind already, by a literal of it, isn't one.
+  asks to be of that kind already, by a literal of it, isn't one. A
+  property is what a getter reads, and so is that of an [accessor that
+  is no field](#a-setters-union), by its `@js(getter)` method: `get p():
+  string` beside `set p(v: string | number)` is a string, on either
+  arm.
 * The arm requires a property to be of one kind when the property is
   required, as [above](#an-interface-told-from-what-it-extends), and
   each value its type holds is of the same one of five kinds: a string
@@ -2983,7 +2987,10 @@ are:
     `role` is "user"``. It is reported where the arms above are, once
     for each such alternative, unless the earlier arm is [told from
     it](#an-arm-told-from-a-later-one) by the kind of a property, which
-    here none is: both declare `role` alone. So is an interface's arm that is listed
+    here none is: both declare `role` alone. Both warnings are read off
+    the enum as the IR declares it, its arms in the order and under the
+    tests it has there, so an alternative is reported exactly where the
+    arm ahead of it has no test that tells it. So is an interface's arm that is listed
     after a class or interface it extends, in a union of union aliases
     that no order lists it first in: each of its values is that one's,
     whatever its own test names. An arm whose own test doesn't describe

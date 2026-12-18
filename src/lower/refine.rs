@@ -138,9 +138,10 @@ impl May {
 }
 
 /// Calls `f` with each property a value of the class or interface `path`
-/// names in `cx` has, by its JS name and as its getter declares it: its
-/// own in the order declared, then those of each class and interface it
-/// extends, a name once, as the nearest declares it.
+/// names in `cx` has, by its JS name and as what reads it declares it, a
+/// getter or a `@js(getter)` method: its own in the order declared, then
+/// those of each class and interface it extends, a name once, as the
+/// nearest declares it.
 fn props(
     symbols: &Symbols<'_>,
     path: &abi::Path,
@@ -159,8 +160,13 @@ fn props(
     }
     let inside = inside.with_class(c);
     for m in &c.members {
-        let abi::MemberKind::Get(name) = &m.kind else {
-            continue;
+        let js = &m.meta.attrs.js;
+        let name = match &m.kind {
+            abi::MemberKind::Get(name) => name,
+            // An accessor that is no field reads it by a method
+            // (IR.md §6).
+            abi::MemberKind::Method(name) if js.contains(&abi::JsEntry::Getter) => name,
+            _ => continue,
         };
         let name = m.meta.attrs.js.rename().unwrap_or(name);
         let keyed = m
@@ -417,11 +423,4 @@ pub(super) fn arms(ir: &mut abi::Ir, libs: &[abi::Ir]) {
             }
         }
     });
-}
-
-/// `f` of `flat` as its arms are tested once each is told from the
-/// later ones it can be ([`tests`]): what a read of it can't tell apart
-/// is what is left.
-pub(super) fn told<R>(symbols: &Symbols<'_>, flat: &Flat<'_>, f: impl FnOnce(&Flat<'_>) -> R) -> R {
-    with_tests(flat, &tests(symbols, flat), f)
 }

@@ -1,4 +1,5 @@
 // ts-gen-wasm-bindgen
+// `Draft`: its required `title` is written as `str | f64`, which isn't its `str` or an arm of it, so `new()` builds the empty object and requires nothing
 // `Inbox#mail(str)`: the result reads `Signed | Posted`, whose arm `Posted` reads as `Signed` where its `kind` is "mail"
 ir 1;
 
@@ -89,6 +90,25 @@ interface Posted {
   get by(): str;
 }
 
+@js(instance = [kind = "draft"])
+interface Draft {
+  @js(object)
+  new();
+  get kind(): DraftKind;
+  @js(getter, name = "title")
+  getTitle(): str;
+  @js(setter, name = "title")
+  setTitle(value: DraftTitle);
+}
+
+@js(instance = [kind = "draft"] | [kind = "sheet"])
+interface Sheet {
+  @js(object = { kind = kind, title = title })
+  new(kind: SheetKind, title: f64);
+  get kind(): SheetKind;
+  get title(): f64;
+}
+
 class Inbox {
   next(key: str): InboxNextResult throws;
   last(key: str): InboxLastResult throws;
@@ -99,6 +119,7 @@ class Inbox {
   value(key: str): InboxValueResult throws;
   note(key: str): InboxNoteResult throws;
   mail(key: str): InboxMailResult throws;
+  draft(key: str): InboxDraftResult throws;
 }
 
 inbox(): Inbox throws;
@@ -159,6 +180,20 @@ enum PostedKind {
   @js("card") Card;
 }
 
+enum DraftKind {
+  @js("draft") Draft;
+}
+
+enum DraftTitle {
+  Str(str);
+  F64(f64);
+}
+
+enum SheetKind {
+  @js("draft") Draft;
+  @js("sheet") Sheet;
+}
+
 enum InboxNextResult {
   @js(instance = InputMessage[content: arr]) InputMessage(InputMessage);
   EasyMessage(EasyMessage);
@@ -204,4 +239,9 @@ enum InboxNoteResult {
 enum InboxMailResult {
   Signed(Signed);
   Posted(Posted);
+}
+
+enum InboxDraftResult {
+  @js(instance = Draft[title: str]) Draft(Draft);
+  Sheet(Sheet);
 }

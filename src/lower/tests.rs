@@ -3357,6 +3357,42 @@ fn a_value_read_from_a_bigint_or_a_number_is_of_no_one_kind() {
     }
 }
 
+/// An accessor whose setter takes another type than its getter gives is
+/// two methods (IR.md §6), and its getter still reads the property: a
+/// test reads what the getter gives, on the arm it tells and on the
+/// later arm, and what is warned of is what the arms are left with.
+#[test]
+fn an_accessor_that_is_no_field_is_read_as_its_getter_reads() {
+    let pair = "get p(): string; set p(v: string | number);";
+    let warned = "`read()`: the result reads `Narrow | Wide`, whose arm `Wide` reads as `Narrow` where its `tag` is \"a\"";
+    for (narrow, wide, told) in [
+        (pair, "p: number;", true),
+        (pair, "p: any;", true),
+        ("p: string;", pair, false),
+        (pair, pair, false),
+    ] {
+        let src = format!(
+            "interface Narrow {{ tag: \"a\"; {narrow} }}\n\
+             interface Wide {{ tag: \"a\" | \"b\"; {wide} }}\n\
+             declare function read(): Narrow | Wide;"
+        );
+        let (text, warnings) = arms_ir(&src);
+        assert_lines(&text, &[r#"  @js(getter, name = "p")"#, "  getP(): str;"]);
+        let arms = arms_of(&text, "ReadResult");
+        match told {
+            true => {
+                let told = "@js(instance = Narrow[p: str]) Narrow(Narrow);";
+                assert_eq!(arms, [told, "Wide(Wide);"], "{narrow} {wide}");
+                assert_eq!(warnings, [] as [&str; 0], "{narrow} {wide}");
+            }
+            false => {
+                assert_eq!(arms, ["Narrow(Narrow);", "Wide(Wide);"], "{narrow} {wide}");
+                assert_eq!(warnings, [warned], "{narrow} {wide}");
+            }
+        }
+    }
+}
+
 /// A property of a type parameter may hold anything: it is no kind of
 /// the earlier arm's, and the later arm's isn't known for another.
 #[test]

@@ -65,6 +65,19 @@ interface Posted {
   readonly by: string;
 }
 
+// An accessor whose setter takes more than its getter gives is two
+// methods, and its getter still reads the property that tells the arm.
+interface Draft {
+  readonly kind: "draft";
+  get title(): string;
+  set title(value: string | number);
+}
+
+interface Sheet {
+  readonly kind: "draft" | "sheet";
+  readonly title: number;
+}
+
 declare abstract class Inbox {
   next(key: string): InputMessage | EasyMessage;
   // Written the other way round, the arms are tested the same.
@@ -77,6 +90,7 @@ declare abstract class Inbox {
   value(key: string): Flag | Size | Big | Label;
   note(key: string): Titled | Counted;
   mail(key: string): Signed | Posted;
+  draft(key: string): Draft | Sheet;
 }
 
 declare function inbox(): Inbox;

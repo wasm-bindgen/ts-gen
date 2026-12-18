@@ -312,6 +312,83 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = [kind = "draft"])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Draft;
+    #[wasm_bindgen(method, getter)]
+    pub fn kind(this: &Draft) -> DraftKind;
+    #[wasm_bindgen(method, getter)]
+    pub fn title(this: &Draft) -> String;
+    #[wasm_bindgen(method, getter, js_name = "title")]
+    pub fn title_js_string(this: &Draft) -> JsString;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_title(this: &Draft, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "title")]
+    pub fn set_title_with_f64(this: &Draft, val: f64);
+}
+impl Draft {
+    pub fn new() -> Draft {
+        Self::builder().build()
+    }
+    pub fn builder() -> DraftBuilder {
+        DraftBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
+        }
+    }
+}
+impl Default for Draft {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+pub struct DraftBuilder {
+    inner: Draft,
+}
+impl DraftBuilder {
+    pub fn title(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_title(val);
+        self
+    }
+    pub fn title_with_f64(self, val: f64) -> Self {
+        self.inner.set_title_with_f64(val);
+        self
+    }
+    pub fn build(self) -> Draft {
+        self.inner
+    }
+}
+impl From<Draft> for DraftBuilder {
+    fn from(inner: Draft) -> Self {
+        Self { inner }
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = [kind = "draft"] | [kind = "sheet"])]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Sheet;
+    #[wasm_bindgen(method, getter)]
+    pub fn kind(this: &Sheet) -> SheetKind;
+    #[wasm_bindgen(method, getter)]
+    pub fn title(this: &Sheet) -> f64;
+}
+impl Sheet {
+    pub fn new(kind: SheetKind, title: f64) -> Sheet {
+        let inner: Sheet = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind(kind);
+        inner.set_title(title);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_kind(this: &Sheet, val: SheetKind);
+    #[wasm_bindgen(method, setter)]
+    fn set_title(this: &Sheet, val: f64);
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Inbox;
@@ -365,6 +442,11 @@ extern "C" {
         this: &Inbox,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<InboxMailResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn draft(
+        this: &Inbox,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<InboxDraftResult, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -472,6 +554,53 @@ pub enum SignedKind {
 pub enum PostedKind {
     Mail = "mail",
     Card = "card",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DraftKind {
+    Draft = "draft",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DraftTitle {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for DraftTitle {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for DraftTitle {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for DraftTitle {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for DraftTitle {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for DraftTitle {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for DraftTitle {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SheetKind {
+    Draft = "draft",
+    Sheet = "sheet",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -737,5 +866,32 @@ impl ::core::convert::From<Posted> for InboxMailResult {
 impl ::core::convert::From<&Posted> for InboxMailResult {
     fn from(value: &Posted) -> Self {
         Self::Posted(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum InboxDraftResult {
+    # [wasm_bindgen (is_type_of = [kind = "draft" , title : string])]
+    Draft(Draft),
+    Sheet(Sheet),
+}
+impl ::core::convert::From<Draft> for InboxDraftResult {
+    fn from(value: Draft) -> Self {
+        Self::Draft(value)
+    }
+}
+impl ::core::convert::From<&Draft> for InboxDraftResult {
+    fn from(value: &Draft) -> Self {
+        Self::Draft(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Sheet> for InboxDraftResult {
+    fn from(value: Sheet) -> Self {
+        Self::Sheet(value)
+    }
+}
+impl ::core::convert::From<&Sheet> for InboxDraftResult {
+    fn from(value: &Sheet) -> Self {
+        Self::Sheet(::core::clone::Clone::clone(value))
     }
 }

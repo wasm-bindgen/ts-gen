@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use ts_gen_abi::enums::{self, Flat};
+use ts_gen_abi::enums;
 use ts_gen_abi::instance::{self, Alt};
 use ts_gen_abi::ir::{self as abi, JsEntries};
 use ts_gen_abi::key::Keys;
@@ -254,31 +254,6 @@ fn sequence(symbols: &Symbols<'_>, of: &[Test]) -> Vec<usize> {
         visit(y, &first, &mut seen, &mut order);
     }
     order
-}
-
-/// The discrimination order of `flat` once [`arms`] has listed its own
-/// arms: what a union that is yet to be declared an enum is tested in.
-pub(super) fn tested(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<usize> {
-    let tests = Tests { symbols };
-    let own = |&i: &usize| {
-        let a = &flat.arms[i];
-        !a.is_fallback() && std::ptr::eq(a.owner.decl, flat.this.decl)
-    };
-    let at: Vec<usize> = flat.discrimination.iter().copied().filter(own).collect();
-    let of: Vec<Test> = at
-        .iter()
-        .map(|&i| {
-            let a = &flat.arms[i];
-            let open = &mut vec![flat.this.decl as *const abi::Enum];
-            tests.arm(a.arm, &a.context(), open)
-        })
-        .collect();
-    let mut out = flat.discrimination.clone();
-    let slots: Vec<usize> = (0..out.len()).filter(|&k| at.contains(&out[k])).collect();
-    for (slot, k) in slots.into_iter().zip(sequence(symbols, &of)) {
-        out[slot] = at[k];
-    }
-    out
 }
 
 /// Lists each enum's arms in an order that reads every one, and gives a

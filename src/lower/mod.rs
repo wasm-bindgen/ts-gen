@@ -279,8 +279,19 @@ fn one_fields(ir: &abi::Ir, libs: &[abi::Ir]) -> HashSet<(usize, usize)> {
 /// import's result and an export's parameter, and the other way round
 /// inside a function type: in the arguments of one JS calls, and the
 /// result of one JS provides. With `lookups`, it is the unions a lookup
-/// states that it reads as (IR.md §13) alone, which are declared last.
-fn indistinct_reads(ir: &abi::Ir, libs: &[abi::Ir], lookups: bool) -> Vec<String> {
+/// states that it reads as (IR.md §13) alone.
+///
+/// It reads the IR as it is written out, each enum with its arms in the
+/// order they are tested in and under the tests they have
+/// ([`order::arms`], [`refine::arms`]), so what it warns of is what a
+/// read does. `written` is the union each enum of a use is named for
+/// ([`kinds::name_unions`]), which is what the warning calls it.
+fn indistinct_reads(
+    ir: &abi::Ir,
+    libs: &[abi::Ir],
+    lookups: bool,
+    written: &HashMap<Location, String>,
+) -> Vec<String> {
     let libs: Vec<&abi::Ir> = libs.iter().collect();
     let keys = ts_gen_abi::key::Keys::with_libs(ir, &libs);
     let mut out = Vec::new();
@@ -293,6 +304,7 @@ fn indistinct_reads(ir: &abi::Ir, libs: &[abi::Ir], lookups: bool) -> Vec<String
                 found: Vec::new(),
                 lookups,
                 stated: false,
+                written,
             };
             reads.ty(t, &k.cx, incoming);
             for found in reads.found {
@@ -319,6 +331,8 @@ struct Reads<'a> {
     /// inside one.
     lookups: bool,
     stated: bool,
+    /// The union an enum is named for, as it's written.
+    written: &'a HashMap<Location, String>,
 }
 
 impl Reads<'_> {
@@ -367,7 +381,11 @@ impl Reads<'_> {
                 if matches!(decl, TypeDecl::Class(_)) || !self.seen.insert(at.clone()) {
                     return;
                 }
-                let this = ts_gen_abi::text::print_type(t);
+                let own = self.symbols.lib_of(&r.path, cx).is_none();
+                let this = match self.written.get(&at.0).filter(|_| own) {
+                    Some(written) => written.clone(),
+                    None => ts_gen_abi::text::print_type(t),
+                };
                 match self.symbols.unfold(r, cx) {
                     Some((_, u @ T::Union(_))) => self.union(&u, cx, incoming, this),
                     Some((_, u)) => self.ty(&u, cx, incoming),
@@ -390,16 +408,7 @@ impl Reads<'_> {
         let read = union::with_flat(symbols, t, cx, |flat| {
             let mut found = Vec::new();
             if incoming && flat.shape == enums::Shape::Payload {
-                // In the order its enum's arms are listed in.
-                let mut tested = flat.clone();
-                tested.discrimination = order::tested(symbols, flat);
-                // And with the test each arm has there once it is told
-                // from a later one by the kind of a property.
-                let (same, shadowed) = refine::told(symbols, &tested, |told| {
-                    let same = union::indistinct(symbols, told);
-                    (same, union::shadowed(symbols, told))
-                });
-                for (test, arms) in same {
+                for (test, arms) in union::indistinct(symbols, flat) {
                     let names: Vec<String> = arms
                         .iter()
                         .map(|&i| format!("`{}`", flat.arms[i].arm.name))
@@ -411,7 +420,7 @@ impl Reads<'_> {
                         names[0]
                     ));
                 }
-                for (arm, by, alt) in shadowed {
+                for (arm, by, alt) in union::shadowed(symbols, flat) {
                     found.push(format!(
                         "`{this}`, whose arm `{}` reads as `{}` where {}",
                         flat.arms[arm].arm.name,
@@ -1565,10 +1574,11 @@ impl<'a> Lowerer<'a> {
         }
         settle_unions(&mut ir, &self.opts.with);
         self.type_exports(&mut ir);
-        for warning in indistinct_reads(&ir, &self.opts.with, false) {
-            self.warn(warning);
-        }
-        for warning in kinds::name_unions(&mut ir, &self.opts.with) {
+        // Where the arms a read can't tell apart are warned of, ahead of
+        // what naming the unions warns of.
+        let reads = self.diagnostics.len();
+        let (warnings, written) = kinds::name_unions(&mut ir, &self.opts.with);
+        for warning in warnings {
             self.warn(warning);
         }
         let fields = one_fields(&ir, &self.opts.with);
@@ -1581,7 +1591,11 @@ impl<'a> Lowerer<'a> {
             self.warn(warning);
         }
         refine::arms(&mut ir, &self.opts.with);
-        for warning in indistinct_reads(&ir, &self.opts.with, true) {
+        let mut found = indistinct_reads(&ir, &self.opts.with, false, &written);
+        let mut seen = HashSet::new();
+        found.retain(|w| !self.diagnostics.contains(w) && seen.insert(w.clone()));
+        self.diagnostics.splice(reads..reads, found);
+        for warning in indistinct_reads(&ir, &self.opts.with, true, &HashMap::new()) {
             self.warn(warning);
         }
         Lowered {
