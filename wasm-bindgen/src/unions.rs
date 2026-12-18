@@ -405,7 +405,7 @@ impl<'a> Gen<'a> {
     /// ([`Gen::type_test`]), so any object is one.
     pub(crate) fn is_shape(&self, t: &Type, cx: &Context<'_>) -> bool {
         self.declared_interface(t, cx)
-            .is_some_and(|loc| !matches!(self.tested(&loc), Some(Ok(_))))
+            .is_some_and(|loc| !matches!(self.tested(&loc), Some((_, Ok(_)))))
     }
 
     /// Where the interface `t` names in `cx` is, for one the output
@@ -423,25 +423,33 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// The `instance` of the class or interface at `loc` as the object
-    /// types its `is_type_of` states: `None` when it has none, and why
-    /// where it has one that isn't stated ([`Gen::stated`]).
-    fn tested(&self, loc: &Location) -> Option<Result<Vec<Object>, String>> {
+    /// The `instance` of the class or interface at `loc`, as the IR
+    /// spells it and as the object types its `is_type_of` states, or
+    /// why it isn't stated ([`Gen::stated`]): `None` when it has none.
+    fn tested(&self, loc: &Location) -> Option<(String, Result<Vec<Object>, String>)> {
         let alts = instance::of_type(&self.symbols, &loc.absolute(), &Context::default())?;
-        Some(self.stated(&alts).map_err(|why| {
-            let test = instance::spell(&alts);
-            format!("its test `{test}` isn't stated, {why}")
-        }))
+        Some((instance::spell(&alts), self.stated(&alts)))
     }
 
     /// The `instance` of the class or interface at `loc` as `is_type_of`
     /// takes a test in JS, a type written at `at`: object types joined
-    /// by `|`, each of a class, with properties, or both. `None` when it
-    /// has no `instance`, or one that isn't stated ([`Gen::stated`]),
-    /// which is warned of: the type is then tested as its kind is.
+    /// by `|`, each of a class, with properties, or both, and a function
+    /// that is false for a test no value passes, which is warned of.
+    /// `None` when it has no `instance`, or one that isn't stated
+    /// ([`Gen::stated`]), which is warned of: the type is then tested as
+    /// its kind is.
     pub(crate) fn type_test(&self, loc: &Location, at: &At<'_>) -> Option<TokenStream> {
-        match self.tested(loc)? {
-            Ok(objects) => self.spelled(&objects, at),
+        let (test, stated) = self.tested(loc)?;
+        let name = ts_gen_abi::key::location(loc);
+        match stated {
+            Ok(objects) => {
+                if objects.is_empty() {
+                    self.warn(format!(
+                        "`{name}`: no value is one, as its test `{test}` passes no value"
+                    ));
+                }
+                self.spelled(&objects, at)
+            }
             Err(why) => {
                 let decl = self
                     .symbols
@@ -452,8 +460,9 @@ impl<'a> Gen<'a> {
                     }
                     _ => "any object is one",
                 };
-                let name = ts_gen_abi::key::location(loc);
-                self.warn(format!("`{name}`: {read}, as {why}"));
+                self.warn(format!(
+                    "`{name}`: {read}, as its test `{test}` isn't stated, {why}"
+                ));
                 None
             }
         }
@@ -467,7 +476,8 @@ impl<'a> Gen<'a> {
     ///
     /// A test that isn't stated is warned of: the arm is then read by
     /// its type's test, which may take what the IR's test leaves to a
-    /// later arm.
+    /// later arm. So is a test no value passes, a function that is
+    /// false, with which the variant is never read.
     pub(crate) fn arm_test(&self, a: &FlatArm<'_>, at: &At<'_>) -> Option<TokenStream> {
         let test = a.arm.meta.attrs.js.instance()?;
         let cx = a.context();
@@ -483,33 +493,35 @@ impl<'a> Gen<'a> {
             [t] if class(t) => self.stated(&alts),
             _ => Err("as it holds no class or interface".into()),
         };
+        let (owner, arm, test) = (&a.owner, &a.arm.name, instance::spell(&alts));
         match stated {
-            Ok(objects) => self.spelled(&objects, at),
+            Ok(objects) => {
+                if objects.is_empty() {
+                    self.warn(format!(
+                        "`{owner}`: its arm `{arm}` is never read, as its test `{test}` passes no value"
+                    ));
+                }
+                self.spelled(&objects, at)
+            }
             Err(why) => {
                 self.warn(format!(
-                    "`{}`: its arm `{}` is read by its type's test, not by `{}`, {why}",
-                    a.owner,
-                    a.arm.name,
-                    instance::spell(&alts)
+                    "`{owner}`: its arm `{arm}` is read by its type's test, not by `{test}`, {why}"
                 ));
                 None
             }
         }
     }
 
-    /// `alts` as the object types an `is_type_of` states, or why it
-    /// states none: a class that has no type in Rust can't be named, a
-    /// property tested two ways that no one type is can't be written,
-    /// and a test with no alternative a value passes is no test.
+    /// `alts` as the object types an `is_type_of` states, none where no
+    /// value passes any of them, or why it states none: a class that
+    /// has no type in Rust can't be named, and a property tested two
+    /// ways that no one type is can't be written.
     fn stated(&self, alts: &[Alt]) -> Result<Vec<Object>, String> {
         let mut objects = Vec::new();
         for alt in alts {
             let object = object(&self.symbols, alt)
                 .map_err(|name| format!("which tests `{name}` in two ways that are no one type"))?;
             objects.extend(object);
-        }
-        if objects.is_empty() {
-            return Err("which no value passes".into());
         }
         let typed = |head: &Head| self.asked(|| self.class_path(head, &At::default()).is_some());
         let named = |o: &Object| {
@@ -528,8 +540,13 @@ impl<'a> Gen<'a> {
 
     /// `objects` as `is_type_of` takes a test written at `at`, each
     /// class by the path of its Rust type there. A type named by a word
-    /// that alone is no class to it is named from the module.
+    /// that alone is no class to it is named from the module. With no
+    /// object, which no type of TypeScript's it takes says, it is the
+    /// Rust function that is false of every value.
     fn spelled(&self, objects: &[Object], at: &At<'_>) -> Option<TokenStream> {
+        if objects.is_empty() {
+            return Some(quote! { |_| false });
+        }
         let class = |head: &Head| {
             let path = self.class_path(head, at)?;
             Some(match TYPE_WORDS.contains(&path.to_string().as_str()) {
@@ -1418,7 +1435,7 @@ mod tests {
     fn an_alternative_no_value_passes_is_left_out() {
         // No value is an instance of an interface with no test, and no
         // property is two literals, or a literal and another kind.
-        let ir = "ir 1;\ninterface Plain {}\n@js(instance = [kind = \"a\"] | [kind = \"b\"]) interface Wide { get kind(): str; }\n@js(instance = Wide[kind = \"b\"]) interface Narrow extends Wide {}\n@js(instance = Plain[a] | [b]) interface Named {}\n@js(instance = [p = \"a\", p: f64] | [q]) interface Kinded {}\n@js(instance = Plain[a]) interface Unnamed {}\n@js(instance = Wide[kind = \"c\"]) interface Neither {}\n@js(instance = Sole[kind = 1, kind = 2]) class Sole {}\nenum E { @js(instance = Wide[kind = \"c\"]) Wide(Wide); Named(Named); }\nclass C { a(): Narrow; b(): Named; c(): Kinded; d(): Unnamed; e(): Neither; f(): Sole; g(): E; }";
+        let ir = "ir 1;\ninterface Plain {}\n@js(instance = [kind = \"a\"] | [kind = \"b\"]) interface Wide { get kind(): str; }\n@js(instance = Wide[kind = \"b\"]) interface Narrow extends Wide {}\n@js(instance = Plain[a] | [b]) interface Named {}\n@js(instance = [p = \"a\", p: f64] | [q]) interface Kinded {}\nclass C { a(): Narrow; b(): Named; c(): Kinded; }";
         let out = rust(ir, &GenerateOptions::new());
         all(
             &out,
@@ -1426,20 +1443,38 @@ mod tests {
                 "(extends = Wide , extends = Object , is_type_of = { kind : \"b\" })]",
                 "(extends = Object , is_type_of = { b })]",
                 "(extends = Object , is_type_of = { q })]",
-                // A test with no alternative left is no test.
-                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Unnamed;",
-                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Neither;",
-                "# [wasm_bindgen (extends = Object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Sole;",
-                "pub enum E {\n    Wide(Wide),\n    Named(Named),\n}",
+            ],
+        );
+        assert_eq!(warnings(ir, &GenerateOptions::new()), "");
+    }
+
+    #[test]
+    fn a_test_no_value_passes_is_a_function_that_is_false() {
+        // With no alternative left, the test is the IR's still: no
+        // value is the type, or the variant.
+        let ir = "ir 1;\ninterface Plain {}\n@js(instance = [kind = \"a\"] | [kind = \"b\"]) interface Wide { get kind(): str; }\n@js(instance = [b]) interface Named {}\n@js(instance = Plain[a]) interface Unnamed {}\n@js(instance = Wide[kind = \"c\"]) interface Neither {}\n@js(instance = [a: f64]) interface Counted {}\n@js(instance = Counted[a = \"x\"]) interface Worded {}\n@js(instance = Sole[kind = 1, kind = 2]) class Sole {}\nenum E { @js(instance = Wide[kind = \"c\"]) Wide(Wide); Named(Named); }\nenum F { Unnamed(Unnamed); Plain(Plain); Named(Named); }\nclass C { d(): Unnamed; e(): Neither; f(): Sole; g(): E; h(): Worded; i(): F; }";
+        let out = rust(ir, &GenerateOptions::new());
+        all(
+            &out,
+            &[
+                "(extends = Object , is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Unnamed;",
+                "(extends = Object , is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Neither;",
+                "(extends = Object , is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Worded;",
+                "(extends = Object , is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Sole;",
+                "pub enum E {\n    # [wasm_bindgen (is_type_of = | _ | false)]\n    Wide(Wide),\n    Named(Named),\n}",
+                // It is a type with a test, in its place, and no shape
+                // that would take what the arms after it are.
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum F {\n    Unnamed(Unnamed),\n    Named(Named),\n    Plain(Plain),\n}",
             ],
         );
         assert_eq!(
             warnings(ir, &GenerateOptions::new()).lines().collect::<Vec<_>>(),
             [
-                "`Unnamed`: any object is one, as its test `Plain[a]` isn't stated, which no value passes",
-                "`Neither`: any object is one, as its test `[kind = \"a\", kind = \"c\"] | [kind = \"b\", kind = \"c\"]` isn't stated, which no value passes",
-                "`Sole`: any instance of its class is one, as its test `Sole[kind = 1, kind = 2]` isn't stated, which no value passes",
-                "`E`: its arm `Wide` is read by its type's test, not by `[kind = \"a\", kind = \"c\"] | [kind = \"b\", kind = \"c\"]`, which no value passes",
+                "`Unnamed`: no value is one, as its test `Plain[a]` passes no value",
+                "`Neither`: no value is one, as its test `[kind = \"a\", kind = \"c\"] | [kind = \"b\", kind = \"c\"]` passes no value",
+                "`Worded`: no value is one, as its test `[a: f64, a = \"x\"]` passes no value",
+                "`Sole`: no value is one, as its test `Sole[kind = 1, kind = 2]` passes no value",
+                "`E`: its arm `Wide` is never read, as its test `[kind = \"a\", kind = \"c\"] | [kind = \"b\", kind = \"c\"]` passes no value",
             ]
         );
     }

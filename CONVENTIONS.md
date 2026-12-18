@@ -1029,6 +1029,14 @@ pub type Square;
   `Wide[kind = "b"]` is `{ kind: "b" }`.
 * An alternative of an interface with no test is left out as well: no
   value is an instance of one ([IR.md §4](IR.md#instance)).
+* A test with each of its alternatives left out is one no value
+  passes, which no type says: it is the Rust function that is false,
+  `is_type_of = |_| false`. No value is the type, as none is in the IR,
+  so a cast to it fails and an arm of it in a
+  [union's enum](#variants) is never read, and it is no shape. It is
+  warned of, with the test as its alternatives are, `Wide[kind = "c"]`
+  here (`` `Neither`: no value is one, as its test `[kind = "a",
+  kind = "c"] | [kind = "b", kind = "c"]` passes no value ``).
 * A test isn't stated where it can't be written, and the type is then
   tested as one with no `instance` is, an interface as a
   [shape](#shapes-have-no-runtime-class) and a class by `instanceof`
@@ -1039,7 +1047,6 @@ pub type Square;
     no `--export` holds, which the output declares no type for, or a
     global the IR doesn't declare that no crate is known to declare,
     by `js_sys`, an `--external` or the web platform's defaults.
-  * No value passes it, each of its alternatives being left out.
   * It tests one property in two ways that are no one type: an array
     that is an instance of a class, or an instance of two classes
     neither of which extends the other.
@@ -3767,6 +3774,10 @@ A variant is an arm a read can tell from the others, in the IR's order.
   * A test that can't be written [isn't stated](#an-interface-with-a-test),
     as a type's isn't. The variant is then read by its type's test, as
     before, and may take the later arm's values.
+  * A test no value passes is `is_type_of = |_| false`, as a type's
+    is: the variant is never read, and the arms after it take what
+    they take. It is warned of (`` `Outcome`: its arm `Lost` is never
+    read, as its test `[kind = "a", kind = "c"]` passes no value ``).
   * Arms of one Rust payload are one variant, with the test they all
     have: where one of them has another test, or none, the variant has
     none, as it would lose that arm's values.
