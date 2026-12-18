@@ -1969,6 +1969,26 @@ mod tests {
     }
 
     #[test]
+    fn an_enum_the_output_doesnt_declare_is_warned_of_in_nothing() {
+        // `Hidden` has no type under the roots, and neither has `E`,
+        // whose arms' tests name it and whose shapes share an arm.
+        let ir = "ir 1;\nclass Shape { get sides(): f64; }\nclass Hidden { get h(): f64; }\n@js(instance = Shape[sides = 4]) interface Square extends Shape { get side(): f64; }\ninterface Plain { get a(): f64; }\ninterface Other { get b(): f64; }\nenum E { @js(instance = Hidden[z]) A(Square); Plain(Plain); Other(Other); }\npick(): E;\nsq(): Square;";
+        let options =
+            GenerateOptions::new().roots(vec![crate::Root::Decl(Path::rooted(["Square"]))]);
+        let out = rust(ir, &options);
+        all(&out, &["pub type Square;", "pub type Shape;"]);
+        assert!(!out.contains("enum E"), "{out}");
+        assert_eq!(warnings(ir, &options), "");
+        // With the enum declared, each is said.
+        let whole = warnings(ir, &GenerateOptions::new());
+        assert_eq!(whole.lines().count(), 1, "{whole}");
+        has(
+            &whole,
+            "`Plain`, `Other` in one enum can't be told apart at runtime",
+        );
+    }
+
+    #[test]
     fn a_list_of_elements_that_can_be_empty_is_named_for_the_empty() {
         let ir = "ir 1;\nenum A { N(f64); L(arr<f64!>); }\nenum B { N(f64); L(arr<f64?>); }\nenum D { N(f64); L(arr<arr<f64!>>); }\ninterface K { get a(): A; get b(): B; get d(): D; }";
         check(
