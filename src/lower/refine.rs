@@ -22,15 +22,21 @@ use ts_gen_abi::union;
 /// What a property of one type may hold.
 #[derive(Default)]
 struct May {
-    /// Each kind of value, `None` for one no kind's word names: an
+    /// Each value, as the kinds a check of it takes: two for an `i64`,
+    /// a bigint or a number, and none for one no kind's word names: an
     /// object, a function, a symbol.
-    kinds: Vec<Option<PropKind<Head>>>,
+    values: Vec<Vec<PropKind<Head>>>,
     /// `null` or `undefined`.
     empty: bool,
     /// Any value: `Any`, which a type that isn't evaluated reads as too.
     any: bool,
     /// A type parameter's, which each use decides.
     open: bool,
+}
+
+/// A value of the one kind a check of it takes, where a kind names it.
+fn value(kind: Option<PropKind<Head>>) -> Vec<PropKind<Head>> {
+    kind.into_iter().collect()
 }
 
 impl May {
@@ -52,26 +58,27 @@ impl May {
         match symbols.head(&bare, cx) {
             T::Any | T::Index(..) | T::Nullable(..) => self.any = true,
             T::Lit(abi::Literal::Null) => self.empty = true,
-            T::Lit(l) => self.kinds.push(PropKind::of_literal(&l)),
+            T::Lit(l) => self.values.push(value(PropKind::of_literal(&l))),
             T::Union(arms) => arms
                 .iter()
                 .for_each(|a| self.add(symbols, a, cx, depth + 1)),
             // A value of one is checked as a bigint or a number, though
             // its arm takes the bigint alone (IR.md §8).
             T::Scalar(I64 | U64) | T::ScalarBox(I64 | U64) => {
-                self.kinds
-                    .extend([Some(PropKind::BigInt), Some(PropKind::Number)]);
+                self.values.push(vec![PropKind::BigInt, PropKind::Number]);
             }
             T::Named(r) => match symbols.resolve(&r.path, cx) {
                 Some(Target::TypeParam | Target::Assoc) => self.open = true,
-                Some(Target::Decl(_, TypeDecl::Enum(_)))
-                    if enums::carrier(symbols, &r.path, cx).is_none() =>
-                {
-                    self.arms(symbols, &r.path, cx, depth)
+                Some(Target::Decl(_, TypeDecl::Enum(_))) => {
+                    match enums::carrier(symbols, &r.path, cx) {
+                        // A carrier enum's value is its carrier's.
+                        Some(carrier) => self.add(symbols, &T::Scalar(carrier), cx, depth + 1),
+                        None => self.arms(symbols, &r.path, cx, depth),
+                    }
                 }
-                _ => self.kinds.push(union::kind(symbols, &bare, cx)),
+                _ => self.values.push(value(union::kind(symbols, &bare, cx))),
             },
-            _ => self.kinds.push(union::kind(symbols, &bare, cx)),
+            _ => self.values.push(value(union::kind(symbols, &bare, cx))),
         }
     }
 
@@ -86,11 +93,12 @@ impl May {
             match a.arm.payload.as_slice() {
                 [] => {
                     let literal = a.arm.meta.attrs.js.literal();
-                    self.kinds.extend(literal.map(PropKind::of_literal));
+                    self.values
+                        .extend(literal.map(|l| value(PropKind::of_literal(l))));
                 }
                 [t] => self.add(symbols, t, &a.context(), depth + 1),
                 // Several fields are a tuple.
-                _ => self.kinds.push(Some(PropKind::Array)),
+                _ => self.values.push(vec![PropKind::Array]),
             }
         }
     }
@@ -102,17 +110,20 @@ impl May {
         if self.empty || self.any || self.open {
             return None;
         }
-        let first = self.kinds.first()?.clone()?;
-        let same = |k: &Option<PropKind<Head>>| k.as_ref() == Some(&first);
-        (first.word().is_some() && self.kinds.iter().all(same)).then_some(first)
+        let [first] = self.values.first()?.as_slice() else {
+            return None;
+        };
+        let same = |v: &Vec<PropKind<Head>>| v.as_slice() == std::slice::from_ref(first);
+        (first.word().is_some() && self.values.iter().all(same)).then(|| first.clone())
     }
 
-    /// Whether every value is of `kind`, for all the type says: a type
-    /// parameter may be given that kind.
+    /// Whether every value may be of `kind`, for all the type says: a
+    /// type parameter may be given that kind, and a value checked as one
+    /// of two kinds may be of either.
     fn only(&self, kind: &PropKind<Head>) -> bool {
-        let same = |k: &Option<PropKind<Head>>| k.as_ref() == Some(kind);
+        let may = |v: &Vec<PropKind<Head>>| v.contains(kind);
         self.open
-            || !self.empty && !self.any && !self.kinds.is_empty() && self.kinds.iter().all(same)
+            || !self.empty && !self.any && !self.values.is_empty() && self.values.iter().all(may)
     }
 }
 

@@ -3262,6 +3262,39 @@ fn the_property_is_the_first_the_earlier_arm_requires_of_one_kind() {
     }
 }
 
+/// An enum of an `i64` or `u64` carrier is checked as a bigint or as a
+/// number, as the scalar is: an arm isn't asked for either alone, and a
+/// later arm that holds one isn't told from a number.
+#[test]
+fn a_value_read_from_a_bigint_or_a_number_is_of_no_one_kind() {
+    for (first, later) in [
+        ("limit: Limit;", "limit: string;"),
+        ("limit: number;", "limit: Limit;"),
+        ("limit: bigint;", "limit: Limit;"),
+        ("limit: number;", "/** @tw-abi i64 */ limit: bigint;"),
+        ("/** @tw-abi u64 */ limit: bigint;", "limit: string;"),
+    ] {
+        let src = format!(
+            "declare enum Limit {{ Max = 5000000000, Min = 1 }}\n\
+             interface Capped {{ tag: \"a\"; {first} }}\n\
+             interface Open {{ tag: \"a\" | \"b\"; {later} }}\n\
+             declare function read(): Capped | Open;"
+        );
+        let (text, warnings) = arms_ir(&src);
+        assert_lines(&text, &["enum Limit: i64 {"]);
+        assert_eq!(
+            arms_of(&text, "ReadResult"),
+            ["Capped(Capped);", "Open(Open);"],
+            "{first} {later}"
+        );
+        assert_eq!(
+            warnings,
+            ["`read()`: the result reads `Capped | Open`, whose arm `Open` reads as `Capped` where its `tag` is \"a\""],
+            "{first} {later}"
+        );
+    }
+}
+
 /// A property of a type parameter may hold anything: it is no kind of
 /// the earlier arm's, and the later arm's isn't known for another.
 #[test]

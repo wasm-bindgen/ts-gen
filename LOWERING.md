@@ -883,12 +883,16 @@ one whose `content` is a string as `EasyMessage`, whatever its role.
   class, a buffer, a typed array and a promise are of none: a property
   of a class type is never asked for, as a class may have no value at
   runtime to test by ([IR.md §8](IR.md#8-enums)). A property tagged
-  `i64` or `u64` is of none either, as a number is taken for it too.
+  `i64` or `u64` is of none either, as a number is taken for it too,
+  nor is one of an enum whose values are that wide
+  (`enum Limit: i64`).
 * The later arm holds a property to a kind when it declares the
   property, on itself or on what it extends, and each value its type
   holds is of that kind: it may then be neither absent nor `null`. A
   property of a type parameter's type is held to whatever kind is asked,
-  as each use of the type decides what it is. A property the later arm
+  as each use of the type decides what it is, and an `i64` or a `u64`,
+  or an enum of one, is held to a number and to a bigint, being read
+  from either. A property the later arm
   doesn't declare, an optional one, and one of `any` aren't held to a
   kind: `content` of `EasyMessage` holds a string too.
 * The arm is told from every alternative it takes or from none, by one
