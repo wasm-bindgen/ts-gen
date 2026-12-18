@@ -64,6 +64,9 @@ pub(crate) struct Arms {
     pub merged: Vec<String>,
     /// The Rust type of each of those shapes.
     pub shapes: Vec<TokenStream>,
+    /// Each payload whose arms don't all have the test one of them has,
+    /// as the IR spells it.
+    pub untold: Vec<String>,
 }
 
 impl Table {
@@ -309,19 +312,47 @@ impl<'a> Gen<'a> {
     /// type once the test passes: `None` for an arm with none, one that
     /// holds no class or interface, and a test that can't be written.
     /// A variant's classes are globals, as an enum is of no module.
+    ///
+    /// A test that isn't written is warned of: the arm is then read by
+    /// its type's test, which may take what the IR's test leaves to a
+    /// later arm.
     pub(crate) fn arm_test(&self, a: &FlatArm<'_>) -> Option<TokenStream> {
         let test = a.arm.meta.attrs.js.instance()?;
         let cx = a.context();
-        let [t] = a.arm.payload.as_slice() else {
-            return None;
+        let alts = instance::alts(&self.symbols, test, &cx)?;
+        let class = |t: &Type| match self.symbols.head(t, &cx) {
+            Type::Named(r) => matches!(
+                self.symbols.resolve_decl(&r.path, &cx),
+                Some((_, TypeDecl::Class(_)))
+            ),
+            _ => false,
         };
-        let Type::Named(r) = self.symbols.head(t, &cx) else {
-            return None;
-        };
-        let Some((_, TypeDecl::Class(_))) = self.symbols.resolve_decl(&r.path, &cx) else {
-            return None;
-        };
-        self.test(&instance::alts(&self.symbols, test, &cx)?, None)
+        let held = matches!(a.arm.payload.as_slice(), [t] if class(t));
+        let stated = held.then(|| self.test(&alts, None)).flatten();
+        if stated.is_none() {
+            let moduled = |h: &Head| matches!(h, Head::Class(of, _) if of.module.is_some());
+            let names = |alt: &Alt| {
+                let kinds = alt.props.iter().filter_map(|(_, holds)| match holds {
+                    Holds::Kind(PropKind::Class(of)) => Some(of),
+                    _ => None,
+                });
+                alt.head.iter().chain(kinds).any(moduled)
+            };
+            let why = match (held, alts.iter().any(names)) {
+                (false, _) => "as it holds no class or interface",
+                (true, true) => {
+                    "which names a class of a module where a variant's classes are globals"
+                }
+                (true, false) => "which names a class `is_type_of` can't",
+            };
+            self.warn(format!(
+                "`{}`: its arm `{}` is read by its type's test, not by `{}`, {why}",
+                a.owner,
+                a.arm.name,
+                instance::spell(&alts)
+            ));
+        }
+        stated
     }
 
     /// `alts` as `is_type_of` takes a test in JS, where each class is
@@ -431,12 +462,17 @@ impl<'a> Gen<'a> {
                 |t: Option<&TokenStream>| t.is_some_and(|t| t.to_string() == first.to_string());
             tests.all(same).then(|| first.clone())
         };
-        for (a, payload, text, _) in &read {
+        let mut untold: Vec<String> = Vec::new();
+        for (a, payload, text, own) in &read {
             let Some(payload) = payload else {
                 kept.push((a.clone(), None, None));
                 continue;
             };
             let test = told(text);
+            let spelled = print_type(&by_name(a));
+            if own.is_some() && test.is_none() && !untold.contains(&spelled) {
+                untold.push(spelled);
+            }
             let arm = (a.clone(), Some(payload.clone()), test.clone());
             if self.is_unresolved(payload) {
                 catch_all = true;
@@ -477,6 +513,7 @@ impl<'a> Gen<'a> {
             fallback,
             merged: sharing,
             shapes: sharing_types,
+            untold,
         })
     }
 
@@ -508,12 +545,18 @@ impl<'a> Gen<'a> {
     }
 
     /// Says that the shapes of `arms`, the variants of the enum `name`,
-    /// share its `Object` arm.
+    /// share its `Object` arm, and that arms of one payload aren't told
+    /// by the test one of them has.
     pub(crate) fn warn_merged(&self, name: &str, arms: &Arms) {
         if !arms.merged.is_empty() {
             self.warn(format!(
                 "`{}` in one enum can't be told apart at runtime; they share one `Object` arm of `{name}`",
                 arms.merged.join("`, `"),
+            ));
+        }
+        for payload in &arms.untold {
+            self.warn(format!(
+                "`{name}`: its arms of `{payload}` are one variant, read by its type's test, as they don't all have the one test"
             ));
         }
     }
@@ -1208,6 +1251,29 @@ mod tests {
                 &format!("pub enum Both {{\n    {LISTED}\n    Easy(Easy),\n}}"),
                 "pub enum Moduled {\n        Easy(super::Easy),\n        Plain(super::Plain),\n    }",
             ],
+        );
+        // Each is said, as the IR's test is one a bridge still runs.
+        assert_eq!(
+            warnings(&ir, &options).lines().collect::<Vec<_>>(),
+            [
+"`Held`: its arm `Text` is read by its type's test, not by `[length: f64]`, as it holds no class or interface",
+                "`Twice`: its arms of `Listed` are one variant, read by its type's test, as they don't all have the one test",
+                "`\"m\".Moduled`: its arm `Plain` is read by its type's test, not by `[at: \"m\".Local]`, which names a class of a module where a variant's classes are globals",
+            ]
+        );
+    }
+
+    #[test]
+    fn an_arm_whose_test_names_what_the_macro_takes_for_no_class_is_warned_of() {
+        let ir = format!("{TOLD}enum Keyed {{ @js(instance = [at: delete]) Plain(Plain); Easy(Easy); }}\nclass D {{ a(): Keyed; }}");
+        let out = rust(&ir, &GenerateOptions::new());
+        all(
+            &out,
+            &["pub enum Keyed {\n    Easy(Easy),\n    Plain(Plain),\n}"],
+        );
+        assert_eq!(
+            warnings(&ir, &GenerateOptions::new()),
+            "`Keyed`: its arm `Plain` is read by its type's test, not by `[at: delete]`, which names a class `is_type_of` can't"
         );
     }
 

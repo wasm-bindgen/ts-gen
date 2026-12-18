@@ -3696,6 +3696,13 @@ A variant is an arm a read can tell from the others, in the IR's order.
   * Arms of one Rust payload are one variant, with the test they all
     have: where one of them has another test, or none, the variant has
     none, as it would lose that arm's values.
+  * A test that isn't stated, for any of those three reasons, is
+    warned of, as the IR's test is what told the arm from a later one
+    and the producer no longer warns of the two: the enum, the arm,
+    the test and the reason (`` `"mylib".PickResult`: its arm `Sq` is
+    read by its type's test, not by `"mylib".Shape[kind = "sq", side:
+    f64]`, which names a class of a module where a variant's classes
+    are globals ``), or the enum and the payload its arms share.
   * An arm of an enum that is an arm keeps its test among the enum's
     variants.
   * What is written isn't tested: `From` and the `_with_<arm>`
