@@ -11,6 +11,7 @@
     "generic-hoisting": "file:./js/generic-hoisting",
     "literal-overloads": "file:./js/literal-overloads",
     "literal-variants": "file:./js/literal-variants",
+    "module-arms": "file:./js/module-arms",
     "module-export-assignment": "file:./js/module-export-assignment",
     "module-file-locals": "file:./js/module-file-locals",
     "module-namespace-values": "file:./js/module-namespace-values",

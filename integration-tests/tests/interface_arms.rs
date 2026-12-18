@@ -53,6 +53,12 @@ fn install() -> Depot {
                   : key === 'sized'
                     ? having(key, { byteLength: 5 })
                     : new globalThis.Parcel(key);
+        globalThis.store = {
+            Crate: class Crate {
+                constructor(key) { this.key = key; }
+            },
+        };
+        const crate = (key, props) => Object.assign(new globalThis.store.Crate(key), props);
         const sent = { status: 'sent', at: 4 };
         const lost = { status: 'lost', reason: 'rain' };
         const depot = {
@@ -96,6 +102,27 @@ fn install() -> Depot {
             view: bytes,
             window: bytes,
             chunk: bytes,
+            verdict: (key) =>
+                key === 'ok'
+                    ? { ok: true, code: 0 }
+                    : key === 'failed'
+                      ? { ok: false, code: -1 }
+                      : new globalThis.Parcel(key),
+            sealed: (key) => (key === 'open' ? crate(key, {}) : crate(key, { seal: key })),
+            listed: (key) =>
+                key === 'listed'
+                    ? crate(key, { seal: 'wax', contents: ['a', 'b'] })
+                    : key === 'open'
+                      ? crate(key, {})
+                      : crate(key, { seal: key }),
+            tagged: (key) =>
+                key === 'tag' ? { $ref: 'tag', _: 1, 'ünï': 'é' } : new globalThis.Parcel(key),
+            graded: (key) =>
+                key === 'pass'
+                    ? { grade: 'pass', score: 9 }
+                    : key === 'fail'
+                      ? { grade: 'fail' }
+                      : { grade: 'pass', score: 'high' },
         };
         globalThis.depot = () => depot;",
     )
@@ -390,4 +417,110 @@ fn a_property_named_as_a_literal_is_tested_for() {
 fn an_interface_that_adds_nothing_required_reads_as_its_class() {
     let depot = install();
     assert!(matches!(depot.note("a"), DepotNoteResult::Parcel(p) if p.key() == "a"));
+}
+
+// Two properties tell the branches of a `Verdict`, so its test is an
+// alternative for each: the `ok` of one with the `code` of the other is
+// neither.
+#[wasm_bindgen_test]
+fn a_union_of_object_types_is_tested_as_each_of_them() {
+    let depot = install();
+    assert!(
+        matches!(depot.verdict("ok"), DepotVerdictResult::Verdict(v) if v.ok() && v.code() == VerdictCode::_0)
+    );
+    assert!(
+        matches!(depot.verdict("failed"), DepotVerdictResult::Verdict(v) if !v.ok() && v.code() == VerdictCode::_Neg1)
+    );
+    assert!(matches!(depot.verdict("plain"), DepotVerdictResult::Parcel(p) if p.key() == "plain"));
+    let mixed = js_sys::eval("({ ok: true, code: -1 })").unwrap();
+    assert!(!mixed.has_type::<Verdict>());
+    assert!(DepotVerdictResult::try_from_js_value(mixed).is_err());
+    let positive = js_sys::eval("({ ok: false, code: 1 })").unwrap();
+    assert!(!positive.has_type::<Verdict>());
+}
+
+// `store.Crate` is found by its path, and a `CrateSealed` is one of its
+// instances with either literal: an object of another class with the
+// `seal` is none.
+#[wasm_bindgen_test]
+fn a_class_of_a_namespace_heads_a_test_by_its_path() {
+    let depot = install();
+    assert!(
+        matches!(depot.sealed("wax"), DepotSealedResult::CrateSealed(c) if c.seal() == CrateSealedSeal::Wax)
+    );
+    assert!(
+        matches!(depot.sealed("lead"), DepotSealedResult::CrateSealed(c) if c.seal() == CrateSealedSeal::Lead)
+    );
+    assert!(matches!(depot.sealed("glue"), DepotSealedResult::Crate(c) if c.key() == "glue"));
+    assert!(matches!(depot.sealed("open"), DepotSealedResult::Crate(c) if c.key() == "open"));
+    let loose = js_sys::eval("({ seal: 'wax' })").unwrap();
+    assert!(!loose.has_type::<CrateSealed>());
+    assert!(DepotSealedResult::try_from_js_value(loose).is_err());
+}
+
+// A `CrateListed` shares `wax` with a `CrateSealed`, and is the one of
+// the two that holds a list: its variant is tested for the class, the
+// literal and the array.
+#[wasm_bindgen_test]
+fn an_arm_of_a_namespaces_class_is_told_by_the_kind_of_a_property() {
+    let depot = install();
+    assert!(
+        matches!(depot.listed("listed"), DepotListedResult::CrateListed(c) if c.contents() == ["a", "b"])
+    );
+    assert!(
+        matches!(depot.listed("wax"), DepotListedResult::CrateSealed(c) if c.seal() == CrateSealedSeal::Wax)
+    );
+    assert!(matches!(
+        depot.listed("lead"),
+        DepotListedResult::CrateSealed(_)
+    ));
+    assert!(matches!(depot.listed("open"), DepotListedResult::Crate(c) if c.key() == "open"));
+    let loose = js_sys::eval("({ seal: 'wax', contents: [] })").unwrap();
+    assert!(DepotListedResult::try_from_js_value(loose).is_err());
+}
+
+// `$ref`, `_` and `ünï` are names in JS and none in Rust, so the test
+// names each as a string.
+#[wasm_bindgen_test]
+fn a_property_named_as_no_identifier_is_tested_for() {
+    let depot = install();
+    assert!(matches!(
+        depot.tagged("tag"),
+        DepotTaggedResult::Tagged(t) if t.ref_() == TaggedRef::Tag
+    ));
+    assert!(matches!(depot.tagged("plain"), DepotTaggedResult::Parcel(p) if p.key() == "plain"));
+    assert!(JsValue::from(Tagged::new()).has_type::<Tagged>());
+    for other in [
+        "({ _: 1, 'ünï': 'é' })",
+        "({ $ref: 'tag', _: 2, 'ünï': 'é' })",
+        "({ $ref: 'tag', _: 1, uni: 'é' })",
+    ] {
+        assert!(
+            !js_sys::eval(other).unwrap().has_type::<Tagged>(),
+            "{other}"
+        );
+    }
+}
+
+// `Passed` is a `Graded` whose `grade` is `"pass"`: of the two
+// alternatives `Graded` is told by, the one of `"fail"` is none of its
+// test, as no `grade` is both.
+#[wasm_bindgen_test]
+fn an_interface_that_narrows_a_tag_is_told_by_its_own_literal() {
+    let depot = install();
+    assert!(matches!(depot.graded("pass"), DepotGradedResult::Passed(p) if p.score() == 9.0));
+    assert!(
+        matches!(depot.graded("fail"), DepotGradedResult::Graded(g) if g.grade() == GradedGrade::Fail)
+    );
+    // The arm is told from `Graded` by the number its `score` is.
+    assert!(matches!(
+        depot.graded("high"),
+        DepotGradedResult::Graded(g) if g.grade() == GradedGrade::Pass
+    ));
+    assert!(js_sys::eval("({ grade: 'pass' })")
+        .unwrap()
+        .has_type::<Passed>());
+    assert!(!js_sys::eval("({ grade: 'fail' })")
+        .unwrap()
+        .has_type::<Passed>());
 }

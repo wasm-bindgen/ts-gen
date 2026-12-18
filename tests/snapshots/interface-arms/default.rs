@@ -229,6 +229,138 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = { ok : true , code : 0 } | { ok : false , code : - 1 })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Verdict;
+    #[wasm_bindgen(method, getter)]
+    pub fn ok(this: &Verdict) -> bool;
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &Verdict) -> VerdictCode;
+}
+impl Verdict {
+    pub fn new() -> Verdict {
+        JsCast::unchecked_into(js_sys::Object::new())
+    }
+}
+impl Default for Verdict {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+pub mod store {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , js_namespace = "store")]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Crate;
+        #[wasm_bindgen(method, getter)]
+        pub fn key(this: &Crate) -> String;
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = store :: Crate , extends = Object , is_type_of = store :: Crate & { seal : "wax" | "lead" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type CrateSealed;
+    #[wasm_bindgen(method, getter)]
+    pub fn seal(this: &CrateSealed) -> CrateSealedSeal;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = store :: Crate , extends = Object , is_type_of = store :: Crate & { seal : "wax" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type CrateListed;
+    #[wasm_bindgen(method, getter)]
+    pub fn seal(this: &CrateListed) -> CrateListedSeal;
+    #[wasm_bindgen(method, getter)]
+    pub fn contents(this: &CrateListed) -> Vec<String>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = { "$ref" : "tag" , "_" : 1 , "ünï" : "é" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Tagged;
+    #[wasm_bindgen(method, getter, js_name = "$ref")]
+    pub fn ref_(this: &Tagged) -> TaggedRef;
+    #[wasm_bindgen(method, getter, js_name = "_")]
+    pub fn underscore(this: &Tagged) -> TaggedEmpty;
+    #[wasm_bindgen(method, getter)]
+    pub fn ünï(this: &Tagged) -> TaggedÜnï;
+}
+impl Tagged {
+    #[doc = " Construct with `$ref: \"tag\"`, `_: 1` and `ünï: \"é\"`."]
+    pub fn new() -> Tagged {
+        let inner: Tagged = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_ref_str("tag");
+        inner.__set_underscore_f64(1.0);
+        inner.__set_ünï_str("é");
+        inner
+    }
+}
+impl Default for Tagged {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "$ref")]
+    fn __set_ref_str(this: &Tagged, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "_")]
+    fn __set_underscore_f64(this: &Tagged, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "ünï")]
+    fn __set_ünï_str(this: &Tagged, val: &str);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = { grade : "pass" | "fail" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Graded;
+    #[wasm_bindgen(method, getter)]
+    pub fn grade(this: &Graded) -> GradedGrade;
+}
+impl Graded {
+    pub fn new(grade: GradedGrade) -> Graded {
+        let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_grade(grade);
+        inner
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_grade(this: &Graded, val: GradedGrade);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Graded , extends = Object , is_type_of = { grade : "pass" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Passed;
+    #[wasm_bindgen(method, getter)]
+    pub fn grade(this: &Passed) -> PassedGrade;
+    #[wasm_bindgen(method, getter)]
+    pub fn score(this: &Passed) -> f64;
+}
+impl Passed {
+    #[doc = " Construct with `grade: \"pass\"`."]
+    pub fn new(score: f64) -> Passed {
+        let inner: Passed = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_grade_str("pass");
+        inner.set_score(score);
+        inner
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_score(this: &Passed, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "grade")]
+    fn __set_grade_str(this: &Passed, val: &str);
+}
+#[wasm_bindgen]
+extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Depot;
@@ -320,6 +452,26 @@ extern "C" {
     pub fn chunk(this: &Depot, key: &str) -> DepotChunkResult;
     #[wasm_bindgen(method, catch, js_name = "chunk")]
     pub fn try_chunk(this: &Depot, key: &str) -> Result<DepotChunkResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn verdict(this: &Depot, key: &str) -> DepotVerdictResult;
+    #[wasm_bindgen(method, catch, js_name = "verdict")]
+    pub fn try_verdict(this: &Depot, key: &str) -> Result<DepotVerdictResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn sealed(this: &Depot, key: &str) -> DepotSealedResult;
+    #[wasm_bindgen(method, catch, js_name = "sealed")]
+    pub fn try_sealed(this: &Depot, key: &str) -> Result<DepotSealedResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn listed(this: &Depot, key: &str) -> DepotListedResult;
+    #[wasm_bindgen(method, catch, js_name = "listed")]
+    pub fn try_listed(this: &Depot, key: &str) -> Result<DepotListedResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn tagged(this: &Depot, key: &str) -> DepotTaggedResult;
+    #[wasm_bindgen(method, catch, js_name = "tagged")]
+    pub fn try_tagged(this: &Depot, key: &str) -> Result<DepotTaggedResult, JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn graded(this: &Depot, key: &str) -> DepotGradedResult;
+    #[wasm_bindgen(method, catch, js_name = "graded")]
+    pub fn try_graded(this: &Depot, key: &str) -> Result<DepotGradedResult, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -349,6 +501,51 @@ pub enum ParcelDeniedReason {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParcelSignedKind {
     Signed = "signed",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i32)]
+pub enum VerdictCode {
+    _0 = 0i32,
+    _Neg1 = -1i32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CrateSealedSeal {
+    Wax = "wax",
+    Lead = "lead",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CrateListedSeal {
+    Wax = "wax",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaggedRef {
+    Tag = "tag",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum TaggedEmpty {
+    _1 = 1u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaggedÜnï {
+    É = "é",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GradedGrade {
+    Pass = "pass",
+    Fail = "fail",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PassedGrade {
+    Pass = "pass",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -1062,5 +1259,148 @@ impl ::core::convert::From<Parcel> for DepotChunkResult {
 impl ::core::convert::From<&Parcel> for DepotChunkResult {
     fn from(value: &Parcel) -> Self {
         Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotVerdictResult {
+    Verdict(Verdict),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<Verdict> for DepotVerdictResult {
+    fn from(value: Verdict) -> Self {
+        Self::Verdict(value)
+    }
+}
+impl ::core::convert::From<&Verdict> for DepotVerdictResult {
+    fn from(value: &Verdict) -> Self {
+        Self::Verdict(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotVerdictResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotVerdictResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotSealedResult {
+    CrateSealed(CrateSealed),
+    Crate(store::Crate),
+}
+impl ::core::convert::From<CrateSealed> for DepotSealedResult {
+    fn from(value: CrateSealed) -> Self {
+        Self::CrateSealed(value)
+    }
+}
+impl ::core::convert::From<&CrateSealed> for DepotSealedResult {
+    fn from(value: &CrateSealed) -> Self {
+        Self::CrateSealed(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<store::Crate> for DepotSealedResult {
+    fn from(value: store::Crate) -> Self {
+        Self::Crate(value)
+    }
+}
+impl ::core::convert::From<&store::Crate> for DepotSealedResult {
+    fn from(value: &store::Crate) -> Self {
+        Self::Crate(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotListedResult {
+    # [wasm_bindgen (is_type_of = store :: Crate & { seal : "wax" , contents : any [] })]
+    CrateListed(CrateListed),
+    CrateSealed(CrateSealed),
+    Crate(store::Crate),
+}
+impl ::core::convert::From<CrateListed> for DepotListedResult {
+    fn from(value: CrateListed) -> Self {
+        Self::CrateListed(value)
+    }
+}
+impl ::core::convert::From<&CrateListed> for DepotListedResult {
+    fn from(value: &CrateListed) -> Self {
+        Self::CrateListed(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<CrateSealed> for DepotListedResult {
+    fn from(value: CrateSealed) -> Self {
+        Self::CrateSealed(value)
+    }
+}
+impl ::core::convert::From<&CrateSealed> for DepotListedResult {
+    fn from(value: &CrateSealed) -> Self {
+        Self::CrateSealed(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<store::Crate> for DepotListedResult {
+    fn from(value: store::Crate) -> Self {
+        Self::Crate(value)
+    }
+}
+impl ::core::convert::From<&store::Crate> for DepotListedResult {
+    fn from(value: &store::Crate) -> Self {
+        Self::Crate(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotTaggedResult {
+    Tagged(Tagged),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<Tagged> for DepotTaggedResult {
+    fn from(value: Tagged) -> Self {
+        Self::Tagged(value)
+    }
+}
+impl ::core::convert::From<&Tagged> for DepotTaggedResult {
+    fn from(value: &Tagged) -> Self {
+        Self::Tagged(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotTaggedResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotTaggedResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotGradedResult {
+    # [wasm_bindgen (is_type_of = { grade : "pass" , score : number })]
+    Passed(Passed),
+    Graded(Graded),
+}
+impl ::core::convert::From<Passed> for DepotGradedResult {
+    fn from(value: Passed) -> Self {
+        Self::Passed(value)
+    }
+}
+impl ::core::convert::From<&Passed> for DepotGradedResult {
+    fn from(value: &Passed) -> Self {
+        Self::Passed(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Graded> for DepotGradedResult {
+    fn from(value: Graded) -> Self {
+        Self::Graded(value)
+    }
+}
+impl ::core::convert::From<&Graded> for DepotGradedResult {
+    fn from(value: &Graded) -> Self {
+        Self::Graded(::core::clone::Clone::clone(value))
     }
 }

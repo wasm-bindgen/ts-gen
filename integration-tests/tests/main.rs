@@ -54,6 +54,7 @@ mod literal_overloads;
 mod literal_overloads_mono;
 mod literal_variants;
 mod mixed_literal_factory;
+mod module_arms;
 mod module_export_assignment;
 mod module_file_locals;
 mod module_namespace_values;

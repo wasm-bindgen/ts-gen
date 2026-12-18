@@ -1,4 +1,5 @@
 // ts-gen-wasm-bindgen
+// `Verdict`: more than one property tells its branches apart, so `new()` builds the empty object and requires nothing
 // `Depot#note(str)`: the result reads `ParcelNote | Parcel`, whose arms `Parcel` and `ParcelNote` can't be told apart (`Parcel`): each reads as `Parcel`
 ir 1;
 with std;
@@ -105,6 +106,55 @@ interface ParcelStamped extends ParcelSent {
   get stamp(): str;
 }
 
+@js(instance = [ok = true, code = 0] | [ok = false, code = -1])
+interface Verdict {
+  @js(object)
+  new();
+  get ok(): bool;
+  get code(): VerdictCode;
+}
+
+namespace store {
+  class Crate {
+    get key(): str;
+  }
+}
+
+@js(instance = store.Crate[seal = "wax"] | store.Crate[seal = "lead"])
+interface CrateSealed extends store.Crate {
+  get seal(): CrateSealedSeal;
+}
+
+@js(instance = store.Crate[seal = "wax"])
+interface CrateListed extends store.Crate {
+  get seal(): CrateListedSeal;
+  get contents(): arr<str>;
+}
+
+@js(instance = [$ref = "tag", _ = 1, ünï = "é"])
+interface Tagged {
+  @js(object = { $ref = "tag", _ = 1, ünï = "é" })
+  new();
+  get $ref(): TaggedRef;
+  get _(): TaggedEmpty;
+  get ünï(): TaggedÜnï;
+}
+
+@js(instance = [grade = "pass"] | [grade = "fail"])
+interface Graded {
+  @js(object = { grade = grade })
+  new(grade: GradedGrade);
+  get grade(): GradedGrade;
+}
+
+@js(instance = Graded[grade = "pass"])
+interface Passed extends Graded {
+  @js(object = { grade = "pass", score = score })
+  new(score: f64);
+  get grade(): PassedGrade;
+  get score(): f64;
+}
+
 class Depot {
   get(key: str): DepotGetResult! throws;
   head(key: str): DepotHeadResult throws;
@@ -128,6 +178,11 @@ class Depot {
   view(key: str): DepotViewResult throws;
   window(key: str): DepotWindowResult throws;
   chunk(key: str): DepotChunkResult throws;
+  verdict(key: str): DepotVerdictResult throws;
+  sealed(key: str): DepotSealedResult throws;
+  listed(key: str): DepotListedResult throws;
+  tagged(key: str): DepotTaggedResult throws;
+  graded(key: str): DepotGradedResult throws;
 }
 
 depot(): Depot throws;
@@ -146,6 +201,41 @@ enum ParcelDeniedReason {
 
 enum ParcelSignedKind {
   @js("signed") Signed;
+}
+
+enum VerdictCode {
+  0;
+  -1;
+}
+
+enum CrateSealedSeal {
+  @js("wax") Wax;
+  @js("lead") Lead;
+}
+
+enum CrateListedSeal {
+  @js("wax") Wax;
+}
+
+enum TaggedRef {
+  @js("tag") Tag;
+}
+
+enum TaggedEmpty {
+  1;
+}
+
+enum TaggedÜnï {
+  @js("é") É;
+}
+
+enum GradedGrade {
+  @js("pass") Pass;
+  @js("fail") Fail;
+}
+
+enum PassedGrade {
+  @js("pass") Pass;
 }
 
 enum DepotGetResult {
@@ -265,4 +355,30 @@ enum DepotChunkResult {
   Buffer(buffer);
   ParcelBytes(ParcelBytes);
   Parcel(Parcel);
+}
+
+enum DepotVerdictResult {
+  Verdict(Verdict);
+  Parcel(Parcel);
+}
+
+enum DepotSealedResult {
+  CrateSealed(CrateSealed);
+  Crate(store.Crate);
+}
+
+enum DepotListedResult {
+  @js(instance = CrateListed[contents: arr]) CrateListed(CrateListed);
+  CrateSealed(CrateSealed);
+  Crate(store.Crate);
+}
+
+enum DepotTaggedResult {
+  Tagged(Tagged);
+  Parcel(Parcel);
+}
+
+enum DepotGradedResult {
+  @js(instance = Passed[score: f64]) Passed(Passed);
+  Graded(Graded);
 }
