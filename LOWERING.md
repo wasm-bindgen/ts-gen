@@ -920,9 +920,19 @@ one whose `content` is a string as `EasyMessage`, whatever its role.
 * An arm with a test of its own keeps it, as an error's arm does. An
   arm of an enum the enum extends is that enum's, and an arm of a
   union alias named in the union is given its test in the alias's enum,
-  by that enum's arms alone, though an arm ahead of it is told from it. A nullable union is told as its arms
+  by that enum's arms alone. A nullable union is told as its arms
   are. Declarations of a namespace, a module and a `with` lib are read
   as any other.
+* The arms of a union alias named in a union aren't compared with the
+  union's own arms, either way: the alias is one arm of the union's
+  enum, tested by its own arms in its place
+  ([IR.md §8](IR.md#8-enums)). Over `type AC = A | C`, `X | AC` is
+  `enum { X(X); AC(AC); }`, and an `X` that takes whole an alternative
+  of `A` or of `C` is given no test for it, whatever kinds their
+  properties are of, nor is that alternative
+  [warned of](#ir-lowering-warnings): each value of `A` or `C` it
+  describes reads as `X`. Written out, `X | A | C` tells `X` from both
+  or warns of each.
 
 ### Optional methods
 
@@ -2996,7 +3006,10 @@ are:
     whatever its own test names. An arm whose own test doesn't describe
     the values an earlier arm takes isn't: an interface after one [told
     from it](#an-interface-told-from-what-it-extends), a class after an
-    interface that extends it, `[x]` after `[x, y]`.
+    interface that extends it, `[x]` after `[x, y]`. Nor, yet, is an
+    alternative of an arm of a union alias named in the union, which
+    an arm of the union listed ahead of the alias takes: [the alias's
+    arms are compared with each other alone](#an-arm-told-from-a-later-one).
   * A union of two union aliases that each hold an arm the other's would
     take, such as an interface in each beside a class in the other. A
     nested enum's arms are tested in its place (IR.md §8), so neither
