@@ -522,7 +522,8 @@ interface Listed {
   (`Shape[sides = 4, area, name: str]`). An alternative with no path takes
   any non-null object.
 * A kind is one of the kinds of value an arm test tells
-  ([§8](#8-enums)), and a property has one kind at most:
+  ([§8](#8-enums)), and a property has one kind at most in an
+  alternative, two there being a validation error:
 
   | kind | test of `value.<prop>` |
   |---|---|

@@ -883,7 +883,8 @@ one whose `content` is a string as `EasyMessage`, whatever its role.
   (`str`), a number (`f64`), a boolean (`bool`), a bigint (`bigint`),
   or an array or a tuple (`arr`). A literal is of its kind, and a union
   or an enum of one kind's values is of that kind: `"a" | "b"` is a
-  string. `string | string[]` is of two, and an object, a function, a
+  string. An enum with a `@fallback` that holds nothing, which a
+  `with` lib may declare, is of any. `string | string[]` is of two, and an object, a function, a
   class, a buffer, a typed array and a promise are of none: a property
   of a class type is never asked for, as a class may have no value at
   runtime to test by ([IR.md §8](IR.md#8-enums)). A property tagged

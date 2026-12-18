@@ -1051,10 +1051,12 @@ impl<'a> Parser<'a> {
                         }
                         props = self.list("]", false, |p| {
                             let k = p.ident("a property")?;
-                            let holds = match (p.eat("="), p.eat(":")) {
-                                (true, _) => Holds::Lit(p.literal()?),
-                                (_, true) => Holds::Kind(p.kind()?),
-                                _ => Holds::There,
+                            let holds = if p.eat("=") {
+                                Holds::Lit(p.literal()?)
+                            } else if p.eat(":") {
+                                Holds::Kind(p.kind()?)
+                            } else {
+                                Holds::There
                             };
                             Ok((k, holds))
                         })?;

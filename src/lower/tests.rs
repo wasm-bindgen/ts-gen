@@ -3393,6 +3393,43 @@ fn an_accessor_that_is_no_field_is_read_as_its_getter_reads() {
     }
 }
 
+/// An enum's unit `@fallback` takes whatever value none of its arms
+/// does, so a property of the enum is of no one kind, whatever its
+/// literals are, and a later arm that holds one isn't held to theirs.
+#[test]
+fn an_enum_with_a_unit_fallback_is_of_no_one_kind() {
+    let ir = |narrow: &str, wide: &str| {
+        let src = format!(
+            "ir 1;\n\
+             enum Mode {{ @js(\"a\") A; @js(\"b\") B; @fallback Other; }}\n\
+             enum Closed {{ @js(\"a\") A; @js(\"b\") B; }}\n\
+             @js(instance = [tag = \"a\"]) interface Narrow {{ get tag(): str; get mode(): {narrow}; }}\n\
+             @js(instance = [tag = \"a\"] | [tag = \"b\"]) interface Wide {{ get tag(): str; get mode(): {wide}; }}\n\
+             enum Read {{ Narrow(Narrow); Wide(Wide); }}\n\
+             read(): Read;\n"
+        );
+        let mut ir = ts_gen_abi::text::parse(&src).unwrap();
+        ts_gen_abi::validate::validate(&ir).unwrap();
+        super::refine::arms(&mut ir, &[]);
+        ts_gen_abi::text::print(&ir)
+    };
+    let told = "@js(instance = Narrow[mode: str]) Narrow(Narrow);";
+    let untold = "Narrow(Narrow);";
+    for (narrow, wide, first) in [
+        ("Closed", "f64", told),
+        ("Mode", "f64", untold),
+        ("str", "Closed", untold),
+        ("str", "Mode", told),
+    ] {
+        let text = ir(narrow, wide);
+        assert_eq!(
+            arms_of(&text, "Read"),
+            [first, "Wide(Wide);"],
+            "{narrow} {wide}"
+        );
+    }
+}
+
 /// A property of a type parameter may hold anything: it is no kind of
 /// the earlier arm's, and the later arm's isn't known for another.
 #[test]

@@ -96,11 +96,11 @@ impl May {
         };
         for a in &flat.arms {
             match a.arm.payload.as_slice() {
-                [] => {
-                    let literal = a.arm.meta.attrs.js.literal();
-                    self.values
-                        .extend(literal.map(|l| value(PropKind::of_literal(l))));
-                }
+                // A unit `@fallback` takes any value no arm does.
+                [] => match a.arm.meta.attrs.js.literal() {
+                    Some(l) => self.values.push(value(PropKind::of_literal(l))),
+                    None => self.any = true,
+                },
                 [t] => self.add(symbols, t, &a.context(), depth + 1),
                 // Several fields are a tuple.
                 _ => self.values.push(vec![PropKind::Array]),

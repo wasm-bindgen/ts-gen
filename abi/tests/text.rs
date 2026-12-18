@@ -923,6 +923,15 @@ fn a_property_is_of_a_kind() {
             "ir 1;\n@js(instance = [p: str = \"a\"]) interface I {}",
             "2:24: expected `]`, found `=`",
         ),
+        // A property is `===` a literal or of a kind, by the one sign.
+        (
+            "ir 1;\n@js(instance = [p =: \"a\"]) interface I {}",
+            "2:20: expected a literal, found `:`",
+        ),
+        (
+            "ir 1;\n@js(instance = [p := \"a\"]) interface I {}",
+            "2:20: expected a kind, found `=`",
+        ),
         // Every number is an `f64` to its test, and a class of a
         // built-in's name is quoted.
         (
