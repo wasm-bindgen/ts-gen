@@ -1,7 +1,7 @@
 //! Rust names for the IR's declarations: where a declaration is emitted,
 //! what it is called there, and the path that names it from elsewhere.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{TokenStream, TokenTree};
 use quote::{format_ident, quote};
 use std::collections::{BTreeMap, HashSet};
 
@@ -222,23 +222,6 @@ impl<'a> Gen<'a> {
         js.last().cloned().unwrap_or_default()
     }
 
-    /// The JS path of the class at `loc`, one of the lib `lib` where the
-    /// IR doesn't declare it: what a test in JS names it by.
-    pub(crate) fn js_path_of(&self, loc: &Location, lib: Option<usize>) -> Vec<String> {
-        let module = loc.module.as_deref();
-        if lib.is_some() {
-            return self.symbols.js_path_in(module, &loc.path, lib);
-        }
-        let ns = &loc.path[..loc.path.len().saturating_sub(1)];
-        let at = At {
-            module,
-            ns: ns.iter().map(String::as_str).collect(),
-        };
-        let mut js = self.js_namespace(&at);
-        js.push(self.js_name(loc));
-        js
-    }
-
     /// The name the type at `loc` is declared under, before one the
     /// output spells bare is moved aside: what names its builder.
     pub(crate) fn type_name<'l>(&'l self, loc: &'l Location) -> &'l str {
@@ -300,6 +283,42 @@ impl<'a> Gen<'a> {
             self.uses.borrow_mut().insert(name.clone(), path);
         }
         Some(tokens)
+    }
+
+    /// [`Gen::external_of`] `loc` by its full path as `at` reads it,
+    /// which names the type whatever is declared there under its name,
+    /// and brings in no `use`.
+    pub(crate) fn external_path(&self, loc: &Location, at: &At<'_>) -> Option<TokenStream> {
+        let (tokens, used) = self.external_of(loc)?;
+        match (used, &loc.module, loc.path.as_slice()) {
+            (Some(path), ..) => Some(self.root_relative(path.parse().ok()?, at)),
+            (None, None, [name]) => {
+                let id = ident(name);
+                Some(quote! { ::js_sys::#id })
+            }
+            (None, ..) => Some(self.root_relative(tokens, at)),
+        }
+    }
+
+    /// The path `path` an external is mapped to, as `at` reads it. One
+    /// that starts at `super` or `self` is relative to the root of the
+    /// output, where a `use` of it is written, so a module below the
+    /// root goes up to it first.
+    pub(crate) fn root_relative(&self, path: TokenStream, at: &At<'_>) -> TokenStream {
+        let below = self.rust_mod_at(at).len();
+        let mut rest = path.clone().into_iter().peekable();
+        let lead = match rest.peek() {
+            Some(TokenTree::Ident(lead)) if below > 0 => lead.to_string(),
+            _ => return path,
+        };
+        match lead.as_str() {
+            "super" => {}
+            // `self`, and the `::` after it.
+            "self" => drop(rest.nth(2)),
+            _ => return path,
+        }
+        let ups = (0..below).map(|_| quote! { super:: });
+        quote! { #(#ups)* #(#rest)* }
     }
 
     /// The class `path`, declared nowhere: what another crate declares

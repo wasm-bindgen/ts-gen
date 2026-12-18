@@ -18,7 +18,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = [body , bodyUsed])]
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = { body , bodyUsed })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelBody;
     #[wasm_bindgen(method, getter)]
@@ -69,7 +69,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Pallet , extends = Object , is_type_of = [body , bodyUsed])]
+    # [wasm_bindgen (extends = Pallet , extends = Object , is_type_of = { body , bodyUsed })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PalletBody;
     #[wasm_bindgen(method, getter)]
@@ -95,7 +95,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [status = "sent"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { status : "sent" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Sent;
     #[wasm_bindgen(method, getter)]
@@ -121,7 +121,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [status = "lost"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { status : "lost" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Lost;
     #[wasm_bindgen(method, getter)]
@@ -163,7 +163,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = [length])]
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = { length })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelRow;
     #[wasm_bindgen(method, getter)]
@@ -171,7 +171,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = [name , length])]
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = { name , length })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelCall;
     #[wasm_bindgen(method, getter)]
@@ -183,7 +183,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = [then])]
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = { then })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelLater;
     #[wasm_bindgen(method, getter)]
@@ -191,7 +191,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = [byteLength])]
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = { byteLength })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelBytes;
     #[wasm_bindgen(method, getter, js_name = "byteLength")]
@@ -199,7 +199,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = ["true"])]
+    # [wasm_bindgen (extends = Parcel , extends = Object , is_type_of = { true })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelFlag;
     #[wasm_bindgen(method, getter, js_name = "true")]
@@ -215,7 +215,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = ParcelError , extends = Object , is_type_of = ParcelError [reason = "denied"])]
+    # [wasm_bindgen (extends = ParcelError , extends = Object , is_type_of = ParcelError & { reason : "denied" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelDenied;
     #[wasm_bindgen(method, getter)]
@@ -223,7 +223,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = ParcelNote , extends = Object , is_type_of = [kind = "signed"])]
+    # [wasm_bindgen (extends = ParcelNote , extends = Object , is_type_of = { kind : "signed" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelSigned;
     #[wasm_bindgen(method, getter)]
@@ -231,7 +231,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Parcel , extends = Sent , extends = Object , is_type_of = [status = "sent"])]
+    # [wasm_bindgen (extends = Parcel , extends = Sent , extends = Object , is_type_of = { status : "sent" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelSent;
     #[wasm_bindgen(method, getter)]
@@ -241,13 +241,149 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = ParcelSent , extends = Object , is_type_of = [status = "sent" , stamp])]
+    # [wasm_bindgen (extends = ParcelSent , extends = Object , is_type_of = { status : "sent" , stamp })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ParcelStamped;
     #[wasm_bindgen(method, getter)]
     pub fn stamp(this: &ParcelStamped) -> String;
     #[wasm_bindgen(method, getter, js_name = "stamp")]
     pub fn stamp_js_string(this: &ParcelStamped) -> JsString;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = { ok : true , code : 0 } | { ok : false , code : - 1 })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Verdict;
+    #[wasm_bindgen(method, getter)]
+    pub fn ok(this: &Verdict) -> bool;
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &Verdict) -> VerdictCode;
+}
+impl Verdict {
+    pub fn new() -> Verdict {
+        JsCast::unchecked_into(js_sys::Object::new())
+    }
+}
+impl Default for Verdict {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+pub mod store {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , js_namespace = "store")]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Crate;
+        #[wasm_bindgen(method, getter)]
+        pub fn key(this: &Crate) -> String;
+        #[wasm_bindgen(method, getter, js_name = "key")]
+        pub fn key_js_string(this: &Crate) -> JsString;
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = store :: Crate , extends = Object , is_type_of = store :: Crate & { seal : "wax" | "lead" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type CrateSealed;
+    #[wasm_bindgen(method, getter)]
+    pub fn seal(this: &CrateSealed) -> CrateSealedSeal;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = store :: Crate , extends = Object , is_type_of = store :: Crate & { seal : "wax" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type CrateListed;
+    #[wasm_bindgen(method, getter)]
+    pub fn seal(this: &CrateListed) -> CrateListedSeal;
+    #[wasm_bindgen(method, getter)]
+    pub fn contents(this: &CrateListed) -> Vec<String>;
+    #[wasm_bindgen(method, getter, js_name = "contents")]
+    pub fn contents_js_string(this: &CrateListed) -> Array<JsString>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = { "$ref" : "tag" , "_" : 1 , "ünï" : "é" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Tagged;
+    #[wasm_bindgen(method, getter, js_name = "$ref")]
+    pub fn ref_(this: &Tagged) -> TaggedRef;
+    #[wasm_bindgen(method, getter, js_name = "_")]
+    pub fn underscore(this: &Tagged) -> TaggedEmpty;
+    #[wasm_bindgen(method, getter)]
+    pub fn ünï(this: &Tagged) -> TaggedÜnï;
+}
+impl Tagged {
+    #[doc = " Construct with `$ref: \"tag\"`, `_: 1` and `ünï: \"é\"`."]
+    pub fn new() -> Tagged {
+        let inner: Tagged = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_ref_str("tag");
+        inner.__set_underscore_f64(1.0);
+        inner.__set_ünï_str("é");
+        inner
+    }
+}
+impl Default for Tagged {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "$ref")]
+    fn __set_ref_str(this: &Tagged, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "_")]
+    fn __set_underscore_f64(this: &Tagged, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "ünï")]
+    fn __set_ünï_str(this: &Tagged, val: &str);
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = { grade : "pass" | "fail" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Graded;
+    #[wasm_bindgen(method, getter)]
+    pub fn grade(this: &Graded) -> GradedGrade;
+}
+impl Graded {
+    pub fn new(grade: GradedGrade) -> Graded {
+        let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_grade(grade);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_grade(this: &Graded, val: GradedGrade);
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Graded , extends = Object , is_type_of = { grade : "pass" })]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Passed;
+    #[wasm_bindgen(method, getter)]
+    pub fn grade(this: &Passed) -> PassedGrade;
+    #[wasm_bindgen(method, getter)]
+    pub fn score(this: &Passed) -> f64;
+}
+impl Passed {
+    #[doc = " Construct with `grade: \"pass\"`."]
+    pub fn new(score: f64) -> Passed {
+        let inner: Passed = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_grade_str("pass");
+        inner.set_score(score);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_score(this: &Passed, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "grade")]
+    fn __set_grade_str(this: &Passed, val: &str);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -368,6 +504,31 @@ extern "C" {
         this: &Depot,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<DepotChunkResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn verdict(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotVerdictResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn sealed(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotSealedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn listed(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotListedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn tagged(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotTaggedResult, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn graded(
+        this: &Depot,
+        key: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<DepotGradedResult, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -393,6 +554,51 @@ pub enum ParcelDeniedReason {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParcelSignedKind {
     Signed = "signed",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i32)]
+pub enum VerdictCode {
+    _0 = 0i32,
+    _Neg1 = -1i32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CrateSealedSeal {
+    Wax = "wax",
+    Lead = "lead",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CrateListedSeal {
+    Wax = "wax",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaggedRef {
+    Tag = "tag",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum TaggedEmpty {
+    _1 = 1u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaggedÜnï {
+    É = "é",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GradedGrade {
+    Pass = "pass",
+    Fail = "fail",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PassedGrade {
+    Pass = "pass",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -1106,5 +1312,148 @@ impl ::core::convert::From<Parcel> for DepotChunkResult {
 impl ::core::convert::From<&Parcel> for DepotChunkResult {
     fn from(value: &Parcel) -> Self {
         Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotVerdictResult {
+    Verdict(Verdict),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<Verdict> for DepotVerdictResult {
+    fn from(value: Verdict) -> Self {
+        Self::Verdict(value)
+    }
+}
+impl ::core::convert::From<&Verdict> for DepotVerdictResult {
+    fn from(value: &Verdict) -> Self {
+        Self::Verdict(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotVerdictResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotVerdictResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotSealedResult {
+    CrateSealed(CrateSealed),
+    Crate(store::Crate),
+}
+impl ::core::convert::From<CrateSealed> for DepotSealedResult {
+    fn from(value: CrateSealed) -> Self {
+        Self::CrateSealed(value)
+    }
+}
+impl ::core::convert::From<&CrateSealed> for DepotSealedResult {
+    fn from(value: &CrateSealed) -> Self {
+        Self::CrateSealed(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<store::Crate> for DepotSealedResult {
+    fn from(value: store::Crate) -> Self {
+        Self::Crate(value)
+    }
+}
+impl ::core::convert::From<&store::Crate> for DepotSealedResult {
+    fn from(value: &store::Crate) -> Self {
+        Self::Crate(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotListedResult {
+    # [wasm_bindgen (is_type_of = store :: Crate & { seal : "wax" , contents : any [] })]
+    CrateListed(CrateListed),
+    CrateSealed(CrateSealed),
+    Crate(store::Crate),
+}
+impl ::core::convert::From<CrateListed> for DepotListedResult {
+    fn from(value: CrateListed) -> Self {
+        Self::CrateListed(value)
+    }
+}
+impl ::core::convert::From<&CrateListed> for DepotListedResult {
+    fn from(value: &CrateListed) -> Self {
+        Self::CrateListed(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<CrateSealed> for DepotListedResult {
+    fn from(value: CrateSealed) -> Self {
+        Self::CrateSealed(value)
+    }
+}
+impl ::core::convert::From<&CrateSealed> for DepotListedResult {
+    fn from(value: &CrateSealed) -> Self {
+        Self::CrateSealed(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<store::Crate> for DepotListedResult {
+    fn from(value: store::Crate) -> Self {
+        Self::Crate(value)
+    }
+}
+impl ::core::convert::From<&store::Crate> for DepotListedResult {
+    fn from(value: &store::Crate) -> Self {
+        Self::Crate(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotTaggedResult {
+    Tagged(Tagged),
+    Parcel(Parcel),
+}
+impl ::core::convert::From<Tagged> for DepotTaggedResult {
+    fn from(value: Tagged) -> Self {
+        Self::Tagged(value)
+    }
+}
+impl ::core::convert::From<&Tagged> for DepotTaggedResult {
+    fn from(value: &Tagged) -> Self {
+        Self::Tagged(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Parcel> for DepotTaggedResult {
+    fn from(value: Parcel) -> Self {
+        Self::Parcel(value)
+    }
+}
+impl ::core::convert::From<&Parcel> for DepotTaggedResult {
+    fn from(value: &Parcel) -> Self {
+        Self::Parcel(::core::clone::Clone::clone(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum DepotGradedResult {
+    # [wasm_bindgen (is_type_of = { grade : "pass" , score : number })]
+    Passed(Passed),
+    Graded(Graded),
+}
+impl ::core::convert::From<Passed> for DepotGradedResult {
+    fn from(value: Passed) -> Self {
+        Self::Passed(value)
+    }
+}
+impl ::core::convert::From<&Passed> for DepotGradedResult {
+    fn from(value: &Passed) -> Self {
+        Self::Passed(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<Graded> for DepotGradedResult {
+    fn from(value: Graded) -> Self {
+        Self::Graded(value)
+    }
+}
+impl ::core::convert::From<&Graded> for DepotGradedResult {
+    fn from(value: &Graded) -> Self {
+        Self::Graded(::core::clone::Clone::clone(value))
     }
 }

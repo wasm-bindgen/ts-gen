@@ -300,7 +300,7 @@ impl<'a> Gen<'a> {
     }
 
     /// The variants of the enum of payloads `e` at `loc`, each payload
-    /// as `at` names it.
+    /// and each class of a test as `at` names it.
     fn payload_variants(
         &self,
         loc: &Location,
@@ -308,11 +308,11 @@ impl<'a> Gen<'a> {
         e: &'a Enum,
         at: &At<'_>,
     ) -> Option<Arms> {
-        let arms = self.tested_arms(loc, lib, e)?;
+        let arms = self.tested_arms(loc, lib, e, at)?;
         // It holds any value where it holds itself.
         self.reading.borrow_mut().held.push(loc.clone());
         let mut flat = Vec::new();
-        self.flat_arms(arms, &mut flat);
+        self.flat_arms(arms, &mut flat, at);
         let variants = self.declared_arms(&flat, at);
         self.reading.borrow_mut().held.pop();
         variants.ok()
@@ -368,7 +368,8 @@ impl<'a> Gen<'a> {
     /// `arms` with each that is an enum of payloads as its own arms, as
     /// JS tests them: among the others, so a class of a later arm is read
     /// before a shape of an earlier one. An enum being read stays an arm.
-    fn flat_arms(&self, arms: Vec<Tested>, out: &mut Vec<Tested>) {
+    /// The test of an arm of theirs is written at `at`, as theirs are.
+    fn flat_arms(&self, arms: Vec<Tested>, out: &mut Vec<Tested>, at: &At<'_>) {
         let text = |t: &Option<TokenStream>| t.as_ref().map(|t| t.to_string());
         for (arm, test) in arms {
             let nested = match &arm {
@@ -384,10 +385,10 @@ impl<'a> Gen<'a> {
                 }
                 continue;
             };
-            match self.tested_arms(&loc, e.lib, e.decl) {
+            match self.tested_arms(&loc, e.lib, e.decl, at) {
                 Some(inner) => {
                     self.reading.borrow_mut().held.push(loc);
-                    self.flat_arms(inner, out);
+                    self.flat_arms(inner, out, at);
                     self.reading.borrow_mut().held.pop();
                 }
                 None => out.push((arm, None)),
@@ -396,9 +397,16 @@ impl<'a> Gen<'a> {
     }
 
     /// The arms of the enum `e` at `loc` ([`Gen::payload_arms`]), each
-    /// with the test of its own it is told by ([`Gen::arm_test`]): an
-    /// arm for each test the arms of one type have.
-    fn tested_arms(&self, loc: &Location, lib: Option<usize>, e: &'a Enum) -> Option<Vec<Tested>> {
+    /// with the test of its own it is told by, written at `at`
+    /// ([`Gen::arm_test`]): an arm for each test the arms of one type
+    /// have.
+    fn tested_arms(
+        &self,
+        loc: &Location,
+        lib: Option<usize>,
+        e: &'a Enum,
+        at: &At<'_>,
+    ) -> Option<Vec<Tested>> {
         let arms = self.payload_arms(loc, lib, e)?;
         let this = EnumRef {
             loc: Some(loc.clone()),
@@ -414,7 +422,7 @@ impl<'a> Gen<'a> {
                     return None;
                 };
                 let t = self.symbols.absolute(t, &a.context(), &HashMap::new());
-                Some((t, self.arm_test(a)))
+                Some((t, self.arm_test(a, at)))
             })
             .collect();
         let text = |t: &Option<TokenStream>| t.as_ref().map(|t| t.to_string());

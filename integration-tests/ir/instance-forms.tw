@@ -1,0 +1,57 @@
+// ts-gen-wasm-bindgen --external Pending=::js_sys::Promise
+// Tests no `.d.ts` lowers to, written by hand.
+ir 1;
+
+class Figure {
+  get sides(): f64;
+}
+
+namespace type {
+  class Point {
+    get x(): f64;
+  }
+}
+
+class string {
+  get text(): str;
+}
+
+class Box<T> {
+  get item(): T;
+}
+
+@js(instance = Figure)
+interface AnyFigure {}
+
+@js(instance = Figure | type.Point[x = 0] | Date)
+interface Placed {}
+
+@js(instance = [by: Figure, at: Date, to: type.Point])
+interface Sent {}
+
+@js(instance = Pending[state = "kept"] | [by: Pending])
+interface Kept {}
+
+@js(instance = Box[item = 1] | [in: Box])
+interface Boxed {}
+
+@js(instance = [left = null])
+interface Ended {}
+
+@js(instance = string[text] | [of: string])
+interface Worded {}
+
+@js(instance = [count: f64])
+interface Counted {}
+
+@js(instance = Counted[count = "many"])
+interface Uncounted {}
+
+@js(instance = [size = 9007199254740993])
+interface Vast {}
+
+enum Read {
+  @js(instance = Counted[count = "many"]) Counted(Counted);
+  @js(instance = Figure[by: Figure] | type.Point) Figure(Figure);
+  Sent(Sent);
+}

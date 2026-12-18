@@ -1,0 +1,62 @@
+// ts-gen-wasm-bindgen --lib-name std-class-names --export std-class-names --export .Tagged .Labelled .tagEntries .labelEntries
+// `Tagged`: its parent `Map` leaves a type argument out, so `new()` builds the empty object and requires nothing
+// `Labelled`: its parent `Map` leaves a type argument out, so `new()` builds the empty object and requires nothing
+ir 1;
+with std;
+
+@js(instance = Map[kind = "tagged"])
+interface Tagged extends Map<Str, Str> {
+  @js(object)
+  new();
+  get kind(): TaggedKind;
+  get at(): f64;
+}
+
+@js(instance = Map[kind = "tagged"] | Map[kind = "labelled"])
+interface Labelled extends Map<Str, Str> {
+  @js(object)
+  new();
+  get kind(): LabelledKind;
+  get at(): str;
+}
+
+tagEntries(key: str): Tagged throws;
+labelEntries(key: str): LabelEntriesResult throws;
+
+module "std-class-names" {
+  class Map {
+    get zoom(): f64;
+  }
+
+  @js(instance = Map[kind = "pinned"])
+  interface Pinned extends Map {
+    get kind(): PinnedKind;
+  }
+
+  chart(key: str): ChartResult throws;
+
+  enum PinnedKind {
+    @js("pinned") Pinned;
+  }
+
+  enum ChartResult {
+    Pinned(Pinned);
+    Map(Map);
+  }
+
+  export { Map, chart, Pinned };
+}
+
+enum TaggedKind {
+  @js("tagged") Tagged;
+}
+
+enum LabelledKind {
+  @js("tagged") Tagged;
+  @js("labelled") Labelled;
+}
+
+enum LabelEntriesResult {
+  @js(instance = Tagged[at: f64]) Tagged(Tagged);
+  Labelled(Labelled);
+}

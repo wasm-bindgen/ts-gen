@@ -120,7 +120,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [type = "bytes"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { type : "bytes" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type UnderlyingByteSource;
     #[wasm_bindgen(method, getter, js_name = "type")]

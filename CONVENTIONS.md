@@ -924,9 +924,11 @@ listed after it, so shape arms dispatch last.
 
 An interface with an `instance` ([IR.md §4](IR.md#instance)) is no shape:
 a value is one by that test, which the type states as its `is_type_of`,
-in wasm-bindgen's form of a test in JS. Alternatives are joined by `|`,
-each a JS class, properties in brackets, or both; a property is there
-(`"body" in value`), `===` a literal, or of a kind of value.
+in wasm-bindgen's form of a test in JS: the type a value passes it by,
+written as TypeScript writes one. Alternatives are joined by `|`, each
+an object type, a class, or the two joined by `&`; a property is there
+(`body`, which is `"body" in value`), `===` a literal (`kind: "fail"`),
+or of a kind of value (`content: any[]`).
 
 ```
 @js(instance = [body, bodyUsed])
@@ -938,36 +940,134 @@ interface Square extends Shape { … }
 ```
 
 ```rust
-#[wasm_bindgen(extends = R2Object, extends = Object, is_type_of = [body, bodyUsed])]
+#[wasm_bindgen(extends = R2Object, extends = Object, is_type_of = { body, bodyUsed })]
 pub type R2ObjectBody;
-#[wasm_bindgen(extends = Object, is_type_of = [kind = "fail"] | [kind = "fatal", code = 1])]
+#[wasm_bindgen(extends = Object, is_type_of = { kind: "fail" } | { kind: "fatal", code: 1 })]
 pub type Failure;
-#[wasm_bindgen(extends = Shape, extends = Object, is_type_of = Shape[sides = 4])]
+#[wasm_bindgen(extends = Shape, extends = Object, is_type_of = Shape & { sides: 4 })]
 pub type Square;
 ```
 
 * It is the IR's test with each class and interface it names resolved:
   an interface with an `instance` named in a test is that test, so
   `Cube[lid]` over `@js(instance = [volume]) interface Cube` is
-  `[volume, lid]`.
-* A class is its JS path in full (`ns.Deep`), found as the type's own
-  name is: in the `module` of the type's `extern` block, or else a
-  global. A class alone is written `R2Object[]`, since a path alone is a
-  Rust function to `is_type_of`; among alternatives it stands bare
-  (`TypeError | RangeError`). A class the runtime doesn't define makes
+  `{ volume, lid }`.
+* Alternatives that differ in the literal of one property alone are one
+  object type, with the property a union of the literals, so a tag of
+  several values is read once and the rest isn't repeated:
+  `[role = "user", id] | [role = "system", id]` is
+  `{ role: "user" | "system", id }`. They are of one class, or of
+  none, with the same properties in the same order, each tested the
+  same but that one; the object stands where the first of them does,
+  its literals in the order they are written, and what two have made is
+  one with a third the same way. It takes the values the alternatives
+  did. Two that differ in more are two object types, as are two whose
+  property is no literal in one of them (`{ at: string } | { at: 1 }`).
+* A class is the Rust type that imports it. One the output declares
+  is named by the path a signature written there names it by: `Shape`,
+  `ns::Deep` for a namespace's. One another crate declares, for a
+  class the IR doesn't, is named by its full path: `::js_sys::Date`,
+  `::web_sys::DomException` for `DOMException`, and the path an
+  `--external` maps a type, a qualified name or a module to, as it is
+  given (`node_sys::buffer::Buffer`). A path given from `super` or
+  `self` is read from the root of the output, where the `use` of a
+  mapped type is written, so a test in a module below the root goes up
+  to it first: under `x:foo=super::ext`, `super::ext::Foo` among the
+  globals is `super::super::ext::Foo` in a namespace's module, and
+  under `x:foo=self::ext` it is `super::ext::Foo` there. So the test
+  brings no `use` into the output, and names that crate's type whatever
+  the output declares under the class's name where the test is written:
+  beside a library's own `class Map`, which is `Map_` and re-exported as
+  `Map`, `@js(instance = Map[kind = "tagged"])` over the standard
+  library's is `::js_sys::Map & { kind: "tagged" }`.
+  wasm-bindgen tests `instanceof` the class that type's own declaration
+  imports, by its `module`, `js_namespace` and `js_name`, so no name
+  of JS is written and a test names the same class wherever it is
+  written. A module's interface is told by a global class, or by a
+  class of another module, as it is by its own:
+
+  ```
+  class Fault { … }
+  module "shapes" {
+    class Shape { … }
+    @js(instance = Shape[kind = "square"]) interface Square extends Shape { … }
+    @js(instance = Fault[reason = "denied"]) interface Denied extends Fault { … }
+    export { Shape, Square, Denied };
+  }
+  ```
+
+  ```rust
+  pub mod shapes {
+      #[wasm_bindgen(module = "shapes")]
+      extern "C" {
+          #[wasm_bindgen(extends = Shape, extends = Object, is_type_of = Shape & { kind: "square" })]
+          pub type Square;
+          #[wasm_bindgen(extends = super::Fault, extends = Object, is_type_of = super::Fault & { reason: "denied" })]
+          pub type Denied;
+      }
+  }
+  ```
+
+  With properties a class is `Shape & { sides: 4 }`. A class alone is
+  written `R2Object & {}`, since a path alone is a Rust function to
+  `is_type_of`; among alternatives it stands bare
+  (`Shape | ::js_sys::TypeError`). Type arguments aren't written, as they
+  change nothing: a `Box<T>` is `Box_`, the name its type has in Rust
+  beside the prelude's `Box`. A class the runtime doesn't define makes
   its alternative false.
-* A property is written as an identifier, or as a string where its name
-  isn't one in Rust (`"content-type"`), or is `true` or `false`, which
-  bare are literals.
-* A test that names a class of another module than the type's, or one
-  whose name is no Rust identifier, can't be written there: the type
-  stays a [shape](#shapes-have-no-runtime-class), any object. So does
-  one whose class's path starts with `move`, a closure's to
-  `is_type_of`, or with a JS keyword that is no value (`class`,
-  `null`), which the macro takes for no class.
+* A Rust type named by one word that is a type in TypeScript is no
+  class to the macro by that word alone: `string`, `number`, `boolean`,
+  `bigint`, `any`, `unknown`, `symbol`, `object`, `function`,
+  `undefined`, `never` and `void`, and `null`. It is named from its
+  module, heading a test or as the type of a property
+  (`self::string & { … }`, `at: self::symbol`), and a longer path is
+  left as it is (`ns::string`).
+* A property is written by its name, as any word of JS is one (`type`,
+  `true`, `null`), or as a string where its name is no identifier in
+  Rust (`"$ref"`, `"_"`). One that only has to be there is its name
+  alone, among the others: `{ body, kind: "ok" }`.
+* An object type names a property once. A test written in terms of
+  another may ask two things of one property, and the narrower of the
+  two is its type, a literal being of its kind and a kind being there.
+  Where no value is both, as two literals or a string and a number,
+  no value passes the alternative, which is left out: over
+  `@js(instance = [kind = "a"] | [kind = "b"]) interface Wide`,
+  `Wide[kind = "b"]` is `{ kind: "b" }`. An integer is the number JS
+  reads it as, and is written as that number: past 2^53,
+  `9007199254740993` is `9007199254740992`, so a property asked to be
+  both is asked for one thing, and two alternatives that differ in
+  them alone are one.
+* An alternative of an interface with no test is left out as well: no
+  value is an instance of one ([IR.md §4](IR.md#instance)).
+* A test with each of its alternatives left out is one no value
+  passes, which no type says: it is the Rust function that is false,
+  `is_type_of = |_| false`. No value is the type, as none is in the IR,
+  so a cast to it fails and an arm of it in a
+  [union's enum](#variants) is never read, and it is no shape. It is
+  warned of, with the test as its alternatives are, `Wide[kind = "c"]`
+  here (`` `Neither`: no value is one, as its test `[kind = "a",
+  kind = "c"] | [kind = "b", kind = "c"]` passes no value ``).
+* A test isn't stated where it can't be written, and the type is then
+  tested as one with no `instance` is, an interface as a
+  [shape](#shapes-have-no-runtime-class) and a class by `instanceof`
+  alone. Each is warned of, with the test and the reason
+  (`` `Lost`: any object is one, as its test `Nowhere[kind = "a"]`
+  isn't stated, which names a class that has no type in Rust ``):
+  * It names a class that has no type in Rust: a class of the IR that
+    no `--export` holds, which the output declares no type for, or a
+    global the IR doesn't declare that no crate is known to declare,
+    by `js_sys`, an `--external` or the web platform's defaults. A
+    value of a module that is no class of the IR (`"m".Blob`, where
+    the module declares a variable of the name, or isn't declared) is
+    what the module exports and no global of its name: it has the
+    type an `--external` of the module gives it
+    (`m=crate::m` makes it `crate::m::Blob`), and none without one.
+  * It tests one property in two ways that are no one type: an array
+    that is an instance of a class, or an instance of two classes
+    neither of which extends the other.
 * A property of a kind ([IR.md §4](IR.md#instance)) is written with
-  the kind as JS names it, or the class by its path as a test's own
-  class is:
+  the type TypeScript has for the kind, or the class by its Rust path
+  as a test's own class is:
 
   | IR kind  | `is_type_of`      | Test of the property            |
   | -------- | ----------------- | ------------------------------- |
@@ -975,15 +1075,8 @@ pub type Square;
   | `f64`    | `count: number`   | `typeof` is `"number"`          |
   | `bool`   | `done: boolean`   | `typeof` is `"boolean"`         |
   | `bigint` | `size: bigint`    | `typeof` is `"bigint"`          |
-  | `arr`    | `content: array`  | `Array.isArray`                 |
-  | a class  | `at: Temporal.Instant` | `instanceof` the class     |
-
-  A class the test can't name leaves the type a shape, as one that
-  heads a test does. A word `typeof` tells is no class to the macro
-  where it stands alone, the five kinds and `object`, `function`,
-  `symbol` and `undefined`: a global class of such a name is written
-  as the global's property (`at: globalThis.string`), and a module's,
-  which has no such path, leaves the type a shape.
+  | `arr`    | `content: any[]`  | `Array.isArray`                 |
+  | a class  | `at: temporal::Instant` | `instanceof` the class    |
 * A property read that throws, a getter's or a proxy's, makes its
   alternative false, and the next is tried: the test is a question of
   the value. To a bridge the same read throws from the conversion
@@ -997,7 +1090,8 @@ pub type Square;
   plain read doesn't run it: `fn head() -> R2ObjectBody` is unchecked,
   as every read of an imported type is.
 * A class with an `instance` states it the same way, beside its
-  `js_name` and `js_namespace`.
+  `js_name` and `js_namespace`, and names itself in it by its own type:
+  `Shape & { sides: 4 }` on `Shape`.
 * [`--error-enum`](#--error-enum-name--throws-types-become-one-enum)
   still leaves every interface out.
 
@@ -1487,7 +1581,7 @@ pub type R2BucketOptions;
 pub fn new(only_if: &R2Conditional) -> R2BucketOptions;
 pub fn new_with_headers(only_if: &Headers) -> R2BucketOptions;
 
-#[wasm_bindgen(extends = D1Response, extends = Object, is_type_of = [success = true, results])]
+#[wasm_bindgen(extends = D1Response, extends = Object, is_type_of = { success: true, results })]
 pub type D1Result<T>;
 pub fn results<T>(this: &D1Result<T>) -> Vec<T>;
 ```
@@ -3657,7 +3751,8 @@ A variant is an arm a read can tell from the others, in the IR's order.
   with that test as its `is_type_of`, in its place. The test is written
   as [a type's is](#an-interface-with-a-test), with each class and
   interface it names resolved, so `Listed[content: arr]` is each
-  alternative of `Listed`'s test with the property:
+  alternative of `Listed`'s test with the property, which differ in
+  their `role` alone and are the one object type:
 
   ```
   @js(instance = [role = "user"] | [role = "system"])
@@ -3672,7 +3767,7 @@ A variant is an arm a read can tell from the others, in the IR's order.
   #[wasm_bindgen(private)]
   #[derive(Clone, Debug)]
   pub enum Message {
-      #[wasm_bindgen(is_type_of = [role = "user", content: array] | [role = "system", content: array])]
+      #[wasm_bindgen(is_type_of = { role: "user" | "system", content: any[] })]
       Listed(Listed),
       Easy(Easy),
   }
@@ -3688,21 +3783,25 @@ A variant is an arm a read can tell from the others, in the IR's order.
   * Only an arm that holds a class or an interface has one, as its
     payload is cast: `@js(instance = [length: f64]) Text(str)` is read
     as any string.
-  * A class in a variant's test is a global, as an enum is of no
-    module: a test that names a class of a module isn't stated, nor is
-    one the macro can't take for a type either. The variant is then
-    read by its type's test, as before, and may take the later arm's
-    values.
+  * A class in a variant's test is named from the module of its enum,
+    as one in a type's test is from the type's: a module's enum names
+    its module's class `Shape`, and the globals' enum `shapes::Shape`.
+  * A test that can't be written [isn't stated](#an-interface-with-a-test),
+    as a type's isn't. The variant is then read by its type's test, as
+    before, and may take the later arm's values.
+  * A test no value passes is `is_type_of = |_| false`, as a type's
+    is: the variant is never read, and the arms after it take what
+    they take. It is warned of (`` `Outcome`: its arm `Lost` is never
+    read, as its test `[kind = "a", kind = "c"]` passes no value ``).
   * Arms of one Rust payload are one variant, with the test they all
     have: where one of them has another test, or none, the variant has
     none, as it would lose that arm's values.
-  * A test that isn't stated, for any of those three reasons, is
-    warned of, as the IR's test is what told the arm from a later one
-    and the producer no longer warns of the two: the enum, the arm,
-    the test and the reason (`` `"mylib".PickResult`: its arm `Sq` is
-    read by its type's test, not by `"mylib".Shape[kind = "sq", side:
-    f64]`, which names a class of a module where a variant's classes
-    are globals ``), or the enum and the payload its arms share.
+  * A test that isn't stated, for any of those reasons, is warned of,
+    as the IR's test is what told the arm from a later one and the
+    producer no longer warns of the two: the enum, the arm, the test
+    and the reason (`` `Message`: its arm `Text` is read by its type's
+    test, not by `[length: f64]`, as it holds no class or interface ``),
+    or the enum and the payload its arms share.
   * An arm of an enum that is an arm keeps its test among the enum's
     variants.
   * What is written isn't tested: `From` and the `_with_<arm>`

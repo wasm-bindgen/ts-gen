@@ -14,7 +14,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [width = 2] | [width = 4] | [width = "auto"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { width : 2 | 4 | "auto" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Layout;
     #[doc = " The alias's own order."]

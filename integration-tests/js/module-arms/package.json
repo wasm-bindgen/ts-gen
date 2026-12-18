@@ -1,0 +1,9 @@
+{
+  "name": "module-arms",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./solids": "./solids.js"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "std-class-names",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  }
+}

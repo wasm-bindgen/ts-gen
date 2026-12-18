@@ -217,9 +217,13 @@ impl<'a> Gen<'a> {
                     if !items.iter().any(merges) {
                         self.statics(e, at, root);
                     }
-                    let held = self.surface.ty(&at.loc(&e.name)).is_some();
+                    // One the output doesn't declare is warned of in
+                    // nothing.
+                    if self.surface.ty(&at.loc(&e.name)).is_none() {
+                        continue;
+                    }
                     let item = self.enumeration(e, at);
-                    if held && !item.is_empty() {
+                    if !item.is_empty() {
                         root.at(&path).entries.push(Entry::Item(item));
                     }
                 }
@@ -469,7 +473,7 @@ impl<'a> Gen<'a> {
         if !shape {
             attrs.extend(js_namespace_attr(&self.js_namespace(at)));
         }
-        match self.type_test(&loc) {
+        match self.type_test(&loc, at) {
             Some(test) => attrs.push(quote! { is_type_of = #test }),
             None if shape => attrs.push(quote! { is_type_of = JsValue::is_object }),
             None => {}

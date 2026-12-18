@@ -13,11 +13,11 @@ use quote::quote;
 use ts_gen_abi::enums::FlatArm;
 use ts_gen_abi::instance::{self, Alt, Head};
 use ts_gen_abi::ir::{
-    Bound, ClassKind, Decl, Holds, Ir, JsEntries, Literal, Path, PropKind, Scalar, Type, TypeParam,
-    TypeRef,
+    Base, Bound, ClassKind, Decl, Holds, Ir, JsEntries, Literal, Path, PropKind, Scalar, Type,
+    TypeParam, TypeRef,
 };
 use ts_gen_abi::naming as shared;
-use ts_gen_abi::resolve::{Context, Location, TypeDecl};
+use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 use ts_gen_abi::text::print_type;
 
 use crate::names::{ident, At};
@@ -100,8 +100,8 @@ pub(crate) fn under_empties(mut t: Type, undefined: bool, null: bool) -> Type {
     t
 }
 
-/// `name` as the identifier a test in JS spells a class or a property
-/// by, where it is one in Rust too.
+/// `name` as the identifier a test names a property by, where it is
+/// one in Rust too.
 fn js_ident(name: &str) -> Option<proc_macro2::Ident> {
     let mut chars = name.chars();
     let first = chars.next()?;
@@ -109,54 +109,6 @@ fn js_ident(name: &str) -> Option<proc_macro2::Ident> {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
         && name != "_";
     plain.then(|| proc_macro2::Ident::new(name, proc_macro2::Span::call_site()))
-}
-
-/// Whether `is_type_of` takes `name` as the first of a class's path:
-/// `move` starts a closure there, and a JS keyword that is no value
-/// names no class (`default` is a module's).
-fn js_class_head(name: &str) -> bool {
-    const NO_VALUE: &[&str] = &[
-        "arguments",
-        "break",
-        "case",
-        "catch",
-        "class",
-        "const",
-        "continue",
-        "debugger",
-        "delete",
-        "do",
-        "else",
-        "enum",
-        "export",
-        "extends",
-        "finally",
-        "for",
-        "function",
-        "if",
-        "implements",
-        "in",
-        "instanceof",
-        "interface",
-        "let",
-        "null",
-        "package",
-        "private",
-        "protected",
-        "public",
-        "return",
-        "static",
-        "switch",
-        "throw",
-        "try",
-        "typeof",
-        "var",
-        "void",
-        "while",
-        "with",
-        "yield",
-    ];
-    name != "move" && !NO_VALUE.contains(&name)
 }
 
 /// The literal a test in JS holds a property `===` to.
@@ -180,29 +132,221 @@ fn test_literal(l: &Literal) -> TokenStream {
     }
 }
 
-/// The kinds of value a property is tested for, each by the word
-/// `is_type_of` names it by ([`KIND_WORDS`]).
-const KINDS: &[(PropKind<Head>, &str)] = &[
-    (PropKind::Str, "string"),
-    (PropKind::Number, "number"),
-    (PropKind::Bool, "boolean"),
-    (PropKind::BigInt, "bigint"),
-    (PropKind::Array, "array"),
-];
-
-/// What `is_type_of` takes for no class where it stands alone as a
-/// property's kind: the kinds, and the rest of what `typeof` tells.
-const KIND_WORDS: &[&str] = &[
+/// The words `is_type_of` takes for no class where one is a path of
+/// its own: a type of TypeScript's, or `null`. A Rust type of such a
+/// name is named from its module.
+const TYPE_WORDS: &[&str] = &[
+    "any",
+    "unknown",
     "string",
     "number",
     "boolean",
     "bigint",
-    "array",
+    "symbol",
     "object",
     "function",
-    "symbol",
     "undefined",
+    "never",
+    "void",
+    "null",
 ];
+
+/// One alternative of a test as `is_type_of` takes it, an object type:
+/// of a class, where it has one, and with each property once, as the
+/// members its type is a union of.
+#[derive(Clone, Debug, PartialEq)]
+struct Object {
+    class: Option<Head>,
+    props: Vec<(String, Vec<Member>)>,
+}
+
+/// One member of a property's type.
+#[derive(Clone, Debug, PartialEq)]
+enum Member {
+    /// `any`: the property is there, whatever it holds.
+    Any,
+    /// A literal the property is `===`.
+    Lit(Literal),
+    /// A type `typeof` tells, by its word.
+    Word(&'static str),
+    /// `any[]`: an array, of any element.
+    Array,
+    /// A class the property is an instance of.
+    Class(Head),
+}
+
+/// The alternative `alt` as an object type, which names a property
+/// once: one tested twice is tested by the narrower of the two, as a
+/// literal is of its kind. `Ok(None)` for an alternative no value
+/// passes: of an interface with no test, which no value is an instance
+/// of, or with a property asked to be two things. `Err` with a property
+/// asked for two things that no one type is, such as two classes.
+fn object(symbols: &Symbols<'_>, alt: &Alt) -> Result<Option<Object>, String> {
+    if matches!(alt.head, Some(Head::Interface(_))) {
+        return Ok(None);
+    }
+    let passes = |x: &Holds<Head>, y: &Holds<Head>| {
+        let alone = |holds: &Holds<Head>| Alt {
+            head: None,
+            props: vec![(String::new(), holds.clone())],
+        };
+        instance::implies(symbols, &[alone(x)], &[alone(y)])
+    };
+    let mut asked: Vec<(&String, Vec<&Holds<Head>>)> = Vec::new();
+    for (name, holds) in &alt.props {
+        let at = asked.iter().position(|(n, _)| *n == name);
+        let at = at.unwrap_or_else(|| {
+            asked.push((name, Vec::new()));
+            asked.len() - 1
+        });
+        let of = &mut asked[at].1;
+        if of.iter().any(|h| instance::excludes(symbols, h, holds)) {
+            return Ok(None);
+        }
+        if !of.iter().any(|h| passes(h, holds)) {
+            of.retain(|h| !passes(holds, h));
+            of.push(holds);
+        }
+    }
+    let mut props = Vec::new();
+    for (name, of) in asked {
+        let [holds] = of.as_slice() else {
+            return Err(name.clone());
+        };
+        let member = match holds {
+            Holds::There => Member::Any,
+            Holds::Lit(is) => Member::Lit(is.clone()),
+            Holds::Kind(PropKind::Str) => Member::Word("string"),
+            Holds::Kind(PropKind::Number) => Member::Word("number"),
+            Holds::Kind(PropKind::Bool) => Member::Word("boolean"),
+            Holds::Kind(PropKind::BigInt) => Member::Word("bigint"),
+            Holds::Kind(PropKind::Array) => Member::Array,
+            Holds::Kind(PropKind::Class(of)) => Member::Class(of.clone()),
+        };
+        props.push((name.clone(), vec![member]));
+    }
+    Ok(Some(Object {
+        class: alt.head.clone(),
+        props,
+    }))
+}
+
+/// `alt` with each integer as the number JS reads it as, the nearest
+/// double: two integers past 2^53 that are one number there are one
+/// literal, which a property can be asked to be twice.
+fn as_js(alt: &Alt) -> Alt {
+    let read = |(name, holds): &(String, Holds<Head>)| {
+        let holds = match holds {
+            Holds::Lit(Literal::Int(n)) => Holds::Lit(Literal::Int(*n as f64 as i64)),
+            holds => holds.clone(),
+        };
+        (name.clone(), holds)
+    };
+    Alt {
+        head: alt.head.clone(),
+        props: alt.props.iter().map(read).collect(),
+    }
+}
+
+/// Where `a` and `b` differ in the literals of one property alone: of
+/// one class, with the same properties in the same order, each of the
+/// same type but that one, which is a literal or a union of them in
+/// both. A union is the same type in any order of its members.
+fn differ_in_a_literal(a: &Object, b: &Object) -> Option<usize> {
+    let literals = |members: &[Member]| members.iter().all(|m| matches!(m, Member::Lit(_)));
+    let named_alike = a
+        .props
+        .iter()
+        .map(|p| &p.0)
+        .eq(b.props.iter().map(|p| &p.0));
+    if a.class != b.class || !named_alike {
+        return None;
+    }
+    let differs = |&i: &usize| {
+        let (a, b) = (&a.props[i].1, &b.props[i].1);
+        a.len() != b.len() || a.iter().any(|m| !b.contains(m))
+    };
+    let mut differing = (0..a.props.len()).filter(differs);
+    let at = differing.next()?;
+    let one = differing.next().is_none();
+    (one && literals(&a.props[at].1) && literals(&b.props[at].1)).then_some(at)
+}
+
+/// `objects` with each two that differ in the literals of one property
+/// alone as one, in the place of the first, whose property is the union
+/// of both's literals in the order they are first written: `{ role:
+/// "user" } | { role: "system" }` is `{ role: "user" | "system" }`. It
+/// is done until no two do, so the objects take what they took.
+fn merged(mut objects: Vec<Object>) -> Vec<Object> {
+    loop {
+        let pair = (0..objects.len()).find_map(|i| {
+            let later = i + 1..objects.len();
+            let mut found =
+                later.filter_map(|j| Some((j, differ_in_a_literal(&objects[i], &objects[j])?)));
+            found.next().map(|(j, at)| (i, j, at))
+        });
+        let Some((i, j, at)) = pair else {
+            return objects;
+        };
+        let mut later = objects.remove(j);
+        let union = &mut objects[i].props[at].1;
+        for literal in later.props.swap_remove(at).1 {
+            if !union.contains(&literal) {
+                union.push(literal);
+            }
+        }
+    }
+}
+
+/// `objects` as `is_type_of` takes a test: the object types joined by
+/// `|`, each of a class as `Class & { … }`, the class by the Rust path
+/// `class` gives it. `None` where it gives a class none.
+fn spelled(
+    objects: &[Object],
+    class: &dyn Fn(&Head) -> Option<TokenStream>,
+) -> Option<TokenStream> {
+    let lone = objects.len() == 1;
+    let mut alternatives = Vec::new();
+    for o in objects {
+        let mut props = Vec::new();
+        for (name, members) in &o.props {
+            let name = match js_ident(name) {
+                Some(id) => quote! { #id },
+                None => quote! { #name },
+            };
+            // A name alone is a property that is there.
+            if members == &[Member::Any] {
+                props.push(name);
+                continue;
+            }
+            let mut types = Vec::new();
+            for m in members {
+                types.push(match m {
+                    Member::Any => quote! { any },
+                    Member::Lit(is) => test_literal(is),
+                    Member::Word(word) => {
+                        let word = proc_macro2::Ident::new(word, proc_macro2::Span::call_site());
+                        quote! { #word }
+                    }
+                    Member::Array => quote! { any[] },
+                    Member::Class(of) => class(of)?,
+                });
+            }
+            props.push(quote! { #name: #(#types)|* });
+        }
+        let head = match &o.class {
+            Some(head) => Some(class(head)?),
+            None => None,
+        };
+        // A path alone is a Rust function to `is_type_of`.
+        alternatives.push(match head {
+            Some(c) if o.props.is_empty() && !lone => c,
+            Some(c) => quote! { #c & { #(#props),* } },
+            None => quote! { { #(#props),* } },
+        });
+    }
+    Some(quote! { #(#alternatives)|* })
+}
 
 /// `t` with each path as its names alone: what a warning spells,
 /// however the type was reached.
@@ -274,11 +418,11 @@ impl<'a> Gen<'a> {
     }
 
     /// Whether `t` is a shape: an interface the output declares that has
-    /// no runtime class and no test of its own ([`Gen::type_test`]), so
-    /// any object is one.
+    /// no runtime class and states no test of its own
+    /// ([`Gen::type_test`]), so any object is one.
     pub(crate) fn is_shape(&self, t: &Type, cx: &Context<'_>) -> bool {
         self.declared_interface(t, cx)
-            .is_some_and(|loc| self.type_test(&loc).is_none())
+            .is_some_and(|loc| !matches!(self.tested(&loc), Some((_, Ok(_)))))
     }
 
     /// Where the interface `t` names in `cx` is, for one the output
@@ -296,27 +440,62 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// The `instance` of the class or interface at `loc` as `is_type_of`
-    /// takes a test in JS: alternatives joined by `|`, each a JS class, properties
-    /// in brackets, or both. `None` when it has no `instance`, or one that
-    /// names a class its `extern` block can't: a class of another module,
-    /// a name that is no identifier in Rust, or one the macro reads as
-    /// no class ([`js_class_head`]).
-    pub(crate) fn type_test(&self, loc: &Location) -> Option<TokenStream> {
+    /// The `instance` of the class or interface at `loc`, as the IR
+    /// spells it and as the object types its `is_type_of` states, or
+    /// why it isn't stated ([`Gen::stated`]): `None` when it has none.
+    fn tested(&self, loc: &Location) -> Option<(String, Result<Vec<Object>, String>)> {
         let alts = instance::of_type(&self.symbols, &loc.absolute(), &Context::default())?;
-        self.test(&alts, loc.module.as_deref())
+        Some((instance::spell(&alts), self.stated(&alts)))
+    }
+
+    /// The `instance` of the class or interface at `loc` as `is_type_of`
+    /// takes a test in JS, a type written at `at`: object types joined
+    /// by `|`, each of a class, with properties, or both, and a function
+    /// that is false for a test no value passes, which is warned of.
+    /// `None` when it has no `instance`, or one that isn't stated
+    /// ([`Gen::stated`]), which is warned of: the type is then tested as
+    /// its kind is.
+    pub(crate) fn type_test(&self, loc: &Location, at: &At<'_>) -> Option<TokenStream> {
+        let (test, stated) = self.tested(loc)?;
+        let name = ts_gen_abi::key::location(loc);
+        match stated {
+            Ok(objects) => {
+                if objects.is_empty() {
+                    self.warn(format!(
+                        "`{name}`: no value is one, as its test `{test}` passes no value"
+                    ));
+                }
+                self.spelled(&objects, at)
+            }
+            Err(why) => {
+                let decl = self
+                    .symbols
+                    .resolve_decl(&loc.absolute(), &Context::default());
+                let read = match decl {
+                    Some((_, TypeDecl::Class(c))) if c.kind == ClassKind::Class => {
+                        "any instance of its class is one"
+                    }
+                    _ => "any object is one",
+                };
+                self.warn(format!(
+                    "`{name}`: {read}, as its test `{test}` isn't stated, {why}"
+                ));
+                None
+            }
+        }
     }
 
     /// The test of its own the arm `a` of an enum is told by, as the
-    /// `is_type_of` of its variant, which is read unchecked as the arm's
-    /// type once the test passes: `None` for an arm with none, one that
-    /// holds no class or interface, and a test that can't be written.
-    /// A variant's classes are globals, as an enum is of no module.
+    /// `is_type_of` of its variant, written at `at`, which is read
+    /// unchecked as the arm's type once the test passes: `None` for an
+    /// arm with none, one that holds no class or interface, and a test
+    /// that isn't stated ([`Gen::stated`]).
     ///
-    /// A test that isn't written is warned of: the arm is then read by
+    /// A test that isn't stated is warned of: the arm is then read by
     /// its type's test, which may take what the IR's test leaves to a
-    /// later arm.
-    pub(crate) fn arm_test(&self, a: &FlatArm<'_>) -> Option<TokenStream> {
+    /// later arm. So is a test no value passes, a function that is
+    /// false, with which the variant is never read.
+    pub(crate) fn arm_test(&self, a: &FlatArm<'_>, at: &At<'_>) -> Option<TokenStream> {
         let test = a.arm.meta.attrs.js.instance()?;
         let cx = a.context();
         let alts = instance::alts(&self.symbols, test, &cx)?;
@@ -327,98 +506,122 @@ impl<'a> Gen<'a> {
             ),
             _ => false,
         };
-        let held = matches!(a.arm.payload.as_slice(), [t] if class(t));
-        let stated = held.then(|| self.test(&alts, None)).flatten();
-        if stated.is_none() {
-            let moduled = |h: &Head| matches!(h, Head::Class(of, _) if of.module.is_some());
-            let names = |alt: &Alt| {
-                let kinds = alt.props.iter().filter_map(|(_, holds)| match holds {
-                    Holds::Kind(PropKind::Class(of)) => Some(of),
-                    _ => None,
-                });
-                alt.head.iter().chain(kinds).any(moduled)
-            };
-            let why = match (held, alts.iter().any(names)) {
-                (false, _) => "as it holds no class or interface",
-                (true, true) => {
-                    "which names a class of a module where a variant's classes are globals"
+        let stated = match a.arm.payload.as_slice() {
+            [t] if class(t) => self.stated(&alts),
+            _ => Err("as it holds no class or interface".into()),
+        };
+        let (owner, arm, test) = (&a.owner, &a.arm.name, instance::spell(&alts));
+        match stated {
+            Ok(objects) => {
+                if objects.is_empty() {
+                    self.warn(format!(
+                        "`{owner}`: its arm `{arm}` is never read, as its test `{test}` passes no value"
+                    ));
                 }
-                (true, false) => "which names a class `is_type_of` can't",
-            };
-            self.warn(format!(
-                "`{}`: its arm `{}` is read by its type's test, not by `{}`, {why}",
-                a.owner,
-                a.arm.name,
-                instance::spell(&alts)
-            ));
+                self.spelled(&objects, at)
+            }
+            Err(why) => {
+                self.warn(format!(
+                    "`{owner}`: its arm `{arm}` is read by its type's test, not by `{test}`, {why}"
+                ));
+                None
+            }
         }
-        stated
     }
 
-    /// `alts` as `is_type_of` takes a test in JS, where each class is
-    /// found in `module`, or else is a global.
-    fn test(&self, alts: &[Alt], module: Option<&str>) -> Option<TokenStream> {
-        let lone = alts.len() == 1;
-        // A class as its JS path, for one the test can name.
-        let class = |head: &Head| {
-            let path = match head {
-                Head::Class(of, lib) if of.module.as_deref() == module => self.js_path_of(of, *lib),
-                Head::Global(p) | Head::Interface(p) if module.is_none() => p.segments.clone(),
-                _ => return None,
-            };
-            if path.first().is_some_and(|s| !js_class_head(s)) {
-                return None;
-            }
-            path.iter().map(|s| js_ident(s)).collect::<Option<Vec<_>>>()
-        };
-        let alts = alts.iter().map(|a| {
-            let head = match &a.head {
-                Some(head) => Some(class(head)?),
-                None => None,
-            };
-            let props = a.props.iter().map(|(name, holds)| {
-                // `true` and `false` are literals wherever they're
-                // written, so they are names only quoted.
-                let name = match js_ident(name) {
-                    Some(id) if name != "true" && name != "false" => quote! { #id },
-                    _ => quote! { #name },
-                };
-                Some(match holds {
-                    Holds::There => name,
-                    Holds::Lit(is) => {
-                        let is = test_literal(is);
-                        quote! { #name = #is }
-                    }
-                    Holds::Kind(PropKind::Class(of)) => {
-                        let of = class(of)?;
-                        let first = of.first()?.to_string();
-                        // A literal's word starts no class there, and
-                        // one that alone is a kind's is written as the
-                        // global it names.
-                        let word = of.len() == 1 && KIND_WORDS.contains(&&*first);
-                        match (first.as_str(), word, module) {
-                            ("true" | "false", ..) | (_, true, Some(_)) => return None,
-                            (_, true, None) => quote! { #name: globalThis.#(#of).* },
-                            _ => quote! { #name: #(#of).* },
-                        }
-                    }
-                    Holds::Kind(kind) => {
-                        let (_, word) = KINDS.iter().find(|(k, _)| k == kind)?;
-                        let word = proc_macro2::Ident::new(word, proc_macro2::Span::call_site());
-                        quote! { #name: #word }
-                    }
-                })
+    /// `alts` as the object types an `is_type_of` states, none where no
+    /// value passes any of them, or why it states none: a class that
+    /// has no type in Rust can't be named, and a property tested two
+    /// ways that no one type is can't be written.
+    fn stated(&self, alts: &[Alt]) -> Result<Vec<Object>, String> {
+        let mut objects = Vec::new();
+        for alt in alts {
+            let object = object(&self.symbols, &as_js(alt))
+                .map_err(|name| format!("which tests `{name}` in two ways that are no one type"))?;
+            // Two alternatives may be one once their numbers are JS's.
+            objects.extend(object.filter(|o| !objects.contains(o)));
+        }
+        let typed = |head: &Head| self.asked(|| self.class_path(head, &At::default()).is_some());
+        let named = |o: &Object| {
+            let kinds = o.props.iter().flat_map(|(_, members)| members);
+            let kinds = kinds.filter_map(|m| match m {
+                Member::Class(of) => Some(of),
+                _ => None,
             });
-            let props = props.collect::<Option<Vec<_>>>()?;
-            // A path alone is a Rust function to `is_type_of`.
-            Some(match head {
-                Some(c) if a.props.is_empty() && !lone => quote! { #(#c).* },
-                Some(c) => quote! { #(#c).* [#(#props),*] },
-                None => quote! { [#(#props),*] },
+            o.class.iter().chain(kinds).all(typed)
+        };
+        match objects.iter().all(named) {
+            true => Ok(merged(objects)),
+            false => Err("which names a class that has no type in Rust".into()),
+        }
+    }
+
+    /// `objects` as `is_type_of` takes a test written at `at`, each
+    /// class by the path of its Rust type there. A type named by a word
+    /// that alone is no class to it is named from the module. With no
+    /// object, which no type of TypeScript's it takes says, it is the
+    /// Rust function that is false of every value.
+    fn spelled(&self, objects: &[Object], at: &At<'_>) -> Option<TokenStream> {
+        if objects.is_empty() {
+            return Some(quote! { |_| false });
+        }
+        let class = |head: &Head| {
+            let path = self.class_path(head, at)?;
+            Some(match TYPE_WORDS.contains(&path.to_string().as_str()) {
+                true => quote! { self::#path },
+                false => path,
             })
-        });
-        let alts = alts.collect::<Option<Vec<_>>>()?;
-        Some(quote! { #(#alts)|* })
+        };
+        spelled(objects, &class)
+    }
+
+    /// The Rust type of the class `head`, as `at` names it: what a test
+    /// names a class by, for `instanceof` the class that type imports.
+    /// Another crate's is named in full, as a type of the output may
+    /// have its name where the test is written. `None` for a class with
+    /// none: one the output doesn't declare, as no root holds it, and
+    /// one of a lib, a global or a value of a module the IR doesn't
+    /// declare that no other crate is known to.
+    fn class_path(&self, head: &Head, at: &At<'_>) -> Option<TokenStream> {
+        match head {
+            Head::Class(loc, lib) => {
+                let cx = Context {
+                    lib: *lib,
+                    ..Context::default()
+                };
+                let (_, decl) = self.symbols.resolve_decl(&loc.absolute(), &cx)?;
+                let TypeDecl::Class(c) = decl else {
+                    return None;
+                };
+                let mapped = |m: &String| self.externalised.contains(m);
+                let foreign = lib.is_some()
+                    || loc.module.as_ref().is_some_and(mapped)
+                    || self.stands_for_external(c, loc);
+                if foreign {
+                    return self.external_path(loc, at);
+                }
+                self.surface.ty(loc)?;
+                self.type_path(loc, decl, *lib, &Context::default(), at)
+                    .ok()
+            }
+            Head::Global(path) => match &path.base {
+                // What a module exports is no global of its name: it is
+                // the type a mapping of the module has for it.
+                Base::Module(spec) | Base::Lib(_, Some(spec)) => {
+                    let name = path.segments.last()?;
+                    let mapped = self.externals.resolve_in_module(name, spec)?;
+                    Some(self.root_relative(mapped.path.parse().ok()?, at))
+                }
+                _ => self.external_path(
+                    &Location {
+                        module: None,
+                        path: path.segments.clone(),
+                    },
+                    at,
+                ),
+            },
+            Head::Interface(_) => None,
+        }
     }
 
     /// The variants the arms `arms` of an enum make, each payload as
@@ -889,6 +1092,7 @@ fn payload_name(payload: &TokenStream) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::{rust, warnings, GenerateOptions};
 
     fn has(out: &str, item: &str) {
@@ -1046,65 +1250,555 @@ mod tests {
     #[test]
     fn an_instance_is_the_test_of_its_type() {
         let ir = format!("{TESTED}@js(instance = DOMException[name = \"AbortError\"]) interface AbortError {{ get name(): str; }}\n@js(instance = R2Object) interface Whole extends R2Object {{}}\n@js(instance = ns.Deep | R2Object | Whole) interface Either {{}}\n@js(instance = Shape[sides = 4]) class Shape {{ get sides(): f64; }}\nnamespace ns {{ @js(name = \"Deeper\") class Deep {{}} }}\nclass C {{ a(): R2ObjectBody; b(): Ok; c(): Fail; d(): Plain; e(): AbortError; f(): Whole; g(): Either; h(): Shape; }}");
-        check(
-            &ir,
-            &GenerateOptions::new(),
+        let ir_of = ts_gen_abi::text::parse(&ir).expect("the IR parses");
+        let made = crate::generate_from_ir(ir_of, None, |_| {}, &GenerateOptions::new());
+        let (out, _) = made.expect("the IR generates");
+        all(
+            &out,
             &[
-                "(extends = R2Object , extends = Object , is_type_of = [body , bodyUsed])]",
-                "is_type_of = [kind = \"ok\"])]",
-                "is_type_of = [kind = \"fail\"] | [kind = \"fatal\" , code = - 1 , lost = null , hard = true , rate = 0.5])]",
-                "is_type_of = DOMException [name = \"AbortError\"])]",
+                // A property that is only there is its name alone.
+                "(extends = R2Object , extends = Object , is_type_of = { body , bodyUsed })]",
+                "is_type_of = { kind : \"ok\" })]",
+                "is_type_of = { kind : \"fail\" } | { kind : \"fatal\" , code : - 1 , lost : null , hard : true , rate : 0.5 })]",
+                // A class is the Rust type that imports it, another
+                // crate's in full for one the IR doesn't declare.
+                "is_type_of = :: web_sys :: DomException & { name : \"AbortError\" })]",
                 // A path alone would be a Rust function.
-                "is_type_of = R2Object [])]",
-                // A class is named by its JS path, and a test written in
-                // terms of another is that test.
-                "is_type_of = ns . Deeper | R2Object)]",
-                "(extends = Object , is_type_of = Shape [sides = 4])]",
+                "is_type_of = R2Object & { })]",
+                // A class is named by its Rust path, whatever its name
+                // in JS, and a test written in terms of another is that
+                // test.
+                "is_type_of = ns :: Deep | R2Object)]",
+                "(extends = Object , is_type_of = Shape & { sides : 4 })]",
                 // An interface with no `instance` is any object.
                 "(extends = Object , is_type_of = JsValue :: is_object)]",
             ],
         );
+        assert!(!out.contains("use ::web_sys"), "{out}");
+        assert_eq!(warnings(&ir, &GenerateOptions::new()), "");
     }
 
     #[test]
-    fn a_property_that_reads_as_a_literal_is_quoted() {
-        // `true` and `false` are literals to the macro, where any other
-        // keyword is a name.
-        let ir = "ir 1;\n@js(instance = [true, false = 1, null, self, type = \"x\"]) interface Flags { get type(): str; }\nclass C { a(): Flags; }";
+    fn a_property_is_named_as_js_names_it() {
+        // Any word of JS names a property, a keyword and a literal's
+        // too, and a name that is no identifier in Rust is a string.
+        let ir = "ir 1;\n@js(instance = [true, false = 1, null, self, type = \"x\", $ref, _]) interface Flags { get type(): str; }\nclass C { a(): Flags; }";
         check(
             ir,
             &GenerateOptions::new(),
-            &["is_type_of = [\"true\" , \"false\" = 1 , null , self , type = \"x\"])]"],
+            &["is_type_of = { true , false : 1 , null , self , type : \"x\" , \"$ref\" , \"_\" })]"],
         );
     }
 
+    /// A module's tests of a global class, of a namespace's, of another
+    /// module's and of its own, and the globals' of a module's.
+    const PLACED: &str = "ir 1;\nclass Shape {}\nnamespace ns { class Deep {} }\nmodule \"other\" {\n  class Far {}\n  export { Far };\n}\nmodule \"m\" {\n  class Local {}\n  @js(instance = Shape[sides = 4]) interface Square { get sides(): f64; }\n  @js(instance = Local[sides = 3] | [flat = true]) interface Tri { get sides(): f64; }\n  @js(instance = \"other\".Far[at: Shape, to: ns.Deep, by: Date]) interface Sent {}\n  namespace inner { @js(instance = Local[to: ns.Deep]) interface Held {} }\n  enum Moduled { @js(instance = Local[at: Shape]) Local(Local); Tri(Tri); }\n  class C { a(): Square; b(): Tri; c(): Sent; d(): inner.Held; e(): Moduled; }\n  export { C, Local, Square, Tri, Sent, inner };\n}\n@js(instance = [by: \"m\".Local]) interface Out {}\nenum Global { @js(instance = \"m\".Local[sides = 3]) Local(\"m\".Local); @js(instance = Shape[at: \"m\".Local] | ns.Deep) Shape(Shape); Out(Out); }\nclass D { a(): Out; b(): Global; }";
+
     #[test]
-    fn a_test_that_names_a_class_the_macro_cant_take_is_any_object() {
-        // `move` starts a closure in Rust, and a keyword that is no value
-        // in JS names no class. Either is a name after the first.
-        let ir = "ir 1;\n@js(instance = move[kind = \"a\"]) interface Moved { get kind(): str; }\n@js(instance = [kind = \"b\"] | class[kind = \"c\"]) interface Classed { get kind(): str; }\n@js(instance = ns.class.move[kind = \"d\"] | this[kind = \"e\"]) interface Deep { get kind(): str; }\nclass C { a(): Moved; b(): Classed; c(): Deep; }";
+    fn a_class_is_the_path_of_its_rust_type_from_where_the_test_is_written() {
+        let roots = ["m", "other"].map(|m| crate::Root::Module(m.into()));
+        let options =
+            GenerateOptions::new().roots([crate::Root::Global].into_iter().chain(roots).collect());
+        let out = rust(PLACED, &options);
+        all(
+            &out,
+            &[
+                // In a module's block, whose own classes are in scope.
+                "is_type_of = super :: Shape & { sides : 4 })]",
+                "is_type_of = Local & { sides : 3 } | { flat : true })]",
+                "is_type_of = super :: other :: Far & { at : super :: Shape , to : super :: ns :: Deep , by : :: js_sys :: Date })]",
+                "is_type_of = super :: Local & { to : super :: super :: ns :: Deep })]",
+                // On a variant, from the module of its enum.
+                "# [wasm_bindgen (is_type_of = Local & { at : super :: Shape })]\n        Local(Local),",
+                // Among the globals.
+                "is_type_of = { by : m :: Local })]",
+                "# [wasm_bindgen (is_type_of = m :: Local & { sides : 3 })]\n    Local(m::Local),",
+                "# [wasm_bindgen (is_type_of = Shape & { at : m :: Local } | ns :: Deep)]\n    Shape(Shape),",
+            ],
+        );
+        assert_eq!(warnings(PLACED, &options), "");
+    }
+
+    #[test]
+    fn a_generic_class_is_named_by_its_rust_type_without_arguments() {
+        // `Box` is `Box_` in Rust, beside the prelude's.
+        let ir = "ir 1;\nclass Box<T> { get value(): T; }\nclass Pair<A, B> { get a(): A; get b(): B; }\n@js(instance = Box[kind = \"full\", of: Pair]) interface Full extends Box<str> { get kind(): str; }\nclass C { a(): Full; }";
+        for options in [GenerateOptions::new(), mono()] {
+            check(
+                ir,
+                &options,
+                &["is_type_of = Box_ & { kind : \"full\" , of : Pair })]"],
+            );
+        }
+    }
+
+    #[test]
+    fn a_test_that_names_a_class_with_no_rust_type_isnt_stated() {
+        // A global no crate is known to declare, and a class of the IR
+        // the roots don't hold, which the output declares no type for.
+        let ir = "ir 1;\n@js(instance = Nowhere[kind = \"a\"]) interface Lost { get kind(): str; }\n@js(instance = [at: Nowhere] | [kind = \"b\"]) interface Kind { get kind(): str; }\n@js(instance = Nowhere[sides = 4]) class Shape { get sides(): f64; }\nclass C { a(): Lost; b(): Kind; c(): Shape; }";
         let out = rust(ir, &GenerateOptions::new());
         all(
             &out,
             &[
-                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Moved;",
-                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Classed;",
-                "is_type_of = ns . class . move [kind = \"d\"] | this [kind = \"e\"])]",
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Lost;",
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Kind;",
+                // A class is then any instance of it.
+                "# [wasm_bindgen (extends = Object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Shape;",
             ],
         );
-    }
-
-    #[test]
-    fn a_test_that_names_a_class_of_another_module_is_any_object() {
-        let ir = "ir 1;\nclass Shape {}\nmodule \"m\" {\n  class Local {}\n  @js(instance = Shape[sides = 4]) interface Square { get sides(): f64; }\n  @js(instance = Local[sides = 3] | [flat = true]) interface Tri { get sides(): f64; }\n  class C { a(): Square; b(): Tri; }\n  export { C, Local, Square, Tri };\n}";
+        assert_eq!(
+            warnings(ir, &GenerateOptions::new()).lines().collect::<Vec<_>>(),
+            [
+                "`Lost`: any object is one, as its test `Nowhere[kind = \"a\"]` isn't stated, which names a class that has no type in Rust",
+                "`Kind`: any object is one, as its test `[at: Nowhere] | [kind = \"b\"]` isn't stated, which names a class that has no type in Rust",
+                "`Shape`: any instance of its class is one, as its test `Nowhere[sides = 4]` isn't stated, which names a class that has no type in Rust",
+            ]
+        );
         let options = GenerateOptions::new().roots(vec![crate::Root::Module("m".into())]);
-        let out = rust(ir, &options);
+        let out = rust(PLACED, &options);
         all(
             &out,
             &[
                 "is_type_of = JsValue :: is_object)]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Square;",
-                "is_type_of = Local [sides = 3] | [flat = true])]",
+                "is_type_of = Local & { sides : 3 } | { flat : true })]",
             ],
+        );
+        has(
+            &warnings(PLACED, &options),
+            "`\"m\".Square`: any object is one, as its test `Shape[sides = 4]` isn't stated, which names a class that has no type in Rust",
+        );
+    }
+
+    /// The whole output of `ir`, its `use`s too, with the module `lib`
+    /// at the top level, `external` mapped and the modules `roots`
+    /// emitted beside the globals.
+    fn whole(ir: &str, lib: Option<&str>, external: &str, roots: &[&str]) -> String {
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let roots = roots.iter().map(|m| crate::Root::Module((*m).into()));
+        let options =
+            GenerateOptions::new().roots([crate::Root::Global].into_iter().chain(roots).collect());
+        let made = crate::generate_from_ir(ir, lib, |map| map.add_mappings(external), &options);
+        made.expect("the IR generates").0
+    }
+
+    #[test]
+    fn another_crates_class_is_its_full_path_whatever_the_output_names_its_name() {
+        // The library's `Map` is re-exported under its name beside the
+        // globals, where the glob import of `js_sys` no longer has it.
+        let ir = "ir 1;\nwith std;\n@js(instance = Map[kind = \"t\"]) interface Tagged extends Map<Str, Str> { get kind(): str; }\n@js(instance = \"lib\".Map[kind = \"t\"]) interface Zoomed { get kind(): str; }\nenum Either { @js(instance = Map[at: Map]) Tagged(Tagged); Zoomed(Zoomed); }\ntagged(): Tagged;\nzoomed(): Zoomed;\neither(): Either;\nmodule \"lib\" {\n  class Map { get zoom(): f64; }\n  @js(instance = Map[zoom = 1]) interface Near extends Map {}\n  @js(instance = .Map[zoom = 1]) interface Far {}\n  near(): Near;\n  far(): Far;\n  export { Map, near, far };\n}";
+        let out = whole(ir, Some("lib"), "", &["lib"]);
+        all(
+            &out,
+            &[
+                "pub use Map_ as Map;",
+                "is_type_of = :: js_sys :: Map & { kind : \"t\" })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Tagged;",
+                "is_type_of = Map_ & { kind : \"t\" })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Zoomed;",
+                "# [wasm_bindgen (is_type_of = :: js_sys :: Map & { at : :: js_sys :: Map })]\n    Tagged(Tagged),",
+                "is_type_of = Map_ & { zoom : 1 })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Near;",
+                "is_type_of = :: js_sys :: Map & { zoom : 1 })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Far;",
+            ],
+        );
+        // In the module of a module under the library's, which reads
+        // the library's names through its glob import of it.
+        let ir = "ir 1;\nwith std;\nmodule \"lib\" {\n  class Map { get zoom(): f64; }\n  export { Map };\n}\nmodule \"lib/sub\" {\n  @js(instance = Map[kind = \"t\"]) interface Tagged extends Map<Str, Str> { get kind(): str; }\n  g(): Tagged;\n  export { g, Tagged };\n}";
+        let out = whole(ir, None, "", &["lib", "lib/sub"]);
+        all(
+            &out,
+            &[
+                "pub use Map_ as Map;",
+                "is_type_of = :: js_sys :: Map & { kind : \"t\" })]",
+            ],
+        );
+        // A namespace and a module that declare a class of the name of
+        // a global's, and an alias and an enum of one.
+        let ir = "ir 1;\nwith std;\ntype Set = str;\nenum WeakMap { A(str); B(f64); }\n@js(instance = Set[a]) interface Aliased {}\n@js(instance = WeakMap[a]) interface Listed {}\naliased(s: Set, m: WeakMap): Aliased;\nlisted(): Listed;\nnamespace ns {\n  class Date { foo(): f64; }\n  class Blob { foo(): f64; }\n  @js(instance = .Date[a]) interface GlobalDated {}\n  @js(instance = Date[a]) interface LocalDated {}\n  @js(instance = [at: .Blob, on: Blob]) interface Kinds {}\n  class C { a(): GlobalDated; b(): LocalDated; c(): Kinds; }\n}\nmodule \"m\" {\n  class Date { foo(): f64; }\n  @js(instance = .Date[a]) interface GlobalDated {}\n  @js(instance = DOMException[a]) interface Failed {}\n  class C { a(): GlobalDated; b(): Failed; }\n  export { C, Date };\n}";
+        let out = whole(ir, None, "", &["m"]);
+        all(
+            &out,
+            &[
+                "is_type_of = :: js_sys :: Set & { a })]",
+                "is_type_of = :: js_sys :: WeakMap & { a })]",
+                "is_type_of = :: js_sys :: Date & { a })]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type GlobalDated;",
+                "is_type_of = Date_ & { a })]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type LocalDated;",
+                "is_type_of = { at : :: web_sys :: Blob , on : Blob })]",
+                "is_type_of = :: web_sys :: DomException & { a })]",
+            ],
+        );
+        assert_eq!(out.matches(":: js_sys :: Date & { a }").count(), 2, "{out}");
+    }
+
+    #[test]
+    fn a_class_of_a_test_brings_no_import_into_the_output() {
+        // A `use` of the global's name would be the library's type twice.
+        let ir = "ir 1;\nwith std;\n@js(instance = Blob[a]) interface X {}\n@js(instance = [p: Headers]) interface Y {}\nenum Z { @js(instance = Request[q: URIError]) X(X); Y(Y); }\nx(): X;\ny(): Y;\nz(): Z;\nmodule \"lib\" {\n  class Blob { get size(): f64; go(): Other; }\n  class Headers { get size(): f64; go(): Other; }\n  class Other { get size(): f64; }\n  export { Blob, Headers, Other };\n}";
+        let out = whole(ir, Some("lib"), "", &["lib"]);
+        all(
+            &out,
+            &[
+                "is_type_of = :: web_sys :: Blob & { a })]",
+                "is_type_of = { p : :: web_sys :: Headers })]",
+                "# [wasm_bindgen (is_type_of = :: web_sys :: Request & { q : :: js_sys :: UriError })]\n    X(X),",
+                "pub type Blob;",
+                "pub type Headers;",
+            ],
+        );
+        let (uses, _) = out.split_once("#[wasm_bindgen]").expect("an item");
+        assert_eq!(
+            uses.lines()
+                .filter(|l| l.starts_with("use "))
+                .collect::<Vec<_>>(),
+            ["use js_sys::*;", "use wasm_bindgen::prelude::*;"],
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_class_an_external_maps_is_the_path_it_is_mapped_to() {
+        // By its name, by its qualified name, by its namespace, by its
+        // module and by a prefix of its module, heading a test and as
+        // the kind of a property.
+        let ir = "ir 1;\nwith std;\n@js(instance = Mapped[a] | Temporal.Instant[b] | Geo.Point[c] | Intl.Collator[d] | \"x:foo\".Foo[e] | \"x:foo\".inner.Deep[f] | \"node:buffer\".Buffer[g]) interface Ext {}\n@js(instance = [a: Mapped, b: Temporal.Instant, c: Geo.Point, d: Intl.Collator, e: \"x:foo\".Foo, f: \"x:foo\".inner.Deep, g: \"node:buffer\".Buffer]) interface Kinds {}\nclass C { a(): Ext; b(): Kinds; }\nmodule \"x:foo\" { class Foo { go(): unit; } namespace inner { class Deep { go(): unit; } } export { Foo, inner }; }\nmodule \"node:buffer\" { class Buffer { go(): unit; } export { Buffer }; }";
+        let external = "Mapped=crate::ext::Mapped,Temporal.Instant=::temporal::Instant,Geo.*=geo::*,x:foo=crate::ext,node:*=node_sys::*";
+        let out = whole(ir, None, external, &[]);
+        all(
+            &out,
+            &[
+                "is_type_of = crate :: ext :: Mapped & { a } | :: temporal :: Instant & { b } | geo :: Point & { c } | :: js_sys :: Intl :: Collator & { d } | crate :: ext :: Foo & { e } | crate :: ext :: Deep & { f } | node_sys :: buffer :: Buffer & { g })]",
+                "is_type_of = { a : crate :: ext :: Mapped , b : :: temporal :: Instant , c : geo :: Point , d : :: js_sys :: Intl :: Collator , e : crate :: ext :: Foo , f : crate :: ext :: Deep , g : node_sys :: buffer :: Buffer })]",
+            ],
+        );
+        assert!(
+            !out.contains("\nuse crate") && !out.contains("\nuse node_sys"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_value_of_a_module_that_is_no_class_of_the_irs_is_no_global() {
+        // What a module exports under a name is no global of the name,
+        // whatever crate declares the global: it is the type a mapping
+        // of the module has for it, and has no type with none.
+        let ir = "ir 1;\nwith std;\n@js(instance = \"m\".Blob[a]) interface A {}\n@js(instance = [p: \"m\".Date]) interface B {}\n@js(instance = \"ext:x\".Thing[a] | [p: \"ext:x\".inner.Deep] | \"node:buffer\".Buffer) interface C {}\nclass K {}\nenum E { @js(instance = \"m\".Blob[b]) A(A); K(K); }\nclass D { a(): A; b(): B; c(): C; e(): E; }\nmodule \"m\" {\n  get Blob(): f64;\n  get Date(): f64;\n  @js(instance = Date[a] | Blob[b]) interface In {}\n  g(): In;\n  export { Blob, Date, g };\n}";
+        let external = "ext:x=crate::ext,node:*=node_sys::*,Thing=crate::Other";
+        let out = whole(ir, None, external, &["m"]);
+        all(
+            &out,
+            &[
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type A;",
+                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type B;",
+                "is_type_of = crate :: ext :: Thing & { a } | { p : crate :: ext :: Deep } | node_sys :: buffer :: Buffer)]",
+                "pub enum E {\n    K(K),\n    A(A),\n}",
+                // A name alone in the module is the global.
+                "is_type_of = :: js_sys :: Date & { a } | :: web_sys :: Blob & { b })]",
+            ],
+        );
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let made = crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new());
+        let (_, diagnostics) = made.expect("the IR generates");
+        assert_eq!(
+            diagnostics.warnings,
+            [
+                "`A`: any object is one, as its test `Blob[a]` isn't stated, which names a class that has no type in Rust",
+                "`B`: any object is one, as its test `[p: Date]` isn't stated, which names a class that has no type in Rust",
+                "`C`: any object is one, as its test `Thing[a] | [p: inner.Deep] | Buffer` isn't stated, which names a class that has no type in Rust",
+                "`E`: its arm `A` is read by its type's test, not by `Blob[b]`, which names a class that has no type in Rust",
+            ]
+        );
+    }
+
+    /// A type with a test of every way an `--external` maps a class and
+    /// an enum with a variant of one, in each module of the output: at
+    /// the root, in a namespace and one under it, in a module's block
+    /// and its namespaces, and in the block of a module two deep.
+    fn mapped_at_each_depth(lead: &str, options: GenerateOptions) -> String {
+        let block = |n: usize| {
+            format!(
+                "@js(instance = \"x:foo\".Foo[a] | Mapped[b] | Temporal.Instant[c] | Geo.Point[d] | \"node:buffer\".Buffer[e] | \"ext:x\".Thing[f] | [p: \"x:foo\".Foo]) interface I{n} {{}}\nenum E{n} {{ @js(instance = \"x:foo\".Foo[z] | \"ext:x\".Thing[y]) I(I{n}); Rest(str); }}\nf{n}(m: \"x:foo\".Foo): E{n};\n"
+            )
+        };
+        let ir = format!(
+            "ir 1;\nwith std;\nmodule \"x:foo\" {{ class Foo {{ go(): unit; }} export {{ Foo }}; }}\nmodule \"node:buffer\" {{ class Buffer {{ go(): unit; }} export {{ Buffer }}; }}\n{}namespace ns {{\n{}namespace deep {{\n{}}}\n}}\nmodule \"m\" {{\n{}namespace mns {{\n{}namespace mdeep {{\n{}}}\n}}\nexport {{ I3, E3, f3, mns }};\n}}\nmodule \"lib/sub\" {{\n{}export {{ I6, E6, f6 }};\n}}",
+            block(0), block(1), block(2), block(3), block(4), block(5), block(6)
+        );
+        let ir = ts_gen_abi::text::parse(&ir).expect("the IR parses");
+        let roots = ["m", "lib/sub"].map(|m| crate::Root::Module(m.into()));
+        let options = options.roots([crate::Root::Global].into_iter().chain(roots).collect());
+        let external = format!(
+            "x:foo={lead}ext,Mapped={lead}ext::Mapped,Temporal.Instant={lead}ext::Instant,Geo.*={lead}ext::*,node:*={lead}ext::*,ext:x={lead}ext"
+        );
+        let made = crate::generate_from_ir(ir, None, |map| map.add_mappings(&external), &options);
+        made.expect("the IR generates").0
+    }
+
+    /// The test of the type and of the variant of the block `n` of
+    /// [`mapped_at_each_depth`], `depth` modules below the root, each
+    /// class under `ext`, and a signature there, which names a class by
+    /// the root's `use` of it.
+    fn names_each_under(out: &str, n: usize, depth: usize, ext: &str) {
+        let pad = "    ".repeat(depth + 1);
+        all(
+            out,
+            &[
+                &format!("is_type_of = {ext} :: Foo & {{ a }} | {ext} :: Mapped & {{ b }} | {ext} :: Instant & {{ c }} | {ext} :: Point & {{ d }} | {ext} :: buffer :: Buffer & {{ e }} | {ext} :: Thing & {{ f }} | {{ p : {ext} :: Foo }})]\n{pad}#[derive(Debug, Clone, PartialEq, Eq)]\n{pad}pub type I{n};"),
+                &format!("# [wasm_bindgen (is_type_of = {ext} :: Foo & {{ z }} | {ext} :: Thing & {{ y }})]\n{pad}I{n}(I{n}),"),
+                &format!("pub fn f{n}(m: &Foo) -> "),
+            ],
+        );
+    }
+
+    /// `ext` as a path of `lead`, led to the root from `depth` modules
+    /// below it.
+    fn from_below(depth: usize, lead: &str) -> String {
+        format!("{}{lead}ext", "super :: ".repeat(depth))
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_the_root_is_as_given_at_the_root() {
+        for options in [GenerateOptions::new(), mono()] {
+            let out = mapped_at_each_depth("super::", options.clone());
+            names_each_under(&out, 0, 0, "super :: ext");
+            has(&out, "\nuse super::ext::Foo;\n");
+            let out = mapped_at_each_depth("self::", options);
+            names_each_under(&out, 0, 0, "self :: ext");
+            has(&out, "\nuse self::ext::Foo;\n");
+        }
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_the_root_is_led_to_it_from_a_namespace() {
+        for options in [GenerateOptions::new(), mono()] {
+            let out = mapped_at_each_depth("super::", options.clone());
+            names_each_under(&out, 1, 1, &from_below(1, "super :: "));
+            names_each_under(&out, 2, 2, &from_below(2, "super :: "));
+            // `self` is the root: a `super` up for each module.
+            let out = mapped_at_each_depth("self::", options);
+            names_each_under(&out, 1, 1, &from_below(1, ""));
+            names_each_under(&out, 2, 2, &from_below(2, ""));
+        }
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_the_root_is_led_to_it_from_a_modules_block() {
+        for options in [GenerateOptions::new(), mono()] {
+            let out = mapped_at_each_depth("super::", options.clone());
+            names_each_under(&out, 3, 1, &from_below(1, "super :: "));
+            names_each_under(&out, 6, 2, &from_below(2, "super :: "));
+            let out = mapped_at_each_depth("self::", options);
+            names_each_under(&out, 3, 1, &from_below(1, ""));
+            names_each_under(&out, 6, 2, &from_below(2, ""));
+        }
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_the_root_is_led_to_it_from_a_namespace_of_a_module() {
+        for options in [GenerateOptions::new(), mono()] {
+            let out = mapped_at_each_depth("super::", options.clone());
+            names_each_under(&out, 4, 2, &from_below(2, "super :: "));
+            names_each_under(&out, 5, 3, &from_below(3, "super :: "));
+            let out = mapped_at_each_depth("self::", options);
+            names_each_under(&out, 4, 2, &from_below(2, ""));
+            names_each_under(&out, 5, 3, &from_below(3, ""));
+        }
+    }
+
+    #[test]
+    fn a_path_an_external_maps_from_no_module_is_as_given_wherever_it_is_written() {
+        let depths = [0, 1, 2, 1, 2, 3, 2];
+        for options in [GenerateOptions::new(), mono()] {
+            for (lead, ext) in [
+                ("crate::", "crate :: ext"),
+                ("::other::", ":: other :: ext"),
+                ("other::", "other :: ext"),
+                ("", "ext"),
+            ] {
+                let out = mapped_at_each_depth(lead, options.clone());
+                for (n, depth) in depths.into_iter().enumerate() {
+                    names_each_under(&out, n, depth, ext);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn an_alternative_no_value_passes_is_left_out() {
+        // No value is an instance of an interface with no test, and no
+        // property is two literals, or a literal and another kind.
+        let ir = "ir 1;\ninterface Plain {}\n@js(instance = [kind = \"a\"] | [kind = \"b\"]) interface Wide { get kind(): str; }\n@js(instance = Wide[kind = \"b\"]) interface Narrow extends Wide {}\n@js(instance = Plain[a] | [b]) interface Named {}\n@js(instance = [p = \"a\", p: f64] | [q]) interface Kinded {}\nclass C { a(): Narrow; b(): Named; c(): Kinded; }";
+        let out = rust(ir, &GenerateOptions::new());
+        all(
+            &out,
+            &[
+                "(extends = Wide , extends = Object , is_type_of = { kind : \"b\" })]",
+                "(extends = Object , is_type_of = { b })]",
+                "(extends = Object , is_type_of = { q })]",
+            ],
+        );
+        assert_eq!(warnings(ir, &GenerateOptions::new()), "");
+    }
+
+    #[test]
+    fn a_test_no_value_passes_is_a_function_that_is_false() {
+        // With no alternative left, the test is the IR's still: no
+        // value is the type, or the variant.
+        let ir = "ir 1;\ninterface Plain {}\n@js(instance = [kind = \"a\"] | [kind = \"b\"]) interface Wide { get kind(): str; }\n@js(instance = [b]) interface Named {}\n@js(instance = Plain[a]) interface Unnamed {}\n@js(instance = Wide[kind = \"c\"]) interface Neither {}\n@js(instance = [a: f64]) interface Counted {}\n@js(instance = Counted[a = \"x\"]) interface Worded {}\n@js(instance = Sole[kind = 1, kind = 2]) class Sole {}\nenum E { @js(instance = Wide[kind = \"c\"]) Wide(Wide); Named(Named); }\nenum F { Unnamed(Unnamed); Plain(Plain); Named(Named); }\nclass C { d(): Unnamed; e(): Neither; f(): Sole; g(): E; h(): Worded; i(): F; }";
+        let out = rust(ir, &GenerateOptions::new());
+        all(
+            &out,
+            &[
+                "(extends = Object , is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Unnamed;",
+                "(extends = Object , is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Neither;",
+                "(extends = Object , is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Worded;",
+                "(extends = Object , is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Sole;",
+                "pub enum E {\n    # [wasm_bindgen (is_type_of = | _ | false)]\n    Wide(Wide),\n    Named(Named),\n}",
+                // It is a type with a test, in its place, and no shape
+                // that would take what the arms after it are.
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum F {\n    Unnamed(Unnamed),\n    Named(Named),\n    Plain(Plain),\n}",
+            ],
+        );
+        assert_eq!(
+            warnings(ir, &GenerateOptions::new()).lines().collect::<Vec<_>>(),
+            [
+                "`Unnamed`: no value is one, as its test `Plain[a]` passes no value",
+                "`Neither`: no value is one, as its test `[kind = \"a\", kind = \"c\"] | [kind = \"b\", kind = \"c\"]` passes no value",
+                "`Worded`: no value is one, as its test `[a: f64, a = \"x\"]` passes no value",
+                "`Sole`: no value is one, as its test `Sole[kind = 1, kind = 2]` passes no value",
+                "`E`: its arm `Wide` is never read, as its test `[kind = \"a\", kind = \"c\"] | [kind = \"b\", kind = \"c\"]` passes no value",
+            ]
+        );
+    }
+
+    #[test]
+    fn integers_that_are_one_number_to_js_are_one_literal() {
+        // 2^53 + 1 is no number of JS, which reads it as 2^53: a
+        // property asked to be both is asked for one thing.
+        let ir = "ir 1;\n@js(instance = [a = 9007199254740993]) interface Big {}\n@js(instance = Big[a = 9007199254740992]) interface Same {}\n@js(instance = Big[a = 9007199254740994]) interface Next {}\n@js(instance = [a = 9007199254740992, b] | [a = 9007199254740993, b]) interface Twice {}\n@js(instance = [a = 9007199254740993, b] | [a = 1, b] | [a = 9007199254740992, b]) interface Merged {}\n@js(instance = [a = -9007199254740993]) interface Negative {}\n@js(instance = [a = 9007199254740991]) interface Safe {}\nenum E { @js(instance = Big[a = 9007199254740992, b]) Big(Big); Safe(Safe); }\nclass C { a(): Big; b(): Same; c(): Next; d(): Twice; e(): Merged; f(): Negative; g(): Safe; h(): E; }";
+        let out = rust(ir, &GenerateOptions::new());
+        all(
+            &out,
+            &[
+                "is_type_of = { a : 9007199254740992 })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Big;",
+                "is_type_of = { a : 9007199254740992 })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Same;",
+                "is_type_of = | _ | false)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Next;",
+                "is_type_of = { a : 9007199254740992 , b })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Twice;",
+                "is_type_of = { a : 9007199254740992 | 1 , b })]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Merged;",
+                "is_type_of = { a : - 9007199254740992 })]",
+                "is_type_of = { a : 9007199254740991 })]",
+                "# [wasm_bindgen (is_type_of = { a : 9007199254740992 , b })]\n    Big(Big),",
+            ],
+        );
+        assert_eq!(
+            warnings(ir, &GenerateOptions::new()),
+            "`Next`: no value is one, as its test `[a = 9007199254740993, a = 9007199254740994]` passes no value"
+        );
+    }
+
+    /// `name` asked to be each of `holds`, of no class.
+    fn asked(name: &str, holds: &[Holds<Head>]) -> Alt {
+        Alt {
+            head: None,
+            props: holds
+                .iter()
+                .map(|h| (name.to_string(), h.clone()))
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn a_property_tested_twice_is_named_once_by_the_narrower_test() {
+        let ir = ts_gen_abi::text::parse(
+            "ir 1;\nclass Shape {}\nclass Solid extends Shape {}\nclass Other {}",
+        )
+        .expect("the IR parses");
+        let symbols = Symbols::new(&ir);
+        let class = |name: &str| {
+            Holds::Kind(PropKind::Class(instance::class(
+                &symbols,
+                &Path::rooted([name]),
+                &Context::default(),
+            )))
+        };
+        let lit = |n: i64| Holds::Lit(Literal::Int(n));
+        let (number, string, array) = (
+            Holds::Kind(PropKind::Number),
+            Holds::Kind(PropKind::Str),
+            Holds::Kind(PropKind::Array),
+        );
+        let named = |head: &Head| {
+            Some(
+                class_name(head)
+                    .parse::<TokenStream>()
+                    .expect("a name is a path"),
+            )
+        };
+        // What is asked of the property, and the object type it makes:
+        // none where no value passes.
+        let cases: [(&[Holds<Head>], Option<&str>); 12] = [
+            (&[Holds::There, Holds::There], Some("{ a }")),
+            (&[Holds::There, number.clone()], Some("{ a : number }")),
+            (&[lit(1), Holds::There], Some("{ a : 1 }")),
+            (&[lit(1), number.clone()], Some("{ a : 1 }")),
+            (
+                &[number.clone(), lit(1), Holds::There, lit(1)],
+                Some("{ a : 1 }"),
+            ),
+            (&[class("Shape"), class("Solid")], Some("{ a : Solid }")),
+            (
+                &[class("Solid"), Holds::There, class("Shape")],
+                Some("{ a : Solid }"),
+            ),
+            (&[lit(1), lit(2)], None),
+            (&[lit(1), string.clone()], None),
+            (&[number.clone(), string.clone()], None),
+            (&[number.clone(), array.clone()], None),
+            (&[class("Shape"), lit(1)], None),
+        ];
+        for (holds, spelling) in cases {
+            let alt = asked("a", holds);
+            let made = object(&symbols, &alt).expect("one type states it");
+            let written = made.as_ref().map(|o| {
+                spelled(std::slice::from_ref(o), &named)
+                    .expect("each class is named")
+                    .to_string()
+            });
+            assert_eq!(written.as_deref(), spelling, "{holds:?}");
+            let objects: Vec<Object> = made.into_iter().collect();
+            let alts = [alt];
+            // No class of a value extends another.
+            let classed = |h: &Holds<Head>| matches!(h, Holds::Kind(PropKind::Class(_)));
+            let values = match holds.iter().any(classed) {
+                true => Vec::new(),
+                false => values(&alts),
+            };
+            for v in values {
+                assert_eq!(v.passes(&alts), v.is_one_of(&objects), "{holds:?}");
+            }
+        }
+        // An array may be an instance of a class, and of two classes
+        // neither of which extends the other a value may be both, which
+        // no one type says.
+        for holds in [
+            [array.clone(), class("Shape")],
+            [class("Shape"), class("Other")],
+        ] {
+            assert_eq!(object(&symbols, &asked("a", &holds)), Err("a".to_string()));
+        }
+    }
+
+    #[test]
+    fn a_test_of_one_property_in_two_ways_that_are_no_one_type_isnt_stated() {
+        let ir = "ir 1;\nclass Shape {}\n@js(instance = [at: arr]) interface Listed {}\n@js(instance = Listed[at: Shape] | [kind = \"a\"]) interface Both {}\nenum E { @js(instance = Listed[at: Shape]) Listed(Listed); Both(Both); }\nclass C { a(): Both; b(): E; }";
+        check(
+            ir,
+            &GenerateOptions::new(),
+            &["is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Both;"],
+        );
+        assert_eq!(
+            warnings(ir, &GenerateOptions::new()).lines().collect::<Vec<_>>(),
+            [
+                "`Both`: any object is one, as its test `[at: arr, at: Shape] | [kind = \"a\"]` isn't stated, which tests `at` in two ways that are no one type",
+                "`E`: its arm `Listed` is read by its type's test, not by `[at: arr, at: Shape]`, which tests `at` in two ways that are no one type",
+            ]
         );
     }
 
@@ -1142,7 +1836,7 @@ mod tests {
             &out,
             &[
                 "(extends = Object , is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type R2Object;",
-                "(extends = R2Object , extends = Object , is_type_of = [body , bodyUsed])]",
+                "(extends = R2Object , extends = Object , is_type_of = { body , bodyUsed })]",
                 "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Got {\n    R2ObjectBody(R2ObjectBody),\n    R2Object(R2Object),\n}",
                 "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Head {\n    R2ObjectBody(R2ObjectBody),\n    String(String),\n    R2Object(R2Object),\n}",
             ],
@@ -1156,31 +1850,28 @@ mod tests {
         check(
             ir,
             &GenerateOptions::new(),
-            &["is_type_of = Shape [a : string , b : number , c : boolean , d : bigint , e : array , f : Shape , g : ns . Deeper , h : RangeError , \"true\" : string])]"],
+            &["is_type_of = Shape & { a : string , b : number , c : boolean , d : bigint , e : any [] , f : Shape , g : ns :: Deep , h : :: js_sys :: RangeError , true : string })]"],
         );
     }
 
     #[test]
-    fn a_kind_the_macro_cant_name_is_any_object() {
-        // A class of a word `typeof` tells is no class to the macro
-        // where it stands alone, so a global of one is written as the
-        // global's property, which a module's block can't name. Nor can
-        // a block name a class that isn't its module's.
-        let ir = "ir 1;\nclass Shape {}\n@js(instance = [a: string, b: object]) interface Worded {}\n@js(instance = [a: ns.string, b: String]) interface Pathed {}\n@js(instance = [a: delete]) interface Keyed {}\n@js(instance = [a: true.b]) interface Lit {}\nmodule \"m\" {\n  @js(instance = [at: Shape]) interface Placed {}\n  class symbol {}\n  @js(instance = [at: symbol]) interface Local {}\n  class C { a(): Placed; b(): Local; }\n  export { C, Placed, Local, symbol };\n}\nclass D { a(): Worded; b(): Pathed; c(): Keyed; d(): Lit; }";
+    fn a_rust_type_named_by_a_type_of_typescripts_is_named_from_its_module() {
+        // A word that is a type of TypeScript's own is no class to the
+        // macro as a path of its own, heading a test or as the type of
+        // a property: it is one behind `self`, or any longer path.
+        let ir = "ir 1;\nclass string {}\nclass null {}\nclass readonly {}\nnamespace ns { class string {} }\n@js(instance = string[a] | [b: string, c: null] | ns.string | readonly) interface Worded {}\nmodule \"m\" {\n  class symbol {}\n  @js(instance = symbol[at: symbol] | [by: string, c: ns.string]) interface Mine {}\n  class C { a(): Mine; }\n  export { C, Mine, symbol };\n}\nenum E { @js(instance = Worded[at: \"m\".symbol, by: string]) Worded(Worded); Mine(\"m\".Mine); }\nclass D { a(): Worded; b(): E; }";
         let options = GenerateOptions::new()
             .roots(vec![crate::Root::Module("m".into()), crate::Root::Global]);
         let out = rust(ir, &options);
         all(
             &out,
             &[
-                "is_type_of = [a : globalThis . string , b : globalThis . object])]",
-                "is_type_of = [a : ns . string , b : String])]",
-                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Keyed;",
-                "is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Lit;",
-                "is_type_of = JsValue :: is_object)]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Placed;",
-                "is_type_of = JsValue :: is_object)]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Local;",
+                "is_type_of = self :: string & { a } | { b : self :: string , c : self :: null } | ns :: string | readonly)]",
+                "is_type_of = self :: symbol & { at : self :: symbol } | { by : super :: string , c : super :: ns :: string })]",
+                "# [wasm_bindgen (is_type_of = self :: string & { a , at : m :: symbol , by : self :: string } | { b : self :: string , c : self :: null , at : m :: symbol , by : self :: string } | ns :: string & { at : m :: symbol , by : self :: string } | readonly & { at : m :: symbol , by : self :: string })]\n    Worded(Worded),",
             ],
         );
+        assert_eq!(warnings(ir, &options), "");
     }
 
     /// Two interfaces that share a literal, the first of which holds a
@@ -1189,7 +1880,7 @@ mod tests {
 
     /// The test of `Listed[content: arr]`, each alternative of the
     /// interface's with the property.
-    const LISTED: &str = "# [wasm_bindgen (is_type_of = [role = \"user\" , content : array] | [role = \"system\" , content : array])]\n    Listed(Listed),";
+    const LISTED: &str = "# [wasm_bindgen (is_type_of = { role : \"user\" | \"system\" , content : any [] })]\n    Listed(Listed),";
 
     #[test]
     fn an_arm_with_a_test_of_its_own_is_a_variant_read_by_it() {
@@ -1205,7 +1896,7 @@ mod tests {
                     &format!("#[wasm_bindgen(private)]\n#[derive(Clone, Debug)]\npub enum Outer {{\n    {LISTED}\n    Easy(Easy),\n    F64(f64),\n}}"),
                     // The type is tested as it was, and what is written
                     // isn't tested.
-                    "(extends = Object , is_type_of = [role = \"user\"] | [role = \"system\"])]",
+                    "(extends = Object , is_type_of = { role : \"user\" | \"system\" })]",
                     "impl ::core::convert::From<Listed> for Message {",
                     "impl ::core::convert::From<&Easy> for Message {",
                     "pub fn send_with_listed(this: &C, m: &Listed)",
@@ -1225,47 +1916,261 @@ mod tests {
         all(
             &out,
             &[
-                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Shaped {\n    # [wasm_bindgen (is_type_of = [a : string])]\n    Plain(Plain),\n    Other(Other),\n}",
+                "#[wasm_bindgen(private, fallback)]\n#[derive(Clone, Debug)]\npub enum Shaped {\n    # [wasm_bindgen (is_type_of = { a : string })]\n    Plain(Plain),\n    Other(Other),\n}",
                 // A class's arm is read by the arm's test alone.
-                "pub enum Placed {\n    # [wasm_bindgen (is_type_of = Shape [at : ns . Deep] | [at : RangeError])]\n    Shape(Shape),\n    Easy(Easy),\n}",
+                "pub enum Placed {\n    # [wasm_bindgen (is_type_of = Shape & { at : ns :: Deep } | { at : :: js_sys :: RangeError })]\n    Shape(Shape),\n    Easy(Easy),\n}",
             ],
         );
         assert_eq!(warnings(&ir, &GenerateOptions::new()), "");
     }
 
+    /// The class `head` as a value is of it: by its path.
+    fn class_name(head: &Head) -> String {
+        match head {
+            Head::Class(loc, _) => loc.path.join("."),
+            Head::Global(path) | Head::Interface(path) => path.segments.join("."),
+        }
+    }
+
+    /// What a property of a value holds.
+    #[derive(Clone, PartialEq)]
+    enum Held {
+        Undefined,
+        Lit(Literal),
+        BigInt,
+        Array,
+        Of(String),
+    }
+
+    impl Held {
+        fn is(&self, kind: &PropKind<Head>) -> bool {
+            match (kind, self) {
+                (PropKind::Str, Held::Lit(Literal::Str(_))) => true,
+                (PropKind::Number, Held::Lit(Literal::Int(_) | Literal::Float(_))) => true,
+                (PropKind::Bool, Held::Lit(Literal::Bool(_))) => true,
+                (PropKind::BigInt, Held::BigInt) | (PropKind::Array, Held::Array) => true,
+                (PropKind::Class(c), Held::Of(of)) => &class_name(c) == of,
+                _ => false,
+            }
+        }
+
+        fn is_a(&self, member: &Member) -> bool {
+            match (member, self) {
+                (Member::Any, _) => true,
+                (Member::Lit(l), Held::Lit(held)) => l == held,
+                (Member::Word("string"), Held::Lit(Literal::Str(_))) => true,
+                (Member::Word("number"), Held::Lit(Literal::Int(_) | Literal::Float(_))) => true,
+                (Member::Word("boolean"), Held::Lit(Literal::Bool(_))) => true,
+                (Member::Word("bigint"), Held::BigInt) | (Member::Array, Held::Array) => true,
+                (Member::Class(c), Held::Of(of)) => &class_name(c) == of,
+                _ => false,
+            }
+        }
+    }
+
+    /// An object a test is asked of: its class, and what each property
+    /// it has holds.
+    struct Value {
+        class: Option<String>,
+        props: Vec<(String, Held)>,
+    }
+
+    impl Value {
+        fn held(&self, name: &str) -> Option<&Held> {
+            self.props.iter().find(|(n, _)| n == name).map(|(_, h)| h)
+        }
+
+        /// Whether it passes the IR's test.
+        fn passes(&self, alts: &[Alt]) -> bool {
+            alts.iter().any(|a| {
+                let of = match &a.head {
+                    Some(Head::Interface(_)) => false,
+                    Some(c) => self.class == Some(class_name(c)),
+                    None => true,
+                };
+                let holds = |(name, holds): &(String, Holds<Head>)| match (holds, self.held(name)) {
+                    (_, None) => false,
+                    (Holds::There, Some(_)) => true,
+                    (Holds::Lit(l), Some(held)) => held == &Held::Lit(l.clone()),
+                    (Holds::Kind(kind), Some(held)) => held.is(kind),
+                };
+                of && a.props.iter().all(holds)
+            })
+        }
+
+        /// Whether it is of one of the object types.
+        fn is_one_of(&self, objects: &[Object]) -> bool {
+            objects.iter().any(|o| {
+                let of = o
+                    .class
+                    .as_ref()
+                    .is_none_or(|c| self.class == Some(class_name(c)));
+                let typed = |(name, members): &(String, Vec<Member>)| {
+                    self.held(name)
+                        .is_some_and(|held| members.iter().any(|m| held.is_a(m)))
+                };
+                of && o.props.iter().all(typed)
+            })
+        }
+    }
+
+    /// Each object the test `alts` can tell from another: of each class
+    /// it names, of another and of none, with each property it names
+    /// absent, or holding each literal and each class it names and a
+    /// value of every other kind.
+    fn values(alts: &[Alt]) -> Vec<Value> {
+        let mut classes = vec![None, Some("Other".to_string())];
+        let mut names: Vec<&String> = Vec::new();
+        let mut held = vec![
+            Held::Undefined,
+            Held::BigInt,
+            Held::Array,
+            Held::Of("Other".into()),
+        ];
+        let others = [
+            Literal::Str("other".into()),
+            Literal::Int(99),
+            Literal::Bool(true),
+            Literal::Bool(false),
+            Literal::Null,
+        ];
+        held.extend(others.map(Held::Lit));
+        for a in alts {
+            classes.extend(a.head.iter().map(|h| Some(class_name(h))));
+            for (name, holds) in &a.props {
+                names.push(name);
+                held.extend(match holds {
+                    Holds::Lit(l) => Some(Held::Lit(l.clone())),
+                    Holds::Kind(PropKind::Class(c)) => Some(Held::Of(class_name(c))),
+                    _ => None,
+                });
+            }
+        }
+        names.sort();
+        names.dedup();
+        let mut props: Vec<Vec<(String, Held)>> = vec![Vec::new()];
+        for name in names {
+            let with = |held: &Held| {
+                let more = |p: &Vec<(String, Held)>| {
+                    p.iter()
+                        .cloned()
+                        .chain([(name.clone(), held.clone())])
+                        .collect()
+                };
+                props.iter().map(more).collect::<Vec<_>>()
+            };
+            let grown: Vec<_> = held.iter().flat_map(with).collect();
+            props.extend(grown);
+        }
+        let of = |class: &Option<String>| {
+            let value = |props: &Vec<(String, Held)>| Value {
+                class: class.clone(),
+                props: props.clone(),
+            };
+            props.iter().map(value).collect::<Vec<_>>()
+        };
+        classes.iter().flat_map(of).collect()
+    }
+
+    #[test]
+    fn alternatives_that_differ_in_one_literal_are_one_object_that_takes_the_same_values() {
+        // Each test as the IR writes it, and as `is_type_of` takes it.
+        let cases = [
+            ("[role = \"user\"]", "{ role : \"user\" }"),
+            ("[role = \"user\"] | [role = \"system\"] | [role = \"developer\"]", "{ role : \"user\" | \"system\" | \"developer\" }"),
+            ("[role = \"user\", content: arr] | [role = \"system\", content: arr] | [role = \"developer\", content: arr]", "{ role : \"user\" | \"system\" | \"developer\" , content : any [] }"),
+            // The property that differs is any one of them, of any
+            // literals.
+            ("[id, v = 1, at: Date] | [id, v = \"one\", at: Date] | [id, v = null, at: Date] | [id, v = true, at: Date] | [id, v = 0.5, at: Date] | [id, v = -1, at: Date]", "{ id , v : 1 | \"one\" | null | true | 0.5 | - 1 , at : :: js_sys :: Date }"),
+            ("Shape[sides = 3] | Shape[sides = 4]", "Shape & { sides : 3 | 4 }"),
+            // An object stays where the first of its alternatives is.
+            ("[kind = \"a\"] | Shape | [kind = \"b\"] | ns.Deep[kind = \"a\"] | ns.Deep[kind = \"c\"]", "{ kind : \"a\" | \"b\" } | Shape | ns :: Deep & { kind : \"a\" | \"c\" }"),
+            // What two have made differs from a third in one property
+            // too, wherever that one is listed.
+            ("[a = 1, b = 1] | [a = 2, b = 1] | [a = 1, b = 2] | [a = 2, b = 2]", "{ a : 1 | 2 , b : 1 | 2 }"),
+            ("[a = 1, b = 1] | [a = 2, b = 2] | [a = 2, b = 1] | [a = 1, b = 2]", "{ a : 1 | 2 , b : 1 | 2 }"),
+            ("[a = 1, b = 1] | [a = 2, b = 1] | [a = 1, b = 2]", "{ a : 1 | 2 , b : 1 } | { a : 1 , b : 2 }"),
+            // Two properties differ.
+            ("[a = 1, b = 1] | [a = 2, b = 2]", "{ a : 1 , b : 1 } | { a : 2 , b : 2 }"),
+            ("[a = 1, at: Date] | [a = 2, at: arr]", "{ a : 1 , at : :: js_sys :: Date } | { a : 2 , at : any [] }"),
+            // The classes differ, or one has none.
+            ("Shape[sides = 3] | Solid[sides = 4]", "Shape & { sides : 3 } | Solid & { sides : 4 }"),
+            ("Shape[sides = 3] | [sides = 4]", "Shape & { sides : 3 } | { sides : 4 }"),
+            // One is no literal.
+            ("[a = 1] | [a: str]", "{ a : 1 } | { a : string }"),
+            ("[a = \"x\"] | [a]", "{ a : \"x\" } | { a }"),
+            ("[a: str] | [a: f64] | [a: bool] | [a: bigint] | [a: arr] | [a: Date]", "{ a : string } | { a : number } | { a : boolean } | { a : bigint } | { a : any [] } | { a : :: js_sys :: Date }"),
+            // The properties differ, or their order does.
+            ("[a = 1] | [a = 2, b]", "{ a : 1 } | { a : 2 , b }"),
+            ("[a = 1, b] | [a = 2]", "{ a : 1 , b } | { a : 2 }"),
+            ("[a = 1, b = 3] | [b = 3, a = 2]", "{ a : 1 , b : 3 } | { b : 3 , a : 2 }"),
+            // An alternative no value passes is none of them.
+            ("[a = 1, a = 2, b] | [a = 3, b] | [a = 4, b] | [a = 5, b: str, b: f64]", "{ a : 3 | 4 , b }"),
+        ];
+        let named = |head: &Head| match class_name(head).as_str() {
+            "Date" => "::js_sys::Date".parse().ok(),
+            name => name.replace('.', "::").parse().ok(),
+        };
+        for (test, spelling) in cases {
+            let text = format!("ir 1;\nclass Shape {{}}\nclass Solid {{}}\nnamespace ns {{ class Deep {{}} }}\n@js(instance = {test}) interface T {{}}\nclass C {{ a(): T; }}");
+            let ir = ts_gen_abi::text::parse(&text).expect("the IR parses");
+            let symbols = Symbols::new(&ir);
+            let alts = instance::of_type(&symbols, &Path::rooted(["T"]), &Context::default());
+            let alts = alts.expect("`T` has a test");
+            let each = alts.iter().map(|a| object(&symbols, a));
+            let each: Result<Vec<_>, _> = each.collect();
+            let each = each.expect("no property is tested in two ways");
+            let objects = merged(each.into_iter().flatten().collect());
+            let written = spelled(&objects, &named).expect("each class is named");
+            assert_eq!(written.to_string(), spelling, "{test}");
+            has(
+                &rust(&text, &GenerateOptions::new()),
+                &format!("is_type_of = {spelling})]"),
+            );
+            let values = values(&alts);
+            for v in &values {
+                let props = v.props.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>();
+                assert_eq!(
+                    v.passes(&alts),
+                    v.is_one_of(&objects),
+                    "{test}: {:?} with {props:?}",
+                    v.class
+                );
+            }
+            // The values tell: some pass and some don't.
+            assert!(values.iter().any(|v| v.passes(&alts)), "{test}");
+            assert!(values.iter().any(|v| !v.passes(&alts)), "{test}");
+        }
+    }
+
     #[test]
     fn an_arm_whose_test_cant_be_stated_is_read_by_its_type() {
         // A variant is read unchecked as its payload once its test
-        // passes, so only a class or an interface has one; arms of one
-        // payload are one variant, told by the test they all have; and a
-        // variant's class is a global.
-        let ir = format!("{TOLD}enum Held {{ @js(instance = [length: f64]) Text(str); Easy(Easy); }}\nenum Twice {{ @js(instance = Listed[content: arr]) Listed(Listed); Easy(Easy); Again(Listed); }}\nenum Both {{ @js(instance = Listed[content: arr]) Listed(Listed); Easy(Easy); @js(instance = Listed[content: arr]) Again(Listed); }}\nmodule \"m\" {{\n  class Local {{}}\n  enum Moduled {{ @js(instance = [at: Local]) Plain(.Plain); Easy(.Easy); }}\n  class C {{ a(): Moduled; }}\n  export {{ C, Local }};\n}}\nclass D {{ a(): Held; b(): Twice; c(): Both; }}");
-        let options = GenerateOptions::new()
-            .roots(vec![crate::Root::Module("m".into()), crate::Root::Global]);
-        let out = rust(&ir, &options);
+        // passes, so only a class or an interface has one, and arms of
+        // one payload are one variant, told by the test they all have.
+        let ir = format!("{TOLD}enum Held {{ @js(instance = [length: f64]) Text(str); Easy(Easy); }}\nenum Twice {{ @js(instance = Listed[content: arr]) Listed(Listed); Easy(Easy); Again(Listed); }}\nenum Both {{ @js(instance = Listed[content: arr]) Listed(Listed); Easy(Easy); @js(instance = Listed[content: arr]) Again(Listed); }}\nclass D {{ a(): Held; b(): Twice; c(): Both; }}");
+        let out = rust(&ir, &GenerateOptions::new());
         all(
             &out,
             &[
                 "pub enum Held {\n    String(String),\n    Easy(Easy),\n}",
                 "pub enum Twice {\n    Listed(Listed),\n    Easy(Easy),\n}",
                 &format!("pub enum Both {{\n    {LISTED}\n    Easy(Easy),\n}}"),
-                "pub enum Moduled {\n        Easy(super::Easy),\n        Plain(super::Plain),\n    }",
             ],
         );
         // Each is said, as the IR's test is one a bridge still runs.
         assert_eq!(
-            warnings(&ir, &options).lines().collect::<Vec<_>>(),
+            warnings(&ir, &GenerateOptions::new()).lines().collect::<Vec<_>>(),
             [
 "`Held`: its arm `Text` is read by its type's test, not by `[length: f64]`, as it holds no class or interface",
                 "`Twice`: its arms of `Listed` are one variant, read by its type's test, as they don't all have the one test",
-                "`\"m\".Moduled`: its arm `Plain` is read by its type's test, not by `[at: \"m\".Local]`, which names a class of a module where a variant's classes are globals",
             ]
         );
     }
 
     #[test]
-    fn an_arm_whose_test_names_what_the_macro_takes_for_no_class_is_warned_of() {
-        let ir = format!("{TOLD}enum Keyed {{ @js(instance = [at: delete]) Plain(Plain); Easy(Easy); }}\nclass D {{ a(): Keyed; }}");
+    fn an_arm_whose_test_names_a_class_with_no_rust_type_is_warned_of() {
+        let ir = format!("{TOLD}enum Keyed {{ @js(instance = [at: Nowhere]) Plain(Plain); Easy(Easy); }}\nclass D {{ a(): Keyed; }}");
         let out = rust(&ir, &GenerateOptions::new());
         all(
             &out,
@@ -1273,7 +2178,27 @@ mod tests {
         );
         assert_eq!(
             warnings(&ir, &GenerateOptions::new()),
-            "`Keyed`: its arm `Plain` is read by its type's test, not by `[at: delete]`, which names a class `is_type_of` can't"
+            "`Keyed`: its arm `Plain` is read by its type's test, not by `[at: Nowhere]`, which names a class that has no type in Rust"
+        );
+    }
+
+    #[test]
+    fn an_enum_the_output_doesnt_declare_is_warned_of_in_nothing() {
+        // `Hidden` has no type under the roots, and neither has `E`,
+        // whose arms' tests name it and whose shapes share an arm.
+        let ir = "ir 1;\nclass Shape { get sides(): f64; }\nclass Hidden { get h(): f64; }\n@js(instance = Shape[sides = 4]) interface Square extends Shape { get side(): f64; }\ninterface Plain { get a(): f64; }\ninterface Other { get b(): f64; }\nenum E { @js(instance = Hidden[z]) A(Square); Plain(Plain); Other(Other); }\npick(): E;\nsq(): Square;";
+        let options =
+            GenerateOptions::new().roots(vec![crate::Root::Decl(Path::rooted(["Square"]))]);
+        let out = rust(ir, &options);
+        all(&out, &["pub type Square;", "pub type Shape;"]);
+        assert!(!out.contains("enum E"), "{out}");
+        assert_eq!(warnings(ir, &options), "");
+        // With the enum declared, each is said.
+        let whole = warnings(ir, &GenerateOptions::new());
+        assert_eq!(whole.lines().count(), 1, "{whole}");
+        has(
+            &whole,
+            "`Plain`, `Other` in one enum can't be told apart at runtime",
         );
     }
 

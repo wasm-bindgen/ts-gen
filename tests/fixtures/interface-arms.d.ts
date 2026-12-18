@@ -107,6 +107,50 @@ interface ParcelStamped extends ParcelSent {
   readonly stamp: string;
 }
 
+// A union of object types that two properties tell apart: its test is
+// an alternative for each, as no one object type takes both.
+type Verdict =
+  | { readonly ok: true; readonly code: 0 }
+  | { readonly ok: false; readonly code: -1 };
+
+// A class of a namespace heads a test by its path, and the literals of
+// the one property that tells its interface are one type.
+declare namespace store {
+  class Crate {
+    readonly key: string;
+  }
+}
+
+interface CrateSealed extends store.Crate {
+  readonly seal: "wax" | "lead";
+}
+
+// Shares a literal with `CrateSealed`, whose arm it is told from by the
+// list it holds.
+interface CrateListed extends store.Crate {
+  readonly seal: "wax";
+  readonly contents: string[];
+}
+
+// Properties whose names are no identifiers in Rust.
+interface Tagged {
+  readonly $ref: "tag";
+  readonly _: 1;
+  readonly "ünï": "é";
+}
+
+// Narrows the tag of the interface it extends: its test is that
+// interface's with its own literal, and the alternative of the other
+// literal, which asks the tag to be two things, is no part of it.
+interface Graded {
+  readonly grade: "pass" | "fail";
+}
+
+interface Passed extends Graded {
+  readonly grade: "pass";
+  readonly score: number;
+}
+
 declare abstract class Depot {
   get(key: string): ParcelBody | Parcel | null;
   // Written the other way round, the interface is still tested first.
@@ -143,6 +187,11 @@ declare abstract class Depot {
   view(key: string): Parcel | ArrayBuffer | ArrayBufferView | ParcelBytes;
   window(key: string): ParcelBytes | ArrayBuffer | ArrayBufferView | Parcel;
   chunk(key: string): ArrayBuffer | ArrayBufferView | Parcel | ParcelBytes;
+  verdict(key: string): Verdict | Parcel;
+  sealed(key: string): CrateSealed | store.Crate;
+  listed(key: string): CrateListed | CrateSealed | store.Crate;
+  tagged(key: string): Tagged | Parcel;
+  graded(key: string): Passed | Graded;
 }
 
 declare function depot(): Depot;

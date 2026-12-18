@@ -576,7 +576,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = DateTimeLikeObject , extends = Object , is_type_of = [timeZone])]
+        # [wasm_bindgen (extends = DateTimeLikeObject , extends = Object , is_type_of = { timeZone })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type ZonedDateTimeLikeObject;
         #[wasm_bindgen(method, getter, js_name = "timeZone")]
@@ -863,7 +863,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = [direction = "next"] | [direction = "previous"])]
+        # [wasm_bindgen (extends = Object , is_type_of = { direction : "next" | "previous" })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type TransitionOptions;
         #[wasm_bindgen(method, getter)]
@@ -6278,7 +6278,7 @@ pub mod temporal {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        # [wasm_bindgen (extends = DurationRelativeToOptions , extends = Object , is_type_of = [unit])]
+        # [wasm_bindgen (extends = DurationRelativeToOptions , extends = Object , is_type_of = { unit })]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type DurationTotalOptions;
         #[wasm_bindgen(method, getter)]

@@ -84,7 +84,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [variant = "a"] | [variant = "b"])]
+    # [wasm_bindgen (extends = Object , is_type_of = { variant : "a" | "b" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NoErasure;
     #[doc = " Literal widening — lowers to `string`, no enum synthesised."]

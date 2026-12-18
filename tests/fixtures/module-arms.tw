@@ -1,0 +1,146 @@
+// ts-gen-wasm-bindgen --lib-name module-arms --export module-arms --export module-arms/solids --export .Hazard
+ir 1;
+with std;
+
+class Hazard {
+  get code(): f64;
+}
+
+module "module-arms" {
+  class Shape {
+    get name(): str;
+  }
+
+  @js(instance = Shape[kind = "square"])
+  interface Square extends Shape {
+    get kind(): SquareKind;
+    get side(): f64;
+  }
+
+  @js(instance = Shape[kind = "square"] | Shape[kind = "triangle"])
+  interface Polygon extends Shape {
+    get kind(): PolygonKind;
+    get side(): str;
+  }
+
+  @js(instance = Hazard[reason = "denied"])
+  interface Denied extends Hazard {
+    get reason(): DeniedReason;
+  }
+
+  @js(instance = Error[name = "AbortError"])
+  interface Aborted extends Error {
+    @js(object = { name = "AbortError" })
+    new();
+    get name(): AbortedName;
+  }
+
+  draw(key: str): DrawResult throws;
+  fail(key: str): FailResult throws;
+  abort(key: str): AbortResult throws;
+
+  enum SquareKind {
+    @js("square") Square;
+  }
+
+  enum PolygonKind {
+    @js("square") Square;
+    @js("triangle") Triangle;
+  }
+
+  enum DeniedReason {
+    @js("denied") Denied;
+  }
+
+  enum AbortedName {
+    @js("AbortError") AbortError;
+  }
+
+  enum DrawResult {
+    @js(instance = Square[side: f64]) Square(Square);
+    Polygon(Polygon);
+  }
+
+  enum FailResult {
+    Denied(Denied);
+    Hazard(Hazard);
+  }
+
+  enum AbortResult {
+    Aborted(Aborted);
+    Error(Error);
+  }
+
+  export { Shape, draw, fail, abort, Square, Polygon, Denied, Aborted };
+}
+
+module "module-arms/solids" {
+  class Solid {
+    get faces(): f64;
+  }
+
+  @js(instance = Solid[kind = "cube"])
+  interface Cube extends Solid {
+    get kind(): CubeKind;
+  }
+
+  @js(instance = "module-arms".Shape[kind = "tile"])
+  interface Tile extends "module-arms".Shape {
+    get kind(): TileKind;
+  }
+
+  @js(instance = Hazard[reason = "cracked"])
+  interface Cracked extends Hazard {
+    get reason(): CrackedReason;
+  }
+
+  @js(instance = Solid[kind = "brick"])
+  interface Brick extends Solid {
+    get kind(): BrickKind;
+    get weight(): f64;
+  }
+
+  @js(instance = Solid[kind = "brick"] | Solid[kind = "slab"])
+  interface Block extends Solid {
+    get kind(): BlockKind;
+    get weight(): str;
+  }
+
+  cast(key: str): CastResult throws;
+  lay(key: str): LayResult throws;
+
+  enum CubeKind {
+    @js("cube") Cube;
+  }
+
+  enum TileKind {
+    @js("tile") Tile;
+  }
+
+  enum CrackedReason {
+    @js("cracked") Cracked;
+  }
+
+  enum BrickKind {
+    @js("brick") Brick;
+  }
+
+  enum BlockKind {
+    @js("brick") Brick;
+    @js("slab") Slab;
+  }
+
+  enum CastResult {
+    Cube(Cube);
+    Tile(Tile);
+    Cracked(Cracked);
+    Solid(Solid);
+  }
+
+  enum LayResult {
+    @js(instance = Brick[weight: f64]) Brick(Brick);
+    Block(Block);
+  }
+
+  export { Solid, cast, lay, Cube, Tile, Cracked, Brick, Block };
+}

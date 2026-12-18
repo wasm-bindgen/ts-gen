@@ -101,7 +101,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = [level = 0] | [level = 1] | [level = 2])]
+    # [wasm_bindgen (extends = Object , is_type_of = { level : 0 | 1 | 2 })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Levels;
     #[wasm_bindgen(method, getter)]
