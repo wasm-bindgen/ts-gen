@@ -45,6 +45,7 @@ mod generic_type_level;
 mod generic_type_level_mono;
 mod global_scope;
 mod global_scope_export;
+mod instance_forms;
 mod interface_arms;
 mod intersection;
 mod iterables;

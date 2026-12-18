@@ -82,6 +82,7 @@ integration-tests/
 ├── tests/<name>.rs            # hand-written integration tests, each a module of `main.rs`,
 │                              #   the one test binary
 ├── js/<lib-name>/             # backing JS packages for tests that run (file: deps)
+├── ir/<name>.tw               # IR written by hand, for a test of what no `.d.ts` lowers to
 └── build.rs                   # generates per-test bindings from `tests/fixtures/*.tw`
 
 fuzz/                          # ts-gen-fuzz: generators and oracles over the IR (fuzz/README.md)
@@ -182,7 +183,9 @@ Four layers:
    correctness. Lives in its own crate that only builds for `wasm32`.
    Its bindings are generated from the fixtures' IR, and its test files
    are the modules of one binary, so a test's JS shares its globals with
-   every other's.
+   every other's. A test with no fixture of its name reads the IR of
+   that name in `integration-tests/ir/`, written by hand: only for what
+   no `.d.ts` lowers to, as nothing holds it to a declaration file.
 4. **Corpus check** (`just test-corpus`) — the whole pipeline on real
    declaration files, at the versions `integration-tests/package.json`
    pins: `@cloudflare/workers-types` (default and mono) and TypeScript's

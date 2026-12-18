@@ -13,8 +13,10 @@ use ts_gen_wasm_bindgen::PromiseReturns;
 /// have a matching test file are simply not touched.
 ///
 /// The IR is the one `tests/lower.rs` holds to the fixture's `.d.ts`, and
-/// no `.d.ts` is read here. Its first line holds the generator's arguments
-/// from the fixture's `//! @ts-gen` directive:
+/// no `.d.ts` is read here. A test file with no fixture has the IR of
+/// its name in `integration-tests/ir/`, written by hand for what no
+/// `.d.ts` lowers to, which is validated here. Its first line holds the
+/// generator's arguments from the fixture's `//! @ts-gen` directive:
 ///   - `--lib-name <name>` is the wasm-bindgen `module = "..."` string of a
 ///     fixture with top-level exports. That module and the globals are
 ///     emitted, at the top level.
@@ -43,6 +45,7 @@ fn main() {
         .parent()
         .expect("integration-tests is expected to live one level below the workspace root");
     let fixtures_dir = workspace_dir.join("tests/fixtures");
+    let written_dir = crate_dir.join("ir");
     let tests_dir = crate_dir.join("tests");
 
     // `just test-corpus` compiles the bindings of real declaration files
@@ -53,7 +56,7 @@ fn main() {
         return corpus(Path::new(&dir), &out_dir);
     }
 
-    let entries = discover_entries(&tests_dir, &fixtures_dir);
+    let entries = discover_entries(&tests_dir, &fixtures_dir, &written_dir);
 
     let next = AtomicUsize::new(0);
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
@@ -92,6 +95,7 @@ fn main() {
     // Re-run if test files are added/removed or fixtures change.
     println!("cargo:rerun-if-changed={}", tests_dir.display());
     println!("cargo:rerun-if-changed={}", fixtures_dir.display());
+    println!("cargo:rerun-if-changed={}", written_dir.display());
 }
 
 /// The lib's source: each of `mods`, a file of that name in `out_dir`, as
@@ -142,8 +146,11 @@ struct Entry {
     /// snake_case test stem — used as the Rust `pub mod` name.
     mod_name: String,
     /// Absolute path to the fixture's IR,
-    /// `<workspace>/tests/fixtures/<kebab>.tw`, or its `.strict.tw`.
+    /// `<workspace>/tests/fixtures/<kebab>.tw`, or its `.strict.tw`, or
+    /// to the one written by hand, `integration-tests/ir/<kebab>.tw`.
     ir_path: PathBuf,
+    /// Whether the IR is written by hand, which no lowering validates.
+    written: bool,
     /// The generator's arguments from the IR's first line.
     fixture: Directive,
     /// The configuration flags of the test file's directive.
@@ -154,8 +161,9 @@ struct Entry {
 const GENERATOR: &str = "// ts-gen-wasm-bindgen";
 
 /// Pair every `integration-tests/tests/<name>.rs` with the IR of the
-/// fixture `<kebab>`. Panic if a test file has no matching fixture.
-fn discover_entries(tests_dir: &Path, fixtures_dir: &Path) -> Vec<Entry> {
+/// fixture `<kebab>`, or else the one of that name in `written_dir`.
+/// Panic if a test file has neither.
+fn discover_entries(tests_dir: &Path, fixtures_dir: &Path, written_dir: &Path) -> Vec<Entry> {
     let mut entries = Vec::new();
 
     let read_dir = std::fs::read_dir(tests_dir)
@@ -190,8 +198,17 @@ fn discover_entries(tests_dir: &Path, fixtures_dir: &Path) -> Vec<Entry> {
         // `<name>` fixture under the flags its directive sets.
         let kebab = stem.replace('_', "-");
         let mut base = kebab.as_str();
-        let mut ir_path = fixtures_dir.join(format!("{base}.{ir}"));
-        while !ir_path.is_file() {
+        let found = |base: &str| {
+            let at = |dir: &Path| dir.join(format!("{base}.{ir}"));
+            [fixtures_dir, written_dir]
+                .into_iter()
+                .map(at)
+                .find(|path| path.is_file())
+        };
+        let ir_path = loop {
+            if let Some(path) = found(base) {
+                break path;
+            }
             let Some(shorter) = ["-mono", "-strict", "-promise", "-async"]
                 .iter()
                 .find_map(|suffix| base.strip_suffix(suffix))
@@ -203,14 +220,14 @@ fn discover_entries(tests_dir: &Path, fixtures_dir: &Path) -> Vec<Entry> {
                 );
             };
             base = shorter;
-            ir_path = fixtures_dir.join(format!("{base}.{ir}"));
-        }
+        };
 
         let text = std::fs::read_to_string(&ir_path).unwrap_or_default();
         let fixture = parse_directive(directive_lines(&text, GENERATOR).take(1));
 
         entries.push(Entry {
             mod_name: stem.to_string(),
+            written: ir_path.starts_with(written_dir),
             ir_path,
             fixture,
             test,
@@ -293,6 +310,13 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
         .unwrap_or_else(|e| panic!("Failed to read {}: {e}", entry.ir_path.display()));
     let ir = ts_gen_abi::text::parse(&text)
         .unwrap_or_else(|e| panic!("Failed to parse {}: {e}", entry.ir_path.display()));
+    if entry.written {
+        if let Err(errors) = ts_gen_abi::validate::validate(&ir) {
+            let errors: Vec<String> = errors.iter().map(ToString::to_string).collect();
+            let path = entry.ir_path.display();
+            panic!("{path} doesn't validate: {}", errors.join("; "));
+        }
+    }
 
     // A fixture with a `--lib-name` module has that module as a root, so
     // codegen emits it, at the top level, with the fixture's ambient
