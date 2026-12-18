@@ -892,7 +892,11 @@ one whose `content` is a string as `EasyMessage`, whatever its role.
   property of a type parameter's type is held to whatever kind is asked,
   as each use of the type decides what it is, and an `i64` or a `u64`,
   or an enum of one, is held to a number and to a bigint, being read
-  from either. A property the later arm
+  from either. A property of a class's or an interface's type is held
+  to an array, which its value may be, as a test takes the two
+  ([IR.md §4](IR.md#instance)): `interface StringList extends
+  Array<string>` is an interface like any other in the IR, so
+  `content: string[]` isn't told from `content: Blob`. A property the later arm
   doesn't declare, an optional one, and one of `any` aren't held to a
   kind: `content` of `EasyMessage` holds a string too.
 * The arm is told from every alternative it takes or from none, by one

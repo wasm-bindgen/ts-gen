@@ -23,8 +23,8 @@ use ts_gen_abi::union;
 #[derive(Default)]
 struct May {
     /// Each value, as the kinds a check of it takes: two for an `i64`,
-    /// a bigint or a number, and none for one no kind's word names: an
-    /// object, a function, a symbol.
+    /// a bigint or a number, the class of an object, and none for one
+    /// no kind names: a function, a buffer, a promise.
     values: Vec<Vec<PropKind<Head>>>,
     /// `null` or `undefined`.
     empty: bool,
@@ -76,7 +76,12 @@ impl May {
                         None => self.arms(symbols, &r.path, cx, depth),
                     }
                 }
-                _ => self.values.push(value(union::kind(symbols, &bare, cx))),
+                // An object, of the class or interface it names or of
+                // one the IR doesn't declare.
+                _ => {
+                    let class = instance::class(symbols, &r.path, cx);
+                    self.values.push(vec![PropKind::Class(class)]);
+                }
             },
             _ => self.values.push(value(union::kind(symbols, &bare, cx))),
         }
@@ -118,10 +123,15 @@ impl May {
     }
 
     /// Whether every value may be of `kind`, for all the type says: a
-    /// type parameter may be given that kind, and a value checked as one
-    /// of two kinds may be of either.
-    fn only(&self, kind: &PropKind<Head>) -> bool {
-        let may = |v: &Vec<PropKind<Head>>| v.contains(kind);
+    /// type parameter may be given that kind, a value checked as one of
+    /// two kinds may be of either, and an object may be an array, as a
+    /// test takes the two ([`instance::excludes`]).
+    fn only(&self, symbols: &Symbols<'_>, kind: &PropKind<Head>) -> bool {
+        let kind = Holds::Kind(kind.clone());
+        let may = |v: &Vec<PropKind<Head>>| {
+            v.iter()
+                .any(|k| !instance::excludes(symbols, &Holds::Kind(k.clone()), &kind))
+        };
         self.open
             || !self.empty && !self.any && !self.values.is_empty() && self.values.iter().all(may)
     }
@@ -236,7 +246,7 @@ fn telling(
             };
             let confined = theirs
                 .iter()
-                .any(|(theirs, may)| theirs == name && may.only(&kind));
+                .any(|(theirs, may)| theirs == name && may.only(symbols, &kind));
             let asked = Alt {
                 head: None,
                 props: vec![(name.to_string(), Holds::Kind(kind.clone()))],

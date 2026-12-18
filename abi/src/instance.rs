@@ -225,7 +225,7 @@ fn holds(symbols: &Symbols<'_>, x: &Holds<Head>, y: &Holds<Head>) -> bool {
 /// Whether no property passes both `x` and `y`: two literals, a literal
 /// and a kind it isn't of, or two kinds no value is both of. An array
 /// may be a class's instance, and one class's another's.
-fn excludes(symbols: &Symbols<'_>, x: &Holds<Head>, y: &Holds<Head>) -> bool {
+pub fn excludes(symbols: &Symbols<'_>, x: &Holds<Head>, y: &Holds<Head>) -> bool {
     use PropKind::{Array, Class};
     match (x, y) {
         (Holds::There, _) | (_, Holds::There) => false,

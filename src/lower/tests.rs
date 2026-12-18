@@ -3146,8 +3146,6 @@ fn a_property_tells_arms_apart_where_the_later_arm_may_hold_another_kind() {
         ("content: string[] | undefined;", true),
         ("content: string | string[];", true),
         ("content: string;", true),
-        ("content: Blob;", true),
-        ("content: { length: number };", true),
         // Any value, as written or as a type that isn't evaluated reads.
         ("content: any;", true),
         ("content: unknown;", true),
@@ -3159,6 +3157,9 @@ fn a_property_tells_arms_apart_where_the_later_arm_may_hold_another_kind() {
         ("content: readonly string[];", false),
         ("content: List;", false),
         ("content: string[] | number[];", false),
+        // An object may be an array.
+        ("content: Blob;", false),
+        ("content: { length: number };", false),
         // It declares it only as a method, which is no array.
         ("content(): string[];", true),
     ] {
@@ -3185,6 +3186,67 @@ fn a_property_tells_arms_apart_where_the_later_arm_may_hold_another_kind() {
             }
         }
     }
+}
+
+/// A class's instance may be an array, as a test takes it
+/// (`instance::excludes`), and so may an interface's value, which is any
+/// object: the IR names neither as extending `Array`. An arm isn't told
+/// by its array from a later arm that holds one of those alone.
+#[test]
+fn an_array_isnt_told_from_an_object_that_may_be_one() {
+    let told = "@js(instance = Narrow[content: arr]) Narrow(Narrow);";
+    for (wide, tells) in [
+        ("content: StringList;", false),
+        ("content: MyArr;", false),
+        ("content: TemplateStringsArray;", false),
+        ("content: RegExpMatchArray;", false),
+        ("content: MyArr | StringList;", false),
+        ("content: Blob;", false),
+        ("content: { length: number };", false),
+        ("content: ArrayBuffer;", false),
+        ("content: Uint8Array;", false),
+        // A string is none, nor is a function or a promise.
+        ("content: string | MyArr;", true),
+        ("content: () => void;", true),
+        ("content: Promise<string[]>;", true),
+    ] {
+        let src = format!(
+            "interface StringList extends Array<string> {{ extra: number }}\n\
+             declare class MyArr extends Array<string> {{}}\n\
+             declare class Blob {{ readonly size: number; }}\n\
+             interface Narrow {{ role: \"user\"; content: string[]; }}\n\
+             interface Wide {{ role: \"user\" | \"assistant\"; {wide} }}\n\
+             declare function read(): Wide | Narrow;"
+        );
+        let (text, mut warnings) = arms_ir(&src);
+        warnings.retain(|w| w.starts_with("`read()`"));
+        let arms = arms_of(&text, "ReadResult");
+        match tells {
+            true => {
+                assert_eq!(arms, [told, "Wide(Wide);"], "{wide}");
+                assert_eq!(warnings, [] as [&str; 0], "{wide}");
+            }
+            false => {
+                assert_eq!(arms, ["Narrow(Narrow);", "Wide(Wide);"], "{wide}");
+                assert_eq!(warnings.len(), 1, "{wide}: {warnings:#?}");
+            }
+        }
+    }
+    // A string is told from each of them: no object is one.
+    let src = r#"
+declare class MyArr extends Array<string> {}
+interface Narrow { role: "user"; content: string; }
+interface Wide { role: "user" | "assistant"; content: MyArr; }
+declare function read(): Wide | Narrow;"#;
+    let (text, warnings) = arms_ir(src);
+    assert_eq!(
+        arms_of(&text, "ReadResult"),
+        [
+            "@js(instance = Narrow[content: str]) Narrow(Narrow);",
+            "Wide(Wide);"
+        ]
+    );
+    assert_eq!(warnings, [] as [&str; 0]);
 }
 
 /// The earlier arm's property is one it requires, of one kind a test can
