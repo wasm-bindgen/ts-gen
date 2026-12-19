@@ -499,7 +499,8 @@ copy. The slice is tagged `#[wasm_bindgen(slice = "copy")]` so JS
 receives a fresh typed array it owns rather than a view of linear memory
 (which would dangle if the callee retained it or memory grew during the
 call). The enum's list of numbers is the copy's to pass, so it binds
-nothing of its own, an `arr<bigint>` beside a 64-bit array included:
+nothing of its own, an `arr<bigint>` beside a 64-bit array and a list
+of the typed array's own element (`Float32Array | arr<f32>`) included:
 
 ```rs
 pub fn take(values: &Uint8Array);
