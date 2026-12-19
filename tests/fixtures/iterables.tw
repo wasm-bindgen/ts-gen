@@ -54,3 +54,21 @@ interface Lines {
 }
 
 lines(): Lines throws;
+
+class Table {
+  new() throws;
+  set(key: str, value: f64) throws;
+  keys(): MapIterator<Str> throws;
+  values(): MapIterator<F64> throws;
+  sorted(): ArrayIterator<Str> throws;
+  distinct(): SetIterator<F64> throws;
+  cursor(): TableIterator<Str> throws;
+  pages(): AsyncIteratorObject<Str> throws;
+  @js(symbol = iterator)
+  iterator(): MapIterator<Tuple<str, f64>> throws;
+}
+
+interface TableIterator<T> extends IteratorObject<T> {
+  @js(symbol = iterator)
+  iterator(): TableIterator<T> throws;
+}

@@ -2378,14 +2378,33 @@ families share a single dispatch:
 | ------------------------ | ------------------------------- |
 | `Iterator<T>`            | `js_sys::Iterator<T>`           |
 | `IterableIterator<T>`    | `js_sys::Iterator<T>`           |
+| `IteratorObject<T>`      | `js_sys::Iterator<T>`           |
+| `ArrayIterator<T>`, `MapIterator<T>`, `SetIterator<T>` | `js_sys::Iterator<T>` |
 | `AsyncIterator<T>`       | `js_sys::AsyncIterator<T>`      |
 | `AsyncIterableIterator<T>` | `js_sys::AsyncIterator<T>`    |
+| `AsyncIteratorObject<T>` | `js_sys::AsyncIterator<T>`      |
 
 The inner `T` lowers like any other generic argument: type
 parameters lower to a bare ident (with the surrounding method or
 type carrying a `<T: ::wasm_bindgen::JsGeneric>` bound), tuples
 become `ArrayTuple<…>` (a tuple of one keeps its comma,
 `ArrayTuple<(T,)>`), primitives become their JS wrapper forms.
+
+The iterator objects are what the built-ins return (`Map.keys()` is a
+`MapIterator<K>`), and what the web platform's own iterators extend. A
+type that extends one extends the js-sys type, at `JsValue` as the
+attribute takes a bare path, so it has its `next()`:
+
+```ts
+interface HeadersIterator<T> extends IteratorObject<T, BuiltinIteratorReturn, unknown> {
+  [Symbol.iterator](): HeadersIterator<T>;
+}
+```
+
+```rust
+#[wasm_bindgen(extends = Iterator, extends = Object, is_type_of = JsValue::is_object)]
+pub type HeadersIterator<T: ::wasm_bindgen::JsGeneric = JsValue>;
+```
 
 ## `Iterable<T>` returns synthesize a wrapper with `[Symbol.iterator]()`
 

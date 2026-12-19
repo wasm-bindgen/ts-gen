@@ -30,15 +30,16 @@ wasm-bindgen-test = "0.3.78"
 # for sequences, #5440, #5445 and #5390's real-generic js-sys element types)
 # with the open js-sys and macro changes the mono bindings use (#5375, #5441,
 # #5443, #5448, #5450, #5484), #5514's boolean and number literals as
-# enum variants, #5532's `is_type_of` that is a test in JS and #5533's kind
-# of value a property holds there and `is_type_of` on a union's variant,
-# until these ship in a release. The tag survives rebases of the branches.
+# enum variants, #5532's `is_type_of` that is a test in JS, #5533's kind
+# of value a property holds there and `is_type_of` on a union's variant and
+# #5538's `PartialEq` and `Eq` on js-sys's iterators, until these ship in a
+# release. The tag survives rebases of the branches.
 # All four crates must come from the same source.
 [patch.crates-io]
-js-sys = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-499d9dd0" }
-wasm-bindgen = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-499d9dd0" }
-wasm-bindgen-futures = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-499d9dd0" }
-wasm-bindgen-test = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/is-type-of-paths-499d9dd0" }
+js-sys = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/iterator-eq-fecf3a81" }
+wasm-bindgen = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/iterator-eq-fecf3a81" }
+wasm-bindgen-futures = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/iterator-eq-fecf3a81" }
+wasm-bindgen-test = { git = "https://github.com/wasm-bindgen/wasm-bindgen", tag = "ts-gen/iterator-eq-fecf3a81" }
 
 [package]
 categories = ["wasm", "development-tools::ffi"]

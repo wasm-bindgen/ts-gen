@@ -13,7 +13,9 @@
 //! (`wasm-bindgen/tests/snapshot.rs`, `integration-tests/build.rs`), and
 //! none reads a `.d.ts`. A fixture of `tests/lower/` is lowered as
 //! `ts-gen --ir` lowers it, against the libs it names, for the generators
-//! that take any IR.
+//! that take any IR. `dom/dom.d.ts` is lowered as a fixture of
+//! `tests/fixtures/` is, into `dom/dom.tw`: the whole of TypeScript's
+//! `lib.dom.d.ts`, which no snapshot test renders.
 //!
 //! Fixtures take `//! @ts-gen` directives: `--lib-name`, `--input`,
 //! `--annotate`, `--attr`, `--provides`, `--no-cancel`, `--strict-nullable`,
@@ -269,7 +271,13 @@ struct Snapshot {
 }
 
 fn snapshot_list() -> Vec<Snapshot> {
-    let mut out = Vec::new();
+    // The web platform's declarations, lowered as a fixture is.
+    let mut out = vec![Snapshot {
+        path: root().join("dom/dom.tw"),
+        fixture: root().join("dom/dom.d.ts"),
+        to: For::Generator,
+        strict: false,
+    }];
     for (dir, to) in [("tests/fixtures", For::Generator), ("tests/lower", For::Ir)] {
         let dir = root().join(dir);
         for name in stems(&dir, ".d.ts") {
