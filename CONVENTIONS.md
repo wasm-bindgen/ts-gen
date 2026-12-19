@@ -3656,7 +3656,10 @@ getter annotated `@throws {X}` is the exception. It emits `getter,
 catch` returning `Result<T, X>`, for instance and static getters and a
 [variable](#variables)'s read alike.
 This applies with or without `--fallible`: there is no `try_` form for a
-getter, so an explicit annotation has only one possible lowering.
+getter, so an explicit annotation has only one possible lowering. A
+getter the IR states a bare `throws` on (`get plain(): f64 throws;`),
+which no `.d.ts` lowers to, catches under `--fallible` alone, as
+`Result<T, JsValue>`.
 Setters never catch. The annotation is the input's own: a side file's
 or an `--attr`'s leaves the getter's IR without a `throws`
 ([LOWERING.md](LOWERING.md#--annotate-side-files)), so it stays

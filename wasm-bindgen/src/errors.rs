@@ -30,7 +30,8 @@ const ERROR_CLASSES: &[&str] = &[
 pub(crate) struct Failure {
     /// The `E` of the `Result` its catching bindings return.
     pub(crate) error: TokenStream,
-    /// Whether the IR names its classes: a getter catches only then.
+    /// Whether the IR names its classes: a getter catches only then,
+    /// `--fallible` aside.
     pub(crate) typed: bool,
 }
 
@@ -578,6 +579,19 @@ mod tests {
                 "pub fn try_go(this: &A) -> Result<String, RangeError>;",
                 "#[wasm_bindgen(method, getter, catch)]\n    pub fn size(this: &A) -> Result<f64, RangeError>;",
                 "#[wasm_bindgen(method, getter)]\n    pub fn plain(this: &A) -> f64;",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_getter_that_throws_catches_under_fallible() {
+        let ir = "class A { get plain(): f64 throws; get safe(): f64; }";
+        has(
+            ir,
+            &GenerateOptions::new().fallible(true),
+            &[
+                "#[wasm_bindgen(method, getter, catch)]\n    pub fn plain(this: &A) -> Result<f64, JsValue>;",
+                "#[wasm_bindgen(method, getter)]\n    pub fn safe(this: &A) -> f64;",
             ],
         );
     }

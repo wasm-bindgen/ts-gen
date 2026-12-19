@@ -194,7 +194,9 @@ impl<'a> Gen<'a> {
         // names its own after.
         let fresh_name = |p: &&TypeParam| of_type.iter().all(|t| t.name != p.name);
         let own: Vec<&TypeParam> = m.tparams.iter().filter(fresh_name).collect();
-        let typed = failure.as_ref().is_some_and(|f| f.typed);
+        // A getter catches the classes the IR names, and under `--fallible`
+        // whatever it states.
+        let typed = (failure.as_ref()).is_some_and(|f| f.typed || self.options.fallible);
         let fails = failure.is_some();
         let error = failure.map_or_else(|| self.error_type(), |f| f.error);
         let ns = js_namespace_attr(&self.js_namespace(at));
