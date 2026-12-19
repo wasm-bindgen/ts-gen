@@ -11,15 +11,15 @@ use ts_gen_integration_tests::webidl_upcast::{
 };
 
 fn size(blob: &Blob) -> f64 {
-    blob.size()
+    blob.size().unwrap()
 }
 
 #[wasm_bindgen_test]
 fn an_interface_derefs_to_its_parent() {
-    let file = File::new(&[BlobPart::from("abc")], "a.txt").unwrap();
+    let file = File::new(&[BlobPart::from("abc")], "a.txt");
     assert_eq!(size(&file), 3.0);
     assert_eq!(file.name(), "a.txt");
-    let event = CustomEvent::new("ping").unwrap();
+    let event = CustomEvent::new("ping");
     let parent: &Event = &event;
     assert_eq!(parent.type_(), "ping");
 }
@@ -31,8 +31,8 @@ fn an_interface_is_an_instance_of_each_ancestor() {
     assert!(signal.is_instance_of::<Object>());
     let target: EventTarget = signal.into();
     assert!(target.dyn_into::<AbortSignal>().is_ok());
-    let file = File::new(&[], "a.txt").unwrap();
+    let file = File::new(&[], "a.txt");
     let blob: Blob = file.into();
     assert!(blob.is_instance_of::<File>());
-    assert!(!Blob::new().unwrap().is_instance_of::<File>());
+    assert!(!Blob::new().is_instance_of::<File>());
 }

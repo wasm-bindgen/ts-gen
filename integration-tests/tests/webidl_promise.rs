@@ -11,13 +11,13 @@ use ts_gen_integration_tests::webidl_promise::{Blob, BlobPart, Body, Response};
 
 #[wasm_bindgen_test]
 async fn a_promise_of_a_string_is_awaited() {
-    let blob = Blob::new_with_blob_parts(&[BlobPart::from("a"), BlobPart::from("b")]).unwrap();
+    let blob = Blob::new_with_blob_parts(&[BlobPart::from("a"), BlobPart::from("b")]);
     assert_eq!(blob.text().await.unwrap(), "ab");
 }
 
 #[wasm_bindgen_test]
 async fn a_promise_is_returned_as_one() {
-    let blob = Blob::new_with_blob_parts(&[BlobPart::from("ab")]).unwrap();
+    let blob = Blob::new_with_blob_parts(&[BlobPart::from("ab")]);
     let text: JsString = JsFuture::from(blob.text_promise())
         .await
         .unwrap()

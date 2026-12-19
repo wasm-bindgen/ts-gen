@@ -15,8 +15,8 @@ fn record(object: &str) -> Object<JsString> {
 #[wasm_bindgen_test]
 fn a_record_argument_is_an_object_of_its_values() {
     let headers = Headers::new_with_record(&record("({ a: '1', b: '2' })")).unwrap();
-    assert_eq!(headers.get("a").as_deref(), Some("1"));
-    assert_eq!(headers.get("b").as_deref(), Some("2"));
+    assert_eq!(headers.get("a").unwrap().as_deref(), Some("1"));
+    assert_eq!(headers.get("b").unwrap().as_deref(), Some("2"));
     let params = UrlSearchParams::new_with_record(&record("({ q: 'x y' })")).unwrap();
     assert_eq!(params.to_string(), "q=x+y");
 }

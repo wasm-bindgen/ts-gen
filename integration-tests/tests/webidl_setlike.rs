@@ -20,7 +20,9 @@ fn install() {
 #[wasm_bindgen_test]
 fn a_setlike_is_a_set() {
     install();
-    let states = CustomStateSet::new().unwrap();
+    let states: CustomStateSet = js_sys::eval("new CustomStateSet()")
+        .unwrap()
+        .unchecked_into();
     assert!(states.is_instance_of::<Set>());
     let set: &Set = &states;
     set.add(&"checked".into());

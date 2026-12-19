@@ -43,8 +43,9 @@ use ts_gen_wasm_bindgen::PromiseReturns;
 ///
 /// A test of a declaration file too large to bind whole names its IR and
 /// what it takes of it: `//! @ts-gen --ir dom/dom.tw --export Headers` is
-/// `Headers` of the web platform, and the types its bindings reach. None
-/// of them is `web_sys`'s, and the standard library is `js_sys`'s.
+/// `Headers` of the web platform, and the types its bindings reach, under
+/// the arguments that head the IR: `dom.tw`'s `--fallible`. None of them
+/// is `web_sys`'s, and the standard library is `js_sys`'s.
 fn main() {
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let crate_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -206,9 +207,10 @@ fn discover_entries(
                 "{}: `--ir` names the IR, which `--strict-nullable` doesn't choose",
                 path.display()
             );
+            let text = std::fs::read_to_string(&ir_path).unwrap_or_default();
             let fixture = Directive {
                 exports: test.exports.clone(),
-                ..Default::default()
+                ..parse_directive(directive_lines(&text, GENERATOR).take(1))
             };
             entries.push(Entry {
                 mod_name: stem.to_string(),
@@ -373,7 +375,7 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
 
     let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .experimental_generic_mono(entry.test.experimental_generic_mono)
-        .fallible(entry.test.fallible)
+        .fallible(entry.test.fallible || entry.fixture.fallible)
         .promise_returns(entry.test.promise_returns.unwrap_or(PromiseReturns::Both))
         .features(entry.fixture.cargo_features)
         .roots(roots);

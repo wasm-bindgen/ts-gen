@@ -41,8 +41,9 @@ test-kotlin *ARGS="":
 test-zena *ARGS="":
     RUST_BACKTRACE=1 cargo +stable test -p zena-bindgen {{ARGS}}
 
-# Re-bless all snapshots: the IRs of the fixtures first, then what each generator makes of them
+# Re-bless all snapshots: dom/dom.tw and the IRs of the fixtures, then what each generator makes of them
 test-overwrite:
+    RUST_BACKTRACE=1 BLESS=1 cargo +stable test -p ts-gen --test dom
     RUST_BACKTRACE=1 BLESS=1 cargo +stable test -p ts-gen --test lower
     RUST_BACKTRACE=1 BLESS=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p zena-bindgen -p rust-bridge-experiment
 
@@ -118,9 +119,9 @@ test-corpus names="workers_types workers_types_mono dom" apis="stable unstable":
         case $name in
             workers_types) generate $workers $name & ;;
             workers_types_mono) generate $workers $name -- --experimental-generic-mono --fallible & ;;
-            # The IR `tests/lower.rs` holds to lib.dom, left out of mono: its
-            # bindings there don't compile yet.
-            dom) generate dom/dom.tw $name & ;;
+            # The IR `tests/dom.rs` holds to lib.dom, under the arguments that
+            # head it, left out of mono: its bindings there don't compile yet.
+            dom) generate dom/dom.tw $name -- $(sed -n '1s|^// ts-gen-wasm-bindgen||p' dom/dom.tw) & ;;
             *) echo "no corpus is named $name"; exit 1 ;;
         esac
         runs="$runs $!"

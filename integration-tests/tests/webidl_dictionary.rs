@@ -27,7 +27,7 @@ fn a_dictionary_inherits_its_parents_members() {
         .build();
     let parent: &EventInit = &init;
     assert_eq!(parent.cancelable(), Some(true));
-    let event = CustomEvent::new_with_event_init_dict("ping", &init).unwrap();
+    let event = CustomEvent::new_with_event_init_dict("ping", &init);
     assert!(event.cancelable());
     assert_eq!(event.detail(), "payload");
 
@@ -36,15 +36,15 @@ fn a_dictionary_inherits_its_parents_members() {
         .last_modified(7.0)
         .build();
     let _: &BlobPropertyBag = &bag;
-    let file = File::new_with_options(&[BlobPart::from("abc")], "a.txt", &bag).unwrap();
+    let file = File::new_with_options(&[BlobPart::from("abc")], "a.txt", &bag);
     assert_eq!(file.type_(), "text/plain");
-    assert_eq!(file.last_modified(), 7.0);
+    assert_eq!(file.last_modified().unwrap(), 7.0);
 }
 
 #[wasm_bindgen_test]
 fn a_required_member_is_an_argument_of_the_factory() {
-    let params = AesKeyGenParams::new("AES-GCM", 256.0);
-    assert_eq!(params.length(), 256.0);
+    let params = AesKeyGenParams::new("AES-GCM", 256);
+    assert_eq!(params.length(), 256);
     let algorithm: &Algorithm = &params;
     assert_eq!(algorithm.name(), "AES-GCM");
     assert_eq!(Object::keys(&params).length(), 2);

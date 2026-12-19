@@ -39,8 +39,8 @@ fn strings(iterator: &Iterator) -> Vec<String> {
 #[wasm_bindgen_test]
 fn a_value_iterable_iterates_its_values() {
     install();
-    let list = DomTokenList::new().unwrap();
-    list.add(&[JsValue::from("a"), JsValue::from("b")]);
+    let list: DomTokenList = js_sys::eval("new DOMTokenList()").unwrap().unchecked_into();
+    list.add(&[JsValue::from("a"), JsValue::from("b")]).unwrap();
     let tokens: Vec<String> = (&list).into_iter().map(String::from).collect();
     assert_eq!(tokens, ["a", "b"]);
 }
@@ -48,8 +48,8 @@ fn a_value_iterable_iterates_its_values() {
 #[wasm_bindgen_test]
 fn a_pair_iterable_yields_its_entries() {
     let headers = Headers::new().unwrap();
-    headers.append("b", "2");
-    headers.append("a", "1");
+    headers.append("b", "2").unwrap();
+    headers.append("a", "1").unwrap();
     assert_eq!(strings(&headers.keys()), ["a", "b"]);
     assert_eq!(strings(&headers.values()), ["1", "2"]);
     let entry = headers.entries().next().unwrap().value();
@@ -65,13 +65,13 @@ fn a_pair_iterable_yields_its_entries() {
 #[wasm_bindgen_test]
 fn a_pair_iterable_keeps_repeated_keys() {
     let params = UrlSearchParams::new_with_str("a=1&a=2").unwrap();
-    assert_eq!(params.size(), 2.0);
+    assert_eq!(params.size(), 2);
     assert_eq!(strings(&params.values()), ["1", "2"]);
 }
 
 #[wasm_bindgen_test]
 async fn an_async_iterable_yields_its_values() {
-    let blob = Blob::new_with_blob_parts(&[BlobPart::from("abc")]).unwrap();
+    let blob = Blob::new_with_blob_parts(&[BlobPart::from("abc")]);
     let chunks = blob.stream().values();
     let mut bytes = Vec::new();
     loop {

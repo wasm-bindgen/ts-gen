@@ -21,11 +21,11 @@ fn a_callback_function_is_called_with_its_arguments() {
         types.borrow_mut().push(event.type_())
     });
     let listener: &EventListener = listener.as_ref().unchecked_ref();
-    let target = EventTarget::new().unwrap();
-    target.add_event_listener("ping", listener);
-    assert!(target.dispatch_event(&Event::new("ping").unwrap()));
-    target.remove_event_listener("ping", listener);
-    target.dispatch_event(&Event::new("ping").unwrap());
+    let target = EventTarget::new();
+    target.add_event_listener("ping", listener).unwrap();
+    assert!(target.dispatch_event(&Event::new("ping")).unwrap());
+    target.remove_event_listener("ping", listener).unwrap();
+    target.dispatch_event(&Event::new("ping")).unwrap();
     assert_eq!(*seen.borrow(), ["ping"]);
 }
 
@@ -36,10 +36,12 @@ fn a_callback_interface_is_an_object_of_its_operation() {
     )
     .unwrap()
     .unchecked_into();
-    let target = EventTarget::new().unwrap();
-    target.add_event_listener_with_event_listener_object("ping", &object);
-    target.dispatch_event(&Event::new("ping").unwrap());
-    target.dispatch_event(&Event::new("pong").unwrap());
+    let target = EventTarget::new();
+    target
+        .add_event_listener_with_event_listener_object("ping", &object)
+        .unwrap();
+    target.dispatch_event(&Event::new("ping")).unwrap();
+    target.dispatch_event(&Event::new("pong")).unwrap();
     let handled = js_sys::eval("handledEvents.join()").unwrap();
     assert_eq!(handled.as_string().as_deref(), Some("ping"));
 }
@@ -47,8 +49,8 @@ fn a_callback_interface_is_an_object_of_its_operation() {
 #[wasm_bindgen_test]
 fn a_typed_callback_states_its_parameters() {
     let headers = Headers::new().unwrap();
-    headers.append("a", "1");
-    headers.append("b", "2");
+    headers.append("a", "1").unwrap();
+    headers.append("b", "2").unwrap();
     let seen = Rc::new(RefCell::new(Vec::new()));
     let pairs = seen.clone();
     let each = Closure::<dyn FnMut(JsString, JsString, Headers)>::new(

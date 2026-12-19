@@ -6,7 +6,7 @@ use js_sys::TypeError;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_test::*;
 
-use ts_gen_integration_tests::webidl_throws::{try_atob, DomException, Headers, Url};
+use ts_gen_integration_tests::webidl_throws::{atob, DomException, Headers, Url};
 
 #[wasm_bindgen_test]
 fn a_constructor_that_throws_is_an_error() {
@@ -18,16 +18,23 @@ fn a_constructor_that_throws_is_an_error() {
 #[wasm_bindgen_test]
 fn an_operation_that_throws_is_an_error() {
     let headers = Headers::new().unwrap();
-    assert!(headers.try_append("a", "1").is_ok());
-    let error = headers.try_append("not a name", "1").unwrap_err();
+    assert!(headers.append("a", "1").is_ok());
+    let error = headers.append("not a name", "1").unwrap_err();
     assert!(error.is_instance_of::<TypeError>());
+}
+
+// `dom/throws.txt` lists neither.
+#[wasm_bindgen_test]
+fn what_no_list_names_is_no_result() {
+    let _: bool = Url::can_parse("example");
+    let _: Vec<String> = Headers::new().unwrap().get_set_cookie();
 }
 
 #[wasm_bindgen_test]
 fn a_thrown_exception_is_the_interface() {
-    assert_eq!(try_atob("YQ==").unwrap(), "a");
-    let error = try_atob("%").unwrap_err();
+    assert_eq!(atob("YQ==").unwrap(), "a");
+    let error = atob("%").unwrap_err();
     let error: DomException = error.dyn_into().unwrap();
     assert_eq!(error.name(), "InvalidCharacterError");
-    assert_eq!(error.code(), 5.0);
+    assert_eq!(error.code(), 5);
 }
