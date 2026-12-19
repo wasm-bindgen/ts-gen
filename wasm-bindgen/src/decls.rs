@@ -616,11 +616,18 @@ impl<'a> Gen<'a> {
             false => quote! { #id<#(#params),*> },
         };
         let (instance, deref) = self.family_parent(c, &path, &cx, at).unzip();
-        // A parent is extended once, however many of them it is.
+        // A parent is extended once, however many of them it is, and so
+        // is the one Rust type two of them are, at the first's arguments.
         let mut attrs: Vec<TokenStream> = Vec::new();
+        let head = |t: &TokenStream| {
+            t.to_string()
+                .split('<')
+                .next()
+                .map(|h| h.trim().to_string())
+        };
         let extend = |attrs: &mut Vec<TokenStream>, p: TokenStream| {
             let attr = quote! { extends = #p };
-            if !attrs.iter().any(|a| a.to_string() == attr.to_string()) {
+            if !attrs.iter().any(|a| head(a) == head(&attr)) {
                 attrs.push(attr);
             }
         };
@@ -925,11 +932,9 @@ mod tests {
         let ir = ts_gen_abi::text::parse(ir).unwrap();
         let (out, diagnostics) =
             crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
-        assert_eq!(extends(&out, "Entries"), ["Object", "Iterator<JsString>"]);
-        assert_eq!(
-            diagnostics.errors,
-            ["Unresolved type `IteratorObject`. Use --external to map this type."]
-        );
+        // It is `js_sys::Iterator`, as the `Iterator` it extends is.
+        assert_eq!(extends(&out, "Entries"), ["Iterator", "Object"]);
+        assert!(diagnostics.errors.is_empty(), "{:?}", diagnostics.errors);
         assert!(!out.contains("Disposable"), "{out}");
     }
 

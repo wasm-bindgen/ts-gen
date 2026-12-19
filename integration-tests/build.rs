@@ -201,6 +201,11 @@ fn discover_entries(
         if let Some(ir) = &test.ir {
             let ir_path = workspace_dir.join(ir);
             assert!(ir_path.is_file(), "{}: no IR at {ir}", path.display());
+            assert!(
+                !test.strict_nullable,
+                "{}: `--ir` names the IR, which `--strict-nullable` doesn't choose",
+                path.display()
+            );
             let fixture = Directive {
                 exports: test.exports.clone(),
                 ..Default::default()

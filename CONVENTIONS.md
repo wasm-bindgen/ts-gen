@@ -1320,9 +1320,12 @@ implemented for what takes one: `clicks(button.as_ref())`.
   with `--external Foreign=::js_sys::Date`, `interface Ext extends
   Foreign` is `extends = Foreign, extends = Object`.
 * **The `Deref` is one of its own parents, or `Object`.** Where none of
-  them is bound, an interface over std's `IteratorObject<T>`, the first
-  is `Object` and the ancestors follow it: `extends = Object, extends =
-  Iterator<T>`.
+  them is bound, a parent of a lib IR that no crate declares, the first
+  is `Object` and the ancestors follow it.
+* **Ancestors that are one Rust type are listed once**, at the first's
+  arguments: std's `IteratorObject<T>` is `js_sys`'s `Iterator`, as the
+  `Iterator<T>` it extends is, so an interface over it is `extends =
+  Iterator, extends = Object`.
 * **An ancestor beyond its own parents that no crate declares is left
   out**, without the error a parent of its own gets: std's
   `IteratorObject` extends `Disposable`, which `js_sys` lacks, and that
@@ -2859,14 +2862,33 @@ families share a single dispatch:
 | ------------------------ | ------------------------------- |
 | `Iterator<T>`            | `js_sys::Iterator<T>`           |
 | `IterableIterator<T>`    | `js_sys::Iterator<T>`           |
+| `IteratorObject<T>`      | `js_sys::Iterator<T>`           |
+| `ArrayIterator<T>`, `MapIterator<T>`, `SetIterator<T>` | `js_sys::Iterator<T>` |
 | `AsyncIterator<T>`       | `js_sys::AsyncIterator<T>`      |
 | `AsyncIterableIterator<T>` | `js_sys::AsyncIterator<T>`    |
+| `AsyncIteratorObject<T>` | `js_sys::AsyncIterator<T>`      |
 
 The inner `T` lowers like any other generic argument: type
 parameters lower to a bare ident (with the surrounding method or
 type carrying a `<T: ::wasm_bindgen::JsGeneric>` bound), tuples
 become `ArrayTuple<…>` (a tuple of one keeps its comma,
 `ArrayTuple<(T,)>`), primitives become their JS wrapper forms.
+
+The iterator objects are what the built-ins return (`Map.keys()` is a
+`MapIterator<K>`), and what the web platform's own iterators extend. A
+type that extends one extends the js-sys type, at `JsValue` as the
+attribute takes a bare path, so it has its `next()`:
+
+```ts
+interface HeadersIterator<T> extends IteratorObject<T, BuiltinIteratorReturn, unknown> {
+  [Symbol.iterator](): HeadersIterator<T>;
+}
+```
+
+```rust
+#[wasm_bindgen(extends = Iterator, extends = Object, is_type_of = JsValue::is_object)]
+pub type HeadersIterator<T: ::wasm_bindgen::JsGeneric = JsValue>;
+```
 
 ## `Iterable<T>` returns synthesize a wrapper with `[Symbol.iterator]()`
 

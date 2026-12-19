@@ -25,6 +25,20 @@ pub(crate) fn is_js_value(t: &TokenStream) -> bool {
     t.to_string() == "JsValue"
 }
 
+/// Whether `name` is a sync iterator of the standard library, which is
+/// `js_sys::Iterator`: the protocol, or an object the built-ins return.
+fn is_lib_iterator(name: &str) -> bool {
+    matches!(
+        name,
+        "Iterator"
+            | "IterableIterator"
+            | "IteratorObject"
+            | "ArrayIterator"
+            | "MapIterator"
+            | "SetIterator"
+    )
+}
+
 /// The position of a type inside a built-in container written at `pos`:
 /// under mono an argument's string leaves take any string.
 pub(crate) fn inside(pos: Pos, mono: bool) -> Pos {
@@ -249,8 +263,10 @@ impl<'a> Gen<'a> {
         let base = match name {
             "IteratorResult" => quote! { IteratorNext },
             "ArrayLike" => quote! { Array },
-            "Iterator" | "IterableIterator" => quote! { Iterator },
-            "AsyncIterator" | "AsyncIterableIterator" => quote! { AsyncIterator },
+            name if is_lib_iterator(name) => quote! { Iterator },
+            "AsyncIterator" | "AsyncIterableIterator" | "AsyncIteratorObject" => {
+                quote! { AsyncIterator }
+            }
             "Set" => quote! { Set },
             "Map" => quote! { Map },
             "Record" | "NumberRecord" => quote! { Object },
@@ -299,7 +315,7 @@ impl<'a> Gen<'a> {
         };
         let lib = self.symbols.lib_of(&r.path, cx).is_some();
         let name = r.path.segments.last().filter(|_| lib)?;
-        if !matches!(name.as_str(), "Iterator" | "IterableIterator") {
+        if !is_lib_iterator(name) {
             return None;
         }
         let iter = self.ty(&m.result, cx, at, Pos::Ret).ok()?;
