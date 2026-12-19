@@ -91,7 +91,7 @@ test-features:
     done
     check "$(echo $features | tr ' ' ,)"
 
-# Generate Rust from the declarations npm pins, workers-types (default and mono, with tests/fixtures/workers-types.patch applied) and TypeScript's lib.dom, and check that it compiles against both js-sys APIs (requires wasm32-unknown-unknown). CI runs one corpus against one API per job.
+# Generate Rust from the declarations npm pins, workers-types (default and mono, with tests/fixtures/workers-types.patch applied) and from dom/dom.tw, TypeScript's lib.dom, and check that it compiles against both js-sys APIs (requires wasm32-unknown-unknown). CI runs one corpus against one API per job.
 test-corpus names="workers_types workers_types_mono dom" apis="stable unstable":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -118,8 +118,9 @@ test-corpus names="workers_types workers_types_mono dom" apis="stable unstable":
         case $name in
             workers_types) generate $workers $name & ;;
             workers_types_mono) generate $workers $name -- --experimental-generic-mono --fallible & ;;
-            # lib.dom is left out of mono: its bindings there don't compile yet.
-            dom) generate $modules/@typescript/typescript-*/lib/lib.dom.d.ts $name & ;;
+            # The IR `tests/lower.rs` holds to lib.dom, left out of mono: its
+            # bindings there don't compile yet.
+            dom) generate dom/dom.tw $name & ;;
             *) echo "no corpus is named $name"; exit 1 ;;
         esac
         runs="$runs $!"
