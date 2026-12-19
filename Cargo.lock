@@ -372,7 +372,7 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 [[package]]
 name = "js-sys"
 version = "0.3.107"
-source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-31684ebb#31684ebb71ef2df48bc5ffc69b587b117090225b"
+source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-499d9dd0#499d9dd06ce18d5aceefacee039e99f7b2ae81b8"
 dependencies = [
  "cfg-if",
  "futures-util",
@@ -1260,7 +1260,7 @@ dependencies = [
 [[package]]
 name = "wasm-bindgen"
 version = "0.2.130"
-source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-31684ebb#31684ebb71ef2df48bc5ffc69b587b117090225b"
+source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-499d9dd0#499d9dd06ce18d5aceefacee039e99f7b2ae81b8"
 dependencies = [
  "cfg-if",
  "rustversion",
@@ -1271,7 +1271,7 @@ dependencies = [
 [[package]]
 name = "wasm-bindgen-futures"
 version = "0.4.80"
-source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-31684ebb#31684ebb71ef2df48bc5ffc69b587b117090225b"
+source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-499d9dd0#499d9dd06ce18d5aceefacee039e99f7b2ae81b8"
 dependencies = [
  "js-sys",
  "tokio",
@@ -1281,7 +1281,7 @@ dependencies = [
 [[package]]
 name = "wasm-bindgen-macro"
 version = "0.2.130"
-source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-31684ebb#31684ebb71ef2df48bc5ffc69b587b117090225b"
+source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-499d9dd0#499d9dd06ce18d5aceefacee039e99f7b2ae81b8"
 dependencies = [
  "quote",
  "wasm-bindgen-macro-support",
@@ -1290,7 +1290,7 @@ dependencies = [
 [[package]]
 name = "wasm-bindgen-macro-support"
 version = "0.2.130"
-source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-31684ebb#31684ebb71ef2df48bc5ffc69b587b117090225b"
+source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-499d9dd0#499d9dd06ce18d5aceefacee039e99f7b2ae81b8"
 dependencies = [
  "bumpalo",
  "proc-macro2",
@@ -1302,7 +1302,7 @@ dependencies = [
 [[package]]
 name = "wasm-bindgen-shared"
 version = "0.2.130"
-source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-31684ebb#31684ebb71ef2df48bc5ffc69b587b117090225b"
+source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-499d9dd0#499d9dd06ce18d5aceefacee039e99f7b2ae81b8"
 dependencies = [
  "unicode-ident",
 ]
@@ -1310,7 +1310,7 @@ dependencies = [
 [[package]]
 name = "wasm-bindgen-test"
 version = "0.3.80"
-source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-31684ebb#31684ebb71ef2df48bc5ffc69b587b117090225b"
+source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-499d9dd0#499d9dd06ce18d5aceefacee039e99f7b2ae81b8"
 dependencies = [
  "cast",
  "js-sys",
@@ -1330,7 +1330,7 @@ dependencies = [
 [[package]]
 name = "wasm-bindgen-test-macro"
 version = "0.3.80"
-source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-31684ebb#31684ebb71ef2df48bc5ffc69b587b117090225b"
+source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-499d9dd0#499d9dd06ce18d5aceefacee039e99f7b2ae81b8"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1340,7 +1340,7 @@ dependencies = [
 [[package]]
 name = "wasm-bindgen-test-shared"
 version = "0.2.130"
-source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-31684ebb#31684ebb71ef2df48bc5ffc69b587b117090225b"
+source = "git+https://github.com/wasm-bindgen/wasm-bindgen?tag=ts-gen%2Fis-type-of-paths-499d9dd0#499d9dd06ce18d5aceefacee039e99f7b2ae81b8"
 
 [[package]]
 name = "wasm-encoder"
