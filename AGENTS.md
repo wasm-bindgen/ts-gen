@@ -43,6 +43,13 @@ abi/                           # the `ts-gen-abi` crate: the IR, its text format
 └── std.tw                     # the JS standard library as a lib IR (`STD_IR`); `tests/std.rs`
                                #   makes it from `std/`, TypeScript's lib files and `annotate.d.ts`
 
+dom/                           # the web platform, as TypeScript writes WebIDL
+├── typescript-<version>/      # TypeScript's `lib.dom.d.ts`, vendored
+├── annotate.d.ts              # the ABI choices layered onto it (`--annotate`)
+├── dom.d.ts                   # the `//! @ts-gen` flags `dom.tw` is lowered under
+└── dom.tw                     # `lib.dom.d.ts` lowered against std, as a fixture is: the corpus
+                               #   check compiles its Rust, and the `webidl_*` tests run it
+
 wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust source, a transformer
 ├── src/                       #   over the IR's AST and scope analysis; depends on `ts-gen-abi` alone
 │   ├── lib.rs                 # entry, `generate_from_ir(...)`; `Gen`, the state of one run
@@ -76,6 +83,7 @@ tests/
 ├── lower/<name>.{d.ts,tw}     # declarations and the IR `ts-gen --ir` lowers each to, which
 │                              #   the Kotlin and Zena generators' tests take
 ├── lower.rs                   # the producer's snapshots: `.d.ts` → `.tw`, in both directories
+│                              #   and of `dom/dom.d.ts`
 └── cli.rs                     # the `ts-gen` binary, with stand-in generators
 
 integration-tests/
@@ -167,6 +175,8 @@ Four layers:
      flags, an `--export` of a file as the globals it declares) and by
      the diagnostics of the parse and the lowering. `tests/lower/` holds
      the fixtures lowered as `ts-gen --ir` lowers them, the same way.
+     `dom/dom.d.ts` is lowered as a fixture is, into `dom/dom.tw`: the
+     whole of `lib.dom.d.ts`, whose Rust no snapshot holds.
    * The generator's (`cargo test -p ts-gen-wasm-bindgen --test snapshot`):
      every `tests/fixtures/<name>.tw` is rendered by the
      `ts-gen-wasm-bindgen` binary under each configuration in
@@ -186,10 +196,18 @@ Four layers:
    every other's. A test with no fixture of its name reads the IR of
    that name in `integration-tests/ir/`, written by hand: only for what
    no `.d.ts` lowers to, as nothing holds it to a declaration file.
+   A `webidl_<construct>.rs` test runs what `lib.dom.d.ts` makes of a
+   WebIDL construct, one file per file of wasm-bindgen's `webidl-tests`:
+   its `//! @ts-gen --ir dom/dom.tw --export <root>...` header binds
+   those declarations of `dom/dom.tw` and what they reach, with js-sys
+   as the standard library and no `web_sys` type. Node backs them, or a
+   class the test installs under the interface's name. A root that
+   reaches `Node` reaches the whole DOM, so none does.
 4. **Corpus check** (`just test-corpus`) — the whole pipeline on real
-   declaration files, at the versions `integration-tests/package.json`
-   pins: `@cloudflare/workers-types` (default and mono) and TypeScript's
-   `lib.dom.d.ts` (default) generate Rust that `cargo check` accepts for
+   declaration files: `@cloudflare/workers-types` (default and mono),
+   at the version `integration-tests/package.json` pins, and TypeScript's
+   `lib.dom.d.ts` (default), as `dom/dom.tw`, generate Rust that
+   `cargo check` accepts for
    `wasm32`, against the stable js-sys API and the unstable one. Nothing
    is snapshotted. A construct the fixtures lack that
    breaks here gets a fixture of its own.
