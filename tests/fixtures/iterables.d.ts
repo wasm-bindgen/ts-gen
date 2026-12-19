@@ -46,3 +46,22 @@ interface Lines {
 }
 
 declare function lines(): Lines;
+
+// The iterator objects the built-ins return are `js_sys::Iterator` too:
+// one makes a reference iterable, and is the parent of a type that
+// extends it.
+declare class Table {
+  constructor();
+  set(key: string, value: number): void;
+  keys(): MapIterator<string>;
+  values(): MapIterator<number>;
+  [Symbol.iterator](): MapIterator<[string, number]>;
+  sorted(): ArrayIterator<string>;
+  distinct(): SetIterator<number>;
+  cursor(): TableIterator<string>;
+  pages(): AsyncIteratorObject<string, BuiltinIteratorReturn, undefined>;
+}
+
+interface TableIterator<T> extends IteratorObject<T, BuiltinIteratorReturn, unknown> {
+  [Symbol.iterator](): TableIterator<T>;
+}

@@ -231,3 +231,57 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn lines() -> Result<Lines, JsValue>;
 }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Table;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Table, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn set(
+        this: &Table,
+        key: impl ::wasm_bindgen::JsStringLike,
+        value: f64,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn keys(this: &Table) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn values(this: &Table) -> Result<Iterator<Number>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn sorted(this: &Table) -> Result<Iterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn distinct(this: &Table) -> Result<Iterator<Number>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn cursor(this: &Table) -> Result<TableIterator<String>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "cursor")]
+    pub fn cursor_js_string(this: &Table) -> Result<TableIterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn pages(this: &Table) -> Result<AsyncIterator<JsString>, JsValue>;
+    #[wasm_bindgen(method, js_name = "[Symbol.iterator]")]
+    fn __iterator(this: &Table) -> Iterator<ArrayTuple<(JsString, Number)>>;
+    #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
+    pub fn iterator(this: &Table) -> Result<Iterator<ArrayTuple<(JsString, Number)>>, JsValue>;
+}
+impl<'a> ::core::iter::IntoIterator for &'a Table {
+    type Item = (JsString, Number);
+    type IntoIter = ::core::iter::Scan<
+        ::core::iter::Repeat<()>,
+        Iterator<ArrayTuple<(JsString, Number)>>,
+        fn(&mut Iterator<ArrayTuple<(JsString, Number)>>, ()) -> Option<(JsString, Number)>,
+    >;
+    fn into_iter(self) -> Self::IntoIter {
+        ::core::iter::repeat(()).scan(self.__iterator(), |iter, ()| {
+            let next = iter.next().unwrap_or_else(|e| ::wasm_bindgen::throw_val(e));
+            (!next.done()).then(|| next.value().into_tuple())
+        })
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Iterator , extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type TableIterator<T = JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "[Symbol.iterator]")]
+    pub fn iterator<T>(this: &TableIterator<T>) -> Result<TableIterator<T>, JsValue>;
+}
