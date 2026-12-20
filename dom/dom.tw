@@ -6,15 +6,15 @@
 //      6  the WebIDL doesn't declare
 // Widths, from the WebIDL of dom/webref-3.88.3/. A `long long` is a JS number, as a `double` is, and has none.
 //     24  aliases (u32 17, i32 5, f32 2), which 753 sites of the WebIDL are written as
-//    795  types TypeScript writes `number` (u32 429, i32 160, f32 124, u16 67, i16 9, u8 6), for 771 sites of the WebIDL:
-//         property 261, readonly property 244, method parameter 222, method return 28, function parameter 18, variable 10, constructor parameter 7, function return 4, static method parameter 1
+//    787  types TypeScript writes `number` (u32 429, i32 152, f32 124, u16 67, i16 9, u8 6), for 767 sites of the WebIDL:
+//         property 261, readonly property 244, method parameter 220, method return 26, function parameter 16, variable 10, constructor parameter 7, function return 2, static method parameter 1
 // Sites of the WebIDL narrower than `double` with no width, by why:
 //   1047  a constant, a numeric literal in TypeScript
 //    420  TypeScript declares no class or interface of the name
 //    101  WebIDL holds the number in a union or a record
 //     43  the TypeScript declaration has no such member
 //     24  an index signature's key, which lowers as `u32`
-//      9  TypeScript holds the number in a union, an `Iterable<>` or a literal
+//     13  TypeScript holds the number in a union, an `Iterable<>` or a literal
 //      3  an iterable, maplike or setlike declaration
 //      2  a callback function, a call signature the parse doesn't keep
 //      1  the TypeScript member has no parameter of the name
@@ -35837,11 +35837,11 @@ interface WindowOrWorkerGlobalScope {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/clearInterval)
   clearInterval();
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/clearInterval)
-  clearInterval(id: i32);
+  clearInterval(id: Any);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/clearTimeout)
   clearTimeout();
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/clearTimeout)
-  clearTimeout(id: i32);
+  clearTimeout(id: Any);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/createImageBitmap)
   createImageBitmap(image: ImageBitmapSource): future<ImageBitmap>;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/createImageBitmap)
@@ -35859,13 +35859,13 @@ interface WindowOrWorkerGlobalScope {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/reportError)
   reportError(e: Any);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setInterval)
-  setInterval(handler: TimerHandler): i32 throws;
+  setInterval(handler: TimerHandler): Any throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setInterval)
-  setInterval(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): i32 throws;
+  setInterval(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): Any throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setTimeout)
-  setTimeout(handler: TimerHandler): i32 throws;
+  setTimeout(handler: TimerHandler): Any throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setTimeout)
-  setTimeout(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): i32 throws;
+  setTimeout(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): Any throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/structuredClone)
   structuredClone<T = Any>(value: T): T;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/structuredClone)
@@ -38439,11 +38439,11 @@ btoa(data: str): str throws;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/clearInterval)
 clearInterval();
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/clearInterval)
-clearInterval(id: i32);
+clearInterval(id: Any);
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/clearTimeout)
 clearTimeout();
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/clearTimeout)
-clearTimeout(id: i32);
+clearTimeout(id: Any);
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/createImageBitmap)
 createImageBitmap(image: ImageBitmapSource): future<ImageBitmap>;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/createImageBitmap)
@@ -38461,13 +38461,13 @@ queueMicrotask(callback: VoidFunction);
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/reportError)
 reportError(e: Any);
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setInterval)
-setInterval(handler: TimerHandler): i32 throws;
+setInterval(handler: TimerHandler): Any throws;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setInterval)
-setInterval(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): i32 throws;
+setInterval(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): Any throws;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setTimeout)
-setTimeout(handler: TimerHandler): i32 throws;
+setTimeout(handler: TimerHandler): Any throws;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setTimeout)
-setTimeout(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): i32 throws;
+setTimeout(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): Any throws;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/structuredClone)
 structuredClone<T = Any>(value: T): T;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/structuredClone)

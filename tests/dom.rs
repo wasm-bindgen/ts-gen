@@ -1338,6 +1338,57 @@ fn listed(text: &str) -> Result<Vec<&str>, String> {
     Ok(paths)
 }
 
+/// A timer's handle is a number in a browser and an object in Node, so
+/// what `setTimeout` returns and `clearTimeout` takes is `any`, whatever
+/// width WebIDL states: the parameter of each, or its result.
+const HANDLES: &[(&str, Option<&str>)] = &[
+    ("setTimeout", None),
+    ("setInterval", None),
+    ("clearTimeout", Some("id")),
+    ("clearInterval", Some("id")),
+];
+
+fn handles(dom: &Dom, gctx: &mut GlobalContext) {
+    fn set(params: &mut [Param], result: &mut TypeRef, param: Option<&str>) -> usize {
+        match param {
+            None => *result = TypeRef::Any,
+            Some(name) => match params.iter_mut().find(|p| js_name(p) == name) {
+                Some(p) => {
+                    p.type_ref = TypeRef::Any;
+                    // `any` takes `undefined`, which was what let it be left out.
+                    p.optional = true;
+                }
+                None => return 0,
+            },
+        }
+        1
+    }
+    for &(name, param) in HANDLES {
+        let mut found = 0;
+        let function = dom.global(gctx, name, true).unwrap();
+        if let TypeKind::Function(f) = &mut gctx.get_type_mut(function).kind {
+            found += set(&mut f.params, &mut f.return_type, param);
+            for o in &mut f.overloads {
+                found += set(&mut o.params, &mut o.return_type, param);
+            }
+        }
+        let scope = dom.class(gctx, "WindowOrWorkerGlobalScope").unwrap();
+        let mut methods = 0;
+        for m in members_mut(&mut gctx.get_type_mut(scope).kind)
+            .into_iter()
+            .flatten()
+        {
+            match m {
+                Member::Method(m) if m.js_name == name => {
+                    methods += set(&mut m.params, &mut m.return_type, param);
+                }
+                _ => {}
+            }
+        }
+        assert!(found > 0 && methods > 0, "`{name}` has no handle");
+    }
+}
+
 /// States what throws, which `list` alone says: a method, a function or
 /// a constructor it doesn't name never does, and a method it names throws
 /// wherever a descendant of its class or interface declares it again. One
@@ -1569,6 +1620,7 @@ fn dom_ir_is_current() {
     let mut dom = Dom::index(&parsed.module, &parsed.gctx);
     let mut notes = vec!["What tests/dom.rs states on lib.dom.d.ts before it is lowered.".into()];
     constructors(&idl, &dom, &mut parsed.gctx, &mut notes);
+    handles(&dom, &mut parsed.gctx);
     widths(&idl, &mut dom, &mut parsed.gctx, &mut notes);
     let list = std::fs::read_to_string(root().join("dom/throws.txt")).unwrap();
     let list = listed(&list).unwrap_or_else(|e| panic!("dom/throws.txt: {e}"));
