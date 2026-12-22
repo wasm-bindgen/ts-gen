@@ -358,12 +358,6 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type NoticeListener<E: ::wasm_bindgen::JsGeneric = Notice>;
-}
-#[wasm_bindgen]
-extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Listeners<M: ::wasm_bindgen::JsGeneric = Object<Object>>;
@@ -371,17 +365,20 @@ extern "C" {
     pub fn on<M: ::wasm_bindgen::JsGeneric>(
         this: &Listeners<M>,
         r#type: &str,
-        handler: &NoticeListener<Object>,
+        handler: &Function<fn(Object) -> Undefined>,
     );
     #[wasm_bindgen(method, catch, js_name = "on")]
     pub fn try_on<M: ::wasm_bindgen::JsGeneric>(
         this: &Listeners<M>,
         r#type: &str,
-        handler: &NoticeListener<Object>,
+        handler: &Function<fn(Object) -> Undefined>,
     ) -> Result<(), JsValue>;
 }
 impl<M: ::wasm_bindgen::JsGeneric> Listeners<M> {
-    pub fn on_typed<K: MapKey<M>>(&self, handler: &NoticeListener<<K as MapKey<M>>::Value>) {
+    pub fn on_typed<K: MapKey<M>>(
+        &self,
+        handler: &Function<fn(<K as MapKey<M>>::Value) -> Undefined>,
+    ) {
         self.on(
             <K as MapKey<M>>::KEY,
             ::wasm_bindgen::JsCast::unchecked_ref(handler),
@@ -389,7 +386,7 @@ impl<M: ::wasm_bindgen::JsGeneric> Listeners<M> {
     }
     pub fn try_on_typed<K: MapKey<M>>(
         &self,
-        handler: &NoticeListener<<K as MapKey<M>>::Value>,
+        handler: &Function<fn(<K as MapKey<M>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
         self.try_on(
             <K as MapKey<M>>::KEY,
@@ -458,6 +455,8 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "latest")]
     pub fn try_latest(this: &Feed) -> Result<Notice, JsValue>;
 }
+#[allow(dead_code)]
+pub type NoticeListener<E = Notice> = Function<fn(E) -> Undefined>;
 pub mod cloudflare {
     #[allow(unused_imports)]
     use super::*;
@@ -529,7 +528,7 @@ pub mod feed_events {
 impl Feed {
     pub fn on_typed<K: MapKey<FeedEvents>>(
         &self,
-        handler: &NoticeListener<<K as MapKey<FeedEvents>>::Value>,
+        handler: &Function<fn(<K as MapKey<FeedEvents>>::Value) -> Undefined>,
     ) {
         self.on(
             <K as MapKey<FeedEvents>>::KEY,
@@ -538,7 +537,7 @@ impl Feed {
     }
     pub fn try_on_typed<K: MapKey<FeedEvents>>(
         &self,
-        handler: &NoticeListener<<K as MapKey<FeedEvents>>::Value>,
+        handler: &Function<fn(<K as MapKey<FeedEvents>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
         self.try_on(
             <K as MapKey<FeedEvents>>::KEY,

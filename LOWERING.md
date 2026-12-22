@@ -975,6 +975,59 @@ is a dictionary). The methods stay methods to call:
 * where one is generic or overloaded, which a function type can't spell;
   the interface then stays class-like as a whole.
 
+### Call signatures
+
+WebIDL declares a callback as a function, and TypeScript writes one as
+an interface whose only member is a call signature. An interface that
+declares one call signature and nothing else is the function type that
+signature writes, so it lowers as the [alias](#type-aliases) of it,
+generic as the interface is:
+
+```ts
+interface FrameRequestCallback {
+  (time: DOMHighResTimeStamp): void;
+}
+interface TransformerTransformCallback<I, O> {
+  (chunk: I, controller: TransformStreamDefaultController<O>): void | PromiseLike<void>;
+}
+interface Window {
+  requestAnimationFrame(callback: FrameRequestCallback): number;
+}
+```
+
+```
+interface Window {
+  requestAnimationFrame(callback: FrameRequestCallback): f64 throws;
+}
+
+type FrameRequestCallback = fn(f64);
+
+type TransformerTransformCallback<I, O> = fn(I, TransformStreamDefaultController<O>) -> future<unit>?;
+```
+
+It is `type FrameRequestCallback = (time: DOMHighResTimeStamp) => void`
+in everything: what a use of it reads as, as a parameter, a property or
+the arm of a union, and what a declaration that extends it or
+intersects with it makes of an alias of a function type. The signature
+reads as that function type does, so a `this` parameter is no argument
+(`(this: Window, ev: Event): any` is `fn(Event) -> Any`) and a result
+left off is `any`. An object type literal that is one call signature,
+`{ (time: number): void }`, is the same function type wherever it is
+written.
+
+That is said of the whole interface, once its declarations have merged,
+in one file or several. A call signature beside anything else is
+dropped with a warning, and the interface stays the interface of what
+else it declares:
+
+* beside another member, a construct signature or a second call
+  signature (overloads, which one function type can't spell), declared
+  in the same block or in another;
+* on an interface that `extends` another;
+* on an interface that a class, or the class of a
+  [constructor `var`](#var-x--new-t--patterns), takes as its instance
+  side.
+
 ## Anonymous interface synthesis
 
 An inline `{ … }` type — or a union or intersection built from `{ … }`
@@ -2920,8 +2973,8 @@ are:
     declaration. Any other value named as an alias is renamed (below),
     as is this one where the alias has no declaration.
 
-  A dropped member, property, index signature or construct signature has
-  no declaration in the IR. An overload set of which only some were
+  A dropped member, property, index signature, construct signature or
+  call signature has no declaration in the IR. An overload set of which only some were
   dropped keeps the rest.
 * **Requiring nothing**
   * A dictionary whose constructors IR.md §7 leaves open keeps

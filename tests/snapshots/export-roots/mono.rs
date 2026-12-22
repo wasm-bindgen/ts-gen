@@ -356,12 +356,6 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type NoticeListener<E = Notice>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Listeners<M = Object<Object>>;
@@ -369,13 +363,13 @@ extern "C" {
     pub fn on<M>(
         this: &Listeners<M>,
         r#type: impl ::wasm_bindgen::JsStringLike,
-        handler: &NoticeListener<Object>,
+        handler: &Function<fn(Object) -> Undefined>,
     ) -> Result<(), JsValue>;
 }
 impl<M> Listeners<M> {
     pub fn on_typed<K: MapKey<M>>(
         &self,
-        handler: &NoticeListener<<K as MapKey<M>>::Value>,
+        handler: &Function<fn(<K as MapKey<M>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
         self.on(
             <K as MapKey<M>>::KEY,
@@ -442,6 +436,8 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn latest(this: &Feed) -> Result<Notice, JsValue>;
 }
+#[allow(dead_code)]
+pub type NoticeListener<E = Notice> = Function<fn(E) -> Undefined>;
 pub mod cloudflare {
     #[allow(unused_imports)]
     use super::*;
@@ -503,7 +499,7 @@ pub mod feed_events {
 impl Feed {
     pub fn on_typed<K: MapKey<FeedEvents>>(
         &self,
-        handler: &NoticeListener<<K as MapKey<FeedEvents>>::Value>,
+        handler: &Function<fn(<K as MapKey<FeedEvents>>::Value) -> Undefined>,
     ) -> Result<(), JsValue> {
         self.on(
             <K as MapKey<FeedEvents>>::KEY,

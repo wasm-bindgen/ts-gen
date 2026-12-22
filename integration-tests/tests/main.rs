@@ -12,6 +12,7 @@ mod alias_unused_params;
 mod alias_unused_params_mono;
 mod arm_kinds;
 mod builtin_errors;
+mod callback_interfaces;
 mod constructor_type_params;
 mod constructor_type_params_mono;
 mod constructor_vars;

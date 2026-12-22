@@ -1097,10 +1097,17 @@ fn non_object_target(ts_type: &ast::TSType<'_>) -> Option<ir::TypeRef> {
             ast::TSLiteral::BooleanLiteral(b) => ir::TypeRef::BooleanLiteral(b.value),
             _ => return None,
         },
-        T::TSFunctionType(_) | T::TSConstructorType(_) => ir::TypeRef::Function(ir::FunctionSig {
-            params: vec![],
-            return_type: Box::new(ir::TypeRef::Any),
-        }),
+        T::TSTypeLiteral(lit)
+            if crate::parse::types::lone_call_signature(&lit.members).is_none() =>
+        {
+            return None
+        }
+        T::TSFunctionType(_) | T::TSConstructorType(_) | T::TSTypeLiteral(_) => {
+            ir::TypeRef::Function(ir::FunctionSig {
+                params: vec![],
+                return_type: Box::new(ir::TypeRef::Any),
+            })
+        }
         T::TSArrayType(_) => ir::TypeRef::Array(Box::new(ir::TypeRef::Any)),
         T::TSTupleType(_) => ir::TypeRef::Tuple(vec![]),
         _ => return None,

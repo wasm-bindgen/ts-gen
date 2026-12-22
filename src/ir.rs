@@ -974,6 +974,10 @@ pub struct InterfaceDecl {
     /// order. Only a constructor `var` the interface types binds them, as
     /// its class's constructors.
     pub construct: Vec<ConstructorMember>,
+    /// The call signature of each block that declares nothing else
+    /// (`{ (…): R }`). An interface that is one of them alone is the
+    /// function type it writes (`classify::function_interfaces`).
+    pub call: Vec<FunctionSig>,
     /// Classification determined during assembly.
     pub classification: InterfaceClassification,
     /// Scope inside this interface's body — see

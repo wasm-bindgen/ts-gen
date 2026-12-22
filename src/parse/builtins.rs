@@ -168,6 +168,7 @@ fn insert_builtin(gctx: &mut GlobalContext, scope: ScopeId, name: &str) {
     let type_id = gctx.insert_type(TypeDeclaration {
         kind: TypeKind::Interface(InterfaceDecl {
             construct: Vec::new(),
+            call: Vec::new(),
             name: name.to_string(),
             js_name: name.to_string(),
             type_params: vec![],

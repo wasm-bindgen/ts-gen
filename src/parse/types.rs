@@ -154,6 +154,9 @@ pub(crate) fn convert_ts_type_with_arena(
 
         // === Type literal (object type) ===
         TSType::TSTypeLiteral(lit) => {
+            if let Some(call) = lone_call_signature(&lit.members) {
+                return TypeRef::Function(convert_call_signature(call, scope, scopes, diag));
+            }
             inline_object(lit, scope, scopes, diag).unwrap_or_else(|| {
                 if !lit.members.is_empty() {
                     diag.warn(
@@ -200,20 +203,18 @@ pub(crate) fn convert_ts_type_with_arena(
             }))
         }
         // Only evaluation reads a template, applying it to literals.
-        TSType::TSTemplateLiteralType(t) if !t.types.is_empty() => {
-            TypeRef::Template {
-                quasis: t
-                    .quasis
-                    .iter()
-                    .map(|q| q.value.cooked.as_ref().unwrap_or(&q.value.raw).to_string())
-                    .collect(),
-                types: t
-                    .types
-                    .iter()
-                    .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag))
-                    .collect(),
-            }
-        }
+        TSType::TSTemplateLiteralType(t) if !t.types.is_empty() => TypeRef::Template {
+            quasis: t
+                .quasis
+                .iter()
+                .map(|q| q.value.cooked.as_ref().unwrap_or(&q.value.raw).to_string())
+                .collect(),
+            types: t
+                .types
+                .iter()
+                .map(|t| convert_ts_type_with_arena(t, scope, scopes, diag))
+                .collect(),
+        },
         TSType::TSTemplateLiteralType(_) => TypeRef::String,
         TSType::TSIndexedAccessType(access) => {
             let object = match &access.object_type {
@@ -535,18 +536,67 @@ fn convert_function_type(
     scopes: &mut ScopeArena,
     diag: &mut DiagnosticCollector,
 ) -> crate::ir::FunctionSig {
-    let inner_scope = if func.type_parameters.is_some() {
+    function_sig(
+        func.type_parameters.as_ref(),
+        &func.params,
+        Some(&func.return_type),
+        scope,
+        scopes,
+        diag,
+    )
+}
+
+/// The call signature that is all an object type's body declares: `{ (x:
+/// T): R }` is the function type `(x: T) => R`.
+pub(crate) fn lone_call_signature<'a, 'b>(
+    members: &'a [TSSignature<'b>],
+) -> Option<&'a TSCallSignatureDeclaration<'b>> {
+    match members {
+        [TSSignature::TSCallSignatureDeclaration(call)] => Some(call),
+        _ => None,
+    }
+}
+
+/// The function type a call signature writes, read as
+/// [`convert_function_type`] reads `(x: T) => R`. A result left off is
+/// `any`.
+pub(crate) fn convert_call_signature(
+    call: &TSCallSignatureDeclaration<'_>,
+    scope: ScopeId,
+    scopes: &mut ScopeArena,
+    diag: &mut DiagnosticCollector,
+) -> crate::ir::FunctionSig {
+    function_sig(
+        call.type_parameters.as_ref(),
+        &call.params,
+        call.return_type.as_deref(),
+        scope,
+        scopes,
+        diag,
+    )
+}
+
+fn function_sig(
+    type_parameters: Option<&oxc_allocator::Box<'_, TSTypeParameterDeclaration<'_>>>,
+    params: &FormalParameters<'_>,
+    return_type: Option<&TSTypeAnnotation<'_>>,
+    scope: ScopeId,
+    scopes: &mut ScopeArena,
+    diag: &mut DiagnosticCollector,
+) -> crate::ir::FunctionSig {
+    let inner_scope = if type_parameters.is_some() {
         let child = scopes.create_child(scope);
-        let mut type_params = convert_type_params(func.type_parameters.as_ref(), diag);
+        let mut type_params = convert_type_params(type_parameters, diag);
         scopes.bind_type_params(child, &mut type_params);
         child
     } else {
         scope
     };
 
-    let params = convert_formal_params_with_arena(&func.params, inner_scope, scopes, diag);
-    let return_type =
-        convert_ts_type_with_arena(&func.return_type.type_annotation, inner_scope, scopes, diag);
+    let params = convert_formal_params_with_arena(params, inner_scope, scopes, diag);
+    let return_type = return_type.map_or(TypeRef::Any, |ann| {
+        convert_ts_type_with_arena(&ann.type_annotation, inner_scope, scopes, diag)
+    });
 
     crate::ir::FunctionSig {
         params,

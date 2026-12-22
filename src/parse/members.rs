@@ -335,6 +335,7 @@ pub(crate) fn try_synthesize_iterable_return(
 
     ctx.synth.push(InterfaceDecl {
         construct: Vec::new(),
+        call: Vec::new(),
         name: synth_name.clone(),
         js_name: synth_name.clone(),
         type_params: synth_type_params.clone(),
@@ -504,6 +505,12 @@ pub(crate) enum InlineShape<'a, 'b> {
 /// codegen instead).
 pub(crate) fn inline_shape<'a, 'b>(ts_type: &'a TSType<'b>) -> Option<InlineShape<'a, 'b>> {
     match ts_type {
+        // A function type, which has no shape to hoist.
+        TSType::TSTypeLiteral(literal)
+            if crate::parse::types::lone_call_signature(&literal.members).is_some() =>
+        {
+            None
+        }
         TSType::TSTypeLiteral(literal) => Some(InlineShape::Literal(literal)),
         TSType::TSUnionType(union) if all_type_literals(&union.types) => {
             Some(InlineShape::Union(type_literals(&union.types)))
@@ -643,6 +650,7 @@ pub(crate) fn synthesize_inline(
     Some(SynthesizedInline {
         iface: InterfaceDecl {
             construct: Vec::new(),
+            call: Vec::new(),
             name: name.clone(),
             js_name: name,
             type_params,
@@ -867,13 +875,21 @@ pub fn convert_ts_signature(
             vec![]
         }
         TSSignature::TSCallSignatureDeclaration(_) => {
-            ctx.diag.warn(format!(
-                "Call signature on `{}` is not supported, skipping",
-                parent.unwrap_or("<anonymous>")
-            ));
+            skip_call_signature(parent.unwrap_or("<anonymous>"), ctx.diag);
             vec![]
         }
     }
+}
+
+/// A call signature is bound only as the function type of an interface
+/// that declares nothing else (`classify::function_interfaces`).
+pub(crate) fn skip_call_signature(
+    owner: &str,
+    diag: &mut crate::util::diagnostics::DiagnosticCollector,
+) {
+    diag.warn(format!(
+        "Call signature on `{owner}` is not supported, skipping"
+    ));
 }
 
 /// Convert a `ClassElement` (class body member) to our IR `Member`(s).

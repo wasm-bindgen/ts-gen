@@ -5,6 +5,39 @@ use std::collections::HashSet;
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::*;
 
+/// Make each interface that declares one call signature and nothing else
+/// the alias of a function type that signature writes: `interface F { (x:
+/// T): R }` is `type F = (x: T) => R`. Runs once every declaration of an
+/// interface has merged, so that says what the whole of it declares. A
+/// call signature beside anything else, a parent or a second one
+/// included, is skipped.
+pub(crate) fn function_interfaces(gctx: &mut GlobalContext) {
+    let ids: Vec<TypeId> = gctx.iter_types().map(|(id, _)| id).collect();
+    for id in ids {
+        let TypeKind::Interface(iface) = &mut gctx.get_type_mut(id).kind else {
+            continue;
+        };
+        let mut call = std::mem::take(&mut iface.call);
+        let alone =
+            iface.members.is_empty() && iface.construct.is_empty() && iface.extends.is_empty();
+        if alone && call.len() == 1 {
+            let alias = TypeAliasDecl {
+                name: iface.name.clone(),
+                type_params: std::mem::take(&mut iface.type_params),
+                target: TypeRef::Function(call.remove(0)),
+                from_module: None,
+                body_scope: iface.body_scope,
+            };
+            gctx.get_type_mut(id).kind = TypeKind::TypeAlias(alias);
+            continue;
+        }
+        let name = iface.name.clone();
+        for _ in call {
+            crate::parse::members::skip_call_signature(&name, &mut gctx.diagnostics);
+        }
+    }
+}
+
 /// Classify an interface based on its members.
 ///
 /// - **Dictionary**: Only has properties (getters/setters), no methods — gets
@@ -314,6 +347,193 @@ mod tests {
         assert_eq!(
             classify_interface(&members),
             InterfaceClassification::ClassLike
+        );
+    }
+
+    fn parsed(src: &str) -> (Module, GlobalContext) {
+        crate::parse::parse_single_source(src, None).unwrap()
+    }
+
+    fn kind<'a>(module: &Module, gctx: &'a GlobalContext, name: &str) -> &'a TypeKind {
+        let decls: Vec<_> = module
+            .types
+            .iter()
+            .map(|&id| &gctx.get_type(id).kind)
+            .filter(|kind| crate::parse::declaration_name(kind).as_deref() == Some(name))
+            .collect();
+        assert_eq!(decls.len(), 1, "one declaration of {name}: {decls:?}");
+        decls[0]
+    }
+
+    /// The function type `name` is an alias of, with its type parameters.
+    fn function_alias<'a>(
+        module: &Module,
+        gctx: &'a GlobalContext,
+        name: &str,
+    ) -> (Vec<&'a str>, &'a FunctionSig) {
+        match kind(module, gctx, name) {
+            TypeKind::TypeAlias(TypeAliasDecl {
+                type_params,
+                target: TypeRef::Function(sig),
+                ..
+            }) => (type_params.iter().map(|p| p.name.as_str()).collect(), sig),
+            other => panic!("{name} is not an alias of a function type: {other:?}"),
+        }
+    }
+
+    fn call_warnings(gctx: &GlobalContext) -> Vec<&str> {
+        gctx.diagnostics
+            .diagnostics
+            .iter()
+            .map(|d| d.message.as_str())
+            .filter(|m| m.starts_with("Call signature"))
+            .collect()
+    }
+
+    #[test]
+    fn lone_call_signature_is_a_function_type() {
+        let (module, gctx) = parsed(
+            "interface FrameRequestCallback { (time: number): void; }
+             type Written = (time: number) => void;",
+        );
+        let (params, sig) = function_alias(&module, &gctx, "FrameRequestCallback");
+        assert!(params.is_empty());
+        let (_, written) = function_alias(&module, &gctx, "Written");
+        assert_eq!(sig, written);
+        assert_eq!(sig.params.len(), 1);
+        assert_eq!(sig.params[0].name, "time");
+        assert_eq!(sig.params[0].type_ref, TypeRef::Number);
+        assert_eq!(*sig.return_type, TypeRef::Void);
+        assert!(call_warnings(&gctx).is_empty());
+    }
+
+    #[test]
+    fn generic_call_signature_interface_is_a_generic_alias() {
+        let (module, gctx) = parsed(
+            "interface Sink<O> { push(chunk: O): void; }
+             interface Transform<I, O> { (chunk: I, sink: Sink<O>): O | undefined; }",
+        );
+        let (params, sig) = function_alias(&module, &gctx, "Transform");
+        assert_eq!(params, ["I", "O"]);
+        assert_eq!(sig.params[0].type_ref, TypeRef::ident("I"));
+        assert!(call_warnings(&gctx).is_empty());
+    }
+
+    #[test]
+    fn call_signature_reads_as_the_function_type_it_writes() {
+        // `this` is no argument, a result left off is `any`, and a rest
+        // parameter is variadic.
+        let (module, gctx) = parsed(
+            "interface Listener { (this: Window, ev: Event): any; }
+             interface Untyped { (value); }
+             interface Rest { (first: string, ...rest: number[]): void; }
+             interface Window {} interface Event {}",
+        );
+        let (_, listener) = function_alias(&module, &gctx, "Listener");
+        assert_eq!(listener.params.len(), 1);
+        assert_eq!(listener.params[0].name, "ev");
+        let (_, untyped) = function_alias(&module, &gctx, "Untyped");
+        assert_eq!(*untyped.return_type, TypeRef::Any);
+        let (_, rest) = function_alias(&module, &gctx, "Rest");
+        assert!(rest.params[1].variadic);
+        assert!(call_warnings(&gctx).is_empty());
+    }
+
+    #[test]
+    fn type_literal_of_one_call_signature_is_a_function_type() {
+        let (module, gctx) = parsed(
+            "type Done = { (count: number): void };
+             type Written = (count: number) => void;
+             declare function finish(done: { (count: number): void }): void;",
+        );
+        let (_, done) = function_alias(&module, &gctx, "Done");
+        let (_, written) = function_alias(&module, &gctx, "Written");
+        assert_eq!(done, written);
+        let TypeKind::Function(finish) = kind(&module, &gctx, "finish") else {
+            panic!("finish is a function");
+        };
+        assert_eq!(finish.params[0].type_ref, TypeRef::Function(done.clone()));
+        assert!(call_warnings(&gctx).is_empty());
+    }
+
+    #[test]
+    fn call_signature_beside_anything_else_is_skipped() {
+        let (module, gctx) = parsed(
+            "interface Mixed { (x: number): void; label: string; }
+             interface Overloaded { (x: number): void; (x: string): void; }
+             interface Base { label: string; }
+             interface Extending extends Base { (x: number): void; }
+             interface Split { (x: number): void; }
+             interface Split { label: string; }
+             interface Twice { (x: number): void; }
+             interface Twice { (x: string): void; }",
+        );
+        for name in ["Mixed", "Overloaded", "Extending", "Split", "Twice"] {
+            assert!(
+                matches!(kind(&module, &gctx, name), TypeKind::Interface(_)),
+                "{name}"
+            );
+        }
+        let warning = |name: &str| format!("Call signature on `{name}` is not supported, skipping");
+        assert_eq!(
+            call_warnings(&gctx),
+            [
+                warning("Mixed"),
+                warning("Overloaded"),
+                warning("Overloaded"),
+                warning("Extending"),
+                warning("Split"),
+                warning("Twice"),
+                warning("Twice"),
+            ]
+        );
+    }
+
+    #[test]
+    fn call_signature_of_a_class_instance_is_skipped() {
+        let (module, gctx) = parsed(
+            "interface Codec { (input: string): string; }
+             declare var Codec: { new (): Codec; prototype: Codec; };
+             declare class Shape {}
+             interface Shape { (x: number): void; }",
+        );
+        for name in ["Codec", "Shape"] {
+            assert!(
+                matches!(kind(&module, &gctx, name), TypeKind::Class(_)),
+                "{name}"
+            );
+        }
+        assert_eq!(
+            call_warnings(&gctx),
+            [
+                "Call signature on `Codec` is not supported, skipping",
+                "Call signature on `Shape` is not supported, skipping",
+            ]
+        );
+    }
+
+    #[test]
+    fn call_signature_interfaces_merge_across_files() {
+        let dir = std::env::temp_dir().join(format!("ts-gen-callbacks-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (a, b) = (dir.join("a.d.ts"), dir.join("b.d.ts"));
+        std::fs::write(
+            &a,
+            "interface Lone { (x: number): void; } interface Grown { (x: number): void; }",
+        )
+        .unwrap();
+        std::fs::write(&b, "interface Grown { label: string; }").unwrap();
+        let result = crate::parse::parse_dts_files(&[&a, &b], None);
+        std::fs::remove_dir_all(&dir).unwrap();
+        let (module, gctx) = result.unwrap();
+        function_alias(&module, &gctx, "Lone");
+        assert!(matches!(
+            kind(&module, &gctx, "Grown"),
+            TypeKind::Interface(_)
+        ));
+        assert_eq!(
+            call_warnings(&gctx),
+            ["Call signature on `Grown` is not supported, skipping"]
         );
     }
 }

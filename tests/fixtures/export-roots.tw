@@ -1,5 +1,4 @@
 // ts-gen-wasm-bindgen --export Bucket --export openBucket --export listBuckets --export Feed --export cloudflare:sockets
-// parse (x1) warning: Call signature on `NoticeListener` is not supported, skipping
 ir 1;
 with std;
 
@@ -94,8 +93,6 @@ interface Secret {
   get code(): f64;
 }
 
-interface NoticeListener<E = Notice> {}
-
 class Listeners<M: Record<Object> = Record<Object>> {
   on<K in keyof M>(type: K, handler: NoticeListener<M[K] = Object>) throws;
 }
@@ -131,6 +128,8 @@ interface HiddenEvents {
 }
 
 class Hidden extends Listeners<HiddenEvents> {}
+
+type NoticeListener<E = Notice> = fn(E);
 
 module "cloudflare:sockets" {
   connect(address: str): Socket throws;

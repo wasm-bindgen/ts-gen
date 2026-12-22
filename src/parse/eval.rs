@@ -194,6 +194,7 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
                     extends: Vec::new(),
                     members,
                     construct: Vec::new(),
+                    call: Vec::new(),
                     body_scope,
                 })
             }
@@ -659,6 +660,7 @@ impl<'g> Eval<'g> {
                 extends: Vec::new(),
                 members,
                 construct: Vec::new(),
+                call: Vec::new(),
                 body_scope: scope,
             }));
         }

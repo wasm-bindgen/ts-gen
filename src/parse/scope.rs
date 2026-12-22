@@ -545,6 +545,7 @@ mod tests {
         crate::ir::TypeDeclaration {
             kind: crate::ir::TypeKind::Interface(crate::ir::InterfaceDecl {
                 construct: Vec::new(),
+                call: Vec::new(),
                 name: name.to_string(),
                 js_name: name.to_string(),
                 type_params: vec![],

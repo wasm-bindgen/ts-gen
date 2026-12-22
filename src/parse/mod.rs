@@ -72,6 +72,7 @@ pub fn parse_dts_files(
         lib_name,
     )?;
     bind_constructor_vars(&mut gctx, &mut module);
+    classify::function_interfaces(&mut gctx);
     enums::evaluate_ts_enums(&mut gctx, &mut module.types);
     erased_args::drop_erased_args(&mut gctx);
     classify::optional_methods_as_properties(&mut gctx);
@@ -93,6 +94,7 @@ pub fn parse_single_source(
     let parsed = parse_single_file(source, path, lib_name, &mut gctx, file_scope)?;
     module.add_file(path.to_path_buf(), file_scope, parsed);
     bind_constructor_vars(&mut gctx, &mut module);
+    classify::function_interfaces(&mut gctx);
     enums::evaluate_ts_enums(&mut gctx, &mut module.types);
     erased_args::drop_erased_args(&mut gctx);
     classify::optional_methods_as_properties(&mut gctx);
@@ -272,7 +274,9 @@ fn parse_single_file(
     gctx.scopes = scopes;
     gctx.diagnostics = diag;
 
-    let merged = merge_declarations(declarations, |decl| binding_scope(gctx, decl));
+    let mut diag = std::mem::take(&mut gctx.diagnostics);
+    let merged = merge_declarations(declarations, |decl| binding_scope(gctx, decl), &mut diag);
+    gctx.diagnostics = diag;
 
     let mut cx = InsertCtx {
         gctx,
@@ -350,8 +354,11 @@ impl InsertCtx<'_> {
                     .namespace_members
                     .remove(&ns.child_scope)
                     .unwrap_or_default();
+                let mut diag = std::mem::take(&mut self.gctx.diagnostics);
                 let gctx = &*self.gctx;
-                let member_decls = merge_declarations(member_decls, |d| binding_scope(gctx, d));
+                let member_decls =
+                    merge_declarations(member_decls, |d| binding_scope(gctx, d), &mut diag);
+                self.gctx.diagnostics = diag;
                 let mut ids = Vec::new();
                 for member in member_decls {
                     let id = self.insert(member);
@@ -505,7 +512,7 @@ impl InsertCtx<'_> {
             }
             _ => vec![base, incoming],
         };
-        let merged = merge_declarations(pair, |_| ScopeId(0));
+        let merged = merge_declarations(pair, |_| ScopeId(0), &mut self.gctx.diagnostics);
         match <[_; 1]>::try_from(merged) {
             Ok([merged]) => {
                 *self.gctx.get_type_mut(existing) = merged;
@@ -600,9 +607,10 @@ fn bind_import(
 fn merge_declarations(
     declarations: Vec<crate::ir::TypeDeclaration>,
     container: impl Fn(&crate::ir::TypeDeclaration) -> ScopeId + Copy,
+    diag: &mut crate::util::diagnostics::DiagnosticCollector,
 ) -> Vec<crate::ir::TypeDeclaration> {
     merge_function_overloads(
-        merge_namespaces(merge_class_pairs(declarations, container)),
+        merge_namespaces(merge_class_pairs(declarations, container, diag)),
         container,
     )
 }
@@ -886,17 +894,20 @@ fn bind_constructor_vars(gctx: &mut GlobalContext, module: &mut Module) {
         let (class_id, mut class) = match instance {
             Some(id) => {
                 dropped.insert(var);
-                let class = match &gctx.get_type(id).kind {
-                    TypeKind::Class(c) => c.clone(),
-                    TypeKind::Interface(i) => ClassDecl {
-                        name: i.name.clone(),
-                        js_name: i.name.clone(),
-                        type_params: i.type_params.clone(),
-                        extends: i.extends.first().cloned(),
-                        is_abstract: false,
-                        members: i.members.clone(),
-                        body_scope: i.body_scope,
-                    },
+                let class = match gctx.get_type(id).kind.clone() {
+                    TypeKind::Class(c) => c,
+                    TypeKind::Interface(i) => {
+                        skip_call_signatures(&i, &mut gctx.diagnostics);
+                        ClassDecl {
+                            name: i.name.clone(),
+                            js_name: i.name,
+                            type_params: i.type_params,
+                            extends: i.extends.into_iter().next(),
+                            is_abstract: false,
+                            members: i.members,
+                            body_scope: i.body_scope,
+                        }
+                    }
                     _ => unreachable!(),
                 };
                 (id, class)
@@ -1027,6 +1038,7 @@ fn absorb_instance_interfaces(gctx: &mut GlobalContext, module: &mut Module) {
         let TypeKind::Interface(iface) = gctx.get_type(iface_id).kind.clone() else {
             unreachable!()
         };
+        skip_call_signatures(&iface, &mut gctx.diagnostics);
         let TypeKind::Class(class) = &mut gctx.get_type_mut(class_id).kind else {
             unreachable!()
         };
@@ -1302,6 +1314,7 @@ pub fn member_key(member: &crate::ir::Member) -> MemberKey {
 fn merge_class_pairs(
     declarations: Vec<crate::ir::TypeDeclaration>,
     container: impl Fn(&crate::ir::TypeDeclaration) -> ScopeId,
+    diag: &mut crate::util::diagnostics::DiagnosticCollector,
 ) -> Vec<crate::ir::TypeDeclaration> {
     use crate::ir::{ModuleContext, TypeDeclaration, TypeKind};
     use std::collections::HashMap;
@@ -1337,6 +1350,7 @@ fn merge_class_pairs(
                     // Replace the interface with this class, merging members
                     let mut new_class = class_decl.clone();
                     if let TypeKind::Interface(ref iface) = result[iface_idx].kind {
+                        skip_call_signatures(iface, diag);
                         merge_members(
                             &mut new_class.members,
                             iface.members.clone(),
@@ -1375,6 +1389,7 @@ fn merge_class_pairs(
                 // Merge into existing class
                 if let Some(&class_idx) = class_map.get(&key) {
                     if let TypeKind::Class(ref mut class) = result[class_idx].kind {
+                        skip_call_signatures(iface_decl, diag);
                         merge_members(
                             &mut class.members,
                             iface_decl.members.clone(),
@@ -1403,6 +1418,7 @@ fn merge_class_pairs(
                         existing
                             .construct
                             .splice(0..0, iface_decl.construct.iter().cloned());
+                        existing.call.extend(iface_decl.call.iter().cloned());
                         // Merge extends
                         for ext in &iface_decl.extends {
                             if !existing.extends.contains(ext) {
@@ -1424,6 +1440,16 @@ fn merge_class_pairs(
     }
 
     result
+}
+
+/// An interface a class takes as its instance side keeps no call signature.
+fn skip_call_signatures(
+    iface: &crate::ir::InterfaceDecl,
+    diag: &mut crate::util::diagnostics::DiagnosticCollector,
+) {
+    for _ in &iface.call {
+        members::skip_call_signature(&iface.name, diag);
+    }
 }
 
 #[cfg(test)]
@@ -1476,6 +1502,7 @@ mod tests {
     fn iface(name: &str, members: Vec<Member>) -> InterfaceDecl {
         InterfaceDecl {
             construct: Vec::new(),
+            call: Vec::new(),
             name: name.to_string(),
             js_name: name.to_string(),
             type_params: vec![],
@@ -1662,7 +1689,7 @@ mod tests {
             TypeKind::Interface(iface("Widget", vec![method("bar")])),
             ModuleContext::Global,
         );
-        let merged = merge_class_pairs(vec![a, b], |d| d.scope_id);
+        let merged = merge_class_pairs(vec![a, b], |d| d.scope_id, &mut Default::default());
         assert_eq!(merged.len(), 1);
         let TypeKind::Interface(merged_iface) = &merged[0].kind else {
             panic!("expected merged interface");
@@ -1682,7 +1709,11 @@ mod tests {
             TypeKind::Class(class("Widget", vec![method("write")])),
             ModuleContext::Global,
         );
-        let merged = merge_class_pairs(vec![iface_decl, class_decl], |d| d.scope_id);
+        let merged = merge_class_pairs(
+            vec![iface_decl, class_decl],
+            |d| d.scope_id,
+            &mut Default::default(),
+        );
         assert_eq!(merged.len(), 1);
         let TypeKind::Class(merged_class) = &merged[0].kind else {
             panic!("expected merged class");
@@ -1705,7 +1736,7 @@ mod tests {
             )
         };
         let members = |decls| {
-            let merged = merge_class_pairs(decls, |d| d.scope_id);
+            let merged = merge_class_pairs(decls, |d| d.scope_id, &mut Default::default());
             assert_eq!(merged.len(), 1);
             match &merged[0].kind {
                 TypeKind::Class(c) => c.members.clone(),
@@ -1756,7 +1787,11 @@ mod tests {
             module("cloudflare:email"),
         );
 
-        let merged = merge_class_pairs(vec![global_iface, module_class], |d| d.scope_id);
+        let merged = merge_class_pairs(
+            vec![global_iface, module_class],
+            |d| d.scope_id,
+            &mut Default::default(),
+        );
         assert_eq!(
             merged.len(),
             2,
@@ -1781,7 +1816,7 @@ mod tests {
             TypeKind::Class(class("Foo", vec![method("b")])),
             ModuleContext::Global,
         );
-        let merged = merge_class_pairs(vec![a, b], |d| d.scope_id);
+        let merged = merge_class_pairs(vec![a, b], |d| d.scope_id, &mut Default::default());
         assert_eq!(merged.len(), 1);
         let TypeKind::Class(c) = &merged[0].kind else {
             panic!("expected merged class");
@@ -2801,7 +2836,7 @@ mod tests {
             TypeKind::Interface(iface("Connection", vec![method("b")])),
             module("module:bar"),
         );
-        let merged = merge_class_pairs(vec![a, b], |d| d.scope_id);
+        let merged = merge_class_pairs(vec![a, b], |d| d.scope_id, &mut Default::default());
         assert_eq!(merged.len(), 2);
     }
 
