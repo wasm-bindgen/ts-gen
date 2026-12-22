@@ -84,7 +84,7 @@ wat = { version = "1.263", optional = true }
 similar = "2"
 wasmparser = "0.263"
 wat = "1.263"
-weedle = "0.13.1"
+weedle = "0.14.0"
 
 [[test]]
 name = "kotlin"

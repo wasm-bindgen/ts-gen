@@ -6,25 +6,20 @@
 //      6  the WebIDL doesn't declare
 // Widths, from the WebIDL of dom/webref-3.88.3/. A `long long` is a JS number, as a `double` is, and has none.
 //     24  aliases (u32 17, i32 5, f32 2), which 753 sites of the WebIDL are written as
-//    787  types TypeScript writes `number` (u32 429, i32 152, f32 124, u16 67, i16 9, u8 6), for 767 sites of the WebIDL:
-//         property 261, readonly property 244, method parameter 220, method return 26, function parameter 16, variable 10, constructor parameter 7, function return 2, static method parameter 1
+//    813  types TypeScript writes `number` (u32 448, i32 159, f32 124, u16 67, i16 9, u8 6), for 793 sites of the WebIDL:
+//         property 279, readonly property 246, method parameter 226, method return 26, function parameter 16, variable 10, constructor parameter 7, function return 2, static method parameter 1
 // Sites of the WebIDL narrower than `double` with no width, by why:
 //   1047  a constant, a numeric literal in TypeScript
-//    420  TypeScript declares no class or interface of the name
-//    101  WebIDL holds the number in a union or a record
-//     43  the TypeScript declaration has no such member
-//     24  an index signature's key, which lowers as `u32`
+//    450  TypeScript declares no class or interface of the name
+//    103  WebIDL holds the number in a union or a record
+//     44  the TypeScript declaration has no such member
+//     25  an index signature's key, which lowers as `u32`
 //     13  TypeScript holds the number in a union, an `Iterable<>` or a literal
 //      3  an iterable, maplike or setlike declaration
 //      2  a callback function, a call signature the parse doesn't keep
 //      1  the TypeScript member has no parameter of the name
 // Typedefs of such a width with none:
 //      4  TypeScript declares no alias of the name
-// Definitions weedle 0.13.1 doesn't parse, which name such a width 61 times:
-//   fs.idl: FileSystemDirectoryHandle
-//   html.idl: HTMLElement, HTMLOListElement, HTMLTableColElement, HTMLTableCellElement, HTMLSelectElement, HTMLTextAreaElement, HTMLProgressElement, HTMLMarqueeElement
-//   streams.idl: ReadableStream
-//   webnn.idl: MLOperandDescriptor, MLConv2dOptions, MLConvTranspose2dOptions, MLGraphBuilder, MLLayerNormalizationOptions, MLPool2dOptions, MLReduceOptions, MLResample2dOptions, MLReverseOptions, MLSliceOptions, MLTransposeOptions
 // What throws, which the 838 paths of dom/throws.txt alone say, by signature:
 //   1689  of a method or a function throw, 1174 never do, and 239 return a promise
 //    111  of a constructor throw, and 135 never do
@@ -18764,23 +18759,23 @@ class HTMLMarqueeElement extends HTMLElement {
   get height(): str;
   set height(value: str);
   /// @deprecated
-  get hspace(): f64;
-  set hspace(value: f64);
+  get hspace(): u32;
+  set hspace(value: u32);
   /// @deprecated
-  get loop(): f64;
-  set loop(value: f64);
+  get loop(): i32;
+  set loop(value: i32);
   /// @deprecated
-  get scrollAmount(): f64;
-  set scrollAmount(value: f64);
+  get scrollAmount(): u32;
+  set scrollAmount(value: u32);
   /// @deprecated
-  get scrollDelay(): f64;
-  set scrollDelay(value: f64);
+  get scrollDelay(): u32;
+  set scrollDelay(value: u32);
   /// @deprecated
   get trueSpeed(): bool;
   set trueSpeed(value: bool);
   /// @deprecated
-  get vspace(): f64;
-  set vspace(value: f64);
+  get vspace(): u32;
+  set vspace(value: u32);
   /// @deprecated
   get width(): str;
   set width(value: str);
@@ -19157,8 +19152,8 @@ class HTMLOListElement extends HTMLElement {
   /// The **`start`** property of the HTMLOListElement interface indicates starting value of the ordered list, with default value of 1.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLOListElement/start)
-  get start(): f64;
-  set start(value: f64);
+  get start(): i32;
+  set start(value: i32);
   /// The **`type`** property of the HTMLOListElement interface indicates the kind of marker to be used to display ordered list.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLOListElement/type)
@@ -19681,8 +19676,8 @@ class HTMLSelectElement extends HTMLElement {
   /// The **`length`** property of the HTMLSelectElement interface specifies the number of <option> elements in the <select> element. It represents the number of nodes in the options collection. On setting, it acts as (HTMLOptionsCollection.length).
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/length)
-  get length(): f64;
-  set length(value: f64);
+  get length(): u32;
+  set length(value: u32);
   /// The **`multiple`** property of the HTMLSelectElement interface specifies that the user may select more than one option from the list of options. It reflects the <select> element's multiple attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/multiple)
@@ -19705,8 +19700,8 @@ class HTMLSelectElement extends HTMLElement {
   /// The **`selectedIndex`** property of the HTMLSelectElement interface is the numeric index of the first selected <option> element in a <select> element, if any, or −1 if no <option> is selected. Setting this property selects the option at that index and deselects all other options, while setting it to -1 deselects any currently selected options.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/selectedIndex)
-  get selectedIndex(): f64;
-  set selectedIndex(value: f64);
+  get selectedIndex(): i32;
+  set selectedIndex(value: i32);
   /// The read-only HTMLSelectElement property **`selectedOptions`** contains a list of the <option> elements contained within the <select> element that are currently selected. The list of selected options is an HTMLCollection object with one entry per currently selected option.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/selectedOptions)
@@ -19714,8 +19709,8 @@ class HTMLSelectElement extends HTMLElement {
   /// The **`size`** property of the HTMLSelectElement interface specifies the number of options, or rows, that should be visible at one time. It reflects the <select> element's size attribute. If omitted, the value is 0.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/size)
-  get size(): f64;
-  set size(value: f64);
+  get size(): u32;
+  set size(value: u32);
   /// The **`HTMLSelectElement.type`** read-only property returns the form control's type.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/type)
@@ -19752,7 +19747,7 @@ class HTMLSelectElement extends HTMLElement {
   /// The **`HTMLSelectElement.item()`** method returns the Element corresponding to the HTMLOptionElement whose position in the options list corresponds to the index given in the parameter, or null if there are none.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/item)
-  item(index: f64): HTMLOptionElement!;
+  item(index: u32): HTMLOptionElement!;
   /// The **`HTMLSelectElement.namedItem()`** method returns the HTMLOptionElement corresponding to the HTMLOptionElement whose name or id match the specified name, or null if no option matches.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/namedItem)
@@ -19761,7 +19756,7 @@ class HTMLSelectElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/remove)
   remove();
-  remove(index: f64);
+  remove(index: i32);
   /// The **`reportValidity()`** method of the HTMLSelectElement interface performs the same validity checking steps as the checkValidity() method. In addition, if the invalid event is not canceled, the browser displays the problem to the user.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLSelectElement/reportValidity)
@@ -19958,7 +19953,7 @@ class HTMLTableCellElement extends HTMLElement {
   /// The **`cellIndex`** read-only property of the HTMLTableCellElement interface represents the position of a cell within its row (<tr>). The first cell has an index of 0.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTableCellElement/cellIndex)
-  get cellIndex(): f64;
+  get cellIndex(): i32;
   /// The **`ch`** property of the HTMLTableCellElement interface does nothing. It reflects the char attribute of the cell element.
   /// @deprecated
   ///
@@ -19974,8 +19969,8 @@ class HTMLTableCellElement extends HTMLElement {
   /// The **`colSpan`** property of the HTMLTableCellElement interface represents the number of columns this cell must span; this lets the cell occupy space across multiple columns of the table. It reflects the colspan attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTableCellElement/colSpan)
-  get colSpan(): f64;
-  set colSpan(value: f64);
+  get colSpan(): u32;
+  set colSpan(value: u32);
   /// The **`headers`** property of the HTMLTableCellElement interface contains a list of IDs of <th> elements that are headers for this specific cell.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTableCellElement/headers)
@@ -19993,8 +19988,8 @@ class HTMLTableCellElement extends HTMLElement {
   /// The **`rowSpan`** property of the HTMLTableCellElement interface represents the number of rows this cell must span; this lets the cell occupy space across multiple rows of the table. It reflects the rowspan attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTableCellElement/rowSpan)
-  get rowSpan(): f64;
-  set rowSpan(value: f64);
+  get rowSpan(): u32;
+  set rowSpan(value: u32);
   /// The **`scope`** property of the HTMLTableCellElement interface indicates the scope of a <th> cell.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTableCellElement/scope)
@@ -20041,8 +20036,8 @@ class HTMLTableColElement extends HTMLElement {
   /// The **`span`** property of the HTMLTableColElement interface represents the number of columns this <col> or <colgroup> must span; this lets the column occupy space across multiple columns of the table. It reflects the span attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTableColElement/span)
-  get span(): f64;
-  set span(value: f64);
+  get span(): u32;
+  set span(value: u32);
   /// The **`vAlign`** property of the HTMLTableColElement interface is a string indicating how to vertically align text in a table <col> column element.
   /// @deprecated
   ///
@@ -20376,8 +20371,8 @@ class HTMLTextAreaElement extends HTMLElement {
   /// The **`cols`** property of the HTMLTextAreaElement interface is a positive integer representing the visible width of the multi-line text control, in average character widths. It reflects the <textarea> element's cols attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/cols)
-  get cols(): f64;
-  set cols(value: f64);
+  get cols(): u32;
+  set cols(value: u32);
   /// The **`defaultValue`** property of the HTMLTextAreaElement interface represents the default text content of this text area. Getting and setting this value is equivalent to getting and setting textContent on the <textarea>.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/defaultValue)
@@ -20404,13 +20399,13 @@ class HTMLTextAreaElement extends HTMLElement {
   /// The **`maxLength`** property of the HTMLTextAreaElement interface indicates the maximum number of characters (in UTF-16 code units) allowed to be entered for the value of the <textarea> element, and the maximum number of characters allowed for the value to be valid. It reflects the element's maxlength attribute. -1 means there is no limit on the length of the value.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/maxLength)
-  get maxLength(): f64;
-  set maxLength(value: f64);
+  get maxLength(): i32;
+  set maxLength(value: i32);
   /// The **`minLength`** property of the HTMLTextAreaElement interface indicates the minimum number of characters (in UTF-16 code units) required for the value of the <textarea> element to be valid. It reflects the element's minlength attribute. -1 means there is no minimum length requirement.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/minLength)
-  get minLength(): f64;
-  set minLength(value: f64);
+  get minLength(): i32;
+  set minLength(value: i32);
   /// The **`name`** property of the HTMLTextAreaElement interface indicates the name of the <textarea> element. It reflects the element's name attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/name)
@@ -20434,8 +20429,8 @@ class HTMLTextAreaElement extends HTMLElement {
   /// The **`rows`** property of the HTMLTextAreaElement interface is a positive integer representing the visible text lines of the text control. It reflects the <textarea> element's rows attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/rows)
-  get rows(): f64;
-  set rows(value: f64);
+  get rows(): u32;
+  set rows(value: u32);
   /// The **`selectionDirection`** property of the HTMLTextAreaElement interface specifies the current direction of the selection. The possible values are "forward", "backward", and "none". The forward value indicates the selection was performed in the start-to-end direction of the current locale, with backward indicating the opposite direction. The none value occurs if the direction is unknown. It can be used to both retrieve and change the direction of the <textarea>s selected text.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/selectionDirection)
@@ -20444,17 +20439,17 @@ class HTMLTextAreaElement extends HTMLElement {
   /// The **`selectionEnd`** property of the HTMLTextAreaElement interface specifies the end position of the current text selection in a <textarea> element. It is a number representing the last index of the selected text. It can be used to both retrieve and set the index of the end of a <textarea>s selected text.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/selectionEnd)
-  get selectionEnd(): f64 throws;
-  set selectionEnd(value: f64);
+  get selectionEnd(): u32 throws;
+  set selectionEnd(value: u32);
   /// The **`selectionStart`** property of the HTMLTextAreaElement interface specifies the start position of the current text selection in a <textarea> element. It is a number representing the beginning index of the selected text. It can be used to both retrieve and set the start of the index of the beginning of a <textarea>s selected text.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/selectionStart)
-  get selectionStart(): f64 throws;
-  set selectionStart(value: f64);
+  get selectionStart(): u32 throws;
+  set selectionStart(value: u32);
   /// The **`textLength`** read-only property of the HTMLTextAreaElement interface is a non-negative integer representing the number of characters, in UTF-16 code units, of the <textarea> element's value. It is a shortcut of accessing length on its value property.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/textLength)
-  get textLength(): f64;
+  get textLength(): u32;
   /// The **`type`** read-only property of the HTMLTextAreaElement interface returns the string "textarea".
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/type)
@@ -20501,16 +20496,16 @@ class HTMLTextAreaElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/setRangeText)
   setRangeText(replacement: str) throws;
-  setRangeText(replacement: str, start: f64, end: f64) throws;
-  setRangeText(replacement: str, start: f64, end: f64, selectionMode: SelectionMode) throws;
+  setRangeText(replacement: str, start: u32, end: u32) throws;
+  setRangeText(replacement: str, start: u32, end: u32, selectionMode: SelectionMode) throws;
   /// The **`setSelectionRange()`** method of the HTMLTextAreaElement interface sets the start and end positions of the current text selection, and optionally the direction, in a <textarea> element. This updates the selection state immediately, though the visual highlight only appears when the element is focused. The direction indicates the in which selection should be considered to have occurred; for example, that the selection was set by the user clicking and dragging from the end of the selected text toward the beginning. In addition, the select and selectionchange events are fired.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/setSelectionRange)
-  setSelectionRange(start: f64!, end: f64!) throws;
+  setSelectionRange(start: u32!, end: u32!) throws;
   /// The **`setSelectionRange()`** method of the HTMLTextAreaElement interface sets the start and end positions of the current text selection, and optionally the direction, in a <textarea> element. This updates the selection state immediately, though the visual highlight only appears when the element is focused. The direction indicates the in which selection should be considered to have occurred; for example, that the selection was set by the user clicking and dragging from the end of the selected text toward the beginning. In addition, the select and selectionchange events are fired.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/setSelectionRange)
-  setSelectionRange(start: f64!, end: f64!, direction: SelectionDirection) throws;
+  setSelectionRange(start: u32!, end: u32!, direction: SelectionDirection) throws;
   addEventListener<K in keyof HTMLElementEventMap>(type: K, listener: fn(HTMLElementEventMap[K] = Event) -> Any) throws;
   addEventListener<K in keyof HTMLElementEventMap>(type: K, listener: fn(HTMLElementEventMap[K] = Event) -> Any, options: HTMLTextAreaElementAddEventListenerOptions) throws;
   addEventListener(type: str, listener: EventListenerOrEventListenerObject) throws;

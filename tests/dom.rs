@@ -20,7 +20,7 @@ mod common;
 use common::root;
 
 const WEBREF: &str = "3.88.3";
-const WEEDLE: &str = "0.13.1";
+const WEEDLE: &str = "0.14.0";
 
 /// A WebIDL type, as far as a number is read through it.
 #[derive(Clone, Debug)]
@@ -30,8 +30,8 @@ enum Ty {
     /// A typedef, or a name that is none.
     Named(String),
     Nullable(Box<Ty>),
-    /// `sequence<T>`, `FrozenArray<T>`, `ObservableArray<T>` or a variadic
-    /// argument.
+    /// `sequence<T>`, `async_sequence<T>`, `FrozenArray<T>`,
+    /// `ObservableArray<T>` or a variadic argument.
     List(Box<Ty>),
     Promise(Box<Ty>),
     /// A union or a record, as the types it holds.
@@ -120,8 +120,8 @@ fn read_idl(dir: &Path) -> Idl {
     use weedle::mixin::MixinMember;
     use weedle::namespace::NamespaceMember;
     use weedle::types::{
-        ConstType, FloatingPointType, IntegerType, MayBeNull, NonAnyType, ReturnType, SingleType,
-        Type, UnionMemberType, UnionType,
+        AttributedType, ConstType, FloatingPointType, IntegerType, MayBeNull, NonAnyType,
+        SingleType, Type, UnionMemberType, UnionType,
     };
     use weedle::{Definition, Parse};
 
@@ -152,13 +152,13 @@ fn read_idl(dir: &Path) -> Idl {
         }
     }
 
-    fn list(null: bool, of: &Type) -> Ty {
-        nullable(null, Ty::List(Box::new(ty(of))))
+    fn list(null: bool, of: &AttributedType) -> Ty {
+        nullable(null, Ty::List(Box::new(ty(&of.type_))))
     }
 
     fn non_any(t: &NonAnyType) -> Ty {
         match t {
-            NonAnyType::Promise(p) => Ty::Promise(Box::new(returned(&p.generics.body))),
+            NonAnyType::Promise(p) => Ty::Promise(Box::new(ty(&p.generics.body))),
             NonAnyType::Integer(t) => nullable(t.q_mark.is_some(), Ty::Number(integer(&t.type_))),
             NonAnyType::FloatingPoint(t) => {
                 nullable(t.q_mark.is_some(), Ty::Number(float(&t.type_)))
@@ -166,11 +166,12 @@ fn read_idl(dir: &Path) -> Idl {
             NonAnyType::Byte(t) => nullable(t.q_mark.is_some(), Ty::Number("byte")),
             NonAnyType::Octet(t) => nullable(t.q_mark.is_some(), Ty::Number("octet")),
             NonAnyType::Sequence(t) => list(t.q_mark.is_some(), &t.type_.generics.body),
+            NonAnyType::AsyncSequence(t) => list(t.q_mark.is_some(), &t.type_.generics.body),
             NonAnyType::FrozenArrayType(t) => list(t.q_mark.is_some(), &t.type_.generics.body),
             NonAnyType::ObservableArrayType(t) => list(t.q_mark.is_some(), &t.type_.generics.body),
             NonAnyType::RecordType(t) => nullable(
                 t.q_mark.is_some(),
-                Ty::Holds(vec![ty(&t.type_.generics.body.2)]),
+                Ty::Holds(vec![ty(&t.type_.generics.body.2.type_)]),
             ),
             NonAnyType::Identifier(t) => {
                 nullable(t.q_mark.is_some(), Ty::Named(t.type_.0.to_string()))
@@ -195,13 +196,6 @@ fn read_idl(dir: &Path) -> Idl {
         }
     }
 
-    fn returned(t: &ReturnType) -> Ty {
-        match t {
-            ReturnType::Type(t) => ty(t),
-            ReturnType::Undefined(_) => Ty::Other,
-        }
-    }
-
     fn constant(t: &ConstType) -> Ty {
         match t {
             ConstType::Integer(t) => Ty::Number(integer(&t.type_)),
@@ -209,7 +203,7 @@ fn read_idl(dir: &Path) -> Idl {
             ConstType::Byte(_) => Ty::Number("byte"),
             ConstType::Octet(_) => Ty::Number("octet"),
             ConstType::Identifier(t) => Ty::Named(t.type_.0.to_string()),
-            ConstType::Boolean(_) => Ty::Other,
+            ConstType::Boolean(_) | ConstType::Bigint(_) => Ty::Other,
         }
     }
 
@@ -243,13 +237,13 @@ fn read_idl(dir: &Path) -> Idl {
             &mut self,
             name: Option<&str>,
             is_static: bool,
-            ret: &ReturnType,
+            ret: &Type,
             args: &ArgumentList,
         ) {
             // An unnamed getter, setter or deleter: its first argument is
             // the index or the name.
             let Some(operation) = name else {
-                self.site(Slot::Unnamed(INDEX_VALUE), returned(ret));
+                self.site(Slot::Unnamed(INDEX_VALUE), ty(ret));
                 self.arguments(args, |i, _| match i {
                     0 => Slot::Unnamed(INDEX_KEY),
                     _ => Slot::Unnamed(INDEX_VALUE),
@@ -261,7 +255,7 @@ fn read_idl(dir: &Path) -> Idl {
                 operation: operation.clone(),
                 is_static,
             };
-            self.site(slot, returned(ret));
+            self.site(slot, ty(ret));
             self.arguments(args, |_, name| Slot::Argument {
                 operation: operation.clone(),
                 is_static,
@@ -356,7 +350,7 @@ fn read_idl(dir: &Path) -> Idl {
 
         fn dictionary(&mut self, members: &[DictionaryMember]) {
             for m in members {
-                self.property(m.identifier.0, false, &m.type_);
+                self.property(m.identifier.0, false, &m.type_.type_);
             }
         }
     }
@@ -466,7 +460,7 @@ fn read_idl(dir: &Path) -> Idl {
                     }
                     Definition::Callback(d) => {
                         let mut c = container(sites, d.identifier.0, false);
-                        c.site(Slot::Unnamed(CALLBACK), returned(&d.return_type));
+                        c.site(Slot::Unnamed(CALLBACK), ty(&d.return_type));
                         c.arguments(&d.arguments.body, |_, _| Slot::Unnamed(CALLBACK));
                     }
                     Definition::Typedef(d) => {
@@ -1264,11 +1258,13 @@ fn widths(idl: &Idl, dom: &mut Dom, gctx: &mut GlobalContext, notes: &mut Vec<St
     for (why, n) in &typedefs {
         notes.push(format!("{n:>6}  {why}"));
     }
-    notes.push(format!(
-        "Definitions weedle {WEEDLE} doesn't parse, which name such a width {lost} times:"
-    ));
-    for (file, names) in &unparsed {
-        notes.push(format!("  {file}: {}", names.join(", ")));
+    if !unparsed.is_empty() {
+        notes.push(format!(
+            "Definitions weedle {WEEDLE} doesn't parse, which name such a width {lost} times:"
+        ));
+        for (file, names) in &unparsed {
+            notes.push(format!("  {file}: {}", names.join(", ")));
+        }
     }
 }
 
