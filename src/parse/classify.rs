@@ -457,6 +457,33 @@ mod tests {
     }
 
     #[test]
+    fn call_signature_literal_is_no_shape_to_hoist() {
+        let (module, gctx) = parsed(
+            "interface Event {}
+             type Listener = { (e: Event): void } | { handleEvent(e: Event): void };
+             type Tagged = { (e: Event): void } & { tag: string };
+             type Written = (e: Event) => void;",
+        );
+        let (_, written) = function_alias(&module, &gctx, "Written");
+        let function = TypeRef::Function(written.clone());
+        let TypeKind::TypeAlias(listener) = kind(&module, &gctx, "Listener") else {
+            panic!("Listener is an alias");
+        };
+        let TypeRef::Union(arms) = &listener.target else {
+            panic!("Listener is a union: {:?}", listener.target);
+        };
+        assert_eq!(arms.members()[0], function);
+        let TypeKind::TypeAlias(tagged) = kind(&module, &gctx, "Tagged") else {
+            panic!("Tagged is an alias");
+        };
+        let TypeRef::Intersection(parts) = &tagged.target else {
+            panic!("Tagged is an intersection: {:?}", tagged.target);
+        };
+        assert_eq!(parts[0], function);
+        assert!(call_warnings(&gctx).is_empty());
+    }
+
+    #[test]
     fn call_signature_beside_anything_else_is_skipped() {
         let (module, gctx) = parsed(
             "interface Mixed { (x: number): void; label: string; }
