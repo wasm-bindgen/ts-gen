@@ -49,9 +49,9 @@ pub fn to_snake_case(name: &str) -> String {
 }
 
 /// The Rust identifier a JS name binds under: its `snake_case` form with
-/// the characters a Rust identifier can't hold removed (`$data` → `data`,
-/// `@cf/model` → `cfmodel`). Keywords and a leading digit are left to
-/// `make_ident`, after prefixes like `set_` are composed.
+/// the characters a Rust identifier can't hold separating its words
+/// (`$data` → `data`, `@cf/model` → `cf_model`). Keywords and a leading
+/// digit are left to `make_ident`, after prefixes like `set_` are composed.
 pub fn snake_ident(js_name: &str) -> String {
     ident_chars(&to_snake_case(js_name))
 }
