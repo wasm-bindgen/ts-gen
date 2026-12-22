@@ -1798,7 +1798,7 @@ pub enum TypeTextPlain {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeAbc {
-    ABC = "a.b:c",
+    Abc = "a.b:c",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

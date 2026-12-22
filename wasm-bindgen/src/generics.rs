@@ -21,8 +21,8 @@ use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 
 use crate::callables::{names, Function};
 use crate::families::Family;
-use crate::names::{ident, At};
-use crate::naming::{LocalScope, Suffix};
+use crate::names::{cased, At};
+use crate::naming::{Kind, LocalScope, Suffix};
 use crate::overloads::{Arg, Variant};
 use crate::sequences::is_js_value;
 use crate::types::{Pos, Unbound};
@@ -284,7 +284,7 @@ impl<'a> Gen<'a> {
             Type::Named(r) if !keyed::is_key(&self.symbols, t, sig.cx) => {
                 let assoc = || matches!(self.symbols.resolve(&r.path, sig.cx), Some(Target::Assoc));
                 match named.iter().find(|p| bare(r) == Some(&p.name)) {
-                    Some(p) => Some(ident(&p.name).to_token_stream()),
+                    Some(p) => Some(cased(Kind::Type, &p.name).to_token_stream()),
                     None if read.is_empty() || !assoc() => None,
                     None => {
                         let through = self.ty(t, sig.cx, sig.at, Pos::Ret).ok()?;
@@ -366,7 +366,7 @@ impl<'a> Gen<'a> {
                 }
                 (None, _) if awaited => {
                     for p in named.iter().filter(|p| names(value, &p.name)) {
-                        let id = ident(&p.name);
+                        let id = cased(Kind::Type, &p.name);
                         bound(&quote! { #id }, quote! { 'static });
                     }
                 }
@@ -377,10 +377,10 @@ impl<'a> Gen<'a> {
         let view = |p: &TypeParam| p.bound.is_some() && sig.fresh.iter().any(|f| f.name == p.name);
         for p in sig.fresh.iter().filter(|p| mono && view(p)) {
             let by = quote! { ::wasm_bindgen::convert::RefIntoWasmAbi };
-            bound(&ident(&p.name).to_token_stream(), by);
+            bound(&cased(Kind::Type, &p.name).to_token_stream(), by);
         }
         let declared = named.iter().map(|p| {
-            let id = ident(&p.name);
+            let id = cased(Kind::Type, &p.name);
             match (mono, widened.as_deref() == Some(p.name.as_str())) {
                 _ if view(p) => quote! { #id: ::js_sys::TypedArray },
                 (true, _) => Family::declared(family, p, quote! {}),
@@ -575,7 +575,7 @@ impl<'a> Gen<'a> {
                     }
                     read.insert(&p.name, Type::named([&name]));
                     floor = i + 1;
-                    let id = ident(&name);
+                    let id = cased(Kind::Type, &name);
                     let (bound, default) = (None, None);
                     hoisted.push(TypeParam {
                         name,
@@ -782,6 +782,19 @@ mod tests {
     fn has(out: &str, items: &[&str]) {
         for item in items {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_type_parameter_is_cased_as_a_type_is() {
+        let ir = "ir 1;
+                  class Flow<PARAMS, _T = Any> { new(); get(key: _T): PARAMS; each<itemType>(x: itemType): PARAMS; }";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = bound(ir, &options);
+            has(&out, &["pub type Flow<Params", "T", "ItemType"]);
+            for raw in ["PARAMS", "_T", "itemType"] {
+                assert!(!out.contains(raw), "`{raw}` in:\n{out}");
+            }
         }
     }
 

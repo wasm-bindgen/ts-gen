@@ -10,7 +10,7 @@ use ts_gen_abi::ir::{ClassKind, Decl, Enum, JsEntry, Member, MemberKind, Path, T
 use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 
 use crate::names::{ident, At};
-use crate::naming::to_pascal_case;
+use crate::naming::{rustify, Kind};
 use crate::types::{Pos, Unbound};
 use crate::Gen;
 
@@ -445,11 +445,11 @@ impl<'a> Gen<'a> {
                 Kin::Declared(loc, _) => {
                     let ns = &loc.path[..loc.path.len() - 1];
                     let module = self.rust_mod(loc.module.as_deref(), ns);
-                    let mut base: String = module.iter().map(|m| to_pascal_case(m)).collect();
+                    let mut base: String = module.iter().map(|m| rustify(Kind::Type, m)).collect();
                     base.push_str(&self.type_ident(loc).to_string());
                     base
                 }
-                Kin::Named(name) => to_pascal_case(name),
+                Kin::Named(name) => rustify(Kind::Type, name),
             };
             let numbered = (2..).map(|n| format!("{base}{n}"));
             let mut candidates = std::iter::once(base.clone()).chain(numbered);

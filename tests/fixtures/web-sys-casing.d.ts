@@ -43,6 +43,16 @@ interface GPUSupportedLimits {
 
 type GPUSize = "1D" | "2D";
 
+// An arm is cased as a type is, and `""` is `Empty`.
+type VideoPixelFormat = "BGRA" | "I420A" | "no-referrer" | "NOT_FOUND" | "";
+
+// A name made up of a constant's keeps the boundaries of its words.
+declare class Node {
+  static readonly ELEMENT_NODE: 1;
+  readonly MAX_COMBINED_UNIFORM_BLOCKS: 2 | 3;
+  format: VideoPixelFormat;
+}
+
 declare class Element {
   getElementById(id: string): Element | null;
   classList: DOMTokenList;

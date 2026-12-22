@@ -59,11 +59,26 @@ pub fn to_snake_case(name: &str) -> String {
     out
 }
 
-/// Convert a JS identifier to a PascalCase name (for types, enums).
+/// `name` as a part of a name that is made up (IR.md §4): its words in
+/// upper camel case, as [`ts_gen_abi::naming::pascal`] reads them, and
+/// the symbols of one that has none spelled out.
 pub fn to_pascal_case(name: &str) -> String {
     match symbol_words(name) {
-        Some(words) => words.join("_").to_case(Case::Pascal),
-        None => name.to_case(Case::Pascal),
+        Some(words) => words.into_iter().map(ts_gen_abi::naming::pascal).collect(),
+        None => ts_gen_abi::naming::pascal(name),
+    }
+}
+
+/// `<Owner><Part>`, the name made up for what `part` of `owner` holds:
+/// `part` as [`to_pascal_case`] has it, after `owner` as it is written
+/// (`HTMLElement`, `Ai_Cf_Model`), which is a JS name or one made up
+/// before. An owner in capitals alone is in upper camel case too (`URL`
+/// → `Url`), so its last capital is no part of the word after it.
+pub(crate) fn owned(owner: &str, part: &str) -> String {
+    let part = to_pascal_case(part);
+    match owner.chars().any(char::is_lowercase) {
+        true => format!("{owner}{part}"),
+        false => to_pascal_case(owner) + &part,
     }
 }
 
@@ -104,15 +119,12 @@ fn symbol_word(c: char) -> Option<&'static str> {
     })
 }
 
-/// Convert a string literal to a PascalCase enum variant name.
-/// Handles things like `"v8"` → `"V8"`, `"text"` → `"Text"`.
+/// The name of the arm of an enum for the string `s`, as a union's is
+/// named ([`ts_gen_abi::naming::arm_name`]): `"text"` → `Text`,
+/// `"NOT_FOUND"` → `NotFound`, `"BGRA"` → `BGRA`, `""` → `Empty`.
 pub fn to_enum_variant(s: &str) -> String {
-    let pascal = to_pascal_case(s);
-    if pascal.is_empty() {
-        "Empty".to_string()
-    } else {
-        pascal
-    }
+    use ts_gen_abi::ir::{Literal, Type};
+    ts_gen_abi::naming::arm_name(&Type::Lit(Literal::Str(s.to_string())))
 }
 
 /// The PascalCase name part a spelling gives a type: its words, which the
@@ -120,17 +132,9 @@ pub fn to_enum_variant(s: &str) -> String {
 /// `TextPlain`, `{ ms?: number }` → `MsNumber`). A spelling without any is
 /// its symbols spelled out (`*` → `Star`), or `Empty`.
 pub(crate) fn spelling_pascal(spelling: &str) -> String {
-    if let Some(words) = symbol_words(spelling) {
-        return words.join("_").to_case(Case::Pascal);
-    }
-    let words: String = spelling
-        .split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '$')))
-        .map(|word| word.to_case(Case::Pascal))
-        .collect();
-    if words.is_empty() {
-        "Empty".to_string()
-    } else {
-        words
+    match to_pascal_case(spelling) {
+        words if words.is_empty() => "Empty".to_string(),
+        words => words,
     }
 }
 

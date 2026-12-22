@@ -3,7 +3,7 @@
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_test::*;
 
-use ts_gen_integration_tests::web_sys_casing::{GpuSupportedLimits, Url};
+use ts_gen_integration_tests::web_sys_casing::{GpuSupportedLimits, Url, VideoPixelFormat};
 
 #[wasm_bindgen(inline_js = "export function keys(o) { return Object.keys(o).join(); }")]
 extern "C" {
@@ -27,4 +27,13 @@ fn test_cased_member_binds_its_js_name() {
     assert_eq!(limits.max_texture_dimension_2d(), Some(8.0));
     assert_eq!(limits.max_texture_dimension_3d(), None);
     assert_eq!(keys(&limits), "maxTextureDimension2D");
+}
+
+/// An arm is cased as a type is, and passes the literal it is of.
+#[wasm_bindgen_test]
+fn test_cased_arm_is_its_literal() {
+    assert_eq!(JsValue::from(VideoPixelFormat::Bgra), "BGRA");
+    assert_eq!(JsValue::from(VideoPixelFormat::I420a), "I420A");
+    assert_eq!(JsValue::from(VideoPixelFormat::NotFound), "NOT_FOUND");
+    assert_eq!(JsValue::from(VideoPixelFormat::Empty), "");
 }

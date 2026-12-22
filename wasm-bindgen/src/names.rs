@@ -10,7 +10,7 @@ use ts_gen_abi::resolve::{Context, Location, TypeDecl};
 use ts_gen_abi::surface::Root;
 
 use crate::externals::{ExternalMap, JS_SYS_RESERVED, WEB_SYS_DEFAULTS};
-use crate::naming;
+use crate::naming::{self, rustify, Kind};
 use crate::Gen;
 
 /// Prelude names the generated code spells bare, so a declaration named
@@ -107,7 +107,7 @@ pub(crate) fn ident(name: &str) -> syn::Ident {
         .collect();
     let kept = if !kept.chars().any(char::is_alphanumeric) {
         match naming::symbol_words(name) {
-            Some(_) => naming::to_pascal_case(name),
+            Some(_) => rustify(Kind::Type, name),
             None => "__unknown__".to_string(),
         }
     } else if number || kept.starts_with(|c: char| c.is_ascii_digit()) {
@@ -122,6 +122,11 @@ pub(crate) fn ident(name: &str) -> syn::Ident {
         "self" | "Self" | "super" | "crate" => format_ident!("{kept}_"),
         _ => syn::Ident::new_raw(&kept, proc_macro2::Span::call_site()),
     }
+}
+
+/// The identifier of the IR's `name` as a `kind`.
+pub(crate) fn cased(kind: Kind, name: &str) -> syn::Ident {
+    ident(&rustify(kind, name))
 }
 
 /// The name of a function, method or accessor: a keyword takes a trailing
@@ -178,7 +183,7 @@ pub(crate) fn externalised(
             // A function is known by its Rust name, once for its overloads.
             let name = match d {
                 Decl::Member(m) if matches!(m.kind, MemberKind::Method(_)) => {
-                    m.kind.name().map(naming::to_snake_case)
+                    m.kind.name().map(|n| rustify(Kind::Value, n))
                 }
                 Decl::Member(m) => m.kind.name().map(Into::into),
                 d => d.name().map(Into::into),
@@ -270,7 +275,7 @@ impl<'a> Gen<'a> {
             match glob.filter(|rust| JS_SYS_RESERVED.contains(rust)) {
                 Some(rust) => (bare(rust), None),
                 None => (
-                    aside(&naming::to_pascal_case(name)).to_token_stream(),
+                    aside(&rustify(Kind::Type, name)).to_token_stream(),
                     Some(path),
                 ),
             }
@@ -378,7 +383,7 @@ impl<'a> Gen<'a> {
         });
         match path {
             [name] => {
-                let name = aside(&naming::to_pascal_case(name)).to_string();
+                let name = aside(&rustify(Kind::Type, name)).to_string();
                 self.used_as(&name, "JsValue".into()).to_token_stream()
             }
             _ => quote! { JsValue },
@@ -429,10 +434,16 @@ impl<'a> Gen<'a> {
     ) -> Result<TokenStream, String> {
         let path = self.path_from(loc, decl, lib, at)?;
         let written = path.to_string();
-        Ok(match cx.tparams.iter().any(|name| ident(name) == written) {
-            true => quote! { self::#path },
-            false => path,
-        })
+        Ok(
+            match cx
+                .tparams
+                .iter()
+                .any(|name| cased(Kind::Type, name) == written)
+            {
+                true => quote! { self::#path },
+                false => path,
+            },
+        )
     }
 
     fn path_from(

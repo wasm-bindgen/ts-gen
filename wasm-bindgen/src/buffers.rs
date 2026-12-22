@@ -12,7 +12,8 @@ use ts_gen_abi::ir::{Bound, Member, Param, Path, Scalar, Type, TypeParam, TypeRe
 use ts_gen_abi::resolve::Context;
 
 use crate::calls::Position;
-use crate::names::{ident, At};
+use crate::names::{cased, At};
+use crate::naming::Kind;
 use crate::overloads::{Arm, Given};
 use crate::types::{handle, Pos, Unbound};
 use crate::Gen;
@@ -79,7 +80,7 @@ impl<'a> Gen<'a> {
             .map(letter)
             .find(free)
             .filter(|_| self.is_view(t, cx))?;
-        let id = ident(&name);
+        let id = cased(Kind::Type, &name);
         declared.push(TypeParam {
             name,
             bound: Some(Bound::Subtype(t.clone())),
@@ -91,7 +92,7 @@ impl<'a> Gen<'a> {
     /// How a helper declares `params`, the typed arrays it passes on,
     /// and under mono the reference ABI its import states of each.
     pub(crate) fn typed_array_generics(&self, params: &[TypeParam]) -> (TokenStream, TokenStream) {
-        let ids: Vec<syn::Ident> = params.iter().map(|p| ident(&p.name)).collect();
+        let ids: Vec<syn::Ident> = params.iter().map(|p| cased(Kind::Type, &p.name)).collect();
         match (ids.is_empty(), self.options.experimental_generic_mono) {
             (true, _) => (quote! {}, quote! {}),
             (_, false) => (quote! { <#(#ids: ::js_sys::TypedArray),*> }, quote! {}),

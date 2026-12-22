@@ -85,12 +85,8 @@ impl Lowerer<'_> {
         let lone = statics.is_empty() && !p.alias.is_empty();
         // `PluralizeUnit<Units>` is `PluralizeUnits`.
         let base = if lone {
-            let head = p
-                .alias
-                .char_indices()
-                .skip(1)
-                .find(|(_, c)| c.is_uppercase())
-                .map_or(p.alias.as_str(), |(i, _)| &p.alias[..i]);
+            let head = ts_gen_abi::naming::words(&p.alias).first().copied();
+            let head = ts_gen_abi::naming::pascal(head.unwrap_or_default());
             format!("{head}{}", names::pascal(&p.param))
         } else {
             cx.anchor.clone()

@@ -11,7 +11,8 @@ use quote::quote;
 use ts_gen_abi::ir::{Alias, Bound, Decl, Type, TypeParam, TypeRef};
 use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 
-use crate::names::{ident, At};
+use crate::names::{cased, At};
+use crate::naming::Kind;
 use crate::types::{handle, Pos, Unbound};
 use crate::Gen;
 
@@ -88,7 +89,7 @@ impl<'a> Gen<'a> {
         let mut params = Vec::new();
         let mut trailing = true;
         for p in tparams.iter().rev().filter(|p| kept(p)) {
-            let name = ident(&p.name);
+            let name = cased(Kind::Type, &p.name);
             let default = match &p.default {
                 Some(d) if trailing && !dropped(d) => Some(self.ty(d, cx, at, pos)?),
                 _ => None,

@@ -73,8 +73,10 @@ implement the same imports.
   source writes ([§8](#unions)). A type it makes up, the empty class of a
   lib type no `with` lib declares, is declared only where the IR names
   it: by a member, or by a declaration that is itself there.
-* **Language generators** read the IR and write bindings in their own naming
-  (recasing, escaping, presets).
+* **Language generators** read the IR and write bindings. A name of the
+  IR is canonical, in JS style ([§4](#4-names-and-containers)), and a
+  generator's one change to it is its language's spelling of it: its
+  words recased, and escaping.
 * **The bridge generator** reads the IR, a [profile](#12-profiles), and the
   compiled language module's imports and exports. It writes the bridge: a
   Wasm module, plus ESM JS glue for the JS ABI.
@@ -385,8 +387,25 @@ the global writes it rooted: `at(r: .Range): IRange;`.
 
 ## 4. Names and containers
 
-* The IR name is the JS name, verbatim. Names the producer synthesizes are
-  camelCase.
+* A name is canonical, in JS style. A name that binds JS is the JS name,
+  verbatim. A name the producer synthesizes is spelled in the same style:
+  a type's or an arm's in upper camel case, a value's in lower camel
+  case.
+* A generator recases a name by its words, which the name alone gives. A
+  character that is no letter or digit separates two (`deflate-raw`,
+  `ELEMENT_NODE`). A word ends after a lowercase letter that a capital
+  follows (`foo|Bar`), and before the last capital of a run that a
+  lowercase letter follows (`XML|Http|Request`). A digit is of the word
+  it follows (`Float32|Array`, `x1|Y`, and `X1Y` is one word).
+  * A synthesized name joins parts, and the boundary between two is one
+    its words have: a part in capitals is joined as its words in upper
+    camel case, so `Node` and `ELEMENT_NODE` are `NodeElementNode`, where
+    `NodeELEMENTNODE` would read as two words
+    ([LOWERING.md](LOWERING.md#synthesized-names)).
+  * Two parts have no boundary a name can show, and read as one word with
+    what is before them: a word of one letter after a capital (`WebGL`
+    and `x` are `WebGLX`), and a word that starts with a digit
+    (`TEXTURE_2D` is `Texture2d`).
 * `@js(name = "...")` renames a single segment: the IR name is the escaped
   or synthesized name, and the JS name is the string. Dots are never allowed.
   Paths come from nesting.
@@ -1442,7 +1461,9 @@ until(other: OtherKind): Duration;
 * **An arm is named for what it holds**, by the shared ts-gen-abi helper
   (§7): a number literal by the number (`200`, `-1`, `0.5`), which a
   generator spells as its language's identifier, any other literal by
-  its words (`UntilFound`, `True`) or, with none, its symbols (`"<="`
+  its words (`UntilFound`, `True`; `"NOT_FOUND"` is `NotFound`, and one
+  word is as it is written, `"BGRA"` being `BGRA`: [§4](#4-names-and-containers))
+  or, with none, its symbols (`"<="`
   is `LtEq`), a string that is a lone digit by its word (`"0"` is
   `Zero`) and any other that starts with a digit after `N` (`"404"` is
   `N404`, `"2d"` `N2d`), a path by its last name (`Blob`, an

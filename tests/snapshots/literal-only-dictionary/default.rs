@@ -1463,7 +1463,7 @@ pub enum PlaceholderCertPresented {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaceholderCertVerified {
-    NONE = "NONE",
+    None = "NONE",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

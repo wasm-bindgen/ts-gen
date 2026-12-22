@@ -178,7 +178,7 @@ pub mod n {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum MediaType {
         ImagePng = "image/png",
-        CD = "c.d",
+        Cd = "c.d",
     }
 }
 #[wasm_bindgen]
@@ -276,17 +276,17 @@ impl From<PromiseValueStringMsNumber> for PromiseValueStringMsNumberBuilder {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaType {
     TextPlain = "text/plain",
-    AB = "a.b",
+    Ab = "a.b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DottedA {
-    BC = "b.c",
+    Bc = "b.c",
     D = "d",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DashedA {
-    BC = "b-c",
+    Bc = "b-c",
     D = "d",
 }

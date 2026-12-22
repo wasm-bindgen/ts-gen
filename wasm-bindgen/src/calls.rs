@@ -14,7 +14,8 @@ use ts_gen_abi::ir::{
 use ts_gen_abi::resolve::{Context, TypeDecl};
 
 use crate::callables::Owner;
-use crate::names::{ident, At};
+use crate::names::{cased, At};
+use crate::naming::{rustify, Kind};
 use crate::overloads::{Arg, Arm, Given, Variant};
 use crate::scopes::{Naming, Scope};
 use crate::types::{Pos, Unbound};
@@ -72,7 +73,8 @@ pub(crate) fn only_null(base: &str, args: &[Arg]) -> Option<String> {
         args if !args.iter().all(null) => None,
         [_] => Some(format!("{base}_with_null")),
         args => {
-            let each: Vec<String> = args.iter().map(|a| format!("{}_null", a.name)).collect();
+            let null = |a: &Arg| format!("{}_null", rustify(Kind::Value, &a.name));
+            let each: Vec<String> = args.iter().map(null).collect();
             Some(format!("{base}_with_{}", each.join("_and_")))
         }
     }
@@ -131,7 +133,7 @@ impl<'a> Gen<'a> {
                 None => sets.push(vec![m]),
             }
         }
-        let snake = crate::naming::to_snake_case;
+        let snake = |n: &str| rustify(Kind::Value, n);
         let constructs = |m: &Member| matches!(m.kind, MemberKind::New(_));
         let taken = (c.members.iter()).any(|m| !constructs(m) && snake(&js_name(m)) == "new");
         let mut out = Vec::new();
@@ -173,7 +175,7 @@ impl<'a> Gen<'a> {
                     continue;
                 }
             };
-            let params = c.tparams.iter().map(|p| ident(&p.name));
+            let params = c.tparams.iter().map(|p| cased(Kind::Type, &p.name));
             let path = match c.tparams.is_empty() {
                 true => path,
                 false => quote! { #path<#(#params),*> },
@@ -447,6 +449,15 @@ mod tests {
             "f_with_a_null_and_b_null",
         ];
         assert_eq!(names, expected, "{out}");
+    }
+
+    #[test]
+    fn a_null_arm_is_named_by_its_parameter_cased() {
+        let out = class("f(firstOne: A!, secondOne: A!);");
+        has(
+            &out,
+            "pub fn f_with_first_one_null_and_second_one_null(&self)",
+        );
     }
 
     #[test]

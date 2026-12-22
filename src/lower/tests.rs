@@ -6428,3 +6428,48 @@ declare module "m" {
         ],
     );
 }
+
+/// A name made of parts keeps the boundary of each word of each part: a
+/// part in capitals is its words in upper camel case, and a JS name with
+/// a lowercase letter is joined as it is written.
+#[test]
+fn a_made_up_name_keeps_the_boundaries_of_its_parts() {
+    let out = ir(r#"
+interface Node {
+  readonly ELEMENT_NODE: 1;
+  readonly MAX: 2 | 3;
+  innerHTML: "x" | number;
+  readonly code: "NOT_FOUND" | "BGRA" | "UTF-8" | "deflate-raw" | "";
+  bind(target: "TEXTURE_2D"): void;
+  bind(target: "MAX_COMBINED_UNIFORM_BLOCKS", index: number): void;
+}
+interface WebGL { readonly MAX: 1 | 2; }
+declare function load(from: URL | Blob | "NOT_FOUND"): void;
+type VideoPixelFormat = "BGRA" | "";
+"#);
+    assert_lines(
+        &out,
+        &[
+            "  get ELEMENT_NODE(): NodeElementNode;",
+            "enum NodeElementNode {",
+            "  get MAX(): NodeMax;",
+            "enum NodeMax {",
+            "  get innerHTML(): NodeInnerHTML;",
+            "  @js(\"NOT_FOUND\") NotFound;",
+            "  @js(\"BGRA\") BGRA;",
+            "  @js(\"UTF-8\") Utf8;",
+            "  @js(\"deflate-raw\") DeflateRaw;",
+            "  @js(\"\") Empty;",
+            "  bind(target: TargetTexture2d) throws;",
+            "  bind(target: TargetMaxCombinedUniformBlocks, index: f64) throws;",
+            "  @js(\"TEXTURE_2D\") Texture2d;",
+            "  get MAX(): WebGLMax;",
+            "enum WebGLMax {",
+            "  URL(URL);",
+            "enum VideoPixelFormat {",
+        ],
+    );
+    for hidden in ["ELEMENTNODE", "NOTFOUND", "UTF8", "GLMAX", "TEXTURE2D"] {
+        assert!(!out.contains(hidden), "`{hidden}` in\n{out}");
+    }
+}

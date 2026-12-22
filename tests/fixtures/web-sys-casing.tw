@@ -52,6 +52,21 @@ enum GPUSize {
   @js("2D") N2D;
 }
 
+enum VideoPixelFormat {
+  @js("BGRA") BGRA;
+  @js("I420A") I420A;
+  @js("no-referrer") NoReferrer;
+  @js("NOT_FOUND") NotFound;
+  @js("") Empty;
+}
+
+class Node {
+  static get ELEMENT_NODE(): NodeElementNode;
+  get MAX_COMBINED_UNIFORM_BLOCKS(): NodeMaxCombinedUniformBlocks;
+  get format(): VideoPixelFormat;
+  set format(value: VideoPixelFormat);
+}
+
 class Element {
   getElementById(id: str): Element! throws;
   get classList(): DOMTokenList;
@@ -75,10 +90,19 @@ requestLimits(limits: GPUSupportedLimits, size: GPUSize): URL throws;
 enum WebGL2RenderingContextGetParameterResult {
   DOMTokenList(DOMTokenList);
   CanvasRenderingContext2D(CanvasRenderingContext2D);
-  WEBGLDrawBuffers(WEBGL_draw_buffers);
+  WebglDrawBuffers(WEBGL_draw_buffers);
 }
 
 enum CanvasRenderingContext2DImage {
   HTMLHRElement(HTMLHRElement);
   SVGGElement(SVGGElement);
+}
+
+enum NodeElementNode {
+  1;
+}
+
+enum NodeMaxCombinedUniformBlocks {
+  2;
+  3;
 }

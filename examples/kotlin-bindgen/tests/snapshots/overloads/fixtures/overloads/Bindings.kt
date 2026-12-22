@@ -15,23 +15,23 @@ fun KV.get(key: String, type: TypeJson): tsgen.runtime.Future<JsAny?> {
     return tsgen.runtime.Future<JsAny?>(r0!!, { f -> val r1 = try { fixtures.overloads.flat.get_Any(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.overloads.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.put(key: String, value: KVValue): tsgen.runtime.Future<Unit> {
-    val w0 = encodeKVValue(value)
-    val r1 = fixtures.overloads.flat.KV_put_str_KVValue(this, key.toJsString(), w0.arm, w0.s0)
+fun KV.put(key: String, value: KvValue): tsgen.runtime.Future<Unit> {
+    val w0 = encodeKvValue(value)
+    val r1 = fixtures.overloads.flat.KV_put_str_KvValue(this, key.toJsString(), w0.arm, w0.s0)
     return tsgen.runtime.Future<Unit>(r1!!, { f -> val r2 = try { fixtures.overloads.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r2 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.put(key: String, value: String): tsgen.runtime.Future<Unit> = put(key, KVValue.Str(value))
-fun KV.put(key: String, value: ArrayBuffer): tsgen.runtime.Future<Unit> = put(key, KVValue.ArrayBuffer(value))
+fun KV.put(key: String, value: String): tsgen.runtime.Future<Unit> = put(key, KvValue.Str(value))
+fun KV.put(key: String, value: ArrayBuffer): tsgen.runtime.Future<Unit> = put(key, KvValue.ArrayBuffer(value))
 
-fun KV.put(key: String, value: KVValue, options: PutOptions): tsgen.runtime.Future<Unit> {
-    val w0 = encodeKVValue(value)
-    val r1 = fixtures.overloads.flat.KV_put_str_KVValue_PutOptions(this, key.toJsString(), w0.arm, w0.s0, options)
+fun KV.put(key: String, value: KvValue, options: PutOptions): tsgen.runtime.Future<Unit> {
+    val w0 = encodeKvValue(value)
+    val r1 = fixtures.overloads.flat.KV_put_str_KvValue_PutOptions(this, key.toJsString(), w0.arm, w0.s0, options)
     return tsgen.runtime.Future<Unit>(r1!!, { f -> val r2 = try { fixtures.overloads.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r2 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
 }
 
-fun KV.put(key: String, value: String, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KVValue.Str(value), options)
-fun KV.put(key: String, value: ArrayBuffer, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KVValue.ArrayBuffer(value), options)
+fun KV.put(key: String, value: String, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KvValue.Str(value), options)
+fun KV.put(key: String, value: ArrayBuffer, options: PutOptions): tsgen.runtime.Future<Unit> = put(key, KvValue.ArrayBuffer(value), options)
 
 external interface PutOptions : JsAny
 
@@ -373,17 +373,17 @@ fun JsAny.toTypeJson(): TypeJson {
     return TypeJson.fromIndex(r0)
 }
 
-/** `KVValue` as its box: its arm's JS value. */
-fun KVValue.toJs(): JsAny {
-    val w0 = encodeKVValue(this)
-    return fixtures.overloads.flat.box_KVValue(w0.arm, w0.s0)!!
+/** `KvValue` as its box: its arm's JS value. */
+fun KvValue.toJs(): JsAny {
+    val w0 = encodeKvValue(this)
+    return fixtures.overloads.flat.box_KvValue(w0.arm, w0.s0)!!
 }
 
-/** The `KVValue` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toKVValue(): KVValue {
-    val r1 = fixtures.overloads.flat.unbox_KVValue(this)
+/** The `KvValue` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toKvValue(): KvValue {
+    val r1 = fixtures.overloads.flat.unbox_KvValue(this)
     val s2 = fixtures.overloads.flat.ret_externref()
-    return decodeKVValue(r1, s2)!!
+    return decodeKvValue(r1, s2)!!
 }
 
 /** `NodeChild` as its box: its arm's JS value. */
@@ -459,24 +459,24 @@ enum class TypeJson(val index: Int) {
     }
 }
 
-sealed interface KVValue {
-    data class Str(val value: String) : KVValue
-    data class ArrayBuffer(val value: fixtures.overloads.ArrayBuffer) : KVValue
+sealed interface KvValue {
+    data class Str(val value: String) : KvValue
+    data class ArrayBuffer(val value: fixtures.overloads.ArrayBuffer) : KvValue
 }
 
-class KVValueWire(val arm: Int, val s0: JsAny?)
+class KvValueWire(val arm: Int, val s0: JsAny?)
 
-fun encodeKVValue(v: KVValue?): KVValueWire = when (v) {
-    null -> KVValueWire(0, null)
-    is KVValue.Str -> KVValueWire(1, v.value.toJsString())
-    is KVValue.ArrayBuffer -> KVValueWire(2, v.value)
+fun encodeKvValue(v: KvValue?): KvValueWire = when (v) {
+    null -> KvValueWire(0, null)
+    is KvValue.Str -> KvValueWire(1, v.value.toJsString())
+    is KvValue.ArrayBuffer -> KvValueWire(2, v.value)
 }
 
-fun decodeKVValue(arm: Int, s0: JsAny?): KVValue? = when (arm) {
+fun decodeKvValue(arm: Int, s0: JsAny?): KvValue? = when (arm) {
     0 -> null
-    1 -> KVValue.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> KVValue.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
-    else -> throw IllegalStateException("KVValue: arm $arm")
+    1 -> KvValue.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> KvValue.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
+    else -> throw IllegalStateException("KvValue: arm $arm")
 }
 
 sealed interface NodeChild {

@@ -4,6 +4,34 @@ use std::collections::HashSet;
 
 use heck::{ToSnakeCase, ToUpperCamelCase};
 
+/// What a name of the IR names in Rust, which is how it is cased.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// A class, interface, dictionary, enum, alias or type parameter,
+    /// and a trait or marker made from one.
+    Type,
+    /// A variant of an enum.
+    Arm,
+    /// A function, method, accessor, static, constant, parameter or
+    /// module.
+    Value,
+}
+
+/// The Rust name of `name`, a name of the IR or one made from its
+/// names, as a `kind`: a type and an arm in `UpperCamelCase`, a value
+/// in `snake_case`, each as web-sys cases it. An arm of a number
+/// literal is the number, which [`crate::names::ident`] spells. No
+/// Rust identifier is cased any other way; `ident` escapes what this
+/// returns where it is emitted, after a prefix, a suffix or a number is
+/// added.
+pub fn rustify(kind: Kind, name: &str) -> String {
+    match kind {
+        Kind::Arm if ts_gen_abi::text::is_number(name) => name.to_string(),
+        Kind::Type | Kind::Arm => upper_camel(name),
+        Kind::Value => snake(name),
+    }
+}
+
 /// A JS name with the words web-sys sets apart before casing: `HTML`
 /// ends a word, and `1D`, `2D` and `3D` are words of their own, so
 /// `HTMLHRElement` is `HtmlHrElement` and `scale3D` `scale_3d`.
@@ -26,7 +54,7 @@ pub fn module_path(specifier: &str) -> Vec<String> {
                 .chars()
                 .filter(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))
                 .collect();
-            to_snake_case(&component)
+            snake(&component)
         })
         .filter(|segment| !segment.is_empty())
         .collect()
@@ -41,7 +69,7 @@ pub fn module_path(specifier: &str) -> Vec<String> {
 /// Keywords are not escaped: `ident` does that where a name is emitted,
 /// after a prefix like `try_` or `set_` and a suffix like `_with_foo`
 /// are composed.
-pub fn to_snake_case(name: &str) -> String {
+fn snake(name: &str) -> String {
     match symbol_words(name) {
         Some(words) => words.join("_"),
         None => fixed(name).to_snake_case(),
@@ -53,7 +81,7 @@ pub fn to_snake_case(name: &str) -> String {
 /// (`$data` → `data`, `@cf/model` → `cf_model`). Keywords and a leading
 /// digit are left to `make_ident`, after prefixes like `set_` are composed.
 pub fn snake_ident(js_name: &str) -> String {
-    ident_chars(&to_snake_case(js_name))
+    ident_chars(&snake(js_name))
 }
 
 /// The `snake_case` name part a string literal gives a binding: its words,
@@ -68,7 +96,7 @@ pub fn literal_snake(literal: &str) -> String {
     if words.is_empty() {
         return symbol_words(literal).map_or_else(|| "empty".to_string(), |w| w.join("_"));
     }
-    to_snake_case(&words.join("_"))
+    snake(&words.join("_"))
 }
 
 /// The characters of `name` a Rust identifier can hold.
@@ -100,7 +128,7 @@ pub fn naming_priority(js_name: &str, rust_name: &str) -> u8 {
 /// one word and underscores are dropped, so `DOMTokenList` is
 /// `DomTokenList`, `WebGL2RenderingContext` `WebGl2RenderingContext` and
 /// `WEBGL_draw_buffers` `WebglDrawBuffers`.
-pub fn to_pascal_case(name: &str) -> String {
+fn upper_camel(name: &str) -> String {
     match symbol_words(name) {
         Some(words) => words.join("_").to_upper_camel_case(),
         None => fixed(name).to_upper_camel_case(),
@@ -251,6 +279,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_name_is_cased_by_its_kind() {
+        for (name, ty, value) in [
+            ("DOMTokenList", "DomTokenList", "dom_token_list"),
+            ("texImage2D", "TexImage2d", "tex_image_2d"),
+            ("PARAMS", "Params", "params"),
+            ("_T", "T", "t"),
+        ] {
+            assert_eq!(rustify(Kind::Type, name), ty);
+            assert_eq!(rustify(Kind::Arm, name), ty);
+            assert_eq!(rustify(Kind::Value, name), value);
+        }
+        for (arm, rust) in [
+            ("BGRA", "Bgra"),
+            ("NoReferrer", "NoReferrer"),
+            ("Empty", "Empty"),
+            ("N1D", "N1d"),
+            ("N2d", "N2d"),
+            ("NegOne", "NegOne"),
+            ("LtEq", "LtEq"),
+            ("F64Array", "F64Array"),
+        ] {
+            assert_eq!(rustify(Kind::Arm, arm), rust);
+        }
+        // An arm of a number literal is the number.
+        for number in ["404", "-1", "0.5"] {
+            assert_eq!(rustify(Kind::Arm, number), number);
+        }
+    }
+
+    #[test]
     fn local_scope_respells_by_suffix() {
         let mut scope = LocalScope::default();
         for name in ["Map", "Map_", "foo", "Kind", "Kind2"] {
@@ -280,12 +338,12 @@ mod tests {
 
     #[test]
     fn symbol_only_names_are_spelled_out() {
-        assert_eq!(to_snake_case("$"), "dollar");
-        assert_eq!(to_snake_case("$$"), "dollar_dollar");
-        assert_eq!(to_snake_case("_"), "underscore");
-        assert_eq!(to_snake_case("$foo"), "foo");
-        assert_eq!(to_pascal_case("$_"), "DollarUnderscore");
-        assert_eq!(to_snake_case("☃"), "");
+        assert_eq!(rustify(Kind::Value, "$"), "dollar");
+        assert_eq!(rustify(Kind::Value, "$$"), "dollar_dollar");
+        assert_eq!(rustify(Kind::Value, "_"), "underscore");
+        assert_eq!(rustify(Kind::Value, "$foo"), "foo");
+        assert_eq!(rustify(Kind::Type, "$_"), "DollarUnderscore");
+        assert_eq!(rustify(Kind::Value, "☃"), "");
     }
 
     #[test]
@@ -319,9 +377,9 @@ mod tests {
 
     #[test]
     fn test_snake_case() {
-        assert_eq!(to_snake_case("getUserById"), "get_user_by_id");
-        assert_eq!(to_snake_case("HTMLElement"), "html_element");
-        assert_eq!(to_snake_case("send"), "send");
+        assert_eq!(rustify(Kind::Value, "getUserById"), "get_user_by_id");
+        assert_eq!(rustify(Kind::Value, "HTMLElement"), "html_element");
+        assert_eq!(rustify(Kind::Value, "send"), "send");
     }
 
     #[test]
@@ -335,15 +393,15 @@ mod tests {
             ("m11", "m11"),
             ("UNSIGNED_INT_24_8", "unsigned_int_24_8"),
         ] {
-            assert_eq!(to_snake_case(js), rust);
+            assert_eq!(rustify(Kind::Value, js), rust);
         }
-        let dimension = to_snake_case("maxTextureDimension2D");
+        let dimension = rustify(Kind::Value, "maxTextureDimension2D");
         assert_eq!(dimension, "max_texture_dimension_2d");
-        assert_eq!(to_snake_case("getElementById"), "get_element_by_id");
-        assert_eq!(to_snake_case("innerHTML"), "inner_html");
-        assert_eq!(to_snake_case("toISOString"), "to_iso_string");
-        assert_eq!(to_snake_case("getV8Info"), "get_v8_info");
-        assert_eq!(to_snake_case("INDEX_SIZE_ERR"), "index_size_err");
+        assert_eq!(rustify(Kind::Value, "getElementById"), "get_element_by_id");
+        assert_eq!(rustify(Kind::Value, "innerHTML"), "inner_html");
+        assert_eq!(rustify(Kind::Value, "toISOString"), "to_iso_string");
+        assert_eq!(rustify(Kind::Value, "getV8Info"), "get_v8_info");
+        assert_eq!(rustify(Kind::Value, "INDEX_SIZE_ERR"), "index_size_err");
     }
 
     #[test]
@@ -362,24 +420,27 @@ mod tests {
             ("_Foo", "Foo"),
             ("$", "Dollar"),
         ] {
-            assert_eq!(to_pascal_case(js), rust);
+            assert_eq!(rustify(Kind::Type, js), rust);
         }
     }
 
     #[test]
     fn a_digit_splits_no_word() {
-        assert_eq!(to_snake_case("Float32Array"), "float32_array");
-        assert_eq!(to_snake_case("Int8Array"), "int8_array");
-        assert_eq!(to_snake_case("Uint8ClampedArray"), "uint8_clamped_array");
-        assert_eq!(to_snake_case("BigInt64Array"), "big_int64_array");
-        assert_eq!(to_snake_case("Float64"), "float64");
+        assert_eq!(rustify(Kind::Value, "Float32Array"), "float32_array");
+        assert_eq!(rustify(Kind::Value, "Int8Array"), "int8_array");
+        assert_eq!(
+            rustify(Kind::Value, "Uint8ClampedArray"),
+            "uint8_clamped_array"
+        );
+        assert_eq!(rustify(Kind::Value, "BigInt64Array"), "big_int64_array");
+        assert_eq!(rustify(Kind::Value, "Float64"), "float64");
     }
 
     #[test]
     fn test_literal_snake() {
         assert_eq!(literal_snake("arrayBuffer"), "array_buffer");
         assert_eq!(literal_snake("Set-Cookie"), "set_cookie");
-        assert_eq!(literal_snake("utf-8"), to_snake_case("utf-8"));
+        assert_eq!(literal_snake("utf-8"), rustify(Kind::Value, "utf-8"));
         assert_eq!(literal_snake("a/b"), "a_b");
         assert_eq!(literal_snake("a.b:c"), "a_b_c");
         assert_eq!(literal_snake("image/*"), "image");
@@ -389,7 +450,7 @@ mod tests {
         assert_eq!(literal_snake("*"), "star");
         assert_eq!(literal_snake("-"), "minus");
         assert_eq!(literal_snake(" / "), "slash");
-        assert_eq!(literal_snake("*"), to_snake_case("*"));
+        assert_eq!(literal_snake("*"), rustify(Kind::Value, "*"));
     }
 
     #[test]
@@ -401,23 +462,23 @@ mod tests {
 
     #[test]
     fn test_snake_case_non_ascii() {
-        assert_eq!(to_snake_case("déjà"), "déjà");
-        assert_eq!(to_snake_case("voilàLà2"), "voilà_là2");
+        assert_eq!(rustify(Kind::Value, "déjà"), "déjà");
+        assert_eq!(rustify(Kind::Value, "voilàLà2"), "voilà_là2");
     }
 
     #[test]
     fn test_pascal_case() {
-        assert_eq!(to_pascal_case("readableStream"), "ReadableStream");
-        assert_eq!(to_pascal_case("my_type"), "MyType");
+        assert_eq!(rustify(Kind::Type, "readableStream"), "ReadableStream");
+        assert_eq!(rustify(Kind::Type, "my_type"), "MyType");
     }
 
     #[test]
     fn test_keywords_not_escaped() {
-        // Keywords are NOT escaped by to_snake_case — make_ident handles
+        // Keywords are NOT escaped by `rustify` — `ident` handles
         // them with r# at the codegen boundary, after name composition.
-        assert_eq!(to_snake_case("type"), "type");
-        assert_eq!(to_snake_case("match"), "match");
-        assert_eq!(to_snake_case("return"), "return");
-        assert_eq!(to_snake_case("raw"), "raw");
+        assert_eq!(rustify(Kind::Value, "type"), "type");
+        assert_eq!(rustify(Kind::Value, "match"), "match");
+        assert_eq!(rustify(Kind::Value, "return"), "return");
+        assert_eq!(rustify(Kind::Value, "raw"), "raw");
     }
 }

@@ -171,8 +171,31 @@ impl From<GpuSupportedLimits> for GpuSupportedLimitsBuilder {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GpuSize {
-    N1D = "1D",
-    N2D = "2D",
+    N1d = "1D",
+    N2d = "2D",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VideoPixelFormat {
+    Bgra = "BGRA",
+    I420a = "I420A",
+    NoReferrer = "no-referrer",
+    NotFound = "NOT_FOUND",
+    Empty = "",
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Node;
+    # [wasm_bindgen (static_method_of = Node , getter , js_name = "ELEMENT_NODE")]
+    pub fn element_node() -> NodeElementNode;
+    #[wasm_bindgen(method, getter, js_name = "MAX_COMBINED_UNIFORM_BLOCKS")]
+    pub fn max_combined_uniform_blocks(this: &Node) -> NodeMaxCombinedUniformBlocks;
+    #[wasm_bindgen(method, getter)]
+    pub fn format(this: &Node) -> VideoPixelFormat;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_format(this: &Node, val: VideoPixelFormat);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -286,4 +309,17 @@ impl ::core::convert::From<&SvggElement> for CanvasRenderingContext2dImage {
     fn from(value: &SvggElement) -> Self {
         Self::SvggElement(::core::clone::Clone::clone(value))
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum NodeElementNode {
+    _1 = 1u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum NodeMaxCombinedUniformBlocks {
+    _2 = 2u32,
+    _3 = 3u32,
 }

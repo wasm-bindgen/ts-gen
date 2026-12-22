@@ -21,7 +21,7 @@ use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 use ts_gen_abi::text::print_type;
 
 use crate::names::{ident, At};
-use crate::naming::to_pascal_case;
+use crate::naming::{rustify, Kind};
 use crate::overloads::{Arm, Given};
 use crate::types::{Pos, Unbound};
 use crate::Gen;
@@ -779,7 +779,7 @@ impl<'a> Gen<'a> {
         }
         let arms = self.declared_arms(&[(Type::Buffer, None)], &At::default())?;
         let mut table = self.unions.borrow_mut();
-        let name = table.declare(&shared::arm_name(&Type::Buffer));
+        let name = table.declare(&rustify(Kind::Type, &shared::arm_name(&Type::Buffer)));
         let id = ident(&name);
         table.buffer = Some((name, self.enum_item(&id, &arms)));
         Ok(quote! { #id })
@@ -795,7 +795,7 @@ impl<'a> Gen<'a> {
             Some((.., name)) => name.clone(),
             None => {
                 let own = loc.path.last().map_or("", String::as_str);
-                let name = table.declare(&to_pascal_case(own));
+                let name = table.declare(&rustify(Kind::Type, own));
                 table.libs.push((loc.clone(), lib, name.clone()));
                 name
             }
@@ -960,7 +960,7 @@ fn variants(kept: Vec<Kept>, held: &dyn Fn(&Type) -> Option<TokenStream>) -> Vec
     let mut out = Vec::new();
     for (ty, payload, test) in kept {
         let base = match (&ty, &payload) {
-            (Type::Lit(_), _) => shared::arm_name(&ty),
+            (Type::Lit(_), _) => rustify(Kind::Arm, &shared::arm_name(&ty)),
             // A record is named as written, where it reads as the
             // `Object` of its values, and a list by the name of its
             // elements, whatever they read as.
@@ -968,7 +968,7 @@ fn variants(kept: Vec<Kept>, held: &dyn Fn(&Type) -> Option<TokenStream>) -> Vec
                 if matches!(path.segments.last(), Some(n) if n.ends_with("Record"))
                     && p.to_string().starts_with("Object") =>
             {
-                to_pascal_case(path.segments.last().map_or("", String::as_str))
+                rustify(Kind::Type, path.segments.last().map_or("", String::as_str))
             }
             // A typed array is named for its class.
             (Type::Vec(e) | Type::View { elem: e, .. }, Some(p)) => match &**e {
@@ -1034,7 +1034,7 @@ fn element_name(e: &Type, held: &dyn Fn(&Type) -> Option<TokenStream>) -> Option
             Some(format!("VecOf{of}"))
         }
         Type::Tuple(_) | Type::TupleBox(_) => Some("Tuple".into()),
-        Type::Named(r) => r.path.segments.last().map(|name| to_pascal_case(name)),
+        Type::Named(r) => r.path.segments.last().map(|name| rustify(Kind::Type, name)),
         Type::Str | Type::StrBox => Some("String".into()),
         // An element that is one of several is any value by name.
         Type::Union(_) | Type::Nullable(..) | Type::Buffer => Some("JsValue".into()),
@@ -1063,7 +1063,7 @@ fn payload_name(payload: &TokenStream) -> String {
             let (first, tail) = head.split_at(1);
             format!("{}{tail}", first.to_uppercase())
         }
-        _ => to_pascal_case(&head),
+        _ => rustify(Kind::Type, &head),
     }
 }
 
@@ -2253,8 +2253,8 @@ mod tests {
             "ir 1;\nenum Unit { @js(\"text/plain\") TextPlain; @js(\"a.b\") AB; @js(\"\") Empty; @js(\"*\") Star; }\nenum Mixed { @js(\"text/plain\") TextPlain; @js(\"a.b\") AB; @js(\"\") Empty; @js(\"*\") Star; N(f64); }\nread(): Mixed;\nunit(): Unit;",
             &GenerateOptions::new(),
             &[
-                "pub enum Unit {\n    TextPlain = \"text/plain\",\n    AB = \"a.b\",\n    Empty = \"\",\n    Star = \"*\",\n}",
-                "pub enum Mixed {\n    TextPlain = \"text/plain\",\n    AB = \"a.b\",\n    Empty = \"\",\n    Star = \"*\",\n    F64(f64),\n}",
+                "pub enum Unit {\n    TextPlain = \"text/plain\",\n    Ab = \"a.b\",\n    Empty = \"\",\n    Star = \"*\",\n}",
+                "pub enum Mixed {\n    TextPlain = \"text/plain\",\n    Ab = \"a.b\",\n    Empty = \"\",\n    Star = \"*\",\n    F64(f64),\n}",
             ],
         );
     }

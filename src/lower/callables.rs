@@ -2025,7 +2025,7 @@ impl Lowerer<'_> {
         };
         let mut out: Vec<abi::Arm> = Vec::new();
         for c in arms {
-            let base = names::pascal(c.segments.last().unwrap());
+            let base = names::lone(c.segments.last().unwrap());
             let arm = names::unique(&base, |n| {
                 (!own && matches!(n, "TypeError"))
                     || n == "Error"

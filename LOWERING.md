@@ -41,6 +41,7 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 * [Type aliases](#type-aliases)
 * [Enums](#enums)
 * [Type-level evaluation](#type-level-evaluation)
+* [Synthesized names](#synthesized-names)
 * [Duplicate identifiers](#duplicate-identifiers)
 * [`--provides` results](#--provides-results)
 * [IR lowering warnings](#ir-lowering-warnings)
@@ -345,6 +346,9 @@ for its owner, a class, an interface or a function, and its use there:
    any meaning, so it is named for its own use too, `ModeByob`, which no
    other use of the literal renames.
 
+Each is [spelled](#synthesized-names) so that its parts' words keep their
+boundaries: the `ELEMENT_NODE` of `Node` is `NodeElementNode`.
+
 A use takes the first of its names it can have. Uses that ask for one
 name with the same arms are one enum, so the parameters `content` of
 `Element.before` and `Element.after` are the one `ElementContent` while
@@ -384,7 +388,10 @@ string | number` beside `set x(v: string | number | boolean)` are
 the results of two overloads, and a
 function type's parameter and its result.
 
-An arm is named for what it holds ([IR.md §8](IR.md#8-enums)). A
+An arm is named for what it holds ([IR.md §8](IR.md#8-enums)), in
+[its words](#synthesized-names): `"deflate-raw"` is `DeflateRaw`,
+`"NOT_FOUND"` is `NotFound`, and one word is as it is written (`"BGRA"`
+is `BGRA`, a class `URL` is `URL`). A
 number literal's arm is named by the number, and written as it: `200 |
 404 | -1` has the arms `200;`, `404;` and `-1;`, and each generator
 spells the name as its language's identifier. Any other name the
@@ -1679,27 +1686,28 @@ get(key: str): future<str!>;
 get(key: str, type: TypeText): future<str!>;
 get(key: arr<str>, type: TypeJson): future<Map<Str, Any>>;
 close() throws;
-close(how: KVHow) throws;
+close(how: KvHow) throws;
 exportKey(format: FormatJwk, key: str) throws;
-exportKey(format: KVFormat, key: str) throws;
-mode(kind: KVKind!) throws;
+exportKey(format: KvFormat, key: str) throws;
+mode(kind: KvKind!) throws;
 
 enum TypeText { @js("text") Text; }
 enum TypeJson { @js("json") Json; }
-enum KVHow { @js("now") Now; }
+enum KvHow { @js("now") Now; }
 enum FormatJwk { @js("jwk") Jwk; }
-enum KVFormat { @js("raw") Raw; @js("pkcs8") Pkcs8; @js("spki") Spki; }
-enum KVKind { @js("x") X; @js("y") Y; }
+enum KvFormat { @js("raw") Raw; @js("pkcs8") Pkcs8; @js("spki") Spki; }
+enum KvKind { @js("x") X; @js("y") Y; }
 ```
 
 The enum of one literal takes its use's name as any other does, unless
 the enum of a union beside it claims that name: then, and where
 literals alone of one parameter claim it, each is named for its
-parameter and its literal (`FormatJwk` beside `KVFormat`, `TypeText`
+parameter and its literal (`FormatJwk` beside `KvFormat`, `TypeText`
 beside `TypeJson`).
 
 The methods here are those of an `interface KV`, whose name goes
-before [its parameters'](#declared-and-named).
+before [its parameters'](#declared-and-named), as the part
+[`Kv`](#synthesized-names).
 
 A literal a dictionary argument's type fixes is still a constant, a field
 the call fills on a copy of the options
@@ -2706,7 +2714,7 @@ interface Sized { … }            // size?
   reference is spelled, so inside a namespace or a `declare module` it
   names the declaration beside it.
 * **An argument filling the alias's role replaces it.** A one-argument
-  alias name is read as its first PascalCase word, the head, then the
+  alias name is read as its first word, the head, then the
   role its argument plays. When the role's last word is also a word of
   the argument's spelling, the argument names the role, and the result is
   the head followed by the argument: `PartialTemporalLike<ZonedDateTimeLikeObject>`
@@ -2818,6 +2826,90 @@ interface Sized { … }            // size?
   methods is `Widget`, since a method has no property type), and `keyof`,
   indexed access and mapped types read as `Any`. An unconstrained
   type parameter is the usual cause.
+
+## Synthesized names
+
+A name the producer makes up, the enum of a union, an arm, a hoisted
+interface, the dictionary of a utility type, an overload's rename, is
+spelled in JS style as the names the declarations give are
+([IR.md §4](IR.md#4-names-and-containers)): a type's and an arm's in
+upper camel case, a member's and a parameter's in lower camel case. It
+joins parts: a name of the declarations (`Node`, `innerHTML`), a literal
+(`"deflate-raw"`), a word of the producer's (`Or`, `Kind`, `With`). A
+generator reads a name's words and nothing else of it, so the boundary
+between two parts, and between two words of one, is one the name's words
+have:
+
+* **A part's words** are what its characters that are no letter or digit
+  separate, each with a capital first: `deflate-raw` is `DeflateRaw`,
+  `node:buffer` is `NodeBuffer`, `text/plain` is `TextPlain`.
+* **A word in capitals is in upper camel case**: `ELEMENT_NODE` is
+  `ElementNode`, `UTF-8` is `Utf8`, `x-UA-compatible` is `XUaCompatible`.
+  As written, its last capital would read as the first of the next word:
+  `Node` and `ELEMENT_NODE` are `NodeElementNode`, where
+  `NodeELEMENTNODE` is two words, and a parameter `x` of
+  `"MAX_COMBINED_UNIFORM_BLOCKS"` is `XMaxCombinedUniformBlocks`.
+* **So is a part of one word in capitals** that another part is joined
+  to: `Node` and `MAX` are `NodeMax`, as `WebGL` and `MAX` are `WebGLMax`
+  (`WebGLMAX` reads `Web`, `GLMAX`), `URL | Blob` is `UrlOrBlob`, and the
+  `kind` of an `interface KV` is `KvKind`.
+* **Any other word is a JS name's, joined as it is written**, with a
+  capital first: `HTMLElement`, `URLSearchParams`, and `innerHTML` as
+  `InnerHTML`. Its capitals are its own boundaries.
+* **A name of one word alone is kept as it is written**, with no
+  boundary beside it to keep: the arm of `"BGRA"` is `BGRA` and the arm
+  of a class `URL` is `URL`, while the arm of `"NOT_FOUND"` is `NotFound`.
+* **A name in lower camel case** has its first word in lowercase: the
+  value beside a type `URLPattern` is `urlPattern`, and the parameter of
+  a property `"content-type"` is `contentType`.
+
+```ts
+interface Node {
+  readonly ELEMENT_NODE: 1;
+  readonly MAX: 2 | 3;
+  innerHTML: "x" | number;
+  readonly code: "NOT_FOUND" | "BGRA" | "UTF-8" | "deflate-raw" | "";
+  bind(target: "TEXTURE_2D"): void;
+  bind(target: "MAX_COMBINED_UNIFORM_BLOCKS", index: number): void;
+}
+```
+
+```
+@js(instance = [ELEMENT_NODE = 1])
+interface Node {
+  get ELEMENT_NODE(): NodeElementNode;
+  get MAX(): NodeMax;
+  get innerHTML(): NodeInnerHTML;
+  set innerHTML(value: NodeInnerHTML);
+  get code(): NodeCode;
+  bind(target: TargetTexture2d) throws;
+  bind(target: TargetMaxCombinedUniformBlocks, index: f64) throws;
+}
+
+enum NodeElementNode { 1; }
+enum NodeMax { 2; 3; }
+enum NodeInnerHTML { @js("x") X; F64(f64); }
+enum NodeCode {
+  @js("NOT_FOUND") NotFound;
+  @js("BGRA") BGRA;
+  @js("UTF-8") Utf8;
+  @js("deflate-raw") DeflateRaw;
+  @js("") Empty;
+}
+enum TargetTexture2d { @js("TEXTURE_2D") Texture2d; }
+enum TargetMaxCombinedUniformBlocks {
+  @js("MAX_COMBINED_UNIFORM_BLOCKS") MaxCombinedUniformBlocks;
+}
+```
+
+A name that binds JS is never respelled: `ELEMENT_NODE`, `innerHTML` and
+the literals are as the source writes them, and only the names made of
+them are spelled here.
+
+Two parts have no boundary a name can show, and read as one word with
+what is before them: a word of one letter after a capital (`x` of an
+`interface WebGL` is `WebGLX`), and a word that starts with a digit
+(`TEXTURE_2D` is `Texture2d`).
 
 ## Duplicate identifiers
 

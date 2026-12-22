@@ -11,7 +11,7 @@ use ts_gen_abi::ir::{is_builtin_name, Decl, JsEntries, Member, MemberKind};
 use ts_gen_abi::resolve::Location;
 
 use crate::names::{fn_ident, ident, At};
-use crate::naming::{self, naming_priority, to_pascal_case, to_snake_case, LocalScope, Suffix};
+use crate::naming::{self, naming_priority, rustify, Kind, LocalScope, Suffix};
 use crate::overloads::js_name;
 use crate::Gen;
 
@@ -438,7 +438,7 @@ impl Names {
     fn claim_types(&mut self, mut types: Vec<PendingType>) {
         types.sort_by_key(|(_, _, _, claim)| *claim);
         for (module, loc, name, claim) in types {
-            let cased = to_pascal_case(&name);
+            let cased = rustify(Kind::Type, &name);
             let scope = self.declared.entry(module).or_default();
             let own = self.types.get(&loc);
             if claim != Claim::Alias {
@@ -498,13 +498,13 @@ impl Names {
                         continue;
                     };
                     let name = match exported.contains(&own) {
-                        true => to_snake_case(&own),
-                        false => to_snake_case(first),
+                        true => rustify(Kind::Value, &own),
+                        false => rustify(Kind::Value, first),
                     };
                     mods.claim(name.clone());
                     let others = exported.iter().filter(|n| *n != "default");
                     let aliases = self.mod_aliases.entry(loc.clone()).or_default();
-                    for alias in others.map(|n| to_snake_case(n)) {
+                    for alias in others.map(|n| rustify(Kind::Value, n)) {
                         mods.claim(alias.clone());
                         if alias != name && !aliases.contains(&alias) {
                             aliases.push(alias);
@@ -537,7 +537,7 @@ impl Names {
             }
         }
         for loc in local_mods {
-            let name = mods.declare(&to_snake_case(&own_js(&loc)), Suffix::Snake);
+            let name = mods.declare(&rustify(Kind::Value, &own_js(&loc)), Suffix::Snake);
             self.mods.insert(loc, name);
         }
     }
@@ -563,7 +563,7 @@ impl Names {
             };
             out.push(match self.mods.get(&loc) {
                 Some(name) => name.clone(),
-                None => to_snake_case(js),
+                None => rustify(Kind::Value, js),
             });
         }
         out
@@ -594,7 +594,7 @@ impl Names {
             Some(name) => name.clone(),
             None => {
                 let own = loc.path.last().map_or("", String::as_str);
-                to_pascal_case(declared_name(own))
+                rustify(Kind::Type, declared_name(own))
             }
         }
     }
@@ -632,7 +632,7 @@ impl Names {
         params
             .map(|p| {
                 use syn::ext::IdentExt;
-                let mut name = ident(&to_snake_case(p)).unraw().to_string();
+                let mut name = ident(&rustify(Kind::Value, p)).unraw().to_string();
                 if self.is_static(module, &name) {
                     name.push('_');
                 }
@@ -667,15 +667,15 @@ impl<'a> Gen<'a> {
         exported.sort_by_key(|n| n == "default");
         let mut forms: Vec<Form> = Vec::new();
         for public in exported {
-            let mut rust = to_snake_case(naming::rust_name(own, &public));
+            let mut rust = rustify(Kind::Value, naming::rust_name(own, &public));
             if forms.iter().any(|f| f.rust == rust) {
-                rust = to_snake_case(&public);
+                rust = rustify(Kind::Value, &public);
             }
             forms.push(Form { rust, js: public });
         }
         if forms.is_empty() {
             forms.push(Form {
-                rust: to_snake_case(own),
+                rust: rustify(Kind::Value, own),
                 js: own.to_string(),
             });
         }

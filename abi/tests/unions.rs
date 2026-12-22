@@ -940,6 +940,33 @@ fn arm_names() {
     assert_eq!(naming::union_name(["Str", "Blob"]), "StrOrBlob");
 }
 
+/// A literal of several words, or a name in capitals, has each word in
+/// upper camel case in a name it is a part of. One word alone is an arm's
+/// name as written.
+#[test]
+fn an_arm_keeps_its_words_boundaries() {
+    let cases = [
+        ("\"NOT_FOUND\"", "NotFound", "NotFound"),
+        ("\"BGRA\"", "BGRA", "Bgra"),
+        ("\"UTF-8\"", "Utf8", "Utf8"),
+        ("\"x-UA-compatible\"", "XUaCompatible", "XUaCompatible"),
+        ("\"deflate-raw\"", "DeflateRaw", "DeflateRaw"),
+        ("\"\"", "Empty", "Empty"),
+        ("URL", "URL", "Url"),
+        ("arr<URL>", "UrlArray", "UrlArray"),
+        ("HTMLElement", "HTMLElement", "HTMLElement"),
+        ("URL | Blob", "UrlOrBlob", "UrlOrBlob"),
+    ];
+    for (src, name, word) in cases {
+        assert_eq!(naming::arm_name(&ty(src)), name, "for {src}");
+        assert_eq!(naming::arm_word(&ty(src)), word, "for {src}");
+    }
+    let e = union::decl(&[ty("\"BGRA\""), ty("\"NOT_FOUND\""), ty("URL")]).unwrap();
+    assert_eq!(e.name, "BgraOrNotFoundOrUrl");
+    let arms: Vec<&str> = e.arms.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(arms, ["BGRA", "NotFound", "URL"]);
+}
+
 /// An alias is the type it names, so a parameter of an alias of an enum
 /// derives the enum's variants.
 #[test]

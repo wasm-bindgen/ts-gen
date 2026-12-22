@@ -18,7 +18,8 @@ use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 
 use crate::callables::{names, Owner};
 use crate::generics::substituted;
-use crate::names::{fn_ident, ident, At};
+use crate::names::{cased, fn_ident, ident, At};
+use crate::naming::{rustify, Kind};
 use crate::overloads::{Arm, Given, Variant};
 use crate::types::Pos;
 use crate::wrappers::{Call, Function, Wrapper};
@@ -127,7 +128,10 @@ impl<'a> Gen<'a> {
         if !param || keyed::is_key(&self.symbols, k, cx) {
             return None;
         }
-        let (k, map) = (ident(&r.path.segments[0]), self.map_ty(m, cx, at)?);
+        let (k, map) = (
+            cased(Kind::Type, &r.path.segments[0]),
+            self.map_ty(m, cx, at)?,
+        );
         Some(quote! { <#k as MapKey<#map>>::Value })
     }
 
@@ -417,7 +421,7 @@ impl<'a> Gen<'a> {
             else {
                 continue;
             };
-            let mut marker = crate::naming::to_pascal_case(key);
+            let mut marker = rustify(Kind::Type, key);
             if marker.is_empty() || marker.starts_with(|c: char| c.is_ascii_digit()) {
                 marker.insert(0, '_');
             }
@@ -443,7 +447,7 @@ impl<'a> Gen<'a> {
             }
         });
         let keys: Vec<TokenStream> = keys.collect();
-        let module = ident(&crate::naming::to_snake_case(&name));
+        let module = ident(&rustify(Kind::Value, &name));
         let doc = format!("The keys of [`{name}`].");
         Some(quote! {
             #[doc = #doc]

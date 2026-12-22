@@ -5,9 +5,9 @@ js_code	fixtures.overloads.flat.ret_externref	tw:ret	externref
 js_code	fixtures.overloads.flat.error_err	tw:future	error<err>
 js_code	fixtures.overloads.flat.KV_get_str_TypeJson	tw:js/global	KV#get(str,TypeJson)
 js_code	fixtures.overloads.flat.get_Any	tw:future	get<Any>
-js_code	fixtures.overloads.flat.KV_put_str_KVValue	tw:js/global	KV#put(str,KVValue)
+js_code	fixtures.overloads.flat.KV_put_str_KvValue	tw:js/global	KV#put(str,KvValue)
 js_code	fixtures.overloads.flat.get_unit	tw:future	get<unit>
-js_code	fixtures.overloads.flat.KV_put_str_KVValue_PutOptions	tw:js/global	KV#put(str,KVValue,PutOptions)
+js_code	fixtures.overloads.flat.KV_put_str_KvValue_PutOptions	tw:js/global	KV#put(str,KvValue,PutOptions)
 js_code	fixtures.overloads.flat.PutOptions_new	tw:js/global	PutOptions.new()
 js_code	fixtures.overloads.flat.PutOptions_get_ttl	tw:js/global	PutOptions#get:ttl()
 js_code	fixtures.overloads.flat.ret_f64	tw:ret	f64
@@ -78,8 +78,8 @@ js_code	fixtures.overloads.flat.unbox_TypeText	tw:unbox	TypeText
 js_code	fixtures.overloads.flat.box_TypeText	tw:box	TypeText
 js_code	fixtures.overloads.flat.unbox_TypeJson	tw:unbox	TypeJson
 js_code	fixtures.overloads.flat.box_TypeJson	tw:box	TypeJson
-js_code	fixtures.overloads.flat.unbox_KVValue	tw:unbox	KVValue
-js_code	fixtures.overloads.flat.box_KVValue	tw:box	KVValue
+js_code	fixtures.overloads.flat.unbox_KvValue	tw:unbox	KvValue
+js_code	fixtures.overloads.flat.box_KvValue	tw:box	KvValue
 js_code	fixtures.overloads.flat.unbox_NodeChild	tw:unbox	NodeChild
 js_code	fixtures.overloads.flat.box_NodeChild	tw:box	NodeChild
 js_code	fixtures.overloads.flat.unbox_PickMode	tw:unbox	PickMode

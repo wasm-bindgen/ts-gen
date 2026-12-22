@@ -356,10 +356,10 @@ impl<'a> Tops<'a> {
                 ..Context::default()
             };
             let word = match &map {
-                T::Named(r) => r.path.segments.last().cloned().unwrap_or_default(),
-                _ => String::new(),
+                T::Named(r) => r.path.segments.last().map(|s| names::pascal(s)),
+                _ => None,
             };
-            let base = format!("{word}{}Kind", props.concat());
+            let base = format!("{}{}Kind", word.unwrap_or_default(), props.concat());
             // An enum of the name with these arms is the one already.
             let declared = self.holds(&at, &base, &arms, &inside).then(|| base.clone());
             let name = match self.alias(&at, &arms, &inside).or(declared) {

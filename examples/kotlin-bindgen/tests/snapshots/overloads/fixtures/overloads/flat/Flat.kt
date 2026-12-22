@@ -35,13 +35,13 @@ external fun KV_get_str_TypeJson(p0: JsAny?, p1: JsAny?, p2: Int): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun get_unit(p0: JsAny?): Int
 
-/** tw:js/global KV#put(str,KVValue) */
+/** tw:js/global KV#put(str,KvValue) */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
-external fun KV_put_str_KVValue(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
+external fun KV_put_str_KvValue(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
 
-/** tw:js/global KV#put(str,KVValue,PutOptions) */
+/** tw:js/global KV#put(str,KvValue,PutOptions) */
 @JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
-external fun KV_put_str_KVValue_PutOptions(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?, p4: JsAny?): JsAny?
+external fun KV_put_str_KvValue_PutOptions(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?, p4: JsAny?): JsAny?
 
 /** tw:js/global PutOptions.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -323,13 +323,13 @@ external fun unbox_TypeJson(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_TypeJson(p0: Int): JsAny?
 
-/** tw:unbox KVValue */
+/** tw:unbox KvValue */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_KVValue(p0: JsAny?): Int
+external fun unbox_KvValue(p0: JsAny?): Int
 
-/** tw:box KVValue */
+/** tw:box KvValue */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_KVValue(p0: Int, p1: JsAny?): JsAny?
+external fun box_KvValue(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:unbox NodeChild */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

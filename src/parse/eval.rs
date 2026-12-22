@@ -40,7 +40,7 @@ use crate::parse::scope::{Binding, ScopeId};
 use crate::parse::types::{primitive, simplify_intersection};
 use crate::util::diagnostics::DiagnosticCollector;
 use crate::util::naming::{
-    dedup_names, spelling_pascal, to_enum_variant, to_pascal_case, LocalScope, Suffix,
+    dedup_names, owned, spelling_pascal, to_enum_variant, to_pascal_case, LocalScope, Suffix,
 };
 
 pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
@@ -484,7 +484,7 @@ impl<'g> Eval<'g> {
         place: Placement,
     ) {
         for p in params {
-            let hint = format!("{parent}{}", p.name);
+            let hint = owned(parent, &p.name);
             if let Some(c) = &mut p.constraint {
                 self.rewrite_type(c, scope, &hint, place);
             }
@@ -502,7 +502,7 @@ impl<'g> Eval<'g> {
         place: Placement,
     ) {
         for (i, p) in params.iter_mut().enumerate() {
-            let hint = format!("{parent}{}", to_pascal_case(&p.name));
+            let hint = owned(parent, &p.name);
             self.note_keyed(&p.type_ref, scope, i);
             self.rewrite_type(&mut p.type_ref, scope, &hint, place);
         }
@@ -518,23 +518,23 @@ impl<'g> Eval<'g> {
         for m in members {
             match m {
                 Member::Getter(g) => {
-                    let hint = format!("{parent}{}", to_pascal_case(&g.js_name));
+                    let hint = owned(parent, &g.js_name);
                     self.rewrite_type(&mut g.type_ref, g.scope, &hint, place);
                 }
                 Member::Setter(s) => {
-                    let hint = format!("{parent}{}", to_pascal_case(&s.js_name));
+                    let hint = owned(parent, &s.js_name);
                     self.rewrite_type(&mut s.type_ref, s.scope, &hint, place);
                 }
                 Member::StaticGetter(g) => {
-                    let hint = format!("{parent}{}", to_pascal_case(&g.js_name));
+                    let hint = owned(parent, &g.js_name);
                     self.rewrite_type(&mut g.type_ref, g.scope, &hint, place);
                 }
                 Member::StaticSetter(s) => {
-                    let hint = format!("{parent}{}", to_pascal_case(&s.js_name));
+                    let hint = owned(parent, &s.js_name);
                     self.rewrite_type(&mut s.type_ref, s.scope, &hint, place);
                 }
                 Member::Method(m) => {
-                    let name = format!("{parent}{}", to_pascal_case(&m.js_name));
+                    let name = owned(parent, &m.js_name);
                     let scope = m.body_scope;
                     self.rewrite_type_params(&mut m.type_params, scope, &name, place);
                     self.rewrite_params(&mut m.params, scope, &name, place);
@@ -542,7 +542,7 @@ impl<'g> Eval<'g> {
                     self.rewrite_type(&mut m.return_type, scope, &format!("{name}Return"), place);
                 }
                 Member::StaticMethod(m) => {
-                    let name = format!("{parent}{}", to_pascal_case(&m.js_name));
+                    let name = owned(parent, &m.js_name);
                     let scope = m.body_scope;
                     self.rewrite_type_params(&mut m.type_params, scope, &name, place);
                     self.rewrite_params(&mut m.params, scope, &name, place);
@@ -880,10 +880,8 @@ impl<'g> Eval<'g> {
                     .count();
                 let arm = |this: &Self, props: &[crate::ir::ObjectProp]| match objects {
                     1 => this.part_hint(hint, "Object"),
-                    _ => own_prop(props, u.members()).map_or_else(
-                        || hint.to_string(),
-                        |p| format!("{hint}{}", to_pascal_case(p)),
-                    ),
+                    _ => own_prop(props, u.members())
+                        .map_or_else(|| hint.to_string(), |p| owned(hint, p)),
                 };
                 let shapes = objects
                     + u.members()
@@ -1057,7 +1055,7 @@ impl<'g> Eval<'g> {
                 let props = props
                     .iter()
                     .map(|p| {
-                        let hint = format!("{hint}{}", to_pascal_case(&p.name));
+                        let hint = owned(hint, &p.name);
                         Some(Prop {
                             js_name: p.name.clone(),
                             type_ref: self.eval(&p.type_ref, scope, env, dest, &hint, place)?,
@@ -1586,7 +1584,7 @@ impl<'g> Eval<'g> {
                 .iter()
                 .map(|p| {
                     let owner = self.owner.as_deref().unwrap_or_default();
-                    let hint = format!("{owner}{}", to_pascal_case(&p.name));
+                    let hint = owned(owner, &p.name);
                     Some(Prop {
                         js_name: p.name.clone(),
                         type_ref: self.eval(&p.type_ref, scope, env, dest, &hint, place)?,
@@ -1760,11 +1758,7 @@ impl<'g> Eval<'g> {
             let readonly = !members
                 .iter()
                 .any(|m| matches!(m, Member::Setter(s) if &s.js_name == js_name));
-            let hint = format!(
-                "{}{}",
-                self.owner.as_deref().unwrap_or_default(),
-                to_pascal_case(js_name)
-            );
+            let hint = owned(self.owner.as_deref().unwrap_or_default(), js_name);
             props.push(Prop {
                 js_name: js_name.clone(),
                 type_ref: self.eval_named(
@@ -2591,7 +2585,7 @@ pub(crate) fn instance_spelling(name: &str, args: &[String], taken: Option<Taken
 
 /// The short name of a one-argument generic alias instantiation, when the
 /// argument fills the role the alias name ends with. An alias name is read
-/// as its first PascalCase word, the head (`Partial`, `Pluralize`), then
+/// as its first word, the head (`Partial`, `Pluralize`), then
 /// the role of its argument (`TemporalLike`, `Unit`). When the role's last
 /// word is also a word of the argument's spelling, the argument says what
 /// the role does, so the instantiation is the head followed by the
@@ -2602,30 +2596,13 @@ fn instance_name(alias: &str, spelled: &[String]) -> Option<String> {
     let [arg] = spelled else {
         return None;
     };
-    let alias_words = pascal_words(alias);
+    let alias_words = ts_gen_abi::naming::words(alias);
     let [head, .., role_end] = alias_words.as_slice() else {
         return None;
     };
-    pascal_words(arg)
+    ts_gen_abi::naming::words(arg)
         .contains(role_end)
-        .then(|| format!("{head}{arg}"))
-}
-
-/// The words of a PascalCase name, each starting at an uppercase letter:
-/// `ZonedDateTimeLikeObject` is `Zoned`, `Date`, `Time`, `Like`, `Object`.
-fn pascal_words(name: &str) -> Vec<&str> {
-    let mut words = Vec::new();
-    let mut start = 0;
-    for (i, c) in name.char_indices().skip(1) {
-        if c.is_uppercase() {
-            words.push(&name[start..i]);
-            start = i;
-        }
-    }
-    if !name.is_empty() {
-        words.push(&name[start..]);
-    }
-    words
+        .then(|| format!("{}{arg}", to_pascal_case(head)))
 }
 
 /// A PascalCase spelling of a type for naming what it evaluates to:

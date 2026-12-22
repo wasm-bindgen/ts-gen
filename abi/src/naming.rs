@@ -186,7 +186,8 @@ pub fn is_dictionary(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> bool 
 }
 
 /// The default type vocabulary: the IR spelling as one PascalCase chunk
-/// (`Str`, `F64`, `ArrayBuffer`, `Array`). Nullability doesn't name.
+/// (`Str`, `F64`, `ArrayBuffer`, `Array`), a part of the name it is in
+/// ([`pascal`]: `Url`). Nullability doesn't name.
 pub fn type_word(t: &Type) -> String {
     match t {
         Type::Unit => "Unit".into(),
@@ -246,17 +247,30 @@ pub fn identifier(words: String) -> String {
 
 /// The name of the arm a union has for a type (§8), as the producer names
 /// a declared enum's: a number literal by the number as it is written
-/// (`404`, `-1`, `0.5`), and any other type by its [`arm_word`].
-/// [`crate::union::decl`] tells apart two that share one.
+/// (`404`, `-1`, `0.5`), a string literal or a path that is one word by
+/// the word as it is written (`BGRA`, `URL`: [`lone`]), and any other
+/// type by its [`arm_word`]. [`crate::union::decl`] tells apart two that
+/// share one.
 pub fn arm_name(t: &Type) -> String {
     match t {
         Type::Lit(l @ (Literal::Int(_) | Literal::Float(_))) => crate::text::print_literal(l),
+        Type::Lit(Literal::Str(s)) => match lone(s) {
+            name if name.is_empty() => symbols(s),
+            name => identifier(name),
+        },
+        Type::Nullable(t, _) => arm_name(t),
+        Type::Named(r) => identifier(lone(last_name(r))),
         t => arm_word(t),
     }
 }
 
+fn last_name(r: &crate::ir::TypeRef) -> &str {
+    r.path.segments.last().map_or("Named", |s| s.as_str())
+}
+
 /// The word an arm for a type adds to a name that is an identifier, its
-/// enum's among them: a literal by its words (`UntilFound`), a number by
+/// enum's among them, as a part of it ([`pascal`]: `Bgra`, `Url`): a
+/// literal by its words (`UntilFound`), a number by
 /// [`identifier`] (`N404`, `Zero`) with `Neg` before a negative one's
 /// magnitude (`NegOne`, `Neg16`), a literal with no word by its symbols
 /// (`LtEq`), a path by its last name (`Blob`, an alias's `ZonedLike`), a
@@ -267,9 +281,7 @@ pub fn arm_word(t: &Type) -> String {
         Type::Vec(e) | Type::VecBox(e) => format!("{}Vec", arm_word(e)),
         Type::Array(e) | Type::ArrBox(e) => format!("{}Array", arm_word(e)),
         Type::Nullable(t, _) => arm_word(t),
-        Type::Named(r) => identifier(pascal(
-            r.path.segments.last().map_or("Named", |s| s.as_str()),
-        )),
+        Type::Named(r) => identifier(pascal(last_name(r))),
         Type::Lit(Literal::Int(n)) if *n < 0 => {
             let magnitude = n.unsigned_abs().to_string();
             format!("Neg{}", digit_word(&magnitude).unwrap_or(&magnitude))
@@ -299,18 +311,94 @@ pub fn enum_name<'a>(arms: impl IntoIterator<Item = (&'a str, bool)>) -> String 
     }
 }
 
-/// PascalCase over the words of `s`: `flagKey` → `FlagKey`, `deflate-raw`
-/// → `DeflateRaw`, `node:buffer` → `NodeBuffer`.
-pub fn pascal(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for word in s.split(|c: char| !c.is_alphanumeric()) {
-        let mut chars = word.chars();
-        if let Some(c) = chars.next() {
-            out.extend(c.to_uppercase());
-            out.push_str(chars.as_str());
+/// The parts of `s` that the characters no identifier holds separate.
+fn chunks(s: &str) -> impl Iterator<Item = &str> {
+    s.split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+}
+
+/// The words of a name, as a generator reads them to recase it (IR.md
+/// §4). A character that is no letter or digit separates two; a word ends
+/// after a lowercase letter that a capital follows (`foo|Bar`), and before
+/// the last capital of a run that a lowercase letter follows
+/// (`XML|Http`); a digit is of the word it follows (`x1|Y`, `X1Y`).
+pub fn words(name: &str) -> Vec<&str> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Last {
+        None,
+        Lower,
+        Upper,
+    }
+    let mut out = Vec::new();
+    for chunk in chunks(name) {
+        let mut chars = chunk.char_indices().peekable();
+        let (mut start, mut last) = (0, Last::None);
+        while let Some((i, c)) = chars.next() {
+            let Some(&(next_i, next)) = chars.peek() else {
+                out.push(&chunk[start..]);
+                break;
+            };
+            let now = match c {
+                c if c.is_lowercase() => Last::Lower,
+                c if c.is_uppercase() => Last::Upper,
+                _ => last,
+            };
+            if now == Last::Lower && next.is_uppercase() {
+                out.push(&chunk[start..next_i]);
+                (start, last) = (next_i, Last::None);
+            } else if last == Last::Upper && c.is_uppercase() && next.is_lowercase() {
+                out.push(&chunk[start..i]);
+                (start, last) = (i, Last::None);
+            } else {
+                last = now;
+            }
         }
     }
     out
+}
+
+/// One word in upper camel case. A word with no lowercase letter is one
+/// of a name in capitals (`ELEMENT_NODE`, `UTF-8`) and has none past its
+/// first, so the word after it starts where it ends; any other is a JS
+/// name's, whose capitals are its own boundaries (`HTMLElement`).
+fn push_word(out: &mut String, word: &str) {
+    let capitals = !word.chars().any(char::is_lowercase);
+    let mut chars = word.chars();
+    if let Some(c) = chars.next() {
+        out.extend(c.to_uppercase());
+        match capitals {
+            true => out.extend(chars.flat_map(char::to_lowercase)),
+            false => out.push_str(chars.as_str()),
+        }
+    }
+}
+
+/// `s` as a part of a name that is made up (IR.md §4), its words each in
+/// upper camel case: `flagKey` → `FlagKey`, `deflate-raw` → `DeflateRaw`,
+/// `node:buffer` → `NodeBuffer`, `ELEMENT_NODE` → `ElementNode`, `MAX` →
+/// `Max`, `UTF-8` → `Utf8`. A JS name with a lowercase letter is joined
+/// as it is written: `HTMLElement`, `innerHTML` → `InnerHTML`.
+pub fn pascal(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for word in chunks(s) {
+        push_word(&mut out, word);
+    }
+    out
+}
+
+/// `s` as the whole of a name that is made up: [`pascal`], but for one
+/// word alone, which is kept as it is written past its first letter,
+/// there being no boundary beside it: `BGRA`, `URL`, `text` → `Text`.
+pub fn lone(s: &str) -> String {
+    let mut all = chunks(s);
+    match (all.next(), all.next()) {
+        (Some(word), None) => {
+            let mut chars = word.chars();
+            let first = chars.next().into_iter().flat_map(char::to_uppercase);
+            first.chain(chars).collect()
+        }
+        _ => pascal(s),
+    }
 }
 
 /// The name of a string with no letter or digit: its symbols spelled out
@@ -347,7 +435,8 @@ fn symbols(s: &str) -> String {
     }
 }
 
-/// The name a hidden constant adds to its variant.
+/// The name a hidden constant adds to its variant, a part of it
+/// ([`pascal`]): `"TEXTURE_2D"` adds `Texture2d`.
 fn literal_word(l: &Literal) -> String {
     match l {
         Literal::Str(s) if pascal(s).is_empty() => symbols(s),

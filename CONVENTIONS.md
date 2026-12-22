@@ -724,16 +724,24 @@ getter is, and a top-level setter method binds nothing.
 
 ## Naming conversion
 
-* A Rust identifier is its JS name cased as `web-sys` cases it. The
-  name's words are set apart first: `HTML` ends a word (`HTML` →
-  `HTML_`), and `1D`, `2D` and `3D` are words of their own (`2D` →
-  `_2d`). Then:
-  * a type (class, interface, dictionary, enum, alias) is the
-    `UpperCamelCase` of that, as heck's `to_upper_camel_case`: a run of
-    capitals is one word, and underscores are dropped;
-  * a member (method, getter, setter, function, static, constant,
-    parameter) is its `snake_case`, as heck's `to_snake_case`. A digit
-    followed by letters is no word boundary.
+* The IR names everything in JS style: a name that binds JS is the JS
+  name, and one the producer makes is spelled the same way
+  ([IR.md](IR.md)). A Rust identifier is such a name, or one made from
+  such names, cased by the kind of thing it names, as `web-sys` cases
+  it, and no identifier is cased any other way. The name's words are
+  set apart first: `HTML` ends a word (`HTML` → `HTML_`), and `1D`,
+  `2D` and `3D` are words of their own (`2D` → `_2d`). Then:
+  * a type (class, interface, dictionary, enum, alias, type parameter,
+    associated type) is the `UpperCamelCase` of that, as heck's
+    `to_upper_camel_case`: a run of capitals is one word, and
+    underscores are dropped;
+  * an arm of an enum is cased as a type is, so a string enum's
+    `BGRA` is `Bgra`, while `NoReferrer` and `Empty` are as the IR has
+    them. An arm of a number literal is the number
+    ([Variants](#variants));
+  * a value (method, getter, setter, function, static, constant,
+    parameter, namespace) is its `snake_case`, as heck's
+    `to_snake_case`. A digit followed by letters is no word boundary.
 
   | JS name                    | Rust type                  |
   | -------------------------- | -------------------------- |
@@ -746,6 +754,14 @@ getter is, and a top-level setter method binds nothing.
   | `CanvasRenderingContext2D` | `CanvasRenderingContext2d` |
   | `WEBGL_draw_buffers`       | `WebglDrawBuffers`         |
   | `Element`                  | `Element`                  |
+
+  | IR arm       | Rust variant |
+  | ------------ | ------------ |
+  | `BGRA`       | `Bgra`       |
+  | `N1D`        | `N1d`        |
+  | `NoReferrer` | `NoReferrer` |
+  | `Empty`      | `Empty`      |
+  | `404`        | `_404`       |
 
   | JS member               | Rust fn                    |
   | ----------------------- | -------------------------- |
@@ -777,7 +793,9 @@ getter is, and a top-level setter method binds nothing.
   after it is `Url2`, bound with `js_name = "Url"`. A type a module
   exports claims before one it doesn't. The `use` of an external type is
   numbered the same way where a type the output declares, or the `use`
-  of another path, has its name.
+  of another path, has its name. Arms of one enum that case alike are
+  numbered too, the first declared keeping the name: `BGRA` is `Bgra`
+  and a `Bgra` after it `Bgra2`.
 * The statics that `declare const` / `let` / `var` lower to keep the
   same `snake_case` conversion (`caches` → `pub static caches`), with
   `#[allow(non_upper_case_globals)]` on the item; wasm-bindgen applies
@@ -3739,14 +3757,14 @@ A variant is an arm a read can tell from the others, in the IR's order.
 
 * A literal arm is a unit variant whose discriminant is the literal
   (`Auto = "auto"`, `_0 = 0`), which wasm-bindgen routes as that
-  value. It is named for its value, a string's in PascalCase and a
-  number's after `_`, with `Neg` for its sign and `_` for its point
-  (`_200`, `_Neg1`, `_0_5`): two of
-  one name are numbered
-  (`"a b"` and `"A_B"` are `AB` and `AB2`), a literal without a word is
-  its symbols spelled out (`"*"` is `Star`), and the empty string is
-  `Empty`. A string enum's variant of the same literal has the same
-  name.
+  value. It is named for its value, a string's by the name the IR
+  gives an arm of it, cased as [an arm is](#naming-conversion)
+  (`"BGRA"` is `Bgra`), and a number's after `_`, with `Neg` for its
+  sign and `_` for its point (`_200`, `_Neg1`, `_0_5`): two of one name
+  are numbered (`"ab"` and `"AB"` are `Ab` and `Ab2`), a literal
+  without a word is its symbols spelled out (`"*"` is `Star`), and the
+  empty string is `Empty`. A string enum's variant of the same literal
+  has the same name.
 * Any other arm is a tuple variant of what a read of the arm's type
   gives, named for that Rust type:
 
@@ -4591,7 +4609,9 @@ under its alias's name or the one the producer gives it (`type Kind =
 }`; [IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#enums),
 [Unions](#unions)). An enum of string literals alone is a
 wasm-bindgen string enum, whose variant discriminants are the JS
-string values and whose variants are the IR's arms, and so is one of
+string values and whose variants are the IR's arms,
+[cased as arms are](#naming-conversion) (`@js("BGRA") BGRA` is `Bgra =
+"BGRA"`), and so is one of
 [literals of more than one kind](#a-literal-that-is-no-string). One literal is an
 enum of one arm (`type WakeLockType = "screen"` is `enum WakeLockType {
 Screen = "screen" }`), which a parameter passes as a constant of its
@@ -4616,8 +4636,8 @@ Numeric enums lower similarly with explicit discriminant values and a
 `#[repr(u32)]` / `#[repr(i32)]` chosen from the value range: a carrier
 enum, by its values, and an enum of integer literals alone, by its
 literals (`enum KeepAlive { 0; 1; }`, which `type KeepAlive = 0 | 1;`
-lowers to, and `enum Step { -1; 0; 1; }`), its variants the IR's arms,
-two spelt as one name numbered (`_0`, `_02`). wasm-bindgen reads
+lowers to, and `enum Step { -1; 0; 1; }`), its variants the IR's arms
+cased as arms are, two of one name numbered (`_0`, `_02`). wasm-bindgen reads
 one as closed, a number with no variant a thrown error, as the IR reads
 an index enum with no `@fallback`
 ([IR.md §8](IR.md#extensibility)):

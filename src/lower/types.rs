@@ -1324,7 +1324,7 @@ impl Lowerer<'_> {
     /// row.
     pub(crate) fn lone_literal(&mut self, s: &str, cx: &Tcx) -> abi::Type {
         let key = format!("lit:{:?}:{s:?}", cx.place);
-        let name = names::pascal(s);
+        let name = names::lone(s);
         let arm = abi::Arm {
             meta: abi::Meta {
                 attrs: abi::Attrs {

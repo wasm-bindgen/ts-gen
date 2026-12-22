@@ -11,8 +11,8 @@ use crate::callables::Owner;
 use crate::dictionaries::{is_object_new, redeclared, Setter};
 use crate::families::Family;
 use crate::generics::Reading;
-use crate::names::{ident, js_namespace_attr, needs_js_name, At};
-use crate::naming;
+use crate::names::{cased, ident, js_namespace_attr, needs_js_name, At};
+use crate::naming::{rustify, Kind};
 use crate::overloads::{js_name, Variant};
 use crate::scopes::{Key, Naming, Scope};
 use crate::types::Pos;
@@ -109,7 +109,7 @@ fn same_callable(a: &Member, b: &Member) -> bool {
 /// The name the bindings of the overload set of `primary` are named
 /// from: the one `scope` holds for `key`, else its JS name's.
 pub(crate) fn member_base(primary: &Member, scope: &Scope, key: Option<&Key>) -> String {
-    let js = naming::to_snake_case(js_name(primary));
+    let js = rustify(Kind::Value, js_name(primary));
     match &primary.kind {
         MemberKind::New(_) => "new".to_string(),
         MemberKind::Set(_) => key
@@ -430,7 +430,7 @@ impl<'a> Gen<'a> {
         let js = self.js_name(&loc);
         let cx = self.class_cx(c, at);
         let family = self.family(&loc);
-        let params = c.tparams.iter().map(|p| ident(&p.name));
+        let params = c.tparams.iter().map(|p| cased(Kind::Type, &p.name));
         let path = match c.tparams.is_empty() {
             true => quote! { #id },
             false => quote! { #id<#(#params),*> },

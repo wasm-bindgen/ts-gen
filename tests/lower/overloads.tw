@@ -4,8 +4,8 @@ ir 1;
 interface KV {
   get(key: str, type: TypeText): future<str!>;
   get(key: str, type: TypeJson): future<Any>;
-  put(key: str, value: KVValue): future<unit>;
-  put(key: str, value: KVValue, options: PutOptions): future<unit>;
+  put(key: str, value: KvValue): future<unit>;
+  put(key: str, value: KvValue, options: PutOptions): future<unit>;
 }
 
 interface PutOptions {
@@ -133,7 +133,7 @@ enum TypeJson {
   @js("json") Json;
 }
 
-enum KVValue {
+enum KvValue {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
