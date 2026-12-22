@@ -8,15 +8,15 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Error , extends = Object)]
+    # [wasm_bindgen (extends = Error , extends = Object , js_name = "DOMException")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type DOMException;
+    pub type DomException;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &DOMException) -> f64;
+    pub fn code(this: &DomException) -> f64;
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = DOMException , extends = Object)]
+    # [wasm_bindgen (extends = DomException , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type QuotaError;
     #[wasm_bindgen(method, getter)]
@@ -136,7 +136,7 @@ pub enum JsException {
     QuotaError(QuotaError),
     TypeError(TypeError),
     RangeError(RangeError),
-    DOMException(DOMException),
+    DomException(DomException),
     LockHeldError(lock::HeldError),
     Error(Error),
     Other(JsValue),
@@ -159,8 +159,8 @@ impl From<JsValue> for JsException {
             Ok(error) => return Self::RangeError(error),
             Err(value) => value,
         };
-        let value = match value.dyn_into::<DOMException>() {
-            Ok(error) => return Self::DOMException(error),
+        let value = match value.dyn_into::<DomException>() {
+            Ok(error) => return Self::DomException(error),
             Err(value) => value,
         };
         let value = match value.dyn_into::<lock::HeldError>() {
@@ -181,7 +181,7 @@ impl From<JsException> for JsValue {
             JsException::QuotaError(error) => error.into(),
             JsException::TypeError(error) => error.into(),
             JsException::RangeError(error) => error.into(),
-            JsException::DOMException(error) => error.into(),
+            JsException::DomException(error) => error.into(),
             JsException::LockHeldError(error) => error.into(),
             JsException::Error(error) => error.into(),
             JsException::Other(value) => value,
@@ -195,7 +195,7 @@ impl AsRef<JsValue> for JsException {
             Self::QuotaError(error) => error.as_ref(),
             Self::TypeError(error) => error.as_ref(),
             Self::RangeError(error) => error.as_ref(),
-            Self::DOMException(error) => error.as_ref(),
+            Self::DomException(error) => error.as_ref(),
             Self::LockHeldError(error) => error.as_ref(),
             Self::Error(error) => error.as_ref(),
             Self::Other(value) => value,

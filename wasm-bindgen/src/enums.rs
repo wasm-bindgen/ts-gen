@@ -918,16 +918,16 @@ mod tests {
                 // A parameter of it binds each arm, and each arm of an
                 // enum that is an arm, after that enum.
                 "pub fn rel(x: &Rel) -> Rel;",
-                "pub fn rel_with_zl(x: &ZL) -> Rel;",
+                "pub fn rel_with_zl(x: &Zl) -> Rel;",
                 "pub fn rel_with_zoned(x: &Zoned) -> Rel;",
                 "pub fn rel_with_str(x: &str) -> Rel;",
-                "pub fn rel_with_dl(x: &DL) -> Rel;",
+                "pub fn rel_with_dl(x: &Dl) -> Rel;",
                 "pub fn rel_with_day(x: &Day) -> Rel;",
                 "pub fn rel_with_mode(x: Mode) -> Rel;",
             ],
         );
-        assert!(!out.contains("ZL(ZL)"), "{out}");
-        assert!(out.contains("pub enum ZL {"), "{out}");
+        assert!(!out.contains("Zl(Zl)"), "{out}");
+        assert!(out.contains("pub enum Zl {"), "{out}");
     }
 
     #[test]

@@ -52,12 +52,12 @@ pub mod scale {
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(js_name = "grade")]
-    pub fn grade_2() -> GradeResult;
+    pub fn grade_2() -> GradeResult2;
 }
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade_2() -> Result<GradeResult, JsValue>;
+    pub fn try_grade_2() -> Result<GradeResult2, JsValue>;
 }
 pub mod inner {
     #[allow(unused_imports)]
@@ -149,7 +149,7 @@ extern "C" {
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
-pub enum GradeResult {
+pub enum GradeResult2 {
     _0 = 0u32,
     _5 = 5u32,
     _10 = 10u32,

@@ -12,27 +12,27 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , js_name = "SE")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type SE;
+    pub type Se;
     #[wasm_bindgen(method, catch)]
-    pub fn init(this: &SE, r#type: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+    pub fn init(this: &Se, r#type: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles(
-        this: &SE,
+        this: &Se,
         r#type: impl ::wasm_bindgen::JsStringLike,
         bubbles: bool,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key(
-        this: &SE,
+        this: &Se,
         r#type: impl ::wasm_bindgen::JsStringLike,
         bubbles: Option<bool>,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value(
-        this: &SE,
+        this: &Se,
         r#type: impl ::wasm_bindgen::JsStringLike,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -40,7 +40,7 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_str(
-        this: &SE,
+        this: &Se,
         r#type: impl ::wasm_bindgen::JsStringLike,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -49,7 +49,7 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_c(
-        this: &SE,
+        this: &Se,
         r#type: impl ::wasm_bindgen::JsStringLike,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -58,7 +58,7 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_str_and_area(
-        this: &SE,
+        this: &Se,
         r#type: impl ::wasm_bindgen::JsStringLike,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -68,7 +68,7 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "init")]
     pub fn init_with_bubbles_and_key_and_old_value_and_c_and_area(
-        this: &SE,
+        this: &Se,
         r#type: impl ::wasm_bindgen::JsStringLike,
         bubbles: Option<bool>,
         key: Option<&str>,
@@ -79,41 +79,41 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum SEUrl {
+pub enum SeUrl {
     String(String),
     C(C),
 }
-impl ::core::convert::From<&str> for SEUrl {
+impl ::core::convert::From<&str> for SeUrl {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for SEUrl {
+impl ::core::convert::From<::std::string::String> for SeUrl {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for SEUrl {
+impl ::core::convert::From<&::std::string::String> for SeUrl {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for SEUrl {
+impl ::core::convert::From<::js_sys::JsString> for SeUrl {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for SEUrl {
+impl ::core::convert::From<&::js_sys::JsString> for SeUrl {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<C> for SEUrl {
+impl ::core::convert::From<C> for SeUrl {
     fn from(value: C) -> Self {
         Self::C(value)
     }
 }
-impl ::core::convert::From<&C> for SEUrl {
+impl ::core::convert::From<&C> for SeUrl {
     fn from(value: &C) -> Self {
         Self::C(::core::clone::Clone::clone(value))
     }

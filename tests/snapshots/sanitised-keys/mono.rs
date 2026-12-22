@@ -30,15 +30,15 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "$public")]
     pub fn set_public(this: &Pair, val: impl ::wasm_bindgen::JsStringLike);
     # [wasm_bindgen (static_method_of = Pair , getter , js_name = "@cf/model")]
-    pub fn cfmodel() -> String;
+    pub fn cf_model() -> String;
     # [wasm_bindgen (static_method_of = Pair , getter , js_name = "@cf/model")]
-    pub fn cfmodel_js_string() -> JsString;
+    pub fn cf_model_js_string() -> JsString;
     # [wasm_bindgen (static_method_of = Pair , setter , js_name = "@cf/model")]
-    pub fn set_cfmodel(val: impl ::wasm_bindgen::JsStringLike);
+    pub fn set_cf_model(val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, catch, js_name = "$emit")]
     pub fn emit(this: &Pair, event: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "@cf/run")]
-    pub fn cfrun(this: &Pair) -> Result<(), JsValue>;
+    pub fn cf_run(this: &Pair) -> Result<(), JsValue>;
     # [wasm_bindgen (static_method_of = Pair , catch , js_name = "$create")]
     pub fn create() -> Result<Pair, JsValue>;
 }
@@ -216,11 +216,11 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "content-type")]
     pub fn set_content_type(this: &HeaderInit, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter, js_name = "@cf/a-b")]
-    pub fn cfa_b(this: &HeaderInit) -> String;
+    pub fn cf_a_b(this: &HeaderInit) -> String;
     #[wasm_bindgen(method, getter, js_name = "@cf/a-b")]
-    pub fn cfa_b_js_string(this: &HeaderInit) -> JsString;
+    pub fn cf_a_b_js_string(this: &HeaderInit) -> JsString;
     #[wasm_bindgen(method, setter, js_name = "@cf/a-b")]
-    pub fn set_cfa_b(this: &HeaderInit, val: impl ::wasm_bindgen::JsStringLike);
+    pub fn set_cf_a_b(this: &HeaderInit, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
     pub fn plain(this: &HeaderInit) -> f64;
     #[wasm_bindgen(method, setter)]
@@ -235,19 +235,19 @@ extern "C" {
 impl HeaderInit {
     pub fn new(
         content_type: impl ::wasm_bindgen::JsStringLike,
-        cfa_b: impl ::wasm_bindgen::JsStringLike,
+        cf_a_b: impl ::wasm_bindgen::JsStringLike,
         plain: f64,
     ) -> HeaderInit {
-        Self::builder(content_type, cfa_b, plain).build()
+        Self::builder(content_type, cf_a_b, plain).build()
     }
     pub fn builder(
         content_type: impl ::wasm_bindgen::JsStringLike,
-        cfa_b: impl ::wasm_bindgen::JsStringLike,
+        cf_a_b: impl ::wasm_bindgen::JsStringLike,
         plain: f64,
     ) -> HeaderInitBuilder {
         let inner: HeaderInit = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_type(content_type);
-        inner.set_cfa_b(cfa_b);
+        inner.set_cf_a_b(cf_a_b);
         inner.set_plain(plain);
         HeaderInitBuilder { inner }
     }

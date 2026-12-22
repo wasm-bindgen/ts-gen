@@ -6,30 +6,26 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "Foo")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type _Foo;
-    #[wasm_bindgen(constructor, js_class = "Foo", catch)]
-    pub fn new() -> Result<_Foo, JsValue>;
+    pub type Foo;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Foo, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn bar(this: &_Foo);
+    pub fn bar(this: &Foo);
     #[wasm_bindgen(method, catch, js_name = "bar")]
-    pub fn try_bar(this: &_Foo) -> Result<(), JsValue>;
+    pub fn try_bar(this: &Foo) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type Foo = _Foo;
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "Server")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type _Server;
+    pub type Server;
     #[wasm_bindgen(method)]
-    pub fn listen(this: &_Server);
+    pub fn listen(this: &Server);
     #[wasm_bindgen(method, catch, js_name = "listen")]
-    pub fn try_listen(this: &_Server) -> Result<(), JsValue>;
+    pub fn try_listen(this: &Server) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type Server = _Server;
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -49,12 +45,12 @@ impl Options {
 }
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
-    pub fn configure(o: &Options) -> _Foo;
+    pub fn configure(o: &Options) -> Foo;
 }
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "configure")]
-    pub fn try_configure(o: &Options) -> Result<_Foo, JsValue>;
+    pub fn try_configure(o: &Options) -> Result<Foo, JsValue>;
 }
 #[wasm_bindgen(module = "module-file-locals")]
 extern "C" {
@@ -85,4 +81,4 @@ extern "C" {
     pub fn try_reveal() -> Result<Hidden, JsValue>;
 }
 #[allow(dead_code)]
-pub type Alias = _Foo;
+pub type Alias = Foo;

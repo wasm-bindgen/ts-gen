@@ -70,6 +70,11 @@ pub(crate) struct Arms {
 }
 
 impl Table {
+    /// Whether a type the output declares is named `name`.
+    pub(crate) fn declares(&self, name: &str) -> bool {
+        self.taken.contains(name)
+    }
+
     /// `name`, numbered where it is taken.
     fn declare(&mut self, name: &str) -> String {
         let mut out = name.to_string();
@@ -131,25 +136,6 @@ fn test_literal(l: &Literal) -> TokenStream {
         Literal::Null => quote! { null },
     }
 }
-
-/// The words `is_type_of` takes for no class where one is a path of
-/// its own: a type of TypeScript's, or `null`. A Rust type of such a
-/// name is named from its module.
-const TYPE_WORDS: &[&str] = &[
-    "any",
-    "unknown",
-    "string",
-    "number",
-    "boolean",
-    "bigint",
-    "symbol",
-    "object",
-    "function",
-    "undefined",
-    "never",
-    "void",
-    "null",
-];
 
 /// One alternative of a test as `is_type_of` takes it, an object type:
 /// of a class, where it has one, and with each property once, as the
@@ -557,22 +543,15 @@ impl<'a> Gen<'a> {
     }
 
     /// `objects` as `is_type_of` takes a test written at `at`, each
-    /// class by the path of its Rust type there. A type named by a word
-    /// that alone is no class to it is named from the module. With no
-    /// object, which no type of TypeScript's it takes says, it is the
-    /// Rust function that is false of every value.
+    /// class by the path of its Rust type there, which as a type's name
+    /// is cased is no word of TypeScript's. With no object, which no
+    /// type of TypeScript's it takes says, it is the Rust function that
+    /// is false of every value.
     fn spelled(&self, objects: &[Object], at: &At<'_>) -> Option<TokenStream> {
         if objects.is_empty() {
             return Some(quote! { |_| false });
         }
-        let class = |head: &Head| {
-            let path = self.class_path(head, at)?;
-            Some(match TYPE_WORDS.contains(&path.to_string().as_str()) {
-                true => quote! { self::#path },
-                false => path,
-            })
-        };
-        spelled(objects, &class)
+        spelled(objects, &|head| self.class_path(head, at))
     }
 
     /// The Rust type of the class `head`, as `at` names it: what a test
@@ -772,7 +751,7 @@ impl<'a> Gen<'a> {
             match d {
                 Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) => {
                     let loc = at.loc(d.name().unwrap_or_default());
-                    if self.surface.ty(&loc).is_some() {
+                    if self.declares(d, &loc) {
                         let name = self.type_ident(&loc).to_string();
                         self.unions.borrow_mut().taken.insert(name);
                     }
@@ -815,7 +794,8 @@ impl<'a> Gen<'a> {
         let name = match table.libs.iter().find(named) {
             Some((.., name)) => name.clone(),
             None => {
-                let name = table.declare(loc.path.last().map_or("", String::as_str));
+                let own = loc.path.last().map_or("", String::as_str);
+                let name = table.declare(&to_pascal_case(own));
                 table.libs.push((loc.clone(), lib, name.clone()));
                 name
             }
@@ -984,14 +964,11 @@ fn variants(kept: Vec<Kept>, held: &dyn Fn(&Type) -> Option<TokenStream>) -> Vec
             // A record is named as written, where it reads as the
             // `Object` of its values, and a list by the name of its
             // elements, whatever they read as.
-            (Type::Named(r), Some(p))
-                if r.path
-                    .segments
-                    .last()
-                    .is_some_and(|n| n.ends_with("Record"))
+            (Type::Named(TypeRef { path, .. }), Some(p))
+                if matches!(path.segments.last(), Some(n) if n.ends_with("Record"))
                     && p.to_string().starts_with("Object") =>
             {
-                shared::arm_name(&ty)
+                to_pascal_case(path.segments.last().map_or("", String::as_str))
             }
             // A typed array is named for its class.
             (Type::Vec(e) | Type::View { elem: e, .. }, Some(p)) => match &**e {
@@ -1057,7 +1034,7 @@ fn element_name(e: &Type, held: &dyn Fn(&Type) -> Option<TokenStream>) -> Option
             Some(format!("VecOf{of}"))
         }
         Type::Tuple(_) | Type::TupleBox(_) => Some("Tuple".into()),
-        Type::Named(_) => Some(shared::arm_name(e)),
+        Type::Named(r) => r.path.segments.last().map(|name| to_pascal_case(name)),
         Type::Str | Type::StrBox => Some("String".into()),
         // An element that is one of several is any value by name.
         Type::Union(_) | Type::Nullable(..) | Type::Buffer => Some("JsValue".into()),
@@ -1855,10 +1832,11 @@ mod tests {
     }
 
     #[test]
-    fn a_rust_type_named_by_a_type_of_typescripts_is_named_from_its_module() {
+    fn a_class_named_by_a_type_of_typescripts_is_cased_as_a_rust_type() {
         // A word that is a type of TypeScript's own is no class to the
         // macro as a path of its own, heading a test or as the type of
-        // a property: it is one behind `self`, or any longer path.
+        // a property. The Rust type of a class of that name is cased, so
+        // its path is no such word.
         let ir = "ir 1;\nclass string {}\nclass null {}\nclass readonly {}\nnamespace ns { class string {} }\n@js(instance = string[a] | [b: string, c: null] | ns.string | readonly) interface Worded {}\nmodule \"m\" {\n  class symbol {}\n  @js(instance = symbol[at: symbol] | [by: string, c: ns.string]) interface Mine {}\n  class C { a(): Mine; }\n  export { C, Mine, symbol };\n}\nenum E { @js(instance = Worded[at: \"m\".symbol, by: string]) Worded(Worded); Mine(\"m\".Mine); }\nclass D { a(): Worded; b(): E; }";
         let options = GenerateOptions::new()
             .roots(vec![crate::Root::Module("m".into()), crate::Root::Global]);
@@ -1866,9 +1844,9 @@ mod tests {
         all(
             &out,
             &[
-                "is_type_of = self :: string & { a } | { b : self :: string , c : self :: null } | ns :: string | readonly)]",
-                "is_type_of = self :: symbol & { at : self :: symbol } | { by : super :: string , c : super :: ns :: string })]",
-                "# [wasm_bindgen (is_type_of = self :: string & { a , at : m :: symbol , by : self :: string } | { b : self :: string , c : self :: null , at : m :: symbol , by : self :: string } | ns :: string & { at : m :: symbol , by : self :: string } | readonly & { at : m :: symbol , by : self :: string })]\n    Worded(Worded),",
+                "is_type_of = String_ & { a } | { b : String_ , c : Null } | ns :: String_ | Readonly)]",
+                "is_type_of = Symbol_ & { at : Symbol_ } | { by : super :: String_ , c : super :: ns :: String_ })]",
+                "# [wasm_bindgen (is_type_of = String_ & { a , at : m :: Symbol_ , by : String_ } | { b : String_ , c : Null , at : m :: Symbol_ , by : String_ } | ns :: String_ & { at : m :: Symbol_ , by : String_ } | Readonly & { at : m :: Symbol_ , by : String_ })]\n    Worded(Worded),",
             ],
         );
         assert_eq!(warnings(ir, &options), "");

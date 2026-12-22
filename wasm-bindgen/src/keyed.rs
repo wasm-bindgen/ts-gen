@@ -401,7 +401,8 @@ impl<'a> Gen<'a> {
     /// properties a handle types. An open map has none: any string is a
     /// key of it.
     fn markers(&self, loc: &Location) -> Option<TokenStream> {
-        let [name] = &loc.path[..] else { return None };
+        let [_] = &loc.path[..] else { return None };
+        let name = self.type_name(loc);
         let (cx, at, map) = (Context::default(), At::default(), root(loc));
         let Some(Map::Closed(props)) = keyed::map(&self.symbols, &map, &cx) else {
             return None;
@@ -416,7 +417,7 @@ impl<'a> Gen<'a> {
             else {
                 continue;
             };
-            let mut marker = ts_gen_abi::naming::pascal(key);
+            let mut marker = crate::naming::to_pascal_case(key);
             if marker.is_empty() || marker.starts_with(|c: char| c.is_ascii_digit()) {
                 marker.insert(0, '_');
             }
@@ -442,7 +443,7 @@ impl<'a> Gen<'a> {
             }
         });
         let keys: Vec<TokenStream> = keys.collect();
-        let module = ident(&crate::naming::to_snake_case(name));
+        let module = ident(&crate::naming::to_snake_case(&name));
         let doc = format!("The keys of [`{name}`].");
         Some(quote! {
             #[doc = #doc]

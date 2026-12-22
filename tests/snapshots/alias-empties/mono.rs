@@ -51,4 +51,4 @@ pub type Maybe<T> = JsOption<T>;
 #[allow(dead_code)]
 pub type Opt<T> = JsOption<T>;
 #[allow(dead_code)]
-pub type NU = Option<A>;
+pub type Nu = Option<A>;

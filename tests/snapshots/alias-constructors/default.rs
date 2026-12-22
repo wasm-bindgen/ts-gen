@@ -242,9 +242,9 @@ pub type ProtoOnly = Proto;
 #[allow(dead_code)]
 pub type WithStatics<T> = Wrapped<T>;
 #[allow(dead_code)]
-pub type SN = StaticNew;
+pub type Sn = StaticNew;
 #[allow(dead_code)]
-pub type CN = CapNew;
+pub type Cn = CapNew;
 #[allow(dead_code)]
 pub type Count = Counter;
 #[allow(dead_code)]

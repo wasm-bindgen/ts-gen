@@ -9,7 +9,7 @@ use ::web_sys::FormData;
 #[allow(dead_code)]
 use ::web_sys::ReadableStream;
 #[allow(dead_code)]
-use ::web_sys::UrlSearchParams as URLSearchParams;
+use ::web_sys::UrlSearchParams;
 #[allow(unused_imports)]
 use js_sys::*;
 #[allow(unused_imports)]
@@ -154,7 +154,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_blob(this: &RequestInit, val: &Blob);
     #[wasm_bindgen(method, setter, js_name = "body")]
-    pub fn set_body_with_url_search_params(this: &RequestInit, val: &URLSearchParams);
+    pub fn set_body_with_url_search_params(this: &RequestInit, val: &UrlSearchParams);
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_form_data(this: &RequestInit, val: &FormData);
     #[wasm_bindgen(method, setter, js_name = "body")]
@@ -232,7 +232,7 @@ impl RequestInitBuilder {
         self.inner.set_body_with_blob(val);
         self
     }
-    pub fn body_with_url_search_params(self, val: &URLSearchParams) -> Self {
+    pub fn body_with_url_search_params(self, val: &UrlSearchParams) -> Self {
         self.inner.set_body_with_url_search_params(val);
         self
     }
@@ -279,7 +279,7 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_blob(body: &Blob) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_url_search_params(body: &URLSearchParams) -> Result<Response, JsValue>;
+    pub fn new_with_url_search_params(body: &UrlSearchParams) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_form_data(body: &FormData) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -303,7 +303,7 @@ extern "C" {
     pub fn new_with_blob_and_init(body: &Blob, init: &ResponseInit) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_url_search_params_and_init(
-        body: &URLSearchParams,
+        body: &UrlSearchParams,
         init: &ResponseInit,
     ) -> Result<Response, JsValue>;
     #[wasm_bindgen(constructor, catch)]
@@ -687,7 +687,7 @@ pub enum BodyInit {
     String(String),
     ArrayBuffer(ArrayBuffer),
     Blob(Blob),
-    UrlSearchParams(URLSearchParams),
+    UrlSearchParams(UrlSearchParams),
     FormData(FormData),
 }
 impl ::core::convert::From<ReadableStream> for BodyInit {
@@ -745,13 +745,13 @@ impl ::core::convert::From<&Blob> for BodyInit {
         Self::Blob(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<URLSearchParams> for BodyInit {
-    fn from(value: URLSearchParams) -> Self {
+impl ::core::convert::From<UrlSearchParams> for BodyInit {
+    fn from(value: UrlSearchParams) -> Self {
         Self::UrlSearchParams(value)
     }
 }
-impl ::core::convert::From<&URLSearchParams> for BodyInit {
-    fn from(value: &URLSearchParams) -> Self {
+impl ::core::convert::From<&UrlSearchParams> for BodyInit {
+    fn from(value: &UrlSearchParams) -> Self {
         Self::UrlSearchParams(::core::clone::Clone::clone(value))
     }
 }

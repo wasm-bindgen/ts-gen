@@ -6,26 +6,22 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "module-file-locals", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "Foo")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type _Foo;
-    #[wasm_bindgen(constructor, js_class = "Foo", catch)]
-    pub fn new() -> Result<_Foo, JsValue>;
+    pub type Foo;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new() -> Result<Foo, JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn bar(this: &_Foo) -> Result<(), JsValue>;
+    pub fn bar(this: &Foo) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type Foo = _Foo;
 #[wasm_bindgen(module = "module-file-locals", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "Server")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type _Server;
+    pub type Server;
     #[wasm_bindgen(method, catch)]
-    pub fn listen(this: &_Server) -> Result<(), JsValue>;
+    pub fn listen(this: &Server) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type Server = _Server;
 #[wasm_bindgen(module = "module-file-locals", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -46,7 +42,7 @@ impl Options {
 #[wasm_bindgen(module = "module-file-locals", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn configure(o: &Options) -> Result<_Foo, JsValue>;
+    pub fn configure(o: &Options) -> Result<Foo, JsValue>;
 }
 #[wasm_bindgen(module = "module-file-locals", experimental_generic_mono)]
 extern "C" {
@@ -67,4 +63,4 @@ extern "C" {
     pub fn reveal() -> Result<Hidden, JsValue>;
 }
 #[allow(dead_code)]
-pub type Alias = _Foo;
+pub type Alias = Foo;

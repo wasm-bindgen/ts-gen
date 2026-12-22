@@ -1136,10 +1136,8 @@ impl<'d, 'a> Dictionary<'d, 'a> {
         let id = self.gen.type_ident(&loc);
         let builder = format!("{}Builder", self.gen.type_name(&loc));
         // A type declared beside it under that name keeps it.
-        let beside = self.at.loc(&builder);
-        let builder = match self.gen.surface.ty(&beside).is_some()
-            && self.gen.type_name(&beside) == builder
-        {
+        let module = self.gen.rust_mod_at(self.at);
+        let builder = match self.gen.names.declares(&module, &builder) {
             true => format_ident!("{builder}_"),
             false => ident(&builder),
         };

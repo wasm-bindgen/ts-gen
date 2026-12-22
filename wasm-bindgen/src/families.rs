@@ -184,7 +184,13 @@ impl<'a> Families<'a> {
                 t.name.clone()
             }
             (false, None) => {
-                let name = format!("{}{param}", c.name);
+                // Classes that case alike are apart by number.
+                let base = format!("{}{param}", crate::naming::to_pascal_case(&c.name));
+                let numbered = (2..).map(|n| format!("{base}{n}"));
+                let mut candidates = std::iter::once(base.clone()).chain(numbered);
+                let taken =
+                    |name: &String| self.traits.iter().any(|t| beside(t) && t.name == *name);
+                let name = candidates.find(|name| !taken(name)).unwrap_or(base);
                 self.traits.push(Trait {
                     name: name.clone(),
                     parent,

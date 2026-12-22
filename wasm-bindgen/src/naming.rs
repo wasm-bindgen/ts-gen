@@ -2,27 +2,18 @@
 
 use std::collections::HashSet;
 
-use convert_case::{Case, Casing};
+use heck::{ToSnakeCase, ToUpperCamelCase};
 
-/// Convert a JS identifier to a Rust snake_case name (for functions, methods, variables).
-///
-/// Does NOT escape Rust keywords — that's handled by `make_ident` at the
-/// codegen boundary using `r#` raw identifiers, so that name composition
-/// (prefixes like `try_`, `set_`, suffixes like `_with_foo`) works correctly.
-/// Convert a JS identifier to Rust `snake_case`.
-///
-/// Departs from `convert_case::Case::Snake` in one place: digits
-/// don't introduce a word boundary when they trail an alphabetic
-/// run. So `Float32Array` → `float32_array` (not `float_32_array`),
-/// `Int8Array` → `int8_array`, `Uint8ClampedArray` →
-/// `uint8_clamped_array`. This matches the historical wasm-bindgen /
-/// `js_sys` naming convention for typed arrays and produces more
-/// readable identifiers in general.
-///
-/// We keep the digit-as-boundary behavior in the *other* direction
-/// — a digit followed by a letter still introduces a boundary
-/// (`HTML5Element` → `html5_element` would still split the `5e`,
-/// matching the standard convention).
+/// A JS name with the words web-sys sets apart before casing: `HTML`
+/// ends a word, and `1D`, `2D` and `3D` are words of their own, so
+/// `HTMLHRElement` is `HtmlHrElement` and `scale3D` `scale_3d`.
+fn fixed(name: &str) -> String {
+    name.replace("HTML", "HTML_")
+        .replace("1D", "_1d")
+        .replace("2D", "_2d")
+        .replace("3D", "_3d")
+}
+
 /// Rust module path for a JS module specifier, one snake_case segment per
 /// `:` or `/` component: `node:fs/promises` → `node::fs::promises`.
 /// Components without an identifier character, such as the `*` of
@@ -41,44 +32,20 @@ pub fn module_path(specifier: &str) -> Vec<String> {
         .collect()
 }
 
+/// A JS name as the Rust name of a function, method, accessor, static or
+/// parameter: its `snake_case` as web-sys cases it, which is heck's of
+/// the name [`fixed`]. A run of capitals is one word and a digit splits
+/// none, so `getElementById` is `get_element_by_id`, `toISOString`
+/// `to_iso_string` and `Float32Array` `float32_array`.
+///
+/// Keywords are not escaped: `ident` does that where a name is emitted,
+/// after a prefix like `try_` or `set_` and a suffix like `_with_foo`
+/// are composed.
 pub fn to_snake_case(name: &str) -> String {
-    if let Some(words) = symbol_words(name) {
-        return words.join("_");
+    match symbol_words(name) {
+        Some(words) => words.join("_"),
+        None => fixed(name).to_snake_case(),
     }
-    // First pass through `convert_case::Case::Snake` to do the
-    // standard splits (camelCase boundaries, runs of caps, etc.).
-    let standard = name.to_case(Case::Snake);
-
-    // Then merge any `<word>_<digits>(_|$)` back into `<word><digits>`.
-    // The trailing context (`_` or end) ensures we only merge digits
-    // that originally trailed a letter run, not standalone numeric
-    // segments.
-    let chars: Vec<char> = standard.chars().collect();
-    let mut out = String::with_capacity(standard.len());
-    let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        // Look for `<letter>_<digits>` and elide the `_`.
-        if c.is_alphabetic() && chars.get(i + 1) == Some(&'_') {
-            let mut j = i + 2;
-            while j < chars.len() && chars[j].is_ascii_digit() {
-                j += 1;
-            }
-            // Only merge when the digit run is followed by a word
-            // boundary (`_` or end) — otherwise it's a separate
-            // numeric segment we want to keep separated.
-            let merged_ok = j > i + 2 && (j == chars.len() || chars[j] == '_');
-            if merged_ok {
-                out.push(c);
-                out.extend(&chars[i + 2..j]);
-                i = j;
-                continue;
-            }
-        }
-        out.push(c);
-        i += 1;
-    }
-    out
 }
 
 /// The Rust identifier a JS name binds under: its `snake_case` form with
@@ -128,11 +95,15 @@ pub fn naming_priority(js_name: &str, rust_name: &str) -> u8 {
     }
 }
 
-/// Convert a JS identifier to a Rust PascalCase name (for types, enums).
+/// A JS name as the Rust name of a type: its `UpperCamelCase` as web-sys
+/// cases it, which is heck's of the name [`fixed`]. A run of capitals is
+/// one word and underscores are dropped, so `DOMTokenList` is
+/// `DomTokenList`, `WebGL2RenderingContext` `WebGl2RenderingContext` and
+/// `WEBGL_draw_buffers` `WebglDrawBuffers`.
 pub fn to_pascal_case(name: &str) -> String {
     match symbol_words(name) {
-        Some(words) => words.join("_").to_case(Case::Pascal),
-        None => name.to_case(Case::Pascal),
+        Some(words) => words.join("_").to_upper_camel_case(),
+        None => fixed(name).to_upper_camel_case(),
     }
 }
 
@@ -216,6 +187,11 @@ impl LocalScope {
     /// Claim `name` exactly as spelled. Returns whether it was free.
     pub fn claim(&mut self, name: impl Into<String>) -> bool {
         self.claimed.insert(name.into())
+    }
+
+    /// Whether `name` is claimed.
+    pub fn claimed(&self, name: &str) -> bool {
+        self.claimed.contains(name)
     }
 
     /// Claim `name` for a declaration emitted later, which frees it again
@@ -307,9 +283,9 @@ mod tests {
         assert_eq!(to_snake_case("$"), "dollar");
         assert_eq!(to_snake_case("$$"), "dollar_dollar");
         assert_eq!(to_snake_case("_"), "underscore");
-        assert_eq!(to_snake_case("$foo"), "$foo");
+        assert_eq!(to_snake_case("$foo"), "foo");
         assert_eq!(to_pascal_case("$_"), "DollarUnderscore");
-        assert_eq!(to_snake_case("☃"), "☃");
+        assert_eq!(to_snake_case("☃"), "");
     }
 
     #[test]
@@ -336,7 +312,7 @@ mod tests {
     #[test]
     fn snake_ident_strips_invalid_characters() {
         assert_eq!(snake_ident("$data"), "data");
-        assert_eq!(snake_ident("@cf/model"), "cfmodel");
+        assert_eq!(snake_ident("@cf/model"), "cf_model");
         assert_eq!(snake_ident("fooBar"), "foo_bar");
         assert_eq!(snake_ident("$$"), "dollar_dollar");
     }
@@ -349,9 +325,49 @@ mod tests {
     }
 
     #[test]
-    fn test_snake_case_keeps_trailing_digits_with_word() {
-        // Digits trailing a letter run stay attached. This matches
-        // the historical wasm-bindgen typed-array naming convention.
+    fn a_member_is_cased_as_web_sys_cases_it() {
+        for (js, rust) in [
+            ("scale3d", "scale3d"),
+            ("uniform1f", "uniform1f"),
+            ("uniformMatrix2x3fv", "uniform_matrix2x3fv"),
+            ("texImage2D", "tex_image_2d"),
+            ("is2D", "is_2d"),
+            ("m11", "m11"),
+            ("UNSIGNED_INT_24_8", "unsigned_int_24_8"),
+        ] {
+            assert_eq!(to_snake_case(js), rust);
+        }
+        let dimension = to_snake_case("maxTextureDimension2D");
+        assert_eq!(dimension, "max_texture_dimension_2d");
+        assert_eq!(to_snake_case("getElementById"), "get_element_by_id");
+        assert_eq!(to_snake_case("innerHTML"), "inner_html");
+        assert_eq!(to_snake_case("toISOString"), "to_iso_string");
+        assert_eq!(to_snake_case("getV8Info"), "get_v8_info");
+        assert_eq!(to_snake_case("INDEX_SIZE_ERR"), "index_size_err");
+    }
+
+    #[test]
+    fn a_type_is_cased_as_web_sys_cases_it() {
+        for (js, rust) in [
+            ("URL", "Url"),
+            ("DOMException", "DomException"),
+            ("XMLHttpRequest", "XmlHttpRequest"),
+            ("HTMLHRElement", "HtmlHrElement"),
+            ("SVGGElement", "SvggElement"),
+            ("WebGL2RenderingContext", "WebGl2RenderingContext"),
+            ("CanvasRenderingContext2D", "CanvasRenderingContext2d"),
+            ("WEBGL_draw_buffers", "WebglDrawBuffers"),
+            ("Element", "Element"),
+            ("Float32Array", "Float32Array"),
+            ("_Foo", "Foo"),
+            ("$", "Dollar"),
+        ] {
+            assert_eq!(to_pascal_case(js), rust);
+        }
+    }
+
+    #[test]
+    fn a_digit_splits_no_word() {
         assert_eq!(to_snake_case("Float32Array"), "float32_array");
         assert_eq!(to_snake_case("Int8Array"), "int8_array");
         assert_eq!(to_snake_case("Uint8ClampedArray"), "uint8_clamped_array");
@@ -367,7 +383,7 @@ mod tests {
         assert_eq!(literal_snake("a/b"), "a_b");
         assert_eq!(literal_snake("a.b:c"), "a_b_c");
         assert_eq!(literal_snake("image/*"), "image");
-        assert_eq!(literal_snake("9lives"), "9_lives");
+        assert_eq!(literal_snake("9lives"), "9lives");
         assert_eq!(literal_snake(""), "empty");
         assert_eq!(literal_snake(" "), "empty");
         assert_eq!(literal_snake("*"), "star");

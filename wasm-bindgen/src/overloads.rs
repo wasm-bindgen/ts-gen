@@ -762,7 +762,7 @@ mod tests {
             "ir 1;\nclass Guard_3_8B {}\nenum X { Text(str); Guard(Guard_3_8B); }\nf(x: X);",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn f_with_guard3_8_b(x: &Guard_3_8B);");
+        has(&out, "pub fn f_with_guard_3_8b(x: &Guard38b);");
     }
 
     #[test]
@@ -850,7 +850,7 @@ mod tests {
             "ir 1;\nenum XY { @js(\"x\") X; @js(\"y\") Y; }\nenum Tog { Bool(bool); @js(\"x\") X; @js(\"y\") Y; }\ninterface T { get t(): Tog; set t(value: XY); @js(name = \"t\", args = (true)) set tTrue(); }",
             &GenerateOptions::new(),
         );
-        has(&out, "pub fn set_t(this: &T, val: XY);");
+        has(&out, "pub fn set_t(this: &T, val: Xy);");
         has(
             &out,
             "pub fn set_t_true(&self) {\n        self.__set_t_true(true)\n    }",

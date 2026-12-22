@@ -154,8 +154,8 @@ impl<'a> Gen<'a> {
         };
         // A class the IR names past a built-in name is said as declared.
         let mut path = class.segments.clone();
-        if let (Kin::Declared(loc, _), Some(last)) = (&lineage[0], path.last_mut()) {
-            *last = self.type_name(loc).to_string();
+        if let Some(last) = path.last_mut() {
+            *last = crate::scopes::declared_name(last).to_string();
         }
         Thrown {
             path: path.join("."),
@@ -449,7 +449,7 @@ impl<'a> Gen<'a> {
                     base.push_str(&self.type_ident(loc).to_string());
                     base
                 }
-                Kin::Named(name) => name.clone(),
+                Kin::Named(name) => to_pascal_case(name),
             };
             let numbered = (2..).map(|n| format!("{base}{n}"));
             let mut candidates = std::iter::once(base.clone()).chain(numbered);
@@ -634,7 +634,7 @@ mod tests {
 
     #[test]
     fn only_the_class_a_binding_fails_with_is_imported() {
-        let import = "use ::web_sys::DomException as DOMException;";
+        let import = "use ::web_sys::DomException;";
         let whole = |throws: &str, member: &str, result: &str| {
             let ir = format!("ir 1;\nenum DomErr {{ {throws} @fallback Rest(Str); }}\n{member}");
             let ir = ts_gen_abi::text::parse(&ir).expect("the IR parses");
@@ -645,7 +645,7 @@ mod tests {
         };
         let dom = "@js(instance = DOMException) Dom(Str);";
         let go = "go(): str throws DomErr;";
-        let one = whole(dom, go, "pub fn try_go() -> Result<String, DOMException>;");
+        let one = whole(dom, go, "pub fn try_go() -> Result<String, DomException>;");
         assert!(one.contains(import), "{one}");
         // The classes' common ancestor stands for them.
         let two = format!("{dom} @js(instance = TypeError) Type(Str);");
@@ -809,19 +809,19 @@ mod tests {
             "builtin type `DOMException` is not in `js_sys` and has no external mapping. \
                        Use --external to map this type.";
         let (out, said) = errors("a(): str throws DomErr;\nb(): future<str, DomErr>;");
-        assert!(out.contains("use JsValue as DOMException;"), "{out}");
+        assert!(out.contains("use JsValue as DomException;"), "{out}");
         assert_eq!(said, [builtin]);
         // The ancestor that stands for several classes names none of them.
         let two = "a(): str throws TwoErr;\nb(): future<str, DomErr> throws TwoErr;";
         let (out, said) = errors(&format!("{two}\nc(): str throws LostErr;"));
         assert!(
-            !out.contains("DOMException") && !out.contains("Nowhere"),
+            !out.contains("DomException") && !out.contains("Nowhere"),
             "{out}"
         );
         assert_eq!(said, [""; 0]);
         // A member with no binding names nothing.
         let (out, said) = errors("a(): Unit throws DomErr;");
-        assert!(!out.contains("DOMException"), "{out}");
+        assert!(!out.contains("DomException"), "{out}");
         assert_eq!(said, [""; 0]);
     }
 

@@ -33,53 +33,53 @@ impl OnlyA {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , js_name = "XV")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type XV;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new() -> Result<XV, JsValue>;
-    # [wasm_bindgen (static_method_of = XV , catch)]
+    pub type Xv;
+    #[wasm_bindgen(constructor, js_class = "XV", catch)]
+    pub fn new() -> Result<Xv, JsValue>;
+    # [wasm_bindgen (static_method_of = Xv , js_class = "XV" , catch)]
     pub fn stat() -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn inst(this: &XV) -> Result<(), JsValue>;
+    pub fn inst(this: &Xv) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , js_name = "VX")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type VX;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new() -> Result<VX, JsValue>;
-    # [wasm_bindgen (static_method_of = VX , catch)]
+    pub type Vx;
+    #[wasm_bindgen(constructor, js_class = "VX", catch)]
+    pub fn new() -> Result<Vx, JsValue>;
+    # [wasm_bindgen (static_method_of = Vx , js_class = "VX" , catch)]
     pub fn stat() -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn inst(this: &VX) -> Result<(), JsValue>;
+    pub fn inst(this: &Vx) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , js_name = "XC")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type XC;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new() -> Result<XC, JsValue>;
-    # [wasm_bindgen (static_method_of = XC , catch)]
+    pub type Xc;
+    #[wasm_bindgen(constructor, js_class = "XC", catch)]
+    pub fn new() -> Result<Xc, JsValue>;
+    # [wasm_bindgen (static_method_of = Xc , js_class = "XC" , catch)]
     pub fn stat() -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn inst(this: &XC) -> Result<(), JsValue>;
+    pub fn inst(this: &Xc) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type XF;
+    pub type Xf;
     #[wasm_bindgen(method, getter)]
-    pub fn a(this: &XF) -> f64;
+    pub fn a(this: &Xf) -> f64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_a(this: &XF, val: f64);
+    pub fn set_a(this: &Xf, val: f64);
 }
-impl XF {
-    pub fn new(a: f64) -> XF {
-        let inner: XF = JsCast::unchecked_into(js_sys::Object::new());
+impl Xf {
+    pub fn new(a: f64) -> Xf {
+        let inner: Xf = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
         inner
     }
@@ -87,7 +87,7 @@ impl XF {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "FX")]
-    pub fn fx() -> Result<FX, JsValue>;
+    pub fn fx() -> Result<Fx, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -113,47 +113,47 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , js_name = "CX")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type CX;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new() -> Result<CX, JsValue>;
-    # [wasm_bindgen (static_method_of = CX , catch)]
+    pub type Cx;
+    #[wasm_bindgen(constructor, js_class = "CX", catch)]
+    pub fn new() -> Result<Cx, JsValue>;
+    # [wasm_bindgen (static_method_of = Cx , js_class = "CX" , catch)]
     pub fn stat() -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn inst(this: &CX) -> Result<(), JsValue>;
+    pub fn inst(this: &Cx) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "XF")]
-    pub fn xf() -> Result<XF, JsValue>;
+    pub fn xf() -> Result<Xf, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type FX;
+    pub type Fx;
     #[wasm_bindgen(method, getter)]
-    pub fn a(this: &FX) -> f64;
+    pub fn a(this: &Fx) -> f64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_a(this: &FX, val: f64);
+    pub fn set_a(this: &Fx, val: f64);
 }
-impl FX {
-    pub fn new(a: f64) -> FX {
-        let inner: FX = JsCast::unchecked_into(js_sys::Object::new());
+impl Fx {
+    pub fn new(a: f64) -> Fx {
+        let inner: Fx = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
         inner
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , js_name = "SX")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type SX;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new() -> Result<SX, JsValue>;
-    # [wasm_bindgen (static_method_of = SX , catch)]
-    pub fn added() -> Result<SX, JsValue>;
+    pub type Sx;
+    #[wasm_bindgen(constructor, js_class = "SX", catch)]
+    pub fn new() -> Result<Sx, JsValue>;
+    # [wasm_bindgen (static_method_of = Sx , js_class = "SX" , catch)]
+    pub fn added() -> Result<Sx, JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn inst(this: &SX) -> Result<(), JsValue>;
+    pub fn inst(this: &Sx) -> Result<(), JsValue>;
 }

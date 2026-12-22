@@ -28,17 +28,17 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "$public")]
     pub fn set_public(this: &Pair, val: &str);
     # [wasm_bindgen (static_method_of = Pair , getter , js_name = "@cf/model")]
-    pub fn cfmodel() -> String;
+    pub fn cf_model() -> String;
     # [wasm_bindgen (static_method_of = Pair , setter , js_name = "@cf/model")]
-    pub fn set_cfmodel(val: &str);
+    pub fn set_cf_model(val: &str);
     #[wasm_bindgen(method, js_name = "$emit")]
     pub fn emit(this: &Pair, event: &str);
     #[wasm_bindgen(method, catch, js_name = "$emit")]
     pub fn try_emit(this: &Pair, event: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "@cf/run")]
-    pub fn cfrun(this: &Pair);
+    pub fn cf_run(this: &Pair);
     #[wasm_bindgen(method, catch, js_name = "@cf/run")]
-    pub fn try_cfrun(this: &Pair) -> Result<(), JsValue>;
+    pub fn try_cf_run(this: &Pair) -> Result<(), JsValue>;
     # [wasm_bindgen (static_method_of = Pair , js_name = "$create")]
     pub fn create() -> Pair;
     # [wasm_bindgen (static_method_of = Pair , catch , js_name = "$create")]
@@ -227,9 +227,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "content-type")]
     pub fn set_content_type(this: &HeaderInit, val: &str);
     #[wasm_bindgen(method, getter, js_name = "@cf/a-b")]
-    pub fn cfa_b(this: &HeaderInit) -> String;
+    pub fn cf_a_b(this: &HeaderInit) -> String;
     #[wasm_bindgen(method, setter, js_name = "@cf/a-b")]
-    pub fn set_cfa_b(this: &HeaderInit, val: &str);
+    pub fn set_cf_a_b(this: &HeaderInit, val: &str);
     #[wasm_bindgen(method, getter)]
     pub fn plain(this: &HeaderInit) -> f64;
     #[wasm_bindgen(method, setter)]
@@ -240,13 +240,13 @@ extern "C" {
     pub fn set_x_id(this: &HeaderInit, val: &str);
 }
 impl HeaderInit {
-    pub fn new(content_type: &str, cfa_b: &str, plain: f64) -> HeaderInit {
-        Self::builder(content_type, cfa_b, plain).build()
+    pub fn new(content_type: &str, cf_a_b: &str, plain: f64) -> HeaderInit {
+        Self::builder(content_type, cf_a_b, plain).build()
     }
-    pub fn builder(content_type: &str, cfa_b: &str, plain: f64) -> HeaderInitBuilder {
+    pub fn builder(content_type: &str, cf_a_b: &str, plain: f64) -> HeaderInitBuilder {
         let inner: HeaderInit = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_type(content_type);
-        inner.set_cfa_b(cfa_b);
+        inner.set_cf_a_b(cf_a_b);
         inner.set_plain(plain);
         HeaderInitBuilder { inner }
     }

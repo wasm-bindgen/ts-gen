@@ -8,14 +8,12 @@ use wasm_bindgen::prelude::*;
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type _Foo;
+    pub type Foo;
     #[wasm_bindgen(method, catch)]
-    pub fn bar(this: &_Foo) -> Result<(), JsValue>;
+    pub fn bar(this: &Foo) -> Result<(), JsValue>;
 }
 #[allow(dead_code)]
-pub type Foo = _Foo;
-#[allow(dead_code)]
-pub type Bar = _Foo;
+pub type Bar = Foo;
 #[wasm_bindgen(module = "module-export-aliases", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]

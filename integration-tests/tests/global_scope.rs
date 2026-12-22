@@ -1,7 +1,7 @@
 #![cfg(target_arch = "wasm32")]
 
 use ts_gen_integration_tests::global_scope::{
-    f, fx, xf, OnlyA, Proc, Win, CX, FX, SX, VX, XC, XF, XS, XV,
+    f, fx, xf, Cx, Fx, OnlyA, Proc, Sx, Vx, Win, Xc, Xf, Xs, Xv,
 };
 
 // The globals have no backing JavaScript, so this is compile-only coverage
@@ -20,22 +20,22 @@ fn global_scope_compiles(win: &Win, only_a: &OnlyA, process: &Proc) {
 
 #[allow(dead_code)]
 fn constructor_vars_merge_across_files() -> Result<(), wasm_bindgen::JsValue> {
-    XV::new()?.inst();
-    XV::stat();
-    VX::new()?.inst();
-    VX::stat();
-    XC::new()?.inst();
-    XC::stat();
-    CX::new()?.inst();
-    CX::stat();
-    XS::new()?.inst();
-    XS::new_with_n(1.0)?.inst();
-    XS::added();
-    SX::new()?.inst();
-    SX::added();
+    Xv::new()?.inst();
+    Xv::stat();
+    Vx::new()?.inst();
+    Vx::stat();
+    Xc::new()?.inst();
+    Xc::stat();
+    Cx::new()?.inst();
+    Cx::stat();
+    Xs::new()?.inst();
+    Xs::new_with_n(1.0)?.inst();
+    Xs::added();
+    Sx::new()?.inst();
+    Sx::added();
     let _: f64 = xf().a();
     let _: f64 = fx().a();
-    let _: fn() -> XF = xf;
-    let _: fn() -> FX = fx;
+    let _: fn() -> Xf = xf;
+    let _: fn() -> Fx = fx;
     Ok(())
 }
