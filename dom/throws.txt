@@ -521,6 +521,7 @@ WindowOrWorkerGlobalScope.atob
 WindowOrWorkerGlobalScope.btoa
 WindowOrWorkerGlobalScope.setInterval
 WindowOrWorkerGlobalScope.setTimeout
+WindowOrWorkerGlobalScope.structuredClone
 Worker.postMessage
 WritableStream.getWriter
 XMLHttpRequest.abort
@@ -569,6 +570,7 @@ resizeTo
 setInterval
 setTimeout
 stop
+structuredClone
 
 # Methods Gecko doesn't mark and the specification has throw. Not vetted.
 AbortSignal.throwIfAborted
@@ -576,6 +578,11 @@ HTMLDialogElement.show
 ParentNode.replaceChildren
 RTCPeerConnection.addTrack
 ReadableStream.getReader
+WebAssembly.Exception.getArg
+WebAssembly.Memory.grow
+WebAssembly.Table.get
+WebAssembly.Table.grow
+WebAssembly.Table.set
 
 # Properties whose read Gecko marks, `[Throws]` or `[GetterThrows]`.
 Animation.finished

@@ -20,8 +20,8 @@
 //      1  the TypeScript member has no parameter of the name
 // Typedefs of such a width with none:
 //      4  TypeScript declares no alias of the name
-// What throws, which the 838 paths of dom/throws.txt alone say, by signature:
-//   1689  of a method or a function throw, 1174 never do, and 239 return a promise
+// What throws, which the 845 paths of dom/throws.txt alone say, by signature:
+//   1696  of a method or a function throw, 1167 never do, and 239 return a promise
 //    111  of a constructor throw, and 135 never do
 //    174  getters throw
 // parse (x2) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
@@ -35862,9 +35862,9 @@ interface WindowOrWorkerGlobalScope {
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setTimeout)
   setTimeout(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): Any throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/structuredClone)
-  structuredClone<T = Any>(value: T): T;
+  structuredClone<T = Any>(value: T): T throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/structuredClone)
-  structuredClone<T = Any>(value: T, options: StructuredSerializeOptions): T;
+  structuredClone<T = Any>(value: T, options: StructuredSerializeOptions): T throws;
 }
 
 interface WindowSessionStorage {
@@ -36469,7 +36469,7 @@ namespace WebAssembly {
     /// The **`getArg()`** prototype method of the Exception object can be used to get the value of a specified item in the exception's data arguments.
     ///
     /// [MDN Reference](https://developer.mozilla.org/docs/WebAssembly/Reference/JavaScript_interface/Exception/getArg)
-    getArg(exceptionTag: Tag, index: u32): Any;
+    getArg(exceptionTag: Tag, index: u32): Any throws;
     /// The **`is()`** prototype method of the Exception object can be used to test if the Exception matches a given tag.
     ///
     /// [MDN Reference](https://developer.mozilla.org/docs/WebAssembly/Reference/JavaScript_interface/Exception/is)
@@ -36507,7 +36507,7 @@ namespace WebAssembly {
     /// The **`grow()`** prototype method of the WebAssembly.Memory object increases the size of the memory instance by a specified number of WebAssembly pages.
     ///
     /// [MDN Reference](https://developer.mozilla.org/docs/WebAssembly/Reference/JavaScript_interface/Memory/grow)
-    grow(delta: f64): f64;
+    grow(delta: f64): f64 throws;
     toFixedLengthBuffer(): ArrayBuffer;
     toResizableBuffer(): ArrayBuffer;
   }
@@ -36544,23 +36544,23 @@ namespace WebAssembly {
     /// The **`get()`** prototype method of the WebAssembly.Table() object retrieves the element stored at a given index.
     ///
     /// [MDN Reference](https://developer.mozilla.org/docs/WebAssembly/Reference/JavaScript_interface/Table/get)
-    get(index: f64): Any;
+    get(index: f64): Any throws;
     /// The **`grow()`** prototype method of the WebAssembly.Table object increases the size of the Table instance by a specified number of elements, filled with the provided value.
     ///
     /// [MDN Reference](https://developer.mozilla.org/docs/WebAssembly/Reference/JavaScript_interface/Table/grow)
-    grow(delta: f64): f64;
+    grow(delta: f64): f64 throws;
     /// The **`grow()`** prototype method of the WebAssembly.Table object increases the size of the Table instance by a specified number of elements, filled with the provided value.
     ///
     /// [MDN Reference](https://developer.mozilla.org/docs/WebAssembly/Reference/JavaScript_interface/Table/grow)
-    grow(delta: f64, value: Any): f64;
+    grow(delta: f64, value: Any): f64 throws;
     /// The **`set()`** prototype method of the WebAssembly.Table object mutates a reference stored at a given index to a different value.
     ///
     /// [MDN Reference](https://developer.mozilla.org/docs/WebAssembly/Reference/JavaScript_interface/Table/set)
-    set(index: f64);
+    set(index: f64) throws;
     /// The **`set()`** prototype method of the WebAssembly.Table object mutates a reference stored at a given index to a different value.
     ///
     /// [MDN Reference](https://developer.mozilla.org/docs/WebAssembly/Reference/JavaScript_interface/Table/set)
-    set(index: f64, value: Any);
+    set(index: f64, value: Any) throws;
   }
 
   class Tag {
@@ -38464,9 +38464,9 @@ setTimeout(handler: TimerHandler): Any throws;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/setTimeout)
 setTimeout(handler: TimerHandler, timeout: i32?, ...arguments: arr<Any>): Any throws;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/structuredClone)
-structuredClone<T = Any>(value: T): T;
+structuredClone<T = Any>(value: T): T throws;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/structuredClone)
-structuredClone<T = Any>(value: T, options: StructuredSerializeOptions): T;
+structuredClone<T = Any>(value: T, options: StructuredSerializeOptions): T throws;
 /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/sessionStorage)
 get sessionStorage(): Storage throws;
 set sessionStorage(value: Storage);
