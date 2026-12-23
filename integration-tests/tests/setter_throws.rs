@@ -8,7 +8,9 @@ use js_sys::{Function, JsString, Object, RangeError};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_test::*;
 
-use ts_gen_integration_tests::setter_throws::{Kept, Meter, Reading, ReadingBuilder, Sample};
+use ts_gen_integration_tests::setter_throws::{
+    gauge, set_gauge, Kept, Meter, Reading, ReadingBuilder, Sample,
+};
 
 // The IR has no backing module, so the globals are installed before the
 // tests read them. A `GuardedReading` is a `Reading` whose writes throw.
@@ -103,6 +105,16 @@ fn a_static_setter_is_an_error_of_the_class_it_names() {
     assert_eq!(Meter::limit(), 5.0);
     let _: () = Meter::set_unit("psi");
     assert_eq!(Meter::unit(), "psi");
+}
+
+// A variable's accessors catch by the rule a property's do.
+#[wasm_bindgen_test]
+fn a_variable_s_bare_throws_is_caught_under_fallible_alone() {
+    eval("globalThis.gauge = 2");
+    let read: f64 = gauge();
+    assert_eq!(read, 2.0);
+    let _: () = set_gauge(3.0);
+    assert_eq!(eval("globalThis.gauge"), 3.0);
 }
 
 #[wasm_bindgen_test]

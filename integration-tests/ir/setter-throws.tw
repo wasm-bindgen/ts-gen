@@ -1,6 +1,12 @@
 // ts-gen-wasm-bindgen --error-type crate::CaughtError
-// A `throws` on a setter, which no `.d.ts` lowers to, written by hand.
+// A `throws` on a setter, and a bare one on a variable, which no `.d.ts`
+// lowers to, written by hand.
 ir 1;
+
+get gauge(): f64 throws;
+set gauge(value: f64) throws;
+get dial(): f64;
+set dial(value: f64) throws;
 
 enum RangeErr {
   @js(instance = RangeError) RangeError(Str);
