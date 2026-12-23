@@ -4487,7 +4487,10 @@ percent-encoding with `_` for `%`, and only letters and digits unreserved.
   name section or a check of a built module restates the rule.
 
   ```js
+  const esc = (s) => s.replace(/[^A-Za-z0-9]/gu, (c) => [...new TextEncoder().encode(c)].map((b) => "_" + b.toString(16).padStart(2, "0")).join(""));
+  const mangle = (...n) => (n.length === 2 ? "twi__" : "twx__") + n.map(esc).join("__");
   const demangle = (s) => s.slice(5).split("__").map((p) => decodeURIComponent(p.replaceAll("_", "%")));
+  mangle("tw:future", "state"); // "twi__tw_3afuture__state"
   demangle("twi__tw_3afuture__state"); // ["tw:future", "state"]
   demangle("twx__tw_3arealloc"); // ["tw:realloc"]
   ```
@@ -4533,7 +4536,8 @@ and every protocol name it has as the language declares it. A generator
 reading it applies the rule to the names it makes itself: the key of a
 mono variant (§13) or of an arm variant (§7), and the protocol names the
 JSON doesn't give. An export of those that a `rename` names is as
-written, and any other the symbol of its default name.
+written, and any other the symbol of its default name. The rule in
+another language is `mangle` above.
 
 ## 20. End-to-end example
 

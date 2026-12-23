@@ -2079,6 +2079,96 @@ fn the_lowered_json_names_what_the_bridge_takes() {
     }
 }
 
+/// A generator in another language restates the rule (§19): the spec's
+/// JS gives the symbols the code does, of every name the lowered JSON has
+/// for `@cloudflare/workers-types` and of names of every kind of byte.
+#[test]
+fn the_specs_js_mangles_as_the_code_does() {
+    let Some(node) = node() else {
+        if std::env::var("CI").is_ok() {
+            panic!("Node 26+ is required under CI");
+        }
+        eprintln!("skipping the spec's JS: no Node 26+");
+        return;
+    };
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let spec = std::fs::read_to_string(root.join("IR.md")).unwrap();
+    let section = spec.split("### Mangled names").nth(1).unwrap();
+    let js = section.split("```js").nth(1).unwrap();
+    let js = js.split("```").next().unwrap();
+
+    fn names(j: &Json, out: &mut Vec<Vec<String>>) {
+        match j {
+            Json::Obj(fs) => {
+                let str_ = |key: &str| match fs.iter().find(|(k, _)| k == key) {
+                    Some((_, Json::Str(s))) => Some(s.clone()),
+                    _ => None,
+                };
+                if let Some(name) = str_("key").or(str_("name")) {
+                    out.push(str_("module").into_iter().chain([name]).collect());
+                }
+                fs.iter().for_each(|(_, v)| names(v, out));
+            }
+            Json::Arr(a) => a.iter().for_each(|v| names(v, out)),
+            _ => {}
+        }
+    }
+    let src = std::fs::read_to_string(root.join("tests/fixtures/workers-types.tw")).unwrap();
+    let ir = text::parse(&src).unwrap();
+    let mut all = Vec::new();
+    names(&json::lower(&ir, &Profile::all_host()), &mut all);
+    assert!(all.len() > 5000, "{}", all.len());
+    for name in [
+        "",
+        "_",
+        "__",
+        "a__b",
+        "_5f",
+        "%41",
+        "a b",
+        "é",
+        "日本",
+        "𝒳",
+        "\0\n\u{7f}",
+    ] {
+        all.push(vec![name.into()]);
+        all.push(vec![name.into(), name.into()]);
+    }
+    let want: Vec<String> = all
+        .iter()
+        .map(|n| match &n[..] {
+            [module, name] => ts_gen_abi::mangle::import(module, name),
+            [name] => ts_gen_abi::mangle::export(name),
+            _ => unreachable!(),
+        })
+        .collect();
+
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("mangle-js");
+    std::fs::create_dir_all(&out).unwrap();
+    let strs = |n: &Vec<String>| Json::Arr(n.iter().cloned().map(Json::Str).collect());
+    let input = Json::Arr(all.iter().map(strs).collect());
+    std::fs::write(out.join("names.json"), input.pretty()).unwrap();
+    let script = format!(
+        "import fs from \"node:fs\";\nimport assert from \"node:assert\";\n{js}\n\
+         for (const n of JSON.parse(fs.readFileSync(\"names.json\", \"utf8\"))) {{\n\
+           const s = mangle(...n);\n  assert.deepEqual(demangle(s), n);\n  console.log(s);\n}}\n"
+    );
+    std::fs::write(out.join("mangle.mjs"), script).unwrap();
+    let run = Command::new(&node)
+        .arg("mangle.mjs")
+        .current_dir(&out)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&run.stderr);
+    assert!(run.status.success(), "{stderr}");
+    let got = String::from_utf8(run.stdout).unwrap();
+    let got: Vec<&str> = got.lines().collect();
+    assert_eq!(got.len(), want.len());
+    for ((got, want), name) in got.iter().zip(&want).zip(&all) {
+        assert_eq!(got, want, "{name:?}");
+    }
+}
+
 /// Benchmarks (`just bench`, `BENCH=<name>` to pick one): each
 /// `benches/<name>/` has an `ir.ts`, a `profiles` file of `<name>: <profile>`
 /// lines, an optional `protocol` (plus `protocol.<profile name>` additions),
