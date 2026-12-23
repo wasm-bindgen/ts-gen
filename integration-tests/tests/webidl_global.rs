@@ -39,7 +39,7 @@ async fn a_global_operation_takes_a_callback() {
 #[wasm_bindgen_test]
 async fn a_timer_s_handle_is_any_value() {
     let cleared = Closure::<dyn FnMut()>::new(|| panic!("a cleared timeout ran"));
-    let handle = set_timeout_with_function(cleared.as_ref().unchecked_ref()).unwrap();
+    let handle = set_timeout_with_function(cleared.as_ref().unchecked_ref());
     assert!(handle.is_object());
     clear_timeout_with_id(&handle);
     let ran: Promise =
@@ -47,6 +47,6 @@ async fn a_timer_s_handle_is_any_value() {
             .unwrap()
             .unchecked_into();
     let resolve: Function = js_sys::eval("resolveTimeout").unwrap().unchecked_into();
-    set_timeout_with_function(&resolve).unwrap();
+    set_timeout_with_function(&resolve);
     JsFuture::from(ran).await.unwrap();
 }

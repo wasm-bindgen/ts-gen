@@ -4,18 +4,36 @@
 # read and a write are listed apart: `Location.href` says nothing of
 # `Location.href=`. A member is listed where lib.dom.d.ts declares it, a
 # mixin's under the mixin, and the line stands for each declaration of it
-# again by an interface that extends that one:
-# `EventTarget.addEventListener` is every interface's. tests/dom.rs states
-# that these throw and that no other method, function or constructor of
-# dom.tw does, and fails on a path that names nothing, or on a write of
-# what lib.dom.d.ts declares no writable property. What returns a promise
-# fails by rejecting it, and is not listed.
+# again by an interface that extends that one and for the member a class
+# has of an interface it implements. tests/dom.rs states that these throw
+# and that no other method, function, property or constructor of dom.tw
+# does, and fails on a path that names nothing, or on a write of what
+# lib.dom.d.ts declares no writable property. What returns a promise fails
+# by rejecting it, and is not listed.
 #
-# The headings say where a list comes from. One taken from Gecko's WebIDL
-# is the names its `[Throws]` and `[GetterThrows]` are on, as web-sys binds
-# them: no WebIDL of Gecko's is copied here.
+# Every line is read from the steps of its specification, for what a
+# binding typed by lib.dom.d.ts can pass: a conversion of an argument is
+# never a throw, that of a number the binding types more widely than the
+# WebIDL does included. Three kinds of throw are not listed:
+#
+# * What an object throws for being a read-only view of its type, whatever
+#   is done to it: a member of a `Window` of another origin, a write to a
+#   property of the style `getComputedStyle` returns, a write to a matrix
+#   or a point of an SVG animated value. lib.dom.d.ts gives the view the
+#   type of the object that isn't one.
+# * What only a callback the call is given throws. They are named below,
+#   where the methods are.
+# * What one engine alone throws that the steps don't. What two engines
+#   throw on a page as it runs is listed, under its own heading.
 
-# Methods and functions Gecko marks `[Throws]`.
+
+# Methods and functions the specification has throw: a string that doesn't
+# parse, an index out of bounds, a node that can't be where it is put, an
+# object in a state the call can't be made in, a check of origin or of
+# permission.
+AbortSignal.throwIfAborted
+Animatable.animate
+Animation.commitStyles
 Animation.finish
 Animation.pause
 Animation.play
@@ -26,8 +44,6 @@ AnimationFrameProvider.requestAnimationFrame
 AudioBuffer.copyFromChannel
 AudioBuffer.copyToChannel
 AudioBuffer.getChannelData
-AudioContext.createMediaElementSource
-AudioContext.createMediaStreamDestination
 AudioContext.createMediaStreamSource
 AudioData.allocationSize
 AudioData.clone
@@ -40,8 +56,11 @@ AudioEncoder.close
 AudioEncoder.configure
 AudioEncoder.encode
 AudioEncoder.reset
+AudioListener.setOrientation
+AudioListener.setPosition
 AudioNode.connect
 AudioNode.disconnect
+AudioParam.cancelAndHoldAtTime
 AudioParam.cancelScheduledValues
 AudioParam.exponentialRampToValueAtTime
 AudioParam.linearRampToValueAtTime
@@ -50,35 +69,38 @@ AudioParam.setValueAtTime
 AudioParam.setValueCurveAtTime
 AudioScheduledSourceNode.start
 AudioScheduledSourceNode.stop
-AuthenticatorAttestationResponse.getAuthenticatorData
-AuthenticatorAttestationResponse.getPublicKey
-AuthenticatorAttestationResponse.getPublicKeyAlgorithm
-BaseAudioContext.createAnalyser
-BaseAudioContext.createBiquadFilter
 BaseAudioContext.createBuffer
-BaseAudioContext.createBufferSource
 BaseAudioContext.createChannelMerger
 BaseAudioContext.createChannelSplitter
-BaseAudioContext.createConstantSource
-BaseAudioContext.createConvolver
 BaseAudioContext.createDelay
-BaseAudioContext.createDynamicsCompressor
-BaseAudioContext.createGain
 BaseAudioContext.createIIRFilter
-BaseAudioContext.createOscillator
-BaseAudioContext.createPanner
 BaseAudioContext.createPeriodicWave
 BaseAudioContext.createScriptProcessor
-BaseAudioContext.createStereoPanner
-BaseAudioContext.createWaveShaper
-Blob.slice
+BiquadFilterNode.getFrequencyResponse
 BroadcastChannel.postMessage
-CSS.supports
+CSS.registerProperty
 CSSGroupingRule.deleteRule
 CSSGroupingRule.insertRule
+CSSNumericValue.add
+CSSNumericValue.div
+CSSNumericValue.max
+CSSNumericValue.min
+CSSNumericValue.mul
+CSSNumericValue.parse
+CSSNumericValue.sub
+CSSNumericValue.to
+CSSNumericValue.toSum
+CSSStyleDeclarationBase.removeProperty
+CSSStyleDeclarationBase.setProperty
+CSSStyleSheet.addRule
 CSSStyleSheet.deleteRule
 CSSStyleSheet.insertRule
+CSSStyleSheet.removeRule
 CSSStyleSheet.replaceSync
+CSSStyleValue.parse
+CSSStyleValue.parseAll
+CSSTransformComponent.toMatrix
+CSSTransformValue.toMatrix
 CanvasDrawImage.drawImage
 CanvasFillStrokeStyles.createPattern
 CanvasFillStrokeStyles.createRadialGradient
@@ -90,19 +112,8 @@ CanvasPath.arc
 CanvasPath.arcTo
 CanvasPath.ellipse
 CanvasPath.roundRect
-CanvasPathDrawingStyles.setLineDash
-CanvasText.fillText
-CanvasText.measureText
-CanvasText.strokeText
-CanvasTransform.getTransform
-CanvasTransform.resetTransform
-CanvasTransform.rotate
-CanvasTransform.scale
+CanvasPattern.setTransform
 CanvasTransform.setTransform
-CanvasTransform.transform
-CanvasTransform.translate
-CanvasUserInterface.drawFocusIfNeeded
-CharacterData.appendData
 CharacterData.deleteData
 CharacterData.insertData
 CharacterData.replaceData
@@ -112,54 +123,49 @@ ChildNode.before
 ChildNode.replaceWith
 Crypto.getRandomValues
 CustomElementRegistry.define
+CustomElementRegistry.initialize
 DOMImplementation.createDocument
 DOMImplementation.createDocumentType
-DOMImplementation.createHTMLDocument
+DOMMatrix.fromFloat32Array
+DOMMatrix.fromFloat64Array
+DOMMatrix.fromMatrix
+DOMMatrix.multiplySelf
+DOMMatrix.preMultiplySelf
 DOMMatrix.setMatrixValue
-DOMMatrixReadOnly.toFloat32Array
-DOMMatrixReadOnly.toFloat64Array
-DOMParser.parseFromString
+DOMMatrixReadOnly.fromFloat32Array
+DOMMatrixReadOnly.fromFloat64Array
+DOMMatrixReadOnly.fromMatrix
+DOMMatrixReadOnly.multiply
+DOMMatrixReadOnly.toString
 DOMPointReadOnly.matrixTransform
 DOMTokenList.add
 DOMTokenList.remove
 DOMTokenList.replace
 DOMTokenList.supports
 DOMTokenList.toggle
-DataTransfer.clearData
-DataTransfer.getData
-DataTransfer.setData
-DataTransferItem.getAsFile
-DataTransferItem.getAsString
-DataTransferItem.webkitGetAsEntry
 DataTransferItemList.add
-DataTransferItemList.clear
 DataTransferItemList.remove
 Document.adoptNode
+Document.close
 Document.createAttribute
 Document.createAttributeNS
 Document.createCDATASection
 Document.createElement
 Document.createElementNS
 Document.createEvent
-Document.createNodeIterator
 Document.createProcessingInstruction
-Document.createRange
-Document.createTreeWalker
-Document.getElementsByTagNameNS
-Document.getSelection
-Document.hasFocus
+Document.execCommand
 Document.importNode
-Document.startViewTransition
+Document.open
+Document.write
+Document.writeln
 Element.attachShadow
 Element.closest
-Element.getElementsByTagNameNS
 Element.insertAdjacentElement
 Element.insertAdjacentHTML
 Element.insertAdjacentText
 Element.matches
 Element.releasePointerCapture
-Element.removeAttribute
-Element.removeAttributeNS
 Element.removeAttributeNode
 Element.setAttribute
 Element.setAttributeNS
@@ -168,26 +174,23 @@ Element.setAttributeNodeNS
 Element.setPointerCapture
 Element.toggleAttribute
 Element.webkitMatchesSelector
+ElementInternals.checkValidity
+ElementInternals.reportValidity
+ElementInternals.setFormValue
+ElementInternals.setValidity
 EncodedAudioChunk.copyTo
 EncodedVideoChunk.copyTo
-EventTarget.addEventListener
 EventTarget.dispatchEvent
-EventTarget.removeEventListener
 FileReader.readAsArrayBuffer
 FileReader.readAsBinaryString
 FileReader.readAsDataURL
 FileReader.readAsText
-FileSystemDirectoryReader.readEntries
 FontFaceSet.check
-FontFaceSet.forEach
-FormData.append
-FormData.set
 GPUBindingCommandsMixin.setBindGroup
 GPUBuffer.getMappedRange
 GPUCanvasContext.configure
 GPUCanvasContext.getCurrentTexture
 GPUCommandEncoder.beginRenderPass
-GPUCommandEncoder.copyBufferToBuffer
 GPUCommandEncoder.copyBufferToTexture
 GPUCommandEncoder.copyTextureToBuffer
 GPUCommandEncoder.copyTextureToTexture
@@ -203,29 +206,26 @@ GPUQueue.writeBuffer
 GPUQueue.writeTexture
 GPURenderPassEncoder.setBlendConstant
 GPUTexture.createView
-Geolocation.getCurrentPosition
-Geolocation.watchPosition
 HTMLCanvasElement.captureStream
 HTMLCanvasElement.getContext
 HTMLCanvasElement.toBlob
 HTMLCanvasElement.toDataURL
 HTMLCanvasElement.transferControlToOffscreen
+HTMLDialogElement.show
 HTMLDialogElement.showModal
+HTMLElement.attachInternals
 HTMLElement.hidePopover
 HTMLElement.showPopover
 HTMLElement.togglePopover
 HTMLFormElement.requestSubmit
-HTMLFormElement.submit
 HTMLInputElement.setRangeText
 HTMLInputElement.setSelectionRange
 HTMLInputElement.showPicker
-HTMLMediaElement.fastSeek
-HTMLMediaElement.pause
+HTMLInputElement.stepDown
+HTMLInputElement.stepUp
 HTMLOptionsCollection.add
-HTMLOptionsCollection.remove
-HTMLOrSVGElement.blur
-HTMLOrSVGElement.focus
 HTMLSelectElement.add
+HTMLSelectElement.showPicker
 HTMLTableElement.deleteRow
 HTMLTableElement.insertRow
 HTMLTableRowElement.deleteCell
@@ -233,7 +233,6 @@ HTMLTableRowElement.insertCell
 HTMLTableSectionElement.deleteRow
 HTMLTableSectionElement.insertRow
 HTMLTextAreaElement.setRangeText
-HTMLTextAreaElement.setSelectionRange
 Headers.append
 Headers.delete
 Headers.get
@@ -284,24 +283,22 @@ IDBObjectStore.put
 IDBTransaction.abort
 IDBTransaction.commit
 IDBTransaction.objectStore
-KeyboardEvent.initKeyboardEvent
-KeyframeEffect.getKeyframes
+IIRFilterNode.getFrequencyResponse
+ImageBitmapRenderingContext.transferFromImageBitmap
+ImportMeta.resolve
 KeyframeEffect.setKeyframes
 Location.assign
 Location.reload
 Location.replace
+Location.toString
 MIDIOutput.send
-MediaKeyStatusMap.get
 MediaKeys.createSession
-MediaList.appendMedium
 MediaList.deleteMedium
-MediaQueryList.addListener
-MediaQueryList.removeListener
 MediaRecorder.pause
 MediaRecorder.requestData
 MediaRecorder.resume
 MediaRecorder.start
-MediaRecorder.stop
+MediaSession.setPositionState
 MediaSource.addSourceBuffer
 MediaSource.clearLiveSeekableRange
 MediaSource.endOfStream
@@ -315,6 +312,9 @@ NamedNodeMap.setNamedItem
 NamedNodeMap.setNamedItemNS
 NavigateEvent.intercept
 NavigateEvent.scroll
+Navigation.updateCurrentEntry
+NavigationPrecommitController.addHandler
+NavigationPrecommitController.redirect
 Navigator.getGamepads
 Navigator.sendBeacon
 NavigatorContentUtils.registerProtocolHandler
@@ -327,28 +327,37 @@ NodeIterator.nextNode
 NodeIterator.previousNode
 OffscreenCanvas.getContext
 OffscreenCanvas.transferToImageBitmap
+PannerNode.setOrientation
+PannerNode.setPosition
 ParentNode.append
+ParentNode.moveBefore
 ParentNode.prepend
 ParentNode.querySelector
 ParentNode.querySelectorAll
+ParentNode.replaceChildren
+Path2D.addPath
 PaymentRequestUpdateEvent.updateWith
 Performance.mark
 Performance.measure
+PerformanceObserver.observe
 PublicKeyCredential.parseCreationOptionsFromJSON
 PublicKeyCredential.parseRequestOptionsFromJSON
-PublicKeyCredential.toJSON
-PushSubscription.getKey
-PushSubscription.toJSON
+RTCDTMFSender.insertDTMF
 RTCDataChannel.send
+RTCPeerConnection.addTrack
+RTCPeerConnection.addTransceiver
+RTCPeerConnection.createDataChannel
+RTCPeerConnection.removeTrack
 RTCPeerConnection.setConfiguration
+RTCRtpSender.setStreams
+RTCRtpTransceiver.setCodecPreferences
+RTCRtpTransceiver.stop
 Range.cloneContents
 Range.compareBoundaryPoints
 Range.comparePoint
 Range.createContextualFragment
-Range.deleteContents
 Range.extractContents
 Range.insertNode
-Range.intersectsNode
 Range.isPointInRange
 Range.selectNode
 Range.selectNodeContents
@@ -361,6 +370,10 @@ Range.setStartBefore
 Range.surroundContents
 ReadableByteStreamController.close
 ReadableByteStreamController.enqueue
+ReadableStream.getReader
+ReadableStream.pipeThrough
+ReadableStream.tee
+ReadableStream.values
 ReadableStreamBYOBRequest.respond
 ReadableStreamBYOBRequest.respondWithNewView
 ReadableStreamDefaultController.close
@@ -371,13 +384,12 @@ Response.json
 Response.redirect
 SVGAngle.convertToSpecifiedUnits
 SVGAngle.newValueSpecifiedUnits
-SVGAnimationElement.beginElement
-SVGAnimationElement.beginElementAt
-SVGAnimationElement.endElement
-SVGAnimationElement.endElementAt
 SVGAnimationElement.getSimpleDuration
 SVGAnimationElement.getStartTime
 SVGGeometryElement.getPointAtLength
+SVGGeometryElement.getTotalLength
+SVGGeometryElement.isPointInFill
+SVGGeometryElement.isPointInStroke
 SVGGraphicsElement.getBBox
 SVGLength.convertToSpecifiedUnits
 SVGLength.newValueSpecifiedUnits
@@ -388,7 +400,6 @@ SVGLengthList.initialize
 SVGLengthList.insertItemBefore
 SVGLengthList.removeItem
 SVGLengthList.replaceItem
-SVGMarkerElement.setOrientToAngle
 SVGNumberList.appendItem
 SVGNumberList.clear
 SVGNumberList.getItem
@@ -403,10 +414,8 @@ SVGPointList.initialize
 SVGPointList.insertItemBefore
 SVGPointList.removeItem
 SVGPointList.replaceItem
-SVGStringList.appendItem
+SVGSVGElement.createSVGTransformFromMatrix
 SVGStringList.getItem
-SVGStringList.initialize
-SVGStringList.insertItemBefore
 SVGStringList.removeItem
 SVGStringList.replaceItem
 SVGTextContentElement.getEndPositionOfChar
@@ -424,23 +433,18 @@ SVGTransform.setTranslate
 SVGTransformList.appendItem
 SVGTransformList.clear
 SVGTransformList.consolidate
+SVGTransformList.createSVGTransformFromMatrix
 SVGTransformList.getItem
 SVGTransformList.initialize
 SVGTransformList.insertItemBefore
 SVGTransformList.removeItem
 SVGTransformList.replaceItem
 ScreenOrientation.unlock
-Selection.addRange
 Selection.collapse
 Selection.collapseToEnd
 Selection.collapseToStart
-Selection.containsNode
-Selection.deleteFromDocument
-Selection.empty
 Selection.extend
 Selection.getRangeAt
-Selection.modify
-Selection.removeAllRanges
 Selection.removeRange
 Selection.selectAllChildren
 Selection.setBaseAndExtent
@@ -450,11 +454,13 @@ SourceBuffer.abort
 SourceBuffer.appendBuffer
 SourceBuffer.changeType
 SourceBuffer.remove
-Storage.clear
-Storage.getItem
-Storage.key
-Storage.removeItem
 Storage.setItem
+StylePropertyMap.append
+StylePropertyMap.delete
+StylePropertyMap.set
+StylePropertyMapReadOnly.get
+StylePropertyMapReadOnly.getAll
+StylePropertyMapReadOnly.has
 TaskController.setPriority
 Text.splitText
 TextDecoder.decode
@@ -469,9 +475,8 @@ TreeWalker.nextSibling
 TreeWalker.parentNode
 TreeWalker.previousNode
 TreeWalker.previousSibling
-URL.createObjectURL
-URL.revokeObjectURL
-URLSearchParams.sort
+URLPattern.exec
+URLPattern.test
 VideoDecoder.close
 VideoDecoder.configure
 VideoDecoder.decode
@@ -482,167 +487,86 @@ VideoEncoder.encode
 VideoEncoder.reset
 VideoFrame.allocationSize
 VideoFrame.clone
-ViewTransition.skipTransition
-WebGL2RenderingContextBase.getActiveUniformBlockParameter
-WebGL2RenderingContextBase.getIndexedParameter
-WebGL2RenderingContextBase.getInternalformatParameter
-WebGL2RenderingContextBase.invalidateFramebuffer
-WebGL2RenderingContextBase.invalidateSubFramebuffer
+WebAssembly.Exception.getArg
+WebAssembly.Global.valueOf
+WebAssembly.Memory.grow
+WebAssembly.Memory.toResizableBuffer
+WebAssembly.Table.get
+WebAssembly.Table.grow
+WebAssembly.Table.set
 WebGL2RenderingContextBase.texImage3D
 WebGL2RenderingContextBase.texSubImage3D
-WebGL2RenderingContextOverloads.readPixels
 WebGL2RenderingContextOverloads.texImage2D
 WebGL2RenderingContextOverloads.texSubImage2D
-WebGLRenderingContextBase.getExtension
-WebGLRenderingContextBase.getFramebufferAttachmentParameter
-WebGLRenderingContextBase.getParameter
-WebGLRenderingContextBase.getVertexAttrib
-WebGLRenderingContextOverloads.readPixels
 WebGLRenderingContextOverloads.texImage2D
 WebGLRenderingContextOverloads.texSubImage2D
 WebSocket.close
 WebSocket.send
-Window.alert
-Window.blur
-Window.close
-Window.confirm
-Window.focus
-Window.getComputedStyle
-Window.getSelection
-Window.matchMedia
-Window.moveBy
-Window.moveTo
 Window.open
 Window.postMessage
-Window.print
-Window.prompt
-Window.requestIdleCallback
 Window.resizeBy
 Window.resizeTo
-Window.stop
 WindowOrWorkerGlobalScope.atob
 WindowOrWorkerGlobalScope.btoa
-WindowOrWorkerGlobalScope.setInterval
-WindowOrWorkerGlobalScope.setTimeout
 WindowOrWorkerGlobalScope.structuredClone
 Worker.postMessage
 WritableStream.getWriter
-XMLHttpRequest.abort
-XMLHttpRequest.getAllResponseHeaders
-XMLHttpRequest.getResponseHeader
 XMLHttpRequest.open
 XMLHttpRequest.overrideMimeType
 XMLHttpRequest.send
 XMLHttpRequest.setRequestHeader
-XMLSerializer.serializeToString
 XPathEvaluatorBase.createExpression
 XPathEvaluatorBase.evaluate
 XPathExpression.evaluate
 XPathResult.iterateNext
 XPathResult.snapshotItem
-XSLTProcessor.getParameter
-XSLTProcessor.importStylesheet
-XSLTProcessor.removeParameter
-XSLTProcessor.setParameter
-XSLTProcessor.transformToDocument
-XSLTProcessor.transformToFragment
-addEventListener
-alert
 atob
-blur
 btoa
-cancelAnimationFrame
-close
-confirm
 dispatchEvent
-focus
-getComputedStyle
-getSelection
-matchMedia
-moveBy
-moveTo
 open
 postMessage
-print
-prompt
-removeEventListener
-requestAnimationFrame
-requestIdleCallback
 resizeBy
 resizeTo
-setInterval
-setTimeout
-stop
 structuredClone
 
-# Methods Gecko doesn't mark and the specification has throw. Not vetted.
-AbortSignal.throwIfAborted
-HTMLDialogElement.show
-ParentNode.replaceChildren
-RTCPeerConnection.addTrack
-ReadableStream.getReader
-WebAssembly.Exception.getArg
-WebAssembly.Memory.grow
-WebAssembly.Table.get
-WebAssembly.Table.grow
-WebAssembly.Table.set
+# Methods whose steps don't throw, which two engines have throw: Gecko and
+# Chromium on a `queryCommand*` of a document that isn't HTML, Chromium and
+# WebKit on a media element given a second source.
+AudioContext.createMediaElementSource
+Document.queryCommandEnabled
+Document.queryCommandIndeterm
+Document.queryCommandState
+Document.queryCommandSupported
+Document.queryCommandValue
 
-# Properties whose read Gecko marks, `[Throws]` or `[GetterThrows]`.
-Animation.finished
-Animation.ready
-AudioProcessingEvent.inputBuffer
-AudioProcessingEvent.outputBuffer
-AudioWorkletNode.parameters
-AudioWorkletNode.port
-BarProp.visible
-BaseAudioContext.audioWorklet
-Blob.size
+# Methods that throw only what a callback they are given throws, or the
+# `toString` of a value they format. Not listed: named here for a binding
+# that would catch it.
+#   AudioParamMap.forEach CSSNumericArray.forEach
+#   CSSTransformValue.forEach CSSUnparsedValue.forEach Console.assert
+#   Console.debug Console.dirxml Console.error Console.group
+#   Console.groupCollapsed Console.info Console.log Console.trace
+#   Console.warn CustomStateSet.forEach DOMTokenList.forEach
+#   EventCounts.forEach EventListenerObject.handleEvent
+#   FontFaceSet.forEach FormData.forEach GPUSupportedFeatures.forEach
+#   Headers.forEach Highlight.forEach HighlightRegistry.forEach
+#   MIDIInputMap.forEach MIDIOutputMap.forEach MediaKeyStatusMap.forEach
+#   NodeList.forEach RTCStatsReport.forEach
+#   StylePropertyMapReadOnly.forEach URLSearchParams.forEach
+#   ViewTransitionTypeSet.forEach WGSLLanguageFeatures.forEach
+
+# Properties whose read the specification has throw: a `Location` or a
+# style sheet of another origin, a document that isn't fully active, a
+# request that isn't done, storage the origin is denied, a result of
+# another type.
 CSSStyleSheet.cssRules
-CanvasCompositing.globalCompositeOperation
-CanvasPathDrawingStyles.lineJoin
-CryptoKey.algorithm
-Document.URL
-Document.documentURI
-Document.implementation
-File.lastModified
-FileReader.result
-FileSystemEntry.fullPath
-FileSystemEntry.name
-FontFace.loaded
-FontFaceSet.ready
-HTMLAnchorElement.text
-HTMLButtonElement.validationMessage
-HTMLElement.innerText
-HTMLFieldSetElement.validationMessage
-HTMLInputElement.selectionDirection
-HTMLInputElement.selectionEnd
-HTMLInputElement.selectionStart
-HTMLInputElement.validationMessage
-HTMLInputElement.valueAsDate
-HTMLObjectElement.validationMessage
-HTMLOptionsCollection.selectedIndex
-HTMLOutputElement.validationMessage
-HTMLScriptElement.text
-HTMLSelectElement.validationMessage
-HTMLTextAreaElement.defaultValue
-HTMLTextAreaElement.selectionDirection
-HTMLTextAreaElement.selectionEnd
-HTMLTextAreaElement.selectionStart
-HTMLTextAreaElement.validationMessage
-HTMLTitleElement.text
+CSSStyleSheet.rules
 History.length
 History.scrollRestoration
 History.state
-IDBCursor.key
-IDBCursor.primaryKey
-IDBCursorWithValue.value
-IDBIndex.keyPath
-IDBKeyRange.lower
-IDBKeyRange.upper
-IDBObjectStore.keyPath
 IDBRequest.error
 IDBRequest.result
-IDBTransaction.mode
+Location.ancestorOrigins
 Location.hash
 Location.host
 Location.hostname
@@ -652,116 +576,23 @@ Location.pathname
 Location.port
 Location.protocol
 Location.search
-MIDIMessageEvent.data
-MediaEncryptedEvent.initData
-MediaKeyMessageEvent.message
-MessageEvent.data
-Navigator.geolocation
-Navigator.mediaDevices
-Navigator.permissions
-NavigatorID.appCodeName
-NavigatorID.appVersion
-NavigatorID.platform
-NavigatorID.userAgent
-NavigatorPlugins.mimeTypes
-NavigatorPlugins.plugins
-Node.baseURI
-PushManagerAttribute.pushManager
-PushSubscriptionOptions.applicationServerKey
-Range.commonAncestorContainer
-SVGLength.value
-Screen.availHeight
-Screen.availWidth
-Screen.colorDepth
-Screen.height
-Screen.pixelDepth
-Screen.width
-ScreenOrientation.angle
-ScreenOrientation.type
-ServiceWorkerContainer.ready
-ServiceWorkerRegistration.updateViaCache
 SourceBuffer.buffered
-Storage.length
-StyleSheet.href
-Text.wholeText
-URL.origin
-Window.closed
-Window.external
-Window.frameElement
-Window.frames
-Window.history
-Window.innerHeight
-Window.innerWidth
-Window.locationbar
-Window.menubar
-Window.name
-Window.opener
-Window.outerHeight
-Window.outerWidth
-Window.pageXOffset
-Window.pageYOffset
-Window.parent
-Window.personalbar
-Window.screen
-Window.screenX
-Window.screenY
-Window.scrollX
-Window.scrollY
-Window.scrollbars
-Window.speechSynthesis
-Window.status
-Window.statusbar
-Window.toolbar
-Window.top
 WindowLocalStorage.localStorage
-WindowOrWorkerGlobalScope.caches
-WindowOrWorkerGlobalScope.crypto
-WindowOrWorkerGlobalScope.indexedDB
 WindowSessionStorage.sessionStorage
 WritableStreamDefaultWriter.desiredSize
-XMLHttpRequest.response
 XMLHttpRequest.responseText
 XMLHttpRequest.responseXML
-XMLHttpRequest.status
-XMLHttpRequest.statusText
-XMLHttpRequest.upload
 XPathResult.booleanValue
 XPathResult.numberValue
 XPathResult.singleNodeValue
 XPathResult.snapshotLength
 XPathResult.stringValue
-caches
-closed
-crypto
-external
-frameElement
-frames
-history
-indexedDB
-innerHeight
-innerWidth
 localStorage
-locationbar
-menubar
-opener
-outerHeight
-outerWidth
-pageXOffset
-pageYOffset
-parent
-personalbar
-screen
-screenX
-screenY
-scrollX
-scrollY
-scrollbars
 sessionStorage
-speechSynthesis
-status
-statusbar
-toolbar
-top
+
+# A property whose read two engines have throw where the steps return 0:
+# Chromium and Gecko on a relative length with no element to resolve it.
+SVGLength.value
 
 # Properties whose write the specification has throw, each read from its
 # setter steps: a string that doesn't parse, a number out of range, a state
@@ -773,11 +604,17 @@ AnalyserNode.maxDecibels=
 AnalyserNode.minDecibels=
 AnalyserNode.smoothingTimeConstant=
 Animation.currentTime=
+Animation.startTime=
 AudioBufferSourceNode.buffer=
 AudioNode.channelCount=
 AudioNode.channelCountMode=
 AudioNode.channelInterpretation=
+AudioParam.automationRate=
+AudioParam.value=
+CSSKeyframeRule.keyText=
+CSSKeywordValue.value=
 CSSStyleDeclarationBase.cssText=
+CSSVariableReferenceValue.variable=
 ConvolverNode.buffer=
 Document.body=
 Document.cookie=
@@ -817,6 +654,7 @@ HTMLTextAreaElement.minLength=
 History.scrollRestoration=
 IDBIndex.name=
 IDBObjectStore.name=
+KeyframeEffect.pseudoElement=
 Location.hash=
 Location.host=
 Location.hostname=
@@ -825,8 +663,17 @@ Location.pathname=
 Location.port=
 Location.protocol=
 Location.search=
+MediaMetadata.artwork=
 MediaSource.duration=
 OscillatorNode.type=
+PannerNode.coneOuterGain=
+PannerNode.maxDistance=
+PannerNode.refDistance=
+PannerNode.rolloffFactor=
+RTCRtpReceiver.jitterBufferTarget=
+RTCRtpReceiver.transform=
+RTCRtpSender.transform=
+RTCRtpTransceiver.direction=
 SVGAngle.value=
 SVGAngle.valueAsString=
 SVGAngle.valueInSpecifiedUnits=
@@ -842,6 +689,7 @@ SourceBuffer.appendWindowEnd=
 SourceBuffer.appendWindowStart=
 SourceBuffer.mode=
 SourceBuffer.timestampOffset=
+TextTrackCue.endTime=
 URL.href=
 VTTCue.position=
 VTTCue.size=
@@ -851,9 +699,33 @@ VTTRegion.viewportAnchorX=
 VTTRegion.viewportAnchorY=
 VTTRegion.width=
 WaveShaperNode.curve=
+WebTransportDatagramDuplexStream.incomingMaxAge=
+WebTransportDatagramDuplexStream.outgoingMaxAge=
 XMLHttpRequest.responseType=
 XMLHttpRequest.timeout=
 XMLHttpRequest.withCredentials=
+
+# Properties whose write two or three engines have throw where the steps
+# don't: a CSS Typed OM transform's component given a value of the wrong
+# unit, a table's caption that contains the table, a marquee's loop of zero
+# or less.
+CSSPerspective.length=
+CSSRotate.angle=
+CSSRotate.x=
+CSSRotate.y=
+CSSRotate.z=
+CSSScale.x=
+CSSScale.y=
+CSSScale.z=
+CSSSkew.ax=
+CSSSkew.ay=
+CSSSkewX.ax=
+CSSSkewY.ay=
+CSSTranslate.x=
+CSSTranslate.y=
+CSSTranslate.z=
+HTMLMarqueeElement.loop=
+HTMLTableElement.caption=
 
 # Constructors the specification has throw, each read from its constructor
 # steps: a string that doesn't parse, a number out of range, a state the

@@ -46,7 +46,7 @@ fn an_attribute_reads_and_writes() {
     assert_eq!(url.pathname(), "/path");
     url.set_hash("top");
     assert_eq!(url.href(), "https://example.com/path?q=1#top");
-    assert_eq!(url.origin().unwrap(), "https://example.com");
+    assert_eq!(url.origin(), "https://example.com");
 }
 
 #[wasm_bindgen_test]
@@ -94,8 +94,8 @@ fn a_named_property_is_read_through_its_methods() {
     install();
     let storage: Storage = js_sys::eval("new Storage()").unwrap().unchecked_into();
     storage.set_item("a", "1").unwrap();
-    assert_eq!(storage.get_item("a").unwrap().as_deref(), Some("1"));
-    assert_eq!(storage.length().unwrap(), 1);
-    storage.remove_item("a").unwrap();
-    assert_eq!(storage.get_item("a").unwrap(), None);
+    assert_eq!(storage.get_item("a").as_deref(), Some("1"));
+    assert_eq!(storage.length(), 1);
+    storage.remove_item("a");
+    assert_eq!(storage.get_item("a"), None);
 }

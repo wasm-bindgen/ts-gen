@@ -38,7 +38,7 @@ fn a_dictionary_inherits_its_parents_members() {
     let _: &BlobPropertyBag = &bag;
     let file = File::new_with_options(&[BlobPart::from("abc")], "a.txt", &bag);
     assert_eq!(file.type_(), "text/plain");
-    assert_eq!(file.last_modified().unwrap(), 7.0);
+    assert_eq!(file.last_modified(), 7.0);
 }
 
 #[wasm_bindgen_test]

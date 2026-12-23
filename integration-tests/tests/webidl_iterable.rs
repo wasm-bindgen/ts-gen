@@ -72,7 +72,7 @@ fn a_pair_iterable_keeps_repeated_keys() {
 #[wasm_bindgen_test]
 async fn an_async_iterable_yields_its_values() {
     let blob = Blob::new_with_blob_parts(&[BlobPart::from("abc")]);
-    let chunks = blob.stream().values();
+    let chunks = blob.stream().values().unwrap();
     let mut bytes = Vec::new();
     loop {
         let next = JsFuture::from(chunks.next().unwrap()).await.unwrap();

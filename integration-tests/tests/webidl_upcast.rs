@@ -11,7 +11,7 @@ use ts_gen_integration_tests::webidl_upcast::{
 };
 
 fn size(blob: &Blob) -> f64 {
-    blob.size().unwrap()
+    blob.size()
 }
 
 #[wasm_bindgen_test]
