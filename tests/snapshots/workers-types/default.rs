@@ -49229,51 +49229,51 @@ pub enum D1SessionConstraint {
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "D1Database")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type D1database;
+    pub type D1Database;
     #[wasm_bindgen(method)]
-    pub fn prepare(this: &D1database, query: &str) -> D1PreparedStatement;
+    pub fn prepare(this: &D1Database, query: &str) -> D1PreparedStatement;
     #[wasm_bindgen(method, catch, js_name = "prepare")]
-    pub fn try_prepare(this: &D1database, query: &str) -> Result<D1PreparedStatement, JsValue>;
+    pub fn try_prepare(this: &D1Database, query: &str) -> Result<D1PreparedStatement, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn batch(
-        this: &D1database,
+        this: &D1Database,
         statements: &[D1PreparedStatement],
     ) -> Result<Vec<D1Result>, JsValue>;
     #[wasm_bindgen(method, js_name = "batch")]
     pub fn batch_promise(
-        this: &D1database,
+        this: &D1Database,
         statements: &[D1PreparedStatement],
     ) -> Promise<Array<D1Result>>;
     #[wasm_bindgen(method, catch, js_name = "batch")]
     pub async fn batch_typed<T: ::wasm_bindgen::JsGeneric>(
-        this: &D1database,
+        this: &D1Database,
         statements: &[D1PreparedStatement],
     ) -> Result<Array<D1Result<T>>, JsValue>;
     #[wasm_bindgen(method, js_name = "batch")]
     pub fn batch_typed_promise<T: ::wasm_bindgen::JsGeneric>(
-        this: &D1database,
+        this: &D1Database,
         statements: &[D1PreparedStatement],
     ) -> Promise<Array<D1Result<T>>>;
     #[wasm_bindgen(method, catch)]
-    pub async fn exec(this: &D1database, query: &str) -> Result<D1ExecResult, JsValue>;
+    pub async fn exec(this: &D1Database, query: &str) -> Result<D1ExecResult, JsValue>;
     #[wasm_bindgen(method, js_name = "exec")]
-    pub fn exec_promise(this: &D1database, query: &str) -> Promise<D1ExecResult>;
+    pub fn exec_promise(this: &D1Database, query: &str) -> Promise<D1ExecResult>;
     #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
     #[doc = " All queries executed using the created session will have sequential consistency,"]
     #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
     #[doc = ""]
     #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
     #[wasm_bindgen(method, js_name = "withSession")]
-    pub fn with_session(this: &D1database) -> D1databaseSession;
+    pub fn with_session(this: &D1Database) -> D1DatabaseSession;
     #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
     #[doc = " All queries executed using the created session will have sequential consistency,"]
     #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
     #[doc = ""]
     #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
     #[wasm_bindgen(method, catch, js_name = "withSession")]
-    pub fn try_with_session(this: &D1database) -> Result<D1databaseSession, JsValue>;
+    pub fn try_with_session(this: &D1Database) -> Result<D1DatabaseSession, JsValue>;
     #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
     #[doc = " All queries executed using the created session will have sequential consistency,"]
     #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
@@ -49281,9 +49281,9 @@ extern "C" {
     #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
     #[wasm_bindgen(method, js_name = "withSession")]
     pub fn with_session_with_d1_session_constraint(
-        this: &D1database,
+        this: &D1Database,
         constraint_or_bookmark: D1SessionConstraint,
-    ) -> D1databaseSession;
+    ) -> D1DatabaseSession;
     #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
     #[doc = " All queries executed using the created session will have sequential consistency,"]
     #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
@@ -49291,9 +49291,9 @@ extern "C" {
     #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
     #[wasm_bindgen(method, catch, js_name = "withSession")]
     pub fn try_with_session_with_d1_session_constraint(
-        this: &D1database,
+        this: &D1Database,
         constraint_or_bookmark: D1SessionConstraint,
-    ) -> Result<D1databaseSession, JsValue>;
+    ) -> Result<D1DatabaseSession, JsValue>;
     #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
     #[doc = " All queries executed using the created session will have sequential consistency,"]
     #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
@@ -49301,9 +49301,9 @@ extern "C" {
     #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
     #[wasm_bindgen(method, js_name = "withSession")]
     pub fn with_session_with_str(
-        this: &D1database,
+        this: &D1Database,
         constraint_or_bookmark: &str,
-    ) -> D1databaseSession;
+    ) -> D1DatabaseSession;
     #[doc = " Creates a new D1 Session anchored at the given constraint or the bookmark."]
     #[doc = " All queries executed using the created session will have sequential consistency,"]
     #[doc = " meaning that all writes done through the session will be visible in subsequent reads."]
@@ -49311,58 +49311,58 @@ extern "C" {
     #[doc = " * `constraintOrBookmark` - Either the session constraint or the explicit bookmark to anchor the created session."]
     #[wasm_bindgen(method, catch, js_name = "withSession")]
     pub fn try_with_session_with_str(
-        this: &D1database,
+        this: &D1Database,
         constraint_or_bookmark: &str,
-    ) -> Result<D1databaseSession, JsValue>;
+    ) -> Result<D1DatabaseSession, JsValue>;
     #[doc = " @deprecated dump() will be removed soon, only applies to deprecated alpha v1 databases."]
     #[wasm_bindgen(method, catch)]
-    pub async fn dump(this: &D1database) -> Result<ArrayBuffer, JsValue>;
+    pub async fn dump(this: &D1Database) -> Result<ArrayBuffer, JsValue>;
     #[doc = " @deprecated dump() will be removed soon, only applies to deprecated alpha v1 databases."]
     #[wasm_bindgen(method, js_name = "dump")]
-    pub fn dump_promise(this: &D1database) -> Promise<ArrayBuffer>;
+    pub fn dump_promise(this: &D1Database) -> Promise<ArrayBuffer>;
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "D1DatabaseSession")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type D1databaseSession;
+    pub type D1DatabaseSession;
     #[wasm_bindgen(method)]
-    pub fn prepare(this: &D1databaseSession, query: &str) -> D1PreparedStatement;
+    pub fn prepare(this: &D1DatabaseSession, query: &str) -> D1PreparedStatement;
     #[wasm_bindgen(method, catch, js_name = "prepare")]
     pub fn try_prepare(
-        this: &D1databaseSession,
+        this: &D1DatabaseSession,
         query: &str,
     ) -> Result<D1PreparedStatement, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn batch(
-        this: &D1databaseSession,
+        this: &D1DatabaseSession,
         statements: &[D1PreparedStatement],
     ) -> Result<Vec<D1Result>, JsValue>;
     #[wasm_bindgen(method, js_name = "batch")]
     pub fn batch_promise(
-        this: &D1databaseSession,
+        this: &D1DatabaseSession,
         statements: &[D1PreparedStatement],
     ) -> Promise<Array<D1Result>>;
     #[wasm_bindgen(method, catch, js_name = "batch")]
     pub async fn batch_typed<T: ::wasm_bindgen::JsGeneric>(
-        this: &D1databaseSession,
+        this: &D1DatabaseSession,
         statements: &[D1PreparedStatement],
     ) -> Result<Array<D1Result<T>>, JsValue>;
     #[wasm_bindgen(method, js_name = "batch")]
     pub fn batch_typed_promise<T: ::wasm_bindgen::JsGeneric>(
-        this: &D1databaseSession,
+        this: &D1DatabaseSession,
         statements: &[D1PreparedStatement],
     ) -> Promise<Array<D1Result<T>>>;
     #[doc = "          If no query has been executed yet, `null` is returned."]
     #[doc = ""]
     #[doc = " Returns: The latest session bookmark across all executed queries on the session."]
     #[wasm_bindgen(method, js_name = "getBookmark")]
-    pub fn get_bookmark(this: &D1databaseSession) -> Option<String>;
+    pub fn get_bookmark(this: &D1DatabaseSession) -> Option<String>;
     #[doc = "          If no query has been executed yet, `null` is returned."]
     #[doc = ""]
     #[doc = " Returns: The latest session bookmark across all executed queries on the session."]
     #[wasm_bindgen(method, catch, js_name = "getBookmark")]
-    pub fn try_get_bookmark(this: &D1databaseSession) -> Result<Option<String>, JsValue>;
+    pub fn try_get_bookmark(this: &D1DatabaseSession) -> Result<Option<String>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -77332,35 +77332,35 @@ pub enum RequestInitCfPropertiesImageCompression {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum IncomingRequestCfPropertiesTlsClientAuth2 {
+pub enum IncomingRequestCfPropertiesTlsClientAuthKind {
     IncomingRequestCfPropertiesTlsClientAuth(IncomingRequestCfPropertiesTlsClientAuth),
     IncomingRequestCfPropertiesTlsClientAuthPlaceholder(
         IncomingRequestCfPropertiesTlsClientAuthPlaceholder,
     ),
 }
 impl ::core::convert::From<IncomingRequestCfPropertiesTlsClientAuth>
-    for IncomingRequestCfPropertiesTlsClientAuth2
+    for IncomingRequestCfPropertiesTlsClientAuthKind
 {
     fn from(value: IncomingRequestCfPropertiesTlsClientAuth) -> Self {
         Self::IncomingRequestCfPropertiesTlsClientAuth(value)
     }
 }
 impl ::core::convert::From<&IncomingRequestCfPropertiesTlsClientAuth>
-    for IncomingRequestCfPropertiesTlsClientAuth2
+    for IncomingRequestCfPropertiesTlsClientAuthKind
 {
     fn from(value: &IncomingRequestCfPropertiesTlsClientAuth) -> Self {
         Self::IncomingRequestCfPropertiesTlsClientAuth(::core::clone::Clone::clone(value))
     }
 }
 impl ::core::convert::From<IncomingRequestCfPropertiesTlsClientAuthPlaceholder>
-    for IncomingRequestCfPropertiesTlsClientAuth2
+    for IncomingRequestCfPropertiesTlsClientAuthKind
 {
     fn from(value: IncomingRequestCfPropertiesTlsClientAuthPlaceholder) -> Self {
         Self::IncomingRequestCfPropertiesTlsClientAuthPlaceholder(value)
     }
 }
 impl ::core::convert::From<&IncomingRequestCfPropertiesTlsClientAuthPlaceholder>
-    for IncomingRequestCfPropertiesTlsClientAuth2
+    for IncomingRequestCfPropertiesTlsClientAuthKind
 {
     fn from(value: &IncomingRequestCfPropertiesTlsClientAuthPlaceholder) -> Self {
         Self::IncomingRequestCfPropertiesTlsClientAuthPlaceholder(::core::clone::Clone::clone(
@@ -77774,41 +77774,41 @@ pub enum IncomingRequestCfPropertiesTlsClientAuthPlaceholderCertNotAfter {
 pub type D1ResponseSuccess = bool;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum D1databaseConstraintOrBookmark {
+pub enum D1DatabaseConstraintOrBookmark {
     D1SessionConstraint(D1SessionConstraint),
     String(String),
 }
-impl ::core::convert::From<D1SessionConstraint> for D1databaseConstraintOrBookmark {
+impl ::core::convert::From<D1SessionConstraint> for D1DatabaseConstraintOrBookmark {
     fn from(value: D1SessionConstraint) -> Self {
         Self::D1SessionConstraint(value)
     }
 }
-impl ::core::convert::From<&D1SessionConstraint> for D1databaseConstraintOrBookmark {
+impl ::core::convert::From<&D1SessionConstraint> for D1DatabaseConstraintOrBookmark {
     fn from(value: &D1SessionConstraint) -> Self {
         Self::D1SessionConstraint(::core::clone::Clone::clone(value))
     }
 }
-impl ::core::convert::From<&str> for D1databaseConstraintOrBookmark {
+impl ::core::convert::From<&str> for D1DatabaseConstraintOrBookmark {
     fn from(value: &str) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<::std::string::String> for D1databaseConstraintOrBookmark {
+impl ::core::convert::From<::std::string::String> for D1DatabaseConstraintOrBookmark {
     fn from(value: ::std::string::String) -> Self {
         Self::String(value)
     }
 }
-impl ::core::convert::From<&::std::string::String> for D1databaseConstraintOrBookmark {
+impl ::core::convert::From<&::std::string::String> for D1DatabaseConstraintOrBookmark {
     fn from(value: &::std::string::String) -> Self {
         Self::String(value.clone())
     }
 }
-impl ::core::convert::From<::js_sys::JsString> for D1databaseConstraintOrBookmark {
+impl ::core::convert::From<::js_sys::JsString> for D1DatabaseConstraintOrBookmark {
     fn from(value: ::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }
 }
-impl ::core::convert::From<&::js_sys::JsString> for D1databaseConstraintOrBookmark {
+impl ::core::convert::From<&::js_sys::JsString> for D1DatabaseConstraintOrBookmark {
     fn from(value: &::js_sys::JsString) -> Self {
         Self::String(::std::string::String::from(value))
     }

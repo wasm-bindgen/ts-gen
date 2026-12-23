@@ -53,7 +53,7 @@ extern "C" {
     pub fn open(
         this: &XmlHttpRequest,
         method: impl ::wasm_bindgen::JsStringLike,
-        url: &Url,
+        url: &Url2,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -206,28 +206,28 @@ extern "C" {
 extern "C" {
     # [wasm_bindgen (extends = Object , js_name = "URL")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Url;
+    pub type Url2;
     #[wasm_bindgen(constructor, js_class = "URL", catch)]
-    pub fn new(url: impl ::wasm_bindgen::JsStringLike) -> Result<Url, JsValue>;
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "canParse")]
+    pub fn new(url: impl ::wasm_bindgen::JsStringLike) -> Result<Url2, JsValue>;
+    # [wasm_bindgen (static_method_of = Url2 , js_class = "URL" , catch , js_name = "canParse")]
     pub fn can_parse(url: impl ::wasm_bindgen::JsStringLike) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "Url")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Url2;
+    pub type Url;
     #[wasm_bindgen(method, getter)]
-    pub fn href(this: &Url2) -> String;
+    pub fn href(this: &Url) -> String;
     #[wasm_bindgen(method, getter, js_name = "href")]
-    pub fn href_js_string(this: &Url2) -> JsString;
+    pub fn href_js_string(this: &Url) -> JsString;
     #[wasm_bindgen(method, setter)]
-    pub fn set_href(this: &Url2, val: impl ::wasm_bindgen::JsStringLike);
+    pub fn set_href(this: &Url, val: impl ::wasm_bindgen::JsStringLike);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "requestLimits")]
-    pub fn request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Result<Url, JsValue>;
+    pub fn request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Result<Url2, JsValue>;
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]

@@ -16,7 +16,7 @@ use crate::parse::scope::ScopeId;
 use crate::parse::types::{
     binding_pattern_name, convert_formal_params_scoped, convert_ts_type_scoped, convert_type_params,
 };
-use crate::util::naming::{owned, to_snake_case, LocalScope, Suffix};
+use crate::util::naming::{owned, to_snake_case, Used};
 
 /// Split the result of `info_for_span` into a `(doc, info)` pair,
 /// defaulting to empty info when no JSDoc is attached.
@@ -450,8 +450,8 @@ pub(crate) fn convert_formal_params_with_synthesis(
 
 /// Claim a type name for an anonymous interface hoisted from
 /// `<Parent>.<member>(...)`: `<Parent><Member>`, numbered on collision.
-fn unique_type_name(parent: &str, member: &str, used: &mut LocalScope) -> String {
-    used.declare(&owned(parent, member), Suffix::Pascal)
+fn unique_type_name(parent: &str, member: &str, used: &mut Used) -> String {
+    used.declare(&owned(parent, member))
 }
 
 /// Hoist a method's inline `{ … }` return type (or union of such) the

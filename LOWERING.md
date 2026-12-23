@@ -336,9 +336,13 @@ for its owner, a class, an interface or a function, and its use there:
    `<Function>Result` for a function's own.
 2. `<Owner><Method><Use>`, for a method's parameter that can't have the
    first: `SubtleCryptoSignAlgorithm`.
-3. Either with `Kind`, beside a declaration of it: with an `interface
-   RequestInit`, `init: string | RequestInit` in `Request` is
-   `RequestInitKind`. A literal alone is no kind of its use.
+3. Either with `Kind`, beside a declaration of it, or of [its
+   words](#names-of-the-same-words): with an `interface RequestInit`,
+   `init: string | RequestInit` in `Request` is `RequestInitKind`, and
+   with an `interface IncomingRequestCfPropertiesTLSClientAuth`, the
+   `tlsClientAuth` of `IncomingRequestCfProperties` is
+   `IncomingRequestCfPropertiesTlsClientAuthKind`. A literal alone is no
+   kind of its use.
 4. Otherwise for its arms, `StrOrStrArray`, and every enum of those arms
    named so in the container is the one enum. A name over 64 characters
    keeps its leading arms and counts the rest (`AOrBOr3More`), and two
@@ -2916,10 +2920,106 @@ Ai_Cf_Model` are `AiCfModelMessages2`, as they are beside the `messages`
 of an `interface AiCfModel` with other members, and the declaration
 keeps its name.
 
-Two parts have no boundary a name can show, and read as one word with
-what is before them: a word of one letter after a capital (`x` of an
-`interface WebGL` is `WebGLX`), and a word that starts with a digit
-(`TEXTURE_2D` is `Texture2d`).
+### Names of the same words
+
+A generator that recases two names tells them apart by their words, so
+a name is another's where its key is
+([IR.md §4](IR.md#4-names-and-containers)): its words in lowercase,
+joined. `GET` and `Get` are one name, as `TLSClientAuth` and
+`TlsClientAuth` are.
+
+* **A name made up has the key of no declaration**, which keeps its
+  name, and takes the next it has, as beside one of its spelling: a
+  union's enum `Kind` ([Declared and named](#declared-and-named)), and
+  any other a number. Beside an `interface CfTLSClientAuth`, the
+  `tlsClientAuth: A | B` of `Cf` is `CfTlsClientAuthKind`, the hoisted
+  `tlsOptions: { … }` of a `Req` beside `ReqTLSOptions` is
+  `ReqTlsOptions2`, `Partial<D>` beside `PARTIALD` is `PartialD2`, and
+  the error enum of `@throws {TypeError}` beside `TYPE_ERR` is
+  `TypeErr2`. A lib's names are declarations here as they are by their
+  spelling: beside std's `DataView`, the `aView` of `Dat` is
+  `DatAViewKind`.
+* **Two names made up have other keys.** Of two properties `innerHTML`
+  and `innerHtml` of `Hoist`, each an inline object, the second is
+  `HoistInnerHtml2`. Where each is a union, the two are one enum of
+  the arms they share, `HoistInnerHTML` as the first spells it, and
+  with other arms each is named for its own (`AOrB`, `AOrStr`), since
+  neither has the name.
+* **The arms of one enum have other keys**, a later one numbered after
+  its own spelling: `"GET" | "get" | "Get" | "g-e-t"` is `GET`, `Get2`,
+  `Get3`, `GET4`, and `"utf8" | "UTF8" | "utf-8" | "UTF-8"` is `Utf8`,
+  `UTF82`, `Utf83`, `Utf84`. The number is one no arm's key has yet, so
+  `"get2" | "GET" | "get"` is `Get2`, `GET`, `Get3`. An arm of a number
+  is that number, and is told from another as it is written: `404 |
+  "404" | -1 | 1` is `404`, `N404`, `-1`, `1`. A TypeScript `enum`'s
+  string arms, named for its members, and an error enum's are kept
+  apart the same way.
+* **A value made up has the key of no other value**: the getter of a
+  `const URL` beside a `class URL` is `url2` beside a `const Url`, and
+  the parameter of a property `"x-b3"` is `xb32` beside a property
+  `xB3`.
+* **Two declarations of one key keep their names**, as the source
+  writes them: `class URL` beside `class Url`, `toJSON` beside `toJson`,
+  the members `GET` and `Get` of an `enum` of numbers. A generator
+  tells them apart.
+
+```ts
+interface Cf { tlsClientAuth: A | B }
+interface CfTLSClientAuth { real: string }
+type Method = "GET" | "get" | "Get" | "g-e-t";
+```
+
+```
+interface Cf {
+  @js(object = { tlsClientAuth = tlsClientAuth })
+  new(tlsClientAuth: CfTlsClientAuthKind);
+  get tlsClientAuth(): CfTlsClientAuthKind;
+  set tlsClientAuth(value: CfTlsClientAuthKind);
+}
+
+interface CfTLSClientAuth {
+  @js(object = { real = real })
+  new(real: str);
+  get real(): str;
+  set real(value: str);
+}
+
+enum Method {
+  @js("GET") GET;
+  @js("get") Get2;
+  @js("Get") Get3;
+  @js("g-e-t") GET4;
+}
+
+enum CfTlsClientAuthKind { A(A); B(B); }
+```
+
+### Boundaries a name can't show
+
+A boundary between two words shows where the first ends in a lowercase
+letter, digits after it or not, and where the second starts with a
+capital that a lowercase letter follows. Any other is lost, and the two
+read as one word:
+
+* **A word that starts with a digit** reads with the word before it:
+  `TEXTURE_2D` is `Texture2d`, and `"is-2d"` is `Is2d`. A letter of no
+  case is as a digit, and a word of such letters alone has no boundary
+  after it either.
+* **After a word that ends in a capital**, digits after it or not
+  (`WebGL`, `WebGL2`, and any word of one letter, which is a capital in
+  the name), a word whose first letter no lowercase letter follows:
+  * **a word of one letter**: `x` of an `interface WebGL` is `WebGLX`,
+    read `Web`, `GLX`, and `"a-b-c"` is `ABC`;
+  * **a word that starts with two capitals**, as a JS name does:
+    `CSSRule` of `WebGL` is `WebGLCSSRule`, read `Web`, `GLCSS`, `Rule`;
+  * **a word that starts with a letter and a digit**: `"X-B3-TraceId"`
+    is `XB3TraceId`, read `XB3`, `Trace`, `Id`, and the parameter of a
+    property of that name is `xb3TraceId`.
+* **A part's first word of one lowercase letter**, which is such a word
+  once it has its capital: `sRGB` is `SRGB`, one word, as the arm of
+  `"sRGB"` and as a part (`WebGLSRGB`, `TargetSRGB`), and `iOS` is
+  `IOS`. Before a capital that a lowercase letter follows it keeps its
+  boundary: `eTag` is `ETag`, read `E`, `Tag`.
 
 ## Duplicate identifiers
 
@@ -3183,8 +3283,9 @@ are:
     namespaces, and the IR has one (IR.md §4), so `declare const
     Cloudflare: Cloudflare` beside `interface Cloudflare` is the getter
     `cloudflare`, `@js(name = "Cloudflare")`: the name in lower camel
-    case (`URL` is `url`), numbered where a type, value or namespace of
-    the scope has it (`env2`). A `var`'s getter and setter take one name.
+    case (`URL` is `url`), numbered where a type or namespace of the
+    scope has it, or a value [its words](#names-of-the-same-words)
+    (`env2`). A `var`'s getter and setter take one name.
     A function the module provides (`--provides`) is renamed the same
     way, and is still exported to JS under its own name.
 * **Read as another arm**

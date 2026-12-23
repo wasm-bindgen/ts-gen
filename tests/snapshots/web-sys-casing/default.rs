@@ -50,9 +50,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "responseXML")]
     pub fn set_response_xml(this: &XmlHttpRequest, val: &str);
     #[wasm_bindgen(method)]
-    pub fn open(this: &XmlHttpRequest, method: &str, url: &Url);
+    pub fn open(this: &XmlHttpRequest, method: &str, url: &Url2);
     #[wasm_bindgen(method, catch, js_name = "open")]
-    pub fn try_open(this: &XmlHttpRequest, method: &str, url: &Url) -> Result<(), JsValue>;
+    pub fn try_open(this: &XmlHttpRequest, method: &str, url: &Url2) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -219,33 +219,33 @@ extern "C" {
 extern "C" {
     # [wasm_bindgen (extends = Object , js_name = "URL")]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Url;
+    pub type Url2;
     #[wasm_bindgen(constructor, js_class = "URL", catch)]
-    pub fn new(url: &str) -> Result<Url, JsValue>;
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , js_name = "canParse")]
+    pub fn new(url: &str) -> Result<Url2, JsValue>;
+    # [wasm_bindgen (static_method_of = Url2 , js_class = "URL" , js_name = "canParse")]
     pub fn can_parse(url: &str) -> bool;
-    # [wasm_bindgen (static_method_of = Url , js_class = "URL" , catch , js_name = "canParse")]
+    # [wasm_bindgen (static_method_of = Url2 , js_class = "URL" , catch , js_name = "canParse")]
     pub fn try_can_parse(url: &str) -> Result<bool, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    # [wasm_bindgen (extends = Object , js_name = "Url")]
+    # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Url2;
+    pub type Url;
     #[wasm_bindgen(method, getter)]
-    pub fn href(this: &Url2) -> String;
+    pub fn href(this: &Url) -> String;
     #[wasm_bindgen(method, setter)]
-    pub fn set_href(this: &Url2, val: &str);
+    pub fn set_href(this: &Url, val: &str);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "requestLimits")]
-    pub fn request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Url;
+    pub fn request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Url2;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "requestLimits")]
-    pub fn try_request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Result<Url, JsValue>;
+    pub fn try_request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Result<Url2, JsValue>;
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]

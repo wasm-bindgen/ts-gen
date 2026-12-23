@@ -467,9 +467,11 @@ impl<'a> Gen<'a> {
         attrs.extend(instance.map(|_| quote! { no_deref }));
         // An interface names no JS class: a value is one by the test its
         // `instance` states, and any object is one that has none.
+        // Its constructor and statics are still of the JS value named
+        // as it, which `js_class` binds.
         let shape = c.kind == ClassKind::Interface;
-        let renamed = !shape && needs_js_name(&id, &js);
-        attrs.extend(renamed.then(|| quote! { js_name = #js }));
+        let renamed = needs_js_name(&id, &js);
+        attrs.extend((renamed && !shape).then(|| quote! { js_name = #js }));
         if !shape {
             attrs.extend(js_namespace_attr(&self.js_namespace(at)));
         }
@@ -578,6 +580,24 @@ impl<'a> Gen<'a> {
 #[cfg(test)]
 mod tests {
     use crate::{rust, warnings, GenerateOptions};
+
+    /// An interface names no JS class as a type, but its constructor
+    /// and statics are of the JS value named as it.
+    #[test]
+    fn an_interfaces_constructor_and_statics_bind_its_js_name() {
+        let ir = "ir 1;\ninterface DOMThing { new(); static supports(s: str): bool; get size(): f64; }\n\
+                  namespace ns { interface XMLThing { static make(): XMLThing; } }";
+        let out = rust(ir, &GenerateOptions::new());
+        for item in [
+            "# [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type DomThing;",
+            "#[wasm_bindgen(constructor, js_class = \"DOMThing\")]\n    pub fn new() -> DomThing;",
+            "# [wasm_bindgen (static_method_of = DomThing , js_class = \"DOMThing\")]\n    pub fn supports(s: &str) -> bool;",
+            "#[wasm_bindgen(method, getter)]\n    pub fn size(this: &DomThing) -> f64;",
+            "# [wasm_bindgen (static_method_of = XmlThing , js_class = \"XMLThing\" , js_namespace = \"ns\")]\n        pub fn make() -> XmlThing;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
 
     #[test]
     fn an_export_is_not_imported() {

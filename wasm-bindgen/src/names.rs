@@ -13,9 +13,10 @@ use crate::externals::{ExternalMap, JS_SYS_RESERVED, WEB_SYS_DEFAULTS};
 use crate::naming::{self, rustify, Kind};
 use crate::Gen;
 
-/// Prelude names the generated code spells bare, so a declaration named
-/// like one is moved aside as a `js_sys` collision is. Re-exporting it
-/// under its own name would shadow the prelude again.
+/// Prelude names the generated code spells bare, Rust's and the two of
+/// wasm-bindgen's, so a declaration named like one is moved aside as a
+/// `js_sys` collision is. Re-exporting it under its own name would shadow
+/// the prelude again.
 const RUST_PRELUDE_RESERVED: &[&str] = &[
     "AsMut",
     "AsRef",
@@ -36,6 +37,8 @@ const RUST_PRELUDE_RESERVED: &[&str] = &[
     "FromIterator",
     "Into",
     "IntoIterator",
+    "JsCast",
+    "JsValue",
     "None",
     "Ok",
     "Option",
@@ -194,7 +197,7 @@ pub(crate) fn externalised(
     }
     let (mut whole, mut partial) = (HashSet::new(), Vec::new());
     for (spec, names) in modules {
-        let unmapped = |n: &&String| externals.resolve(n, spec).is_none();
+        let unmapped = |n: &&String| externals.resolve(n, n, spec).is_none();
         let unresolved: Vec<&str> = names.iter().filter(unmapped).map(|n| n.as_str()).collect();
         if unresolved.is_empty() {
             whole.insert(spec.to_string());
@@ -268,31 +271,29 @@ impl<'a> Gen<'a> {
             let id = ident(name);
             quote! { #id }
         };
+        // The name its own bindings declare it under, which a mapping of
+        // its module or namespace names it by.
+        let rust = self.names.ty(loc);
         // A path to a type the `js_sys` glob import brings in names it
-        // bare, and any other is used as the name cased.
-        let used = |name: &str, path: String| {
+        // bare, and any other is used as that name.
+        let used = |path: String| {
             let glob = path.strip_prefix("::js_sys::");
             match glob.filter(|rust| JS_SYS_RESERVED.contains(rust)) {
                 Some(rust) => (bare(rust), None),
-                None => (
-                    aside(&rustify(Kind::Type, name)).to_token_stream(),
-                    Some(path),
-                ),
+                None => (aside(&rust).to_token_stream(), Some(path)),
             }
         };
         match (&loc.module, loc.path.as_slice()) {
             (None, [name]) if JS_SYS_RESERVED.contains(&name.as_str()) => Some((bare(name), None)),
-            (None, [name]) => {
-                let rust = self.externals.resolve_type(name)?;
-                Some(used(name, rust.path))
-            }
+            (None, [name]) => Some(used(self.externals.resolve_type(name)?.path)),
             (Some(m), [.., name]) if loc.path.len() == 1 || self.externalised.contains(m) => {
-                let rust = self.externals.resolve(name, m)?;
-                Some(used(name, rust.path))
+                Some(used(self.externals.resolve(name, &rust, m)?.path))
             }
             (None, _) => {
-                let rust = self.externals.resolve_qualified(&loc.path.join("."))?;
-                Some((rust.path.parse().ok()?, None))
+                let path = self
+                    .externals
+                    .resolve_qualified(&loc.path.join("."), &rust)?;
+                Some((path.path.parse().ok()?, None))
             }
             (Some(_), _) => None,
         }
@@ -494,6 +495,48 @@ mod tests {
             ["+1", ".5", "1.", "01", "-"].map(spelt),
             ["_1", "_5", "_1", "_01", "Minus"]
         );
+    }
+
+    #[test]
+    fn a_mapped_modules_type_is_the_name_its_module_declares_it_under() {
+        let ir = "ir 1;\nmodule \"node:url\" { class URL { go(); } class Url { go(); } class DOMThing { go(); } namespace NS { class HTMLInner { go(); } } export { URL, Url, DOMThing, NS }; }\nmodule \"x:foo-bar/v2\" { class XMLThing { go(); } export { XMLThing }; }\nmodule \"app\" { take(u: \"node:url\".URL, v: \"node:url\".Url, d: \"node:url\".DOMThing, x: \"x:foo-bar/v2\".XMLThing, i: Geo.HTMLPoint, j: Geo.Inner.DOMPoint); export { take }; }\nnamespace Geo { class HTMLPoint {} namespace Inner { class DOMPoint {} } }";
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let roots = vec![crate::Root::Module("app".into())];
+        let options = GenerateOptions::new().roots(roots);
+        let external = "node:*=::node_sys::*,x:*=::x_sys::*,Geo.*=::geo::*";
+        let made = crate::generate_from_ir(ir, None, |map| map.add_mappings(external), &options);
+        let (out, diagnostics) = made.expect("the IR generates");
+        let none = diagnostics.errors.is_empty() && diagnostics.warnings.is_empty();
+        assert!(none, "{:?} {:?}", diagnostics.errors, diagnostics.warnings);
+        for item in [
+            "use ::node_sys::url::DomThing;",
+            "use ::node_sys::url::Url;",
+            "use ::node_sys::url::Url2;",
+            "use ::x_sys::foo_bar::v2::XmlThing;",
+            "u: &Url2,",
+            "v: &Url,",
+            "d: &DomThing,",
+            "x: &XmlThing,",
+            "i: &::geo::HtmlPoint,",
+            "j: &::geo::inner::DomPoint,",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_type_cased_as_a_name_of_wasm_bindgens_prelude_is_moved_aside() {
+        let ir = "ir 1;\nclass JSValue { go(): Any; }\nclass JSCast { go(); }\ntake(v: JSValue, c: JSCast): Any;";
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let (out, _) = crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
+        for item in [
+            "pub type JsValue_;",
+            "pub fn go(this: &JsValue_) -> JsValue;",
+            "pub type JsCast_;",
+            "pub fn take(v: &JsValue_, c: &JsCast_) -> JsValue;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
     }
 
     #[test]

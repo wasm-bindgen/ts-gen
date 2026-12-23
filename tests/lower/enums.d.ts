@@ -167,3 +167,10 @@ declare function unspan(of: "all" | ReadableStream): void;
 // A numeric enum reads as a number, so beside `number` the arm declared
 // first reads both.
 declare function levelOrNumber(): number | Level;
+
+// Arms of the same words are one arm to a generator, which recases them:
+// the first keeps its name, and each later one its spelling before the
+// next number.
+type Method = "GET" | "get" | "Get" | "g-e-t";
+type Enc = "utf8" | "UTF8" | "utf-8" | "UTF-8";
+declare function request(method: Method, enc?: Enc): void;

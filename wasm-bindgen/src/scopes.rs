@@ -384,7 +384,7 @@ impl Names {
                 };
                 let name = d.name().unwrap_or_default();
                 let loc = at.loc(name);
-                if gen.declares(d, &loc) {
+                if gen.names(d, &loc) {
                     let name = declared_name(name).to_string();
                     types.push((module.clone(), loc, name, Claim::Declared));
                 }
@@ -431,14 +431,19 @@ impl Names {
     }
 
     /// Claims the name of each of `types` in its Rust module: its JS name
-    /// in `UpperCamelCase`, numbered where a type of the module declared
-    /// before it cases to it. The names types are declared under claim
-    /// first, then the other names a module exports a type under and
-    /// last the types it doesn't export.
-    fn claim_types(&mut self, mut types: Vec<PendingType>) {
-        types.sort_by_key(|(_, _, _, claim)| *claim);
-        for (module, loc, name, claim) in types {
+    /// in `UpperCamelCase`, numbered where another type of the module
+    /// cases to it. The names types are declared under claim first, then
+    /// the other names a module exports a type under and last the types
+    /// it doesn't export; among those, the one spelled as the Rust name
+    /// keeps it, and then the first declared.
+    fn claim_types(&mut self, types: Vec<PendingType>) {
+        let cased = |(module, loc, name, claim): PendingType| {
             let cased = rustify(Kind::Type, &name);
+            (module, loc, naming_priority(&name, &cased), cased, claim)
+        };
+        let mut types: Vec<_> = types.into_iter().map(cased).collect();
+        types.sort_by_key(|(_, _, priority, _, claim)| (*claim, *priority));
+        for (module, loc, _, cased, claim) in types {
             let scope = self.declared.entry(module).or_default();
             let own = self.types.get(&loc);
             if claim != Claim::Alias {
@@ -513,7 +518,7 @@ impl Names {
                     self.mods.insert(loc, name);
                 }
                 Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) => {
-                    if !gen.declares(d, &loc) {
+                    if !gen.names(d, &loc) {
                         continue;
                     }
                     if exported.is_empty() {
@@ -653,8 +658,17 @@ impl<'a> Gen<'a> {
     /// Whether the output declares a type for `d`, a class, enum or alias
     /// at `loc`: one its surface holds that stands for no other crate's.
     pub(crate) fn declares(&self, d: &Decl, loc: &Location) -> bool {
-        let stub = matches!(d, Decl::Class(c) if self.stands_for_external(c, loc));
-        !stub && self.surface.ty(loc).is_some()
+        self.names(d, loc) && self.surface.ty(loc).is_some()
+    }
+
+    /// Whether the type `d` at `loc` has a name of its Rust module: every
+    /// type of the IR, held or not, so that what is exported renames
+    /// none. One that stands for another crate's has that crate's name,
+    /// unless a mapping of its module names it by this one.
+    fn names(&self, d: &Decl, loc: &Location) -> bool {
+        let mapped = |m: &String| self.externalised.contains(m);
+        loc.module.as_ref().is_some_and(mapped)
+            || !matches!(d, Decl::Class(c) if self.stands_for_external(c, loc))
     }
 
     /// The names the function or static `m`, declared at `at`, is bound
@@ -685,6 +699,7 @@ impl<'a> Gen<'a> {
 
 #[cfg(test)]
 mod tests {
+    use ts_gen_abi::ir::Path;
     use ts_gen_abi::surface::Root;
 
     use crate::{rust, GenerateOptions};
@@ -840,18 +855,51 @@ mod tests {
     }
 
     #[test]
-    fn types_casing_alike_are_numbered_the_first_declared_first() {
+    fn types_casing_alike_are_numbered_the_exact_name_first() {
         has(
             "class URL { new(); }\nclass Url { new(); }\nclass url {}\ntake(a: URL, b: Url, c: url);",
             &[
-                "# [wasm_bindgen (extends = Object , js_name = \"URL\")]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url;",
-                "#[wasm_bindgen(constructor, js_class = \"URL\")]\n    pub fn new() -> Url;",
-                "# [wasm_bindgen (extends = Object , js_name = \"Url\")]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url2;",
-                "#[wasm_bindgen(constructor, js_class = \"Url\")]\n    pub fn new() -> Url2;",
+                "# [wasm_bindgen (extends = Object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url;",
+                "#[wasm_bindgen(constructor)]\n    pub fn new() -> Url;",
+                "# [wasm_bindgen (extends = Object , js_name = \"URL\")]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url2;",
+                "#[wasm_bindgen(constructor, js_class = \"URL\")]\n    pub fn new() -> Url2;",
                 "# [wasm_bindgen (extends = Object , js_name = \"url\")]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url3;",
-                "pub fn take(a: &Url, b: &Url2, c: &Url3);",
+                "pub fn take(a: &Url2, b: &Url, c: &Url3);",
             ],
         );
+    }
+
+    #[test]
+    fn a_types_name_is_its_modules_whatever_is_exported() {
+        let ir = "ir 1;\nclass URL { go(); }\nclass Url { go(); }";
+        let named = |roots: &[&str]| {
+            let roots = roots.iter().map(|r| Root::Decl(Path::new([*r])));
+            rust(ir, &GenerateOptions::new().roots(roots.collect()))
+        };
+        let url =
+            "js_name = \"URL\")]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url2;";
+        let exact =
+            "(extends = Object)]\n    #[derive(Debug, Clone, PartialEq, Eq)]\n    pub type Url;";
+        let one = named(&["URL"]);
+        assert!(one.contains(url) && !one.contains("pub type Url;"), "{one}");
+        let other = named(&["Url"]);
+        assert!(other.contains(exact) && !other.contains("Url2"), "{other}");
+        let both = named(&["Url", "URL"]);
+        assert!(both.contains(url) && both.contains(exact), "{both}");
+    }
+
+    #[test]
+    fn a_type_exported_under_a_name_keeps_it_from_one_casing_to_it() {
+        let out = rust(
+            "ir 1;\nmodule \"m\" { class URL { go(); } class Url { go(); } export { Url, URL as Other }; }",
+            &GenerateOptions::new().roots(vec![Root::Ir]),
+        );
+        for item in [
+            "(extends = Object)]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Url;",
+            "js_name = \"Other\")]\n        #[derive(Debug, Clone, PartialEq, Eq)]\n        pub type Url2;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
     }
 
     #[test]

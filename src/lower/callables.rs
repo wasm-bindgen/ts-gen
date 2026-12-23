@@ -807,7 +807,9 @@ impl Lowerer<'_> {
         let mut arms: Vec<abi::Arm> = Vec::new();
         let mut first: HashMap<&str, String> = HashMap::new();
         for v in &e.variants {
-            let name = names::unique(&v.rust_name, |n| arms.iter().any(|a| a.name == n));
+            let name = names::unique(&v.rust_name, |n| {
+                arms.iter().any(|a| names::same(&a.name, n))
+            });
             let (js, value) = match first.get(v.js_value.as_str()) {
                 Some(other) => (Vec::new(), Some(abi::ArmValue::Alias(other.clone()))),
                 None => {
@@ -2027,9 +2029,9 @@ impl Lowerer<'_> {
         for c in arms {
             let base = names::lone(c.segments.last().unwrap());
             let arm = names::unique(&base, |n| {
-                (!own && matches!(n, "TypeError"))
-                    || n == "Error"
-                    || out.iter().any(|a| a.name == n)
+                (!own && names::same(n, "TypeError"))
+                    || names::same(n, "Error")
+                    || out.iter().any(|a| names::same(&a.name, n))
             });
             let args = self.error_args(&c, cx);
             let instance = abi::JsEntry::Instance(vec![abi::InstancePred {
@@ -2266,7 +2268,7 @@ impl Lowerer<'_> {
             .map(|(i, p)| {
                 let pcx = Tcx {
                     view: !cx.export && matches!(p.slice_mode, Some(SliceModeHint::View { .. })),
-                    ..cx.param(&p.name)
+                    ..cx.param(&p.name, p.js_name.as_ref().unwrap_or(&p.name))
                 };
                 // A literal the call fills isn't the caller's to give.
                 let filled = (!fills[i].0.is_empty()).then(|| open_args(&p.type_ref, &fills[i].0));
@@ -2326,7 +2328,7 @@ impl Lowerer<'_> {
             .find(|&k| omittable[k..].iter().all(|&o| o))
             .unwrap_or(fixed.len());
         let rest_ty = rest.map(|r| {
-            let rcx = cx.param(&r.name);
+            let rcx = cx.param(&r.name, r.js_name.as_ref().unwrap_or(&r.name));
             match self.ty(&r.type_ref, &rcx) {
                 t @ abi::Type::Array(_) => t,
                 t => abi::Type::Array(Box::new(t)),
@@ -2972,9 +2974,9 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
         if args > cancel.index {
             return Vec::new();
         }
-        let taken = |n: &str| v.params.iter().any(|p| p.name == n);
+        let taken = |n: &str| v.params.iter().any(|p| names::same(&p.name, n));
         let object = names::unique(param, taken);
-        let ctl = names::unique("ctl", |n| taken(n) || n == object);
+        let ctl = names::unique("ctl", |n| taken(n) || names::same(n, &object));
         if !v.shaped {
             v.args = default_args(&v.params);
             v.shaped = true;
@@ -3006,7 +3008,7 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
             *ty = abi::Type::Nullable(Box::new(ty.clone()), false);
         }
     }
-    let ctl = names::unique("ctl", |n| v.params.iter().any(|p| p.name == n));
+    let ctl = names::unique("ctl", |n| v.params.iter().any(|p| names::same(&p.name, n)));
     if !v.shaped {
         v.args = default_args(&v.params);
         v.shaped = true;
@@ -3079,8 +3081,8 @@ fn fields<'m>(members: &'m [Member], read: &'m [Member], cx: &Tcx) -> Vec<Field<
 
 /// The parameter that takes the required property `js`: its name, or
 /// where that is no identifier, or would read as a literal (`null`), its
-/// words in lower camel case, which no property has (`taken`). The fill's
-/// field is still `js` (IR.md §7).
+/// words in lower camel case, which no property has by its words
+/// (`taken`). The fill's field is still `js` (IR.md §7).
 fn field_param(js: &str, taken: impl FnMut(&str) -> bool) -> String {
     let literal = |s: &str| ["undefined", "null", "true", "false"].contains(&s);
     if ts_gen_abi::text::is_ident(js) && !literal(js) {
@@ -3328,8 +3330,14 @@ impl<'a> Lowerer<'a> {
             if arms.is_empty() {
                 continue;
             }
+            // Another property's name is a parameter's where it is an
+            // identifier.
+            let named = |f: &Field, n: &str| {
+                let other = &f.get.js_name;
+                other != js && ts_gen_abi::text::is_ident(other) && names::same(other, n)
+            };
             let name = field_param(js, |n| {
-                fields.iter().any(|f| f.get.js_name == n) || choices.iter().any(|c| c.1 == n)
+                fields.iter().any(|f| named(f, n)) || choices.iter().any(|c| names::same(&c.1, n))
             });
             // An absent one rides on the first value arm, as an argument's.
             if let (true, Some(Arm::Value(t))) = (

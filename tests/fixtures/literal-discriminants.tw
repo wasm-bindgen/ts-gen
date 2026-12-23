@@ -1,5 +1,5 @@
 // ts-gen-wasm-bindgen --lib-name literal-discriminants --export literal-discriminants
-// `Flag`: the literal type `false` widens to `bool`
+// `flag`: the literal type `false` widens to `bool`
 ir 1;
 with std;
 

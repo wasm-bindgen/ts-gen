@@ -67,7 +67,7 @@
 // `ServiceWorkerGlobalScope.TextDecoder`: `typeof query` has no IR type and reads as `Any`
 // `ServiceWorkerGlobalScope.TextEncoder`: `typeof query` has no IR type and reads as `Any`
 // `ServiceWorkerGlobalScope.Navigator`: `typeof query` has no IR type and reads as `Any`
-// `ServiceWorkerGlobalScope.Url`: `typeof query` has no IR type and reads as `Any`
+// `ServiceWorkerGlobalScope.URL`: `typeof query` has no IR type and reads as `Any`
 // `ServiceWorkerGlobalScope.URLSearchParams`: `typeof query` has no IR type and reads as `Any`
 // `ServiceWorkerGlobalScope.URLPattern`: `typeof query` has no IR type and reads as `Any`
 // `ServiceWorkerGlobalScope.Blob`: `typeof query` has no IR type and reads as `Any`
@@ -81,11 +81,11 @@
 // `ServiceWorkerGlobalScope.FixedLengthStream`: `typeof query` has no IR type and reads as `Any`
 // `ServiceWorkerGlobalScope.IdentityTransformStream`: `typeof query` has no IR type and reads as `Any`
 // `ServiceWorkerGlobalScope.HTMLRewriter`: `typeof query` has no IR type and reads as `Any`
-// `ExecutionContext.Exports`: `mapped type` has no IR type and reads as `Any`
+// `ExecutionContext.exports`: `mapped type` has no IR type and reads as `Any`
 // `DurableObjectStub.T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `DurableObjectNamespace.T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `DurableObjectClass._T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
-// `DurableObjectState.Exports`: `mapped type` has no IR type and reads as `Any`
+// `DurableObjectState.exports`: `mapped type` has no IR type and reads as `Any`
 // `Crypto.getRandomValues.T extends Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | BigInt64Array | BigUint64Array`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `Crypto.DigestStream`: `typeof query` has no IR type and reads as `Any`
 // `Fetcher.T extends Rpc.EntrypointBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
@@ -95,12 +95,12 @@
 // `LoopbackServiceStub.T extends Rpc.WorkerEntrypointBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `LoopbackDurableObjectClass.T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `WorkerStub.getEntrypoint.T extends Rpc.WorkerEntrypointBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
-// `AiTextGenerationOutput.ToolCalls`: `AiTextGenerationToolLegacyOutput & AiTextGenerationToolOutput` reads as `AiTextGenerationToolLegacyOutput` alone
+// `AiTextGenerationOutput.tool_calls`: `AiTextGenerationToolLegacyOutput & AiTextGenerationToolOutput` reads as `AiTextGenerationToolLegacyOutput` alone
 // `InputOptions`: `indexed access type` has no IR type and reads as `Any`
 // `Ai.run.InputOptions extends indexed access type`: only a class, interface or enum bounds a type parameter, so it is unbounded
-// `Ai.Run`: `conditional type` has no IR type and reads as `Any`
-// `IncomingRequestCfPropertiesBotManagementEnterprise.BotManagement`: `IncomingRequestCfPropertiesBotManagementBase & IncomingRequestCfPropertiesBotManagementEnterpriseBotManagement` reads as `IncomingRequestCfPropertiesBotManagementBase` alone
-// `D1Response.Meta`: `D1Meta & Record<string, unknown>` reads as `D1Meta` alone
+// `Ai.run`: `conditional type` has no IR type and reads as `Any`
+// `IncomingRequestCfPropertiesBotManagementEnterprise.botManagement`: `IncomingRequestCfPropertiesBotManagementBase & IncomingRequestCfPropertiesBotManagementEnterpriseBotManagement` reads as `IncomingRequestCfPropertiesBotManagementBase` alone
+// `D1Response.meta`: `D1Meta & Record<string, unknown>` reads as `D1Meta` alone
 // `D1Response.error: never` holds no value, so it is not lowered
 // `StubBase.T extends Stubable`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `Stub.T extends Stubable`: only a class, interface or enum bounds a type parameter, so it is unbounded
@@ -112,10 +112,10 @@
 // `WorkflowStep.do.T extends Rpc.Serializable<T>`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `WorkflowStep.waitForEvent.T extends Rpc.Serializable<T>`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `WorkflowEntrypoint.T extends Rpc.Serializable<T> | unknown`: only a class, interface or enum bounds a type parameter, so it is unbounded
-// `Exports`: `mapped type` has no IR type and reads as `Any`
+// `exports`: `mapped type` has no IR type and reads as `Any`
 // `TailEvent.Event extends EventType`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `PartialKVNamespaceGetOptionsUndefined.type: undefined` holds no value, so it is not lowered
-// `ConversionOptionsHtml.Images`: `EmbeddedImageConversionOptions & ConversionOptionsHtmlImages` reads as `EmbeddedImageConversionOptions` alone
+// `ConversionOptionsHtml.images`: `EmbeddedImageConversionOptions & ConversionOptionsHtmlImages` reads as `EmbeddedImageConversionOptions` alone
 // `type Service`: `conditional type` has no IR type, so the alias is not lowered
 // `type LoopbackForExport`: `conditional type` has no IR type, so the alias is not lowered
 // `type Stubify`: `conditional type` has no IR type, so the alias is not lowered
@@ -9349,7 +9349,7 @@ interface RequestInitCfPropertiesR2 {
 /// Request metadata provided by Cloudflare's edge.
 interface IncomingRequestCfProperties<HostMetadata = Any> extends IncomingRequestCfPropertiesBase, IncomingRequestCfPropertiesBotManagementEnterprise, IncomingRequestCfPropertiesCloudflareForSaaSEnterprise<HostMetadata>, IncomingRequestCfPropertiesGeographicInformation, IncomingRequestCfPropertiesCloudflareAccessOrApiShield {
   @js(object = { colo = colo, edgeRequestKeepAliveStatus = edgeRequestKeepAliveStatus, httpProtocol = httpProtocol, requestPriority = requestPriority, tlsVersion = tlsVersion, tlsCipher = tlsCipher, clientTrustScore = clientTrustScore, botManagement = botManagement, tlsClientAuth = tlsClientAuth })
-  new(colo: str, edgeRequestKeepAliveStatus: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus, httpProtocol: str, requestPriority: str, tlsVersion: str, tlsCipher: str, clientTrustScore: f64, botManagement: IncomingRequestCfPropertiesBotManagementBase, tlsClientAuth: IncomingRequestCfPropertiesTlsClientAuth);
+  new(colo: str, edgeRequestKeepAliveStatus: IncomingRequestCfPropertiesEdgeRequestKeepAliveStatus, httpProtocol: str, requestPriority: str, tlsVersion: str, tlsCipher: str, clientTrustScore: f64, botManagement: IncomingRequestCfPropertiesBotManagementBase, tlsClientAuth: IncomingRequestCfPropertiesTlsClientAuthKind);
 }
 
 interface IncomingRequestCfPropertiesBase extends Record<Any> {
@@ -16820,7 +16820,7 @@ enum RequestInitCfPropertiesImageCompression {
   @js("fast") Fast;
 }
 
-enum IncomingRequestCfPropertiesTlsClientAuth {
+enum IncomingRequestCfPropertiesTlsClientAuthKind {
   IncomingRequestCfPropertiesTLSClientAuth(IncomingRequestCfPropertiesTLSClientAuth);
   IncomingRequestCfPropertiesTLSClientAuthPlaceholder(IncomingRequestCfPropertiesTLSClientAuthPlaceholder);
 }

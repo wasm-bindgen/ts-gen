@@ -404,10 +404,42 @@ the global writes it rooted: `at(r: .Range): IRange;`.
     is a part as any other: `Ai_Cf_Model` and `messages` are
     `AiCfModelMessages`
     ([LOWERING.md](LOWERING.md#synthesized-names)).
-  * Two parts have no boundary a name can show, and read as one word with
-    what is before them: a word of one letter after a capital (`WebGL`
-    and `x` are `WebGLX`), and a word that starts with a digit
-    (`TEXTURE_2D` is `Texture2d`).
+  * A boundary shows where the word before it ends in a lowercase
+    letter, digits after it or not, and where the word after it starts
+    with a capital that a lowercase letter follows. Any other a name
+    can't show, and its two words read as one:
+    * a word that starts with a digit, with the word before it:
+      `TEXTURE_2D` is `Texture2d`. A letter of no case is as a digit,
+      and a word of such letters alone has no boundary after it either;
+    * after a word that ends in a capital, digits after it or not
+      (`WebGL`, `WebGL2`, and a word of one letter, a capital in the
+      name), a word whose first letter no lowercase letter follows:
+      * a word of one letter: `WebGL` and `x` are `WebGLX`, read `Web`,
+        `GLX`;
+      * a word that starts with two capitals: `WebGL` and `CSSRule` are
+        `WebGLCSSRule`, read `Web`, `GLCSS`, `Rule`;
+      * a word that starts with a letter and a digit: `"X-B3-TraceId"`
+        is `XB3TraceId`, read `XB3`, `Trace`, `Id`, and the parameter of
+        a property of that name `xb3TraceId`;
+    * a part's first word from its next, where the first is one
+      lowercase letter and so one of these once it is a capital: `sRGB`
+      is `SRGB`, one word, as an arm and as a part (`WebGLSRGB`), where
+      `eTag` is `ETag`, read `E`, `Tag`.
+* Two names whose words are the same letters and digits, whatever their
+  case and however they are divided, are one name to a generator that
+  recases them: `GET`, `Get` and `get`, `innerHTML` and `InnerHtml`,
+  `Get_2` and `Get2`. A name's key is its words in lowercase, joined,
+  which every casing of it keeps.
+  * A name that binds JS is as the source writes it, so two of one key
+    may stand in one scope (`class URL` beside `class Url`, a property
+    `innerHTML` beside `innerHtml`), and are a generator's to tell apart.
+  * A synthesized declaration has the key of no other declaration of
+    its scope, and a synthesized arm of no other arm of its enum. An arm
+    takes the next number its enum has free, by key too, after its own
+    spelling: `"GET" | "get" | "Get" | "g-e-t"` is `GET`, `Get2`, `Get3`,
+    `GET4`. An arm of a number is that number, which nothing recases:
+    `404` beside `"404"` is `404`, `N404`. A declaration takes its next
+    name ([LOWERING.md](LOWERING.md#synthesized-names)).
 * `@js(name = "...")` renames a single segment: the IR name is the escaped
   or synthesized name, and the JS name is the string. Dots are never allowed.
   Paths come from nesting.
@@ -421,8 +453,9 @@ the global writes it rooted: `at(r: .Range): IRange;`.
     `declare const Cloudflare: Cloudflare` beside `interface Cloudflare`
     is `@js(name = "Cloudflare") get cloudflare(): Cloudflare;`, keyed
     `get:cloudflare()`. `URL` becomes `url`.
-  * Where a type, another value or a namespace of the container has the
-    new name, or it is the name itself, it is numbered: `env2`, `env3`.
+  * Where a type or a namespace of the container has the new name,
+    another value has its key, or it is the name itself, it is numbered:
+    `env2`, `env3`.
   * A getter and setter of one value take one name.
   * A function the language exports is renamed the same way, and JS sees
     its JS name: `@js(name = "Reply") export reply(text: str): Reply;` has
@@ -1261,8 +1294,8 @@ The producer writes these from a dictionary's `.d.ts`:
   get "@cf/a-b"(): str;
   ```
 
-  The name is numbered where a property of the dictionary has it
-  (`cfAB2` beside a property `cfAB`), is a lone digit's word (`"0"` is
+  The name is numbered where a property of the dictionary has its key
+  (`cfAB2` beside a property `cfAB` or `cf_ab`), is a lone digit's word (`"0"` is
   `zero`), starts with `n` where its words otherwise start with a digit
   (`"2d"` is `n2d`), and is `empty` where it has no word. A property named `null`, `true`, `false` or `undefined` is the
   parameter `null_`: the word alone would read as the literal. A
@@ -1470,8 +1503,9 @@ until(other: OtherKind): Duration;
   `Zero`) and any other that starts with a digit after `N` (`"404"` is
   `N404`, `"2d"` `N2d`), a path by its last name (`Blob`, an
   enum's `ZonedLike`), any other type by its type's word (`Str`, `F64`,
-  `U8Vec`), the string that ends string literals `Other`, and two that
-  would share one told apart (`F64Array`, `F64Array2`).
+  `U8Vec`), the string that ends string literals `Other`, and two of one
+  key ([§4](#4-names-and-containers)) told apart by a number
+  (`F64Array`, `F64Array2`; `"GET" | "get"` is `GET`, `Get2`).
 * **An arm names no type parameter.** An enum has none, so an arm that
   is one, or names one, is declared with `Any` in its place: `T |
   number[]` is `enum … { Any(Any); F64Array(arr<f64>); }`. The `Any` arm

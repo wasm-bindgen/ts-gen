@@ -40,7 +40,7 @@ use crate::parse::scope::{Binding, ScopeId};
 use crate::parse::types::{primitive, simplify_intersection};
 use crate::util::diagnostics::DiagnosticCollector;
 use crate::util::naming::{
-    dedup_names, owned, spelling_pascal, to_enum_variant, to_pascal_case, LocalScope, Suffix,
+    dedup_names, owned, spelling_pascal, to_enum_variant, to_pascal_case, Used,
 };
 
 pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
@@ -119,7 +119,7 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
             enum_names: HashMap::new(),
             dict_names: HashMap::new(),
             done: HashMap::new(),
-            used: LocalScope::with_claimed(names),
+            used: Used::from_iter(names),
             short: RefCell::new(HashMap::new()),
             diag,
             depth: 0,
@@ -374,7 +374,7 @@ struct Eval<'g> {
     /// Non-generic aliases rewritten so far. One is evaluated when first
     /// used, so a utility over an alias reads its result, not its target.
     done: HashMap<TypeId, TypeKind>,
-    used: LocalScope,
+    used: Used,
     /// Each short instance name given, by the instantiation it names.
     short: RefCell<HashMap<String, String>>,
     diag: DiagnosticCollector,
@@ -2200,7 +2200,7 @@ impl<'g> Eval<'g> {
         if let Some(name) = self.enum_names.get(&key) {
             return TypeRef::ident(name.clone());
         }
-        let name = self.used.declare(hint, Suffix::Pascal);
+        let name = self.used.declare(hint);
         self.enum_names.insert(key.clone(), name.clone());
         self.synths.push(Synth {
             name: name.clone(),
@@ -2337,7 +2337,7 @@ impl<'g> Eval<'g> {
         if let Some(same) = same {
             return Some(reference(same.name.clone()));
         }
-        let name = self.used.declare(hint, Suffix::Pascal);
+        let name = self.used.declare(hint);
         self.dict_names.entry(key).or_default().push(DictName {
             anchor: place.anchor,
             asked: hint.to_string(),
@@ -2558,7 +2558,7 @@ fn fallback(ty: &TypeRef) -> TypeRef {
 /// far: an instantiation keeps its own at every use.
 #[derive(Clone, Copy)]
 pub(crate) struct Taken<'a> {
-    used: &'a LocalScope,
+    used: &'a Used,
     short: &'a RefCell<HashMap<String, String>>,
 }
 
@@ -3104,7 +3104,7 @@ mod tests {
             "PickUnitTimeUnitHour"
         );
         // A short name a declaration already has keeps the full spelling.
-        let used = LocalScope::with_claimed(["PluralizeTimeUnit"]);
+        let used = Used::from_iter(["PluralizeTimeUnit"]);
         let short = RefCell::new(HashMap::new());
         let taken = Some(Taken {
             used: &used,

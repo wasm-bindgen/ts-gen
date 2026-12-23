@@ -80,6 +80,10 @@ pub(crate) fn value(js: &str) -> String {
     escape_member(&camel(&crate::util::naming::to_pascal_case(js)))
 }
 
+/// Whether `a` and `b` are one name to a generator, which reads a name's
+/// words: what a name that is made up is kept apart from another by.
+pub(crate) use naming::same;
+
 /// `name`, or `name2`, `name3`, … , the first that `taken` refuses.
 pub(crate) fn unique(name: &str, mut taken: impl FnMut(&str) -> bool) -> String {
     if !taken(name) {

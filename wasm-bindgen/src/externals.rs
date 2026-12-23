@@ -17,6 +17,8 @@
 
 use std::collections::HashMap;
 
+use crate::naming::{module_path, rustify, Kind};
+
 /// A resolved Rust path for an external type.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RustPath {
@@ -263,10 +265,12 @@ impl ExternalMap {
         }
     }
 
-    /// Resolve a type name imported from a module to a Rust path.
+    /// Resolve a type name imported from a module to a Rust path. `rust`
+    /// is the name the module's bindings declare it under, which a
+    /// mapping of the module names it by.
     ///
     /// Returns `None` if no mapping exists (caller should fall back to JsValue).
-    pub fn resolve(&self, type_name: &str, from_module: &str) -> Option<RustPath> {
+    pub fn resolve(&self, type_name: &str, rust: &str, from_module: &str) -> Option<RustPath> {
         // 1. User-supplied explicit type map (highest priority)
         if let Some(rust_path) = self.type_map.get(type_name) {
             return Some(RustPath {
@@ -275,7 +279,7 @@ impl ExternalMap {
         }
 
         // 2. and 3. The module's own mapping, then a wildcard's
-        if let Some(path) = self.resolve_in_module(type_name, from_module) {
+        if let Some(path) = self.resolve_in_module(rust, from_module) {
             return Some(path);
         }
 
@@ -290,22 +294,25 @@ impl ExternalMap {
     /// Resolve a name by the mappings of the module that exports it
     /// alone: the module's own, then the longest wildcard prefix's. No
     /// mapping of a type name applies, nor a default, which are of the
-    /// globals.
-    pub fn resolve_in_module(&self, type_name: &str, from_module: &str) -> Option<RustPath> {
+    /// globals. The path is the one the module's bindings have: `rust`,
+    /// the Rust name they declare the type under, in the Rust module of
+    /// the rest of the specifier (`node:fs/promises` under `node:*` is
+    /// `fs::promises`).
+    pub fn resolve_in_module(&self, rust: &str, from_module: &str) -> Option<RustPath> {
         if let Some(rust_crate) = self.module_map.get(from_module) {
             return Some(RustPath {
-                path: format!("{rust_crate}::{type_name}"),
+                path: format!("{rust_crate}::{rust}"),
             });
         }
         let (prefix, rust_crate) = self
             .wildcard_map
             .iter()
             .find(|(prefix, _)| from_module.starts_with(prefix))?;
-        let rust_module = from_module[prefix.len()..].replace('/', "::");
+        let rust_module = module_path(&from_module[prefix.len()..]).join("::");
         Some(RustPath {
             path: match rust_module.is_empty() {
-                true => format!("{rust_crate}::{type_name}"),
-                false => format!("{rust_crate}::{rust_module}::{type_name}"),
+                true => format!("{rust_crate}::{rust}"),
+                false => format!("{rust_crate}::{rust_module}::{rust}"),
             },
         })
     }
@@ -322,10 +329,12 @@ impl ExternalMap {
 
     /// Resolve a qualified type path (`Intl.Locale`) that names no
     /// declaration: an explicit mapping of the path, then the longest
-    /// wildcard namespace mapping covering it (`Intl.*=my_intl::*` maps
-    /// `Intl.Locale` to `my_intl::Locale`, and a nested `Intl.A.B` to
-    /// `my_intl::A::B`), then the built-in defaults.
-    pub fn resolve_qualified(&self, path: &str) -> Option<RustPath> {
+    /// wildcard namespace mapping covering it, then the built-in
+    /// defaults. A wildcard's path is the one the namespace's bindings
+    /// have, each namespace a module and the type under `rust`, its Rust
+    /// name: `Intl.*=my_intl::*` maps `Intl.Locale` to `my_intl::Locale`
+    /// and a nested `Intl.A.DOMFormat` to `my_intl::a::DomFormat`.
+    pub fn resolve_qualified(&self, path: &str, rust: &str) -> Option<RustPath> {
         if let Some(rust_path) = self.type_map.get(path) {
             return Some(RustPath {
                 path: rust_path.clone(),
@@ -333,8 +342,12 @@ impl ExternalMap {
         }
         for (prefix, rust_prefix) in &self.namespace_wildcard_map {
             if let Some(rest) = path.strip_prefix(prefix.as_str()) {
+                let mut inner: Vec<&str> = rest.split('.').collect();
+                inner.pop();
+                let mods = inner.iter().map(|ns| rustify(Kind::Value, ns) + "::");
+                let mods: String = mods.collect();
                 return Some(RustPath {
-                    path: format!("{rust_prefix}::{}", rest.replace('.', "::")),
+                    path: format!("{rust_prefix}::{mods}{rust}"),
                 });
             }
         }
@@ -361,11 +374,11 @@ mod tests {
         let mut map = ExternalMap::new();
         map.add_mapping("Blob=::web_sys::Blob");
 
-        let result = map.resolve("Blob", "node:buffer");
+        let result = map.resolve("Blob", "Blob", "node:buffer");
         assert_eq!(result.unwrap().path, "::web_sys::Blob");
 
         // Unknown type returns None
-        assert!(map.resolve("Unknown", "node:buffer").is_none());
+        assert!(map.resolve("Unknown", "Unknown", "node:buffer").is_none());
     }
 
     #[test]
@@ -373,11 +386,11 @@ mod tests {
         let mut map = ExternalMap::new();
         map.add_mapping("node:buffer=node_buffer_sys");
 
-        let result = map.resolve("Blob", "node:buffer");
+        let result = map.resolve("Blob", "Blob", "node:buffer");
         assert_eq!(result.unwrap().path, "node_buffer_sys::Blob");
 
         // Different module not mapped
-        assert!(map.resolve("Foo", "node:http").is_none());
+        assert!(map.resolve("Foo", "Foo", "node:http").is_none());
     }
 
     #[test]
@@ -385,10 +398,10 @@ mod tests {
         let mut map = ExternalMap::new();
         map.add_mapping("node:*=node_sys::*");
 
-        let result = map.resolve("Blob", "node:buffer");
+        let result = map.resolve("Blob", "Blob", "node:buffer");
         assert_eq!(result.unwrap().path, "node_sys::buffer::Blob");
 
-        let result2 = map.resolve("Server", "node:http");
+        let result2 = map.resolve("Server", "Server", "node:http");
         assert_eq!(result2.unwrap().path, "node_sys::http::Server");
     }
 
@@ -400,13 +413,23 @@ mod tests {
         assert_eq!(of("x:foo").as_deref(), Some("crate::ext::Blob"));
         assert_eq!(of("node:buffer").as_deref(), Some("node_sys::buffer::Blob"));
         assert_eq!(of("node:").as_deref(), Some("node_sys::Blob"));
+        assert_eq!(
+            of("node:fs-extra/v2").as_deref(),
+            Some("node_sys::fs_extra::v2::Blob")
+        );
         // No mapping of the type's name, and no default.
         assert_eq!(of("other"), None);
         assert_eq!(map.resolve_in_module("Headers", "other"), None);
-        assert_eq!(map.resolve("Blob", "other").unwrap().path, "my::Blob");
-        assert_eq!(map.resolve("Blob", "x:foo").unwrap().path, "my::Blob");
         assert_eq!(
-            map.resolve("Headers", "other").unwrap().path,
+            map.resolve("Blob", "Blob", "other").unwrap().path,
+            "my::Blob"
+        );
+        assert_eq!(
+            map.resolve("Blob", "Blob", "x:foo").unwrap().path,
+            "my::Blob"
+        );
+        assert_eq!(
+            map.resolve("Headers", "Headers", "other").unwrap().path,
             "::web_sys::Headers"
         );
     }
@@ -418,11 +441,11 @@ mod tests {
         map.add_mapping("Blob=::web_sys::Blob");
 
         // Explicit wins
-        let result = map.resolve("Blob", "node:buffer");
+        let result = map.resolve("Blob", "Blob", "node:buffer");
         assert_eq!(result.unwrap().path, "::web_sys::Blob");
 
         // Wildcard for non-explicit types
-        let result2 = map.resolve("Buffer", "node:buffer");
+        let result2 = map.resolve("Buffer", "Buffer", "node:buffer");
         assert_eq!(result2.unwrap().path, "node_sys::buffer::Buffer");
     }
 
@@ -432,11 +455,11 @@ mod tests {
         map.add_mappings("Blob=::web_sys::Blob, node:*=node_sys::*");
 
         assert_eq!(
-            map.resolve("Blob", "node:buffer").unwrap().path,
+            map.resolve("Blob", "Blob", "node:buffer").unwrap().path,
             "::web_sys::Blob"
         );
         assert_eq!(
-            map.resolve("Server", "node:http").unwrap().path,
+            map.resolve("Server", "Server", "node:http").unwrap().path,
             "node_sys::http::Server"
         );
     }
@@ -445,7 +468,7 @@ mod tests {
     fn test_web_sys_default_resolves_known_types() {
         let map = ExternalMap::new();
         assert_eq!(
-            map.resolve("Blob", "irrelevant").unwrap().path,
+            map.resolve("Blob", "Blob", "irrelevant").unwrap().path,
             "::web_sys::Blob"
         );
         assert_eq!(
@@ -460,7 +483,7 @@ mod tests {
         let mut map = ExternalMap::new();
         map.add_mapping("Blob=my_crate::CustomBlob");
         assert_eq!(
-            map.resolve("Blob", "any").unwrap().path,
+            map.resolve("Blob", "Blob", "any").unwrap().path,
             "my_crate::CustomBlob"
         );
     }
@@ -473,7 +496,7 @@ mod tests {
         let mut map = ExternalMap::new();
         map.add_mapping("node:buffer=node_buffer_sys");
         assert_eq!(
-            map.resolve("Blob", "node:buffer").unwrap().path,
+            map.resolve("Blob", "Blob", "node:buffer").unwrap().path,
             "node_buffer_sys::Blob"
         );
     }
@@ -482,14 +505,14 @@ mod tests {
     fn test_clear_defaults_disables_web_sys() {
         let mut map = ExternalMap::new();
         map.clear_defaults();
-        assert!(map.resolve("Blob", "any").is_none());
+        assert!(map.resolve("Blob", "Blob", "any").is_none());
         assert!(map.resolve_type("Headers").is_none());
         assert_eq!(
             map.resolve_type("URIError").unwrap().path,
             "::js_sys::UriError"
         );
         assert_eq!(
-            map.resolve_qualified("Intl.Locale").unwrap().path,
+            map.resolve_qualified("Intl.Locale", "Locale").unwrap().path,
             "::js_sys::Intl::Locale"
         );
     }
@@ -498,24 +521,24 @@ mod tests {
     fn test_qualified_defaults_and_overrides() {
         let mut map = ExternalMap::new();
         assert_eq!(
-            map.resolve_qualified("Intl.DateTimeFormatOptions")
+            map.resolve_qualified("Intl.DateTimeFormatOptions", "DateTimeFormatOptions")
                 .unwrap()
                 .path,
             "::js_sys::Intl::DateTimeFormatOptions"
         );
         // Only the qualified path maps: a bare `Locale` is another name.
         assert!(map.resolve_type("Locale").is_none());
-        assert!(map.resolve_qualified("Intl.Missing").is_none());
+        assert!(map.resolve_qualified("Intl.Missing", "Missing").is_none());
 
         map.add_mapping("Intl.DateTimeFormatOptions=my::Opts");
         assert_eq!(
-            map.resolve_qualified("Intl.DateTimeFormatOptions")
+            map.resolve_qualified("Intl.DateTimeFormatOptions", "DateTimeFormatOptions")
                 .unwrap()
                 .path,
             "my::Opts"
         );
         assert_eq!(
-            map.resolve_qualified("Intl.Locale").unwrap().path,
+            map.resolve_qualified("Intl.Locale", "Locale").unwrap().path,
             "::js_sys::Intl::Locale"
         );
     }
@@ -527,22 +550,24 @@ mod tests {
         map.add_mapping("Intl.Locale=my::Locale");
         // Explicit beats the wildcard, which beats the defaults.
         assert_eq!(
-            map.resolve_qualified("Intl.Locale").unwrap().path,
+            map.resolve_qualified("Intl.Locale", "Locale").unwrap().path,
             "my::Locale"
         );
         assert_eq!(
-            map.resolve_qualified("Intl.DateTimeFormatOptions")
+            map.resolve_qualified("Intl.DateTimeFormatOptions", "DateTimeFormatOptions")
                 .unwrap()
                 .path,
             "my_intl::DateTimeFormatOptions"
         );
         assert_eq!(
-            map.resolve_qualified("Intl.A.B").unwrap().path,
-            "my_intl::A::B"
+            map.resolve_qualified("Intl.A.DOMFormat", "DomFormat")
+                .unwrap()
+                .path,
+            "my_intl::a::DomFormat"
         );
-        assert!(map.resolve_qualified("Other.Locale").is_none());
+        assert!(map.resolve_qualified("Other.Locale", "Locale").is_none());
         // A namespace wildcard isn't a module prefix.
-        assert!(map.resolve("Locale", "Intl.x").is_none());
+        assert!(map.resolve("Locale", "Locale", "Intl.x").is_none());
     }
 
     #[test]
@@ -550,7 +575,7 @@ mod tests {
         let mut map = ExternalMap::new();
         map.add_mapping("node:*=node_sys::*");
 
-        let result = map.resolve("ReadableStream", "node:stream/web");
+        let result = map.resolve("ReadableStream", "ReadableStream", "node:stream/web");
         assert_eq!(
             result.unwrap().path,
             "node_sys::stream::web::ReadableStream"

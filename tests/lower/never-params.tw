@@ -1,7 +1,7 @@
 // parse (x2) warning: Found export declaration without --lib-name; treating as global
-// `Fallback`: parameter `value` is `never`, so the overload is uncallable and isn't lowered
-// `Second`: parameter `b` is `never`, so the overload is uncallable and isn't lowered
-// `Gone`: parameter `x` is `never`, so the overload is uncallable and isn't lowered
+// `fallback`: parameter `value` is `never`, so the overload is uncallable and isn't lowered
+// `second`: parameter `b` is `never`, so the overload is uncallable and isn't lowered
+// `gone`: parameter `x` is `never`, so the overload is uncallable and isn't lowered
 ir 1;
 
 enum Unit_ {

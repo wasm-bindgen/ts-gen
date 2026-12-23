@@ -588,7 +588,8 @@ impl<'a> Gen<'a> {
                 // the type a mapping of the module has for it.
                 Base::Module(spec) | Base::Lib(_, Some(spec)) => {
                     let name = path.segments.last()?;
-                    let mapped = self.externals.resolve_in_module(name, spec)?;
+                    let rust = rustify(Kind::Type, name);
+                    let mapped = self.externals.resolve_in_module(&rust, spec)?;
                     Some(self.root_relative(mapped.path.parse().ok()?, at))
                 }
                 _ => self.external_path(

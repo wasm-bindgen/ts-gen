@@ -3,20 +3,21 @@
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_test::*;
 
-use ts_gen_integration_tests::web_sys_casing::{GpuSupportedLimits, Url, VideoPixelFormat};
+use ts_gen_integration_tests::web_sys_casing::{GpuSupportedLimits, Url2, VideoPixelFormat};
 
 #[wasm_bindgen(inline_js = "export function keys(o) { return Object.keys(o).join(); }")]
 extern "C" {
     fn keys(o: &JsValue) -> String;
 }
 
-/// `URL` is `Url`, and binds the JS class by `js_name` and `js_class`.
+/// `URL`, which a declared `Url` keeps its name from, is `Url2`, and
+/// binds the JS class by `js_name` and `js_class`.
 #[wasm_bindgen_test]
 fn test_cased_class_binds_its_js_name() {
-    let url = Url::new("https://example.com/").unwrap();
-    assert!(JsValue::from(url).is_instance_of::<Url>());
-    assert!(Url::can_parse("https://example.com"));
-    assert!(!Url::can_parse("not a url"));
+    let url = Url2::new("https://example.com/").unwrap();
+    assert!(JsValue::from(url).is_instance_of::<Url2>());
+    assert!(Url2::can_parse("https://example.com"));
+    assert!(!Url2::can_parse("not a url"));
 }
 
 #[wasm_bindgen_test]

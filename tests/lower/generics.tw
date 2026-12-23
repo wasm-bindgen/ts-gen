@@ -1,13 +1,13 @@
 // parse (x1) warning: `AiModelList[Name]["inputs"]` could not be evaluated, approximating as `indexed access type`
 // parse (x1) warning: `Promise<AiModelList[Name]["postProcessedOutputs"]>` could not be evaluated, approximating as `Promise<indexed access type>`
-// `View.New`: the constructor's own type parameter `S` reads as `Store`
-// `View.New`: the constructor's own type parameter `T` reads as `Any`
+// `View.new`: the constructor's own type parameter `S` reads as `Store`
+// `View.new`: the constructor's own type parameter `T` reads as `Any`
 // `first.T extends Signal[]`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `Amount`: the literal type ``${number} ${T}`` widens to `str`
 // `--bound Crate.T` names no type parameter, so it is unused
 // `Stepper#next()`: the result reads `Step<T> | Done<R>`, whose arms `Step` and `Done` can't be told apart (an object): each reads as `Step`
-// `Stepper.Next`: the arm `Step<T>` of a union reads as `Step<Any>`
-// `Stepper.Next`: the arm `Done<R>` of a union reads as `Done<Any>`
+// `Stepper.next`: the arm `Step<T>` of a union reads as `Step<Any>`
+// `Stepper.next`: the arm `Done<R>` of a union reads as `Done<Any>`
 // `Ai#run(Name,AiModelList[Name]["inputs"])`: the result reads `AiModelListPostProcessedOutputsKind`, whose arms `TextModelPostProcessedOutputs` and `ImageModelPostProcessedOutputs` can't be told apart (an object): each reads as `TextModelPostProcessedOutputs`
 ir 1;
 

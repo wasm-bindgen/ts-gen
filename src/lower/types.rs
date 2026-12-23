@@ -24,8 +24,11 @@ pub(crate) struct Tcx {
     pub scope: ScopeId,
     /// Where the use is: paths print relative to it.
     pub place: Place,
-    /// The name of the use: a property, callable or parameter.
+    /// The name of the use, a property, callable or parameter, as the part
+    /// it is of a name made up for the use.
     pub anchor: String,
+    /// That name as the source writes it, which a diagnostic says.
+    pub written: String,
     /// What of its owner the use is.
     pub site: Site,
     /// The enclosing type, which TS `this` names.
@@ -66,11 +69,12 @@ pub(crate) enum Site {
 }
 
 impl Tcx {
-    /// Where the use is, for diagnostics: `Owner.Anchor`.
+    /// Where the use is, for diagnostics: `Owner.member`, each as the
+    /// source writes it.
     pub fn location(&self) -> String {
         match &self.owner {
-            Some(o) if names::pascal(o) != self.anchor => format!("`{o}.{}`", self.anchor),
-            _ => format!("`{}`", self.anchor),
+            Some(o) if *o != self.written => format!("`{o}.{}`", self.written),
+            _ => format!("`{}`", self.written),
         }
     }
 
@@ -79,6 +83,7 @@ impl Tcx {
             scope,
             place: place.clone(),
             anchor: names::pascal(anchor),
+            written: anchor.to_string(),
             site: Site::Value,
             this: None,
             subst: Rc::default(),
@@ -137,6 +142,7 @@ impl Tcx {
     pub fn anchored(&self, anchor: &str) -> Tcx {
         Tcx {
             anchor: names::pascal(anchor),
+            written: anchor.to_string(),
             ..self.clone()
         }
     }
@@ -156,10 +162,12 @@ impl Tcx {
         }
     }
 
-    /// The parameter `name` of the callable this is.
-    pub fn param(&self, name: &str) -> Tcx {
+    /// The parameter `name` of the callable this is, which the source
+    /// writes as `written`.
+    pub fn param(&self, name: &str, written: &str) -> Tcx {
         Tcx {
             anchor: names::pascal(name),
+            written: written.to_string(),
             site: Site::Param,
             ..self.clone()
         }
@@ -1033,7 +1041,7 @@ impl Lowerer<'_> {
         }
         self.union_aliases.insert(key, ty.clone());
         if self.stating.is_none() {
-            self.taken.insert(name.clone());
+            self.taken.claim(&name);
         }
         let decl = abi::Alias {
             meta: abi::Meta {
@@ -1364,10 +1372,18 @@ impl Lowerer<'_> {
         }
         let place = cx.place.clone();
         let base = names::escape_type(base);
-        let at = |n: &str| (place.module.clone(), place.child(n).ns);
-        let name = names::unique(&base, |n| self.declared.contains(&at(n)));
-        let (module, path) = at(&name);
-        self.taken.insert(name.clone());
+        // No declaration of the place has its words.
+        let beside = |n: &str| {
+            let words = ts_gen_abi::naming::key(n);
+            self.declared.iter().any(|(module, path)| {
+                let here = *module == place.module && path.len() == place.ns.len() + 1;
+                let named = |last: &String| ts_gen_abi::naming::key(last) == words;
+                here && path.starts_with(&place.ns) && path.last().is_some_and(named)
+            })
+        };
+        let name = names::unique(&base, beside);
+        let (module, path) = (place.module.clone(), place.child(&name).ns);
+        self.taken.claim(&name);
         self.declared.insert((module.clone(), path.clone()));
         self.made_up.insert((module, path));
         self.container(&place)
@@ -1801,7 +1817,7 @@ impl Lowerer<'_> {
         self.fn_aliases.insert(key);
         // No name is synthesized once the aliases are stated.
         if self.stating.is_none() {
-            self.taken.insert(name.clone());
+            self.taken.claim(&name);
         }
         let acx = Tcx::new(alias.body_scope, &place, &alias.name);
         let tparams = self.alias_tparams(&alias.type_params, &acx);
@@ -2527,7 +2543,7 @@ impl Lowerer<'_> {
         if !self.records.contains(name) && self.lacks(|| format!("the lib type `{name}`")) {
             return abi::Type::Any;
         }
-        self.taken.insert(name.to_string());
+        self.taken.claim(name);
         self.declared.insert((None, vec![name.to_string()]));
         self.records.insert(name);
         abi::Type::Named(abi::TypeRef {
@@ -2573,7 +2589,7 @@ impl Lowerer<'_> {
         }
         let entry = self.stubs.entry(name.to_string()).or_insert((kind, arity));
         entry.1 = entry.1.max(arity);
-        self.taken.insert(name.to_string());
+        self.taken.claim(name);
         self.declared.insert((None, vec![name.to_string()]));
         abi::Type::Named(abi::TypeRef {
             path: self.global_path(vec![name.to_string()], &cx.place),

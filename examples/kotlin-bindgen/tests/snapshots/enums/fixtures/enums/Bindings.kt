@@ -479,6 +479,14 @@ fun levelOrNumber(): LevelOrNumberResult {
     return decodeLevelOrNumberResult(r0, s1, s2)!!
 }
 
+fun request(method: Method) {
+    try { fixtures.enums.flat.request_Method(method.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun request(method: Method, enc: Enc) {
+    try { fixtures.enums.flat.request_Method_Enc(method.index, enc.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
 object Time {
     fun add(amount: Double, unit: Unit_) {
         try { fixtures.enums.flat.Time_add_f64_Unit(amount, unit.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -622,6 +630,28 @@ fun Shade.toJs(): JsAny {
 fun JsAny.toShade(): Shade {
     val r0 = fixtures.enums.flat.unbox_Shade(this)
     return Shade(r0)
+}
+
+/** `Method` as its box: its arm's JS value. */
+fun Method.toJs(): JsAny {
+    return fixtures.enums.flat.box_Method(this.index)!!
+}
+
+/** The `Method` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toMethod(): Method {
+    val r0 = fixtures.enums.flat.unbox_Method(this)
+    return Method.fromIndex(r0)
+}
+
+/** `Enc` as its box: its arm's JS value. */
+fun Enc.toJs(): JsAny {
+    return fixtures.enums.flat.box_Enc(this.index)!!
+}
+
+/** The `Enc` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toEnc(): Enc {
+    val r0 = fixtures.enums.flat.unbox_Enc(this)
+    return Enc.fromIndex(r0)
 }
 
 /** `More` as its box: its arm's JS value. */
@@ -1389,6 +1419,28 @@ value class Shade(val value: Int) {
     companion object {
         val Dark = Shade(1)
         val Light = Shade(2)
+    }
+}
+
+enum class Method(val index: Int) {
+    GET(1),
+    Get2(2),
+    Get3(3),
+    GET4(4);
+
+    companion object {
+        fun fromIndex(index: Int): Method = entries.first { it.index == index }
+    }
+}
+
+enum class Enc(val index: Int) {
+    Utf8(1),
+    UTF82(2),
+    Utf83(3),
+    Utf84(4);
+
+    companion object {
+        fun fromIndex(index: Int): Enc = entries.first { it.index == index }
     }
 }
 

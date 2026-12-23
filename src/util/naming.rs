@@ -1,9 +1,11 @@
 //! The names the parse model makes: `snake_case` and PascalCase forms of
 //! JS names, and names kept apart in one scope.
 
-use std::collections::HashSet;
-
 use convert_case::{Case, Casing};
+/// The names claimed in one scope, kept apart by their words: every name
+/// the parse makes up, a hoisted interface or enum or an arm, is the
+/// first free candidate against it.
+pub use ts_gen_abi::naming::Used;
 
 /// Convert a JS identifier to `snake_case`.
 ///
@@ -134,77 +136,12 @@ pub(crate) fn spelling_pascal(spelling: &str) -> String {
     }
 }
 
-/// Deduplicate names in-place by appending `_2`, `_3`, etc. to collisions.
+/// The arms of one enum, each kept apart from those before it by its
+/// words ([`Used`]): `GET`, `Get` is `GET`, `Get2`.
 pub fn dedup_names(names: &mut [String]) {
-    let mut scope = LocalScope::default();
+    let mut used = Used::default();
     for name in names.iter_mut() {
-        *name = scope.declare(name, Suffix::Snake);
-    }
-}
-
-/// How a claimed name is respelled when its candidate is taken.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Suffix {
-    /// `foo_2`, `foo_3`, …: a further name sharing a spelling.
-    Snake,
-    /// `Foo2`, `Foo3`, …: a further synthesised PascalCase type.
-    Pascal,
-}
-
-/// The names claimed in one scope.
-///
-/// Every name the parse invents, a synthesised interface or enum or an
-/// enum variant, resolves collisions the same way: the first free
-/// candidate against the scope's claimed set. Only the fallback spelling
-/// depends on what kind of name is being claimed, which is the [`Suffix`].
-#[derive(Debug, Default, Clone)]
-pub struct LocalScope {
-    claimed: HashSet<String>,
-}
-
-impl LocalScope {
-    /// A scope with `names` already claimed.
-    pub fn with_claimed<I, S>(names: I) -> Self
-    where
-        I: IntoIterator<Item = S>,
-        S: Into<String>,
-    {
-        Self {
-            claimed: names.into_iter().map(Into::into).collect(),
-        }
-    }
-
-    pub fn contains(&self, name: &str) -> bool {
-        self.claimed.contains(name)
-    }
-
-    /// Claim `name` exactly as spelled. Returns whether it was free.
-    pub fn claim(&mut self, name: impl Into<String>) -> bool {
-        self.claimed.insert(name.into())
-    }
-
-    /// Give a claimed name back, for a declaration that was named before
-    /// it turned out not to be emitted.
-    pub fn release(&mut self, name: &str) {
-        self.claimed.remove(name);
-    }
-
-    /// Claim `candidate`, or the first free respelling of it under
-    /// `suffix`, and return the name claimed.
-    pub fn declare(&mut self, candidate: &str, suffix: Suffix) -> String {
-        if self.claim(candidate) {
-            return candidate.to_string();
-        }
-        for n in 2u32.. {
-            let name = match suffix {
-                Suffix::Snake => format!("{candidate}_{n}"),
-                Suffix::Pascal => format!("{candidate}{n}"),
-            };
-            if self.claim(name.clone()) {
-                return name;
-            }
-        }
-        unreachable!("every scope has a free numbered name")
+        *name = used.declare(name);
     }
 }
 
@@ -213,14 +150,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn local_scope_respells_by_suffix() {
-        let mut scope = LocalScope::with_claimed(["foo", "Kind", "Kind2"]);
-        assert_eq!(scope.declare("bar", Suffix::Snake), "bar");
-        assert_eq!(scope.declare("foo", Suffix::Snake), "foo_2");
-        assert_eq!(scope.declare("foo", Suffix::Snake), "foo_3");
-        assert_eq!(scope.declare("Kind", Suffix::Pascal), "Kind3");
-        assert!(scope.contains("Kind3"));
-        assert!(!scope.claim("foo_3"));
+    fn a_scope_keeps_names_apart_by_their_words() {
+        let mut scope: Used = ["foo", "Kind", "Kind2", "ReqTLSOptions"]
+            .into_iter()
+            .collect();
+        assert_eq!(scope.declare("bar"), "bar");
+        assert_eq!(scope.declare("Foo"), "Foo2");
+        assert_eq!(scope.declare("Kind"), "Kind3");
+        assert_eq!(scope.declare("ReqTlsOptions"), "ReqTlsOptions2");
+        assert!(scope.contains("KIND3") && !scope.claim("req_tls_options2"));
+        scope.release("ReqTlsOptions2");
+        assert!(scope.contains("ReqTlsOptions") && !scope.contains("ReqTlsOptions2"));
     }
 
     #[test]
@@ -250,10 +190,17 @@ mod tests {
     }
 
     #[test]
+    fn dedup_names_keeps_arms_apart_by_their_words() {
+        let mut names: Vec<String> = ["GET", "Get", "Get", "GET"].map(String::from).into();
+        dedup_names(&mut names);
+        assert_eq!(names, ["GET", "Get2", "Get3", "GET4"]);
+    }
+
+    #[test]
     fn dedup_names_never_lands_on_a_later_name() {
         let mut names: Vec<String> = ["A", "A", "A_2"].map(String::from).into();
         dedup_names(&mut names);
-        assert_eq!(names, ["A", "A_2", "A_2_2"]);
+        assert_eq!(names, ["A", "A2", "A_22"]);
     }
 
     #[test]
@@ -365,13 +312,13 @@ mod tests {
             "Other".to_string(),
         ];
         dedup_names(&mut names);
-        assert_eq!(names, &["TextPlain", "TextPlain_2", "Other"]);
+        assert_eq!(names, &["TextPlain", "TextPlain2", "Other"]);
     }
 
     #[test]
     fn test_dedup_names_triple_collision() {
         let mut names = vec!["A".to_string(), "A".to_string(), "A".to_string()];
         dedup_names(&mut names);
-        assert_eq!(names, &["A", "A_2", "A_3"]);
+        assert_eq!(names, &["A", "A2", "A3"]);
     }
 }

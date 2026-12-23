@@ -34,12 +34,27 @@ pub fn rustify(kind: Kind, name: &str) -> String {
 
 /// A JS name with the words web-sys sets apart before casing: `HTML`
 /// ends a word, and `1D`, `2D` and `3D` are words of their own, so
-/// `HTMLHRElement` is `HtmlHrElement` and `scale3D` `scale_3d`.
+/// `HTMLHRElement` is `HtmlHrElement` and `scale3D` `scale_3d`. A `D`
+/// before a lowercase letter starts the word after the digit, which no
+/// name of WebIDL has: `D1Database` is `D1` and `Database`.
 fn fixed(name: &str) -> String {
-    name.replace("HTML", "HTML_")
-        .replace("1D", "_1d")
-        .replace("2D", "_2d")
-        .replace("3D", "_3d")
+    let name = name.replace("HTML", "HTML_");
+    let mut out = String::with_capacity(name.len() + 2);
+    let mut chars = name.chars().peekable();
+    while let Some(c) = chars.next() {
+        let mut after = chars.clone();
+        let dimension = matches!(c, '1' | '2' | '3')
+            && after.next() == Some('D')
+            && !after.next().is_some_and(char::is_lowercase);
+        match dimension {
+            true => {
+                chars.next();
+                out.extend(['_', c, 'd']);
+            }
+            false => out.push(c),
+        }
+    }
+    out
 }
 
 /// Rust module path for a JS module specifier, one snake_case segment per
@@ -54,7 +69,7 @@ pub fn module_path(specifier: &str) -> Vec<String> {
                 .chars()
                 .filter(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))
                 .collect();
-            snake(&component)
+            rustify(Kind::Value, &component)
         })
         .filter(|segment| !segment.is_empty())
         .collect()
@@ -81,7 +96,7 @@ fn snake(name: &str) -> String {
 /// (`$data` → `data`, `@cf/model` → `cf_model`). Keywords and a leading
 /// digit are left to `make_ident`, after prefixes like `set_` are composed.
 pub fn snake_ident(js_name: &str) -> String {
-    ident_chars(&snake(js_name))
+    ident_chars(&rustify(Kind::Value, js_name))
 }
 
 /// The `snake_case` name part a string literal gives a binding: its words,
@@ -96,7 +111,7 @@ pub fn literal_snake(literal: &str) -> String {
     if words.is_empty() {
         return symbol_words(literal).map_or_else(|| "empty".to_string(), |w| w.join("_"));
     }
-    snake(&words.join("_"))
+    rustify(Kind::Value, &words.join("_"))
 }
 
 /// The characters of `name` a Rust identifier can hold.
@@ -277,6 +292,46 @@ pub fn rust_name<'n>(local: &'n str, public: &'n str) -> &'n str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `1D`, `2D` and `3D` are words of their own where WebIDL has them,
+    /// at the end of a word: before a lowercase letter the `D` starts
+    /// the next word.
+    #[test]
+    fn a_dimension_is_a_word_at_the_end_of_one_alone() {
+        for (name, ty, value) in [
+            ("D1Database", "D1Database", "d1_database"),
+            (
+                "D1DatabaseSession",
+                "D1DatabaseSession",
+                "d1_database_session",
+            ),
+            ("V1Deployment", "V1Deployment", "v1_deployment"),
+            ("S3Destination", "S3Destination", "s3_destination"),
+            ("getS3Data", "GetS3Data", "get_s3_data"),
+            (
+                "listV2Deployments",
+                "ListV2Deployments",
+                "list_v2_deployments",
+            ),
+            ("texImage2D", "TexImage2d", "tex_image_2d"),
+            (
+                "CanvasRenderingContext2D",
+                "CanvasRenderingContext2d",
+                "canvas_rendering_context_2d",
+            ),
+            (
+                "MAX_3D_TEXTURE_SIZE",
+                "Max3dTextureSize",
+                "max_3d_texture_size",
+            ),
+            ("is2D", "Is2d", "is_2d"),
+            ("Path2DInit", "Path2dInit", "path_2d_init"),
+            ("TEXTURE_2D_ARRAY", "Texture2dArray", "texture_2d_array"),
+        ] {
+            assert_eq!(rustify(Kind::Type, name), ty);
+            assert_eq!(rustify(Kind::Value, name), value);
+        }
+    }
 
     #[test]
     fn a_name_is_cased_by_its_kind() {

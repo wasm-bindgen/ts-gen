@@ -730,7 +730,9 @@ getter is, and a top-level setter method binds nothing.
   such names, cased by the kind of thing it names, as `web-sys` cases
   it, and no identifier is cased any other way. The name's words are
   set apart first: `HTML` ends a word (`HTML` → `HTML_`), and `1D`,
-  `2D` and `3D` are words of their own (`2D` → `_2d`). Then:
+  `2D` and `3D` are words of their own (`2D` → `_2d`) unless a
+  lowercase letter follows, where the `D` starts the next word:
+  `D1Database` is `D1` and `Database`, not `D` and `1D`. Then:
   * a type (class, interface, dictionary, enum, alias, type parameter,
     associated type) is the `UpperCamelCase` of that, as heck's
     `to_upper_camel_case`: a run of capitals is one word, and
@@ -753,6 +755,7 @@ getter is, and a top-level setter method binds nothing.
   | `WebGL2RenderingContext`   | `WebGl2RenderingContext`   |
   | `CanvasRenderingContext2D` | `CanvasRenderingContext2d` |
   | `WEBGL_draw_buffers`       | `WebglDrawBuffers`         |
+  | `D1Database`               | `D1Database`               |
   | `Element`                  | `Element`                  |
 
   | IR arm       | Rust variant |
@@ -771,14 +774,20 @@ getter is, and a top-level setter method binds nothing.
   | `texImage2D`            | `tex_image_2d`             |
   | `is2D`                  | `is_2d`                    |
   | `maxTextureDimension2D` | `max_texture_dimension_2d` |
+  | `getS3Data`             | `get_s3_data`              |
   | `getElementById`        | `get_element_by_id`        |
 
   This is the one rule, for every input. An `--external` mapping is
-  still keyed by the JS name.
+  still keyed by the JS name, and the path a mapping of a module or a
+  namespace gives a type ends in its Rust name
+  ([External type mapping](#external-type-mapping-and-web-platform-defaults)).
 * The name cased is the declaration's IR name, and `js_name` binds the
   JS name wherever the Rust identifier isn't it: `class DOMTokenList` is
   `#[wasm_bindgen(js_name = "DOMTokenList")] pub type DomTokenList;`,
   its constructors and statics bound with `js_class = "DOMTokenList"`.
+  An interface takes no `js_name`, as it binds no JS class to be an
+  instance of, and its constructor and statics are bound with `js_class`
+  as a class's are.
   `@js(name = …)` binds another JS name: `@js(name = "Queue") class Q` is
   `#[wasm_bindgen(js_name = "Queue")] pub type Q;`. A type its module
   exports under its JS name is named by that, and a namespace is named by
@@ -788,10 +797,13 @@ getter is, and a top-level setter method binds nothing.
   `DomTokenList(DomTokenList)`, the module of an event map's keys is the
   map's Rust name in snake case, and an external type is used under its
   JS name cased (`use ::web_sys::DomException;`).
-* Types of one Rust module whose names case alike are numbered, and
-  the first declared keeps the name: `URL` is `Url` and a `Url` declared
-  after it is `Url2`, bound with `js_name = "Url"`. A type a module
-  exports claims before one it doesn't. The `use` of an external type is
+* Types of one Rust module whose names case alike are numbered. The
+  one spelled as the Rust name keeps it, and then the first declared:
+  beside `Url`, `URL` is `Url2`, bound with `js_name = "URL"`, in either
+  order, and `URL` and `url` alone are `Url` and `Url2`. Every type the
+  IR declares there counts, in the output (`--export`) or not, so what
+  is exported renames no type. A type a module exports claims before
+  one it doesn't. The `use` of an external type is
   numbered the same way where a type the output declares, or the `use`
   of another path, has its name. Arms of one enum that case alike are
   numbered too, the first declared keeping the name: `BGRA` is `Bgra`
@@ -912,7 +924,8 @@ every fallible binding, `String`, `Option<T>`, `From`/`Default`/`Clone`
 in impls), so a declaration named like anything the 2021 prelude exports
 (`Result`, `Option`, `Box`, `Default`, `From`, …; the full list is
 `RUST_PRELUDE_RESERVED` in `wasm-bindgen/src/names.rs`) is suffixed the same
-way. It is not re-exported, since `pub use Result_ as Result;` would
+way, as is one cased as wasm-bindgen's `JsValue` or `JsCast` (`class
+JSValue` is `JsValue_`). It is not re-exported, since `pub use Result_ as Result;` would
 shadow the prelude `Result` again, so consumers write `Result_`.
 
 ## Classes
@@ -2825,8 +2838,9 @@ socket.add_event_listener("message", &on_event); // fn(Event), as before
 
 * `MapKey` is emitted once, with a module per declared map a twin can
   be called with: the map's name in snake case, holding a marker per
-  property in Pascal case. A property whose type isn't a non-generic
-  class or interface has no marker.
+  property, its key cased as a type is and numbered as types are where
+  two case alike (`Url` and, for `URL`, `Url2`). A property whose type
+  isn't a non-generic class or interface has no marker.
 * The twin wraps the plain binding, passing `K::KEY` for the key, so it
   is the same under `--experimental-generic-mono`. `_typed` closes the
   name as it does for an
@@ -4853,7 +4867,14 @@ The resolution order at each use site is:
    (`node:buffer=node_buffer_sys`) > wildcard module maps
    (`node:*=node_sys::*`). A qualified path also takes a wildcard
    namespace map (`Intl.*=my_intl::*`, which maps `Intl.Locale` to
-   `my_intl::Locale`), below its explicit maps.
+   `my_intl::Locale`), below its explicit maps. An explicit map's path
+   is used as given. A module's or a namespace's is the path the
+   bindings generated for it have: the rest of a wildcard's specifier
+   as a Rust module (`node:fs/promises` is `node_sys::fs::promises`),
+   each namespace as its module (`Intl.A.B` is `my_intl::a::B`), and
+   the type under its Rust name, cased and numbered as its module
+   numbers it. So `"node:url".URL` is `node_sys::url::Url`, and
+   `node_sys::url::Url2` where the module also declares a `Url`.
 3. **Built-in defaults**:
    * The web platform types: `Blob`, `Event`, `Headers`, `DOMException`,
      `ReadableStream`, `Response`, `URL`, `URLSearchParams`, `WebSocket`,

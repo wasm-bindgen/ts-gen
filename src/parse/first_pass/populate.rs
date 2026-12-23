@@ -15,7 +15,7 @@ use crate::parse::merge::{
 use crate::parse::scope::{ScopeArena, ScopeId};
 use crate::parse::types::{convert_ts_type_scoped, convert_type_params};
 use crate::util::diagnostics::DiagnosticCollector;
-use crate::util::naming::{to_snake_case, LocalScope};
+use crate::util::naming::{to_snake_case, Used};
 
 use super::converters::{
     convert_class_decl, convert_function_decl, convert_interface_decl, convert_string_enum,
@@ -36,7 +36,7 @@ struct PopulateCtx<'a, 'docs> {
     /// Read-only Phase 1 declarations (for looking up namespace child scopes).
     type_arena: &'a [ir::TypeDeclaration],
     /// Used-type-names set, owned by Phase 2 and lent to `ParseCtx`.
-    used_type_names: LocalScope,
+    used_type_names: Used,
     /// Synthesized-interface sink threaded through member conversion;
     /// the per-statement orchestration drains this between
     /// declarations.
@@ -121,8 +121,7 @@ pub fn populate_declarations<'a, 'docs>(
 ) -> Populated {
     let mut declarations = Vec::new();
     let file_ctx = super::file_context(program, lib_name);
-    let used_type_names =
-        LocalScope::with_claimed(registry.types.keys().map(|(_, name)| name.clone()));
+    let used_type_names = Used::from_iter(registry.types.keys().map(|(_, name)| name.clone()));
     let mut pcx = PopulateCtx {
         registry,
         lib_name,

@@ -97,8 +97,8 @@ impl Lowerer<'_> {
         let pending = self.pending_assoc.entry(p.owner).or_default();
         let name = names::unique(&names::escape_type(&base), |n| {
             self.taken.contains(n)
-                || params.iter().any(|tp| tp.name == n)
-                || pending.iter().any(|a| a.name == n)
+                || params.iter().any(|tp| names::same(&tp.name, n))
+                || pending.iter().any(|a| names::same(&a.name, n))
         });
         pending.push(Pending {
             name: name.clone(),

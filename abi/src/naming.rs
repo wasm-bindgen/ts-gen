@@ -249,8 +249,8 @@ pub fn identifier(words: String) -> String {
 /// a declared enum's: a number literal by the number as it is written
 /// (`404`, `-1`, `0.5`), a string literal or a path that is one word by
 /// the word as it is written (`BGRA`, `URL`: [`lone`]), and any other
-/// type by its [`arm_word`]. [`crate::union::decl`] tells apart two that
-/// share one.
+/// type by its [`arm_word`]. [`crate::union::decl`] tells apart two of
+/// one [`key`], the later by a number.
 pub fn arm_name(t: &Type) -> String {
     match t {
         Type::Lit(l @ (Literal::Int(_) | Literal::Float(_))) => crate::text::print_literal(l),
@@ -355,6 +355,27 @@ pub fn words(name: &str) -> Vec<&str> {
         }
     }
     out
+}
+
+/// What tells a name from another in its scope once a generator has
+/// recased both (IR.md §4): its words in lowercase, joined, which every
+/// casing of the name has. `GET`, `Get` and `get` are one name, as
+/// `innerHTML` and `InnerHtml` are. The name of a number's arm (`404`,
+/// `-1`) is the number, which nothing recases.
+pub fn key(name: &str) -> String {
+    let number = name.starts_with(|c: char| c == '-' || c.is_ascii_digit());
+    if number && crate::text::is_number(name) {
+        return name.to_string();
+    }
+    chunks(name)
+        .flat_map(str::chars)
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// Whether `a` and `b` are one name to a generator: of one [`key`].
+pub fn same(a: &str, b: &str) -> bool {
+    key(a) == key(b)
 }
 
 /// One word in upper camel case. A word with no lowercase letter is one
@@ -578,27 +599,51 @@ fn ends_with_word(name: &str, word: &str) -> bool {
         || head.ends_with('_')
 }
 
-#[derive(Default)]
-pub(crate) struct Used(HashSet<String>);
+/// The names of one scope, kept apart as a generator reads them: by
+/// [`key`], so one is taken where another of its words is, however that
+/// is spelled.
+#[derive(Clone, Debug, Default)]
+pub struct Used(HashSet<String>);
 
 impl Used {
-    fn claim(&mut self, name: &str) {
-        self.0.insert(name.to_string());
+    /// Takes `name`, and says whether it was free.
+    pub fn claim(&mut self, name: &str) -> bool {
+        self.0.insert(key(name))
     }
 
-    fn contains(&self, name: &str) -> bool {
-        self.0.contains(name)
+    pub fn contains(&self, name: &str) -> bool {
+        self.0.contains(&key(name))
     }
 
-    /// `name`, or `name2`, `name3`, … when it's taken.
-    pub(crate) fn declare(&mut self, name: &str) -> String {
-        let mut out = name.to_string();
-        let mut n = 2;
-        while self.0.contains(&out) {
-            out = format!("{name}{n}");
-            n += 1;
+    /// Gives `name` back, for what was named and then not declared.
+    pub fn release(&mut self, name: &str) {
+        self.0.remove(&key(name));
+    }
+
+    /// `name`, or `name2`, `name3`, … : the first that is free, which is
+    /// taken. A number is free by its words too, so `Get2` is passed over
+    /// beside a `get2`.
+    pub fn declare(&mut self, name: &str) -> String {
+        if self.claim(name) {
+            return name.to_string();
         }
-        self.0.insert(out.clone());
-        out
+        (2..)
+            .map(|n| format!("{name}{n}"))
+            .find(|numbered| self.claim(numbered))
+            .unwrap()
+    }
+}
+
+impl<S: AsRef<str>> Extend<S> for Used {
+    fn extend<I: IntoIterator<Item = S>>(&mut self, names: I) {
+        self.0.extend(names.into_iter().map(|n| key(n.as_ref())));
+    }
+}
+
+impl<S: AsRef<str>> FromIterator<S> for Used {
+    fn from_iter<I: IntoIterator<Item = S>>(names: I) -> Used {
+        let mut used = Used::default();
+        used.extend(names);
+        used
     }
 }
