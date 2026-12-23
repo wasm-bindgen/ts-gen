@@ -2591,7 +2591,7 @@ generator. The IR is unchanged by it.
 | `tls.<export>` | a size in bytes: a per-thread static, by the global the language exports its address as, which each promising call has its own of (§16); needs `stack = bridge` |
 | `refs` | `externref` (default) \| `index`: a reference on the core wire is an `i32` table slot (§13); not with `throws = js` |
 | protocol names | defaults (§19), each overridable |
-| `mangle` | off (default) \| `<module>`: what the language imports from the bridge is all of the one module, and it and the exports this spec names are C identifiers (§19) |
+| `mangle` | off (default) \| `<module>`: what the language imports from the bridge is all of the one module, under C identifiers, as are its exports but those the toolchain or a `rename` names (§19) |
 
 Presets:
 
@@ -4350,8 +4350,9 @@ Every bridge ↔ language protocol member is a (group, member) pair in the
 * Every default name is configurable, so fixed toolchain names (such as
   wasm-bindgen's `__instance_terminated`) can be mapped. A profile's
   `rename.<default> = <name>` renames an import group by its module
-  (`rename.tw:box = my:box`) and an export by its whole name
-  (`rename.tw:call:fn(u8) = cb_u8`). A module specifier isn't a protocol
+  (`rename.tw:box = my:box`) and an export by its whole name, a
+  protocol name or a key (`rename.tw:call:fn(u8) = cb_u8`). Two exports
+  of one name are an error. A module specifier isn't a protocol
   name, so it's never renamed. The profile is shared (§12): the bridge
   takes only the renamed name, and the lowered JSON gives each import and
   export by it.
@@ -4450,8 +4451,7 @@ under any other profile, each by a **symbol**:
 * every import `(M, N)` the bridge provides, of any kind, an IR member's
   and a `tw` operation's alike, is of the module `<module>`, under
   `twi__<M>__<N>`;
-* every export `N` this spec names, a key's and a `tw` name's, is under
-  `twx__<N>`.
+* every export `N` that is a key or a `tw` name is under `twx__<N>`.
 
 `M` and `N` are the import's module and name, the module after `rename`,
 and the export's name, in the tables above. `<M>` and `<N>` are those
@@ -4498,9 +4498,11 @@ The symbols are of the names this spec gives the language to declare. An
 export the toolchain names is read as it is written, since the language
 can't declare it otherwise: the memory, `__stack_pointer` and the export
 of a `tls.<export>` (§16), and any export a `rename` names, which is
-there to give the toolchain's name for it. An import's group is renamed
-and then escaped, since a module of its own is what the toolchain can't
-import.
+there to give the toolchain's name for it. So
+`rename.tw:terminated = __instance_terminated` is the export
+`__instance_terminated` with `mangle` as without it, and never a symbol
+of either name. An import's group is renamed and then escaped, since a
+module of its own is what the toolchain can't import.
 
 The prefixes are the bridge's. An import of the module under `twi__` that
 doesn't read back, or that names nothing the bridge provides, is an error,
@@ -4522,11 +4524,13 @@ declared. A setting for each would leave a module specifier to be
 mangled by a third rule.
 
 A generator in Rust doesn't state the rule: it takes each import and
-export from the profile (`Profile::import`, `Profile::export`). The
-lowered JSON gives each member's `"symbol"`, and every protocol name it
-has as the symbol. A generator reading it mangles by the rule the names
-it makes itself: the key of a mono variant (§13) or of an arm variant
-(§7), and the protocol names the JSON doesn't give.
+export from the profile (`Profile::import`, and `Profile::export` by an
+export's default name). The lowered JSON gives each member's `"symbol"`,
+and every protocol name it has as the language declares it. A generator
+reading it applies the rule to the names it makes itself: the key of a
+mono variant (§13) or of an arm variant (§7), and the protocol names the
+JSON doesn't give. An export of those that a `rename` names is as
+written, and any other the symbol of its default name.
 
 ## 20. End-to-end example
 

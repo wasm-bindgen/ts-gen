@@ -139,15 +139,19 @@
 //! exported class's `"path"`.
 //!
 //! A member's `"symbol"` is the name the language module imports or
-//! exports it by: its `"key"`, and under `mangle = <module>` (§19) the
-//! mangled symbol. Under `mangle` every name above is the one the
-//! language declares too: a `"module"` is the one module, a `"name"` is
-//! mangled, and so is a `"trampoline"` unless a `rename` gives it, which
-//! is as written. The status `"groups"` stay the names the symbols are
-//! made from. A name the generator makes itself it mangles itself, by
-//! §19's rule: the two above, the key of a mono variant (§13) or of an
-//! arm variant (§7), and every protocol name the JSON doesn't give (the
-//! allocator, the termination flag, `tw:table`, `tw:ret`, ...).
+//! exports it by: its `"key"`, the name a `rename` gives an export's,
+//! and otherwise under `mangle = <module>` (§19) the mangled symbol.
+//! Under `mangle` every name above is the one the language declares
+//! too: a `"module"` is the one module, a `"name"` is mangled, and so is
+//! a `"trampoline"` unless a `rename` gives it, which is as written. The
+//! status `"groups"` stay the names the symbols are made from. A name
+//! the generator makes itself it puts through §19's rule itself: the two
+//! above, the key of a mono variant (§13) or of an arm variant (§7), and
+//! every protocol name the JSON doesn't give (the allocator, the
+//! termination flag, `tw:table`, `tw:ret`, ...). An import's is its
+//! renamed group and its name, mangled. An export's is the name a
+//! `rename` gives its default, as written, and otherwise the default
+//! mangled.
 
 use std::cell::RefCell;
 use std::collections::HashSet;

@@ -107,10 +107,10 @@ impl Module {
                 Payload::ExportSection(r) => {
                     for e in r {
                         let e = e.map_err(wasm)?;
-                        // A name under the prefix is a symbol, but the
-                        // memory's, which the toolchain gives.
+                        // A name under the prefix is a symbol, but one
+                        // the profile gives as written.
                         let symbol = profile.mangle.is_some()
-                            && e.kind != ExternalKind::Memory
+                            && !profile.written(e.name)
                             && e.name.starts_with(mangle::EXPORT);
                         if symbol && mangle::export_of(e.name).is_none() {
                             return Err(Error::Module(format!(

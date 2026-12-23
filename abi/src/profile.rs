@@ -274,14 +274,16 @@ impl Profile {
 
     /// The export `default`, a key or a protocol export's default name, as
     /// the language module declares it: the name a `rename` gives it, as
-    /// written, and otherwise under `mangle` its symbol. What the toolchain
-    /// names isn't the profile's to mangle: the memory, the stack pointer
-    /// and a `tls` export are [`Profile::name`]'s, and theirs.
+    /// written, and otherwise under `mangle` its symbol. The memory and
+    /// the stack pointer are the toolchain's to name, so never a symbol,
+    /// as a `tls` export is, which the profile names itself.
     pub fn export(&self, default: &str) -> String {
+        let toolchains =
+            [crate::protocol::MEMORY, crate::protocol::STACK_POINTER].contains(&default);
         match (self.renames.get(default), &self.mangle) {
             (Some(to), _) => to.clone(),
-            (None, Some(_)) => crate::mangle::export(default),
-            (None, None) => default.into(),
+            (None, Some(_)) if !toolchains => crate::mangle::export(default),
+            (None, _) => default.into(),
         }
     }
 
@@ -292,9 +294,21 @@ impl Profile {
             return Some(default.clone());
         }
         match &self.mangle {
+            Some(_) if self.written(name) => Some(name.into()),
             Some(_) => crate::mangle::export_of(name),
             None => Some(name.into()),
         }
+    }
+
+    /// Whether the export `name` is one the profile gives as written,
+    /// which `mangle` leaves: a `rename`'s, the memory, the stack pointer
+    /// or a `tls` export.
+    pub fn written(&self, name: &str) -> bool {
+        self.renames.values().any(|to| to == name)
+            || self.tls.contains_key(name)
+            || [crate::protocol::MEMORY, crate::protocol::STACK_POINTER]
+                .iter()
+                .any(|d| self.name(d) == name)
     }
 
     /// Whether any category is carried in linear memory.

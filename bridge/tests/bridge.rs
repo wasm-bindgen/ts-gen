@@ -1203,7 +1203,8 @@ fn ignores_embedder_imports_it_cannot_type() {
 }
 
 /// Under `mangle` (§19) the bridge provides the one module's symbols
-/// alone, and reads no export that isn't one but the memory.
+/// alone, and reads no export that isn't one but what the profile gives
+/// as written.
 #[test]
 fn a_mangled_module_has_only_symbols() {
     let ir = text::parse("ir 1;\nclass C { f(v: str): u32; }").unwrap();
@@ -1247,6 +1248,25 @@ fn a_mangled_module_has_only_symbols() {
     assert_eq!(lang("__free"), "");
     let e = lang("twx___5f_5ffree");
     assert!(e.contains("it must export `__free` (Func)"), "{e}");
+    // So a `rename` can write another export's name.
+    for (profile, want) in [
+        (
+            "rename.tw:free = twx__tw_3arealloc, mangle = env",
+            "profile: `tw:realloc` and `tw:free` are both the export `twx__tw_3arealloc`",
+        ),
+        (
+            "rename.tw:free = alloc, rename.tw:realloc = alloc",
+            "profile: `tw:realloc` and `tw:free` are both the export `alloc`",
+        ),
+        (
+            "rename.tw:free = memory, mangle = env",
+            "profile: `memory` and `tw:free` are both the export `memory`",
+        ),
+    ] {
+        let p = Profile::parse(profile).unwrap();
+        let e = ts_gen_bridge::generate(&ir, &p, &wat::parse_str("(module)").unwrap());
+        assert_eq!(e.err().unwrap().to_string(), want);
+    }
     for (body, want) in [
         (
             import("env", "twi__tw_3Ajs_2fglobal__C_23f_28str_29"),
@@ -2028,6 +2048,34 @@ fn the_lowered_json_names_what_the_bridge_takes() {
     let lang = wat::parse_str(&written).unwrap_or_else(|e| panic!("{e}\n{written}"));
     if let Err(e) = ts_gen_bridge::generate(&ir, &mangled, &lang) {
         panic!("{e}\n{written}");
+    }
+    // A key is an export's whole name, renamed as any is.
+    let ir = text::parse("ir 1;\n\nexport namespace app { g(v: u32): u32; }\n").unwrap();
+    for profile in [
+        "rename.app.g(u32) = app_g",
+        "rename.app.g(u32) = app_g, mangle = env",
+    ] {
+        let p = Profile::parse(profile).unwrap();
+        assert_eq!(
+            json_str(&json::lower(&ir, &p), "members[0].symbol"),
+            "app_g"
+        );
+        let lang = |name: &str| {
+            let f = format!(
+                "(module (func (export {}) (param i32) (result i32) local.get 0))",
+                wat_str(name)
+            );
+            ts_gen_bridge::generate(&ir, &p, &wat::parse_str(f).unwrap())
+        };
+        lang("app_g").unwrap();
+        let e = lang(&Profile::parse("mangle = env").unwrap().export("app.g(u32)"));
+        assert!(
+            e.err()
+                .unwrap()
+                .to_string()
+                .contains("it must export `app_g`"),
+            "{profile}"
+        );
     }
 }
 

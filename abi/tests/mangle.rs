@@ -125,7 +125,7 @@ fn only_a_symbol_reads_back() {
 }
 
 #[test]
-fn a_profile_mangles_after_its_renames() {
+fn a_profile_mangles_what_it_does_not_rename() {
     let p =
         Profile::parse("rename.tw:box = my:box, rename.tw:free = __free, mangle = env").unwrap();
     assert_eq!(p.mangle.as_deref(), Some("env"));
@@ -142,7 +142,11 @@ fn a_profile_mangles_after_its_renames() {
     );
     assert_eq!(p.export_of("tw:realloc"), None);
     assert_eq!(p.export_of("__data_end"), None);
-    assert_eq!(p.name("memory"), "memory");
+    // The toolchain's are never symbols.
+    for name in ["memory", "__stack_pointer"] {
+        assert_eq!(p.export(name), name);
+        assert_eq!(p.export_of(name).as_deref(), Some(name));
+    }
 
     let plain = Profile::default();
     assert_eq!(plain.mangle, None);

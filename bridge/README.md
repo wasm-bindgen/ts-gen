@@ -54,7 +54,7 @@ ts-gen --input worker.tw --bridge out/worker.wasm \
 ```
 
 A language that can only name a C identifier, or only import from one
-module, takes every name mangled (IR.md §19), with `mangle = <module>` in
+module, takes its names mangled (IR.md §19), with `mangle = <module>` in
 the profile:
 
 ```sh

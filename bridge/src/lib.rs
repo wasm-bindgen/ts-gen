@@ -900,6 +900,28 @@ fn check_entries(
     for d in &g.drops {
         want.push((d, l.handle_op()?));
     }
+    // A `rename` writes any name, another export's too.
+    let p = l.profile;
+    let fixed = [
+        protocol::MEMORY,
+        protocol::STACK_POINTER,
+        protocol::REALLOC,
+        protocol::FREE,
+        protocol::TERMINATED,
+    ];
+    let mut names: std::collections::BTreeMap<String, &str> =
+        p.tls.keys().map(|n| (n.clone(), &**n)).collect();
+    for default in fixed.into_iter().chain(want.iter().map(|(n, _)| *n)) {
+        match names.insert(p.export(default), default) {
+            Some(other) if other != default => {
+                return Err(Error::Profile(format!(
+                    "`{other}` and `{default}` are both the export `{}`",
+                    p.export(default)
+                )));
+            }
+            _ => {}
+        }
+    }
     for (name, ft) in want {
         let Some(got) = m.export_func(&l.profile.export(name)) else {
             return Err(Error::Module(format!(
