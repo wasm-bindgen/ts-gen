@@ -17,9 +17,11 @@ extern "C" {
     pub fn set_md5(this: &Checksums, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Checksums {
+    #[doc = " Construct a new [`Checksums`]."]
     pub fn new() -> Checksums {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Checksums`]."]
     pub fn builder() -> ChecksumsBuilder {
         ChecksumsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -31,6 +33,7 @@ impl Default for Checksums {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Checksums`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ChecksumsBuilder {
     inner: Checksums,
 }
@@ -39,6 +42,7 @@ impl ChecksumsBuilder {
         self.inner.set_md5(val);
         self
     }
+    #[doc = " The [`Checksums`] built."]
     pub fn build(self) -> Checksums {
         self.inner
     }
@@ -61,9 +65,11 @@ extern "C" {
     pub fn set_etag_matches(this: &Conditional, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Conditional {
+    #[doc = " Construct a new [`Conditional`]."]
     pub fn new() -> Conditional {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Conditional`]."]
     pub fn builder() -> ConditionalBuilder {
         ConditionalBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -75,6 +81,7 @@ impl Default for Conditional {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Conditional`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ConditionalBuilder {
     inner: Conditional,
 }
@@ -83,6 +90,7 @@ impl ConditionalBuilder {
         self.inner.set_etag_matches(val);
         self
     }
+    #[doc = " The [`Conditional`] built."]
     pub fn build(self) -> Conditional {
         self.inner
     }
@@ -103,9 +111,11 @@ extern "C" {
     pub fn set_only_if(this: &GetOptions, val: &Conditional);
 }
 impl GetOptions {
+    #[doc = " Construct a new [`GetOptions`]."]
     pub fn new() -> GetOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`GetOptions`]."]
     pub fn builder() -> GetOptionsBuilder {
         GetOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -117,6 +127,7 @@ impl Default for GetOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`GetOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct GetOptionsBuilder {
     inner: GetOptions,
 }
@@ -125,6 +136,7 @@ impl GetOptionsBuilder {
         self.inner.set_only_if(val);
         self
     }
+    #[doc = " The [`GetOptions`] built."]
     pub fn build(self) -> GetOptions {
         self.inner
     }
@@ -147,6 +159,7 @@ extern "C" {
     pub fn checksums(this: &BucketObject) -> Checksums;
 }
 impl BucketObject {
+    #[doc = " Construct a new [`BucketObject`]."]
     pub fn new(key: impl ::wasm_bindgen::JsStringLike, checksums: &Checksums) -> BucketObject {
         let inner: BucketObject = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_key(key);
@@ -215,9 +228,11 @@ extern "C" {
     pub fn set_limit(this: &ListDefaults, val: f64);
 }
 impl ListDefaults {
+    #[doc = " Construct a new [`ListDefaults`]."]
     pub fn new() -> ListDefaults {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`ListDefaults`]."]
     pub fn builder() -> ListDefaultsBuilder {
         ListDefaultsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -229,6 +244,7 @@ impl Default for ListDefaults {
         Self::new()
     }
 }
+#[doc = " Builds a new [`ListDefaults`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ListDefaultsBuilder {
     inner: ListDefaults,
 }
@@ -237,6 +253,7 @@ impl ListDefaultsBuilder {
         self.inner.set_limit(val);
         self
     }
+    #[doc = " The [`ListDefaults`] built."]
     pub fn build(self) -> ListDefaults {
         self.inner
     }
@@ -279,6 +296,7 @@ extern "C" {
     pub fn closed(this: &Socket) -> Promise<Undefined>;
 }
 impl Socket {
+    #[doc = " Construct a new [`Socket`]."]
     pub fn new(closed: &Promise<Undefined>) -> Socket {
         let inner: Socket = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_closed(closed);
@@ -301,9 +319,11 @@ extern "C" {
     pub fn set_secure_transport(this: &SocketOptions, val: SocketOptionsSecureTransport);
 }
 impl SocketOptions {
+    #[doc = " Construct a new [`SocketOptions`]."]
     pub fn new() -> SocketOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`SocketOptions`]."]
     pub fn builder() -> SocketOptionsBuilder {
         SocketOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -315,6 +335,7 @@ impl Default for SocketOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`SocketOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct SocketOptionsBuilder {
     inner: SocketOptions,
 }
@@ -323,6 +344,7 @@ impl SocketOptionsBuilder {
         self.inner.set_secure_transport(val);
         self
     }
+    #[doc = " The [`SocketOptions`] built."]
     pub fn build(self) -> SocketOptions {
         self.inner
     }
@@ -343,6 +365,7 @@ extern "C" {
     pub fn text_js_string(this: &Notice) -> JsString;
 }
 impl Notice {
+    #[doc = " Construct a new [`Notice`]."]
     pub fn new(text: impl ::wasm_bindgen::JsStringLike) -> Notice {
         let inner: Notice = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
@@ -389,6 +412,7 @@ pub mod feeds {
         pub fn count(this: &Tick) -> f64;
     }
     impl Tick {
+        #[doc = " Construct a new [`Tick`]."]
         pub fn new(count: f64) -> Tick {
             let inner: Tick = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_count(count);
@@ -420,6 +444,7 @@ extern "C" {
     pub fn set_tick(this: &FeedEvents, val: &feeds::Tick);
 }
 impl FeedEvents {
+    #[doc = " Construct a new [`FeedEvents`]."]
     pub fn new(notice: &Notice, opened: &Date, tick: &feeds::Tick) -> FeedEvents {
         let inner: FeedEvents = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_notice(notice);
@@ -438,9 +463,11 @@ extern "C" {
 }
 #[allow(dead_code)]
 pub type NoticeListener<E = Notice> = Function<fn(E) -> Undefined>;
+#[doc = " Bindings of the `cloudflare:` modules."]
 pub mod cloudflare {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `cloudflare:sockets` module."]
     pub mod sockets {
         #[allow(unused_imports)]
         use super::*;
@@ -461,6 +488,7 @@ pub mod cloudflare {
         }
     }
 }
+#[doc = " A value of `SocketOptions.secureTransport`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SocketOptionsSecureTransport {
@@ -473,23 +501,23 @@ pub trait MapKey<M: ?Sized> {
     type Value: ::wasm_bindgen::JsGeneric;
     const KEY: &'static str;
 }
-#[doc = "The keys of [`FeedEvents`]."]
+#[doc = " The keys of [`FeedEvents`]."]
 pub mod feed_events {
     #[allow(unused_imports)]
     use super::*;
-    #[doc = "`notice` of [`FeedEvents`]."]
+    #[doc = " `notice` of [`FeedEvents`]."]
     pub struct Notice;
     impl MapKey<FeedEvents> for Notice {
         type Value = super::Notice;
         const KEY: &'static str = "notice";
     }
-    #[doc = "`opened` of [`FeedEvents`]."]
+    #[doc = " `opened` of [`FeedEvents`]."]
     pub struct Opened;
     impl MapKey<FeedEvents> for Opened {
         type Value = Date;
         const KEY: &'static str = "opened";
     }
-    #[doc = "`tick` of [`FeedEvents`]."]
+    #[doc = " `tick` of [`FeedEvents`]."]
     pub struct Tick;
     impl MapKey<FeedEvents> for Tick {
         type Value = feeds::Tick;

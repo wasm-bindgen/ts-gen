@@ -7,6 +7,8 @@ use wasm_bindgen::prelude::*;
 #[cfg(feature = "streams")]
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " A stream."]
+    #[doc = ""]
     #[doc = " *This API requires the crate feature `streams`.*"]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,10 +62,14 @@ extern "C" {
 }
 #[cfg(feature = "r2")]
 impl R2Options {
+    #[doc = " Construct a new [`R2Options`]."]
+    #[doc = ""]
     #[doc = " *This API requires the crate feature `r2`.*"]
     pub fn new() -> R2Options {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`R2Options`]."]
+    #[doc = ""]
     #[doc = " *This API requires the crate feature `r2`.*"]
     pub fn builder() -> R2OptionsBuilder {
         R2OptionsBuilder {
@@ -78,6 +84,8 @@ impl Default for R2Options {
     }
 }
 #[cfg(feature = "r2")]
+#[doc = " Builds a new [`R2Options`]: set its optional fields, then [`build`](Self::build) it."]
+#[doc = ""]
 #[doc = " *This API requires the crate feature `r2`.*"]
 pub struct R2OptionsBuilder {
     inner: R2Options,
@@ -94,6 +102,8 @@ impl R2OptionsBuilder {
         self.inner.set_limit(val);
         self
     }
+    #[doc = " The [`R2Options`] built."]
+    #[doc = ""]
     #[doc = " *This API requires the crate feature `r2`.*"]
     pub fn build(self) -> R2Options {
         self.inner
@@ -202,6 +212,8 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn delay(this: &Message) -> f64;
     #[cfg(feature = "retries")]
+    #[doc = " Seconds before redelivery."]
+    #[doc = ""]
     #[doc = " *This API requires the crate features `queues` and `retries`.*"]
     #[wasm_bindgen(method, setter)]
     pub fn set_delay(this: &Message, val: f64);
@@ -249,6 +261,7 @@ extern "C" {
     pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>, val: &T);
 }
 impl<T: ::wasm_bindgen::JsGeneric> Holder<T> {
+    #[doc = " Construct a new [`Holder`]."]
     pub fn new(value: &T) -> Holder<T> {
         let inner: Holder<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
@@ -386,6 +399,8 @@ extern "C" {
 }
 impl EventMap {
     #[cfg(all(feature = "queues", feature = "r2"))]
+    #[doc = " Construct a new [`EventMap`]."]
+    #[doc = ""]
     #[doc = " *This API requires the crate features `queues` and `r2`.*"]
     pub fn new(message: &Message, object: &R2Object, plain: &str) -> EventMap {
         let inner: EventMap = JsCast::unchecked_into(js_sys::Object::new());
@@ -680,6 +695,8 @@ extern "C" {
 }
 impl Checksums {
     #[cfg(feature = "r2")]
+    #[doc = " Construct a new [`Checksums`]."]
+    #[doc = ""]
     #[doc = " *This API requires the crate feature `r2`.*"]
     pub fn new(key: &str, body: &R2Body) -> Checksums {
         let inner: Checksums = JsCast::unchecked_into(js_sys::Object::new());
@@ -830,6 +847,8 @@ impl ::core::convert::From<&::js_sys::JsString> for Body {
 #[allow(dead_code)]
 pub type Batch = Array<Message>;
 #[cfg(feature = "r2")]
+#[doc = " The `to` argument of `Message.attach`."]
+#[doc = ""]
 #[doc = " *This API requires the crate feature `r2`.*"]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -880,6 +899,8 @@ impl ::core::convert::From<&::js_sys::JsString> for MessageTo {
     }
 }
 #[cfg(all(feature = "queues", feature = "r2"))]
+#[doc = " What `Message.payload` returns."]
+#[doc = ""]
 #[doc = " *This API requires the crate features `queues` and `r2`.*"]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -942,12 +963,14 @@ impl ::core::convert::From<&::js_sys::JsString> for MessagePayloadResult {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " A value of `Closable.ATTEMPTS`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ClosableAttempts {
     _3 = 3u32,
 }
+#[doc = " A value of `R2Upload.ATTEMPTS`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -1023,18 +1046,18 @@ pub trait MapKey<M: ?Sized> {
     type Value: ::wasm_bindgen::JsGeneric;
     const KEY: &'static str;
 }
-#[doc = "The keys of [`EventMap`]."]
+#[doc = " The keys of [`EventMap`]."]
 pub mod event_map {
     #[allow(unused_imports)]
     use super::*;
-    #[doc = "`message` of [`EventMap`]."]
+    #[doc = " `message` of [`EventMap`]."]
     pub struct Message;
     #[cfg(feature = "queues")]
     impl MapKey<EventMap> for Message {
         type Value = super::Message;
         const KEY: &'static str = "message";
     }
-    #[doc = "`object` of [`EventMap`]."]
+    #[doc = " `object` of [`EventMap`]."]
     pub struct Object;
     #[cfg(feature = "r2")]
     impl MapKey<EventMap> for Object {
@@ -1042,6 +1065,7 @@ pub mod event_map {
         const KEY: &'static str = "object";
     }
 }
+#[doc = " A JavaScript buffer: an `ArrayBuffer`, or a view of one."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum Buffer {

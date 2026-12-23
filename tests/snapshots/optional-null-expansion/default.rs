@@ -125,6 +125,7 @@ extern "C" {
         area: &C,
     ) -> Result<(), JsValue>;
 }
+#[doc = " The `url` argument of `SE.init`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SeUrl {

@@ -406,6 +406,7 @@ interface Tagged {
   set type(value: TaggedType);
 }
 
+/// The type of `Cost.cost`.
 interface CostCostPer {
   @js(object)
   new();
@@ -413,6 +414,7 @@ interface CostCostPer {
   set per(value: f64);
 }
 
+/// The type of `Cost.cost`.
 interface CostCostTotal {
   @js(object)
   new();
@@ -435,37 +437,44 @@ class Uint8Array {}
 
 class ArrayBuffer {}
 
+/// A value of `Reader.mode`.
 enum ReaderMode {
   @js("byob") Byob;
 }
 
+/// A value of `Email.from`.
 enum EmailFrom {
   Str(str);
   Address(Address);
 }
 
+/// A value of `Email.to`.
 enum EmailTo {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Cost.cost`.
 enum CostCost {
   CostCostPer(CostCostPer);
   CostCostTotal(CostCostTotal);
   Str(str);
 }
 
+/// A value of `AgentMemoryMessage.role`.
 enum AgentMemoryMessageRole {
   @js("system") System;
   @js("user") User;
   @js("assistant") Assistant;
 }
 
+/// A value of `Scale.by`.
 enum ScaleBy {
   -1;
   2;
 }
 
+/// A value of `Digit.digit`.
 enum DigitDigit {
   @js("d0") D0;
   @js("d1") D1;
@@ -479,98 +488,117 @@ enum DigitDigit {
   @js("d9") D9;
 }
 
+/// A value of `Corner.side`.
 enum CornerSide {
   @js("left") Left;
   @js("right") Right;
 }
 
+/// A value of `Corner.edge`.
 enum CornerEdge {
   @js("top") Top;
   @js("bottom") Bottom;
 }
 
+/// A value of `Sep.sep`.
 enum SepSep {
   @js("a-b") AB;
   @js("a b") AB2;
 }
 
+/// A value of `Disposition.disposition`.
 enum DispositionDisposition {
   @js("inline") Inline;
   @fallback Other(Str);
 }
 
+/// A value of `Either.to`.
 enum EitherTo {
   Address(Address);
   Email(Email);
   @js("all") All;
 }
 
+/// A value of `Mixed.mode`.
 enum MixedMode {
   @js(true) True;
   @js("x") X;
   @js("y") Y;
 }
 
+/// A value of `Sized.size`.
 enum SizedSize {
   Size(Size);
   F64(f64);
 }
 
+/// A value of `Disc.kind`.
 enum DiscKind {
   @js("a") A;
   @js("b") B;
 }
 
+/// A value of `Attachment.content`.
 enum AttachmentContent {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
+/// A value of `Attachment.disposition`.
 enum AttachmentDisposition {
   @js("inline") Inline;
   @js("attachment") Attachment;
 }
 
+/// A value of `Status.code`.
 enum StatusCode {
   200;
   404;
 }
 
+/// A value of `Part.type`.
 enum PartType {
   @js("text") Text;
   @js("bytes") Bytes;
   @js("none") None;
 }
 
+/// A value of `Part.data`.
 enum PartData {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
+/// A value of `Shape.level`.
 enum ShapeLevel {
   @js("low") Low;
   @js("high") High;
 }
 
+/// A value of `Shape.kind`.
 enum ShapeKind {
   @js("a") A;
   @js("b") B;
 }
 
+/// A value of `Params.stream`.
 enum ParamsStream {
   @js(true) True;
 }
 
+/// A value of `Tag.tag-name`.
 enum TagTagName {
   @js("a") A;
   @js("b") B;
 }
 
+/// A value of `Tagged.kind`.
 enum TaggedKind {
   @js("a") A;
   @js("b") B;
 }
 
+/// A value of `Tagged.type`.
 enum TaggedType {
   @js("x") X;
   @js("y") Y;

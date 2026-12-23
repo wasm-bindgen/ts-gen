@@ -61,6 +61,7 @@ module "uses" {
   triple(t: (f64, str, "hidden".Hidden)) throws;
   either(e: EitherE) throws;
 
+  /// The type of the `p` argument of `part`.
   interface PartialLabelledShape {
     @js(object)
     new();
@@ -70,6 +71,7 @@ module "uses" {
     set label(value: str);
   }
 
+  /// The `e` argument of `either`.
   enum EitherE {
     F64(f64);
     Hidden("hidden".Hidden);
@@ -78,11 +80,13 @@ module "uses" {
   export { part, tag, triple, either };
 }
 
+/// The `input` argument of `Client.send`.
 enum ClientInput {
   Request(.Request<Request<Any>>);
   Str(str);
 }
 
+/// A union written in `Info`.
 enum Info {
   Request(.Request<Any>);
   Str(str);

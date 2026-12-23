@@ -15,9 +15,11 @@ extern "C" {
     pub fn set_etag(this: &Conditional, val: &str);
 }
 impl Conditional {
+    #[doc = " Construct a new [`Conditional`]."]
     pub fn new() -> Conditional {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Conditional`]."]
     pub fn builder() -> ConditionalBuilder {
         ConditionalBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -29,6 +31,7 @@ impl Default for Conditional {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Conditional`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ConditionalBuilder {
     inner: Conditional,
 }
@@ -37,6 +40,7 @@ impl ConditionalBuilder {
         self.inner.set_etag(val);
         self
     }
+    #[doc = " The [`Conditional`] built."]
     pub fn build(self) -> Conditional {
         self.inner
     }
@@ -61,9 +65,11 @@ extern "C" {
     pub fn set_range(this: &GetOptions, val: &str);
 }
 impl GetOptions {
+    #[doc = " Construct a new [`GetOptions`]."]
     pub fn new() -> GetOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`GetOptions`]."]
     pub fn builder() -> GetOptionsBuilder {
         GetOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -75,6 +81,7 @@ impl Default for GetOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`GetOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct GetOptionsBuilder {
     inner: GetOptions,
 }
@@ -87,6 +94,7 @@ impl GetOptionsBuilder {
         self.inner.set_range(val);
         self
     }
+    #[doc = " The [`GetOptions`] built."]
     pub fn build(self) -> GetOptions {
         self.inner
     }
@@ -107,6 +115,7 @@ extern "C" {
     pub fn set_id(this: &Base, val: &str);
 }
 impl Base {
+    #[doc = " Construct a new [`Base`]."]
     pub fn new(id: &str) -> Base {
         let inner: Base = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
@@ -124,6 +133,7 @@ extern "C" {
     pub fn set_extra(this: &Derived, val: &str);
 }
 impl Derived {
+    #[doc = " Construct a new [`Derived`]."]
     pub fn new(id: &str, extra: &str) -> Derived {
         let inner: Derived = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
@@ -142,6 +152,7 @@ extern "C" {
     pub fn set_other(this: &Unrelated, val: &str);
 }
 impl Unrelated {
+    #[doc = " Construct a new [`Unrelated`]."]
     pub fn new(other: &str) -> Unrelated {
         let inner: Unrelated = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_other(other);
@@ -227,6 +238,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
+    #[doc = " The type of the `options` argument of `Store.get`."]
     # [wasm_bindgen (extends = GetOptions , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StoreOptions;
@@ -236,15 +248,18 @@ extern "C" {
     pub fn set_only_if(this: &StoreOptions, val: &Conditional);
 }
 impl StoreOptions {
+    #[doc = " Construct a new [`StoreOptions`]."]
     pub fn new(only_if: &Conditional) -> StoreOptions {
         Self::builder(only_if).build()
     }
+    #[doc = " Start building a new [`StoreOptions`]."]
     pub fn builder(only_if: &Conditional) -> StoreOptionsBuilder {
         let inner: StoreOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_only_if(only_if);
         StoreOptionsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`StoreOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct StoreOptionsBuilder {
     inner: StoreOptions,
 }
@@ -253,6 +268,7 @@ impl StoreOptionsBuilder {
         self.inner.set_range(val);
         self
     }
+    #[doc = " The [`StoreOptions`] built."]
     pub fn build(self) -> StoreOptions {
         self.inner
     }
@@ -264,6 +280,7 @@ impl From<StoreOptions> for StoreOptionsBuilder {
 }
 #[wasm_bindgen(module = "intersection")]
 extern "C" {
+    #[doc = " The type of the `value` argument of `Store.shape`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StoreValue;
@@ -277,6 +294,7 @@ extern "C" {
     pub fn set_b(this: &StoreValue, val: f64);
 }
 impl StoreValue {
+    #[doc = " Construct a new [`StoreValue`]."]
     pub fn new(a: &str, b: f64) -> StoreValue {
         let inner: StoreValue = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -313,6 +331,7 @@ extern "C" {
     pub fn set_other(this: &Both, val: &str);
 }
 impl Both {
+    #[doc = " Construct a new [`Both`]."]
     pub fn new(id: &str, extra: &str, other: &str) -> Both {
         let inner: Both = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
@@ -332,15 +351,18 @@ extern "C" {
     pub fn set_only_if(this: &Refined, val: &Conditional);
 }
 impl Refined {
+    #[doc = " Construct a new [`Refined`]."]
     pub fn new(only_if: &Conditional) -> Refined {
         Self::builder(only_if).build()
     }
+    #[doc = " Start building a new [`Refined`]."]
     pub fn builder(only_if: &Conditional) -> RefinedBuilder {
         let inner: Refined = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_only_if(only_if);
         RefinedBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Refined`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct RefinedBuilder {
     inner: Refined,
 }
@@ -349,6 +371,7 @@ impl RefinedBuilder {
         self.inner.set_range(val);
         self
     }
+    #[doc = " The [`Refined`] built."]
     pub fn build(self) -> Refined {
         self.inner
     }
@@ -427,9 +450,11 @@ extern "C" {
     pub fn set_extra(this: &Ext, val: &str);
 }
 impl Ext {
+    #[doc = " Construct a new [`Ext`]."]
     pub fn new() -> Ext {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Ext`]."]
     pub fn builder() -> ExtBuilder {
         ExtBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -441,6 +466,7 @@ impl Default for Ext {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Ext`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ExtBuilder {
     inner: Ext,
 }
@@ -449,6 +475,7 @@ impl ExtBuilder {
         self.inner.set_extra(val);
         self
     }
+    #[doc = " The [`Ext`] built."]
     pub fn build(self) -> Ext {
         self.inner
     }
@@ -469,6 +496,7 @@ extern "C" {
     pub fn set_role(this: &Message, val: &MessageRole);
 }
 impl Message {
+    #[doc = " Construct a new [`Message`]."]
     pub fn new(role: &MessageRole) -> Message {
         let inner: Message = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
@@ -490,6 +518,7 @@ extern "C" {
     pub fn set_y(this: &ViaBranded, val: &str);
 }
 impl ViaBranded {
+    #[doc = " Construct a new [`ViaBranded`]."]
     pub fn new(id: &str, y: &str) -> ViaBranded {
         let inner: ViaBranded = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
@@ -508,6 +537,7 @@ extern "C" {
     pub fn set_w(this: &ViaBaseAlias, val: &str);
 }
 impl ViaBaseAlias {
+    #[doc = " Construct a new [`ViaBaseAlias`]."]
     pub fn new(id: &str, w: &str) -> ViaBaseAlias {
         let inner: ViaBaseAlias = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
@@ -530,6 +560,7 @@ extern "C" {
     pub fn set_y(this: &ViaSame, val: &str);
 }
 impl ViaSame {
+    #[doc = " Construct a new [`ViaSame`]."]
     pub fn new(id: &str, y: &str) -> ViaSame {
         let inner: ViaSame = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
@@ -557,6 +588,7 @@ pub type Same<T> = T;
 pub type ProviderOf<T> = Provider<Array<T>>;
 #[allow(dead_code)]
 pub type ViaProviderOf = Provider<Array<JsString>>;
+#[doc = " A value of `Message.role`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MessageRole {

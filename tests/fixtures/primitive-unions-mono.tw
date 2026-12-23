@@ -50,16 +50,19 @@ module "primitive-unions-mono" {
     F64(f64);
   }
 
+  /// The `value` argument of `setValue`.
   enum SetValueValue {
     Str(str);
     F64(f64);
   }
 
+  /// The `value` argument of `setFlag`.
   enum SetFlagValue {
     Bool(bool);
     BigInt(bigint);
   }
 
+  /// The `value` argument of `setAny`.
   enum SetAnyValue {
     BigInt(bigint);
     Bool(bool);
@@ -68,89 +71,105 @@ module "primitive-unions-mono" {
     Symbol(Symbol);
   }
 
+  /// The `value` argument of `setKeyed`.
   enum SetKeyedValue {
     Str(str);
     Symbol(Symbol);
   }
 
+  /// The `level` argument of `setLevel`.
   enum SetLevelLevel {
     1;
     2;
     @js("auto") Auto;
   }
 
+  /// The `value` argument of `setNullable`.
   enum SetNullableValue {
     Str(str);
     F64(f64);
   }
 
+  /// The `value` argument of `setMaybe`.
   enum SetMaybeValue {
     Str(str);
     F64(f64);
   }
 
+  /// The `key` argument of `hasKey`.
   enum HasKeyKey {
     Str(str);
     F64(f64);
     Symbol(Symbol);
   }
 
+  /// The `key` argument of `hasKeyExplicit`.
   enum HasKeyExplicitKey {
     Str(str);
     F64(f64);
     Symbol(Symbol);
   }
 
+  /// The `to` argument of `send`.
   enum SendTo {
     Target(Target);
     Str(str);
     F64(f64);
   }
 
+  /// The `mode` argument of `setMode`.
   enum SetModeMode {
     @js("a") A;
     @js("b") B;
     @fallback Other(Str);
   }
 
+  /// What `current` returns.
   enum CurrentResult {
     Str(str);
     F64(f64);
   }
 
+  /// The `key` argument of `new Store`.
   enum StoreKeyKind {
     Str(str);
     F64(f64);
     Symbol(Symbol);
   }
 
+  /// The `key` argument of `Store.get`.
   enum StoreGetKey {
     Str(str);
     F64(f64);
   }
 
+  /// The `value` argument of `Store.of`.
   enum StoreValue {
     Bool(bool);
     F64(f64);
   }
 
+  /// A value of `Settings.level`.
   enum SettingsLevel {
     @js("low") Low;
     @js("high") High;
     F64(f64);
   }
 
+  /// A value of `Settings.id`.
   enum SettingsId {
     Str(str);
     F64(f64);
   }
 
+  /// A value of `Settings.from`.
   enum SettingsFrom {
     Target(Target);
     Str(str);
     Bool(bool);
   }
 
+  /// A value of `Settings.label`.
   enum SettingsLabel {
     Str(str);
     Bool(bool);

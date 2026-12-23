@@ -554,6 +554,9 @@ export extension class AiObjectDetectionOutputItem on externref {
   new() : super(__AiObjectDetectionOutputItem_new());
 }
 
+/**
+ * The type of the `x` argument of `omit`.
+ */
 export extension class OmitOptionsFixed on externref {
   name: String {
     get {
@@ -575,6 +578,9 @@ export extension class OmitOptionsFixed on externref {
   new(name: String) : super(__OmitOptionsFixed_new(name));
 }
 
+/**
+ * The type of the `y` argument of `pick`.
+ */
 export extension class PickOptionsNameOrSize on externref {
   name: String {
     get {
@@ -596,6 +602,9 @@ export extension class PickOptionsNameOrSize on externref {
   new(name: String) : super(__PickOptionsNameOrSize_new(name));
 }
 
+/**
+ * The type of the `z` argument of `pick`.
+ */
 export extension class RequiredOptions on externref {
   fixed: boolean {
     get {
@@ -621,6 +630,9 @@ export extension class RequiredOptions on externref {
   new(name: String, size: f64, fixed: boolean) : super(__RequiredOptions_new(name, size, fixed));
 }
 
+/**
+ * The type of `I.inline`.
+ */
 export extension class IInline on externref {
   x: String {
     get {
@@ -633,6 +645,9 @@ export extension class IInline on externref {
   new(x: String) : super(__IInline_new(x));
 }
 
+/**
+ * What `early` returns.
+ */
 export extension class LateInline on externref {
   x: String {
     get {
@@ -645,6 +660,9 @@ export extension class LateInline on externref {
   new(x: String) : super(__LateInline_new(x));
 }
 
+/**
+ * The type of `Box.p`.
+ */
 export extension class BoxP<T> on externref {
   v: T {
     get {
@@ -657,6 +675,9 @@ export extension class BoxP<T> on externref {
   new(v: T) : super(__BoxP_new<T>(v));
 }
 
+/**
+ * The type of `Box.q`.
+ */
 export extension class BoxQ<T> on externref {
   w: T {
     get {
@@ -669,6 +690,9 @@ export extension class BoxQ<T> on externref {
   new(w: T) : super(__BoxQ_new<T>(w));
 }
 
+/**
+ * What `unbox` returns.
+ */
 export extension class BoxQ2 on externref {
   w: String {
     get {
@@ -681,6 +705,9 @@ export extension class BoxQ2 on externref {
   new(w: String) : super(__BoxQ2_new(w));
 }
 
+/**
+ * The type of the `s` argument of `scored`.
+ */
 export extension class PartialScored on externref {
   label: String | null {
     get {

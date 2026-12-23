@@ -4,9 +4,11 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[doc = " Bindings of the `x:` modules."]
 pub mod x {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `x:foo` module."]
     pub mod foo {
         #[allow(unused_imports)]
         use super::*;
@@ -23,6 +25,7 @@ pub mod x {
             pub fn try_name(this: &Bar) -> Result<String, JsValue>;
         }
     }
+    #[doc = " Bindings of the `x:uses` module."]
     pub mod uses {
         #[allow(unused_imports)]
         use super::*;

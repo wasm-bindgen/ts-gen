@@ -13,6 +13,7 @@ extern "C" {
     pub fn type_(this: &Event) -> String;
 }
 impl Event {
+    #[doc = " Construct a new [`Event`]."]
     pub fn new(r#type: &str) -> Event {
         let inner: Event = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type(r#type);
@@ -35,9 +36,11 @@ extern "C" {
     pub fn set_data<T: ::wasm_bindgen::JsGeneric>(this: &MessageEventInit<T>, val: &T);
 }
 impl<T: ::wasm_bindgen::JsGeneric> MessageEventInit<T> {
+    #[doc = " Construct a new [`MessageEventInit`]."]
     pub fn new_typed() -> MessageEventInit<T> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`MessageEventInit`]."]
     pub fn builder_typed() -> MessageEventInitBuilder<T> {
         MessageEventInitBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -45,9 +48,11 @@ impl<T: ::wasm_bindgen::JsGeneric> MessageEventInit<T> {
     }
 }
 impl MessageEventInit<JsValue> {
+    #[doc = " Construct a new [`MessageEventInit`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`MessageEventInit`]."]
     pub fn builder() -> MessageEventInitBuilder<JsValue> {
         Self::builder_typed()
     }
@@ -57,6 +62,7 @@ impl<T: ::wasm_bindgen::JsGeneric> Default for MessageEventInit<T> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`MessageEventInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct MessageEventInitBuilder<T: ::wasm_bindgen::JsGeneric> {
     inner: MessageEventInit<T>,
 }
@@ -65,6 +71,7 @@ impl<T: ::wasm_bindgen::JsGeneric> MessageEventInitBuilder<T> {
         self.inner.set_data(val);
         self
     }
+    #[doc = " The [`MessageEventInit`] built."]
     pub fn build(self) -> MessageEventInit<T> {
         self.inner
     }
@@ -162,9 +169,11 @@ extern "C" {
     );
 }
 impl<R: ::wasm_bindgen::JsGeneric> UnderlyingSource<R> {
+    #[doc = " Construct a new [`UnderlyingSource`]."]
     pub fn new_typed() -> UnderlyingSource<R> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`UnderlyingSource`]."]
     pub fn builder_typed() -> UnderlyingSourceBuilder<R> {
         UnderlyingSourceBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -172,9 +181,11 @@ impl<R: ::wasm_bindgen::JsGeneric> UnderlyingSource<R> {
     }
 }
 impl UnderlyingSource<JsValue> {
+    #[doc = " Construct a new [`UnderlyingSource`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`UnderlyingSource`]."]
     pub fn builder() -> UnderlyingSourceBuilder<JsValue> {
         Self::builder_typed()
     }
@@ -184,6 +195,7 @@ impl<R: ::wasm_bindgen::JsGeneric> Default for UnderlyingSource<R> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`UnderlyingSource`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct UnderlyingSourceBuilder<R: ::wasm_bindgen::JsGeneric> {
     inner: UnderlyingSource<R>,
 }
@@ -192,6 +204,7 @@ impl<R: ::wasm_bindgen::JsGeneric> UnderlyingSourceBuilder<R> {
         self.inner.set_pull(val);
         self
     }
+    #[doc = " The [`UnderlyingSource`] built."]
     pub fn build(self) -> UnderlyingSource<R> {
         self.inner
     }
@@ -351,6 +364,7 @@ pub mod streams {
         pub fn type_<T: ::wasm_bindgen::JsGeneric>(this: &Chunk<T>) -> String;
     }
 }
+#[doc = " A value of `UnderlyingByteSource.type`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnderlyingByteSourceType {

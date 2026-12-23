@@ -59,6 +59,7 @@ module "namespace-type-aliases" {
 
   tagged(t: (f64, Events.Shadowed)) throws;
 
+  /// The `x` argument of `loose`.
   enum LooseX {
     Str(str);
     F64(f64);

@@ -869,10 +869,21 @@ impl Walker<'_, '_> {
             return;
         }
         let mut diag = std::mem::take(&mut self.gctx.diagnostics);
-        let params =
-            convert_formal_params_with_arena(params, self.scope, &mut self.gctx.scopes, &mut diag);
+        let params = convert_formal_params_with_arena(
+            params,
+            self.scope,
+            &mut self.gctx.scopes,
+            &mut diag,
+            Some(self.docs),
+        );
         let return_type = ret.map_or(TypeRef::Void, |r| {
-            convert_ts_type_with_arena(r, self.scope, &mut self.gctx.scopes, &mut diag)
+            convert_ts_type_with_arena(
+                r,
+                self.scope,
+                &mut self.gctx.scopes,
+                &mut diag,
+                Some(self.docs),
+            )
         });
         self.gctx.diagnostics = diag;
         self.out.push(ProvidedFn {
@@ -981,6 +992,7 @@ impl Walker<'_, '_> {
                                     self.scope,
                                     &mut self.gctx.scopes,
                                     &mut diag,
+                                    Some(self.docs),
                                 )
                             })
                             .collect()
@@ -1027,7 +1039,13 @@ impl Walker<'_, '_> {
         doc: Option<&str>,
     ) -> Result<()> {
         let mut diag = std::mem::take(&mut self.gctx.diagnostics);
-        let ty = convert_ts_type_with_arena(ty, self.scope, &mut self.gctx.scopes, &mut diag);
+        let ty = convert_ts_type_with_arena(
+            ty,
+            self.scope,
+            &mut self.gctx.scopes,
+            &mut diag,
+            Some(self.docs),
+        );
         self.gctx.diagnostics = diag;
         let Some((params, ret)) = function_type(self.gctx, &ty, self.scope, &mut Vec::new()) else {
             bail!(

@@ -435,26 +435,31 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "clicks")]
     pub fn try_clicks(target: &Clickable) -> Result<f64, JsValue>;
 }
+#[doc = " The `event` argument of `Clickable.on`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClickableEvent {
     Click = "click",
 }
+#[doc = " The `event` argument of `Button.on`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ButtonEvent {
     Click = "click",
 }
+#[doc = " The `event` argument of `Link.on`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LinkEvent {
     Click = "click",
 }
+#[doc = " The `event` argument of `Toggle.on`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToggleEvent {
     Click = "click",
 }
+#[doc = " The `event` argument of `Surface.on`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SurfaceEvent {

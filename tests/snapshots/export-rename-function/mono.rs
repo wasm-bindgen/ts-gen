@@ -19,9 +19,11 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "close")]
     pub fn close_promise(this: &Socket) -> Promise<Undefined>;
 }
+#[doc = " Bindings of the `node:` modules."]
 pub mod node {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `node:thing` module."]
     pub mod thing {
         #[allow(unused_imports)]
         use super::*;
@@ -68,6 +70,7 @@ pub mod node {
             pub fn stop(this: &Server) -> Result<(), JsValue>;
         }
     }
+    #[doc = " Bindings of the `node:other` module."]
     pub mod other {
         #[allow(unused_imports)]
         use super::*;

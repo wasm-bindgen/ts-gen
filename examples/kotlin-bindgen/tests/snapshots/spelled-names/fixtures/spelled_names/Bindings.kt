@@ -45,6 +45,9 @@ fun Binding.get(): tsgen.runtime.Future<PromiseValueStringAtNumber> {
     return tsgen.runtime.Future<PromiseValueStringAtNumber>(r0!!, { f -> val r1 = try { fixtures.spelled_names.flat.get_N_PromiseValueStringAtNumber(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.spelled_names.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.unsafeCast<PromiseValueStringAtNumber>()) }, { f -> futureErrorErr(f) })
 }
 
+/**
+ * What `Binding.get` returns.
+ */
 external interface PromiseValueStringAtNumber : JsAny
 
 var PromiseValueStringAtNumber.value: String
@@ -67,6 +70,9 @@ fun PromiseValueStringAtNumber.setAt(value: Double) {
     fixtures.spelled_names.flat.N_PromiseValueStringAtNumber_set_at_f64(this, value)
 }
 
+/**
+ * What `callback` returns.
+ */
 external interface PartialD : JsAny
 
 val PartialD.a: A?
@@ -89,6 +95,9 @@ fun PartialD.setB(value: A) {
     fixtures.spelled_names.flat.PartialD_set_b_A(this, value)
 }
 
+/**
+ * What `HelloWorldBinding.get` returns.
+ */
 external interface PromiseValueStringMsNumber : JsAny
 
 var PromiseValueStringMsNumber.value: String

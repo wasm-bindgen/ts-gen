@@ -12,16 +12,28 @@ module "node:console" {
     get stderr(): Object?;
     set stderr(value: Object);
     /// Ignore errors when writing to the underlying streams.
-    /// @default true
+    ///
+    /// Defaults to `true`.
     get ignoreErrors(): bool?;
+    /// Ignore errors when writing to the underlying streams.
+    ///
+    /// Defaults to `true`.
     set ignoreErrors(value: bool);
     /// Set color support for this `Console` instance.
-    /// @default 'auto'
+    ///
+    /// Defaults to `'auto'`.
     get colorMode(): ConsoleOptionsColorMode?;
+    /// Set color support for this `Console` instance.
+    ///
+    /// Defaults to `'auto'`.
     set colorMode(value: ConsoleOptionsColorMode);
     /// Set group indentation.
-    /// @default 2
+    ///
+    /// Defaults to `2`.
     get groupIndentation(): f64?;
+    /// Set group indentation.
+    ///
+    /// Defaults to `2`.
     set groupIndentation(value: f64);
   }
 
@@ -194,6 +206,7 @@ module "node:console" {
     timeStamp(label: str) throws;
   }
 
+  /// A value of `ConsoleOptions.colorMode`.
   enum ConsoleOptionsColorMode {
     Bool(bool);
     Str(str);

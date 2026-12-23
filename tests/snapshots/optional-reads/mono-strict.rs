@@ -28,21 +28,25 @@ extern "C" {
     #[doc = " Anything, `null`, or absent: all in-band."]
     #[wasm_bindgen(method, getter)]
     pub fn data(this: &Settings) -> JsValue;
+    #[doc = " Anything, `null`, or absent: all in-band."]
     #[wasm_bindgen(method, setter)]
     pub fn set_data(this: &Settings, val: &JsValue);
     #[doc = " Anything, `null`, or absent: all in-band."]
     #[wasm_bindgen(method, getter)]
     pub fn detail(this: &Settings) -> JsValue;
+    #[doc = " Anything, `null`, or absent: all in-band."]
     #[wasm_bindgen(method, setter)]
     pub fn set_detail(this: &Settings, val: &JsValue);
     #[doc = " No member subtypes the other, so it erases."]
     #[wasm_bindgen(method, getter)]
     pub fn stamp(this: &Settings) -> Option<Moment>;
+    #[doc = " No member subtypes the other, so it erases."]
     #[wasm_bindgen(method, setter)]
     pub fn set_stamp(this: &Settings, val: &Moment);
     #[doc = " Erased, `null`, or absent."]
     #[wasm_bindgen(method, getter)]
     pub fn cleared(this: &Settings) -> Nullable<Option<Moment>>;
+    #[doc = " Erased, `null`, or absent."]
     #[wasm_bindgen(method, setter)]
     pub fn set_cleared(this: &Settings, val: &Moment);
     #[wasm_bindgen(method, setter, js_name = "cleared")]
@@ -50,24 +54,35 @@ extern "C" {
     #[doc = " Required, but admitting `undefined`."]
     #[wasm_bindgen(method, getter)]
     pub fn maybe(this: &Settings) -> Option<Moment>;
+    #[doc = " Required, but admitting `undefined`."]
     #[wasm_bindgen(method, setter)]
     pub fn set_maybe(this: &Settings, val: &Moment);
     #[doc = " Always present, so bare."]
     #[wasm_bindgen(method, getter)]
     pub fn value(this: &Settings) -> Moment;
+    #[doc = " Always present, so bare."]
     #[wasm_bindgen(method, setter)]
     pub fn set_value(this: &Settings, val: &Moment);
 }
 impl Settings {
+    #[doc = " Erased, `null`, or absent."]
     pub fn set_cleared_with_null(&self) {
         self.__set_cleared_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
 impl Settings {
+    #[doc = " Construct a new [`Settings`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `value` - Always present, so bare."]
     pub fn new(value: &Moment) -> Settings {
         Self::builder(value).build()
     }
+    #[doc = " Start building a new [`Settings`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `value` - Always present, so bare."]
     pub fn builder(value: &Moment) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
@@ -75,34 +90,42 @@ impl Settings {
         SettingsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Settings`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct SettingsBuilder {
     inner: Settings,
 }
 impl SettingsBuilder {
+    #[doc = " Anything, `null`, or absent: all in-band."]
     pub fn data(self, val: &JsValue) -> Self {
         self.inner.set_data(val);
         self
     }
+    #[doc = " Anything, `null`, or absent: all in-band."]
     pub fn detail(self, val: &JsValue) -> Self {
         self.inner.set_detail(val);
         self
     }
+    #[doc = " No member subtypes the other, so it erases."]
     pub fn stamp(self, val: &Moment) -> Self {
         self.inner.set_stamp(val);
         self
     }
+    #[doc = " Erased, `null`, or absent."]
     pub fn cleared(self, val: &Moment) -> Self {
         self.inner.set_cleared(val);
         self
     }
+    #[doc = " Erased, `null`, or absent."]
     pub fn cleared_with_null(self) -> Self {
         self.inner.set_cleared_with_null();
         self
     }
+    #[doc = " Required, but admitting `undefined`."]
     pub fn maybe(self, val: &Moment) -> Self {
         self.inner.set_maybe(val);
         self
     }
+    #[doc = " The [`Settings`] built."]
     pub fn build(self) -> Settings {
         self.inner
     }
@@ -120,11 +143,13 @@ extern "C" {
     #[doc = " Absent."]
     # [wasm_bindgen (static_method_of = Registry , getter)]
     pub fn missing() -> Option<Moment>;
+    #[doc = " Absent."]
     # [wasm_bindgen (static_method_of = Registry , setter)]
     pub fn set_missing(val: &Moment);
     #[doc = " Present, holding `null`."]
     # [wasm_bindgen (static_method_of = Registry , getter)]
     pub fn cleared() -> Nullable<Option<Moment>>;
+    #[doc = " Present, holding `null`."]
     # [wasm_bindgen (static_method_of = Registry , setter)]
     pub fn set_cleared(val: &Moment);
     # [wasm_bindgen (static_method_of = Registry , setter , js_name = "cleared")]
@@ -132,10 +157,12 @@ extern "C" {
     #[doc = " The top type, holding `null`."]
     # [wasm_bindgen (static_method_of = Registry , getter)]
     pub fn anything() -> JsValue;
+    #[doc = " The top type, holding `null`."]
     # [wasm_bindgen (static_method_of = Registry , setter)]
     pub fn set_anything(val: &JsValue);
 }
 impl Registry {
+    #[doc = " Present, holding `null`."]
     pub fn set_cleared_with_null() {
         Self::__set_cleared_with_null(&::wasm_bindgen::JsValue::NULL)
     }

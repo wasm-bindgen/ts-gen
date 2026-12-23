@@ -7,6 +7,7 @@ module "node-nullable" {
     new();
     /// `undefined` takes the default; `null` means "no label".
     get label(): str?!;
+    /// `undefined` takes the default; `null` means "no label".
     set label(value: str!);
   }
 

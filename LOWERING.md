@@ -35,6 +35,7 @@ and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
 * [Overloads and parameters](#overloads-and-parameters)
 * [`Iterable<T>` returns](#iterablet-returns)
 * [Type parameters](#type-parameters)
+* [Doc comments](#doc-comments)
 * [`@throws` JSDoc](#throws-jsdoc)
 * [`@tw-abi` JSDoc](#tw-abi-jsdoc)
 * [Deprecation](#deprecation)
@@ -2571,6 +2572,54 @@ string[]>` is `type Params<P = Any> = Record<ParamsKind>;` over `enum
 ParamsKind { Str(str); StrArray(arr<str>); }`. An
 object-type alias promoted to an interface (`type Shape<K extends
 string> = { key: K }`) is an interface, and erases like one.
+
+## Doc comments
+
+A declaration's or member's JSDoc is its `///` doc in the IR, rendered
+to Markdown. Description lines stay as written; block tags become
+sections, in this order after the description:
+
+| JSDoc | Rendered |
+|---|---|
+| `@default "x"`, `@defaultValue "x"` | ``Defaults to `"x"`.`` |
+| `@deprecated Use y.` | not in the doc: the IR's `@deprecated("Use y.")` (see [Deprecation](#deprecation)), its note's links rendered as the doc's are |
+| `@param name - text` | bullet `` * `name` - text `` |
+| `@returns text` | `Returns: text` |
+| `@throws {T} text` | `## Errors` bullets (see [`@throws` JSDoc](#throws-jsdoc)) |
+| `@example` and lines | `## Example`: a ` ```js ` block, or the example's own fences, a bare one labelled ` ```js ` |
+| `@example "GB"` (on its line) | `## Example` and `` `"GB"` `` |
+| `@see https://…` | `## See also` bullets, a URL as `<https://…>` |
+
+Inline `{@link X}` (and `@linkcode`, `@linkplain`) is `` `X` ``, its
+text where it has some, and a link where `X` is a URL: a JavaScript
+name rarely resolves in a generator's language, so none is linked.
+A fence that opens with no language, anywhere in a doc, is labelled
+`js`: rustdoc would test it as Rust. `** @tag` reads as `* @tag`. Tags the producer consumes (`@tw-abi`,
+`@tw-nullish`, `{@slice}`) are not rendered; any other tag stays as
+written.
+
+A property is a getter and a setter (or a getter alone, when
+`readonly`), and both carry the property's doc, whichever way the
+property is declared: a property, an optional method read as one, a
+class accessor pair, a mapped or evaluated property, or a field of an
+inline object type at any depth (`retrieval?: { /** … */ limit?:
+number }`). A field of an inline object type read as a named
+declaration of the same shape has that declaration's doc instead, and
+one of an object type that reads as `Object` (properties beside an
+index signature) has no getter to carry it.
+
+A declaration the producer makes up says where its type is written:
+an [anonymous interface](#anonymous-interface-synthesis) is ``The type
+of the `options` argument of `R2Bucket.get`.``, ``What
+`SqlStorageCursor.next` returns.``, or ``The type of `border` in
+`BasicImageTransformations.trim`.``; a union's enum is ``The `raw`
+argument of `new EmailMessage`.``, ``A value of `Log.level`.`` or
+``What `FormData.get` returns.``; an evaluated set of literals is ``The
+values of …``. Whatever is a result says ``What `f` returns.``, and an
+argument of a constructor is one of `new Owner`, but a parameter of the
+object constructor made up for a dictionary is the field it fills, as
+no one wrote that constructor. Names are the JS names. An enum several
+uses share says the first.
 
 ## `@throws` JSDoc
 

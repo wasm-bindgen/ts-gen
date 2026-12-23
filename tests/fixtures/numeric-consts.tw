@@ -61,6 +61,7 @@ module "numeric-consts" {
     get cursor(): CursorFive;
     set cursor(value: CursorFive);
 
+    /// A union written in `cursor`.
     enum CursorFive {
       5;
     }
@@ -98,6 +99,7 @@ module "numeric-consts" {
 
   read(path: str): f64 throws;
 
+  /// The type of `Level`.
   @js(instance = [DEBUG = 0, INFO = 1])
   interface Level2 {
     @js(object = { DEBUG = 0, INFO = 1 })
@@ -111,43 +113,53 @@ module "numeric-consts" {
     @js("reject") Reject;
   }
 
+  /// A value of `Shape.count`.
   enum ShapeCount {
     3;
   }
 
+  /// A value of `Shape.EITHER`.
   enum ShapeEither {
     1;
     2;
   }
 
+  /// A value of `Shape.LABEL`.
   enum ShapeLabel {
     @js("shape") Shape;
   }
 
+  /// A value of `Shape.CLOSED`.
   enum ShapeClosed {
     @js(true) True;
   }
 
+  /// A value of `Shape.dimensions`.
   enum ShapeDimensions {
     2;
   }
 
+  /// A value of `Shape.ORDER`.
   enum ShapeOrder {
     2;
   }
 
+  /// A value of `Base.DEPTH`.
   enum BaseDepth {
     256;
   }
 
+  /// A value of `Context.DEPTH`.
   enum ContextDepth {
     256;
   }
 
+  /// A value of `Level2.DEBUG`.
   enum Level2Debug {
     0;
   }
 
+  /// A value of `Level2.INFO`.
   enum Level2Info {
     1;
   }

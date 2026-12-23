@@ -117,9 +117,11 @@ extern "C" {
     pub fn set_max_texture_dimension_3d(this: &GpuSupportedLimits, val: f64);
 }
 impl GpuSupportedLimits {
+    #[doc = " Construct a new [`GpuSupportedLimits`]."]
     pub fn new() -> GpuSupportedLimits {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`GpuSupportedLimits`]."]
     pub fn builder() -> GpuSupportedLimitsBuilder {
         GpuSupportedLimitsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -131,6 +133,7 @@ impl Default for GpuSupportedLimits {
         Self::new()
     }
 }
+#[doc = " Builds a new [`GpuSupportedLimits`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct GpuSupportedLimitsBuilder {
     inner: GpuSupportedLimits,
 }
@@ -143,6 +146,7 @@ impl GpuSupportedLimitsBuilder {
         self.inner.set_max_texture_dimension_3d(val);
         self
     }
+    #[doc = " The [`GpuSupportedLimits`] built."]
     pub fn build(self) -> GpuSupportedLimits {
         self.inner
     }
@@ -281,6 +285,7 @@ pub type Listed = Array<Element>;
 pub type Later = Function<fn() -> Promise<Element>>;
 #[allow(dead_code)]
 pub type Items<Array2> = Array<Array2>;
+#[doc = " What `WebGL2RenderingContext.getParameter` returns."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum WebGl2RenderingContextGetParameterResult {
@@ -318,6 +323,7 @@ impl ::core::convert::From<&WebglDrawBuffers> for WebGl2RenderingContextGetParam
         Self::WebglDrawBuffers(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `image` argument of `CanvasRenderingContext2D.drawImage`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CanvasRenderingContext2dImage {
@@ -344,6 +350,7 @@ impl ::core::convert::From<&SvggElement> for CanvasRenderingContext2dImage {
         Self::SvggElement(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Node.MAX_COMBINED_UNIFORM_BLOCKS`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]

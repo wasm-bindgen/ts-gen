@@ -137,6 +137,7 @@ impl Settings {
         SettingsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Settings`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct SettingsBuilder {
     inner: Settings,
 }
@@ -217,6 +218,7 @@ impl SettingsBuilder {
         self.inner.set_key_with_null();
         self
     }
+    #[doc = " The [`Settings`] built."]
     pub fn build(self) -> Settings {
         self.inner
     }
@@ -253,9 +255,11 @@ impl Slot {
     }
 }
 impl Slot {
+    #[doc = " Construct a new [`Slot`]."]
     pub fn new() -> Slot {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Slot`]."]
     pub fn builder() -> SlotBuilder {
         SlotBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -267,6 +271,7 @@ impl Default for Slot {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Slot`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct SlotBuilder {
     inner: Slot,
 }
@@ -287,6 +292,7 @@ impl SlotBuilder {
         self.inner.set_required_with_null();
         self
     }
+    #[doc = " The [`Slot`] built."]
     pub fn build(self) -> Slot {
         self.inner
     }
@@ -1560,6 +1566,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "disposition")]
     fn __set_disposition_str(this: &Attachment, val: &str);
 }
+#[doc = " Builds a new [`Attachment`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct AttachmentBuilder {
     inner: Attachment,
 }
@@ -1568,6 +1575,7 @@ impl AttachmentBuilder {
         self.inner.set_content_id(val);
         self
     }
+    #[doc = " The [`Attachment`] built."]
     pub fn build(self) -> Attachment {
         self.inner
     }
@@ -1645,6 +1653,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "kind")]
     fn __set_kind_str(this: &Upload, val: &str);
 }
+#[doc = " Builds a new [`Upload`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct UploadBuilder {
     inner: Upload,
 }
@@ -1657,6 +1666,7 @@ impl UploadBuilder {
         self.inner.set_path_with_null();
         self
     }
+    #[doc = " The [`Upload`] built."]
     pub fn build(self) -> Upload {
         self.inner
     }
@@ -1771,6 +1781,7 @@ impl ::core::convert::From<&Registry> for Source {
 pub type MaybeStr = JsNullable<JsString>;
 #[allow(dead_code)]
 pub type OptStr = JsOption<JsString>;
+#[doc = " A value of `Settings.key`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SettingsKey {
@@ -1807,6 +1818,7 @@ impl ::core::convert::From<f64> for SettingsKey {
         Self::F64(value)
     }
 }
+#[doc = " The `x` argument of `scalar`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ScalarX {
@@ -1843,6 +1855,7 @@ impl ::core::convert::From<f64> for ScalarX {
         Self::F64(value)
     }
 }
+#[doc = " The `x` argument of `scalarNull`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ScalarNullX {
@@ -1879,6 +1892,7 @@ impl ::core::convert::From<f64> for ScalarNullX {
         Self::F64(value)
     }
 }
+#[doc = " The `x` argument of `scalarOptional`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ScalarOptionalX {
@@ -1915,6 +1929,7 @@ impl ::core::convert::From<f64> for ScalarOptionalX {
         Self::F64(value)
     }
 }
+#[doc = " The `x` argument of `pair`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum PairX {
@@ -1951,6 +1966,7 @@ impl ::core::convert::From<f64> for PairX {
         Self::F64(value)
     }
 }
+#[doc = " The `a` argument of `chainUnion`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ChainUnionA {
@@ -1992,6 +2008,7 @@ impl ::core::convert::From<&Vec<String>> for ChainUnionA {
         Self::VecOfString(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `xs` argument of `bytes`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BytesXs {
@@ -2018,6 +2035,7 @@ impl ::core::convert::From<&Vec<f64>> for BytesXs {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `xs` argument of `bytesBoth`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BytesBothXs {
@@ -2044,12 +2062,14 @@ impl ::core::convert::From<&Vec<f64>> for BytesBothXs {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Attachment.disposition`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AttachmentDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
+#[doc = " A value of `Upload.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UploadKind {
@@ -2057,6 +2077,7 @@ pub enum UploadKind {
     None = "none",
     Skip = "skip",
 }
+#[doc = " A value of `Cover.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CoverKind {

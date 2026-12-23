@@ -13,12 +13,14 @@ interface KeyValueStore {
   get<T = Any>(key: str): T? throws;
 }
 
+/// What `KeyValueStore.list` returns: an iterable.
 interface KeyValueStoreList<T> {
   /// Conformance to the JS iteration protocol — returns the underlying iterator.
   @js(symbol = iterator)
   iterator(): Iterator<Tuple<str, T>> throws;
 }
 
+/// What `KeyValueStore.listAsync` returns: an async iterable.
 interface KeyValueStoreListAsync<T> {
   /// Conformance to the JS async iteration protocol — returns the underlying iterator.
   @js(symbol = asyncIterator)
@@ -29,6 +31,7 @@ class Cursor {
   walk<T>(): CursorWalk<T> throws;
 }
 
+/// What `Cursor.walk` returns: an iterable.
 interface CursorWalk<T> {
   /// Conformance to the JS iteration protocol — returns the underlying iterator.
   @js(symbol = iterator)

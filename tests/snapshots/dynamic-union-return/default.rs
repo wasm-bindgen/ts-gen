@@ -18,36 +18,52 @@ extern "C" {
     pub fn tags(this: &Erased) -> Vec<ErasedTags>;
 }
 impl Erased {
+    #[doc = " Construct a new [`Erased`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new(content: &ErasedContent, tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content(content);
         inner.set_tags(tags);
         inner
     }
+    #[doc = " Construct a new [`Erased`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new_with_str(content: &str, tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_str(content);
         inner.set_tags(tags);
         inner
     }
+    #[doc = " Construct a new [`Erased`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new_with_array_buffer(content: &ArrayBuffer, tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_array_buffer(content);
         inner.set_tags(tags);
         inner
     }
+    #[doc = " Construct a new [`Erased`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new_with_typed_array<T: ::js_sys::TypedArray>(
         content: &T,
         tags: &[ErasedTags],
@@ -57,9 +73,13 @@ impl Erased {
         inner.set_tags(tags);
         inner
     }
+    #[doc = " Construct a new [`Erased`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
-    #[doc = " the union's enum as its element under per-monomorphization."]
+    #[doc = "   the union's enum as its element under per-monomorphization."]
     pub fn new_with_slice(content: &[u8], tags: &[ErasedTags]) -> Erased {
         let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_with_slice(content);
@@ -95,6 +115,10 @@ extern "C" {
     pub fn name(this: &NoErasure) -> String;
 }
 impl NoErasure {
+    #[doc = " Construct a new [`NoErasure`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `variant` - Literal widening — lowers to `string`, no enum synthesised."]
     #[doc = " * `name` - Plain type — no enum synthesised."]
     pub fn new(variant: NoErasureVariant, name: &str) -> NoErasure {
@@ -147,6 +171,7 @@ extern "C" {
     #[wasm_bindgen(js_name = "fetchMaybe")]
     pub fn fetch_maybe_promise() -> Promise;
 }
+#[doc = " A value of `Erased.content`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ErasedContent {
@@ -199,24 +224,28 @@ impl ::core::convert::From<&Uint8Array> for ErasedContent {
         Self::Uint8Array(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Erased.tags`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErasedTags {
     _32 = 32,
     Foo = "foo",
 }
+#[doc = " A value of `NoErasure.variant`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoErasureVariant {
     A = "a",
     B = "b",
 }
+#[doc = " What `fetchValue` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FetchValueResult {
     _32 = 32,
     Foo = "foo",
 }
+#[doc = " What `Lookup.find` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LookupFindResult {
@@ -258,6 +287,7 @@ impl ::core::convert::From<&ArrayBuffer> for LookupFindResult {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `fetchMaybe` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FetchMaybeResult {

@@ -24,6 +24,7 @@ extern "C" {
     pub fn set_held(this: &Holds, val: &Later<JsString>);
 }
 impl Holds {
+    #[doc = " Construct a new [`Holds`]."]
     pub fn new(held: &Later<JsString>) -> Holds {
         let inner: Holds = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_held(held);
@@ -41,6 +42,7 @@ extern "C" {
     pub fn set_kind<U: ::wasm_bindgen::JsGeneric>(this: &Later<U>, val: &U);
 }
 impl<U: ::wasm_bindgen::JsGeneric> Later<U> {
+    #[doc = " Construct a new [`Later`]."]
     pub fn new(kind: &U) -> Later<U> {
         let inner: Later<U> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind(kind);

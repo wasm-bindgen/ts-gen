@@ -68,15 +68,18 @@ extern "C" {
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Details<T> {
+    #[doc = " Construct a new [`Details`]."]
     pub fn new(value: T) -> Details<T> {
         Self::builder(value).build()
     }
+    #[doc = " Start building a new [`Details`]."]
     pub fn builder(value: T) -> DetailsBuilder<T> {
         let inner: Details<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
         DetailsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Details`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct DetailsBuilder<T> {
     inner: Details<T>,
 }
@@ -85,6 +88,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> DetailsBuilder<T> {
         self.inner.set_fallback(val);
         self
     }
+    #[doc = " The [`Details`] built."]
     pub fn build(self) -> Details<T> {
         self.inner
     }
@@ -178,6 +182,7 @@ extern "C" {
 }
 #[allow(dead_code)]
 pub type ModeAlias = Mode;
+#[doc = " What `Probe.modeOrNumber` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ProbeModeOrNumberResult {
@@ -199,6 +204,7 @@ impl ::core::convert::From<f64> for ProbeModeOrNumberResult {
         Self::F64(value)
     }
 }
+#[doc = " What `Probe.modeOrString` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ProbeModeOrStringResult {
@@ -240,6 +246,7 @@ impl ::core::convert::From<&::js_sys::JsString> for ProbeModeOrStringResult {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " What `Probe.modeOrRegion` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProbeModeOrRegionResult {
@@ -248,6 +255,7 @@ pub enum ProbeModeOrRegionResult {
     Eu = "eu",
     Us = "us",
 }
+#[doc = " What `Probe.levelOrString` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ProbeLevelOrStringResult {
@@ -289,6 +297,7 @@ impl ::core::convert::From<&::js_sys::JsString> for ProbeLevelOrStringResult {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " The `x` argument of `Probe.modeOrNumberArg`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ProbeModeOrNumberArgX {
@@ -310,6 +319,7 @@ impl ::core::convert::From<f64> for ProbeModeOrNumberArgX {
         Self::F64(value)
     }
 }
+#[doc = " What `Probe.modeOrNumberArg` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ProbeModeOrNumberArgResult {
@@ -331,6 +341,7 @@ impl ::core::convert::From<f64> for ProbeModeOrNumberArgResult {
         Self::F64(value)
     }
 }
+#[doc = " The `x` argument of `Probe.modeOrNumberOrString`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ProbeModeOrNumberOrStringX {

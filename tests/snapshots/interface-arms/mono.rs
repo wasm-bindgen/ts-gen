@@ -53,6 +53,7 @@ extern "C" {
     pub fn size(this: &Pallet) -> f64;
 }
 impl Pallet {
+    #[doc = " Construct a new [`Pallet`]."]
     pub fn new(key: impl ::wasm_bindgen::JsStringLike, size: f64) -> Pallet {
         let inner: Pallet = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_key(key);
@@ -260,6 +261,7 @@ extern "C" {
     pub fn code(this: &Verdict) -> VerdictCode;
 }
 impl Verdict {
+    #[doc = " Construct a new [`Verdict`]."]
     pub fn new() -> Verdict {
         JsCast::unchecked_into(js_sys::Object::new())
     }
@@ -348,6 +350,7 @@ extern "C" {
     pub fn grade(this: &Graded) -> GradedGrade;
 }
 impl Graded {
+    #[doc = " Construct a new [`Graded`]."]
     pub fn new(grade: GradedGrade) -> Graded {
         let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_grade(grade);
@@ -535,26 +538,31 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn depot() -> Result<Depot, JsValue>;
 }
+#[doc = " A value of `Sent.status`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SentStatus {
     Sent = "sent",
 }
+#[doc = " A value of `Lost.status`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LostStatus {
     Lost = "lost",
 }
+#[doc = " A value of `ParcelDenied.reason`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParcelDeniedReason {
     Denied = "denied",
 }
+#[doc = " A value of `ParcelSigned.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParcelSignedKind {
     Signed = "signed",
 }
+#[doc = " A value of `Verdict.code`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
@@ -562,44 +570,52 @@ pub enum VerdictCode {
     _0 = 0i32,
     _Neg1 = -1i32,
 }
+#[doc = " A value of `CrateSealed.seal`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CrateSealedSeal {
     Wax = "wax",
     Lead = "lead",
 }
+#[doc = " A value of `CrateListed.seal`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CrateListedSeal {
     Wax = "wax",
 }
+#[doc = " A value of `Tagged.$ref`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaggedRef {
     Tag = "tag",
 }
+#[doc = " A value of `Tagged._`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum TaggedEmpty {
     _1 = 1u32,
 }
+#[doc = " A value of `Tagged.ünï`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaggedÜnï {
     É = "é",
 }
+#[doc = " A value of `Graded.grade`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GradedGrade {
     Pass = "pass",
     Fail = "fail",
 }
+#[doc = " A value of `Passed.grade`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PassedGrade {
     Pass = "pass",
 }
+#[doc = " What `Depot.get` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotGetResult {
@@ -626,6 +642,7 @@ impl ::core::convert::From<&Parcel> for DepotGetResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.head` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotHeadResult {
@@ -652,6 +669,7 @@ impl ::core::convert::From<&Parcel> for DepotHeadResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.fetch` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotFetchResult {
@@ -678,6 +696,7 @@ impl ::core::convert::From<&Parcel> for DepotFetchResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.find` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotFindResult {
@@ -730,6 +749,7 @@ impl ::core::convert::From<&::js_sys::JsString> for DepotFindResult {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " What `Depot.load` returns."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum DepotLoadResult {
@@ -756,6 +776,7 @@ impl ::core::convert::From<&Pallet> for DepotLoadResult {
         Self::Pallet(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.peek` returns."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum DepotPeekResult {
@@ -782,6 +803,7 @@ impl ::core::convert::From<&Pallet> for DepotPeekResult {
         Self::Pallet(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.note` returns."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum DepotNoteResult {
@@ -808,6 +830,7 @@ impl ::core::convert::From<&ParcelNote> for DepotNoteResult {
         Self::ParcelNote(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.track` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotTrackResult {
@@ -834,6 +857,7 @@ impl ::core::convert::From<&Lost> for DepotTrackResult {
         Self::Lost(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.trace` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotTraceResult {
@@ -877,6 +901,7 @@ impl ::core::convert::From<f64> for DepotTraceResult {
         Self::F64(value)
     }
 }
+#[doc = " What `Depot.reply` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotReplyResult {
@@ -903,6 +928,7 @@ impl ::core::convert::From<&ParcelBody> for DepotReplyResult {
         Self::ParcelBody(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.row` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotRowResult {
@@ -929,6 +955,7 @@ impl ::core::convert::From<&ParcelRow> for DepotRowResult {
         Self::ParcelRow(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.call` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotCallResult {
@@ -955,6 +982,7 @@ impl ::core::convert::From<&ParcelCall> for DepotCallResult {
         Self::ParcelCall(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.later` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotLaterResult {
@@ -981,6 +1009,7 @@ impl ::core::convert::From<&ParcelLater> for DepotLaterResult {
         Self::ParcelLater(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.bytes` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotBytesResult {
@@ -1007,6 +1036,7 @@ impl ::core::convert::From<&ParcelBytes> for DepotBytesResult {
         Self::ParcelBytes(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.buffer` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotBufferResult {
@@ -1044,6 +1074,7 @@ impl ::core::convert::From<&Parcel> for DepotBufferResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.flag` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotFlagResult {
@@ -1070,6 +1101,7 @@ impl ::core::convert::From<&Parcel> for DepotFlagResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.failed` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotFailedResult {
@@ -1107,6 +1139,7 @@ impl ::core::convert::From<&Error> for DepotFailedResult {
         Self::Error(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.signed` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotSignedResult {
@@ -1133,6 +1166,7 @@ impl ::core::convert::From<&Parcel> for DepotSignedResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.stamped` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotStampedResult {
@@ -1170,6 +1204,7 @@ impl ::core::convert::From<&Parcel> for DepotStampedResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.view` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotViewResult {
@@ -1218,6 +1253,7 @@ impl ::core::convert::From<&Parcel> for DepotViewResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.window` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotWindowResult {
@@ -1266,6 +1302,7 @@ impl ::core::convert::From<&Parcel> for DepotWindowResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.chunk` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotChunkResult {
@@ -1314,6 +1351,7 @@ impl ::core::convert::From<&Parcel> for DepotChunkResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.verdict` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotVerdictResult {
@@ -1340,6 +1378,7 @@ impl ::core::convert::From<&Parcel> for DepotVerdictResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.sealed` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotSealedResult {
@@ -1366,6 +1405,7 @@ impl ::core::convert::From<&store::Crate> for DepotSealedResult {
         Self::Crate(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.listed` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotListedResult {
@@ -1404,6 +1444,7 @@ impl ::core::convert::From<&store::Crate> for DepotListedResult {
         Self::Crate(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.tagged` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotTaggedResult {
@@ -1430,6 +1471,7 @@ impl ::core::convert::From<&Parcel> for DepotTaggedResult {
         Self::Parcel(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Depot.graded` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DepotGradedResult {

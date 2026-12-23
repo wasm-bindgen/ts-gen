@@ -184,9 +184,11 @@ extern "C" {
     pub fn set_data_2(this: &CollideInit, val: &str);
 }
 impl CollideInit {
+    #[doc = " Construct a new [`CollideInit`]."]
     pub fn new(foo_bar_2: f64, foo_bar: f64) -> CollideInit {
         Self::builder(foo_bar_2, foo_bar).build()
     }
+    #[doc = " Start building a new [`CollideInit`]."]
     pub fn builder(foo_bar_2: f64, foo_bar: f64) -> CollideInitBuilder {
         let inner: CollideInit = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_foo_bar_2(foo_bar_2);
@@ -194,6 +196,7 @@ impl CollideInit {
         CollideInitBuilder { inner }
     }
 }
+#[doc = " Builds a new [`CollideInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct CollideInitBuilder {
     inner: CollideInit,
 }
@@ -206,6 +209,7 @@ impl CollideInitBuilder {
         self.inner.set_data_2(val);
         self
     }
+    #[doc = " The [`CollideInit`] built."]
     pub fn build(self) -> CollideInit {
         self.inner
     }
@@ -238,9 +242,11 @@ extern "C" {
     pub fn set_x_id(this: &HeaderInit, val: &str);
 }
 impl HeaderInit {
+    #[doc = " Construct a new [`HeaderInit`]."]
     pub fn new(content_type: &str, cf_a_b: &str, plain: f64) -> HeaderInit {
         Self::builder(content_type, cf_a_b, plain).build()
     }
+    #[doc = " Start building a new [`HeaderInit`]."]
     pub fn builder(content_type: &str, cf_a_b: &str, plain: f64) -> HeaderInitBuilder {
         let inner: HeaderInit = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_content_type(content_type);
@@ -249,6 +255,7 @@ impl HeaderInit {
         HeaderInitBuilder { inner }
     }
 }
+#[doc = " Builds a new [`HeaderInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct HeaderInitBuilder {
     inner: HeaderInit,
 }
@@ -257,6 +264,7 @@ impl HeaderInitBuilder {
         self.inner.set_x_id(val);
         self
     }
+    #[doc = " The [`HeaderInit`] built."]
     pub fn build(self) -> HeaderInit {
         self.inner
     }
@@ -315,6 +323,7 @@ extern "C" {
     pub fn set_foo_2(this: &SetterCollide, val: &str);
 }
 impl SetterCollide {
+    #[doc = " Construct a new [`SetterCollide`]."]
     pub fn new(set_foo: &str, foo: &str) -> SetterCollide {
         let inner: SetterCollide = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_set_foo(set_foo);
@@ -419,9 +428,11 @@ extern "C" {
     pub fn set_build(this: &ReservedInit, val: bool);
 }
 impl ReservedInit {
+    #[doc = " Construct a new [`ReservedInit`]."]
     pub fn new(new_: &str, inner_: &str) -> ReservedInit {
         Self::builder(new_, inner_).build()
     }
+    #[doc = " Start building a new [`ReservedInit`]."]
     pub fn builder(new_: &str, inner_: &str) -> ReservedInitBuilder {
         let inner: ReservedInit = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_new(new_);
@@ -429,6 +440,7 @@ impl ReservedInit {
         ReservedInitBuilder { inner }
     }
 }
+#[doc = " Builds a new [`ReservedInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ReservedInitBuilder {
     inner: ReservedInit,
 }
@@ -441,6 +453,7 @@ impl ReservedInitBuilder {
         self.inner.set_build(val);
         self
     }
+    #[doc = " The [`ReservedInit`] built."]
     pub fn build(self) -> ReservedInit {
         self.inner
     }

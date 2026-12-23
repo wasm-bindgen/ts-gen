@@ -18,6 +18,7 @@ pub mod events {
         pub fn set_events_side(this: &Shadowed, val: f64);
     }
     impl Shadowed {
+        #[doc = " Construct a new [`Shadowed`]."]
         pub fn new(events_side: f64) -> Shadowed {
             let inner: Shadowed = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_events_side(events_side);
@@ -35,6 +36,7 @@ pub mod events {
         pub fn set_name(this: &Options, val: &str);
     }
     impl Options {
+        #[doc = " Construct a new [`Options`]."]
         pub fn new(name: &str) -> Options {
             let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_name(name);
@@ -105,6 +107,7 @@ extern "C" {
     pub fn set_global_side(this: &Shadowed, val: &str);
 }
 impl Shadowed {
+    #[doc = " Construct a new [`Shadowed`]."]
     pub fn new(global_side: &str) -> Shadowed {
         let inner: Shadowed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_global_side(global_side);
@@ -184,6 +187,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "tagged")]
     pub fn try_tagged(t: &ArrayTuple<(Number, events::Shadowed)>) -> Result<(), JsValue>;
 }
+#[doc = " The `x` argument of `loose`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LooseX {

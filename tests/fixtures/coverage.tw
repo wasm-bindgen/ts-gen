@@ -257,20 +257,24 @@ class Headers {}
 
 class AbortSignal {}
 
+/// A value of `StreamingRequest.stream`.
 enum StreamingRequestStream {
   @js(true) True;
 }
 
+/// A value of `FetchOptions.headers`.
 enum FetchOptionsHeaders {
   Headers(Headers);
   Record(Record<Str>);
 }
 
+/// A value of `FetchOptions.body`.
 enum FetchOptionsBody {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
+/// A value of `MutableWidget.label`.
 enum MutableWidgetLabel {
   Str(str);
   F64(f64);

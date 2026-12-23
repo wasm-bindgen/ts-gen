@@ -376,17 +376,22 @@ extern "C" {
     #[doc = " The write destination."]
     #[wasm_bindgen(method, getter)]
     pub fn buffer(this: &Target) -> Option<TargetBuffer>;
+    #[doc = " The write destination."]
     #[wasm_bindgen(method, setter)]
     pub fn set_buffer(this: &Target, val: &TargetBuffer);
+    #[doc = " The write destination."]
     #[wasm_bindgen(method, setter, js_name = "buffer")]
     pub fn set_buffer_with_float64_array(this: &Target, val: &Float64Array);
+    #[doc = " The write destination."]
     #[wasm_bindgen(method, setter, js_name = "buffer")]
     pub fn set_buffer_with_slice(this: &Target, #[wasm_bindgen(slice = "copy")] val: &[f64]);
 }
 impl Target {
+    #[doc = " Construct a new [`Target`]."]
     pub fn new() -> Target {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Target`]."]
     pub fn builder() -> TargetBuilder {
         TargetBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -398,22 +403,27 @@ impl Default for Target {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Target`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct TargetBuilder {
     inner: Target,
 }
 impl TargetBuilder {
+    #[doc = " The write destination."]
     pub fn buffer(self, val: &TargetBuffer) -> Self {
         self.inner.set_buffer(val);
         self
     }
+    #[doc = " The write destination."]
     pub fn buffer_with_float64_array(self, val: &Float64Array) -> Self {
         self.inner.set_buffer_with_float64_array(val);
         self
     }
+    #[doc = " The write destination."]
     pub fn buffer_with_slice(self, val: &[f64]) -> Self {
         self.inner.set_buffer_with_slice(val);
         self
     }
+    #[doc = " The [`Target`] built."]
     pub fn build(self) -> Target {
         self.inner
     }
@@ -452,31 +462,38 @@ extern "C" {
     pub fn set_samples(this: &Weights, #[wasm_bindgen(slice = "array")] val: &[f64]);
 }
 impl Weights {
+    #[doc = " Construct a new [`Weights`]."]
     pub fn new(values: &WeightsValues) -> Weights {
         Self::builder(values).build()
     }
+    #[doc = " Construct a new [`Weights`]."]
     pub fn new_with_float64_array(values: &Float64Array) -> Weights {
         Self::builder_with_float64_array(values).build()
     }
+    #[doc = " Construct a new [`Weights`]."]
     pub fn new_with_slice(values: &[f64]) -> Weights {
         Self::builder_with_slice(values).build()
     }
+    #[doc = " Start building a new [`Weights`]."]
     pub fn builder(values: &WeightsValues) -> WeightsBuilder {
         let inner: Weights = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_values(values);
         WeightsBuilder { inner }
     }
+    #[doc = " Start building a new [`Weights`]."]
     pub fn builder_with_float64_array(values: &Float64Array) -> WeightsBuilder {
         let inner: Weights = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_values_with_float64_array(values);
         WeightsBuilder { inner }
     }
+    #[doc = " Start building a new [`Weights`]."]
     pub fn builder_with_slice(values: &[f64]) -> WeightsBuilder {
         let inner: Weights = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_values_with_slice(values);
         WeightsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Weights`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct WeightsBuilder {
     inner: Weights,
 }
@@ -485,6 +502,7 @@ impl WeightsBuilder {
         self.inner.set_samples(val);
         self
     }
+    #[doc = " The [`Weights`] built."]
     pub fn build(self) -> Weights {
         self.inner
     }
@@ -504,6 +522,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "describeWeights")]
     pub fn try_describe_weights(weights: &Weights) -> Result<String, JsValue>;
 }
+#[doc = " The `data` argument of `keepView`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum KeepViewData {
@@ -530,6 +549,7 @@ impl ::core::convert::From<&Vec<f64>> for KeepViewData {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `data` argument of `keepCopy`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum KeepCopyData {
@@ -556,6 +576,7 @@ impl ::core::convert::From<&Vec<f64>> for KeepCopyData {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `entries`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EntriesValues {
@@ -582,6 +603,7 @@ impl ::core::convert::From<&Vec<BigInt>> for EntriesValues {
         Self::VecOfBigInt(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `bytes`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BytesValues {
@@ -608,6 +630,7 @@ impl ::core::convert::From<&Vec<f64>> for BytesValues {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `bytes` argument of `digest`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DigestBytes {
@@ -634,6 +657,7 @@ impl ::core::convert::From<&Vec<f64>> for DigestBytes {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `data` argument of `keepUnsharedView`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum KeepUnsharedViewData {
@@ -660,6 +684,7 @@ impl ::core::convert::From<&Vec<f64>> for KeepUnsharedViewData {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `data` argument of `keepSharedView`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum KeepSharedViewData {
@@ -686,6 +711,7 @@ impl ::core::convert::From<&Vec<f64>> for KeepSharedViewData {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `buf` argument of `fillView`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FillViewBuf {
@@ -712,6 +738,7 @@ impl ::core::convert::From<&Vec<f64>> for FillViewBuf {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `buf` argument of `fillUnsharedView`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FillUnsharedViewBuf {
@@ -738,6 +765,7 @@ impl ::core::convert::From<&Vec<f64>> for FillUnsharedViewBuf {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Target.buffer`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum TargetBuffer {
@@ -764,6 +792,7 @@ impl ::core::convert::From<&Vec<f64>> for TargetBuffer {
         Self::VecOfF64(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Weights.values`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum WeightsValues {

@@ -269,6 +269,7 @@ class Ai {
   sizes(): AiSizesResult throws;
 }
 
+/// The type of `TextModel.inputs`.
 interface TextModelInputs {
   @js(object = { prompt = prompt })
   new(prompt: str);
@@ -276,6 +277,7 @@ interface TextModelInputs {
   set prompt(value: str);
 }
 
+/// The type of `TextModel.postProcessedOutputs`.
 interface TextModelPostProcessedOutputs {
   @js(object = { text = text })
   new(text: str);
@@ -283,6 +285,7 @@ interface TextModelPostProcessedOutputs {
   set text(value: str);
 }
 
+/// The type of `ImageModel.inputs`.
 interface ImageModelInputs {
   @js(object = { image = image })
   new(image: arr<f64>);
@@ -290,6 +293,7 @@ interface ImageModelInputs {
   set image(value: arr<f64>);
 }
 
+/// The type of `ImageModel.postProcessedOutputs`.
 interface ImageModelPostProcessedOutputs {
   @js(object = { label = label })
   new(label: str);
@@ -318,6 +322,7 @@ interface Record<V> {
 
 class Uint8Array {}
 
+/// A value of `RoundingOptions.PluralUnits`.
 enum YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds {
   @js("years") Years;
   @js("months") Months;
@@ -327,28 +332,33 @@ enum YearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.PluralUnits`.
 enum MinutesOrSeconds {
   @js("minutes") Minutes;
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.PluralUnits`.
 enum YearsOrMonthsOrDays {
   @js("years") Years;
   @js("months") Months;
   @js("days") Days;
 }
 
+/// A value of `RoundingOptions.PluralUnits`.
 enum HoursOrMinutesOrSeconds {
   @js("hours") Hours;
   @js("minutes") Minutes;
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.PluralUnits`.
 enum YearsOrMonths {
   @js("years") Years;
   @js("months") Months;
 }
 
+/// A value of `RoundingOptions.PluralUnits`.
 enum DaysOrHoursOrMinutesOrSeconds {
   @js("days") Days;
   @js("hours") Hours;
@@ -356,16 +366,19 @@ enum DaysOrHoursOrMinutesOrSeconds {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.PluralUnits`.
 enum MonthsOrDays {
   @js("months") Months;
   @js("days") Days;
 }
 
+/// A value of `RoundingOptions.PluralUnits`.
 enum HoursOrMinutes {
   @js("hours") Hours;
   @js("minutes") Minutes;
 }
 
+/// A value of `RoundingOptions.PluralizeUnits`.
 enum YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More {
   @js("year") Year;
   @js("month") Month;
@@ -381,6 +394,7 @@ enum YearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOr5More {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.PluralizeUnits`.
 enum MinuteOrSecondOrMinutesOrSeconds {
   @js("minute") Minute;
   @js("second") Second;
@@ -388,6 +402,7 @@ enum MinuteOrSecondOrMinutesOrSeconds {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.PluralizeUnits`.
 enum YearOrMonthOrDayOrYearsOrMonthsOrDays {
   @js("year") Year;
   @js("month") Month;
@@ -397,6 +412,7 @@ enum YearOrMonthOrDayOrYearsOrMonthsOrDays {
   @js("days") Days;
 }
 
+/// A value of `RoundingOptions.PluralizeUnits`.
 enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
   @js("hour") Hour;
   @js("minute") Minute;
@@ -406,6 +422,7 @@ enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.PluralizeUnits`.
 enum YearOrMonthOrYearsOrMonths {
   @js("year") Year;
   @js("month") Month;
@@ -413,11 +430,13 @@ enum YearOrMonthOrYearsOrMonths {
   @js("months") Months;
 }
 
+/// A value of `RoundingOptions.PluralizeUnits`.
 enum HourOrHours {
   @js("hour") Hour;
   @js("hours") Hours;
 }
 
+/// A value of `RoundingOptions.PluralizeUnits`.
 enum DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds {
   @js("day") Day;
   @js("hour") Hour;
@@ -429,6 +448,7 @@ enum DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.PluralizeUnits`.
 enum MonthOrDayOrMonthsOrDays {
   @js("month") Month;
   @js("day") Day;
@@ -436,6 +456,7 @@ enum MonthOrDayOrMonthsOrDays {
   @js("days") Days;
 }
 
+/// A value of `RoundingOptions.PluralizeUnits`.
 enum HourOrMinuteOrHoursOrMinutes {
   @js("hour") Hour;
   @js("minute") Minute;
@@ -443,6 +464,7 @@ enum HourOrMinuteOrHoursOrMinutes {
   @js("minutes") Minutes;
 }
 
+/// A value of `RoundingOptions.LargestUnit`.
 enum AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More {
   @js("auto") Auto;
   @js("year") Year;
@@ -459,6 +481,7 @@ enum AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOr6More {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.LargestUnit`.
 enum AutoOrMinuteOrSecondOrMinutesOrSeconds {
   @js("auto") Auto;
   @js("minute") Minute;
@@ -467,6 +490,7 @@ enum AutoOrMinuteOrSecondOrMinutesOrSeconds {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.LargestUnit`.
 enum AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays {
   @js("auto") Auto;
   @js("year") Year;
@@ -477,6 +501,7 @@ enum AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays {
   @js("days") Days;
 }
 
+/// A value of `RoundingOptions.LargestUnit`.
 enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
   @js("auto") Auto;
   @js("hour") Hour;
@@ -487,6 +512,7 @@ enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.LargestUnit`.
 enum AutoOrYearOrMonthOrYearsOrMonths {
   @js("auto") Auto;
   @js("year") Year;
@@ -495,12 +521,14 @@ enum AutoOrYearOrMonthOrYearsOrMonths {
   @js("months") Months;
 }
 
+/// A value of `RoundingOptions.LargestUnit`.
 enum AutoOrHourOrHours {
   @js("auto") Auto;
   @js("hour") Hour;
   @js("hours") Hours;
 }
 
+/// A value of `RoundingOptions.LargestUnit`.
 enum AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds {
   @js("auto") Auto;
   @js("day") Day;
@@ -513,6 +541,7 @@ enum AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds {
   @js("seconds") Seconds;
 }
 
+/// A value of `RoundingOptions.LargestUnit`.
 enum AutoOrMonthOrDayOrMonthsOrDays {
   @js("auto") Auto;
   @js("month") Month;
@@ -521,6 +550,7 @@ enum AutoOrMonthOrDayOrMonthsOrDays {
   @js("days") Days;
 }
 
+/// A value of `RoundingOptions.LargestUnit`.
 enum AutoOrHourOrMinuteOrHoursOrMinutes {
   @js("auto") Auto;
   @js("hour") Hour;
@@ -529,22 +559,26 @@ enum AutoOrHourOrMinuteOrHoursOrMinutes {
   @js("minutes") Minutes;
 }
 
+/// What `Stepper.next` returns.
 enum StepperNextResult {
   Step(Step<Any>);
   Done(Done<Any>);
 }
 
+/// A value of `Spanning.LargestUnit`.
 enum AutoOrHourOrWeek {
   @js("auto") Auto;
   @js("hour") Hour;
   @js("week") Week;
 }
 
+/// A value of `Spanning.LargestUnit`.
 enum AutoOrHour {
   @js("auto") Auto;
   @js("hour") Hour;
 }
 
+/// What `Ai.sizes` returns.
 enum AiSizesResult {
   F64(f64);
   Str(str);

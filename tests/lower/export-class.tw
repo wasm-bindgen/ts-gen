@@ -39,6 +39,7 @@ export class Registry {
   get size(): f64;
 }
 
+/// What `DurableObject.fetch` returns.
 enum DurableObjectFetchResult {
   Response(Response);
   Future(future<Response>);

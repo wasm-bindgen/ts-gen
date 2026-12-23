@@ -78,6 +78,7 @@ extern "C" {
     pub fn set_code(this: &Either, val: Code);
 }
 impl Either {
+    #[doc = " Construct a new [`Either`]."]
     pub fn new(code: Code) -> Either {
         let inner: Either = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_code(code);
@@ -91,12 +92,14 @@ pub enum Code {
     _200 = 200u32,
     _404 = 404u32,
 }
+#[doc = " A value of `Ok.code`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum OkCode {
     _200 = 200u32,
 }
+#[doc = " A value of `Missing.code`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]

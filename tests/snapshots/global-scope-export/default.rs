@@ -29,6 +29,7 @@ extern "C" {
     pub fn set_x(this: &OnlyA, val: f64);
 }
 impl OnlyA {
+    #[doc = " Construct a new [`OnlyA`]."]
     pub fn new(x: f64) -> OnlyA {
         let inner: OnlyA = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_x(x);
@@ -94,6 +95,7 @@ extern "C" {
     pub fn set_a(this: &Xf, val: f64);
 }
 impl Xf {
+    #[doc = " Construct a new [`Xf`]."]
     pub fn new(a: f64) -> Xf {
         let inner: Xf = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -121,6 +123,7 @@ extern "C" {
     pub fn set_pid(this: &Proc, val: f64);
 }
 impl Proc {
+    #[doc = " Construct a new [`Proc`]."]
     pub fn new(pid: f64) -> Proc {
         let inner: Proc = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_pid(pid);
@@ -173,6 +176,7 @@ extern "C" {
     pub fn set_a(this: &Fx, val: f64);
 }
 impl Fx {
+    #[doc = " Construct a new [`Fx`]."]
     pub fn new(a: f64) -> Fx {
         let inner: Fx = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);

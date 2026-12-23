@@ -1075,9 +1075,11 @@ extern "C" {
     pub fn set_ttl<Type>(this: &GetOptions<Type>, val: f64);
 }
 impl<Type: ::wasm_bindgen::convert::IntoWasmAbi> GetOptions<Type> {
+    #[doc = " Construct a new [`GetOptions`]."]
     pub fn new_typed() -> GetOptions<Type> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`GetOptions`]."]
     pub fn builder_typed() -> GetOptionsBuilder<Type> {
         GetOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1085,9 +1087,11 @@ impl<Type: ::wasm_bindgen::convert::IntoWasmAbi> GetOptions<Type> {
     }
 }
 impl GetOptions<JsValue> {
+    #[doc = " Construct a new [`GetOptions`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`GetOptions`]."]
     pub fn builder() -> GetOptionsBuilder<JsValue> {
         Self::builder_typed()
     }
@@ -1097,6 +1101,7 @@ impl<Type: ::wasm_bindgen::convert::IntoWasmAbi> Default for GetOptions<Type> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`GetOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct GetOptionsBuilder<Type> {
     inner: GetOptions<Type>,
 }
@@ -1109,6 +1114,7 @@ impl<Type: ::wasm_bindgen::convert::IntoWasmAbi> GetOptionsBuilder<Type> {
         self.inner.set_ttl(val);
         self
     }
+    #[doc = " The [`GetOptions`] built."]
     pub fn build(self) -> GetOptions<Type> {
         self.inner
     }
@@ -1433,6 +1439,7 @@ impl Store {
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
+    #[doc = " The type of the `reader` argument of `Store.open`."]
     # [wasm_bindgen (extends = Object , is_type_of = { mode : "byob" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StoreReader;
@@ -1469,6 +1476,7 @@ impl Default for StoreReader {
         Self::new()
     }
 }
+#[doc = " Builds a new [`StoreReader`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct StoreReaderBuilder {
     inner: StoreReader,
 }
@@ -1477,6 +1485,7 @@ impl StoreReaderBuilder {
         self.inner.set_size(val);
         self
     }
+    #[doc = " The [`StoreReader`] built."]
     pub fn build(self) -> StoreReader {
         self.inner
     }
@@ -1488,6 +1497,7 @@ impl From<StoreReader> for StoreReaderBuilder {
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
+    #[doc = " The type of the `options` argument of `Store.getReader`."]
     # [wasm_bindgen (extends = Object , is_type_of = { mode : "byob" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StoreOptions;
@@ -1518,6 +1528,7 @@ impl Default for StoreOptions {
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
+    #[doc = " The type of the `how` argument of `Store.lock`."]
     # [wasm_bindgen (extends = Object , is_type_of = { mode : "exclusive" })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type StoreHow;
@@ -1688,87 +1699,104 @@ impl Markup {
         self.__parse_image_with_options(::wasm_bindgen::JsCast::unchecked_ref(&options))
     }
 }
+#[doc = " The `type` argument of `KVNamespace.get`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeText {
     Text = "text",
 }
+#[doc = " The `type` argument of `KVNamespace.get`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeJson {
     Json = "json",
 }
+#[doc = " The `type` argument of `KVNamespace.get`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeArrayBuffer {
     ArrayBuffer = "arrayBuffer",
 }
+#[doc = " The `type` argument of `KVNamespace.get`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeStream {
     Stream = "stream",
 }
+#[doc = " The `kind` argument of `KVNamespace.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KvNamespaceKind {
     Fast = "fast",
     Safe = "safe",
 }
+#[doc = " The `name` argument of `Headers.getAll`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HeadersName {
     SetCookie = "Set-Cookie",
 }
+#[doc = " The `mode` argument of `Lone.open`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneMode {
     R = "r",
 }
+#[doc = " The `whence` argument of `Lone.seek`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneWhence {
     Start = "start",
 }
+#[doc = " The `a` argument of `Lone.both`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneA {
     X = "x",
 }
+#[doc = " The `b` argument of `Lone.both`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneB {
     Y = "y",
 }
+#[doc = " The `kind` argument of `Lone.load`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneLoadKind {
     Blob = "blob",
 }
+#[doc = " The `kind` argument of `Lone.spread`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneSpreadKind {
     All = "all",
 }
+#[doc = " The `how` argument of `Lone.close`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneHow {
     Now = "now",
 }
+#[doc = " The `name` argument of `Lone.get`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneGetName {
     A = "a",
 }
+#[doc = " The `name` argument of `Lone.find`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneFindName {
     B = "b",
 }
+#[doc = " The `kind` argument of `Lone.reset`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneResetKind {
     Hard = "hard",
 }
+#[doc = " The `data` argument of `Lone.write`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LoneWriteData {
@@ -1785,21 +1813,25 @@ impl ::core::convert::From<&ArrayBuffer> for LoneWriteData {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `action` argument of `Lone.act`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActionPdf {
     Pdf = "pdf",
 }
+#[doc = " The `action` argument of `Lone.act`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActionPng {
     Png = "png",
 }
+#[doc = " The `format` argument of `Lone.put`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneFormat {
     Raw = "raw",
 }
+#[doc = " The `data` argument of `Lone.put`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LonePutData {
@@ -1836,26 +1868,31 @@ impl ::core::convert::From<f64> for LonePutData {
         Self::F64(value)
     }
 }
+#[doc = " The `kind` argument of `Lone.read`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneReadKind {
     All = "all",
 }
+#[doc = " The `kind` argument of `new LoneClass`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneClassKind {
     Only = "only",
 }
+#[doc = " The `kind` argument of `loneFree`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoneFreeKind {
     Only = "only",
 }
+#[doc = " The `format` argument of `SubtleCrypto.exportKey`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SubtleCryptoExportKeyFormat {
     Jwk = "jwk",
 }
+#[doc = " The `format` argument of `SubtleCrypto.exportKey`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SubtleCryptoFormat {
@@ -1863,120 +1900,142 @@ pub enum SubtleCryptoFormat {
     Pkcs8 = "pkcs8",
     Spki = "spki",
 }
+#[doc = " The `format` argument of `SubtleCrypto.describe`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FormatJwk {
     Jwk = "jwk",
 }
+#[doc = " The `format` argument of `SubtleCrypto.describe`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FormatRaw {
     Raw = "raw",
 }
+#[doc = " The `kind` argument of `KVStore.put`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KvStoreKind {
     A = "a",
     B = "b",
 }
+#[doc = " The `kind` argument of `Picker.pick`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PickerKind {
     A = "a",
     B = "b",
 }
+#[doc = " The `kind` argument of `Clash.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClashModeKind {
     X = "x",
     Y = "y",
 }
+#[doc = " The `kind` argument of `Clash.f`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClashFKind {
     A = "a",
     B = "b",
 }
+#[doc = " The `m` argument of `Repeats.tag`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AOrB {
     A = "a",
     B = "b",
 }
+#[doc = " The `m` argument of `Repeats.tag`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BOrC {
     B = "b",
     C = "c",
 }
+#[doc = " The `kind` argument of `new Boxed`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoxedKind {
     A = "a",
     B = "b",
 }
+#[doc = " The `kind` argument of `pickFree`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PickFreeKind {
     A = "a",
     B = "b",
 }
+#[doc = " The `kind` argument of `new Opener`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenerKind {
     A = "a",
     B = "b",
 }
+#[doc = " A value of `StoreReader.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoreReaderMode {
     Byob = "byob",
 }
+#[doc = " A value of `StoreOptions.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoreOptionsMode {
     Byob = "byob",
 }
+#[doc = " A value of `StoreHow.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoreHowMode {
     Exclusive = "exclusive",
 }
+#[doc = " The `ns` argument of `Markup.create`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NsHttpWwwW3Org1999Xhtml {
     HttpWwwW3Org1999Xhtml = "http://www.w3.org/1999/xhtml",
 }
+#[doc = " The `ns` argument of `Markup.create`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NsHttpWwwW3Org2000Svg {
     HttpWwwW3Org2000Svg = "http://www.w3.org/2000/svg",
 }
+#[doc = " The `type` argument of `Markup.accept`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeTextPlain {
     TextPlain = "text/plain",
 }
+#[doc = " The `type` argument of `Markup.accept`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeAbc {
     Abc = "a.b:c",
 }
+#[doc = " The `type` argument of `Markup.accept`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeEmpty {
     Empty = "",
 }
+#[doc = " The `type` argument of `Markup.accept`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeStar {
     Star = "*",
 }
+#[doc = " The `type` argument of `Markup.accept`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeMinus {
     Minus = "-",
 }
+#[doc = " A JavaScript buffer: an `ArrayBuffer`, or a view of one."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum Buffer {

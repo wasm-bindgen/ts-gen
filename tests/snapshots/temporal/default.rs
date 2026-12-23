@@ -54,15 +54,18 @@ pub mod temporal {
         pub fn set_calendar_with_str(this: &DateLikeObject, val: &str);
     }
     impl DateLikeObject {
+        #[doc = " Construct a new [`DateLikeObject`]."]
         pub fn new(day: f64) -> DateLikeObject {
             Self::builder(day).build()
         }
+        #[doc = " Start building a new [`DateLikeObject`]."]
         pub fn builder(day: f64) -> DateLikeObjectBuilder {
             let inner: DateLikeObject = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_day(day);
             DateLikeObjectBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`DateLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct DateLikeObjectBuilder {
         inner: DateLikeObject,
     }
@@ -115,6 +118,7 @@ pub mod temporal {
             self.inner.set_calendar_with_str(val);
             self
         }
+        #[doc = " The [`DateLikeObject`] built."]
         pub fn build(self) -> DateLikeObject {
             self.inner
         }
@@ -155,15 +159,18 @@ pub mod temporal {
         pub fn set_nanosecond(this: &DateTimeLikeObject, val: f64);
     }
     impl DateTimeLikeObject {
+        #[doc = " Construct a new [`DateTimeLikeObject`]."]
         pub fn new(day: f64) -> DateTimeLikeObject {
             Self::builder(day).build()
         }
+        #[doc = " Start building a new [`DateTimeLikeObject`]."]
         pub fn builder(day: f64) -> DateTimeLikeObjectBuilder {
             let inner: DateTimeLikeObject = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_day(day);
             DateTimeLikeObjectBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`DateTimeLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct DateTimeLikeObjectBuilder {
         inner: DateTimeLikeObject,
     }
@@ -240,6 +247,7 @@ pub mod temporal {
             self.inner.set_nanosecond(val);
             self
         }
+        #[doc = " The [`DateTimeLikeObject`] built."]
         pub fn build(self) -> DateTimeLikeObject {
             self.inner
         }
@@ -296,9 +304,11 @@ pub mod temporal {
         pub fn set_nanoseconds(this: &DurationLikeObject, val: f64);
     }
     impl DurationLikeObject {
+        #[doc = " Construct a new [`DurationLikeObject`]."]
         pub fn new() -> DurationLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`DurationLikeObject`]."]
         pub fn builder() -> DurationLikeObjectBuilder {
             DurationLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -310,6 +320,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`DurationLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct DurationLikeObjectBuilder {
         inner: DurationLikeObject,
     }
@@ -354,6 +365,7 @@ pub mod temporal {
             self.inner.set_nanoseconds(val);
             self
         }
+        #[doc = " The [`DurationLikeObject`] built."]
         pub fn build(self) -> DurationLikeObject {
             self.inner
         }
@@ -394,9 +406,11 @@ pub mod temporal {
         pub fn set_nanosecond(this: &TimeLikeObject, val: f64);
     }
     impl TimeLikeObject {
+        #[doc = " Construct a new [`TimeLikeObject`]."]
         pub fn new() -> TimeLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`TimeLikeObject`]."]
         pub fn builder() -> TimeLikeObjectBuilder {
             TimeLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -408,6 +422,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`TimeLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct TimeLikeObjectBuilder {
         inner: TimeLikeObject,
     }
@@ -436,6 +451,7 @@ pub mod temporal {
             self.inner.set_nanosecond(val);
             self
         }
+        #[doc = " The [`TimeLikeObject`] built."]
         pub fn build(self) -> TimeLikeObject {
             self.inner
         }
@@ -488,9 +504,11 @@ pub mod temporal {
         pub fn set_calendar_with_str(this: &YearMonthLikeObject, val: &str);
     }
     impl YearMonthLikeObject {
+        #[doc = " Construct a new [`YearMonthLikeObject`]."]
         pub fn new() -> YearMonthLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`YearMonthLikeObject`]."]
         pub fn builder() -> YearMonthLikeObjectBuilder {
             YearMonthLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -502,6 +520,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`YearMonthLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct YearMonthLikeObjectBuilder {
         inner: YearMonthLikeObject,
     }
@@ -554,6 +573,7 @@ pub mod temporal {
             self.inner.set_calendar_with_str(val);
             self
         }
+        #[doc = " The [`YearMonthLikeObject`] built."]
         pub fn build(self) -> YearMonthLikeObject {
             self.inner
         }
@@ -585,24 +605,29 @@ pub mod temporal {
         pub fn set_offset(this: &ZonedDateTimeLikeObject, val: &str);
     }
     impl ZonedDateTimeLikeObject {
+        #[doc = " Construct a new [`ZonedDateTimeLikeObject`]."]
         pub fn new(day: f64, time_zone: &TimeZoneLike) -> ZonedDateTimeLikeObject {
             Self::builder(day, time_zone).build()
         }
+        #[doc = " Construct a new [`ZonedDateTimeLikeObject`]."]
         pub fn new_with_zoned_date_time(
             day: f64,
             time_zone: &ZonedDateTime,
         ) -> ZonedDateTimeLikeObject {
             Self::builder_with_zoned_date_time(day, time_zone).build()
         }
+        #[doc = " Construct a new [`ZonedDateTimeLikeObject`]."]
         pub fn new_with_str(day: f64, time_zone: &str) -> ZonedDateTimeLikeObject {
             Self::builder_with_str(day, time_zone).build()
         }
+        #[doc = " Start building a new [`ZonedDateTimeLikeObject`]."]
         pub fn builder(day: f64, time_zone: &TimeZoneLike) -> ZonedDateTimeLikeObjectBuilder {
             let inner: ZonedDateTimeLikeObject = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_day(day);
             inner.set_time_zone(time_zone);
             ZonedDateTimeLikeObjectBuilder { inner }
         }
+        #[doc = " Start building a new [`ZonedDateTimeLikeObject`]."]
         pub fn builder_with_zoned_date_time(
             day: f64,
             time_zone: &ZonedDateTime,
@@ -612,6 +637,7 @@ pub mod temporal {
             inner.set_time_zone_with_zoned_date_time(time_zone);
             ZonedDateTimeLikeObjectBuilder { inner }
         }
+        #[doc = " Start building a new [`ZonedDateTimeLikeObject`]."]
         pub fn builder_with_str(day: f64, time_zone: &str) -> ZonedDateTimeLikeObjectBuilder {
             let inner: ZonedDateTimeLikeObject = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_day(day);
@@ -619,6 +645,7 @@ pub mod temporal {
             ZonedDateTimeLikeObjectBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`ZonedDateTimeLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct ZonedDateTimeLikeObjectBuilder {
         inner: ZonedDateTimeLikeObject,
     }
@@ -699,6 +726,7 @@ pub mod temporal {
             self.inner.set_offset(val);
             self
         }
+        #[doc = " The [`ZonedDateTimeLikeObject`] built."]
         pub fn build(self) -> ZonedDateTimeLikeObject {
             self.inner
         }
@@ -766,9 +794,11 @@ pub mod temporal {
         );
     }
     impl DisambiguationOptions {
+        #[doc = " Construct a new [`DisambiguationOptions`]."]
         pub fn new() -> DisambiguationOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`DisambiguationOptions`]."]
         pub fn builder() -> DisambiguationOptionsBuilder {
             DisambiguationOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -780,6 +810,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`DisambiguationOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct DisambiguationOptionsBuilder {
         inner: DisambiguationOptions,
     }
@@ -788,6 +819,7 @@ pub mod temporal {
             self.inner.set_disambiguation(val);
             self
         }
+        #[doc = " The [`DisambiguationOptions`] built."]
         pub fn build(self) -> DisambiguationOptions {
             self.inner
         }
@@ -808,9 +840,11 @@ pub mod temporal {
         pub fn set_overflow(this: &OverflowOptions, val: OverflowOptionsOverflow);
     }
     impl OverflowOptions {
+        #[doc = " Construct a new [`OverflowOptions`]."]
         pub fn new() -> OverflowOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`OverflowOptions`]."]
         pub fn builder() -> OverflowOptionsBuilder {
             OverflowOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -822,6 +856,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`OverflowOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct OverflowOptionsBuilder {
         inner: OverflowOptions,
     }
@@ -830,6 +865,7 @@ pub mod temporal {
             self.inner.set_overflow(val);
             self
         }
+        #[doc = " The [`OverflowOptions`] built."]
         pub fn build(self) -> OverflowOptions {
             self.inner
         }
@@ -850,6 +886,7 @@ pub mod temporal {
         pub fn set_direction(this: &TransitionOptions, val: TransitionOptionsDirection);
     }
     impl TransitionOptions {
+        #[doc = " Construct a new [`TransitionOptions`]."]
         pub fn new(direction: TransitionOptionsDirection) -> TransitionOptions {
             let inner: TransitionOptions = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_direction(direction);
@@ -890,9 +927,11 @@ pub mod temporal {
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> RoundingOptions<Units> {
+        #[doc = " Construct a new [`RoundingOptions`]."]
         pub fn new_typed() -> RoundingOptions<Units> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`RoundingOptions`]."]
         pub fn builder_typed() -> RoundingOptionsBuilder<Units> {
             RoundingOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -900,9 +939,11 @@ pub mod temporal {
         }
     }
     impl RoundingOptions<JsValue> {
+        #[doc = " Construct a new [`RoundingOptions`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`RoundingOptions`]."]
         pub fn builder() -> RoundingOptionsBuilder<JsValue> {
             Self::builder_typed()
         }
@@ -912,6 +953,7 @@ pub mod temporal {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`RoundingOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct RoundingOptionsBuilder<Units: ::wasm_bindgen::JsGeneric> {
         inner: RoundingOptions<Units>,
     }
@@ -931,6 +973,7 @@ pub mod temporal {
             self.inner.set_rounding_mode(val);
             self
         }
+        #[doc = " The [`RoundingOptions`] built."]
         pub fn build(self) -> RoundingOptions<Units> {
             self.inner
         }
@@ -958,11 +1001,13 @@ pub mod temporal {
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> RoundToOptions<Units> {
+        #[doc = " Construct a new [`RoundToOptions`]."]
         pub fn new_typed(
             smallest_unit: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
         ) -> RoundToOptions<Units> {
             Self::builder_typed(smallest_unit).build()
         }
+        #[doc = " Start building a new [`RoundToOptions`]."]
         pub fn builder_typed(
             smallest_unit: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
         ) -> RoundToOptionsBuilder<Units> {
@@ -972,15 +1017,18 @@ pub mod temporal {
         }
     }
     impl RoundToOptions<JsValue> {
+        #[doc = " Construct a new [`RoundToOptions`]."]
         pub fn new(smallest_unit: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More) -> Self {
             Self::new_typed(smallest_unit)
         }
+        #[doc = " Start building a new [`RoundToOptions`]."]
         pub fn builder(
             smallest_unit: YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More,
         ) -> RoundToOptionsBuilder<JsValue> {
             Self::builder_typed(smallest_unit)
         }
     }
+    #[doc = " Builds a new [`RoundToOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct RoundToOptionsBuilder<Units: ::wasm_bindgen::JsGeneric> {
         inner: RoundToOptions<Units>,
     }
@@ -993,6 +1041,7 @@ pub mod temporal {
             self.inner.set_rounding_mode(val);
             self
         }
+        #[doc = " The [`RoundToOptions`] built."]
         pub fn build(self) -> RoundToOptions<Units> {
             self.inner
         }
@@ -1020,9 +1069,11 @@ pub mod temporal {
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> RoundingOptionsWithLargestUnit<Units> {
+        #[doc = " Construct a new [`RoundingOptionsWithLargestUnit`]."]
         pub fn new_typed() -> RoundingOptionsWithLargestUnit<Units> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`RoundingOptionsWithLargestUnit`]."]
         pub fn builder_typed() -> RoundingOptionsWithLargestUnitBuilder<Units> {
             RoundingOptionsWithLargestUnitBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1030,9 +1081,11 @@ pub mod temporal {
         }
     }
     impl RoundingOptionsWithLargestUnit<JsValue> {
+        #[doc = " Construct a new [`RoundingOptionsWithLargestUnit`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`RoundingOptionsWithLargestUnit`]."]
         pub fn builder() -> RoundingOptionsWithLargestUnitBuilder<JsValue> {
             Self::builder_typed()
         }
@@ -1042,6 +1095,7 @@ pub mod temporal {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`RoundingOptionsWithLargestUnit`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct RoundingOptionsWithLargestUnitBuilder<Units: ::wasm_bindgen::JsGeneric> {
         inner: RoundingOptionsWithLargestUnit<Units>,
     }
@@ -1065,6 +1119,7 @@ pub mod temporal {
             self.inner.set_largest_unit(val);
             self
         }
+        #[doc = " The [`RoundingOptionsWithLargestUnit`] built."]
         pub fn build(self) -> RoundingOptionsWithLargestUnit<Units> {
             self.inner
         }
@@ -1101,9 +1156,11 @@ pub mod temporal {
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> ToStringRoundingOptions<Units> {
+        #[doc = " Construct a new [`ToStringRoundingOptions`]."]
         pub fn new_typed() -> ToStringRoundingOptions<Units> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`ToStringRoundingOptions`]."]
         pub fn builder_typed() -> ToStringRoundingOptionsBuilder<Units> {
             ToStringRoundingOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1111,9 +1168,11 @@ pub mod temporal {
         }
     }
     impl ToStringRoundingOptions<JsValue> {
+        #[doc = " Construct a new [`ToStringRoundingOptions`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`ToStringRoundingOptions`]."]
         pub fn builder() -> ToStringRoundingOptionsBuilder<JsValue> {
             Self::builder_typed()
         }
@@ -1123,6 +1182,7 @@ pub mod temporal {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`ToStringRoundingOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct ToStringRoundingOptionsBuilder<Units: ::wasm_bindgen::JsGeneric> {
         inner: ToStringRoundingOptions<Units>,
     }
@@ -1138,6 +1198,7 @@ pub mod temporal {
             self.inner.set_rounding_mode(val);
             self
         }
+        #[doc = " The [`ToStringRoundingOptions`] built."]
         pub fn build(self) -> ToStringRoundingOptions<Units> {
             self.inner
         }
@@ -1167,9 +1228,11 @@ pub mod temporal {
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> ToStringRoundingOptionsWithFractionalSeconds<Units> {
+        #[doc = " Construct a new [`ToStringRoundingOptionsWithFractionalSeconds`]."]
         pub fn new_typed() -> ToStringRoundingOptionsWithFractionalSeconds<Units> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`ToStringRoundingOptionsWithFractionalSeconds`]."]
         pub fn builder_typed() -> ToStringRoundingOptionsWithFractionalSecondsBuilder<Units> {
             ToStringRoundingOptionsWithFractionalSecondsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1177,9 +1240,11 @@ pub mod temporal {
         }
     }
     impl ToStringRoundingOptionsWithFractionalSeconds<JsValue> {
+        #[doc = " Construct a new [`ToStringRoundingOptionsWithFractionalSeconds`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`ToStringRoundingOptionsWithFractionalSeconds`]."]
         pub fn builder() -> ToStringRoundingOptionsWithFractionalSecondsBuilder<JsValue> {
             Self::builder_typed()
         }
@@ -1191,6 +1256,7 @@ pub mod temporal {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`ToStringRoundingOptionsWithFractionalSeconds`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct ToStringRoundingOptionsWithFractionalSecondsBuilder<Units: ::wasm_bindgen::JsGeneric> {
         inner: ToStringRoundingOptionsWithFractionalSeconds<Units>,
     }
@@ -1213,6 +1279,7 @@ pub mod temporal {
             self.inner.set_fractional_second_digits(val);
             self
         }
+        #[doc = " The [`ToStringRoundingOptionsWithFractionalSeconds`] built."]
         pub fn build(self) -> ToStringRoundingOptionsWithFractionalSeconds<Units> {
             self.inner
         }
@@ -1536,9 +1603,11 @@ pub mod temporal {
         );
     }
     impl PlainDateToStringOptions {
+        #[doc = " Construct a new [`PlainDateToStringOptions`]."]
         pub fn new() -> PlainDateToStringOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PlainDateToStringOptions`]."]
         pub fn builder() -> PlainDateToStringOptionsBuilder {
             PlainDateToStringOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1550,6 +1619,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PlainDateToStringOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PlainDateToStringOptionsBuilder {
         inner: PlainDateToStringOptions,
     }
@@ -1558,6 +1628,7 @@ pub mod temporal {
             self.inner.set_calendar_name(val);
             self
         }
+        #[doc = " The [`PlainDateToStringOptions`] built."]
         pub fn build(self) -> PlainDateToStringOptions {
             self.inner
         }
@@ -1611,23 +1682,28 @@ pub mod temporal {
         pub fn set_time_zone_with_str(this: &PlainDateToZonedDateTimeOptions, val: &str);
     }
     impl PlainDateToZonedDateTimeOptions {
+        #[doc = " Construct a new [`PlainDateToZonedDateTimeOptions`]."]
         pub fn new(time_zone: &TimeZoneLike) -> PlainDateToZonedDateTimeOptions {
             Self::builder(time_zone).build()
         }
+        #[doc = " Construct a new [`PlainDateToZonedDateTimeOptions`]."]
         pub fn new_with_zoned_date_time(
             time_zone: &ZonedDateTime,
         ) -> PlainDateToZonedDateTimeOptions {
             Self::builder_with_zoned_date_time(time_zone).build()
         }
+        #[doc = " Construct a new [`PlainDateToZonedDateTimeOptions`]."]
         pub fn new_with_str(time_zone: &str) -> PlainDateToZonedDateTimeOptions {
             Self::builder_with_str(time_zone).build()
         }
+        #[doc = " Start building a new [`PlainDateToZonedDateTimeOptions`]."]
         pub fn builder(time_zone: &TimeZoneLike) -> PlainDateToZonedDateTimeOptionsBuilder {
             let inner: PlainDateToZonedDateTimeOptions =
                 JsCast::unchecked_into(js_sys::Object::new());
             inner.set_time_zone(time_zone);
             PlainDateToZonedDateTimeOptionsBuilder { inner }
         }
+        #[doc = " Start building a new [`PlainDateToZonedDateTimeOptions`]."]
         pub fn builder_with_zoned_date_time(
             time_zone: &ZonedDateTime,
         ) -> PlainDateToZonedDateTimeOptionsBuilder {
@@ -1636,6 +1712,7 @@ pub mod temporal {
             inner.set_time_zone_with_zoned_date_time(time_zone);
             PlainDateToZonedDateTimeOptionsBuilder { inner }
         }
+        #[doc = " Start building a new [`PlainDateToZonedDateTimeOptions`]."]
         pub fn builder_with_str(time_zone: &str) -> PlainDateToZonedDateTimeOptionsBuilder {
             let inner: PlainDateToZonedDateTimeOptions =
                 JsCast::unchecked_into(js_sys::Object::new());
@@ -1643,6 +1720,7 @@ pub mod temporal {
             PlainDateToZonedDateTimeOptionsBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`PlainDateToZonedDateTimeOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PlainDateToZonedDateTimeOptionsBuilder {
         inner: PlainDateToZonedDateTimeOptions,
     }
@@ -1671,6 +1749,7 @@ pub mod temporal {
             self.inner.set_plain_time_with_str(val);
             self
         }
+        #[doc = " The [`PlainDateToZonedDateTimeOptions`] built."]
         pub fn build(self) -> PlainDateToZonedDateTimeOptions {
             self.inner
         }
@@ -3616,9 +3695,11 @@ pub mod temporal {
         pub type PlainTimeToStringOptions;
     }
     impl PlainTimeToStringOptions {
+        #[doc = " Construct a new [`PlainTimeToStringOptions`]."]
         pub fn new() -> PlainTimeToStringOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PlainTimeToStringOptions`]."]
         pub fn builder() -> PlainTimeToStringOptionsBuilder {
             PlainTimeToStringOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -3630,6 +3711,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PlainTimeToStringOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PlainTimeToStringOptionsBuilder {
         inner: PlainTimeToStringOptions,
     }
@@ -3652,6 +3734,7 @@ pub mod temporal {
             self.inner.set_fractional_second_digits(val);
             self
         }
+        #[doc = " The [`PlainTimeToStringOptions`] built."]
         pub fn build(self) -> PlainTimeToStringOptions {
             self.inner
         }
@@ -5272,9 +5355,11 @@ pub mod temporal {
         );
     }
     impl PlainDateTimeToStringOptions {
+        #[doc = " Construct a new [`PlainDateTimeToStringOptions`]."]
         pub fn new() -> PlainDateTimeToStringOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PlainDateTimeToStringOptions`]."]
         pub fn builder() -> PlainDateTimeToStringOptionsBuilder {
             PlainDateTimeToStringOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -5286,6 +5371,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PlainDateTimeToStringOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PlainDateTimeToStringOptionsBuilder {
         inner: PlainDateTimeToStringOptions,
     }
@@ -5312,6 +5398,7 @@ pub mod temporal {
             self.inner.set_fractional_second_digits(val);
             self
         }
+        #[doc = " The [`PlainDateTimeToStringOptions`] built."]
         pub fn build(self) -> PlainDateTimeToStringOptions {
             self.inner
         }
@@ -7191,9 +7278,11 @@ pub mod temporal {
         );
     }
     impl ZonedDateTimeToStringOptions {
+        #[doc = " Construct a new [`ZonedDateTimeToStringOptions`]."]
         pub fn new() -> ZonedDateTimeToStringOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`ZonedDateTimeToStringOptions`]."]
         pub fn builder() -> ZonedDateTimeToStringOptionsBuilder {
             ZonedDateTimeToStringOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -7205,6 +7294,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`ZonedDateTimeToStringOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct ZonedDateTimeToStringOptionsBuilder {
         inner: ZonedDateTimeToStringOptions,
     }
@@ -7239,6 +7329,7 @@ pub mod temporal {
             self.inner.set_time_zone_name(val);
             self
         }
+        #[doc = " The [`ZonedDateTimeToStringOptions`] built."]
         pub fn build(self) -> ZonedDateTimeToStringOptions {
             self.inner
         }
@@ -7268,9 +7359,11 @@ pub mod temporal {
         pub fn set_offset(this: &ZonedDateTimeFromOptions, val: ZonedDateTimeFromOptionsOffset);
     }
     impl ZonedDateTimeFromOptions {
+        #[doc = " Construct a new [`ZonedDateTimeFromOptions`]."]
         pub fn new() -> ZonedDateTimeFromOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`ZonedDateTimeFromOptions`]."]
         pub fn builder() -> ZonedDateTimeFromOptionsBuilder {
             ZonedDateTimeFromOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -7282,6 +7375,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`ZonedDateTimeFromOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct ZonedDateTimeFromOptionsBuilder {
         inner: ZonedDateTimeFromOptions,
     }
@@ -7298,6 +7392,7 @@ pub mod temporal {
             self.inner.set_offset(val);
             self
         }
+        #[doc = " The [`ZonedDateTimeFromOptions`] built."]
         pub fn build(self) -> ZonedDateTimeFromOptions {
             self.inner
         }
@@ -8841,9 +8936,11 @@ pub mod temporal {
         );
     }
     impl DurationRelativeToOptions {
+        #[doc = " Construct a new [`DurationRelativeToOptions`]."]
         pub fn new() -> DurationRelativeToOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`DurationRelativeToOptions`]."]
         pub fn builder() -> DurationRelativeToOptionsBuilder {
             DurationRelativeToOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -8855,6 +8952,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`DurationRelativeToOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct DurationRelativeToOptionsBuilder {
         inner: DurationRelativeToOptions,
     }
@@ -8899,6 +8997,7 @@ pub mod temporal {
             self.inner.set_relative_to_with_date_like_object(val);
             self
         }
+        #[doc = " The [`DurationRelativeToOptions`] built."]
         pub fn build(self) -> DurationRelativeToOptions {
             self.inner
         }
@@ -8942,9 +9041,11 @@ pub mod temporal {
         );
     }
     impl DurationRoundingOptions {
+        #[doc = " Construct a new [`DurationRoundingOptions`]."]
         pub fn new() -> DurationRoundingOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`DurationRoundingOptions`]."]
         pub fn builder() -> DurationRoundingOptionsBuilder {
             DurationRoundingOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -8956,6 +9057,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`DurationRoundingOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct DurationRoundingOptionsBuilder {
         inner: DurationRoundingOptions,
     }
@@ -9019,6 +9121,7 @@ pub mod temporal {
             self.inner.set_largest_unit(val);
             self
         }
+        #[doc = " The [`DurationRoundingOptions`] built."]
         pub fn build(self) -> DurationRoundingOptions {
             self.inner
         }
@@ -9035,9 +9138,11 @@ pub mod temporal {
         pub type DurationToStringOptions;
     }
     impl DurationToStringOptions {
+        #[doc = " Construct a new [`DurationToStringOptions`]."]
         pub fn new() -> DurationToStringOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`DurationToStringOptions`]."]
         pub fn builder() -> DurationToStringOptionsBuilder {
             DurationToStringOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -9049,6 +9154,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`DurationToStringOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct DurationToStringOptionsBuilder {
         inner: DurationToStringOptions,
     }
@@ -9071,6 +9177,7 @@ pub mod temporal {
             self.inner.set_fractional_second_digits(val);
             self
         }
+        #[doc = " The [`DurationToStringOptions`] built."]
         pub fn build(self) -> DurationToStringOptions {
             self.inner
         }
@@ -9091,15 +9198,18 @@ pub mod temporal {
         pub fn set_unit(this: &DurationTotalOptions, val: PluralizeUnit);
     }
     impl DurationTotalOptions {
+        #[doc = " Construct a new [`DurationTotalOptions`]."]
         pub fn new(unit: PluralizeUnit) -> DurationTotalOptions {
             Self::builder(unit).build()
         }
+        #[doc = " Start building a new [`DurationTotalOptions`]."]
         pub fn builder(unit: PluralizeUnit) -> DurationTotalOptionsBuilder {
             let inner: DurationTotalOptions = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_unit(unit);
             DurationTotalOptionsBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`DurationTotalOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct DurationTotalOptionsBuilder {
         inner: DurationTotalOptions,
     }
@@ -9144,6 +9254,7 @@ pub mod temporal {
             self.inner.set_relative_to_with_date_like_object(val);
             self
         }
+        #[doc = " The [`DurationTotalOptions`] built."]
         pub fn build(self) -> DurationTotalOptions {
             self.inner
         }
@@ -9910,9 +10021,11 @@ pub mod temporal {
         pub fn set_time_zone_with_str(this: &InstantToStringOptions, val: &str);
     }
     impl InstantToStringOptions {
+        #[doc = " Construct a new [`InstantToStringOptions`]."]
         pub fn new() -> InstantToStringOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`InstantToStringOptions`]."]
         pub fn builder() -> InstantToStringOptionsBuilder {
             InstantToStringOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -9924,6 +10037,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`InstantToStringOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct InstantToStringOptionsBuilder {
         inner: InstantToStringOptions,
     }
@@ -9958,6 +10072,7 @@ pub mod temporal {
             self.inner.set_time_zone_with_str(val);
             self
         }
+        #[doc = " The [`InstantToStringOptions`] built."]
         pub fn build(self) -> InstantToStringOptions {
             self.inner
         }
@@ -10617,6 +10732,7 @@ pub mod temporal {
         pub fn set_day(this: &PlainYearMonthToPlainDateOptions, val: f64);
     }
     impl PlainYearMonthToPlainDateOptions {
+        #[doc = " Construct a new [`PlainYearMonthToPlainDateOptions`]."]
         pub fn new(day: f64) -> PlainYearMonthToPlainDateOptions {
             let inner: PlainYearMonthToPlainDateOptions =
                 JsCast::unchecked_into(js_sys::Object::new());
@@ -11522,9 +11638,11 @@ pub mod temporal {
         pub fn set_year(this: &PlainMonthDayToPlainDateOptions, val: f64);
     }
     impl PlainMonthDayToPlainDateOptions {
+        #[doc = " Construct a new [`PlainMonthDayToPlainDateOptions`]."]
         pub fn new() -> PlainMonthDayToPlainDateOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PlainMonthDayToPlainDateOptions`]."]
         pub fn builder() -> PlainMonthDayToPlainDateOptionsBuilder {
             PlainMonthDayToPlainDateOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -11536,6 +11654,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PlainMonthDayToPlainDateOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PlainMonthDayToPlainDateOptionsBuilder {
         inner: PlainMonthDayToPlainDateOptions,
     }
@@ -11552,6 +11671,7 @@ pub mod temporal {
             self.inner.set_year(val);
             self
         }
+        #[doc = " The [`PlainMonthDayToPlainDateOptions`] built."]
         pub fn build(self) -> PlainMonthDayToPlainDateOptions {
             self.inner
         }
@@ -11880,6 +12000,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
+        #[doc = " The type of the `date_like` argument of `PlainDate.with`."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialDateLikeObject;
@@ -11909,9 +12030,11 @@ pub mod temporal {
         pub fn set_day(this: &PartialDateLikeObject, val: f64);
     }
     impl PartialDateLikeObject {
+        #[doc = " Construct a new [`PartialDateLikeObject`]."]
         pub fn new() -> PartialDateLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PartialDateLikeObject`]."]
         pub fn builder() -> PartialDateLikeObjectBuilder {
             PartialDateLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -11923,6 +12046,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PartialDateLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PartialDateLikeObjectBuilder {
         inner: PartialDateLikeObject,
     }
@@ -11951,6 +12075,7 @@ pub mod temporal {
             self.inner.set_day(val);
             self
         }
+        #[doc = " The [`PartialDateLikeObject`] built."]
         pub fn build(self) -> PartialDateLikeObject {
             self.inner
         }
@@ -11962,6 +12087,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
+        #[doc = " The type of the `date_time_like` argument of `PlainDateTime.with`."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialDateTimeLikeObject;
@@ -12015,9 +12141,11 @@ pub mod temporal {
         pub fn set_nanosecond(this: &PartialDateTimeLikeObject, val: f64);
     }
     impl PartialDateTimeLikeObject {
+        #[doc = " Construct a new [`PartialDateTimeLikeObject`]."]
         pub fn new() -> PartialDateTimeLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PartialDateTimeLikeObject`]."]
         pub fn builder() -> PartialDateTimeLikeObjectBuilder {
             PartialDateTimeLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -12029,6 +12157,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PartialDateTimeLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PartialDateTimeLikeObjectBuilder {
         inner: PartialDateTimeLikeObject,
     }
@@ -12081,6 +12210,7 @@ pub mod temporal {
             self.inner.set_nanosecond(val);
             self
         }
+        #[doc = " The [`PartialDateTimeLikeObject`] built."]
         pub fn build(self) -> PartialDateTimeLikeObject {
             self.inner
         }
@@ -12092,6 +12222,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
+        #[doc = " The type of the `zoned_date_time_like` argument of `ZonedDateTime.with`."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialZonedDateTimeLikeObject;
@@ -12149,9 +12280,11 @@ pub mod temporal {
         pub fn set_nanosecond(this: &PartialZonedDateTimeLikeObject, val: f64);
     }
     impl PartialZonedDateTimeLikeObject {
+        #[doc = " Construct a new [`PartialZonedDateTimeLikeObject`]."]
         pub fn new() -> PartialZonedDateTimeLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PartialZonedDateTimeLikeObject`]."]
         pub fn builder() -> PartialZonedDateTimeLikeObjectBuilder {
             PartialZonedDateTimeLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -12163,6 +12296,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PartialZonedDateTimeLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PartialZonedDateTimeLikeObjectBuilder {
         inner: PartialZonedDateTimeLikeObject,
     }
@@ -12219,6 +12353,7 @@ pub mod temporal {
             self.inner.set_nanosecond(val);
             self
         }
+        #[doc = " The [`PartialZonedDateTimeLikeObject`] built."]
         pub fn build(self) -> PartialZonedDateTimeLikeObject {
             self.inner
         }
@@ -12230,6 +12365,7 @@ pub mod temporal {
     }
     #[wasm_bindgen]
     extern "C" {
+        #[doc = " The type of the `year_month_like` argument of `PlainYearMonth.with`."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialYearMonthLikeObject;
@@ -12255,9 +12391,11 @@ pub mod temporal {
         pub fn set_month_code(this: &PartialYearMonthLikeObject, val: &str);
     }
     impl PartialYearMonthLikeObject {
+        #[doc = " Construct a new [`PartialYearMonthLikeObject`]."]
         pub fn new() -> PartialYearMonthLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PartialYearMonthLikeObject`]."]
         pub fn builder() -> PartialYearMonthLikeObjectBuilder {
             PartialYearMonthLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -12269,6 +12407,7 @@ pub mod temporal {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PartialYearMonthLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PartialYearMonthLikeObjectBuilder {
         inner: PartialYearMonthLikeObject,
     }
@@ -12293,6 +12432,7 @@ pub mod temporal {
             self.inner.set_month_code(val);
             self
         }
+        #[doc = " The [`PartialYearMonthLikeObject`] built."]
         pub fn build(self) -> PartialYearMonthLikeObject {
             self.inner
         }
@@ -12910,6 +13050,7 @@ pub mod temporal {
             Self::DateLikeObject(::core::clone::Clone::clone(value))
         }
     }
+    #[doc = " A value of `DisambiguationOptions.disambiguation`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum DisambiguationOptionsDisambiguation {
@@ -12918,18 +13059,21 @@ pub mod temporal {
         Later = "later",
         Reject = "reject",
     }
+    #[doc = " A value of `OverflowOptions.overflow`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum OverflowOptionsOverflow {
         Constrain = "constrain",
         Reject = "reject",
     }
+    #[doc = " A value of `TransitionOptions.direction`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum TransitionOptionsDirection {
         Next = "next",
         Previous = "previous",
     }
+    #[doc = " A value of `RoundingOptions.PluralizeUnits`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr13More {
@@ -12954,6 +13098,7 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `RoundingOptions.PluralizeUnits`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More {
@@ -12970,6 +13115,7 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `RoundingOptions.PluralizeUnits`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum DayOrHourOrMinuteOrSecondOrMillisecondOr9More {
@@ -12988,6 +13134,7 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `RoundingOptions.PluralizeUnits`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum YearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays {
@@ -13000,6 +13147,7 @@ pub mod temporal {
         Weeks = "weeks",
         Days = "days",
     }
+    #[doc = " A value of `RoundingOptions.PluralizeUnits`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum YearOrMonthOrYearsOrMonths {
@@ -13008,6 +13156,7 @@ pub mod temporal {
         Years = "years",
         Months = "months",
     }
+    #[doc = " A value of `RoundingOptions.roundingMode`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum RoundingOptionsRoundingMode {
@@ -13021,6 +13170,7 @@ pub mod temporal {
         HalfTrunc = "halfTrunc",
         HalfEven = "halfEven",
     }
+    #[doc = " A value of `RoundingOptionsWithLargestUnit.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More {
@@ -13046,6 +13196,7 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `RoundingOptionsWithLargestUnit.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrYearOrMonthOrWeekOrDayOrYearsOrMonthsOrWeeksOrDays {
@@ -13059,6 +13210,7 @@ pub mod temporal {
         Weeks = "weeks",
         Days = "days",
     }
+    #[doc = " A value of `RoundingOptionsWithLargestUnit.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrHourOrMinuteOrSecondOrMillisecondOr8More {
@@ -13076,6 +13228,7 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `RoundingOptionsWithLargestUnit.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrYearOrMonthOrYearsOrMonths {
@@ -13085,6 +13238,7 @@ pub mod temporal {
         Years = "years",
         Months = "months",
     }
+    #[doc = " A value of `ToStringRoundingOptions.PluralizeUnits`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum MinuteOrSecondOrMillisecondOrMicrosecondOr6More {
@@ -13099,6 +13253,7 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `ToStringRoundingOptions.PluralizeUnits`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum SecondOrMillisecondOrMicrosecondOrNanosecondOr4More {
@@ -13111,6 +13266,7 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `ToStringRoundingOptions.roundingMode`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ToStringRoundingOptionsRoundingMode {
@@ -13124,6 +13280,7 @@ pub mod temporal {
         HalfTrunc = "halfTrunc",
         HalfEven = "halfEven",
     }
+    #[doc = " A value of `ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ToStringRoundingOptionsWithFractionalSecondsFractionalSecondDigits {
@@ -13139,6 +13296,7 @@ pub mod temporal {
         _8 = 8,
         _9 = 9,
     }
+    #[doc = " A value of `PlainDateToStringOptions.calendarName`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum PlainDateToStringOptionsCalendarName {
@@ -13147,11 +13305,13 @@ pub mod temporal {
         Never = "never",
         Critical = "critical",
     }
+    #[doc = " A value of `PlainDate.toStringTag`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum PlainDateToStringTag {
         TemporalPlainDate = "Temporal.PlainDate",
     }
+    #[doc = " The `roundTo` argument of `PlainTime.round`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum PlainTimeRoundTo {
@@ -13168,11 +13328,13 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `PlainTime.toStringTag`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum PlainTimeToStringTag {
         TemporalPlainTime = "Temporal.PlainTime",
     }
+    #[doc = " The `roundTo` argument of `PlainDateTime.round`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum PlainDateTimeRoundTo {
@@ -13191,17 +13353,20 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `PlainDateTime.toStringTag`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum PlainDateTimeToStringTag {
         TemporalPlainDateTime = "Temporal.PlainDateTime",
     }
+    #[doc = " A value of `ZonedDateTimeToStringOptions.offset`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ZonedDateTimeToStringOptionsOffset {
         Auto = "auto",
         Never = "never",
     }
+    #[doc = " A value of `ZonedDateTimeToStringOptions.timeZoneName`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ZonedDateTimeToStringOptionsTimeZoneName {
@@ -13209,6 +13374,7 @@ pub mod temporal {
         Never = "never",
         Critical = "critical",
     }
+    #[doc = " A value of `ZonedDateTimeFromOptions.offset`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ZonedDateTimeFromOptionsOffset {
@@ -13217,6 +13383,7 @@ pub mod temporal {
         Prefer = "prefer",
         Reject = "reject",
     }
+    #[doc = " The `roundTo` argument of `ZonedDateTime.round`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ZonedDateTimeRoundTo {
@@ -13235,17 +13402,20 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " The `direction` argument of `ZonedDateTime.getTimeZoneTransition`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ZonedDateTimeDirection {
         Next = "next",
         Previous = "previous",
     }
+    #[doc = " A value of `ZonedDateTime.toStringTag`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum ZonedDateTimeToStringTag {
         TemporalZonedDateTime = "Temporal.ZonedDateTime",
     }
+    #[doc = " A value of `DurationRelativeToOptions.relativeTo`."]
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
     pub enum DurationRelativeToOptionsRelativeTo {
@@ -13331,6 +13501,7 @@ pub mod temporal {
             Self::DateLikeObject(::core::clone::Clone::clone(value))
         }
     }
+    #[doc = " The `roundTo` argument of `Duration.round`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum DurationRoundTo {
@@ -13349,6 +13520,7 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " The `totalOf` argument of `Duration.total`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum DurationTotalOf {
@@ -13367,11 +13539,13 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `Duration.toStringTag`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum DurationToStringTag {
         TemporalDuration = "Temporal.Duration",
     }
+    #[doc = " The `roundTo` argument of `Instant.round`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum InstantRoundTo {
@@ -13388,16 +13562,19 @@ pub mod temporal {
         Microseconds = "microseconds",
         Nanoseconds = "nanoseconds",
     }
+    #[doc = " A value of `Instant.toStringTag`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum InstantToStringTag {
         TemporalInstant = "Temporal.Instant",
     }
+    #[doc = " A value of `PlainYearMonth.toStringTag`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum PlainYearMonthToStringTag {
         TemporalPlainYearMonth = "Temporal.PlainYearMonth",
     }
+    #[doc = " A value of `PlainMonthDay.toStringTag`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum PlainMonthDayToStringTag {

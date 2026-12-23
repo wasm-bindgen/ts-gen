@@ -222,6 +222,7 @@ impl ::core::convert::From<&::js_sys::JsString> for Loose {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " The `envelope` argument of `Courier.sendEither`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CourierEnvelope {

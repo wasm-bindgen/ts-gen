@@ -45,6 +45,7 @@ class Message {
   /// Seconds before redelivery.
   @feature("retries")
   get delay(): f64;
+  /// Seconds before redelivery.
   @feature("retries")
   set delay(value: f64);
   @feature("batch")
@@ -245,21 +246,25 @@ enum TypeErr {
 @feature("queues")
 type Batch = arr<Message>;
 
+/// The `to` argument of `Message.attach`.
 enum MessageTo {
   R2Object(R2Object);
   Str(str);
 }
 
+/// What `Message.payload` returns.
 enum MessagePayloadResult {
   Message(Message);
   R2Object(R2Object);
   Str(str);
 }
 
+/// A value of `Closable.ATTEMPTS`.
 enum ClosableAttempts {
   3;
 }
 
+/// A value of `R2Upload.ATTEMPTS`.
 enum R2UploadAttempts {
   3;
 }

@@ -28,6 +28,7 @@ pub mod foo {
         pub fn set_a(this: &Options, val: impl ::wasm_bindgen::JsStringLike);
     }
     impl Options {
+        #[doc = " Construct a new [`Options`]."]
         pub fn new(a: impl ::wasm_bindgen::JsStringLike) -> Options {
             let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_a(a);
@@ -79,6 +80,7 @@ pub mod make {
         pub fn set_c(this: &Config, val: impl ::wasm_bindgen::JsStringLike);
     }
     impl Config {
+        #[doc = " Construct a new [`Config`]."]
         pub fn new(c: impl ::wasm_bindgen::JsStringLike) -> Config {
             let inner: Config = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_c(c);

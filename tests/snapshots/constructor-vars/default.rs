@@ -116,6 +116,7 @@ pub mod q {
         pub fn try_q(this: &Qual) -> Result<(), JsValue>;
     }
 }
+#[doc = " Bindings of the `m` module."]
 pub mod m {
     #[allow(unused_imports)]
     use super::*;

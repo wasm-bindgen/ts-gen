@@ -12,25 +12,33 @@ extern "C" {
     #[doc = " No alias: the leading arms, then how many more."]
     #[wasm_bindgen(method, getter)]
     pub fn voice(this: &Speech) -> SpeechVoice;
+    #[doc = " No alias: the leading arms, then how many more."]
     #[wasm_bindgen(method, setter)]
     pub fn set_voice(this: &Speech, val: SpeechVoice);
     #[doc = " An alias names its union whole, at any length."]
     #[wasm_bindgen(method, getter)]
     pub fn language(this: &Speech) -> Language;
+    #[doc = " An alias names its union whole, at any length."]
     #[wasm_bindgen(method, setter)]
     pub fn set_language(this: &Speech, val: Language);
     #[doc = " The alias's arms written out are the alias's enum."]
     #[wasm_bindgen(method, getter)]
     pub fn spoken(this: &Speech) -> SpeechSpoken;
+    #[doc = " The alias's arms written out are the alias's enum."]
     #[wasm_bindgen(method, setter)]
     pub fn set_spoken(this: &Speech, val: SpeechSpoken);
     #[doc = " Every other string is no arm of the name, nor of the count."]
     #[wasm_bindgen(method, getter)]
     pub fn accent(this: &Speech) -> SpeechAccent;
+    #[doc = " Every other string is no arm of the name, nor of the count."]
     #[wasm_bindgen(method, setter)]
     pub fn set_accent(this: &Speech, val: &SpeechAccent);
 }
 impl Speech {
+    #[doc = " Construct a new [`Speech`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `voice` - No alias: the leading arms, then how many more."]
     #[doc = " * `language` - An alias names its union whole, at any length."]
     #[doc = " * `spoken` - The alias's arms written out are the alias's enum."]
@@ -196,6 +204,7 @@ extern "C" {
     pub fn set_upload(this: &Codes, val: CodesUpload);
 }
 impl Codes {
+    #[doc = " Construct a new [`Codes`]."]
     pub fn new(request: CodesRequest, upload: CodesUpload) -> Codes {
         let inner: Codes = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_request(request);
@@ -211,15 +220,21 @@ extern "C" {
     #[doc = " 64 characters: unchanged."]
     #[wasm_bindgen(method, getter)]
     pub fn phase(this: &Connection) -> ConnectionPhase;
+    #[doc = " 64 characters: unchanged."]
     #[wasm_bindgen(method, setter)]
     pub fn set_phase(this: &Connection, val: ConnectionPhase);
     #[doc = " 65 characters: shortened."]
     #[wasm_bindgen(method, getter)]
     pub fn state(this: &Connection) -> ConnectionState;
+    #[doc = " 65 characters: shortened."]
     #[wasm_bindgen(method, setter)]
     pub fn set_state(this: &Connection, val: ConnectionState);
 }
 impl Connection {
+    #[doc = " Construct a new [`Connection`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `phase` - 64 characters: unchanged."]
     #[doc = " * `state` - 65 characters: shortened."]
     pub fn new(phase: ConnectionPhase, state: ConnectionState) -> Connection {
@@ -340,6 +355,7 @@ impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartImageUrlWi
         )
     }
 }
+#[doc = " A value of `Speech.voice`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpeechVoice {
@@ -364,6 +380,7 @@ pub enum SpeechVoice {
     Maple = "maple",
     Vale = "vale",
 }
+#[doc = " A value of `Speech.spoken`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpeechSpoken {
@@ -388,6 +405,7 @@ pub enum SpeechSpoken {
     German = "german",
     Greek = "greek",
 }
+#[doc = " A value of `Speech.accent`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SpeechAccent {
@@ -428,6 +446,7 @@ impl ::core::convert::From<&::js_sys::JsString> for SpeechAccent {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " The `voice` argument of `speak`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpeakVoice {
@@ -452,6 +471,7 @@ pub enum SpeakVoice {
     Maple = "maple",
     Vale = "vale",
 }
+#[doc = " What `spoken` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpokenResult {
@@ -476,6 +496,7 @@ pub enum SpokenResult {
     Maple = "maple",
     Vale = "vale",
 }
+#[doc = " A value of `Message.content`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MessageContent {
@@ -538,6 +559,7 @@ impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio
         ))
     }
 }
+#[doc = " A value of `Message.part`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MessagePartKind {
@@ -608,6 +630,7 @@ impl ::core::convert::From<f64> for MessagePartKind {
         Self::F64(value)
     }
 }
+#[doc = " A value of `Message.image`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MessageImage {
@@ -657,6 +680,7 @@ impl ::core::convert::From<&::js_sys::JsString> for MessageImage {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " A value of `Message.audio`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MessageAudio {
@@ -715,6 +739,7 @@ impl ::core::convert::From<&::js_sys::JsString> for MessageAudio {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " What `content` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ContentResult {
@@ -775,6 +800,7 @@ impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio
         ))
     }
 }
+#[doc = " The `content` argument of `send`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SendContent {
@@ -833,6 +859,7 @@ impl ::core::convert::From<&WorkersAiTextGenerationMessagesContentPartInputAudio
         ))
     }
 }
+#[doc = " A value of `Codes.request`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodesRequest {
@@ -843,6 +870,7 @@ pub enum CodesRequest {
     InvalidImage = "invalid_image",
     InvalidImageFormat = "invalid_image_format",
 }
+#[doc = " A value of `Codes.upload`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodesUpload {
@@ -853,6 +881,7 @@ pub enum CodesUpload {
     ImageTooLarge = "image_too_large",
     ImageTooSmall = "image_too_small",
 }
+#[doc = " A value of `Connection.phase`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConnectionPhase {
@@ -862,6 +891,7 @@ pub enum ConnectionPhase {
     Reconnecting = "reconnecting",
     Disconnected = "disconnected",
 }
+#[doc = " A value of `Connection.state`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConnectionState {
@@ -871,6 +901,7 @@ pub enum ConnectionState {
     Reconnecting = "reconnecting",
     Disconnecting = "disconnecting",
 }
+#[doc = " What `attached` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AttachedResult {

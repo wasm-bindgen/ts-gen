@@ -187,9 +187,11 @@ extern "C" {
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Options<T> {
+    #[doc = " Construct a new [`Options`]."]
     pub fn new_typed() -> Options<T> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`Options`]."]
     pub fn builder_typed() -> OptionsBuilder<T> {
         OptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -197,9 +199,11 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Options<T> {
     }
 }
 impl Options<String> {
+    #[doc = " Construct a new [`Options`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`Options`]."]
     pub fn builder() -> OptionsBuilder<String> {
         Self::builder_typed()
     }
@@ -209,6 +213,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Default for Options<T> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`Options`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct OptionsBuilder<T> {
     inner: Options<T>,
 }
@@ -217,6 +222,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> OptionsBuilder<T> {
         self.inner.set_label(val);
         self
     }
+    #[doc = " The [`Options`] built."]
     pub fn build(self) -> Options<T> {
         self.inner
     }

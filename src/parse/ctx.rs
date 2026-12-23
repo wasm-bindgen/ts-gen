@@ -44,7 +44,8 @@ pub struct ParseCtx<'arena, 'docs> {
     /// (anonymous parameter types, iterable wrappers). The caller
     /// drains this and emits the synthesized interfaces alongside
     /// the parent declaration.
-    pub synth: &'arena mut Vec<InterfaceDecl>,
+    /// Each with the doc of where it's written.
+    pub synth: &'arena mut Vec<(InterfaceDecl, Option<String>)>,
     /// Phase 1 declarations, read-only. Placeholders carry each name's
     /// registered kind, which is what parse-time decisions that depend on
     /// what a name *is* (class, interface, alias) consult.

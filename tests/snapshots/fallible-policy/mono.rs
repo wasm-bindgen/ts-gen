@@ -71,6 +71,7 @@ extern "C" {
     #[doc = " Writable property — the setter never catches."]
     #[wasm_bindgen(method, getter, js_name = "label")]
     pub fn label_js_string(this: &Headers) -> JsString;
+    #[doc = " Writable property — the setter never catches."]
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Headers, val: impl ::wasm_bindgen::JsStringLike);
     #[doc = " Static method — same rule as instance methods."]

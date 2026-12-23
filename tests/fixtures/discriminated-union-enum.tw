@@ -45,21 +45,25 @@ module "discriminated-union-enum" {
 
   send(attachment: Attachment, reply: Reply, payload: Payload) throws;
 
+  /// A value of `Attachment.disposition`.
   enum AttachmentDisposition {
     @js("inline") Inline;
     @js("attachment") Attachment;
   }
 
+  /// A value of `Reply.code`.
   enum ReplyCode {
     200;
     404;
   }
 
+  /// A value of `Payload.kind`.
   enum PayloadKind {
     @js("text") Text;
     @js("binary") Binary;
   }
 
+  /// A value of `Payload.data`.
   enum PayloadData {
     Str(str);
     ArrayBuffer(ArrayBuffer);

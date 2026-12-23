@@ -46,6 +46,7 @@ pub mod nested {
 pub mod module_export_assignment {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `module-export-assignment/counter` module."]
     pub mod counter {
         #[allow(unused_imports)]
         use super::*;
@@ -64,6 +65,7 @@ pub mod module_export_assignment {
             pub fn try_increment(this: &Counter) -> Result<(), JsValue>;
         }
     }
+    #[doc = " Bindings of the `module-export-assignment/global` module."]
     pub mod global {
         #[allow(unused_imports)]
         use super::*;

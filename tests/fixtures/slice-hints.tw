@@ -51,6 +51,7 @@ module "slice-hints" {
     new();
     /// The write destination.
     get buffer(): TargetBuffer?;
+    /// The write destination.
     set buffer(value: TargetBuffer);
   }
 
@@ -67,56 +68,67 @@ module "slice-hints" {
 
   describeWeights(weights: Weights): str throws;
 
+  /// The `data` argument of `keepView`.
   enum KeepViewData {
     Float64Array(Float64Array);
     F64Array(arr<f64>);
   }
 
+  /// The `data` argument of `keepCopy`.
   enum KeepCopyData {
     Float64Array(Float64Array);
     F64Array(arr<f64>);
   }
 
+  /// The `values` argument of `entries`.
   enum EntriesValues {
     BigInt64Array(BigInt64Array);
     BigIntArray(arr<bigint>);
   }
 
+  /// The `values` argument of `bytes`.
   enum BytesValues {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `bytes` argument of `digest`.
   enum DigestBytes {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `data` argument of `keepUnsharedView`.
   enum KeepUnsharedViewData {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `data` argument of `keepSharedView`.
   enum KeepSharedViewData {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `buf` argument of `fillView`.
   enum FillViewBuf {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `buf` argument of `fillUnsharedView`.
   enum FillUnsharedViewBuf {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// A value of `Target.buffer`.
   enum TargetBuffer {
     Float64Array(Float64Array);
     F64Array(arr<f64>);
   }
 
+  /// A value of `Weights.values`.
   enum WeightsValues {
     Float64Array(Float64Array);
     F64Array(arr<f64>);

@@ -22,9 +22,11 @@ pub mod shapes {
         pub fn set_rounding_increment(this: &RoundingOptions, val: f64);
     }
     impl RoundingOptions {
+        #[doc = " Construct a new [`RoundingOptions`]."]
         pub fn new() -> RoundingOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`RoundingOptions`]."]
         pub fn builder() -> RoundingOptionsBuilder {
             RoundingOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -36,6 +38,7 @@ pub mod shapes {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`RoundingOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct RoundingOptionsBuilder {
         inner: RoundingOptions,
     }
@@ -48,6 +51,7 @@ pub mod shapes {
             self.inner.set_rounding_increment(val);
             self
         }
+        #[doc = " The [`RoundingOptions`] built."]
         pub fn build(self) -> RoundingOptions {
             self.inner
         }
@@ -112,9 +116,11 @@ pub mod shapes {
         pub fn set_body(this: &Init, val: impl ::wasm_bindgen::JsStringLike);
     }
     impl Init {
+        #[doc = " Construct a new [`Init`]."]
         pub fn new() -> Init {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`Init`]."]
         pub fn builder() -> InitBuilder {
             InitBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -126,6 +132,7 @@ pub mod shapes {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`Init`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct InitBuilder {
         inner: Init,
     }
@@ -134,6 +141,7 @@ pub mod shapes {
             self.inner.set_body(val);
             self
         }
+        #[doc = " The [`Init`] built."]
         pub fn build(self) -> Init {
             self.inner
         }
@@ -158,6 +166,7 @@ pub mod shapes {
         #[wasm_bindgen(catch, js_name = "pickOrText", js_namespace = "Shapes")]
         pub fn pick_or_text(kind: f64) -> Result<PickOrTextResult, JsValue>;
     }
+    #[doc = " What `pick` returns."]
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
     pub enum PickResult {
@@ -184,6 +193,7 @@ pub mod shapes {
             Self::RoundingOptions(::core::clone::Clone::clone(value))
         }
     }
+    #[doc = " What `pickAny` returns."]
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
     pub enum PickAnyResult {
@@ -234,6 +244,7 @@ pub mod shapes {
             )))
         }
     }
+    #[doc = " What `pickOrText` returns."]
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
     pub enum PickOrTextResult {
@@ -287,9 +298,11 @@ extern "C" {
     pub fn set_status(this: &GlobalInit, val: f64);
 }
 impl GlobalInit {
+    #[doc = " Construct a new [`GlobalInit`]."]
     pub fn new() -> GlobalInit {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`GlobalInit`]."]
     pub fn builder() -> GlobalInitBuilder {
         GlobalInitBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -301,6 +314,7 @@ impl Default for GlobalInit {
         Self::new()
     }
 }
+#[doc = " Builds a new [`GlobalInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct GlobalInitBuilder {
     inner: GlobalInit,
 }
@@ -309,6 +323,7 @@ impl GlobalInitBuilder {
         self.inner.set_status(val);
         self
     }
+    #[doc = " The [`GlobalInit`] built."]
     pub fn build(self) -> GlobalInit {
         self.inner
     }
@@ -329,9 +344,11 @@ extern "C" {
     pub fn set_verbose(this: &ModuleOptions, val: bool);
 }
 impl ModuleOptions {
+    #[doc = " Construct a new [`ModuleOptions`]."]
     pub fn new() -> ModuleOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`ModuleOptions`]."]
     pub fn builder() -> ModuleOptionsBuilder {
         ModuleOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -343,6 +360,7 @@ impl Default for ModuleOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`ModuleOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ModuleOptionsBuilder {
     inner: ModuleOptions,
 }
@@ -351,6 +369,7 @@ impl ModuleOptionsBuilder {
         self.inner.set_verbose(val);
         self
     }
+    #[doc = " The [`ModuleOptions`] built."]
     pub fn build(self) -> ModuleOptions {
         self.inner
     }
@@ -409,6 +428,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "kind")]
     fn __set_kind_str(this: &Choice, val: &str);
 }
+#[doc = " Builds a new [`Choice`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ChoiceBuilder {
     inner: Choice,
 }
@@ -421,6 +441,7 @@ impl ChoiceBuilder {
         self.inner.set_b(val);
         self
     }
+    #[doc = " The [`Choice`] built."]
     pub fn build(self) -> Choice {
         self.inner
     }
@@ -430,6 +451,7 @@ impl From<Choice> for ChoiceBuilder {
         Self { inner }
     }
 }
+#[doc = " A value of `Choice.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChoiceKind {

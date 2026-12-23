@@ -29,6 +29,9 @@ fun Env.configure(options: EnvOptions) {
     try { fixtures.records.flat.Env_configure_EnvOptions(this, options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
+/**
+ * The type of the `options` argument of `Env.configure`.
+ */
 external interface EnvOptions : JsAny
 
 fun EnvOptions.at(key: String): Double? {

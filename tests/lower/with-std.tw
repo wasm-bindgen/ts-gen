@@ -55,11 +55,13 @@ interface FormDataIterator<T> extends IteratorObject<T> {
 
 class WeakRef<T> {}
 
+/// The `style` argument of `display`.
 enum DisplayStyle {
   @js("long") Long;
   @js("short") Short;
 }
 
+/// The `k` argument of `keyOf`.
 enum KeyOfK {
   Str(str);
   F64(f64);

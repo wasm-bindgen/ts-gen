@@ -117,6 +117,9 @@ extern "C" {
 }
 #[wasm_bindgen(module = "error-enum-node", experimental_generic_mono)]
 extern "C" {
+    #[doc = " Iterable where every binding catches: `iterator()` is a `Result` of the"]
+    #[doc = " `--error-type` default under `--fallible`, which only converts from a"]
+    #[doc = " thrown value."]
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Kinds;

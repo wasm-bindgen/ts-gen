@@ -52,6 +52,9 @@ export extension class Env on externref {
   }
 }
 
+/**
+ * The type of the `options` argument of `Env.configure`.
+ */
 export extension class EnvOptions on externref {
   at(key: String): Option<f64> {
     let (r0, r1) = __EnvOptions_at((this as externref), key);

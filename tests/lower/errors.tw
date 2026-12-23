@@ -183,18 +183,22 @@ enum TypeOrRangeOrDOMExceptionErr {
 
 class Error {}
 
+/// A value of `AbortError.name`.
 enum AbortErrorName {
   @js("AbortError") AbortError;
 }
 
+/// A value of `TimeoutError.code`.
 enum TimeoutErrorCode {
   23;
 }
 
+/// A value of `NotReadyError.name`.
 enum NotReadyErrorName {
   @js("NotReadyError") NotReadyError;
 }
 
+/// A value of `NotReadyError.retry`.
 enum NotReadyErrorRetry {
   @js(true) True;
 }

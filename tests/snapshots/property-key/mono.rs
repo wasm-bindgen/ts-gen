@@ -39,6 +39,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "setValue")]
     pub fn set_value_with_f64(value: f64) -> Result<(), JsValue>;
 }
+#[doc = " The `key` argument of `hasKey`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum HasKeyKey {
@@ -86,6 +87,7 @@ impl ::core::convert::From<&Symbol> for HasKeyKey {
         Self::Symbol(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `firstKey` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FirstKeyResult {
@@ -133,6 +135,7 @@ impl ::core::convert::From<&Symbol> for FirstKeyResult {
         Self::Symbol(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `keys` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum KeysResult {
@@ -180,6 +183,7 @@ impl ::core::convert::From<&Symbol> for KeysResult {
         Self::Symbol(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `value` argument of `setValue`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SetValueValue {

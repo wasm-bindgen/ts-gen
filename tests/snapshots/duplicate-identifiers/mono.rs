@@ -15,6 +15,7 @@ extern "C" {
     pub fn set_a(this: &Dup, val: f64);
 }
 impl Dup {
+    #[doc = " Construct a new [`Dup`]."]
     pub fn new(a: f64) -> Dup {
         let inner: Dup = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -38,6 +39,7 @@ extern "C" {
     pub fn set_c(this: &IfaceFirst, val: bool);
 }
 impl IfaceFirst {
+    #[doc = " Construct a new [`IfaceFirst`]."]
     pub fn new(b: impl ::wasm_bindgen::JsStringLike, c: bool) -> IfaceFirst {
         let inner: IfaceFirst = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_b(b);
@@ -84,6 +86,7 @@ extern "C" {
     pub fn set_x(this: &Later, val: f64);
 }
 impl Later {
+    #[doc = " Construct a new [`Later`]."]
     pub fn new(x: f64) -> Later {
         let inner: Later = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_x(x);
@@ -104,6 +107,7 @@ pub mod n {
         pub fn set_a(this: &T, val: f64);
     }
     impl T {
+        #[doc = " Construct a new [`T`]."]
         pub fn new(a: f64) -> T {
             let inner: T = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_a(a);
@@ -128,6 +132,7 @@ extern "C" {
     pub fn set_b(this: &Merged, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Merged {
+    #[doc = " Construct a new [`Merged`]."]
     pub fn new(a: f64, b: impl ::wasm_bindgen::JsStringLike) -> Merged {
         let inner: Merged = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -176,6 +181,7 @@ extern "C" {
     pub fn set_a(this: &Opts, val: f64);
 }
 impl Opts {
+    #[doc = " Construct a new [`Opts`]."]
     pub fn new(a: f64) -> Opts {
         let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);

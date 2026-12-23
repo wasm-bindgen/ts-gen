@@ -33,22 +33,26 @@ enum Count {
   Item(Item);
 }
 
+/// A value of `Layout.swapped`.
 enum LayoutSwapped {
   Item(Item);
   @js("auto") Auto;
 }
 
+/// A value of `Layout.again`.
 enum LayoutAgain {
   Item(Item);
   @js("auto") Auto;
 }
 
+/// A value of `Layout.counted`.
 enum LayoutCounted {
   1;
   Item(Item);
   @fallback Other(F64);
 }
 
+/// A value of `Layout.width`.
 enum LayoutWidth {
   2;
   4;

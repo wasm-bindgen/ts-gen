@@ -358,6 +358,9 @@ export extension class N_Binding on externref {
   }
 }
 
+/**
+ * What `Binding.get` returns.
+ */
 @spelling("N.PromiseValueStringAtNumber")
 export extension class N_PromiseValueStringAtNumber on externref {
   at: Option<f64> {
@@ -380,6 +383,9 @@ export extension class N_PromiseValueStringAtNumber on externref {
   new(value: String) : super(__PromiseValueStringAtNumber_new(value));
 }
 
+/**
+ * What `callback` returns.
+ */
 export extension class PartialD on externref {
   a: A | null {
     get {
@@ -400,6 +406,9 @@ export extension class PartialD on externref {
   new() : super(__PartialD_new());
 }
 
+/**
+ * What `HelloWorldBinding.get` returns.
+ */
 export extension class PromiseValueStringMsNumber on externref {
   ms: Option<f64> {
     get {

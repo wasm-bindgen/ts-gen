@@ -15,6 +15,7 @@ extern "C" {
         Meta: ::wasm_bindgen::convert::FromWasmAbi;
 }
 impl<Meta: ::wasm_bindgen::convert::IntoWasmAbi> Request<Meta> {
+    #[doc = " Construct a new [`Request`]."]
     pub fn new(meta: Meta) -> Request<Meta> {
         let inner: Request<Meta> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_meta(meta);
@@ -80,6 +81,7 @@ extern "C" {
     pub fn set_label<T>(this: &Labelled<T>, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Labelled<T> {
+    #[doc = " Construct a new [`Labelled`]."]
     pub fn new(value: T, label: impl ::wasm_bindgen::JsStringLike) -> Labelled<T> {
         let inner: Labelled<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
@@ -93,6 +95,7 @@ pub type Pair<A, B = String> = ArrayTuple<(A, B)>;
 pub type Same<A, B = A> = ArrayTuple<(A, B)>;
 #[allow(dead_code)]
 pub type Boxed<T> = Array<T>;
+#[doc = " Bindings of the `shapes` module."]
 pub mod shapes {
     #[allow(unused_imports)]
     use super::*;
@@ -105,6 +108,7 @@ pub mod shapes {
         pub fn sides(this: &Shape) -> f64;
     }
     impl Shape {
+        #[doc = " Construct a new [`Shape`]."]
         pub fn new(sides: f64) -> Shape {
             let inner: Shape = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_sides(sides);
@@ -121,6 +125,7 @@ pub mod shapes {
     #[allow(dead_code)]
     pub type Tagged<T> = ArrayTuple<(T, Shape)>;
 }
+#[doc = " Bindings of the `hidden` module."]
 pub mod hidden {
     #[allow(unused_imports)]
     use super::*;
@@ -133,6 +138,7 @@ pub mod hidden {
         pub fn h(this: &Hidden) -> f64;
     }
     impl Hidden {
+        #[doc = " Construct a new [`Hidden`]."]
         pub fn new(h: f64) -> Hidden {
             let inner: Hidden = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_h(h);
@@ -147,6 +153,7 @@ pub mod hidden {
     #[allow(dead_code)]
     pub type Triple<X, Y = String> = ArrayTuple<(X, Y, Hidden)>;
 }
+#[doc = " Bindings of the `uses` module."]
 pub mod uses {
     #[allow(unused_imports)]
     use super::*;
@@ -179,6 +186,7 @@ pub mod uses {
     }
     #[wasm_bindgen(module = "uses", experimental_generic_mono)]
     extern "C" {
+        #[doc = " The type of the `p` argument of `part`."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialLabelledShape;
@@ -194,9 +202,11 @@ pub mod uses {
         pub fn set_label(this: &PartialLabelledShape, val: impl ::wasm_bindgen::JsStringLike);
     }
     impl PartialLabelledShape {
+        #[doc = " Construct a new [`PartialLabelledShape`]."]
         pub fn new() -> PartialLabelledShape {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PartialLabelledShape`]."]
         pub fn builder() -> PartialLabelledShapeBuilder {
             PartialLabelledShapeBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -208,6 +218,7 @@ pub mod uses {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PartialLabelledShape`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PartialLabelledShapeBuilder {
         inner: PartialLabelledShape,
     }
@@ -220,6 +231,7 @@ pub mod uses {
             self.inner.set_label(val);
             self
         }
+        #[doc = " The [`PartialLabelledShape`] built."]
         pub fn build(self) -> PartialLabelledShape {
             self.inner
         }
@@ -229,6 +241,7 @@ pub mod uses {
             Self { inner }
         }
     }
+    #[doc = " The `e` argument of `either`."]
     #[wasm_bindgen(private, fallback)]
     #[derive(Clone, Debug)]
     pub enum EitherE {
@@ -251,6 +264,7 @@ pub mod uses {
         }
     }
 }
+#[doc = " The `input` argument of `Client.send`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum ClientInput {
@@ -292,6 +306,7 @@ impl ::core::convert::From<&Request<Request>> for ClientInput {
         Self::Request(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A union written in `Info`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Info {

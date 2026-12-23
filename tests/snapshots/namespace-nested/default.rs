@@ -186,6 +186,7 @@ pub mod shop {
             pub fn set_id(this: &Item, val: &str);
         }
         impl Item {
+            #[doc = " Construct a new [`Item`]."]
             pub fn new(id: &str) -> Item {
                 let inner: Item = JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_id(id);

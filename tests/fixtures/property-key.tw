@@ -8,24 +8,28 @@ module "property-key" {
   keys(): arr<KeysResult> throws;
   setValue(value: SetValueValue) throws;
 
+  /// The `key` argument of `hasKey`.
   enum HasKeyKey {
     Str(str);
     F64(f64);
     Symbol(Symbol);
   }
 
+  /// What `firstKey` returns.
   enum FirstKeyResult {
     Str(str);
     F64(f64);
     Symbol(Symbol);
   }
 
+  /// What `keys` returns.
   enum KeysResult {
     Str(str);
     F64(f64);
     Symbol(Symbol);
   }
 
+  /// The `value` argument of `setValue`.
   enum SetValueValue {
     Str(str);
     F64(f64);

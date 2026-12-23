@@ -116,6 +116,7 @@ extern "C" {
 }
 #[allow(dead_code)]
 pub type Id = JsString;
+#[doc = " What `literalUnion` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LiteralUnionResult {

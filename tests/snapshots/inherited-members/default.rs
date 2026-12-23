@@ -15,6 +15,7 @@ extern "C" {
     pub fn set_a(this: &Base, val: &str);
 }
 impl Base {
+    #[doc = " Construct a new [`Base`]."]
     pub fn new(a: &str) -> Base {
         let inner: Base = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -32,9 +33,11 @@ extern "C" {
     pub fn set_country(this: &Geo, val: &str);
 }
 impl Geo {
+    #[doc = " Construct a new [`Geo`]."]
     pub fn new() -> Geo {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Geo`]."]
     pub fn builder() -> GeoBuilder {
         GeoBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -46,6 +49,7 @@ impl Default for Geo {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Geo`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct GeoBuilder {
     inner: Geo,
 }
@@ -54,6 +58,7 @@ impl GeoBuilder {
         self.inner.set_country(val);
         self
     }
+    #[doc = " The [`Geo`] built."]
     pub fn build(self) -> Geo {
         self.inner
     }
@@ -78,9 +83,11 @@ extern "C" {
     pub fn set_c(this: &Child, val: f64);
 }
 impl Child {
+    #[doc = " Construct a new [`Child`]."]
     pub fn new(a: &str, c: f64) -> Child {
         Self::builder(a, c).build()
     }
+    #[doc = " Start building a new [`Child`]."]
     pub fn builder(a: &str, c: f64) -> ChildBuilder {
         let inner: Child = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -88,6 +95,7 @@ impl Child {
         ChildBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Child`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ChildBuilder {
     inner: Child,
 }
@@ -96,6 +104,7 @@ impl ChildBuilder {
         self.inner.set_country(val);
         self
     }
+    #[doc = " The [`Child`] built."]
     pub fn build(self) -> Child {
         self.inner
     }
@@ -120,9 +129,11 @@ extern "C" {
     pub fn set_cc(this: &Destinations, val: &str);
 }
 impl Destinations {
+    #[doc = " Construct a new [`Destinations`]."]
     pub fn new() -> Destinations {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Destinations`]."]
     pub fn builder() -> DestinationsBuilder {
         DestinationsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -134,6 +145,7 @@ impl Default for Destinations {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Destinations`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct DestinationsBuilder {
     inner: Destinations,
 }
@@ -146,6 +158,7 @@ impl DestinationsBuilder {
         self.inner.set_cc(val);
         self
     }
+    #[doc = " The [`Destinations`] built."]
     pub fn build(self) -> Destinations {
         self.inner
     }
@@ -170,15 +183,18 @@ extern "C" {
     pub fn set_cc(this: &Message, val: &str);
 }
 impl Message {
+    #[doc = " Construct a new [`Message`]."]
     pub fn new(a: &str) -> Message {
         Self::builder(a).build()
     }
+    #[doc = " Start building a new [`Message`]."]
     pub fn builder(a: &str) -> MessageBuilder {
         let inner: Message = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
         MessageBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Message`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct MessageBuilder {
     inner: Message,
 }
@@ -191,6 +207,7 @@ impl MessageBuilder {
         self.inner.set_cc(val);
         self
     }
+    #[doc = " The [`Message`] built."]
     pub fn build(self) -> Message {
         self.inner
     }
@@ -225,6 +242,7 @@ extern "C" {
     pub fn set_tag(this: &Tagged, val: &str);
 }
 impl Tagged {
+    #[doc = " Construct a new [`Tagged`]."]
     pub fn new(tag: &str) -> Tagged {
         let inner: Tagged = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_tag(tag);

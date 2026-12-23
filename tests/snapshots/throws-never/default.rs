@@ -56,6 +56,7 @@ extern "C" {
     pub fn ready(this: &Loaded) -> bool;
 }
 impl Loaded {
+    #[doc = " Construct a new [`Loaded`]."]
     pub fn new(ready: bool) -> Loaded {
         let inner: Loaded = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_ready(ready);

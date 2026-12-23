@@ -35,10 +35,12 @@ module "std-class-names" {
 
   chart(key: str): ChartResult throws;
 
+  /// A value of `Pinned.kind`.
   enum PinnedKind {
     @js("pinned") Pinned;
   }
 
+  /// What `chart` returns.
   enum ChartResult {
     Pinned(Pinned);
     Map(Map);
@@ -47,15 +49,18 @@ module "std-class-names" {
   export { Map, chart, Pinned };
 }
 
+/// A value of `Tagged.kind`.
 enum TaggedKind {
   @js("tagged") Tagged;
 }
 
+/// A value of `Labelled.kind`.
 enum LabelledKind {
   @js("tagged") Tagged;
   @js("labelled") Labelled;
 }
 
+/// What `labelEntries` returns.
 enum LabelEntriesResult {
   @js(instance = Tagged[at: f64]) Tagged(Tagged);
   Labelled(Labelled);

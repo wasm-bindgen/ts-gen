@@ -221,11 +221,7 @@ impl<'a> Gen<'a> {
         let signed = values.as_deref().is_some_and(signed);
         // A string enum's arms are only their values, and state no doc.
         let doc = |meta: &ts_gen_abi::ir::Meta| match numbers {
-            true => {
-                let doc = crate::callables::doc(&meta.doc);
-                let deprecated = crate::callables::deprecated_doc(meta);
-                quote! { #doc #deprecated }
-            }
+            true => crate::callables::doc_then_deprecated(meta, true),
             false => quote! {},
         };
         let mut attrs = vec![quote! { private }];
@@ -271,11 +267,9 @@ impl<'a> Gen<'a> {
             (true, false) => quote! { #[repr(u32)] },
         };
         // A lib's deprecation is its crate's to state.
-        let deprecated = lib
-            .is_none()
-            .then(|| crate::callables::deprecated_doc(&e.meta));
+        let enum_doc = crate::callables::doc_then_deprecated(&e.meta, lib.is_none());
         quote! {
-            #deprecated
+            #enum_doc
             #[wasm_bindgen(#(#attrs),*)]
             #[derive(Debug, Clone, Copy, PartialEq, Eq)]
             #repr
@@ -310,15 +304,14 @@ impl<'a> Gen<'a> {
         {
             // A lib's deprecation is its crate's to state.
             let deprecated = self.deprecated(&e.meta).filter(|_| lib.is_none());
-            return quote! { #deprecated pub type #id = #one; };
+            let doc = crate::callables::doc(&e.meta.doc);
+            return quote! { #doc #deprecated pub type #id = #one; };
         }
         // The macro converts the enum, so it says so in its doc.
-        let deprecated = lib
-            .is_none()
-            .then(|| crate::callables::deprecated_doc(&e.meta));
-        let item = self.enum_item(id, &variants);
+        let doc = crate::callables::doc_then_deprecated(&e.meta, lib.is_none());
+        let item = self.enum_item(id, &variants, &None);
         let conversions = conversions(id, &variants);
-        quote! { #deprecated #item #conversions }
+        quote! { #doc #item #conversions }
     }
 
     /// The variants of the enum of payloads `e` at `loc`, each payload

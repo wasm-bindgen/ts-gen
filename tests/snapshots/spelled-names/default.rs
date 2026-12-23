@@ -25,15 +25,18 @@ extern "C" {
     pub fn set_b(this: &D, val: &A);
 }
 impl D {
+    #[doc = " Construct a new [`D`]."]
     pub fn new(a: &A) -> D {
         Self::builder(a).build()
     }
+    #[doc = " Start building a new [`D`]."]
     pub fn builder(a: &A) -> DBuilder {
         let inner: D = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
         DBuilder { inner }
     }
 }
+#[doc = " Builds a new [`D`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct DBuilder {
     inner: D,
 }
@@ -42,6 +45,7 @@ impl DBuilder {
         self.inner.set_b(val);
         self
     }
+    #[doc = " The [`D`] built."]
     pub fn build(self) -> D {
         self.inner
     }
@@ -135,6 +139,7 @@ pub mod n {
     }
     #[wasm_bindgen]
     extern "C" {
+        #[doc = " What `Binding.get` returns."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PromiseValueStringAtNumber;
@@ -148,15 +153,18 @@ pub mod n {
         pub fn set_at(this: &PromiseValueStringAtNumber, val: f64);
     }
     impl PromiseValueStringAtNumber {
+        #[doc = " Construct a new [`PromiseValueStringAtNumber`]."]
         pub fn new(value: &str) -> PromiseValueStringAtNumber {
             Self::builder(value).build()
         }
+        #[doc = " Start building a new [`PromiseValueStringAtNumber`]."]
         pub fn builder(value: &str) -> PromiseValueStringAtNumberBuilder {
             let inner: PromiseValueStringAtNumber = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_value(value);
             PromiseValueStringAtNumberBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`PromiseValueStringAtNumber`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PromiseValueStringAtNumberBuilder {
         inner: PromiseValueStringAtNumber,
     }
@@ -165,6 +173,7 @@ pub mod n {
             self.inner.set_at(val);
             self
         }
+        #[doc = " The [`PromiseValueStringAtNumber`] built."]
         pub fn build(self) -> PromiseValueStringAtNumber {
             self.inner
         }
@@ -174,6 +183,7 @@ pub mod n {
             Self { inner }
         }
     }
+    #[doc = " The `type` argument of `media`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum MediaType {
@@ -183,6 +193,7 @@ pub mod n {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " The type of the `a` argument of `callback`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PartialD;
@@ -196,9 +207,11 @@ extern "C" {
     pub fn set_b(this: &PartialD, val: &A);
 }
 impl PartialD {
+    #[doc = " Construct a new [`PartialD`]."]
     pub fn new() -> PartialD {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`PartialD`]."]
     pub fn builder() -> PartialDBuilder {
         PartialDBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -210,6 +223,7 @@ impl Default for PartialD {
         Self::new()
     }
 }
+#[doc = " Builds a new [`PartialD`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PartialDBuilder {
     inner: PartialD,
 }
@@ -222,6 +236,7 @@ impl PartialDBuilder {
         self.inner.set_b(val);
         self
     }
+    #[doc = " The [`PartialD`] built."]
     pub fn build(self) -> PartialD {
         self.inner
     }
@@ -233,6 +248,7 @@ impl From<PartialD> for PartialDBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " What `HelloWorldBinding.get` returns."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type PromiseValueStringMsNumber;
@@ -246,15 +262,18 @@ extern "C" {
     pub fn set_ms(this: &PromiseValueStringMsNumber, val: f64);
 }
 impl PromiseValueStringMsNumber {
+    #[doc = " Construct a new [`PromiseValueStringMsNumber`]."]
     pub fn new(value: &str) -> PromiseValueStringMsNumber {
         Self::builder(value).build()
     }
+    #[doc = " Start building a new [`PromiseValueStringMsNumber`]."]
     pub fn builder(value: &str) -> PromiseValueStringMsNumberBuilder {
         let inner: PromiseValueStringMsNumber = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
         PromiseValueStringMsNumberBuilder { inner }
     }
 }
+#[doc = " Builds a new [`PromiseValueStringMsNumber`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct PromiseValueStringMsNumberBuilder {
     inner: PromiseValueStringMsNumber,
 }
@@ -263,6 +282,7 @@ impl PromiseValueStringMsNumberBuilder {
         self.inner.set_ms(val);
         self
     }
+    #[doc = " The [`PromiseValueStringMsNumber`] built."]
     pub fn build(self) -> PromiseValueStringMsNumber {
         self.inner
     }
@@ -272,18 +292,21 @@ impl From<PromiseValueStringMsNumber> for PromiseValueStringMsNumberBuilder {
         Self { inner }
     }
 }
+#[doc = " The `type` argument of `media`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaType {
     TextPlain = "text/plain",
     Ab = "a.b",
 }
+#[doc = " The `a` argument of `dotted`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DottedA {
     Bc = "b.c",
     D = "d",
 }
+#[doc = " The `a` argument of `dashed`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DashedA {

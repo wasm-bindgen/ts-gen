@@ -35,6 +35,7 @@ extern "C" {
     pub fn at(this: &ItemList, i: u32) -> Option<Item>;
 }
 impl ItemList {
+    #[doc = " Construct a new [`ItemList`]."]
     pub fn new(length: f64) -> ItemList {
         let inner: ItemList = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_length(length);
@@ -144,6 +145,7 @@ extern "C" {
     pub fn set_at_index(this: &Entry, key: &str, value: &str);
 }
 impl Entry {
+    #[doc = " Construct a new [`Entry`]."]
     pub fn new(at: &str) -> Entry {
         let inner: Entry = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_at(at);
@@ -198,6 +200,7 @@ extern "C" {
     pub fn size(this: &Sized_) -> f64;
 }
 impl Sized_ {
+    #[doc = " Construct a new [`Sized`]."]
     pub fn new(size: f64) -> Sized_ {
         let inner: Sized_ = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_size(size);
@@ -366,6 +369,7 @@ extern "C" {
     pub fn a(this: &Label) -> String;
 }
 impl Label {
+    #[doc = " Construct a new [`Label`]."]
     pub fn new(a: &str) -> Label {
         let inner: Label = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -386,6 +390,7 @@ extern "C" {
     pub fn set_a(this: &LabelSet) -> String;
 }
 impl LabelSet {
+    #[doc = " Construct a new [`LabelSet`]."]
     pub fn new(a: &str, set_a: &str) -> LabelSet {
         let inner: LabelSet = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a_2(a);
@@ -411,6 +416,7 @@ extern "C" {
     pub fn set_a(this: &Note, val: &str);
 }
 impl Note {
+    #[doc = " Construct a new [`Note`]."]
     pub fn new(a: &str) -> Note {
         let inner: Note = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -428,6 +434,7 @@ extern "C" {
     pub fn set_a(this: &NoteSet) -> String;
 }
 impl NoteSet {
+    #[doc = " Construct a new [`NoteSet`]."]
     pub fn new(a: &str, set_a: &str) -> NoteSet {
         let inner: NoteSet = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a_2(a);
@@ -453,6 +460,7 @@ extern "C" {
     pub fn more(this: &NoteSetMore) -> String;
 }
 impl NoteSetMore {
+    #[doc = " Construct a new [`NoteSetMore`]."]
     pub fn new(a: &str, set_a: &str, more: &str) -> NoteSetMore {
         let inner: NoteSetMore = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a_2(a);

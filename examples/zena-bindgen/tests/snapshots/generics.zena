@@ -1479,6 +1479,9 @@ export extension class Ai on externref {
   }
 }
 
+/**
+ * The type of `TextModel.inputs`.
+ */
 export extension class TextModelInputs on externref {
   prompt: String {
     get {
@@ -1491,6 +1494,9 @@ export extension class TextModelInputs on externref {
   new(prompt: String) : super(__TextModelInputs_new(prompt));
 }
 
+/**
+ * The type of `TextModel.postProcessedOutputs`.
+ */
 export extension class TextModelPostProcessedOutputs on externref {
   text: String {
     get {
@@ -1503,6 +1509,9 @@ export extension class TextModelPostProcessedOutputs on externref {
   new(text: String) : super(__TextModelPostProcessedOutputs_new(text));
 }
 
+/**
+ * The type of `ImageModel.inputs`.
+ */
 export extension class ImageModelInputs on externref {
   image: FixedArray<f64> {
     get {
@@ -1515,6 +1524,9 @@ export extension class ImageModelInputs on externref {
   new(image: FixedArray<f64>) : super(__ImageModelInputs_new(image));
 }
 
+/**
+ * The type of `ImageModel.postProcessedOutputs`.
+ */
 export extension class ImageModelPostProcessedOutputs on externref {
   label: String {
     get {

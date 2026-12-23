@@ -1006,6 +1006,9 @@ export extension class Tagged on externref {
   new() : super(__Tagged_new());
 }
 
+/**
+ * The type of `Cost.cost`.
+ */
 export extension class CostCostPer on externref {
   per: Option<f64> {
     get {
@@ -1019,6 +1022,9 @@ export extension class CostCostPer on externref {
   new() : super(__CostCostPer_new());
 }
 
+/**
+ * The type of `Cost.cost`.
+ */
 export extension class CostCostTotal on externref {
   total: Option<f64> {
     get {

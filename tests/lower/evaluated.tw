@@ -119,6 +119,7 @@ interface AiObjectDetectionOutputItem {
   set label(value: str);
 }
 
+/// The type of the `x` argument of `omit`.
 interface OmitOptionsFixed {
   @js(object = { name = name })
   new(name: str);
@@ -128,6 +129,7 @@ interface OmitOptionsFixed {
   set size(value: f64);
 }
 
+/// The type of the `y` argument of `pick`.
 interface PickOptionsNameOrSize {
   @js(object = { name = name })
   new(name: str);
@@ -137,6 +139,7 @@ interface PickOptionsNameOrSize {
   set size(value: f64);
 }
 
+/// The type of the `z` argument of `pick`.
 interface RequiredOptions {
   @js(object = { name = name, size = size, fixed = fixed })
   new(name: str, size: f64, fixed: bool);
@@ -147,6 +150,7 @@ interface RequiredOptions {
   get fixed(): bool;
 }
 
+/// The type of `I.inline`.
 interface IInline {
   @js(object = { x = x })
   new(x: str);
@@ -154,6 +158,7 @@ interface IInline {
   set x(value: str);
 }
 
+/// What `early` returns.
 interface LateInline {
   @js(object = { x = x })
   new(x: str);
@@ -161,6 +166,7 @@ interface LateInline {
   set x(value: str);
 }
 
+/// The type of `Box.p`.
 interface BoxP<T> {
   @js(object = { v = v })
   new(v: T);
@@ -168,6 +174,7 @@ interface BoxP<T> {
   set v(value: T);
 }
 
+/// The type of `Box.q`.
 interface BoxQ<T> {
   @js(object = { w = w })
   new(w: T);
@@ -175,6 +182,7 @@ interface BoxQ<T> {
   set w(value: T);
 }
 
+/// What `unbox` returns.
 interface BoxQ2 {
   @js(object = { w = w })
   new(w: str);
@@ -182,6 +190,7 @@ interface BoxQ2 {
   set w(value: str);
 }
 
+/// The type of the `s` argument of `scored`.
 interface PartialScored {
   @js(object)
   new();
@@ -201,6 +210,7 @@ type Filtered = arr<PartialD>;
 
 type Kept = arr<PartialD>;
 
+/// What `keys` returns.
 enum KeysResult {
   @js("p") P;
   @js("q") Q;

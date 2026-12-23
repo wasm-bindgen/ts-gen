@@ -181,9 +181,11 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Store , catch , js_name = "open")]
     pub fn open_promise(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Store>;
 }
+#[doc = " Bindings of the `node:` modules."]
 pub mod node {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `node:fs` module."]
     pub mod fs {
         #[allow(unused_imports)]
         use super::*;
@@ -211,6 +213,7 @@ pub mod node {
         }
     }
 }
+#[doc = " Bindings of the `fs` module."]
 pub mod fs {
     #[allow(unused_imports)]
     use super::*;
@@ -235,9 +238,11 @@ pub mod fs {
         pub fn read_file_promise(path: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
     }
 }
+#[doc = " Bindings of the `cloudflare:` modules."]
 pub mod cloudflare {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `cloudflare:sockets` module."]
     pub mod sockets {
         #[allow(unused_imports)]
         use super::*;
@@ -269,9 +274,11 @@ pub mod cloudflare {
         }
     }
 }
+#[doc = " Bindings of the `bun:` modules."]
 pub mod bun {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `bun:sqlite` module."]
     pub mod sqlite {
         #[allow(unused_imports)]
         use super::*;
@@ -289,6 +296,7 @@ pub mod bun {
         }
     }
 }
+#[doc = " Bindings of the `user-lib` module."]
 pub mod user_lib {
     #[allow(unused_imports)]
     use super::*;
@@ -313,9 +321,11 @@ pub mod user_lib {
         pub fn fetch_text_promise(url: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
     }
 }
+#[doc = " Bindings of the `npm:` modules."]
 pub mod npm {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `npm:lodash` module."]
     pub mod lodash {
         #[allow(unused_imports)]
         use super::*;
@@ -343,12 +353,14 @@ pub mod npm {
         }
     }
 }
+#[doc = " Bindings of the `jsr:` modules."]
 pub mod jsr {
     #[allow(unused_imports)]
     use super::*;
     pub mod std {
         #[allow(unused_imports)]
         use super::*;
+        #[doc = " Bindings of the `jsr:@std/path` module."]
         pub mod path {
             #[allow(unused_imports)]
             use super::*;
@@ -379,12 +391,14 @@ pub mod jsr {
         }
     }
 }
+#[doc = " Bindings of the `https:` modules."]
 pub mod https {
     #[allow(unused_imports)]
     use super::*;
     pub mod esmsh {
         #[allow(unused_imports)]
         use super::*;
+        #[doc = " Bindings of the `https://esm.sh/foo` module."]
         pub mod foo {
             #[allow(unused_imports)]
             use super::*;

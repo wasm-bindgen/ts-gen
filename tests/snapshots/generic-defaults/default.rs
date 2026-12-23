@@ -65,9 +65,11 @@ extern "C" {
     pub fn set_initial<T: ::wasm_bindgen::JsGeneric>(this: &Options<T>, val: &T);
 }
 impl<T: ::wasm_bindgen::JsGeneric> Options<T> {
+    #[doc = " Construct a new [`Options`]."]
     pub fn new_typed() -> Options<T> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`Options`]."]
     pub fn builder_typed() -> OptionsBuilder<T> {
         OptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -75,9 +77,11 @@ impl<T: ::wasm_bindgen::JsGeneric> Options<T> {
     }
 }
 impl Options<Box_<JsString>> {
+    #[doc = " Construct a new [`Options`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`Options`]."]
     pub fn builder() -> OptionsBuilder<Box_<JsString>> {
         Self::builder_typed()
     }
@@ -87,6 +91,7 @@ impl<T: ::wasm_bindgen::JsGeneric> Default for Options<T> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`Options`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct OptionsBuilder<T: ::wasm_bindgen::JsGeneric> {
     inner: Options<T>,
 }
@@ -95,6 +100,7 @@ impl<T: ::wasm_bindgen::JsGeneric> OptionsBuilder<T> {
         self.inner.set_initial(val);
         self
     }
+    #[doc = " The [`Options`] built."]
     pub fn build(self) -> Options<T> {
         self.inner
     }
@@ -176,6 +182,7 @@ extern "C" {
     pub fn set_results<T: ::wasm_bindgen::JsGeneric>(this: &Row<T>, val: &[T]);
 }
 impl<T: ::wasm_bindgen::JsGeneric> Row<T> {
+    #[doc = " Construct a new [`Row`]."]
     pub fn new(results: &[T]) -> Row<T> {
         let inner: Row<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_results(results);

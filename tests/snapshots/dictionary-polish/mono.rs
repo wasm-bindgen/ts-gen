@@ -28,9 +28,11 @@ pub mod polish {
         pub fn set_height(this: &BoxLikeObject, val: f64);
     }
     impl BoxLikeObject {
+        #[doc = " Construct a new [`BoxLikeObject`]."]
         pub fn new(id: impl ::wasm_bindgen::JsStringLike, height: f64) -> BoxLikeObject {
             Self::builder(id, height).build()
         }
+        #[doc = " Start building a new [`BoxLikeObject`]."]
         pub fn builder(id: impl ::wasm_bindgen::JsStringLike, height: f64) -> BoxLikeObjectBuilder {
             let inner: BoxLikeObject = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_id(id);
@@ -38,6 +40,7 @@ pub mod polish {
             BoxLikeObjectBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`BoxLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct BoxLikeObjectBuilder {
         inner: BoxLikeObject,
     }
@@ -46,6 +49,7 @@ pub mod polish {
             self.inner.set_width(val);
             self
         }
+        #[doc = " The [`BoxLikeObject`] built."]
         pub fn build(self) -> BoxLikeObject {
             self.inner
         }
@@ -70,9 +74,11 @@ pub mod polish {
         pub fn set_minute(this: &TimeLikeObject, val: f64);
     }
     impl TimeLikeObject {
+        #[doc = " Construct a new [`TimeLikeObject`]."]
         pub fn new() -> TimeLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`TimeLikeObject`]."]
         pub fn builder() -> TimeLikeObjectBuilder {
             TimeLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -84,6 +90,7 @@ pub mod polish {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`TimeLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct TimeLikeObjectBuilder {
         inner: TimeLikeObject,
     }
@@ -96,6 +103,7 @@ pub mod polish {
             self.inner.set_minute(val);
             self
         }
+        #[doc = " The [`TimeLikeObject`] built."]
         pub fn build(self) -> TimeLikeObject {
             self.inner
         }
@@ -144,9 +152,11 @@ pub mod polish {
         pub fn set_unit(this: &Options, val: OptionsUnit);
     }
     impl Options {
+        #[doc = " Construct a new [`Options`]."]
         pub fn new() -> Options {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`Options`]."]
         pub fn builder() -> OptionsBuilder {
             OptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -158,6 +168,7 @@ pub mod polish {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`Options`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct OptionsBuilder {
         inner: Options,
     }
@@ -178,6 +189,7 @@ pub mod polish {
             self.inner.set_unit(val);
             self
         }
+        #[doc = " The [`Options`] built."]
         pub fn build(self) -> Options {
             self.inner
         }
@@ -202,9 +214,11 @@ pub mod polish {
             T: ::wasm_bindgen::convert::IntoWasmAbi;
     }
     impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Holder<T> {
+        #[doc = " Construct a new [`Holder`]."]
         pub fn new_typed() -> Holder<T> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`Holder`]."]
         pub fn builder_typed() -> HolderBuilder<T> {
             HolderBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -212,9 +226,11 @@ pub mod polish {
         }
     }
     impl Holder<JsValue> {
+        #[doc = " Construct a new [`Holder`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`Holder`]."]
         pub fn builder() -> HolderBuilder<JsValue> {
             Self::builder_typed()
         }
@@ -224,6 +240,7 @@ pub mod polish {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`Holder`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct HolderBuilder<T> {
         inner: Holder<T>,
     }
@@ -232,6 +249,7 @@ pub mod polish {
             self.inner.set_value(val);
             self
         }
+        #[doc = " The [`Holder`] built."]
         pub fn build(self) -> Holder<T> {
             self.inner
         }
@@ -293,6 +311,7 @@ pub mod polish {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`Outcome`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct OutcomeBuilder<T> {
         inner: Outcome<T>,
     }
@@ -301,6 +320,7 @@ pub mod polish {
             self.inner.set_value(val);
             self
         }
+        #[doc = " The [`Outcome`] built."]
         pub fn build(self) -> Outcome<T> {
             self.inner
         }
@@ -321,6 +341,7 @@ pub mod polish {
         pub fn set_direction(this: &Transition, val: TransitionDirection);
     }
     impl Transition {
+        #[doc = " Construct a new [`Transition`]."]
         pub fn new(direction: TransitionDirection) -> Transition {
             let inner: Transition = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_direction(direction);
@@ -354,9 +375,11 @@ pub mod polish {
         pub fn set_increment<U: RoundingU>(this: &Rounding<U>, val: f64);
     }
     impl<U: ::wasm_bindgen::convert::IntoWasmAbi + RoundingU> Rounding<U> {
+        #[doc = " Construct a new [`Rounding`]."]
         pub fn new_typed() -> Rounding<U> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`Rounding`]."]
         pub fn builder_typed() -> RoundingBuilder<U> {
             RoundingBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -364,9 +387,11 @@ pub mod polish {
         }
     }
     impl Rounding<super::HourOrMinuteOrDay> {
+        #[doc = " Construct a new [`Rounding`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`Rounding`]."]
         pub fn builder() -> RoundingBuilder<super::HourOrMinuteOrDay> {
             Self::builder_typed()
         }
@@ -376,6 +401,7 @@ pub mod polish {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`Rounding`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct RoundingBuilder<U> {
         inner: Rounding<U>,
     }
@@ -392,6 +418,7 @@ pub mod polish {
             self.inner.set_increment(val);
             self
         }
+        #[doc = " The [`Rounding`] built."]
         pub fn build(self) -> Rounding<U> {
             self.inner
         }
@@ -452,9 +479,11 @@ pub mod polish {
         }
     }
     impl<S: ::wasm_bindgen::convert::IntoWasmAbi + RoundingU> Stepped<S> {
+        #[doc = " Construct a new [`Stepped`]."]
         pub fn new_typed() -> Stepped<S> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`Stepped`]."]
         pub fn builder_typed() -> SteppedBuilder<S> {
             SteppedBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -462,9 +491,11 @@ pub mod polish {
         }
     }
     impl Stepped<TimeUnit> {
+        #[doc = " Construct a new [`Stepped`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`Stepped`]."]
         pub fn builder() -> SteppedBuilder<TimeUnit> {
             Self::builder_typed()
         }
@@ -474,6 +505,7 @@ pub mod polish {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`Stepped`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct SteppedBuilder<S> {
         inner: Stepped<S>,
     }
@@ -494,6 +526,7 @@ pub mod polish {
             self.inner.set_step(val);
             self
         }
+        #[doc = " The [`Stepped`] built."]
         pub fn build(self) -> Stepped<S> {
             self.inner
         }
@@ -516,9 +549,11 @@ pub mod polish {
         }
     }
     impl MinuteStepping {
+        #[doc = " Construct a new [`MinuteStepping`]."]
         pub fn new() -> MinuteStepping {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`MinuteStepping`]."]
         pub fn builder() -> MinuteSteppingBuilder {
             MinuteSteppingBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -530,6 +565,7 @@ pub mod polish {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`MinuteStepping`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct MinuteSteppingBuilder {
         inner: MinuteStepping,
     }
@@ -550,6 +586,7 @@ pub mod polish {
             self.inner.set_step(val);
             self
         }
+        #[doc = " The [`MinuteStepping`] built."]
         pub fn build(self) -> MinuteStepping {
             self.inner
         }
@@ -580,9 +617,11 @@ pub mod polish {
         }
     }
     impl<U: ::wasm_bindgen::convert::IntoWasmAbi + BoundedU> Bounded<U> {
+        #[doc = " Construct a new [`Bounded`]."]
         pub fn new_typed() -> Bounded<U> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`Bounded`]."]
         pub fn builder_typed() -> BoundedBuilder<U> {
             BoundedBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -590,9 +629,11 @@ pub mod polish {
         }
     }
     impl Bounded<super::HourOrMinuteOrDay> {
+        #[doc = " Construct a new [`Bounded`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`Bounded`]."]
         pub fn builder() -> BoundedBuilder<super::HourOrMinuteOrDay> {
             Self::builder_typed()
         }
@@ -602,6 +643,7 @@ pub mod polish {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`Bounded`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct BoundedBuilder<U> {
         inner: Bounded<U>,
     }
@@ -622,6 +664,7 @@ pub mod polish {
             self.inner.set_maximum_unit(val);
             self
         }
+        #[doc = " The [`Bounded`] built."]
         pub fn build(self) -> Bounded<U> {
             self.inner
         }
@@ -662,9 +705,11 @@ pub mod polish {
         pub fn set_increment<U: ClockU>(this: &PickedRounding<U>, val: f64);
     }
     impl<U: ::wasm_bindgen::convert::IntoWasmAbi + ClockU> PickedRounding<U> {
+        #[doc = " Construct a new [`PickedRounding`]."]
         pub fn new_typed() -> PickedRounding<U> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`PickedRounding`]."]
         pub fn builder_typed() -> PickedRoundingBuilder<U> {
             PickedRoundingBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -672,9 +717,11 @@ pub mod polish {
         }
     }
     impl PickedRounding<super::HourOrMinuteOrDay> {
+        #[doc = " Construct a new [`PickedRounding`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`PickedRounding`]."]
         pub fn builder() -> PickedRoundingBuilder<super::HourOrMinuteOrDay> {
             Self::builder_typed()
         }
@@ -684,6 +731,7 @@ pub mod polish {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`PickedRounding`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PickedRoundingBuilder<U> {
         inner: PickedRounding<U>,
     }
@@ -696,6 +744,7 @@ pub mod polish {
             self.inner.set_increment(val);
             self
         }
+        #[doc = " The [`PickedRounding`] built."]
         pub fn build(self) -> PickedRounding<U> {
             self.inner
         }
@@ -720,9 +769,11 @@ pub mod polish {
         }
     }
     impl TimePicking {
+        #[doc = " Construct a new [`TimePicking`]."]
         pub fn new() -> TimePicking {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`TimePicking`]."]
         pub fn builder() -> TimePickingBuilder {
             TimePickingBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -734,6 +785,7 @@ pub mod polish {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`TimePicking`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct TimePickingBuilder {
         inner: TimePicking,
     }
@@ -746,6 +798,7 @@ pub mod polish {
             self.inner.set_increment(val);
             self
         }
+        #[doc = " The [`TimePicking`] built."]
         pub fn build(self) -> TimePicking {
             self.inner
         }
@@ -770,9 +823,11 @@ pub mod polish {
             U::LargestUnit: ::wasm_bindgen::convert::IntoWasmAbi;
     }
     impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpanningU> Spanning<U> {
+        #[doc = " Construct a new [`Spanning`]."]
         pub fn new_typed() -> Spanning<U> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`Spanning`]."]
         pub fn builder_typed() -> SpanningBuilder<U> {
             SpanningBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -780,9 +835,11 @@ pub mod polish {
         }
     }
     impl Spanning<super::HourOrWeek> {
+        #[doc = " Construct a new [`Spanning`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`Spanning`]."]
         pub fn builder() -> SpanningBuilder<super::HourOrWeek> {
             Self::builder_typed()
         }
@@ -792,6 +849,7 @@ pub mod polish {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`Spanning`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct SpanningBuilder<U> {
         inner: Spanning<U>,
     }
@@ -800,6 +858,7 @@ pub mod polish {
             self.inner.set_largest_unit(val);
             self
         }
+        #[doc = " The [`Spanning`] built."]
         pub fn build(self) -> Spanning<U> {
             self.inner
         }
@@ -834,9 +893,11 @@ pub mod polish {
         }
     }
     impl HourSpanning {
+        #[doc = " Construct a new [`HourSpanning`]."]
         pub fn new() -> HourSpanning {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`HourSpanning`]."]
         pub fn builder() -> HourSpanningBuilder {
             HourSpanningBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -848,6 +909,7 @@ pub mod polish {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`HourSpanning`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct HourSpanningBuilder {
         inner: HourSpanning,
     }
@@ -856,6 +918,7 @@ pub mod polish {
             self.inner.set_largest_unit(val);
             self
         }
+        #[doc = " The [`HourSpanning`] built."]
         pub fn build(self) -> HourSpanning {
             self.inner
         }
@@ -889,9 +952,11 @@ pub mod polish {
                 U::LargestUnit: ::wasm_bindgen::convert::IntoWasmAbi;
         }
         impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpanU> Span<U> {
+            #[doc = " Construct a new [`Span`]."]
             pub fn new_typed() -> Span<U> {
                 Self::builder_typed().build()
             }
+            #[doc = " Start building a new [`Span`]."]
             pub fn builder_typed() -> SpanBuilder<U> {
                 SpanBuilder {
                     inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -899,9 +964,11 @@ pub mod polish {
             }
         }
         impl Span<super::super::HourOrHoursOrDay> {
+            #[doc = " Construct a new [`Span`]."]
             pub fn new() -> Self {
                 Self::new_typed()
             }
+            #[doc = " Start building a new [`Span`]."]
             pub fn builder() -> SpanBuilder<super::super::HourOrHoursOrDay> {
                 Self::builder_typed()
             }
@@ -911,6 +978,7 @@ pub mod polish {
                 Self::new_typed()
             }
         }
+        #[doc = " Builds a new [`Span`]: set its optional fields, then [`build`](Self::build) it."]
         pub struct SpanBuilder<U> {
             inner: Span<U>,
         }
@@ -919,6 +987,7 @@ pub mod polish {
                 self.inner.set_largest_unit(val);
                 self
             }
+            #[doc = " The [`Span`] built."]
             pub fn build(self) -> Span<U> {
                 self.inner
             }
@@ -956,9 +1025,11 @@ pub mod polish {
             }
         }
         impl HourSpan {
+            #[doc = " Construct a new [`HourSpan`]."]
             pub fn new() -> HourSpan {
                 Self::builder().build()
             }
+            #[doc = " Start building a new [`HourSpan`]."]
             pub fn builder() -> HourSpanBuilder {
                 HourSpanBuilder {
                     inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -970,6 +1041,7 @@ pub mod polish {
                 Self::new()
             }
         }
+        #[doc = " Builds a new [`HourSpan`]: set its optional fields, then [`build`](Self::build) it."]
         pub struct HourSpanBuilder {
             inner: HourSpan,
         }
@@ -978,6 +1050,7 @@ pub mod polish {
                 self.inner.set_largest_unit(val);
                 self
             }
+            #[doc = " The [`HourSpan`] built."]
             pub fn build(self) -> HourSpan {
                 self.inner
             }
@@ -1000,9 +1073,11 @@ pub mod polish {
             }
         }
         impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpanU> Mid<U> {
+            #[doc = " Construct a new [`Mid`]."]
             pub fn new_typed() -> Mid<U> {
                 Self::builder_typed().build()
             }
+            #[doc = " Start building a new [`Mid`]."]
             pub fn builder_typed() -> MidBuilder<U> {
                 MidBuilder {
                     inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1010,9 +1085,11 @@ pub mod polish {
             }
         }
         impl Mid<super::super::HourOrHoursOrDay> {
+            #[doc = " Construct a new [`Mid`]."]
             pub fn new() -> Self {
                 Self::new_typed()
             }
+            #[doc = " Start building a new [`Mid`]."]
             pub fn builder() -> MidBuilder<super::super::HourOrHoursOrDay> {
                 Self::builder_typed()
             }
@@ -1022,6 +1099,7 @@ pub mod polish {
                 Self::new_typed()
             }
         }
+        #[doc = " Builds a new [`Mid`]: set its optional fields, then [`build`](Self::build) it."]
         pub struct MidBuilder<U> {
             inner: Mid<U>,
         }
@@ -1030,6 +1108,7 @@ pub mod polish {
                 self.inner.set_largest_unit(val);
                 self
             }
+            #[doc = " The [`Mid`] built."]
             pub fn build(self) -> Mid<U> {
                 self.inner
             }
@@ -1054,9 +1133,11 @@ pub mod polish {
                 U::LargestUnit: ::wasm_bindgen::convert::IntoWasmAbi;
         }
         impl<U: ::wasm_bindgen::convert::IntoWasmAbi + SpannedU> Spanned<U> {
+            #[doc = " Construct a new [`Spanned`]."]
             pub fn new_typed() -> Spanned<U> {
                 Self::builder_typed().build()
             }
+            #[doc = " Start building a new [`Spanned`]."]
             pub fn builder_typed() -> SpannedBuilder<U> {
                 SpannedBuilder {
                     inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1064,9 +1145,11 @@ pub mod polish {
             }
         }
         impl Spanned<Unit> {
+            #[doc = " Construct a new [`Spanned`]."]
             pub fn new() -> Self {
                 Self::new_typed()
             }
+            #[doc = " Start building a new [`Spanned`]."]
             pub fn builder() -> SpannedBuilder<Unit> {
                 Self::builder_typed()
             }
@@ -1076,6 +1159,7 @@ pub mod polish {
                 Self::new_typed()
             }
         }
+        #[doc = " Builds a new [`Spanned`]: set its optional fields, then [`build`](Self::build) it."]
         pub struct SpannedBuilder<U> {
             inner: Spanned<U>,
         }
@@ -1084,6 +1168,7 @@ pub mod polish {
                 self.inner.set_largest_unit(val);
                 self
             }
+            #[doc = " The [`Spanned`] built."]
             pub fn build(self) -> Spanned<U> {
                 self.inner
             }
@@ -1102,6 +1187,7 @@ pub mod polish {
         impl SpannedU for Unit {
             type LargestUnit = SpannedLargestUnit;
         }
+        #[doc = " A value of `Span.LargestUnit`."]
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum AutoOrHourOrHoursOrDay {
@@ -1110,6 +1196,7 @@ pub mod polish {
             Hours = "hours",
             Day = "day",
         }
+        #[doc = " A value of `Span.LargestUnit`."]
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum AutoOrHourOrHours {
@@ -1117,6 +1204,7 @@ pub mod polish {
             Hour = "hour",
             Hours = "hours",
         }
+        #[doc = " A value of `Span.LargestUnit`."]
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum AutoOrHoursOrDay {
@@ -1124,6 +1212,7 @@ pub mod polish {
             Hours = "hours",
             Day = "day",
         }
+        #[doc = " A value of `Spanned.LargestUnit`."]
         #[wasm_bindgen(private)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum SpannedLargestUnit {
@@ -1154,9 +1243,11 @@ pub mod polish {
             }
         }
         impl DaySpan {
+            #[doc = " Construct a new [`DaySpan`]."]
             pub fn new() -> DaySpan {
                 Self::builder().build()
             }
+            #[doc = " Start building a new [`DaySpan`]."]
             pub fn builder() -> DaySpanBuilder {
                 DaySpanBuilder {
                     inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1168,6 +1259,7 @@ pub mod polish {
                 Self::new()
             }
         }
+        #[doc = " Builds a new [`DaySpan`]: set its optional fields, then [`build`](Self::build) it."]
         pub struct DaySpanBuilder {
             inner: DaySpan,
         }
@@ -1176,6 +1268,7 @@ pub mod polish {
                 self.inner.set_largest_unit(val);
                 self
             }
+            #[doc = " The [`DaySpan`] built."]
             pub fn build(self) -> DaySpan {
                 self.inner
             }
@@ -1198,9 +1291,11 @@ pub mod polish {
             }
         }
         impl DaySpan2 {
+            #[doc = " Construct a new [`DaySpan2`]."]
             pub fn new() -> DaySpan2 {
                 Self::builder().build()
             }
+            #[doc = " Start building a new [`DaySpan2`]."]
             pub fn builder() -> DaySpan2Builder {
                 DaySpan2Builder {
                     inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1212,6 +1307,7 @@ pub mod polish {
                 Self::new()
             }
         }
+        #[doc = " Builds a new [`DaySpan2`]: set its optional fields, then [`build`](Self::build) it."]
         pub struct DaySpan2Builder {
             inner: DaySpan2,
         }
@@ -1220,6 +1316,7 @@ pub mod polish {
                 self.inner.set_largest_unit(val);
                 self
             }
+            #[doc = " The [`DaySpan2`] built."]
             pub fn build(self) -> DaySpan2 {
                 self.inner
             }
@@ -1242,9 +1339,11 @@ pub mod polish {
             }
         }
         impl AnySpan {
+            #[doc = " Construct a new [`AnySpan`]."]
             pub fn new() -> AnySpan {
                 Self::builder().build()
             }
+            #[doc = " Start building a new [`AnySpan`]."]
             pub fn builder() -> AnySpanBuilder {
                 AnySpanBuilder {
                     inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1256,6 +1355,7 @@ pub mod polish {
                 Self::new()
             }
         }
+        #[doc = " Builds a new [`AnySpan`]: set its optional fields, then [`build`](Self::build) it."]
         pub struct AnySpanBuilder {
             inner: AnySpan,
         }
@@ -1264,6 +1364,7 @@ pub mod polish {
                 self.inner.set_largest_unit(val);
                 self
             }
+            #[doc = " The [`AnySpan`] built."]
             pub fn build(self) -> AnySpan {
                 self.inner
             }
@@ -1366,9 +1467,11 @@ pub mod polish {
     impl<S: ::wasm_bindgen::convert::IntoWasmAbi, T: ::wasm_bindgen::convert::IntoWasmAbi>
         Defaulted<S, T>
     {
+        #[doc = " Construct a new [`Defaulted`]."]
         pub fn new_typed() -> Defaulted<S, T> {
             Self::builder_typed().build()
         }
+        #[doc = " Start building a new [`Defaulted`]."]
         pub fn builder_typed() -> DefaultedBuilder<S, T> {
             DefaultedBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1376,9 +1479,11 @@ pub mod polish {
         }
     }
     impl Defaulted<JsValue, Approximate> {
+        #[doc = " Construct a new [`Defaulted`]."]
         pub fn new() -> Self {
             Self::new_typed()
         }
+        #[doc = " Start building a new [`Defaulted`]."]
         pub fn builder() -> DefaultedBuilder<JsValue, Approximate> {
             Self::builder_typed()
         }
@@ -1390,6 +1495,7 @@ pub mod polish {
             Self::new_typed()
         }
     }
+    #[doc = " Builds a new [`Defaulted`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct DefaultedBuilder<S, T> {
         inner: Defaulted<S, T>,
     }
@@ -1404,6 +1510,7 @@ pub mod polish {
             self.inner.set_extra(val);
             self
         }
+        #[doc = " The [`Defaulted`] built."]
         pub fn build(self) -> Defaulted<S, T> {
             self.inner
         }
@@ -1452,9 +1559,11 @@ pub mod polish {
         pub fn set_jobs(this: &Plan, val: f64);
     }
     impl Plan {
+        #[doc = " Construct a new [`Plan`]."]
         pub fn new() -> Plan {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`Plan`]."]
         pub fn builder() -> PlanBuilder_ {
             PlanBuilder_ {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1466,6 +1575,7 @@ pub mod polish {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`Plan`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PlanBuilder_ {
         inner: Plan,
     }
@@ -1478,6 +1588,7 @@ pub mod polish {
             self.inner.set_jobs(val);
             self
         }
+        #[doc = " The [`Plan`] built."]
         pub fn build(self) -> Plan {
             self.inner
         }
@@ -1489,6 +1600,7 @@ pub mod polish {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
+        #[doc = " The type of `Options.box`."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialBoxLikeObject;
@@ -1502,9 +1614,11 @@ pub mod polish {
         pub fn set_height(this: &PartialBoxLikeObject, val: f64);
     }
     impl PartialBoxLikeObject {
+        #[doc = " Construct a new [`PartialBoxLikeObject`]."]
         pub fn new() -> PartialBoxLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PartialBoxLikeObject`]."]
         pub fn builder() -> PartialBoxLikeObjectBuilder {
             PartialBoxLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1516,6 +1630,7 @@ pub mod polish {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PartialBoxLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PartialBoxLikeObjectBuilder {
         inner: PartialBoxLikeObject,
     }
@@ -1528,6 +1643,7 @@ pub mod polish {
             self.inner.set_height(val);
             self
         }
+        #[doc = " The [`PartialBoxLikeObject`] built."]
         pub fn build(self) -> PartialBoxLikeObject {
             self.inner
         }
@@ -1539,6 +1655,7 @@ pub mod polish {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
+        #[doc = " The type of `Options.omitted`."]
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PartialOmitLikeBoxLikeObject;
@@ -1552,9 +1669,11 @@ pub mod polish {
         pub fn set_height(this: &PartialOmitLikeBoxLikeObject, val: f64);
     }
     impl PartialOmitLikeBoxLikeObject {
+        #[doc = " Construct a new [`PartialOmitLikeBoxLikeObject`]."]
         pub fn new() -> PartialOmitLikeBoxLikeObject {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`PartialOmitLikeBoxLikeObject`]."]
         pub fn builder() -> PartialOmitLikeBoxLikeObjectBuilder {
             PartialOmitLikeBoxLikeObjectBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -1566,6 +1685,7 @@ pub mod polish {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`PartialOmitLikeBoxLikeObject`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct PartialOmitLikeBoxLikeObjectBuilder {
         inner: PartialOmitLikeBoxLikeObject,
     }
@@ -1578,6 +1698,7 @@ pub mod polish {
             self.inner.set_height(val);
             self
         }
+        #[doc = " The [`PartialOmitLikeBoxLikeObject`] built."]
         pub fn build(self) -> PartialOmitLikeBoxLikeObject {
             self.inner
         }
@@ -1606,6 +1727,7 @@ pub mod polish {
     pub type HourStepping = Stepped<Hour>;
     #[allow(dead_code)]
     pub type Maker = Approximate;
+    #[doc = " A value of `Options.unit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum OptionsUnit {
@@ -1614,13 +1736,16 @@ pub mod polish {
         Hours = "hours",
         Minutes = "minutes",
     }
+    #[doc = " A value of `Outcome.done`."]
     pub type OutcomeDone = bool;
+    #[doc = " A value of `Transition.direction`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum TransitionDirection {
         Next = "next",
         Previous = "previous",
     }
+    #[doc = " A value of `Rounding.PluralizeU`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum DayOrHourOrMinuteOrDaysOrHoursOrMinutes {
@@ -1631,12 +1756,14 @@ pub mod polish {
         Hours = "hours",
         Minutes = "minutes",
     }
+    #[doc = " A value of `Rounding.PluralizeU`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum MinuteOrMinutes {
         Minute = "minute",
         Minutes = "minutes",
     }
+    #[doc = " A value of `Rounding.PluralizeU`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HourOrMinuteOrHoursOrMinutes {
@@ -1645,12 +1772,14 @@ pub mod polish {
         Hours = "hours",
         Minutes = "minutes",
     }
+    #[doc = " A value of `Rounding.PluralizeU`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HourOrHours {
         Hour = "hour",
         Hours = "hours",
     }
+    #[doc = " A value of `Rounding.PluralizeU`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum DayOrHourOrDaysOrHours {
@@ -1659,6 +1788,7 @@ pub mod polish {
         Days = "days",
         Hours = "hours",
     }
+    #[doc = " A value of `Rounding.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
@@ -1670,6 +1800,7 @@ pub mod polish {
         Hours = "hours",
         Minutes = "minutes",
     }
+    #[doc = " A value of `Rounding.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrMinuteOrMinutes {
@@ -1677,6 +1808,7 @@ pub mod polish {
         Minute = "minute",
         Minutes = "minutes",
     }
+    #[doc = " A value of `Rounding.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrHourOrMinuteOrHoursOrMinutes {
@@ -1686,6 +1818,7 @@ pub mod polish {
         Hours = "hours",
         Minutes = "minutes",
     }
+    #[doc = " A value of `Rounding.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrHourOrHours {
@@ -1693,6 +1826,7 @@ pub mod polish {
         Hour = "hour",
         Hours = "hours",
     }
+    #[doc = " A value of `Rounding.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrDayOrHourOrDaysOrHours {
@@ -1702,6 +1836,7 @@ pub mod polish {
         Days = "days",
         Hours = "hours",
     }
+    #[doc = " A value of `Bounded.MaximumUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum NoneOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
@@ -1713,6 +1848,7 @@ pub mod polish {
         Hours = "hours",
         Minutes = "minutes",
     }
+    #[doc = " A value of `Bounded.MaximumUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum NoneOrDayOrHourOrDaysOrHours {
@@ -1722,6 +1858,7 @@ pub mod polish {
         Days = "days",
         Hours = "hours",
     }
+    #[doc = " A value of `Spanning.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrHourOrWeek {
@@ -1729,12 +1866,14 @@ pub mod polish {
         Hour = "hour",
         Week = "week",
     }
+    #[doc = " A value of `Spanning.LargestUnit`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum AutoOrHour {
         Auto = "auto",
         Hour = "hour",
     }
+    #[doc = " The `to` argument of `Rounder.snap`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum RounderTo {
@@ -1743,6 +1882,7 @@ pub mod polish {
         Hours = "hours",
         Minutes = "minutes",
     }
+    #[doc = " The `options` argument of `Approximate.fuzzy`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum ApproximateFuzzyOptions {
@@ -1769,6 +1909,7 @@ pub mod polish {
             Self::JsValue(::core::clone::Clone::clone(value))
         }
     }
+    #[doc = " The `options` argument of `Approximate.defaulted`."]
     #[wasm_bindgen(private)]
     #[derive(Clone, Debug)]
     pub enum ApproximateDefaultedOptions {
@@ -1795,6 +1936,7 @@ pub mod polish {
             Self::JsValue(::core::clone::Clone::clone(value))
         }
     }
+    #[doc = " A value of `Plan.builder`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum PlanBuilder {

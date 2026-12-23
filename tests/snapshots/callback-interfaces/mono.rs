@@ -25,6 +25,7 @@ extern "C" {
     pub fn set_label(this: &Labelled, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Labelled {
+    #[doc = " Construct a new [`Labelled`]."]
     pub fn new(label: impl ::wasm_bindgen::JsStringLike) -> Labelled {
         let inner: Labelled = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_label(label);
@@ -44,6 +45,7 @@ extern "C" {
     pub fn set_tag(this: &Tagged, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Tagged {
+    #[doc = " Construct a new [`Tagged`]."]
     pub fn new(tag: impl ::wasm_bindgen::JsStringLike) -> Tagged {
         let inner: Tagged = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_tag(tag);
@@ -155,6 +157,7 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn counted(counter: &ListenerObject) -> Result<f64, JsValue>;
 }
+#[doc = " Called with the time of a frame."]
 #[allow(dead_code)]
 pub type FrameCallback = Function<fn(Number) -> Undefined>;
 #[allow(dead_code)]
@@ -167,6 +170,7 @@ pub type Probe = Function;
 pub type Done = Function<fn(Number) -> Undefined>;
 #[allow(dead_code)]
 pub type Reducer<T, A> = Function<fn(A, T) -> A>;
+#[doc = " The `listener` argument of `Ticker.addListener`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum TickerListener {
@@ -193,6 +197,7 @@ impl ::core::convert::From<&ListenerObject> for TickerListener {
         Self::ListenerObject(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Ticker.listener` returns."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum TickerListenerResult {

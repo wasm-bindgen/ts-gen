@@ -373,6 +373,9 @@ export extension class Stream on externref {
   }
 }
 
+/**
+ * The type of the `sink` argument of `Stream.pipe`.
+ */
 export extension class StreamSink on externref {
   close: (() => void) | null {
     get {
@@ -432,6 +435,9 @@ export extension class Overloaded on externref {
   }
 }
 
+/**
+ * The type of the `handlers` argument of `inline`.
+ */
 export extension class InlineHandlers on externref {
   done: (() => void) | null {
     get {

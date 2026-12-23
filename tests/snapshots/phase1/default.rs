@@ -166,9 +166,11 @@ pub mod intl {
         pub fn set_sensitivity(this: &CollatorOptions, val: &str);
     }
     impl CollatorOptions {
+        #[doc = " Construct a new [`CollatorOptions`]."]
         pub fn new() -> CollatorOptions {
             Self::builder().build()
         }
+        #[doc = " Start building a new [`CollatorOptions`]."]
         pub fn builder() -> CollatorOptionsBuilder {
             CollatorOptionsBuilder {
                 inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -180,6 +182,7 @@ pub mod intl {
             Self::new()
         }
     }
+    #[doc = " Builds a new [`CollatorOptions`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct CollatorOptionsBuilder {
         inner: CollatorOptions,
     }
@@ -192,6 +195,7 @@ pub mod intl {
             self.inner.set_sensitivity(val);
             self
         }
+        #[doc = " The [`CollatorOptions`] built."]
         pub fn build(self) -> CollatorOptions {
             self.inner
         }

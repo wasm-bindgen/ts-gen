@@ -24,9 +24,11 @@ extern "C" {
     pub fn set_rounding_mode(this: &DigitsOptions, val: DigitsOptionsRoundingMode);
 }
 impl DigitsOptions {
+    #[doc = " Construct a new [`DigitsOptions`]."]
     pub fn new() -> DigitsOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`DigitsOptions`]."]
     pub fn builder() -> DigitsOptionsBuilder {
         DigitsOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -38,6 +40,7 @@ impl Default for DigitsOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`DigitsOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct DigitsOptionsBuilder {
     inner: DigitsOptions,
 }
@@ -50,6 +53,7 @@ impl DigitsOptionsBuilder {
         self.inner.set_rounding_mode(val);
         self
     }
+    #[doc = " The [`DigitsOptions`] built."]
     pub fn build(self) -> DigitsOptions {
         self.inner
     }
@@ -70,6 +74,7 @@ extern "C" {
     pub fn set_digits(this: &RequiredDigits, val: RequiredDigitsDigits);
 }
 impl RequiredDigits {
+    #[doc = " Construct a new [`RequiredDigits`]."]
     pub fn new(digits: RequiredDigitsDigits) -> RequiredDigits {
         let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_digits(digits);
@@ -87,6 +92,7 @@ extern "C" {
     pub fn set_mode(this: &Toggle, val: ToggleMode);
 }
 impl Toggle {
+    #[doc = " Construct a new [`Toggle`]."]
     pub fn new(mode: ToggleMode) -> Toggle {
         let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
@@ -120,9 +126,11 @@ impl Reasoning {
     }
 }
 impl Reasoning {
+    #[doc = " Construct a new [`Reasoning`]."]
     pub fn new() -> Reasoning {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Reasoning`]."]
     pub fn builder() -> ReasoningBuilder {
         ReasoningBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -134,6 +142,7 @@ impl Default for Reasoning {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Reasoning`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ReasoningBuilder {
     inner: Reasoning,
 }
@@ -154,6 +163,7 @@ impl ReasoningBuilder {
         self.inner.set_verbosity_with_null();
         self
     }
+    #[doc = " The [`Reasoning`] built."]
     pub fn build(self) -> Reasoning {
         self.inner
     }
@@ -171,6 +181,7 @@ pub enum ReasoningEffort {
     Medium = "medium",
     High = "high",
 }
+#[doc = " A value of `DigitsOptions.fractionalSecondDigits`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DigitsOptionsFractionalSecondDigits {
@@ -186,12 +197,14 @@ pub enum DigitsOptionsFractionalSecondDigits {
     _8 = 8,
     _9 = 9,
 }
+#[doc = " A value of `DigitsOptions.roundingMode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DigitsOptionsRoundingMode {
     Ceil = "ceil",
     Floor = "floor",
 }
+#[doc = " A value of `RequiredDigits.digits`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RequiredDigitsDigits {
@@ -200,6 +213,7 @@ pub enum RequiredDigitsDigits {
     _1 = 1,
     _2 = 2,
 }
+#[doc = " A value of `Toggle.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToggleMode {
@@ -207,6 +221,7 @@ pub enum ToggleMode {
     X = "x",
     Y = "y",
 }
+#[doc = " A value of `Reasoning.effort`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasoningEffortKind {
@@ -215,6 +230,7 @@ pub enum ReasoningEffortKind {
     Medium = "medium",
     High = "high",
 }
+#[doc = " A value of `Reasoning.verbosity`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasoningVerbosity {

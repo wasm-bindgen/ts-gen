@@ -5170,9 +5170,11 @@ namespace Intl {
     new(tag: LocaleTag, options: .LocaleOptions) throws;
     /// A string containing the language, and the script and region if available.
     get baseName(): str;
+    /// A string containing the language, and the script and region if available.
     set baseName(value: str);
     /// The primary language subtag associated with the locale.
     get language(): str;
+    /// The primary language subtag associated with the locale.
     set language(value: str);
     /// Gets the most likely values for the language, script, and region of the locale based on existing values.
     maximize(): Locale throws;
@@ -5182,27 +5184,35 @@ namespace Intl {
     toString(): str throws;
     /// The part of the Locale that indicates the locale's calendar era.
     get calendar(): str?;
+    /// The part of the Locale that indicates the locale's calendar era.
     set calendar(value: str);
     /// Flag that defines whether case is taken into account for the locale's collation rules.
     get caseFirst(): LocaleCollationCaseFirst?;
+    /// Flag that defines whether case is taken into account for the locale's collation rules.
     set caseFirst(value: LocaleCollationCaseFirst);
     /// The collation type used for sorting
     get collation(): str?;
+    /// The collation type used for sorting
     set collation(value: str);
     /// The time keeping format convention used by the locale.
     get hourCycle(): LocaleHourCycleKey?;
+    /// The time keeping format convention used by the locale.
     set hourCycle(value: LocaleHourCycleKey);
     /// The numeral system used by the locale.
     get numberingSystem(): str?;
+    /// The numeral system used by the locale.
     set numberingSystem(value: str);
     /// Flag that defines whether the locale has special collation handling for numeric characters.
     get numeric(): bool?;
+    /// Flag that defines whether the locale has special collation handling for numeric characters.
     set numeric(value: bool);
     /// The region of the world (usually a country) associated with the locale. Possible values are region codes as defined by ISO 3166-1.
     get region(): str?;
+    /// The region of the world (usually a country) associated with the locale. Possible values are region codes as defined by ISO 3166-1.
     set region(value: str);
     /// The script used for writing the particular language used in the locale. Possible values are script codes as defined by ISO 15924.
     get script(): str?;
+    /// The script used for writing the particular language used in the locale. Possible values are script codes as defined by ISO 15924.
     set script(value: str);
   }
 
@@ -5322,16 +5332,19 @@ namespace Intl {
     @js("auto") Auto;
   }
 
+  /// A value of `NumberFormatOptions.localeMatcher`.
   enum NumberFormatOptionsLocaleMatcher {
     @js("lookup") Lookup;
     @js("best fit") BestFit;
   }
 
+  /// A value of `NumberFormatOptions.compactDisplay`.
   enum NumberFormatOptionsCompactDisplay {
     @js("short") Short;
     @js("long") Long;
   }
 
+  /// A value of `NumberFormatOptions.notation`.
   enum NumberFormatOptionsNotation {
     @js("standard") Standard;
     @js("scientific") Scientific;
@@ -5339,39 +5352,46 @@ namespace Intl {
     @js("compact") Compact;
   }
 
+  /// A value of `NumberFormatOptions.unitDisplay`.
   enum NumberFormatOptionsUnitDisplay {
     @js("short") Short;
     @js("long") Long;
     @js("narrow") Narrow;
   }
 
+  /// A value of `NumberFormatOptions.currencySign`.
   enum NumberFormatOptionsCurrencySign {
     @js("standard") Standard;
     @js("accounting") Accounting;
   }
 
+  /// A value of `DateTimeFormatOptions.localeMatcher`.
   enum DateTimeFormatOptionsLocaleMatcher {
     @js("best fit") BestFit;
     @js("lookup") Lookup;
   }
 
+  /// A value of `DateTimeFormatOptions.weekday`.
   enum DateTimeFormatOptionsWeekday {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
   }
 
+  /// A value of `DateTimeFormatOptions.era`.
   enum DateTimeFormatOptionsEra {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
   }
 
+  /// A value of `DateTimeFormatOptions.year`.
   enum DateTimeFormatOptionsYear {
     @js("numeric") Numeric;
     @js("2-digit") N2Digit;
   }
 
+  /// A value of `DateTimeFormatOptions.month`.
   enum DateTimeFormatOptionsMonth {
     @js("numeric") Numeric;
     @js("2-digit") N2Digit;
@@ -5380,26 +5400,31 @@ namespace Intl {
     @js("narrow") Narrow;
   }
 
+  /// A value of `DateTimeFormatOptions.day`.
   enum DateTimeFormatOptionsDay {
     @js("numeric") Numeric;
     @js("2-digit") N2Digit;
   }
 
+  /// A value of `DateTimeFormatOptions.hour`.
   enum DateTimeFormatOptionsHour {
     @js("numeric") Numeric;
     @js("2-digit") N2Digit;
   }
 
+  /// A value of `DateTimeFormatOptions.minute`.
   enum DateTimeFormatOptionsMinute {
     @js("numeric") Numeric;
     @js("2-digit") N2Digit;
   }
 
+  /// A value of `DateTimeFormatOptions.second`.
   enum DateTimeFormatOptionsSecond {
     @js("numeric") Numeric;
     @js("2-digit") N2Digit;
   }
 
+  /// A value of `DateTimeFormatOptions.timeZoneName`.
   enum DateTimeFormatOptionsTimeZoneName {
     @js("short") Short;
     @js("long") Long;
@@ -5409,17 +5434,20 @@ namespace Intl {
     @js("longGeneric") LongGeneric;
   }
 
+  /// A value of `DateTimeFormatOptions.formatMatcher`.
   enum DateTimeFormatOptionsFormatMatcher {
     @js("best fit") BestFit;
     @js("basic") Basic;
   }
 
+  /// A value of `DateTimeFormatOptions.dayPeriod`.
   enum DateTimeFormatOptionsDayPeriod {
     @js("narrow") Narrow;
     @js("short") Short;
     @js("long") Long;
   }
 
+  /// A value of `DateTimeFormatOptions.dateStyle`.
   enum DateTimeFormatOptionsDateStyle {
     @js("full") Full;
     @js("long") Long;
@@ -5427,6 +5455,7 @@ namespace Intl {
     @js("short") Short;
   }
 
+  /// A value of `DateTimeFormatOptions.timeStyle`.
   enum DateTimeFormatOptionsTimeStyle {
     @js("full") Full;
     @js("long") Long;
@@ -5434,6 +5463,7 @@ namespace Intl {
     @js("short") Short;
   }
 
+  /// A value of `DateTimeFormatOptions.hourCycle`.
   enum DateTimeFormatOptionsHourCycle {
     @js("h11") H11;
     @js("h12") H12;
@@ -5441,35 +5471,41 @@ namespace Intl {
     @js("h24") H24;
   }
 
+  /// The `tag` argument of `new Locale`.
   enum LocaleTag {
     Str(str);
     Locale(Locale);
   }
 
+  /// A value of `DurationFormatOptions.years`.
   enum DurationFormatOptionsYears {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
   }
 
+  /// A value of `DurationFormatOptions.months`.
   enum DurationFormatOptionsMonths {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
   }
 
+  /// A value of `DurationFormatOptions.weeks`.
   enum DurationFormatOptionsWeeks {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
   }
 
+  /// A value of `DurationFormatOptions.days`.
   enum DurationFormatOptionsDays {
     @js("long") Long;
     @js("short") Short;
     @js("narrow") Narrow;
   }
 
+  /// A value of `DurationFormatOptions.hours`.
   enum DurationFormatOptionsHours {
     @js("long") Long;
     @js("short") Short;
@@ -5478,6 +5514,7 @@ namespace Intl {
     @js("2-digit") N2Digit;
   }
 
+  /// A value of `DurationFormatOptions.minutes`.
   enum DurationFormatOptionsMinutes {
     @js("long") Long;
     @js("short") Short;
@@ -5486,6 +5523,7 @@ namespace Intl {
     @js("2-digit") N2Digit;
   }
 
+  /// A value of `DurationFormatOptions.seconds`.
   enum DurationFormatOptionsSeconds {
     @js("long") Long;
     @js("short") Short;
@@ -5494,6 +5532,7 @@ namespace Intl {
     @js("2-digit") N2Digit;
   }
 
+  /// A value of `DurationFormatOptions.milliseconds`.
   enum DurationFormatOptionsMilliseconds {
     @js("long") Long;
     @js("short") Short;
@@ -5501,6 +5540,7 @@ namespace Intl {
     @js("numeric") Numeric;
   }
 
+  /// A value of `DurationFormatOptions.microseconds`.
   enum DurationFormatOptionsMicroseconds {
     @js("long") Long;
     @js("short") Short;
@@ -5508,6 +5548,7 @@ namespace Intl {
     @js("numeric") Numeric;
   }
 
+  /// A value of `DurationFormatOptions.nanoseconds`.
   enum DurationFormatOptionsNanoseconds {
     @js("long") Long;
     @js("short") Short;
@@ -5515,6 +5556,7 @@ namespace Intl {
     @js("numeric") Numeric;
   }
 
+  /// A value of `DurationFormatOptions.fractionalDigits`.
   enum DurationFormatOptionsFractionalDigits {
     0;
     1;
@@ -5629,13 +5671,13 @@ interface Iterable<T> {
   iterator(): Iterator<T> throws;
 }
 
-/// Describes a user-defined {@link Iterator} that is also iterable.
+/// Describes a user-defined `Iterator` that is also iterable.
 interface IterableIterator<T> extends Iterator<T> {
   @js(symbol = iterator)
   iterator(): IterableIterator<T> throws;
 }
 
-/// Describes an {@link Iterator} produced by the runtime that inherits from the intrinsic `Iterator.prototype`.
+/// Describes an `Iterator` produced by the runtime that inherits from the intrinsic `Iterator.prototype`.
 interface IteratorObject<T> extends Iterator<T>, Disposable {
   @js(symbol = iterator)
   iterator(): IteratorObject<T> throws;
@@ -5669,13 +5711,13 @@ interface AsyncIterable<T> {
   asyncIterator(): AsyncIterator<T> throws;
 }
 
-/// Describes a user-defined {@link AsyncIterator} that is also async iterable.
+/// Describes a user-defined `AsyncIterator` that is also async iterable.
 interface AsyncIterableIterator<T> extends AsyncIterator<T> {
   @js(symbol = asyncIterator)
   asyncIterator(): AsyncIterableIterator<T> throws;
 }
 
-/// Describes an {@link AsyncIterator} produced by the runtime that inherits from the intrinsic `AsyncIterator.prototype`.
+/// Describes an `AsyncIterator` produced by the runtime that inherits from the intrinsic `AsyncIterator.prototype`.
 interface AsyncIteratorObject<T> extends AsyncIterator<T>, AsyncDisposable {
   @js(symbol = asyncIterator)
   asyncIterator(): AsyncIteratorObject<T> throws;
@@ -6612,241 +6654,292 @@ interface LocaleOptions {}
 
 interface AsyncDisposable {}
 
+/// The `value` argument of `new Date`.
 enum DateValue {
   F64(f64);
   Str(str);
   Date(Date);
 }
 
+/// The `locales` argument of `Date.toLocaleString`.
 enum DateLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// The `hint` argument of `Date.toPrimitive`.
 enum HintDefault {
   @js("default") Default;
 }
 
+/// The `hint` argument of `Date.toPrimitive`.
 enum HintString {
   @js("string") String;
 }
 
+/// The `hint` argument of `Date.toPrimitive`.
 enum HintNumber {
   @js("number") Number;
 }
 
+/// What `Date.toPrimitive` returns.
 enum DateToPrimitiveResult {
   Str(str);
   F64(f64);
 }
 
+/// The `pattern` argument of `new RegExp`.
 enum RegExpPattern {
   RegExp(RegExp);
   Str(str);
 }
 
+/// A value of `ArrayBuffer.toStringTag`.
 enum ArrayBufferToStringTag {
   @js("ArrayBuffer") ArrayBuffer;
 }
 
+/// The `array` argument of `new Int8Array`.
 enum Int8ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
 }
 
+/// The `locales` argument of `Int8Array.toLocaleString`.
 enum Int8ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Int8Array.toStringTag`.
 enum Int8ArrayToStringTag {
   @js("Int8Array") Int8Array;
 }
 
+/// The `array` argument of `new Uint8Array`.
 enum Uint8ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
 }
 
+/// The `locales` argument of `Uint8Array.toLocaleString`.
 enum Uint8ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Uint8Array.toStringTag`.
 enum Uint8ArrayToStringTag {
   @js("Uint8Array") Uint8Array;
 }
 
+/// The `array` argument of `new Uint8ClampedArray`.
 enum Uint8ClampedArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
 }
 
+/// The `locales` argument of `Uint8ClampedArray.toLocaleString`.
 enum Uint8ClampedArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Uint8ClampedArray.toStringTag`.
 enum Uint8ClampedArrayToStringTag {
   @js("Uint8ClampedArray") Uint8ClampedArray;
 }
 
+/// The `array` argument of `new Int16Array`.
 enum Int16ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
 }
 
+/// The `locales` argument of `Int16Array.toLocaleString`.
 enum Int16ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Int16Array.toStringTag`.
 enum Int16ArrayToStringTag {
   @js("Int16Array") Int16Array;
 }
 
+/// The `array` argument of `new Uint16Array`.
 enum Uint16ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
 }
 
+/// The `locales` argument of `Uint16Array.toLocaleString`.
 enum Uint16ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Uint16Array.toStringTag`.
 enum Uint16ArrayToStringTag {
   @js("Uint16Array") Uint16Array;
 }
 
+/// The `array` argument of `new Int32Array`.
 enum Int32ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
 }
 
+/// The `locales` argument of `Int32Array.toLocaleString`.
 enum Int32ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Int32Array.toStringTag`.
 enum Int32ArrayToStringTag {
   @js("Int32Array") Int32Array;
 }
 
+/// The `array` argument of `new Uint32Array`.
 enum Uint32ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
 }
 
+/// The `locales` argument of `Uint32Array.toLocaleString`.
 enum Uint32ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Uint32Array.toStringTag`.
 enum Uint32ArrayToStringTag {
   @js("Uint32Array") Uint32Array;
 }
 
+/// The `array` argument of `new Float32Array`.
 enum Float32ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
 }
 
+/// The `locales` argument of `Float32Array.toLocaleString`.
 enum Float32ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Float32Array.toStringTag`.
 enum Float32ArrayToStringTag {
   @js("Float32Array") Float32Array;
 }
 
+/// The `array` argument of `new Float64Array`.
 enum Float64ArrayArray {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<F64>);
 }
 
+/// The `locales` argument of `Float64Array.toLocaleString`.
 enum Float64ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `Float64Array.toStringTag`.
 enum Float64ArrayToStringTag {
   @js("Float64Array") Float64Array;
 }
 
+/// A value of `IteratorYieldResult.done`.
 enum IteratorYieldResultDone {
   @js(false) False;
 }
 
+/// A value of `IteratorReturnResult.done`.
 enum IteratorReturnResultDone {
   @js(true) True;
 }
 
+/// The `rest` argument of `Iterator.next`.
 enum IteratorRest {
   Tuple((Any,));
   Any(Any);
 }
 
+/// A union written in `IteratorResult`.
 enum IteratorResult {
   IteratorReturnResult(.IteratorReturnResult<Any>);
   IteratorYieldResult(.IteratorYieldResult<Any>);
 }
 
+/// The `rest` argument of `AsyncIterator.next`.
 enum AsyncIteratorRest {
   Tuple((Any,));
   Any(Any);
 }
 
+/// The `value` argument of `AsyncIterator.return`.
 enum AsyncIteratorValue {
   Future(future<Any>);
   Any(Any);
 }
 
+/// The `array` argument of `new BigInt64Array`.
 enum ArrayLikeOrIterable {
   ArrayLike(ArrayLike<I64>);
   Iterable(Iterable<I64>);
 }
 
+/// The `array` argument of `new BigInt64Array`.
 enum ArrayLikeOrArrayBuffer {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<I64>);
 }
 
+/// The `compareFn` argument of `BigInt64Array.sort`.
 enum BigInt64ArrayCompareFn {
   F64(f64);
   BigInt(bigint);
 }
 
+/// The `locales` argument of `BigInt64Array.toLocaleString`.
 enum BigInt64ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `BigInt64Array.toStringTag`.
 enum BigInt64ArrayToStringTag {
   @js("BigInt64Array") BigInt64Array;
 }
 
+/// The `array` argument of `new BigUint64Array`.
 enum ArrayLikeOrIterable2 {
   ArrayLike(ArrayLike<U64>);
   Iterable(Iterable<U64>);
 }
 
+/// The `array` argument of `new BigUint64Array`.
 enum ArrayLikeOrArrayBuffer2 {
   ArrayBuffer(ArrayBuffer);
   ArrayLike(ArrayLike<U64>);
 }
 
+/// The `compareFn` argument of `BigUint64Array.sort`.
 enum BigUint64ArrayCompareFn {
   F64(f64);
   BigInt(bigint);
 }
 
+/// The `locales` argument of `BigUint64Array.toLocaleString`.
 enum BigUint64ArrayLocales {
   Str(str);
   StrArray(arr<str>);
 }
 
+/// A value of `BigUint64Array.toStringTag`.
 enum BigUint64ArrayToStringTag {
   @js("BigUint64Array") BigUint64Array;
 }

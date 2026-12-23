@@ -15,9 +15,11 @@ extern "C" {
     pub fn set_range(this: &GetOptions, val: &str);
 }
 impl GetOptions {
+    #[doc = " Construct a new [`GetOptions`]."]
     pub fn new() -> GetOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`GetOptions`]."]
     pub fn builder() -> GetOptionsBuilder {
         GetOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -29,6 +31,7 @@ impl Default for GetOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`GetOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct GetOptionsBuilder {
     inner: GetOptions,
 }
@@ -37,6 +40,7 @@ impl GetOptionsBuilder {
         self.inner.set_range(val);
         self
     }
+    #[doc = " The [`GetOptions`] built."]
     pub fn build(self) -> GetOptions {
         self.inner
     }
@@ -57,9 +61,11 @@ extern "C" {
     pub fn set_etag(this: &Conditional, val: &str);
 }
 impl Conditional {
+    #[doc = " Construct a new [`Conditional`]."]
     pub fn new() -> Conditional {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Conditional`]."]
     pub fn builder() -> ConditionalBuilder {
         ConditionalBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -71,6 +77,7 @@ impl Default for Conditional {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Conditional`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ConditionalBuilder {
     inner: Conditional,
 }
@@ -79,6 +86,7 @@ impl ConditionalBuilder {
         self.inner.set_etag(val);
         self
     }
+    #[doc = " The [`Conditional`] built."]
     pub fn build(self) -> Conditional {
         self.inner
     }
@@ -99,6 +107,7 @@ extern "C" {
     pub fn set_name(this: &Algorithm, val: &str);
 }
 impl Algorithm {
+    #[doc = " Construct a new [`Algorithm`]."]
     pub fn new(name: &str) -> Algorithm {
         let inner: Algorithm = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
@@ -258,6 +267,7 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "listen")]
     pub fn try_listen_with_bool(this: &Store, r#type: &str, options: bool) -> Result<(), JsValue>;
 }
+#[doc = " The `other` argument of `Store.until`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum StoreOther {
@@ -299,6 +309,7 @@ impl ::core::convert::From<&Store> for StoreOther {
         Self::Store(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `algorithm` argument of `Store.decrypt`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum StoreAlgorithm {
@@ -340,6 +351,7 @@ impl ::core::convert::From<&Algorithm> for StoreAlgorithm {
         Self::Algorithm(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `options` argument of `Store.listen`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum StoreOptions {

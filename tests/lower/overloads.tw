@@ -74,6 +74,7 @@ interface Store {
   lock(): str throws;
 }
 
+/// The type of the `reader` argument of `Store.open`.
 @js(instance = [mode = "byob"])
 interface StoreReader {
   @js(object = { mode = "byob" })
@@ -84,6 +85,7 @@ interface StoreReader {
   set size(value: f64);
 }
 
+/// The type of the `options` argument of `Store.write`.
 interface StoreOptions {
   @js(object = { onlyIf = onlyIf })
   new(onlyIf: str);
@@ -91,6 +93,7 @@ interface StoreOptions {
   set onlyIf(value: str);
 }
 
+/// The type of the `options` argument of `Store.write`.
 interface StoreWriteOptions {
   @js(object = { ttl = ttl })
   new(ttl: f64);
@@ -98,6 +101,7 @@ interface StoreWriteOptions {
   set ttl(value: f64);
 }
 
+/// The type of the `options` argument of `Store.getReader`.
 @js(instance = [mode = "byob"])
 interface StoreGetReaderOptions {
   @js(object = { mode = "byob" })
@@ -106,6 +110,7 @@ interface StoreGetReaderOptions {
   set mode(value: StoreGetReaderOptionsMode);
 }
 
+/// The type of the `how` argument of `Store.lock`.
 @js(instance = [mode = "exclusive"])
 interface StoreHow {
   @js(object = { mode = "exclusive" })
@@ -114,6 +119,7 @@ interface StoreHow {
   set mode(value: StoreHowMode);
 }
 
+/// The type of the `options` argument of `Store.read`.
 interface PartialGetOptionsUndefined {
   @js(object)
   new();
@@ -125,37 +131,45 @@ class ArrayBuffer {}
 
 class AbortSignal {}
 
+/// The `type` argument of `KV.get`.
 enum TypeText {
   @js("text") Text;
 }
 
+/// The `type` argument of `KV.get`.
 enum TypeJson {
   @js("json") Json;
 }
 
+/// The `value` argument of `KV.put`.
 enum KvValue {
   Str(str);
   ArrayBuffer(ArrayBuffer);
 }
 
+/// The `child` argument of `Node.append`.
 enum NodeChild {
   Node(Node);
   Str(str);
 }
 
+/// The `mode` argument of `pick`.
 enum PickMode {
   @js("fast") Fast;
   @js("slow") Slow;
 }
 
+/// A value of `StoreReader.mode`.
 enum StoreReaderMode {
   @js("byob") Byob;
 }
 
+/// A value of `StoreGetReaderOptions.mode`.
 enum StoreGetReaderOptionsMode {
   @js("byob") Byob;
 }
 
+/// A value of `StoreHow.mode`.
 enum StoreHowMode {
   @js("exclusive") Exclusive;
 }

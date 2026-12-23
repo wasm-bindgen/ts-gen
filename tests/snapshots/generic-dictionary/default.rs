@@ -27,9 +27,11 @@ extern "C" {
     pub fn set_reason<T: ::wasm_bindgen::JsGeneric>(this: &EvaluationDetails<T>, val: &str);
 }
 impl<T: ::wasm_bindgen::JsGeneric> EvaluationDetails<T> {
+    #[doc = " Construct a new [`EvaluationDetails`]."]
     pub fn new(flag_key: &str, value: &T) -> EvaluationDetails<T> {
         Self::builder(flag_key, value).build()
     }
+    #[doc = " Start building a new [`EvaluationDetails`]."]
     pub fn builder(flag_key: &str, value: &T) -> EvaluationDetailsBuilder<T> {
         let inner: EvaluationDetails<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_flag_key(flag_key);
@@ -37,6 +39,7 @@ impl<T: ::wasm_bindgen::JsGeneric> EvaluationDetails<T> {
         EvaluationDetailsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`EvaluationDetails`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct EvaluationDetailsBuilder<T: ::wasm_bindgen::JsGeneric> {
     inner: EvaluationDetails<T>,
 }
@@ -49,6 +52,7 @@ impl<T: ::wasm_bindgen::JsGeneric> EvaluationDetailsBuilder<T> {
         self.inner.set_reason(val);
         self
     }
+    #[doc = " The [`EvaluationDetails`] built."]
     pub fn build(self) -> EvaluationDetails<T> {
         self.inner
     }
@@ -73,9 +77,11 @@ extern "C" {
     pub fn set_cf<Cf: ::wasm_bindgen::JsGeneric>(this: &FetchOptions<Cf>, val: &Cf);
 }
 impl<Cf: ::wasm_bindgen::JsGeneric> FetchOptions<Cf> {
+    #[doc = " Construct a new [`FetchOptions`]."]
     pub fn new_typed() -> FetchOptions<Cf> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`FetchOptions`]."]
     pub fn builder_typed() -> FetchOptionsBuilder<Cf> {
         FetchOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -83,9 +89,11 @@ impl<Cf: ::wasm_bindgen::JsGeneric> FetchOptions<Cf> {
     }
 }
 impl FetchOptions<JsString> {
+    #[doc = " Construct a new [`FetchOptions`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`FetchOptions`]."]
     pub fn builder() -> FetchOptionsBuilder<JsString> {
         Self::builder_typed()
     }
@@ -95,6 +103,7 @@ impl<Cf: ::wasm_bindgen::JsGeneric> Default for FetchOptions<Cf> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`FetchOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct FetchOptionsBuilder<Cf: ::wasm_bindgen::JsGeneric> {
     inner: FetchOptions<Cf>,
 }
@@ -107,6 +116,7 @@ impl<Cf: ::wasm_bindgen::JsGeneric> FetchOptionsBuilder<Cf> {
         self.inner.set_cf(val);
         self
     }
+    #[doc = " The [`FetchOptions`] built."]
     pub fn build(self) -> FetchOptions<Cf> {
         self.inner
     }

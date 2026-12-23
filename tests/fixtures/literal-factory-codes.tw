@@ -32,10 +32,12 @@ enum Code {
   404;
 }
 
+/// A value of `Ok.code`.
 enum OkCode {
   200;
 }
 
+/// A value of `Missing.code`.
 enum MissingCode {
   404;
 }

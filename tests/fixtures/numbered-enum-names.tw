@@ -38,11 +38,13 @@ namespace N {
     set level(value: OptsLevel);
   }
 
+  /// The `mode` argument of `open`.
   enum OpenMode {
     @js("r") R;
     @js("w") W;
   }
 
+  /// A value of `Opts.level`.
   enum OptsLevel {
     @js("low") Low;
     @js("high") High;
@@ -52,11 +54,13 @@ namespace N {
 namespace M {
   open(mode: OpenMode): OpenResult throws;
 
+  /// The `mode` argument of `open`.
   enum OpenMode {
     @js("r") R;
     @js("w") W;
   }
 
+  /// What `open` returns.
   enum OpenResult {
     @js("r") R;
     @js("w") W;
@@ -84,12 +88,14 @@ namespace Fourth {
     4;
   }
 
+  /// What `t4` returns.
   enum T4Result {
     0;
     1;
     2;
   }
 
+  /// A value of `Held.t`.
   enum HeldT {
     0;
     1;
@@ -121,72 +127,86 @@ enum T {
   3;
 }
 
+/// A value of `Hosts.ipv4`.
 enum HostsIpv4 {
   @js("on") On;
   @js("off") Off;
 }
 
+/// A value of `Hosts.ipv6`.
 enum HostsIpv6 {
   @js("on") On;
   @js("off") Off;
 }
 
+/// A value of `Hosts.v1`.
 enum HostsV1 {
   0;
   1;
 }
 
+/// A value of `Hosts.v2`.
 enum HostsV2 {
   0;
   1;
 }
 
+/// The `x1` argument of `pair`.
 enum PairX1 {
   @js("a") A;
   @js("b") B;
 }
 
+/// The `x2` argument of `pair`.
 enum PairX2 {
   @js("a") A;
   @js("b") B;
 }
 
+/// What `utf8` returns.
 enum Utf8Result {
   @js("x") X;
   @js("y") Y;
 }
 
+/// What `utf16` returns.
 enum Utf16Result {
   @js("x") X;
   @js("y") Y;
 }
 
+/// The `mode` argument of `open`.
 enum OpenMode {
   @js("r") R;
   @js("w") W;
 }
 
+/// A value of `Opts.level`.
 enum OptsLevel {
   @js("low") Low;
   @js("high") High;
 }
 
+/// What `grade` returns.
 enum GradeResult {
   0;
   1;
 }
 
+/// What `grade2` returns.
 enum Grade2Result {
   0;
   1;
 }
 
+/// What `t3` returns.
 enum T3Result {
   0;
   1;
   2;
 }
 
+/// A value of `Query.builder`.
 enum QueryBuilder {
   @js("x") X;
   @js("y") Y;

@@ -6,9 +6,11 @@ use ::other::foo::Bar;
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[doc = " Bindings of the `x:` modules."]
 pub mod x {
     #[allow(unused_imports)]
     use super::*;
+    #[doc = " Bindings of the `x:uses` module."]
     pub mod uses {
         #[allow(unused_imports)]
         use super::*;

@@ -27,6 +27,7 @@ extern "C" {
     pub fn set_v2(this: &Hosts, val: HostsV2);
 }
 impl Hosts {
+    #[doc = " Construct a new [`Hosts`]."]
     pub fn new(ipv4: HostsIpv4, ipv6: HostsIpv6, v1: HostsV1, v2: HostsV2) -> Hosts {
         let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_ipv4(ipv4);
@@ -83,6 +84,7 @@ extern "C" {
     pub fn set_level(this: &Opts, val: OptsLevel);
 }
 impl Opts {
+    #[doc = " Construct a new [`Opts`]."]
     pub fn new(level: OptsLevel) -> Opts {
         let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
@@ -113,18 +115,21 @@ pub mod n {
         pub fn set_level(this: &Opts, val: OptsLevel);
     }
     impl Opts {
+        #[doc = " Construct a new [`Opts`]."]
         pub fn new(level: OptsLevel) -> Opts {
             let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_level(level);
             inner
         }
     }
+    #[doc = " The `mode` argument of `open`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum OpenMode {
         R = "r",
         W = "w",
     }
+    #[doc = " A value of `Opts.level`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum OptsLevel {
@@ -145,12 +150,14 @@ pub mod m {
         #[wasm_bindgen(catch, js_name = "open", js_namespace = "M")]
         pub fn try_open(mode: OpenMode) -> Result<OpenResult, JsValue>;
     }
+    #[doc = " The `mode` argument of `open`."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum OpenMode {
         R = "r",
         W = "w",
     }
+    #[doc = " What `open` returns."]
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum OpenResult {
@@ -209,6 +216,7 @@ pub mod fourth {
         pub fn set_t(this: &Held, val: HeldT);
     }
     impl Held {
+        #[doc = " Construct a new [`Held`]."]
         pub fn new(t: HeldT) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_t(t);
@@ -224,6 +232,7 @@ pub mod fourth {
         _2 = 2u32,
         _4 = 4u32,
     }
+    #[doc = " What `t4` returns."]
     #[wasm_bindgen(private, js_namespace = "Fourth")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -232,6 +241,7 @@ pub mod fourth {
         _1 = 1u32,
         _2 = 2u32,
     }
+    #[doc = " A value of `Held.t`."]
     #[wasm_bindgen(private, js_namespace = "Fourth")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -274,18 +284,21 @@ pub enum T {
     _2 = 2u32,
     _3 = 3u32,
 }
+#[doc = " A value of `Hosts.ipv4`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostsIpv4 {
     On = "on",
     Off = "off",
 }
+#[doc = " A value of `Hosts.ipv6`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostsIpv6 {
     On = "on",
     Off = "off",
 }
+#[doc = " A value of `Hosts.v1`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -293,6 +306,7 @@ pub enum HostsV1 {
     _0 = 0u32,
     _1 = 1u32,
 }
+#[doc = " A value of `Hosts.v2`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -300,42 +314,49 @@ pub enum HostsV2 {
     _0 = 0u32,
     _1 = 1u32,
 }
+#[doc = " The `x1` argument of `pair`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PairX1 {
     A = "a",
     B = "b",
 }
+#[doc = " The `x2` argument of `pair`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PairX2 {
     A = "a",
     B = "b",
 }
+#[doc = " What `utf8` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Utf8Result {
     X = "x",
     Y = "y",
 }
+#[doc = " What `utf16` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Utf16Result {
     X = "x",
     Y = "y",
 }
+#[doc = " The `mode` argument of `open`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenMode {
     R = "r",
     W = "w",
 }
+#[doc = " A value of `Opts.level`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptsLevel {
     Low = "low",
     High = "high",
 }
+#[doc = " What `grade` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -343,6 +364,7 @@ pub enum GradeResult {
     _0 = 0u32,
     _1 = 1u32,
 }
+#[doc = " What `grade2` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -350,6 +372,7 @@ pub enum Grade2Result {
     _0 = 0u32,
     _1 = 1u32,
 }
+#[doc = " What `t3` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -358,6 +381,7 @@ pub enum T3Result {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " A value of `Query.builder`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueryBuilder {

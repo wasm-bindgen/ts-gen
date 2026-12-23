@@ -30,6 +30,7 @@ class Element {
   getTitle(): str throws;
 }
 
+/// A value of `Element.title`.
 enum ElementTitle {
   Str(str);
   F64(f64);

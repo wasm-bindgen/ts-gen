@@ -174,9 +174,11 @@ impl RequestInit {
     }
 }
 impl RequestInit {
+    #[doc = " Construct a new [`RequestInit`]."]
     pub fn new() -> RequestInit {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`RequestInit`]."]
     pub fn builder() -> RequestInitBuilder {
         RequestInitBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -188,6 +190,7 @@ impl Default for RequestInit {
         Self::new()
     }
 }
+#[doc = " Builds a new [`RequestInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct RequestInitBuilder {
     inner: RequestInit,
 }
@@ -252,6 +255,7 @@ impl RequestInitBuilder {
         self.inner.set_signal(val);
         self
     }
+    #[doc = " The [`RequestInit`] built."]
     pub fn build(self) -> RequestInit {
         self.inner
     }
@@ -400,9 +404,11 @@ extern "C" {
     pub fn set_headers_with_record(this: &ResponseInit, val: &Object<JsString>);
 }
 impl ResponseInit {
+    #[doc = " Construct a new [`ResponseInit`]."]
     pub fn new() -> ResponseInit {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`ResponseInit`]."]
     pub fn builder() -> ResponseInitBuilder {
         ResponseInitBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -414,6 +420,7 @@ impl Default for ResponseInit {
         Self::new()
     }
 }
+#[doc = " Builds a new [`ResponseInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ResponseInitBuilder {
     inner: ResponseInit,
 }
@@ -442,6 +449,7 @@ impl ResponseInitBuilder {
         self.inner.set_headers_with_record(val);
         self
     }
+    #[doc = " The [`ResponseInit`] built."]
     pub fn build(self) -> ResponseInit {
         self.inner
     }
@@ -500,9 +508,11 @@ extern "C" {
     );
 }
 impl<E: ::wasm_bindgen::JsGeneric> ExportedHandler<E> {
+    #[doc = " Construct a new [`ExportedHandler`]."]
     pub fn new_typed() -> ExportedHandler<E> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`ExportedHandler`]."]
     pub fn builder_typed() -> ExportedHandlerBuilder<E> {
         ExportedHandlerBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -510,9 +520,11 @@ impl<E: ::wasm_bindgen::JsGeneric> ExportedHandler<E> {
     }
 }
 impl ExportedHandler<Env> {
+    #[doc = " Construct a new [`ExportedHandler`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`ExportedHandler`]."]
     pub fn builder() -> ExportedHandlerBuilder<Env> {
         Self::builder_typed()
     }
@@ -522,6 +534,7 @@ impl<E: ::wasm_bindgen::JsGeneric> Default for ExportedHandler<E> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`ExportedHandler`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ExportedHandlerBuilder<E: ::wasm_bindgen::JsGeneric> {
     inner: ExportedHandler<E>,
 }
@@ -540,6 +553,7 @@ impl<E: ::wasm_bindgen::JsGeneric> ExportedHandlerBuilder<E> {
         self.inner.set_scheduled(val);
         self
     }
+    #[doc = " The [`ExportedHandler`] built."]
     pub fn build(self) -> ExportedHandler<E> {
         self.inner
     }

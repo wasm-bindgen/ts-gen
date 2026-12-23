@@ -33,6 +33,7 @@ extern "C" {
     pub fn set_depth(this: &Options, val: f64);
 }
 impl Options {
+    #[doc = " Construct a new [`Options`]."]
     pub fn new(depth: f64) -> Options {
         let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_depth(depth);

@@ -7,9 +7,11 @@ interface AllRequired {
   new(name: str, count: f64);
   /// The thing's name.
   get name(): str;
+  /// The thing's name.
   set name(value: str);
   /// The thing's count.
   get count(): f64;
+  /// The thing's count.
   set count(value: f64);
 }
 
@@ -19,9 +21,11 @@ interface HasOptional {
   new(name: str);
   /// Required.
   get name(): str;
+  /// Required.
   set name(value: str);
   /// Optional.
   get count(): f64?;
+  /// Optional.
   set count(value: f64);
 }
 
@@ -31,9 +35,11 @@ interface AllOptional {
   new();
   /// Optional.
   get name(): str?;
+  /// Optional.
   set name(value: str);
   /// Optional.
   get count(): f64?;
+  /// Optional.
   set count(value: f64);
 }
 
@@ -43,5 +49,6 @@ interface SingleRequired {
   new(id: str);
   /// The id.
   get id(): str;
+  /// The id.
   set id(value: str);
 }

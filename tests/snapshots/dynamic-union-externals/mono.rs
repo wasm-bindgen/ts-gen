@@ -16,6 +16,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn widget(this: &Foo) -> Result<FooWidgetResult, JsValue>;
 }
+#[doc = " What `Foo.worker` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FooWorkerResult {
@@ -57,6 +58,7 @@ impl ::core::convert::From<&::js_sys::JsString> for FooWorkerResult {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " What `Foo.widget` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FooWidgetResult {

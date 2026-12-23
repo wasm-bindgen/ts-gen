@@ -62,6 +62,7 @@ pub mod clock {
         pub fn try_style() -> Result<DurationFormatStyle, JsValue>;
     }
 }
+#[doc = " A value of `Walker.written`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WalkerWritten {
@@ -70,6 +71,9 @@ pub enum WalkerWritten {
     Narrow = "narrow",
     Digital = "digital",
 }
+#[doc = " The style of the formatted duration."]
+#[doc = ""]
+#[doc = " [MDN](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/DurationFormat/DurationFormat#style)."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DurationFormatStyle {
@@ -78,6 +82,9 @@ pub enum DurationFormatStyle {
     Narrow = "narrow",
     Digital = "digital",
 }
+#[doc = " Whether to always display a unit, or only if it is non-zero."]
+#[doc = ""]
+#[doc = " [MDN](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/DurationFormat/DurationFormat#display)."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DurationFormatDisplayOption {

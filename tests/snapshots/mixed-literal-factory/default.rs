@@ -15,6 +15,7 @@ extern "C" {
     pub fn set_mode(this: &BoolOrStrings, val: BoolOrStringsMode);
 }
 impl BoolOrStrings {
+    #[doc = " Construct a new [`BoolOrStrings`]."]
     pub fn new(mode: BoolOrStringsMode) -> BoolOrStrings {
         let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
@@ -32,6 +33,7 @@ extern "C" {
     pub fn set_mode(this: &NumberOrStrings, val: NumberOrStringsMode);
 }
 impl NumberOrStrings {
+    #[doc = " Construct a new [`NumberOrStrings`]."]
     pub fn new(mode: NumberOrStringsMode) -> NumberOrStrings {
         let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
@@ -49,6 +51,7 @@ extern "C" {
     pub fn set_mode(this: &Mixed, val: MixedMode);
 }
 impl Mixed {
+    #[doc = " Construct a new [`Mixed`]."]
     pub fn new(mode: MixedMode) -> Mixed {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
@@ -66,6 +69,7 @@ extern "C" {
     pub fn set_level(this: &Level, val: LevelLevel);
 }
 impl Level {
+    #[doc = " Construct a new [`Level`]."]
     pub fn new(level: LevelLevel) -> Level {
         let inner: Level = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_level(level);
@@ -83,6 +87,7 @@ extern "C" {
     pub fn set_mode(this: &Open, val: &OpenMode);
 }
 impl Open {
+    #[doc = " Construct a new [`Open`]."]
     pub fn new(mode: &OpenMode) -> Open {
         let inner: Open = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
@@ -100,9 +105,11 @@ extern "C" {
     pub fn set_mode(this: &Optional, val: OptionalMode);
 }
 impl Optional {
+    #[doc = " Construct a new [`Optional`]."]
     pub fn new() -> Optional {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Optional`]."]
     pub fn builder() -> OptionalBuilder {
         OptionalBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -114,6 +121,7 @@ impl Default for Optional {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Optional`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct OptionalBuilder {
     inner: Optional,
 }
@@ -122,6 +130,7 @@ impl OptionalBuilder {
         self.inner.set_mode(val);
         self
     }
+    #[doc = " The [`Optional`] built."]
     pub fn build(self) -> Optional {
         self.inner
     }
@@ -131,6 +140,7 @@ impl From<Optional> for OptionalBuilder {
         Self { inner }
     }
 }
+#[doc = " A value of `BoolOrStrings.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoolOrStringsMode {
@@ -138,6 +148,7 @@ pub enum BoolOrStringsMode {
     X = "x",
     Y = "y",
 }
+#[doc = " A value of `NumberOrStrings.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NumberOrStringsMode {
@@ -145,6 +156,7 @@ pub enum NumberOrStringsMode {
     X = "x",
     Y = "y",
 }
+#[doc = " A value of `Mixed.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MixedMode {
@@ -154,6 +166,7 @@ pub enum MixedMode {
     _2 = 2,
     False = false,
 }
+#[doc = " A value of `Level.level`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -162,6 +175,7 @@ pub enum LevelLevel {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " A value of `Open.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum OpenMode {
@@ -193,6 +207,7 @@ impl ::core::convert::From<&::js_sys::JsString> for OpenMode {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " A value of `Optional.mode`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptionalMode {

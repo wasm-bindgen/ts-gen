@@ -70,6 +70,7 @@ interface Nested {
   set literal(value: arr<str>);
 }
 
+/// The type of `Nested.mapped`.
 interface NestedMapped {
   @js(object = { x = x, y = y })
   new(x: bool, y: bool);
@@ -79,6 +80,7 @@ interface NestedMapped {
   set y(value: bool);
 }
 
+/// A value of `Nested.keys`.
 enum NestedKeys {
   @js("x") X;
 }

@@ -46,6 +46,9 @@ external fun error_err(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Handlers_get_element(p0: JsAny?): JsAny?
 
+/**
+ * Called per element.
+ */
 /** tw:js/global Handlers#set:element(fn(Element2)->future<unit>?) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Handlers_set_element_fn_Element2_future_unit(p0: JsAny?, p1: JsAny?)

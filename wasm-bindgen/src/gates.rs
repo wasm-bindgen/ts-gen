@@ -1700,7 +1700,7 @@ interface Options { @js(object) new(); get limit(): f64?; set limit(value: f64);
 "#;
         let (out, _) = gated(ir);
         // `OptionsBuilder::build` is not `Statement::build`.
-        has(&out, "impl OptionsBuilder { pub fn limit(self, val: f64) -> Self { self.inner.set_limit(val); self } pub fn build(self) -> Options {");
+        has(&out, "impl OptionsBuilder { pub fn limit(self, val: f64) -> Self { self.inner.set_limit(val); self } #[doc = \" The [`Options`] built.\"] pub fn build(self) -> Options {");
         assert_eq!(out.matches("#[cfg(").count(), 6, "{out}");
         // `Option::map` on what `__salt` returns is not `Algo::map`.
         let ir =
@@ -1758,14 +1758,33 @@ either(): Either;
     }
 
     #[test]
+    fn a_deprecation_note_is_a_paragraph_after_the_doc() {
+        let ir = r#"ir 1;
+interface Stream { read(): str; }
+/// A body.
+@deprecated("Use `Stream`.") enum OldBody { Stream(Stream); Str(str); }
+/// A level.
+@deprecated enum Level: i32 { Low = 1; High = 2; }
+old(): OldBody;
+level(): Level;
+"#;
+        let out = crate::rust(ir, &GenerateOptions::new());
+        has(&out, "#[doc = \" A body.\"] #[doc = \"\"] #[doc = \" **Deprecated:** Use `Stream`.\"] #[wasm_bindgen(private, fallback)]");
+        has(
+            &out,
+            "#[doc = \" A level.\"] #[doc = \"\"] #[doc = \" **Deprecated.**\"] #[wasm_bindgen(",
+        );
+    }
+
+    #[test]
     fn an_object_constructor_states_what_its_factory_and_builder_carry() {
         let ir = r#"ir 1;
 interface Opts { @feature("ctor") @deprecated("Set `a`.") @js(object = { a = a }) new(a: f64); get a(): f64; set a(value: f64); get b(): f64?; set b(value: f64); }
 @feature("lone") namespace Empty {}
 "#;
         let (out, table) = gated(ir);
-        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[allow(deprecated)] #[deprecated(note = \"Set `a`.\")] pub fn new(a: f64) -> Opts {");
-        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[deprecated(note = \"Set `a`.\")] pub fn builder(a: f64) -> OptsBuilder {");
+        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" Construct a new [`Opts`].\"] #[doc = \"\"] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[allow(deprecated)] #[deprecated(note = \"Set `a`.\")] pub fn new(a: f64) -> Opts {");
+        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" Start building a new [`Opts`].\"] #[doc = \"\"] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[deprecated(note = \"Set `a`.\")] pub fn builder(a: f64) -> OptsBuilder {");
         // A feature of what has no binding is still one of the crate.
         assert_eq!(table, "[features]\nctor = []\nlone = []\n");
     }

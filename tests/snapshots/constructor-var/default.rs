@@ -39,6 +39,7 @@ extern "C" {
     pub fn readable(this: &Socket) -> bool;
 }
 impl Socket {
+    #[doc = " Construct a new [`Socket`]."]
     pub fn new(readable: bool) -> Socket {
         let inner: Socket = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_readable(readable);

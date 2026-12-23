@@ -37,6 +37,7 @@ module "generic-hoisting" {
     Str(str);
   }
 
+  /// The `envelope` argument of `Courier.sendEither`.
   enum CourierEnvelope {
     Envelope(Envelope<Any, Loose>);
     Str(str);

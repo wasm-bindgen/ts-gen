@@ -50,16 +50,19 @@ interface Record<V> {
   setAt(key: str, value: V);
 }
 
+/// The `other` argument of `Store.until`.
 enum StoreOther {
   Store(Store);
   Str(str);
 }
 
+/// The `algorithm` argument of `Store.decrypt`.
 enum StoreAlgorithm {
   Str(str);
   Algorithm(Algorithm);
 }
 
+/// The `options` argument of `Store.listen`.
 enum StoreOptions {
   GetOptions(GetOptions);
   Bool(bool);

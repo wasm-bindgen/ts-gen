@@ -24,9 +24,11 @@ extern "C" {
     );
 }
 impl<Metadata: ::wasm_bindgen::JsGeneric> ListKey<Metadata> {
+    #[doc = " Construct a new [`ListKey`]."]
     pub fn new_typed(name: &str) -> ListKey<Metadata> {
         Self::builder_typed(name).build()
     }
+    #[doc = " Start building a new [`ListKey`]."]
     pub fn builder_typed(name: &str) -> ListKeyBuilder<Metadata> {
         let inner: ListKey<Metadata> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
@@ -34,13 +36,16 @@ impl<Metadata: ::wasm_bindgen::JsGeneric> ListKey<Metadata> {
     }
 }
 impl ListKey<JsValue> {
+    #[doc = " Construct a new [`ListKey`]."]
     pub fn new(name: &str) -> Self {
         Self::new_typed(name)
     }
+    #[doc = " Start building a new [`ListKey`]."]
     pub fn builder(name: &str) -> ListKeyBuilder<JsValue> {
         Self::builder_typed(name)
     }
 }
+#[doc = " Builds a new [`ListKey`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ListKeyBuilder<Metadata: ::wasm_bindgen::JsGeneric> {
     inner: ListKey<Metadata>,
 }
@@ -49,6 +54,7 @@ impl<Metadata: ::wasm_bindgen::JsGeneric> ListKeyBuilder<Metadata> {
         self.inner.set_metadata(val);
         self
     }
+    #[doc = " The [`ListKey`] built."]
     pub fn build(self) -> ListKey<Metadata> {
         self.inner
     }
@@ -78,6 +84,7 @@ extern "C" {
     pub fn set_cursor<Metadata: ::wasm_bindgen::JsGeneric>(this: &ListResult<Metadata>, val: &str);
 }
 impl<Metadata: ::wasm_bindgen::JsGeneric> ListResult<Metadata> {
+    #[doc = " Construct a new [`ListResult`]."]
     pub fn new(keys: &[ListKey<Metadata>], cursor: &str) -> ListResult<Metadata> {
         let inner: ListResult<Metadata> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_keys(keys);
@@ -148,6 +155,7 @@ extern "C" {
     pub fn set_typed(this: &Env, val: &Store);
 }
 impl Env {
+    #[doc = " Construct a new [`Env`]."]
     pub fn new(kv: &Store, typed: &Store) -> Env {
         let inner: Env = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kv(kv);
@@ -170,6 +178,7 @@ extern "C" {
     pub fn set_y(this: &Point, val: f64);
 }
 impl Point {
+    #[doc = " Construct a new [`Point`]."]
     pub fn new(x: f64, y: f64) -> Point {
         let inner: Point = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_x(x);
@@ -188,6 +197,7 @@ extern "C" {
     pub fn set_value<V: ::wasm_bindgen::JsGeneric>(this: &Slot<V>, val: &V);
 }
 impl<V: ::wasm_bindgen::JsGeneric> Slot<V> {
+    #[doc = " Construct a new [`Slot`]."]
     pub fn new(value: &V) -> Slot<V> {
         let inner: Slot<V> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);
@@ -236,6 +246,7 @@ impl Nested {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " The type of `Nested.mapped`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NestedMapped;
@@ -249,6 +260,7 @@ extern "C" {
     pub fn set_y(this: &NestedMapped, val: bool);
 }
 impl NestedMapped {
+    #[doc = " Construct a new [`NestedMapped`]."]
     pub fn new(x: bool, y: bool) -> NestedMapped {
         let inner: NestedMapped = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_x(x);
@@ -256,6 +268,7 @@ impl NestedMapped {
         inner
     }
 }
+#[doc = " A value of `Nested.keys`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NestedKeys {

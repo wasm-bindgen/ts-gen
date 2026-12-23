@@ -243,6 +243,7 @@ extern "C" {
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Wrapper<T> {
+    #[doc = " Construct a new [`Wrapper`]."]
     pub fn new(value: T) -> Wrapper<T> {
         let inner: Wrapper<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);

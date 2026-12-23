@@ -9,6 +9,7 @@ interface Env {
   configure(options: EnvOptions) throws;
 }
 
+/// The type of the `options` argument of `Env.configure`.
 interface EnvOptions {
   @js(index)
   at(key: str): f64?;
@@ -52,6 +53,7 @@ interface NumberRecord<V> {
   setAt(i: u32, value: V);
 }
 
+/// The `headers` argument of `Env.lookup`.
 enum EnvHeaders {
   Str(str);
   StrArray(arr<str>);

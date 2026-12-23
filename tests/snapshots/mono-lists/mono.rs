@@ -283,9 +283,11 @@ extern "C" {
     pub fn set_flags(this: &LabelOptions, val: &[bool]);
 }
 impl LabelOptions {
+    #[doc = " Construct a new [`LabelOptions`]."]
     pub fn new() -> LabelOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`LabelOptions`]."]
     pub fn builder() -> LabelOptionsBuilder {
         LabelOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -297,6 +299,7 @@ impl Default for LabelOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`LabelOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct LabelOptionsBuilder {
     inner: LabelOptions,
 }
@@ -309,6 +312,7 @@ impl LabelOptionsBuilder {
         self.inner.set_flags(val);
         self
     }
+    #[doc = " The [`LabelOptions`] built."]
     pub fn build(self) -> LabelOptions {
         self.inner
     }
@@ -400,9 +404,11 @@ extern "C" {
     pub fn set_marks(this: &MarkOptions, val: &[MarkOptionsMarks]);
 }
 impl MarkOptions {
+    #[doc = " Construct a new [`MarkOptions`]."]
     pub fn new() -> MarkOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`MarkOptions`]."]
     pub fn builder() -> MarkOptionsBuilder {
         MarkOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -414,6 +420,7 @@ impl Default for MarkOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`MarkOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct MarkOptionsBuilder {
     inner: MarkOptions,
 }
@@ -422,6 +429,7 @@ impl MarkOptionsBuilder {
         self.inner.set_marks(val);
         self
     }
+    #[doc = " The [`MarkOptions`] built."]
     pub fn build(self) -> MarkOptions {
         self.inner
     }
@@ -458,9 +466,11 @@ extern "C" {
     pub fn set_to_with_slice(this: &MarkRoute, val: &[MarkOrStr]);
 }
 impl MarkRoute {
+    #[doc = " Construct a new [`MarkRoute`]."]
     pub fn new() -> MarkRoute {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`MarkRoute`]."]
     pub fn builder() -> MarkRouteBuilder {
         MarkRouteBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -472,6 +482,7 @@ impl Default for MarkRoute {
         Self::new()
     }
 }
+#[doc = " Builds a new [`MarkRoute`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct MarkRouteBuilder {
     inner: MarkRoute,
 }
@@ -492,6 +503,7 @@ impl MarkRouteBuilder {
         self.inner.set_to_with_slice(val);
         self
     }
+    #[doc = " The [`MarkRoute`] built."]
     pub fn build(self) -> MarkRoute {
         self.inner
     }
@@ -573,9 +585,11 @@ extern "C" {
     pub fn set_levels(this: &ModeOptions, val: &[ModeOptionsLevels]);
 }
 impl ModeOptions {
+    #[doc = " Construct a new [`ModeOptions`]."]
     pub fn new() -> ModeOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`ModeOptions`]."]
     pub fn builder() -> ModeOptionsBuilder {
         ModeOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -587,6 +601,7 @@ impl Default for ModeOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`ModeOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ModeOptionsBuilder {
     inner: ModeOptions,
 }
@@ -603,6 +618,7 @@ impl ModeOptionsBuilder {
         self.inner.set_levels(val);
         self
     }
+    #[doc = " The [`ModeOptions`] built."]
     pub fn build(self) -> ModeOptions {
         self.inner
     }
@@ -667,6 +683,7 @@ impl ::core::convert::From<&::js_sys::JsString> for Part {
 pub type Tag = JsString;
 #[allow(dead_code)]
 pub type Tags = Array<JsString>;
+#[doc = " What `getValue` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum GetValueResult {
@@ -708,6 +725,7 @@ impl ::core::convert::From<&Vec<bool>> for GetValueResult {
         Self::VecOfBool(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `marks` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MarksResult {
@@ -749,6 +767,7 @@ impl ::core::convert::From<&::js_sys::JsString> for MarksResult {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " What `maybeMarks` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MaybeMarksResult {
@@ -790,6 +809,7 @@ impl ::core::convert::From<&::js_sys::JsString> for MaybeMarksResult {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " The `values` argument of `describeMarks`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DescribeMarksValues {
@@ -831,6 +851,7 @@ impl ::core::convert::From<&::js_sys::JsString> for DescribeMarksValues {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " The `values` argument of `describeMaybeMarks`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DescribeMaybeMarksValues {
@@ -872,6 +893,7 @@ impl ::core::convert::From<&::js_sys::JsString> for DescribeMaybeMarksValues {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " A value of `MarkOptions.marks`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MarkOptionsMarks {
@@ -913,6 +935,7 @@ impl ::core::convert::From<&::js_sys::JsString> for MarkOptionsMarks {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " Part of a union: a value of `MarkRoute.to`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MarkOrStr {
@@ -954,6 +977,7 @@ impl ::core::convert::From<&::js_sys::JsString> for MarkOrStr {
         Self::String(::std::string::String::from(value))
     }
 }
+#[doc = " A value of `MarkRoute.to`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MarkRouteTo {
@@ -1006,6 +1030,7 @@ impl ::core::convert::From<&Vec<MarkOrStr>> for MarkRouteTo {
         Self::VecOfMarkOrStr(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `values` argument of `levels`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -1013,6 +1038,7 @@ pub enum LevelsValues {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " What `levels` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -1020,24 +1046,28 @@ pub enum LevelsResult {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " The `values` argument of `maybeKinds`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MaybeKindsValues {
     X = "x",
     Y = "y",
 }
+#[doc = " What `maybeKinds` returns."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MaybeKindsResult {
     X = "x",
     Y = "y",
 }
+#[doc = " A value of `ModeOptions.kinds`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModeOptionsKinds {
     X = "x",
     Y = "y",
 }
+#[doc = " A value of `ModeOptions.levels`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]

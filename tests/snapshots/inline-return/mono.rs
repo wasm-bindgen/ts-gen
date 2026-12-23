@@ -18,6 +18,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " What `Cursor.next` returns."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CursorNextReturn<T = JsValue>;
@@ -35,9 +36,11 @@ extern "C" {
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> CursorNextReturn<T> {
+    #[doc = " Construct a new [`CursorNextReturn`]."]
     pub fn new_typed() -> CursorNextReturn<T> {
         Self::builder_typed().build()
     }
+    #[doc = " Start building a new [`CursorNextReturn`]."]
     pub fn builder_typed() -> CursorNextReturnBuilder<T> {
         CursorNextReturnBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -45,9 +48,11 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> CursorNextReturn<T> {
     }
 }
 impl CursorNextReturn<JsValue> {
+    #[doc = " Construct a new [`CursorNextReturn`]."]
     pub fn new() -> Self {
         Self::new_typed()
     }
+    #[doc = " Start building a new [`CursorNextReturn`]."]
     pub fn builder() -> CursorNextReturnBuilder<JsValue> {
         Self::builder_typed()
     }
@@ -57,6 +62,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Default for CursorNextReturn<T> {
         Self::new_typed()
     }
 }
+#[doc = " Builds a new [`CursorNextReturn`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct CursorNextReturnBuilder<T> {
     inner: CursorNextReturn<T>,
 }
@@ -69,6 +75,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> CursorNextReturnBuilder<T> {
         self.inner.set_value(val);
         self
     }
+    #[doc = " The [`CursorNextReturn`] built."]
     pub fn build(self) -> CursorNextReturn<T> {
         self.inner
     }
@@ -82,6 +89,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> From<CursorNextReturn<T>>
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " What `Cursor.address` returns."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CursorAddressReturn;
@@ -97,6 +105,7 @@ extern "C" {
     pub fn set_family(this: &CursorAddressReturn, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl CursorAddressReturn {
+    #[doc = " Construct a new [`CursorAddressReturn`]."]
     pub fn new(port: f64, family: impl ::wasm_bindgen::JsStringLike) -> CursorAddressReturn {
         let inner: CursorAddressReturn = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_port(port);
@@ -125,9 +134,11 @@ extern "C" {
     );
 }
 impl ImageOptions {
+    #[doc = " Construct a new [`ImageOptions`]."]
     pub fn new() -> ImageOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`ImageOptions`]."]
     pub fn builder() -> ImageOptionsBuilder {
         ImageOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -139,6 +150,7 @@ impl Default for ImageOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`ImageOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ImageOptionsBuilder {
     inner: ImageOptions,
 }
@@ -155,6 +167,7 @@ impl ImageOptionsBuilder {
         self.inner.set_border_with_image_options_border_top(val);
         self
     }
+    #[doc = " The [`ImageOptions`] built."]
     pub fn build(self) -> ImageOptions {
         self.inner
     }
@@ -166,6 +179,7 @@ impl From<ImageOptions> for ImageOptionsBuilder {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " What `Cursor.cost` returns."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CursorCostReturnTotal;
@@ -175,6 +189,7 @@ extern "C" {
     pub fn set_total(this: &CursorCostReturnTotal, val: f64);
 }
 impl CursorCostReturnTotal {
+    #[doc = " Construct a new [`CursorCostReturnTotal`]."]
     pub fn new(total: f64) -> CursorCostReturnTotal {
         let inner: CursorCostReturnTotal = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_total(total);
@@ -183,6 +198,7 @@ impl CursorCostReturnTotal {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " What `Cursor.cost` returns."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CursorCostReturnPerItem;
@@ -192,6 +208,7 @@ extern "C" {
     pub fn set_per_item(this: &CursorCostReturnPerItem, val: f64);
 }
 impl CursorCostReturnPerItem {
+    #[doc = " Construct a new [`CursorCostReturnPerItem`]."]
     pub fn new(per_item: f64) -> CursorCostReturnPerItem {
         let inner: CursorCostReturnPerItem = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_per_item(per_item);
@@ -200,6 +217,7 @@ impl CursorCostReturnPerItem {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " The type of `ImageOptions.border`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageOptionsBorderWidth;
@@ -215,6 +233,7 @@ extern "C" {
     pub fn set_width(this: &ImageOptionsBorderWidth, val: f64);
 }
 impl ImageOptionsBorderWidth {
+    #[doc = " Construct a new [`ImageOptionsBorderWidth`]."]
     pub fn new(color: impl ::wasm_bindgen::JsStringLike, width: f64) -> ImageOptionsBorderWidth {
         let inner: ImageOptionsBorderWidth = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_color(color);
@@ -224,6 +243,7 @@ impl ImageOptionsBorderWidth {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    #[doc = " The type of `ImageOptions.border`."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ImageOptionsBorderTop;
@@ -239,6 +259,7 @@ extern "C" {
     pub fn set_top(this: &ImageOptionsBorderTop, val: f64);
 }
 impl ImageOptionsBorderTop {
+    #[doc = " Construct a new [`ImageOptionsBorderTop`]."]
     pub fn new(color: impl ::wasm_bindgen::JsStringLike, top: f64) -> ImageOptionsBorderTop {
         let inner: ImageOptionsBorderTop = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_color(color);
@@ -246,6 +267,7 @@ impl ImageOptionsBorderTop {
         inner
     }
 }
+#[doc = " What `Cursor.cost` returns."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum CursorCostResult {
@@ -311,4 +333,5 @@ impl ::core::convert::From<&CursorCostReturnPerItem> for CursorCostResult {
         )))
     }
 }
+#[doc = " A value of `ImageOptions.border`."]
 pub type ImageOptionsBorder = Object;

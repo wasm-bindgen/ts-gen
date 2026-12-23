@@ -17,6 +17,7 @@ extern "C" {
     pub fn set_name(this: &Named, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Named {
+    #[doc = " Construct a new [`Named`]."]
     pub fn new(name: impl ::wasm_bindgen::JsStringLike) -> Named {
         let inner: Named = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);

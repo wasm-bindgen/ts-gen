@@ -67,11 +67,13 @@ module "callback-interfaces" {
 
   type Reducer<T, A> = fn(A, T) -> A;
 
+  /// The `listener` argument of `Ticker.addListener`.
   enum TickerListener {
     Listener(Listener);
     ListenerObject(ListenerObject);
   }
 
+  /// What `Ticker.listener` returns.
   enum TickerListenerResult {
     Listener(Listener);
     ListenerObject(ListenerObject);

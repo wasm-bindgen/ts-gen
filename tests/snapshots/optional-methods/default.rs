@@ -13,6 +13,7 @@ extern "C" {
     pub fn text(this: &Chunk) -> String;
 }
 impl Chunk {
+    #[doc = " Construct a new [`Chunk`]."]
     pub fn new(text: &str) -> Chunk {
         let inner: Chunk = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
@@ -32,6 +33,7 @@ extern "C" {
     #[doc = " Called per chunk."]
     #[wasm_bindgen(method, getter)]
     pub fn chunk(this: &Handlers) -> Option<Function<fn(Chunk) -> JsOption<Promise<Undefined>>>>;
+    #[doc = " Called per chunk."]
     #[wasm_bindgen(method, setter)]
     pub fn set_chunk(this: &Handlers, val: &Function<fn(Chunk) -> JsOption<Promise<Undefined>>>);
     #[wasm_bindgen(method, getter)]
@@ -44,9 +46,11 @@ extern "C" {
     pub fn set_label(this: &Handlers, val: &str);
 }
 impl Handlers {
+    #[doc = " Construct a new [`Handlers`]."]
     pub fn new() -> Handlers {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Handlers`]."]
     pub fn builder() -> HandlersBuilder {
         HandlersBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -58,10 +62,12 @@ impl Default for Handlers {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Handlers`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct HandlersBuilder {
     inner: Handlers,
 }
 impl HandlersBuilder {
+    #[doc = " Called per chunk."]
     pub fn chunk(self, val: &Function<fn(Chunk) -> JsOption<Promise<Undefined>>>) -> Self {
         self.inner.set_chunk(val);
         self
@@ -74,6 +80,7 @@ impl HandlersBuilder {
         self.inner.set_label(val);
         self
     }
+    #[doc = " The [`Handlers`] built."]
     pub fn build(self) -> Handlers {
         self.inner
     }

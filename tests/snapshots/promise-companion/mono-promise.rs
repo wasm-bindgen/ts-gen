@@ -87,9 +87,11 @@ extern "C" {
     pub fn set_method(this: &RequestInit, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl RequestInit {
+    #[doc = " Construct a new [`RequestInit`]."]
     pub fn new() -> RequestInit {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`RequestInit`]."]
     pub fn builder() -> RequestInitBuilder {
         RequestInitBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -101,6 +103,7 @@ impl Default for RequestInit {
         Self::new()
     }
 }
+#[doc = " Builds a new [`RequestInit`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct RequestInitBuilder {
     inner: RequestInit,
 }
@@ -109,6 +112,7 @@ impl RequestInitBuilder {
         self.inner.set_method(val);
         self
     }
+    #[doc = " The [`RequestInit`] built."]
     pub fn build(self) -> RequestInit {
         self.inner
     }

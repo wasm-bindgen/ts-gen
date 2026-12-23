@@ -10,12 +10,15 @@ interface FetchOptions extends RequestInit {
   new();
   /// Number of times to retry on failure.
   get retries(): f64?;
+  /// Number of times to retry on failure.
   set retries(value: f64);
   /// Timeout in milliseconds.
   get timeout(): f64?;
+  /// Timeout in milliseconds.
   set timeout(value: f64);
   /// Custom priority hint.
   get priority(): str?;
+  /// Custom priority hint.
   set priority(value: str);
 }
 
@@ -42,6 +45,7 @@ class Response {}
 
 class Request {}
 
+/// The `input` argument of `fetch`.
 enum FetchInput {
   Request(Request);
   Str(str);

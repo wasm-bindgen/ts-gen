@@ -633,6 +633,7 @@ extern "C" {
     pub fn set_zone(this: &ZonedFields, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl ZonedFields {
+    #[doc = " Construct a new [`ZonedFields`]."]
     pub fn new(zone: impl ::wasm_bindgen::JsStringLike) -> ZonedFields {
         let inner: ZonedFields = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_zone(zone);
@@ -650,6 +651,7 @@ extern "C" {
     pub fn set_day(this: &DayFields, val: f64);
 }
 impl DayFields {
+    #[doc = " Construct a new [`DayFields`]."]
     pub fn new(day: f64) -> DayFields {
         let inner: DayFields = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_day(day);
@@ -667,9 +669,11 @@ extern "C" {
     pub fn set_overflow(this: &FromOptions, val: FromOptionsOverflow);
 }
 impl FromOptions {
+    #[doc = " Construct a new [`FromOptions`]."]
     pub fn new() -> FromOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`FromOptions`]."]
     pub fn builder() -> FromOptionsBuilder {
         FromOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -681,6 +685,7 @@ impl Default for FromOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`FromOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct FromOptionsBuilder {
     inner: FromOptions,
 }
@@ -689,6 +694,7 @@ impl FromOptionsBuilder {
         self.inner.set_overflow(val);
         self
     }
+    #[doc = " The [`FromOptions`] built."]
     pub fn build(self) -> FromOptions {
         self.inner
     }
@@ -706,83 +712,129 @@ extern "C" {
     #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, getter, js_name = "relativeTo")]
     pub fn relative_to(this: &RelativeOptions) -> Option<RelativeOptionsRelativeTo>;
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to(this: &RelativeOptions, val: &RelativeOptionsRelativeTo);
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_zoned_like(this: &RelativeOptions, val: &ZonedLike);
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_zoned(this: &RelativeOptions, val: &Zoned);
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_zoned_fields(this: &RelativeOptions, val: &ZonedFields);
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_str(this: &RelativeOptions, val: impl ::wasm_bindgen::JsStringLike);
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_day_like(this: &RelativeOptions, val: &DayLike);
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_day(this: &RelativeOptions, val: &Day);
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     pub fn set_relative_to_with_day_fields(this: &RelativeOptions, val: &DayFields);
     #[doc = " A union alias read whole."]
     #[wasm_bindgen(method, getter)]
     pub fn zone(this: &RelativeOptions) -> Zone;
+    #[doc = " A union alias read whole."]
     #[wasm_bindgen(method, setter)]
     pub fn set_zone(this: &RelativeOptions, val: &Zone);
+    #[doc = " A union alias read whole."]
     #[wasm_bindgen(method, setter, js_name = "zone")]
     pub fn set_zone_with_zoned(this: &RelativeOptions, val: &Zoned);
+    #[doc = " A union alias read whole."]
     #[wasm_bindgen(method, setter, js_name = "zone")]
     pub fn set_zone_with_str(this: &RelativeOptions, val: impl ::wasm_bindgen::JsStringLike);
     #[doc = " Its dictionary arm is the read's fallback."]
     #[wasm_bindgen(method, getter)]
     pub fn zoned(this: &RelativeOptions) -> Option<ZonedLike>;
+    #[doc = " Its dictionary arm is the read's fallback."]
     #[wasm_bindgen(method, setter)]
     pub fn set_zoned(this: &RelativeOptions, val: &ZonedLike);
+    #[doc = " Its dictionary arm is the read's fallback."]
     #[wasm_bindgen(method, setter, js_name = "zoned")]
     pub fn set_zoned_with_zoned(this: &RelativeOptions, val: &Zoned);
+    #[doc = " Its dictionary arm is the read's fallback."]
     #[wasm_bindgen(method, setter, js_name = "zoned")]
     pub fn set_zoned_with_zoned_fields(this: &RelativeOptions, val: &ZonedFields);
+    #[doc = " Its dictionary arm is the read's fallback."]
     #[wasm_bindgen(method, setter, js_name = "zoned")]
     pub fn set_zoned_with_str(this: &RelativeOptions, val: impl ::wasm_bindgen::JsStringLike);
     #[doc = " Only dictionaries."]
     #[wasm_bindgen(method, getter)]
     pub fn fields(this: &RelativeOptions) -> Object;
+    #[doc = " Only dictionaries."]
     #[wasm_bindgen(method, setter)]
     pub fn set_fields(this: &RelativeOptions, val: &Object);
+    #[doc = " Only dictionaries."]
     #[wasm_bindgen(method, setter, js_name = "fields")]
     pub fn set_fields_with_zoned_fields(this: &RelativeOptions, val: &ZonedFields);
+    #[doc = " Only dictionaries."]
     #[wasm_bindgen(method, setter, js_name = "fields")]
     pub fn set_fields_with_day_fields(this: &RelativeOptions, val: &DayFields);
 }
 impl RelativeOptions {
+    #[doc = " Construct a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn new(zone: &Zone, fields: &Object) -> RelativeOptions {
         Self::builder(zone, fields).build()
     }
+    #[doc = " Construct a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn new_with_zoned_fields(zone: &Zone, fields: &ZonedFields) -> RelativeOptions {
         Self::builder_with_zoned_fields(zone, fields).build()
     }
+    #[doc = " Construct a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn new_with_day_fields(zone: &Zone, fields: &DayFields) -> RelativeOptions {
         Self::builder_with_day_fields(zone, fields).build()
     }
+    #[doc = " Construct a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn new_with_zoned(zone: &Zoned, fields: &Object) -> RelativeOptions {
         Self::builder_with_zoned(zone, fields).build()
     }
+    #[doc = " Construct a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn new_with_zoned_and_zoned_fields(zone: &Zoned, fields: &ZonedFields) -> RelativeOptions {
         Self::builder_with_zoned_and_zoned_fields(zone, fields).build()
     }
+    #[doc = " Construct a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn new_with_zoned_and_day_fields(zone: &Zoned, fields: &DayFields) -> RelativeOptions {
         Self::builder_with_zoned_and_day_fields(zone, fields).build()
     }
+    #[doc = " Construct a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn new_with_str(
@@ -791,6 +843,10 @@ impl RelativeOptions {
     ) -> RelativeOptions {
         Self::builder_with_str(zone, fields).build()
     }
+    #[doc = " Construct a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn new_with_str_and_zoned_fields(
@@ -799,6 +855,10 @@ impl RelativeOptions {
     ) -> RelativeOptions {
         Self::builder_with_str_and_zoned_fields(zone, fields).build()
     }
+    #[doc = " Construct a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn new_with_str_and_day_fields(
@@ -807,6 +867,10 @@ impl RelativeOptions {
     ) -> RelativeOptions {
         Self::builder_with_str_and_day_fields(zone, fields).build()
     }
+    #[doc = " Start building a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn builder(zone: &Zone, fields: &Object) -> RelativeOptionsBuilder {
@@ -815,6 +879,10 @@ impl RelativeOptions {
         inner.set_fields(fields);
         RelativeOptionsBuilder { inner }
     }
+    #[doc = " Start building a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn builder_with_zoned_fields(zone: &Zone, fields: &ZonedFields) -> RelativeOptionsBuilder {
@@ -823,6 +891,10 @@ impl RelativeOptions {
         inner.set_fields_with_zoned_fields(fields);
         RelativeOptionsBuilder { inner }
     }
+    #[doc = " Start building a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn builder_with_day_fields(zone: &Zone, fields: &DayFields) -> RelativeOptionsBuilder {
@@ -831,6 +903,10 @@ impl RelativeOptions {
         inner.set_fields_with_day_fields(fields);
         RelativeOptionsBuilder { inner }
     }
+    #[doc = " Start building a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn builder_with_zoned(zone: &Zoned, fields: &Object) -> RelativeOptionsBuilder {
@@ -839,6 +915,10 @@ impl RelativeOptions {
         inner.set_fields(fields);
         RelativeOptionsBuilder { inner }
     }
+    #[doc = " Start building a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn builder_with_zoned_and_zoned_fields(
@@ -850,6 +930,10 @@ impl RelativeOptions {
         inner.set_fields_with_zoned_fields(fields);
         RelativeOptionsBuilder { inner }
     }
+    #[doc = " Start building a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn builder_with_zoned_and_day_fields(
@@ -861,6 +945,10 @@ impl RelativeOptions {
         inner.set_fields_with_day_fields(fields);
         RelativeOptionsBuilder { inner }
     }
+    #[doc = " Start building a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn builder_with_str(
@@ -872,6 +960,10 @@ impl RelativeOptions {
         inner.set_fields(fields);
         RelativeOptionsBuilder { inner }
     }
+    #[doc = " Start building a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn builder_with_str_and_zoned_fields(
@@ -883,6 +975,10 @@ impl RelativeOptions {
         inner.set_fields_with_zoned_fields(fields);
         RelativeOptionsBuilder { inner }
     }
+    #[doc = " Start building a new [`RelativeOptions`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `zone` - A union alias read whole."]
     #[doc = " * `fields` - Only dictionaries."]
     pub fn builder_with_str_and_day_fields(
@@ -895,58 +991,72 @@ impl RelativeOptions {
         RelativeOptionsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`RelativeOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct RelativeOptionsBuilder {
     inner: RelativeOptions,
 }
 impl RelativeOptionsBuilder {
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     pub fn relative_to(self, val: &RelativeOptionsRelativeTo) -> Self {
         self.inner.set_relative_to(val);
         self
     }
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     pub fn relative_to_with_zoned_like(self, val: &ZonedLike) -> Self {
         self.inner.set_relative_to_with_zoned_like(val);
         self
     }
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     pub fn relative_to_with_zoned(self, val: &Zoned) -> Self {
         self.inner.set_relative_to_with_zoned(val);
         self
     }
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     pub fn relative_to_with_zoned_fields(self, val: &ZonedFields) -> Self {
         self.inner.set_relative_to_with_zoned_fields(val);
         self
     }
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     pub fn relative_to_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_relative_to_with_str(val);
         self
     }
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     pub fn relative_to_with_day_like(self, val: &DayLike) -> Self {
         self.inner.set_relative_to_with_day_like(val);
         self
     }
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     pub fn relative_to_with_day(self, val: &Day) -> Self {
         self.inner.set_relative_to_with_day(val);
         self
     }
+    #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     pub fn relative_to_with_day_fields(self, val: &DayFields) -> Self {
         self.inner.set_relative_to_with_day_fields(val);
         self
     }
+    #[doc = " Its dictionary arm is the read's fallback."]
     pub fn zoned(self, val: &ZonedLike) -> Self {
         self.inner.set_zoned(val);
         self
     }
+    #[doc = " Its dictionary arm is the read's fallback."]
     pub fn zoned_with_zoned(self, val: &Zoned) -> Self {
         self.inner.set_zoned_with_zoned(val);
         self
     }
+    #[doc = " Its dictionary arm is the read's fallback."]
     pub fn zoned_with_zoned_fields(self, val: &ZonedFields) -> Self {
         self.inner.set_zoned_with_zoned_fields(val);
         self
     }
+    #[doc = " Its dictionary arm is the read's fallback."]
     pub fn zoned_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_zoned_with_str(val);
         self
     }
+    #[doc = " The [`RelativeOptions`] built."]
     pub fn build(self) -> RelativeOptions {
         self.inner
     }
@@ -987,47 +1097,58 @@ extern "C" {
     pub fn set_relative_to_with_str(this: &Span, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Span {
+    #[doc = " Construct a new [`Span`]."]
     pub fn new(start: &DayLike) -> Span {
         Self::builder(start).build()
     }
+    #[doc = " Construct a new [`Span`]."]
     pub fn new_with_day(start: &Day) -> Span {
         Self::builder_with_day(start).build()
     }
+    #[doc = " Construct a new [`Span`]."]
     pub fn new_with_zoned(start: &Zoned) -> Span {
         Self::builder_with_zoned(start).build()
     }
+    #[doc = " Construct a new [`Span`]."]
     pub fn new_with_day_fields(start: &DayFields) -> Span {
         Self::builder_with_day_fields(start).build()
     }
+    #[doc = " Construct a new [`Span`]."]
     pub fn new_with_str(start: impl ::wasm_bindgen::JsStringLike) -> Span {
         Self::builder_with_str(start).build()
     }
+    #[doc = " Start building a new [`Span`]."]
     pub fn builder(start: &DayLike) -> SpanBuilder {
         let inner: Span = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_start(start);
         SpanBuilder { inner }
     }
+    #[doc = " Start building a new [`Span`]."]
     pub fn builder_with_day(start: &Day) -> SpanBuilder {
         let inner: Span = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_start_with_day(start);
         SpanBuilder { inner }
     }
+    #[doc = " Start building a new [`Span`]."]
     pub fn builder_with_zoned(start: &Zoned) -> SpanBuilder {
         let inner: Span = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_start_with_zoned(start);
         SpanBuilder { inner }
     }
+    #[doc = " Start building a new [`Span`]."]
     pub fn builder_with_day_fields(start: &DayFields) -> SpanBuilder {
         let inner: Span = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_start_with_day_fields(start);
         SpanBuilder { inner }
     }
+    #[doc = " Start building a new [`Span`]."]
     pub fn builder_with_str(start: impl ::wasm_bindgen::JsStringLike) -> SpanBuilder {
         let inner: Span = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_start_with_str(start);
         SpanBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Span`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct SpanBuilder {
     inner: Span,
 }
@@ -1052,6 +1173,7 @@ impl SpanBuilder {
         self.inner.set_relative_to_with_str(val);
         self
     }
+    #[doc = " The [`Span`] built."]
     pub fn build(self) -> Span {
         self.inner
     }
@@ -1416,18 +1538,21 @@ impl ::core::convert::From<&::js_sys::JsString> for Zone {
 pub type Fields = Object;
 #[allow(dead_code)]
 pub type MaybeDay = JsValue;
+#[doc = " The `direction` argument of `Day.step`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DayDirection {
     Next = "next",
     Previous = "previous",
 }
+#[doc = " A value of `FromOptions.overflow`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FromOptionsOverflow {
     Constrain = "constrain",
     Reject = "reject",
 }
+#[doc = " A value of `RelativeOptions.relativeTo`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum RelativeOptionsRelativeTo {
@@ -1515,6 +1640,7 @@ impl ::core::convert::From<&DayFields> for RelativeOptionsRelativeTo {
         )))
     }
 }
+#[doc = " What `relativeTo` returns."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum RelativeToResult {
@@ -1602,6 +1728,7 @@ impl ::core::convert::From<&DayFields> for RelativeToResult {
         )))
     }
 }
+#[doc = " The `item` argument of `either`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EitherItem {

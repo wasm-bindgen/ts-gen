@@ -27,6 +27,7 @@ module "generic-mono-review" {
 
   type Id = str;
 
+  /// What `literalUnion` returns.
   enum LiteralUnionResult {
     @js("a") A;
     @js("b") B;

@@ -104,24 +104,28 @@ namespace Inner {
 
   type Maybe<T> = T!;
 
+  /// A value of `Boxed.code`.
   enum BoxedCode {
     @js("x") X;
     @js("y") Y;
     1;
   }
 
+  /// A value of `Boxed.maybe`.
   enum BoxedMaybe {
     @js("x") X;
     @js("y") Y;
     1;
   }
 
+  /// A value of `Boxed.last`.
   enum BoxedLast {
     @js("x") X;
     @js("y") Y;
     1;
   }
 
+  /// A value of `Boxed.more`.
   enum BoxedMore {
     @js("x") X;
     @js("y") Y;
@@ -129,18 +133,21 @@ namespace Inner {
     1;
   }
 
+  /// A value of `Held.code`.
   enum HeldCode {
     @js("x") X;
     @js("y") Y;
     1;
   }
 
+  /// A value of `Held.last`.
   enum HeldLast {
     @js("x") X;
     @js("y") Y;
     2;
   }
 
+  /// A value of `Nested.code`.
   enum NestedCode {
     @js("r") R;
     @js("s") S;
@@ -157,6 +164,7 @@ namespace Deep {
 
 type Alias = Code;
 
+/// A value of `Coded.code`.
 enum CodedCode {
   @js("a") A;
   @js("b") B;

@@ -132,6 +132,7 @@ pub mod buffer_usage {
     pub fn set_cursor_5() {
         __set_cursor_5(5.0)
     }
+    #[doc = " A union written in `cursor`."]
     #[wasm_bindgen(private, js_namespace = "BufferUsage")]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[repr(u32)]
@@ -180,6 +181,7 @@ pub mod packets {
         pub fn set_1(this: &Tagged, val: &str);
     }
     impl Tagged {
+        #[doc = " Construct a new [`Tagged`]."]
         pub fn new(_1_: &str) -> Tagged {
             let inner: Tagged = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_1(_1_);
@@ -208,6 +210,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "numeric-consts")]
 extern "C" {
+    #[doc = " The type of `Level`."]
     # [wasm_bindgen (extends = Object , is_type_of = { DEBUG : 0 , INFO : 1 })]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Level2;
@@ -243,12 +246,14 @@ pub enum NodeFilter {
     Accept = "accept",
     Reject = "reject",
 }
+#[doc = " A value of `Shape.count`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ShapeCount {
     _3 = 3u32,
 }
+#[doc = " A value of `Shape.EITHER`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -256,42 +261,50 @@ pub enum ShapeEither {
     _1 = 1u32,
     _2 = 2u32,
 }
+#[doc = " A value of `Shape.LABEL`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShapeLabel {
     Shape = "shape",
 }
+#[doc = " A value of `Shape.CLOSED`."]
 pub type ShapeClosed = bool;
+#[doc = " A value of `Shape.dimensions`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ShapeDimensions {
     _2 = 2u32,
 }
+#[doc = " A value of `Shape.ORDER`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ShapeOrder {
     _2 = 2u32,
 }
+#[doc = " A value of `Base.DEPTH`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum BaseDepth {
     _256 = 256u32,
 }
+#[doc = " A value of `Context.DEPTH`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum ContextDepth {
     _256 = 256u32,
 }
+#[doc = " A value of `Level2.DEBUG`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Level2Debug {
     _0 = 0u32,
 }
+#[doc = " A value of `Level2.INFO`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]

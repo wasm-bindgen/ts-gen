@@ -894,6 +894,9 @@ var Tagged.type: TaggedType
         fixtures.object_constructors.flat.Tagged_set_type_TaggedType(this, value.index)
     }
 
+/**
+ * The type of `Cost.cost`.
+ */
 external interface CostCostPer : JsAny
 
 val CostCostPer.per: Double?
@@ -907,6 +910,9 @@ fun CostCostPer.setPer(value: Double) {
     fixtures.object_constructors.flat.CostCostPer_set_per_f64(this, value)
 }
 
+/**
+ * The type of `Cost.cost`.
+ */
 external interface CostCostTotal : JsAny
 
 val CostCostTotal.total: Double?

@@ -164,75 +164,89 @@ interface ArrayBufferView {}
 
 class Uint8Array {}
 
+/// The `body` argument of `sendAny`.
 enum SendAnyBody {
   Str(str);
   Blob(Blob);
 }
 
+/// A union written in `Wrapped`.
 enum Wrapped {
   Chunk(.Chunk);
   Part(.Part);
 }
 
+/// The `w` argument of `wrapBlob`.
 enum WrapBlobW {
   Blob(Blob);
   Part(.Part);
 }
 
+/// A union written in `Tagged`.
 enum Tagged {
   Blob(.Blob);
   Stream(.Stream);
 }
 
+/// The `v` argument of `scalar`.
 enum ScalarV {
   Str(str);
   F64(f64);
 }
 
+/// The `operand` argument of `compare`.
 enum CompareOperand {
   Str(str);
   F64(f64);
   Bool(bool);
 }
 
+/// A value of `Filter.eq`.
 enum FilterEq {
   Str(str);
   F64(f64);
   Bool(bool);
 }
 
+/// A value of `Filter.ne`.
 enum FilterNe {
   Str(str);
   F64(f64);
   Bool(bool);
 }
 
+/// A value of `Flagged.flag`.
 enum FlaggedFlag {
   Str(str);
   Bool(bool);
 }
 
+/// The `value` argument of `store`.
 enum StoreValue {
   Str(str);
   Buffer(buffer);
 }
 
+/// The `value` argument of `storeBlob`.
 enum StoreBlobValue {
   Blob(Blob);
   Buffer(buffer);
   Str(str);
 }
 
+/// What `loadText` returns.
 enum LoadTextResult {
   Buffer(buffer);
   Str(str);
 }
 
+/// What `boxed` returns.
 enum BoxedResult {
   ArrayBuffer(ArrayBuffer);
   ArrayBufferView(ArrayBufferView);
 }
 
+/// A value of `Frame.tag`.
 enum FrameTag {
   Buffer(buffer);
   Str(str);

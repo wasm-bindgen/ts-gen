@@ -44,6 +44,7 @@ extern "C" {
     pub fn set_length(this: &NumberIndexed, val: f64);
 }
 impl NumberIndexed {
+    #[doc = " Construct a new [`NumberIndexed`]."]
     pub fn new(length: f64) -> NumberIndexed {
         let inner: NumberIndexed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_length(length);
@@ -67,6 +68,7 @@ extern "C" {
     pub fn set_at(this: &MixedWithIndex, key: impl ::wasm_bindgen::JsStringLike, value: &JsValue);
 }
 impl MixedWithIndex {
+    #[doc = " Construct a new [`MixedWithIndex`]."]
     pub fn new(name: impl ::wasm_bindgen::JsStringLike) -> MixedWithIndex {
         let inner: MixedWithIndex = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
@@ -109,6 +111,7 @@ impl StreamingRequest {
         StreamingRequestBuilder { inner }
     }
 }
+#[doc = " Builds a new [`StreamingRequest`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct StreamingRequestBuilder {
     inner: StreamingRequest,
 }
@@ -117,6 +120,7 @@ impl StreamingRequestBuilder {
         self.inner.set_model(val);
         self
     }
+    #[doc = " The [`StreamingRequest`] built."]
     pub fn build(self) -> StreamingRequest {
         self.inner
     }
@@ -143,15 +147,18 @@ extern "C" {
     pub fn set_asn(this: &WithRecordParent, val: f64);
 }
 impl WithRecordParent {
+    #[doc = " Construct a new [`WithRecordParent`]."]
     pub fn new(colo: impl ::wasm_bindgen::JsStringLike) -> WithRecordParent {
         Self::builder(colo).build()
     }
+    #[doc = " Start building a new [`WithRecordParent`]."]
     pub fn builder(colo: impl ::wasm_bindgen::JsStringLike) -> WithRecordParentBuilder {
         let inner: WithRecordParent = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_colo(colo);
         WithRecordParentBuilder { inner }
     }
 }
+#[doc = " Builds a new [`WithRecordParent`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct WithRecordParentBuilder {
     inner: WithRecordParent,
 }
@@ -160,6 +167,7 @@ impl WithRecordParentBuilder {
         self.inner.set_asn(val);
         self
     }
+    #[doc = " The [`WithRecordParent`] built."]
     pub fn build(self) -> WithRecordParent {
         self.inner
     }
@@ -182,6 +190,7 @@ extern "C" {
     pub fn set_name(this: &HasName, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl HasName {
+    #[doc = " Construct a new [`HasName`]."]
     pub fn new(name: impl ::wasm_bindgen::JsStringLike) -> HasName {
         let inner: HasName = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
@@ -199,6 +208,7 @@ extern "C" {
     pub fn set_age(this: &HasAge, val: f64);
 }
 impl HasAge {
+    #[doc = " Construct a new [`HasAge`]."]
     pub fn new(age: f64) -> HasAge {
         let inner: HasAge = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_age(age);
@@ -216,6 +226,7 @@ extern "C" {
     pub fn set_age(this: &Person, val: f64);
 }
 impl Person {
+    #[doc = " Construct a new [`Person`]."]
     pub fn new(name: impl ::wasm_bindgen::JsStringLike, age: f64) -> Person {
         let inner: Person = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_name(name);
@@ -343,9 +354,11 @@ extern "C" {
     pub fn set_parent(this: &TreeNode, val: &TreeNode);
 }
 impl TreeNode {
+    #[doc = " Construct a new [`TreeNode`]."]
     pub fn new(value: impl ::wasm_bindgen::JsStringLike, children: &[TreeNode]) -> TreeNode {
         Self::builder(value, children).build()
     }
+    #[doc = " Start building a new [`TreeNode`]."]
     pub fn builder(
         value: impl ::wasm_bindgen::JsStringLike,
         children: &[TreeNode],
@@ -356,6 +369,7 @@ impl TreeNode {
         TreeNodeBuilder { inner }
     }
 }
+#[doc = " Builds a new [`TreeNode`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct TreeNodeBuilder {
     inner: TreeNode,
 }
@@ -364,6 +378,7 @@ impl TreeNodeBuilder {
         self.inner.set_parent(val);
         self
     }
+    #[doc = " The [`TreeNode`] built."]
     pub fn build(self) -> TreeNode {
         self.inner
     }
@@ -395,12 +410,14 @@ impl LinkedList {
     }
 }
 impl LinkedList {
+    #[doc = " Construct a new [`LinkedList`]."]
     pub fn new(data: &JsValue, next: &LinkedList) -> LinkedList {
         let inner: LinkedList = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_data(data);
         inner.set_next(next);
         inner
     }
+    #[doc = " Construct a new [`LinkedList`]."]
     pub fn new_with_null(data: &JsValue) -> LinkedList {
         let inner: LinkedList = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_data(data);
@@ -687,9 +704,11 @@ impl FetchOptions {
     }
 }
 impl FetchOptions {
+    #[doc = " Construct a new [`FetchOptions`]."]
     pub fn new() -> FetchOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`FetchOptions`]."]
     pub fn builder() -> FetchOptionsBuilder {
         FetchOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -701,6 +720,7 @@ impl Default for FetchOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`FetchOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct FetchOptionsBuilder {
     inner: FetchOptions,
 }
@@ -745,6 +765,7 @@ impl FetchOptionsBuilder {
         self.inner.set_signal(val);
         self
     }
+    #[doc = " The [`FetchOptions`] built."]
     pub fn build(self) -> FetchOptions {
         self.inner
     }
@@ -765,9 +786,11 @@ extern "C" {
     pub fn set_verbose(this: &SimpleConfig, val: bool);
 }
 impl SimpleConfig {
+    #[doc = " Construct a new [`SimpleConfig`]."]
     pub fn new() -> SimpleConfig {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`SimpleConfig`]."]
     pub fn builder() -> SimpleConfigBuilder {
         SimpleConfigBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -779,6 +802,7 @@ impl Default for SimpleConfig {
         Self::new()
     }
 }
+#[doc = " Builds a new [`SimpleConfig`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct SimpleConfigBuilder {
     inner: SimpleConfig,
 }
@@ -787,6 +811,7 @@ impl SimpleConfigBuilder {
         self.inner.set_verbose(val);
         self
     }
+    #[doc = " The [`SimpleConfig`] built."]
     pub fn build(self) -> SimpleConfig {
         self.inner
     }
@@ -825,9 +850,11 @@ extern "C" {
     pub fn set_data(this: &NotificationOptions, val: &JsValue);
 }
 impl NotificationOptions {
+    #[doc = " Construct a new [`NotificationOptions`]."]
     pub fn new() -> NotificationOptions {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`NotificationOptions`]."]
     pub fn builder() -> NotificationOptionsBuilder {
         NotificationOptionsBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -839,6 +866,7 @@ impl Default for NotificationOptions {
         Self::new()
     }
 }
+#[doc = " Builds a new [`NotificationOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct NotificationOptionsBuilder {
     inner: NotificationOptions,
 }
@@ -859,6 +887,7 @@ impl NotificationOptionsBuilder {
         self.inner.set_data(val);
         self
     }
+    #[doc = " The [`NotificationOptions`] built."]
     pub fn build(self) -> NotificationOptions {
         self.inner
     }
@@ -891,6 +920,7 @@ extern "C" {
     pub fn set_callback(this: &MutableWidget, val: &Function);
 }
 impl MutableWidget {
+    #[doc = " Construct a new [`MutableWidget`]."]
     pub fn new(
         label: &MutableWidgetLabel,
         id: impl ::wasm_bindgen::JsStringLike,
@@ -902,6 +932,7 @@ impl MutableWidget {
         inner.set_callback(callback);
         inner
     }
+    #[doc = " Construct a new [`MutableWidget`]."]
     pub fn new_with_str(
         label: impl ::wasm_bindgen::JsStringLike,
         id: impl ::wasm_bindgen::JsStringLike,
@@ -913,6 +944,7 @@ impl MutableWidget {
         inner.set_callback(callback);
         inner
     }
+    #[doc = " Construct a new [`MutableWidget`]."]
     pub fn new_with_f64(
         label: f64,
         id: impl ::wasm_bindgen::JsStringLike,
@@ -930,6 +962,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     fn set_id(this: &MutableWidget, val: impl ::wasm_bindgen::JsStringLike);
 }
+#[doc = " Bindings of the `my-module` module."]
 pub mod my_module {
     #[allow(unused_imports)]
     use super::*;
@@ -967,15 +1000,18 @@ pub mod my_module {
         pub fn set_data(this: &WorkResult, val: impl ::wasm_bindgen::JsStringLike);
     }
     impl WorkResult {
+        #[doc = " Construct a new [`WorkResult`]."]
         pub fn new(success: bool) -> WorkResult {
             Self::builder(success).build()
         }
+        #[doc = " Start building a new [`WorkResult`]."]
         pub fn builder(success: bool) -> WorkResultBuilder {
             let inner: WorkResult = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_success(success);
             WorkResultBuilder { inner }
         }
     }
+    #[doc = " Builds a new [`WorkResult`]: set its optional fields, then [`build`](Self::build) it."]
     pub struct WorkResultBuilder {
         inner: WorkResult,
     }
@@ -984,6 +1020,7 @@ pub mod my_module {
             self.inner.set_data(val);
             self
         }
+        #[doc = " The [`WorkResult`] built."]
         pub fn build(self) -> WorkResult {
             self.inner
         }
@@ -994,7 +1031,9 @@ pub mod my_module {
         }
     }
 }
+#[doc = " A value of `StreamingRequest.stream`."]
 pub type StreamingRequestStream = bool;
+#[doc = " A value of `FetchOptions.headers`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum FetchOptionsHeaders {
@@ -1021,6 +1060,7 @@ impl ::core::convert::From<&Object<JsString>> for FetchOptionsHeaders {
         Self::Record(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `FetchOptions.body`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FetchOptionsBody {
@@ -1062,6 +1102,7 @@ impl ::core::convert::From<&ArrayBuffer> for FetchOptionsBody {
         Self::ArrayBuffer(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `MutableWidget.label`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MutableWidgetLabel {

@@ -55,6 +55,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "disposition")]
     fn __set_disposition_str(this: &Attachment, val: &str);
 }
+#[doc = " Builds a new [`Attachment`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct AttachmentBuilder {
     inner: Attachment,
 }
@@ -67,6 +68,7 @@ impl AttachmentBuilder {
         self.inner.set_filename(val);
         self
     }
+    #[doc = " The [`Attachment`] built."]
     pub fn build(self) -> Attachment {
         self.inner
     }
@@ -127,6 +129,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "code")]
     fn __set_code_f64(this: &Reply, val: f64);
 }
+#[doc = " Builds a new [`Reply`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ReplyBuilder {
     inner: Reply,
 }
@@ -139,6 +142,7 @@ impl ReplyBuilder {
         self.inner.set_reason(val);
         self
     }
+    #[doc = " The [`Reply`] built."]
     pub fn build(self) -> Reply {
         self.inner
     }
@@ -192,12 +196,14 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn send(attachment: &Attachment, reply: &Reply, payload: &Payload) -> Result<(), JsValue>;
 }
+#[doc = " A value of `Attachment.disposition`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AttachmentDisposition {
     Inline = "inline",
     Attachment = "attachment",
 }
+#[doc = " A value of `Reply.code`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -205,12 +211,14 @@ pub enum ReplyCode {
     _200 = 200u32,
     _404 = 404u32,
 }
+#[doc = " A value of `Payload.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PayloadKind {
     Text = "text",
     Binary = "binary",
 }
+#[doc = " A value of `Payload.data`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum PayloadData {

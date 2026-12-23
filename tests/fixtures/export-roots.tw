@@ -145,6 +145,7 @@ interface Record<V> {
   setAt(key: str, value: V);
 }
 
+/// A value of `SocketOptions.secureTransport`.
 enum SocketOptionsSecureTransport {
   @js("off") Off;
   @js("on") On;

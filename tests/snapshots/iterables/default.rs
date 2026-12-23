@@ -95,6 +95,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " What `KeyValueStore.list` returns: an iterable."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type KeyValueStoreList<T: ::wasm_bindgen::JsGeneric = JsValue>;
@@ -135,6 +136,7 @@ where
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " What `KeyValueStore.listAsync` returns: an async iterable."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type KeyValueStoreListAsync<T: ::wasm_bindgen::JsGeneric = JsValue>;
@@ -167,6 +169,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[doc = " What `Cursor.walk` returns: an iterable."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type CursorWalk<T: ::wasm_bindgen::JsGeneric = JsValue>;

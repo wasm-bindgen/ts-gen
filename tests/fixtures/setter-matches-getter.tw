@@ -42,6 +42,7 @@ enum ReasoningEffort {
   @js("high") High;
 }
 
+/// A value of `DigitsOptions.fractionalSecondDigits`.
 enum DigitsOptionsFractionalSecondDigits {
   @js("auto") Auto;
   0;
@@ -56,11 +57,13 @@ enum DigitsOptionsFractionalSecondDigits {
   9;
 }
 
+/// A value of `DigitsOptions.roundingMode`.
 enum DigitsOptionsRoundingMode {
   @js("ceil") Ceil;
   @js("floor") Floor;
 }
 
+/// A value of `RequiredDigits.digits`.
 enum RequiredDigitsDigits {
   @js("auto") Auto;
   0;
@@ -68,12 +71,14 @@ enum RequiredDigitsDigits {
   2;
 }
 
+/// A value of `Toggle.mode`.
 enum ToggleMode {
   @js(true) True;
   @js("x") X;
   @js("y") Y;
 }
 
+/// A value of `Reasoning.effort`.
 enum ReasoningEffortKind {
   @js("minimal") Minimal;
   @js("low") Low;
@@ -81,6 +86,7 @@ enum ReasoningEffortKind {
   @js("high") High;
 }
 
+/// A value of `Reasoning.verbosity`.
 enum ReasoningVerbosity {
   @js("low") Low;
   @js("medium") Medium;

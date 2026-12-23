@@ -298,6 +298,9 @@ fun CollectionOpMap.set_nin(value: List<String>) {
     fixtures.objects.flat.CollectionOpMap_set_nin_arr_str(this, value.map { it.toJsString() }.toJsArray())
 }
 
+/**
+ * The type of `Upload.retry`.
+ */
 external interface UploadRetry : JsAny
 
 var UploadRetry.count: Double
@@ -320,6 +323,9 @@ fun UploadRetry.setDelay(value: Double) {
     fixtures.objects.flat.UploadRetry_set_delay_f64(this, value)
 }
 
+/**
+ * The type of `Upload.parts`.
+ */
 external interface UploadParts : JsAny
 
 var UploadParts.name: String
@@ -340,6 +346,9 @@ var UploadParts.size: Double
         fixtures.objects.flat.UploadParts_set_size_f64(this, value)
     }
 
+/**
+ * The type of `Slot.inner`.
+ */
 external interface SlotInner<T : JsAny?> : JsAny
 
 var <T : JsAny?> SlotInner<T>.value: T
@@ -361,6 +370,9 @@ fun <T : JsAny?> SlotInner<T>.setLabel(value: String) {
     fixtures.objects.flat.SlotInner_set_label_str(this, value.toJsString())
 }
 
+/**
+ * The type of `Search.ranking`.
+ */
 external interface SearchRanking : JsAny
 
 val SearchRanking.score: Double?
@@ -374,6 +386,9 @@ fun SearchRanking.setScore(value: Double) {
     fixtures.objects.flat.SearchRanking_set_score_f64(this, value)
 }
 
+/**
+ * The type of `Headers2.x-custom-cost`.
+ */
 external interface Headers2XCustomCostPerToken : JsAny
 
 val Headers2XCustomCostPerToken.per_token: Double?
@@ -387,6 +402,9 @@ fun Headers2XCustomCostPerToken.setPer_token(value: Double) {
     fixtures.objects.flat.Headers2XCustomCostPerToken_set_per_token_f64(this, value)
 }
 
+/**
+ * The type of `Headers2.x-custom-cost`.
+ */
 external interface Headers2XCustomCostTotal : JsAny
 
 val Headers2XCustomCostTotal.total: Double?
@@ -400,6 +418,9 @@ fun Headers2XCustomCostTotal.setTotal(value: Double) {
     fixtures.objects.flat.Headers2XCustomCostTotal_set_total_f64(this, value)
 }
 
+/**
+ * The type of the `h` argument of `search`.
+ */
 external interface PartialHeaders2 : JsAny
 
 val PartialHeaders2.x_custom_cost: PartialHeaders2XCustomCost?

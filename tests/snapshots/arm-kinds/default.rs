@@ -13,6 +13,7 @@ extern "C" {
     pub fn text(this: &InputPart) -> String;
 }
 impl InputPart {
+    #[doc = " Construct a new [`InputPart`]."]
     pub fn new(text: &str) -> InputPart {
         let inner: InputPart = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_text(text);
@@ -37,6 +38,7 @@ extern "C" {
     pub fn status(this: &InputMessage) -> Option<String>;
 }
 impl InputMessage {
+    #[doc = " Construct a new [`InputMessage`]."]
     pub fn new(role: InputMessageRole, content: &[InputPart]) -> InputMessage {
         let inner: InputMessage = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
@@ -62,18 +64,21 @@ extern "C" {
     pub fn content(this: &EasyMessage) -> EasyMessageContent;
 }
 impl EasyMessage {
+    #[doc = " Construct a new [`EasyMessage`]."]
     pub fn new(role: EasyMessageRole, content: &EasyMessageContent) -> EasyMessage {
         let inner: EasyMessage = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
         inner.set_content(content);
         inner
     }
+    #[doc = " Construct a new [`EasyMessage`]."]
     pub fn new_with_str(role: EasyMessageRole, content: &str) -> EasyMessage {
         let inner: EasyMessage = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
         inner.set_content_with_str(content);
         inner
     }
+    #[doc = " Construct a new [`EasyMessage`]."]
     pub fn new_with_slice(role: EasyMessageRole, content: &[InputPart]) -> EasyMessage {
         let inner: EasyMessage = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
@@ -129,6 +134,7 @@ extern "C" {
     pub fn value(this: &Size) -> f64;
 }
 impl Size {
+    #[doc = " Construct a new [`Size`]."]
     pub fn new(tag: SizeTag, value: f64) -> Size {
         let inner: Size = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_tag(tag);
@@ -154,6 +160,7 @@ extern "C" {
     pub fn value(this: &Big) -> BigInt;
 }
 impl Big {
+    #[doc = " Construct a new [`Big`]."]
     pub fn new(tag: BigTag, value: &BigInt) -> Big {
         let inner: Big = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_tag(tag);
@@ -179,6 +186,7 @@ extern "C" {
     pub fn value(this: &Label) -> String;
 }
 impl Label {
+    #[doc = " Construct a new [`Label`]."]
     pub fn new(tag: LabelTag, value: &str) -> Label {
         let inner: Label = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_tag(tag);
@@ -230,6 +238,7 @@ extern "C" {
     pub fn count(this: &Counted) -> f64;
 }
 impl Counted {
+    #[doc = " Construct a new [`Counted`]."]
     pub fn new(kind: CountedKind, count: f64) -> Counted {
         let inner: Counted = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind(kind);
@@ -281,6 +290,7 @@ extern "C" {
     pub fn by(this: &Posted) -> String;
 }
 impl Posted {
+    #[doc = " Construct a new [`Posted`]."]
     pub fn new(kind: PostedKind, by: &str) -> Posted {
         let inner: Posted = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind(kind);
@@ -310,9 +320,11 @@ extern "C" {
     pub fn set_title_with_f64(this: &Draft, val: f64);
 }
 impl Draft {
+    #[doc = " Construct a new [`Draft`]."]
     pub fn new() -> Draft {
         Self::builder().build()
     }
+    #[doc = " Start building a new [`Draft`]."]
     pub fn builder() -> DraftBuilder {
         DraftBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
@@ -324,6 +336,7 @@ impl Default for Draft {
         Self::new()
     }
 }
+#[doc = " Builds a new [`Draft`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct DraftBuilder {
     inner: Draft,
 }
@@ -336,6 +349,7 @@ impl DraftBuilder {
         self.inner.set_title_with_f64(val);
         self
     }
+    #[doc = " The [`Draft`] built."]
     pub fn build(self) -> Draft {
         self.inner
     }
@@ -356,6 +370,7 @@ extern "C" {
     pub fn title(this: &Sheet) -> f64;
 }
 impl Sheet {
+    #[doc = " Construct a new [`Sheet`]."]
     pub fn new(kind: SheetKind, title: f64) -> Sheet {
         let inner: Sheet = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind(kind);
@@ -429,12 +444,14 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "inbox")]
     pub fn try_inbox() -> Result<Inbox, JsValue>;
 }
+#[doc = " A value of `InputMessage.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputMessageRole {
     User = "user",
     System = "system",
 }
+#[doc = " A value of `EasyMessage.role`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EasyMessageRole {
@@ -442,6 +459,7 @@ pub enum EasyMessageRole {
     System = "system",
     Assistant = "assistant",
 }
+#[doc = " A value of `EasyMessage.content`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum EasyMessageContent {
@@ -483,17 +501,20 @@ impl ::core::convert::From<&Vec<InputPart>> for EasyMessageContent {
         Self::VecOfInputPart(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Flag.tag`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlagTag {
     A = "a",
 }
+#[doc = " A value of `Size.tag`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SizeTag {
     A = "a",
     B = "b",
 }
+#[doc = " A value of `Big.tag`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BigTag {
@@ -501,6 +522,7 @@ pub enum BigTag {
     B = "b",
     C = "c",
 }
+#[doc = " A value of `Label.tag`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LabelTag {
@@ -509,33 +531,39 @@ pub enum LabelTag {
     C = "c",
     D = "d",
 }
+#[doc = " A value of `Titled.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TitledKind {
     Note = "note",
 }
+#[doc = " A value of `Counted.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CountedKind {
     Note = "note",
     Tally = "tally",
 }
+#[doc = " A value of `Signed.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SignedKind {
     Mail = "mail",
 }
+#[doc = " A value of `Posted.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PostedKind {
     Mail = "mail",
     Card = "card",
 }
+#[doc = " A value of `Draft.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DraftKind {
     Draft = "draft",
 }
+#[doc = " A value of `Draft.title`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum DraftTitle {
@@ -572,12 +600,14 @@ impl ::core::convert::From<f64> for DraftTitle {
         Self::F64(value)
     }
 }
+#[doc = " A value of `Sheet.kind`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SheetKind {
     Draft = "draft",
     Sheet = "sheet",
 }
+#[doc = " What `Inbox.next` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxNextResult {
@@ -605,6 +635,7 @@ impl ::core::convert::From<&EasyMessage> for InboxNextResult {
         Self::EasyMessage(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Inbox.last` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxLastResult {
@@ -632,6 +663,7 @@ impl ::core::convert::From<&EasyMessage> for InboxLastResult {
         Self::EasyMessage(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Inbox.find` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxFindResult {
@@ -659,6 +691,7 @@ impl ::core::convert::From<&EasyMessage> for InboxFindResult {
         Self::EasyMessage(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Inbox.load` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxLoadResult {
@@ -686,6 +719,7 @@ impl ::core::convert::From<&EasyMessage> for InboxLoadResult {
         Self::EasyMessage(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Inbox.all` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxAllResult {
@@ -713,6 +747,7 @@ impl ::core::convert::From<&EasyMessage> for InboxAllResult {
         Self::EasyMessage(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " The `item` argument of `Inbox.send`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxItem {
@@ -740,6 +775,7 @@ impl ::core::convert::From<&EasyMessage> for InboxItem {
         Self::EasyMessage(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Inbox.value` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxValueResult {
@@ -791,6 +827,7 @@ impl ::core::convert::From<&Label> for InboxValueResult {
         Self::Label(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Inbox.note` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxNoteResult {
@@ -818,6 +855,7 @@ impl ::core::convert::From<&Counted> for InboxNoteResult {
         Self::Counted(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Inbox.mail` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxMailResult {
@@ -844,6 +882,7 @@ impl ::core::convert::From<&Posted> for InboxMailResult {
         Self::Posted(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `Inbox.draft` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum InboxDraftResult {

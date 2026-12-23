@@ -117,15 +117,18 @@ extern "C" {
     pub fn set_alias(this: &Tagged, val: &Symbol);
 }
 impl Tagged {
+    #[doc = " Construct a new [`Tagged`]."]
     pub fn new(tag: &Symbol) -> Tagged {
         Self::builder(tag).build()
     }
+    #[doc = " Start building a new [`Tagged`]."]
     pub fn builder(tag: &Symbol) -> TaggedBuilder {
         let inner: Tagged = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_tag(tag);
         TaggedBuilder { inner }
     }
 }
+#[doc = " Builds a new [`Tagged`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct TaggedBuilder {
     inner: Tagged,
 }
@@ -134,6 +137,7 @@ impl TaggedBuilder {
         self.inner.set_alias(val);
         self
     }
+    #[doc = " The [`Tagged`] built."]
     pub fn build(self) -> Tagged {
         self.inner
     }
@@ -143,6 +147,7 @@ impl From<Tagged> for TaggedBuilder {
         Self { inner }
     }
 }
+#[doc = " The `key` argument of `setKey`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum SetKeyKey {
@@ -184,6 +189,7 @@ impl ::core::convert::From<&Symbol> for SetKeyKey {
         Self::Symbol(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " What `lookup` returns."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LookupResult {

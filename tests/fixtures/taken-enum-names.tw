@@ -103,21 +103,25 @@ module "writer" {
     keep(v: KeeperV) throws;
   }
 
+  /// The `v` argument of `write`.
   enum WriteV {
     Foo(Foo);
     Bar(Bar);
   }
 
+  /// The `v` argument of `value`.
   enum ValueV {
     Str(str);
     Bool(bool);
   }
 
+  /// The `v` argument of `new Keeper`.
   enum KeeperV {
     Foo(Foo);
     Bar(Bar);
   }
 
+  /// A value of `Keeper.kept`.
   enum KeeperKept {
     Str(str);
     Bool(bool);
@@ -126,43 +130,51 @@ module "writer" {
   export { Foo, Bar, write, value, Keeper, Own };
 }
 
+/// The `v` argument of `write`.
 enum WriteV {
   Foo(Foo);
   Bar(Bar);
 }
 
+/// What `read` returns.
 enum ReadResult {
   Foo(Foo);
   Bar(Bar);
 }
 
+/// What `grade` returns.
 enum GradeResult {
   0;
   1;
   2;
 }
 
+/// The `v` argument of `value`.
 enum ValueV {
   Str(str);
   F64(f64);
 }
 
+/// A value of `Held.grade`.
 enum HeldGrade {
   0;
   1;
   2;
 }
 
+/// A value of `Held.either`.
 enum HeldEither {
   Foo(Foo);
   Bar(Bar);
 }
 
+/// What `either` returns.
 enum EitherResult {
   Foo(Foo);
   Bar(Bar);
 }
 
+/// A value of `Levels.level`.
 enum LevelsLevel {
   0;
   1;

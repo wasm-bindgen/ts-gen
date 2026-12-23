@@ -156,6 +156,7 @@ extern "C" {
     pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &Wrapper<T>, val: &T);
 }
 impl<T: ::wasm_bindgen::JsGeneric> Wrapper<T> {
+    #[doc = " Construct a new [`Wrapper`]."]
     pub fn new(value: &T) -> Wrapper<T> {
         let inner: Wrapper<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_value(value);

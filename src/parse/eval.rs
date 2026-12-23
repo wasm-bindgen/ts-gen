@@ -124,6 +124,7 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
             diag,
             depth: 0,
             owner: None,
+            said: None,
             keyed: Vec::new(),
         };
         let mut rewritten = Vec::new();
@@ -174,6 +175,15 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
         // under the scope its blocks share.
         let listing = super::binding_scope(gctx, anchor);
         let scope = synth.place.scope;
+        // A result is `What `f` returns.`, as a union's enum of one says.
+        let doc = synth
+            .said
+            .as_ref()
+            .map(|said| match (&synth.kind, said.strip_prefix("what ")) {
+                (_, Some(rest)) => format!("What {rest}."),
+                (SynthKind::Enum(_), None) => format!("The values of {said}."),
+                (SynthKind::Dict { .. }, None) => format!("The type of {said}."),
+            });
         let kind = match synth.kind {
             SynthKind::Enum(literals) => {
                 TypeKind::StringEnum(string_enum(&synth.name, &literals, EnumSource::Evaluated))
@@ -202,7 +212,7 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
         let id = gctx.insert_type(TypeDeclaration {
             kind,
             module_context,
-            doc: None,
+            doc,
             scope_id: scope,
         });
         gctx.evaluated_type_ids.insert(id);
@@ -296,6 +306,8 @@ struct Synth {
     name: String,
     place: Placement,
     kind: SynthKind,
+    /// Where the type it names is written, for its doc.
+    said: Option<String>,
 }
 
 /// A type parameter bound to an argument, with the scope and environment
@@ -382,6 +394,11 @@ struct Eval<'g> {
     /// The declaration a shape is reading, whose name prefixes the names
     /// of its inline types, as its own rewrite names them.
     owner: Option<String>,
+    /// Where the type being read is written, in its JS names, as prose:
+    /// `` `Owner.prop` ``, `` the `p` argument of `Owner.method` ``,
+    /// `` what `f` returns ``. A
+    /// declaration made up of it says so in its doc.
+    said: Option<String>,
     /// The types as written that index by a key parameter
     /// ([`crate::parse::scope::ScopeArena::keyed`]).
     keyed: Vec<((ScopeId, usize), TypeRef)>,
@@ -431,7 +448,8 @@ impl<'g> Eval<'g> {
                 self.rewrite_members(&mut iface.members, &name, place);
                 for c in &mut iface.construct {
                     let scope = c.scope;
-                    self.rewrite_params(&mut c.params, scope, &name, place);
+                    let of = format!("new {name}");
+                    self.rewrite_params(&mut c.params, scope, &name, &of, place);
                 }
                 self.flatten_heritage(iface, place);
             }
@@ -452,21 +470,31 @@ impl<'g> Eval<'g> {
             }
             TypeKind::Function(f) => {
                 let name = to_pascal_case(&f.js_name);
+                let js = f.js_name.clone();
                 let scope = f.body_scope;
+                let result = format!("what `{js}` returns");
                 self.rewrite_type_params(&mut f.type_params, scope, &name, place);
-                self.rewrite_params(&mut f.params, scope, &name, place);
+                self.rewrite_params(&mut f.params, scope, &name, &js, place);
                 self.note_keyed(&f.return_type, scope, usize::MAX);
-                self.rewrite_type(&mut f.return_type, scope, &format!("{name}Return"), place);
+                let hint = format!("{name}Return");
+                self.saying(result.clone(), |e| {
+                    e.rewrite_type(&mut f.return_type, scope, &hint, place)
+                });
                 for o in &mut f.overloads {
                     let scope = o.body_scope;
-                    self.rewrite_params(&mut o.params, scope, &name, place);
+                    self.rewrite_params(&mut o.params, scope, &name, &js, place);
                     self.note_keyed(&o.return_type, scope, usize::MAX);
-                    self.rewrite_type(&mut o.return_type, scope, &format!("{name}Return"), place);
+                    self.saying(result.clone(), |e| {
+                        e.rewrite_type(&mut o.return_type, scope, &hint, place)
+                    });
                 }
             }
             TypeKind::Variable(v) => {
                 let name = to_pascal_case(&v.js_name);
-                self.rewrite_type(&mut v.type_ref, place.scope, &name, place);
+                let said = format!("`{}`", v.js_name);
+                self.saying(said, |e| {
+                    e.rewrite_type(&mut v.type_ref, place.scope, &name, place)
+                });
             }
             TypeKind::StringEnum(_)
             | TypeKind::NumericEnum(_)
@@ -494,18 +522,31 @@ impl<'g> Eval<'g> {
         }
     }
 
+    /// The parameters `params` of the callable `of` says.
     fn rewrite_params(
         &mut self,
         params: &mut [Param],
         scope: ScopeId,
         parent: &str,
+        of: &str,
         place: Placement,
     ) {
         for (i, p) in params.iter_mut().enumerate() {
             let hint = owned(parent, &p.name);
             self.note_keyed(&p.type_ref, scope, i);
-            self.rewrite_type(&mut p.type_ref, scope, &hint, place);
+            let said = format!("the `{}` argument of `{of}`", p.name);
+            self.saying(said, |e| {
+                e.rewrite_type(&mut p.type_ref, scope, &hint, place)
+            });
         }
+    }
+
+    /// `f` reading a type written where `said` says.
+    fn saying<R>(&mut self, said: String, f: impl FnOnce(&mut Self) -> R) -> R {
+        let outer = self.said.replace(said);
+        let out = f(self);
+        self.said = outer;
+        out
     }
 
     fn note_keyed(&mut self, ty: &TypeRef, scope: ScopeId, position: usize) {
@@ -519,39 +560,62 @@ impl<'g> Eval<'g> {
             match m {
                 Member::Getter(g) => {
                     let hint = owned(parent, &g.js_name);
-                    self.rewrite_type(&mut g.type_ref, g.scope, &hint, place);
+                    let said = format!("`{parent}.{}`", g.js_name);
+                    self.saying(said, |e| {
+                        e.rewrite_type(&mut g.type_ref, g.scope, &hint, place)
+                    });
                 }
                 Member::Setter(s) => {
                     let hint = owned(parent, &s.js_name);
-                    self.rewrite_type(&mut s.type_ref, s.scope, &hint, place);
+                    let said = format!("`{parent}.{}`", s.js_name);
+                    self.saying(said, |e| {
+                        e.rewrite_type(&mut s.type_ref, s.scope, &hint, place)
+                    });
                 }
                 Member::StaticGetter(g) => {
                     let hint = owned(parent, &g.js_name);
-                    self.rewrite_type(&mut g.type_ref, g.scope, &hint, place);
+                    let said = format!("`{parent}.{}`", g.js_name);
+                    self.saying(said, |e| {
+                        e.rewrite_type(&mut g.type_ref, g.scope, &hint, place)
+                    });
                 }
                 Member::StaticSetter(s) => {
                     let hint = owned(parent, &s.js_name);
-                    self.rewrite_type(&mut s.type_ref, s.scope, &hint, place);
+                    let said = format!("`{parent}.{}`", s.js_name);
+                    self.saying(said, |e| {
+                        e.rewrite_type(&mut s.type_ref, s.scope, &hint, place)
+                    });
                 }
                 Member::Method(m) => {
                     let name = owned(parent, &m.js_name);
+                    let of = format!("{parent}.{}", m.js_name);
                     let scope = m.body_scope;
                     self.rewrite_type_params(&mut m.type_params, scope, &name, place);
-                    self.rewrite_params(&mut m.params, scope, &name, place);
+                    self.rewrite_params(&mut m.params, scope, &name, &of, place);
                     self.note_keyed(&m.return_type, scope, usize::MAX);
-                    self.rewrite_type(&mut m.return_type, scope, &format!("{name}Return"), place);
+                    let hint = format!("{name}Return");
+                    let said = format!("what `{of}` returns");
+                    self.saying(said, |e| {
+                        e.rewrite_type(&mut m.return_type, scope, &hint, place)
+                    });
                 }
                 Member::StaticMethod(m) => {
                     let name = owned(parent, &m.js_name);
+                    let of = format!("{parent}.{}", m.js_name);
                     let scope = m.body_scope;
                     self.rewrite_type_params(&mut m.type_params, scope, &name, place);
-                    self.rewrite_params(&mut m.params, scope, &name, place);
+                    self.rewrite_params(&mut m.params, scope, &name, &of, place);
                     self.note_keyed(&m.return_type, scope, usize::MAX);
-                    self.rewrite_type(&mut m.return_type, scope, &format!("{name}Return"), place);
+                    let hint = format!("{name}Return");
+                    let said = format!("what `{of}` returns");
+                    self.saying(said, |e| {
+                        e.rewrite_type(&mut m.return_type, scope, &hint, place)
+                    });
                 }
                 Member::Constructor(c) => {
                     let scope = c.scope;
-                    self.rewrite_params(&mut c.params, scope, parent, place);
+                    let of = format!("new {parent}");
+                    self.rewrite_params(&mut c.params, scope, parent, &of, place);
                 }
                 Member::IndexSignature(ix) => {
                     let scope = ix.scope;
@@ -1052,16 +1116,24 @@ impl<'g> Eval<'g> {
             }
             // The IR producer names an inline object type as a dictionary.
             TypeRef::ObjectLiteral(props) => {
+                let outer = self.said.clone();
                 let props = props
                     .iter()
                     .map(|p| {
                         let hint = owned(hint, &p.name);
+                        let said = match &outer {
+                            Some(outer) => format!("`{}` in {outer}", p.name),
+                            None => format!("`{}`", p.name),
+                        };
+                        let type_ref = self.saying(said, |e| {
+                            e.eval(&p.type_ref, scope, env, dest, &hint, place)
+                        })?;
                         Some(Prop {
                             js_name: p.name.clone(),
-                            type_ref: self.eval(&p.type_ref, scope, env, dest, &hint, place)?,
+                            type_ref,
                             optional: p.optional,
                             readonly: p.readonly,
-                            doc: None,
+                            doc: p.doc.clone(),
                             method: false,
                         })
                     })
@@ -1583,14 +1655,18 @@ impl<'g> Eval<'g> {
             TypeRef::ObjectLiteral(props) => props
                 .iter()
                 .map(|p| {
-                    let owner = self.owner.as_deref().unwrap_or_default();
-                    let hint = owned(owner, &p.name);
+                    let owner = self.owner.clone().unwrap_or_default();
+                    let hint = owned(&owner, &p.name);
+                    let said = format!("`{owner}.{}`", p.name);
+                    let type_ref = self.saying(said, |e| {
+                        e.eval(&p.type_ref, scope, env, dest, &hint, place)
+                    })?;
                     Some(Prop {
                         js_name: p.name.clone(),
-                        type_ref: self.eval(&p.type_ref, scope, env, dest, &hint, place)?,
+                        type_ref,
                         optional: p.optional,
                         readonly: p.readonly,
-                        doc: None,
+                        doc: p.doc.clone(),
                         method: false,
                     })
                 })
@@ -2206,6 +2282,7 @@ impl<'g> Eval<'g> {
             name: name.clone(),
             place,
             kind: SynthKind::Enum(key.1),
+            said: self.said.clone(),
         });
         TypeRef::ident(name)
     }
@@ -2356,6 +2433,7 @@ impl<'g> Eval<'g> {
             name: name.clone(),
             place,
             kind: SynthKind::Dict { props, type_params },
+            said: self.said.clone(),
         });
         Some(reference(name))
     }
@@ -2683,7 +2761,7 @@ fn props_to_members(props: &[Prop], scope: ScopeId) -> Vec<Member> {
                 scope,
                 js_name: p.js_name.clone(),
                 type_ref: p.type_ref.clone(),
-                doc: None,
+                doc: p.doc.clone(),
                 slice_mode: None,
             }));
         }

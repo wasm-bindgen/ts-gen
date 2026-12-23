@@ -206,57 +206,68 @@ module "nullability" {
 
   type OptStr = str?;
 
+  /// A value of `Settings.key`.
   enum SettingsKey {
     Str(str);
     F64(f64);
   }
 
+  /// The `x` argument of `scalar`.
   enum ScalarX {
     Str(str);
     F64(f64);
   }
 
+  /// The `x` argument of `scalarNull`.
   enum ScalarNullX {
     Str(str);
     F64(f64);
   }
 
+  /// The `x` argument of `scalarOptional`.
   enum ScalarOptionalX {
     Str(str);
     F64(f64);
   }
 
+  /// The `x` argument of `pair`.
   enum PairX {
     Str(str);
     F64(f64);
   }
 
+  /// The `a` argument of `chainUnion`.
   enum ChainUnionA {
     Str(str);
     StrArray(arr<str>);
   }
 
+  /// The `xs` argument of `bytes`.
   enum BytesXs {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// The `xs` argument of `bytesBoth`.
   enum BytesBothXs {
     Uint8Array(Uint8Array);
     F64Array(arr<f64>);
   }
 
+  /// A value of `Attachment.disposition`.
   enum AttachmentDisposition {
     @js("inline") Inline;
     @js("attachment") Attachment;
   }
 
+  /// A value of `Upload.kind`.
   enum UploadKind {
     @js("file") File;
     @js("none") None;
     @js("skip") Skip;
   }
 
+  /// A value of `Cover.kind`.
   enum CoverKind {
     @js("image") Image;
     @js("blank") Blank;

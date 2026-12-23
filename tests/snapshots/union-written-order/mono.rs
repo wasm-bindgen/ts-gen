@@ -37,10 +37,14 @@ extern "C" {
     pub fn width(this: &Layout) -> LayoutWidth;
 }
 impl Layout {
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto(
         swapped: &Item,
@@ -58,10 +62,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_swapped_and_again_and_f64_and_item(
         swapped: &Item,
@@ -79,10 +87,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_swapped_and_again_and_item_and_f64(
         swapped: &Item,
@@ -100,10 +112,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_item_and_item(
         swapped: &Item,
@@ -121,9 +137,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_swapped(
         swapped: &Item,
@@ -140,9 +160,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_swapped_and_f64_and_item(
         swapped: &Item,
@@ -159,9 +183,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_swapped_and_item_and_f64(
         swapped: &Item,
@@ -178,9 +206,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_swapped_and_item_and_item(
         swapped: &Item,
@@ -197,9 +229,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto(again: &Item, count: f64, counted: f64, width: LayoutWidth) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -211,9 +247,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_again_and_f64_and_item(
         again: &Item,
@@ -230,9 +270,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_again_and_item_and_f64(
         again: &Item,
@@ -249,9 +293,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_item_and_item(
         again: &Item,
@@ -268,8 +316,12 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_auto(count: f64, counted: f64, width: LayoutWidth) -> Layout {
         let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
@@ -281,8 +333,12 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_auto_with_f64_and_item(
         count: f64,
@@ -298,8 +354,12 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_auto_with_item_and_f64(
         count: &Item,
@@ -315,8 +375,12 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_auto_with_item_and_item(
         count: &Item,
@@ -332,11 +396,15 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new(
         size: &Item,
@@ -355,11 +423,15 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_with_f64_and_item(
         size: &Item,
@@ -378,11 +450,15 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_with_item_and_f64(
         size: &Item,
@@ -401,11 +477,15 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_with_item_and_item(
         size: &Item,
@@ -424,10 +504,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_swapped(
         size: &Item,
@@ -445,10 +529,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_swapped_and_f64_and_item(
         size: &Item,
@@ -466,10 +554,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_swapped_and_item_and_f64(
         size: &Item,
@@ -487,10 +579,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_swapped_and_item_and_item(
         size: &Item,
@@ -508,10 +604,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size(
         size: &Item,
@@ -529,10 +629,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_again_and_f64_and_item(
         size: &Item,
@@ -550,10 +654,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_again_and_item_and_f64(
         size: &Item,
@@ -571,10 +679,14 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_with_size_and_item_and_item(
         size: &Item,
@@ -592,9 +704,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_size(
         size: &Item,
@@ -611,9 +727,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_size_and_f64_and_item(
         size: &Item,
@@ -630,9 +750,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_size_and_item_and_f64(
         size: &Item,
@@ -649,9 +773,13 @@ impl Layout {
         inner.set_width(width);
         inner
     }
+    #[doc = " Construct a new [`Layout`]."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
     #[doc = " * `size` - The alias's own order."]
     #[doc = " * `counted` - A number literal beside `number` is an arm of an open set, so this is"]
-    #[doc = " `1`, `Item` and every other number, and not `Count`."]
+    #[doc = "   `1`, `Item` and every other number, and not `Count`."]
     #[doc = " * `width` - Literals of more than one kind are each a variant of their literal, in the order written."]
     pub fn new_auto_auto_with_size_and_item_and_item(
         size: &Item,
@@ -752,6 +880,7 @@ impl ::core::convert::From<&Item> for Count {
         Self::Item(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Layout.swapped`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LayoutSwapped {
@@ -768,6 +897,7 @@ impl ::core::convert::From<&Item> for LayoutSwapped {
         Self::Item(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Layout.again`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LayoutAgain {
@@ -784,6 +914,7 @@ impl ::core::convert::From<&Item> for LayoutAgain {
         Self::Item(::core::clone::Clone::clone(value))
     }
 }
+#[doc = " A value of `Layout.counted`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LayoutCounted {
@@ -806,6 +937,7 @@ impl ::core::convert::From<f64> for LayoutCounted {
         Self::F64(value)
     }
 }
+#[doc = " A value of `Layout.width`."]
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutWidth {

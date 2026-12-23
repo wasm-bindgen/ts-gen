@@ -60,6 +60,7 @@ pub type Wrapped = Function<fn(Array<Wrapped>) -> Undefined>;
 pub type Step = Next<f64>;
 #[allow(dead_code)]
 pub type Boxed<T> = Array<T>;
+#[doc = " A union written in `Node`."]
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum Node {

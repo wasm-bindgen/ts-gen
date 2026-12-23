@@ -6,6 +6,7 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "node:console", experimental_generic_mono)]
 extern "C" {
+    #[doc = " Options for the Console constructor."]
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ConsoleOptions;
@@ -18,38 +19,59 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_stderr(this: &ConsoleOptions, val: &Object);
     #[doc = " Ignore errors when writing to the underlying streams."]
-    #[doc = " @default true"]
+    #[doc = ""]
+    #[doc = " Defaults to `true`."]
     #[wasm_bindgen(method, getter, js_name = "ignoreErrors")]
     pub fn ignore_errors(this: &ConsoleOptions) -> Option<bool>;
+    #[doc = " Ignore errors when writing to the underlying streams."]
+    #[doc = ""]
+    #[doc = " Defaults to `true`."]
     #[wasm_bindgen(method, setter, js_name = "ignoreErrors")]
     pub fn set_ignore_errors(this: &ConsoleOptions, val: bool);
     #[doc = " Set color support for this `Console` instance."]
-    #[doc = " @default 'auto'"]
+    #[doc = ""]
+    #[doc = " Defaults to `'auto'`."]
     #[wasm_bindgen(method, getter, js_name = "colorMode")]
     pub fn color_mode(this: &ConsoleOptions) -> Option<ConsoleOptionsColorMode>;
+    #[doc = " Set color support for this `Console` instance."]
+    #[doc = ""]
+    #[doc = " Defaults to `'auto'`."]
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
     pub fn set_color_mode(this: &ConsoleOptions, val: &ConsoleOptionsColorMode);
+    #[doc = " Set color support for this `Console` instance."]
+    #[doc = ""]
+    #[doc = " Defaults to `'auto'`."]
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
     pub fn set_color_mode_with_bool(this: &ConsoleOptions, val: bool);
+    #[doc = " Set color support for this `Console` instance."]
+    #[doc = ""]
+    #[doc = " Defaults to `'auto'`."]
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
     pub fn set_color_mode_with_str(this: &ConsoleOptions, val: impl ::wasm_bindgen::JsStringLike);
     #[doc = " Set group indentation."]
-    #[doc = " @default 2"]
+    #[doc = ""]
+    #[doc = " Defaults to `2`."]
     #[wasm_bindgen(method, getter, js_name = "groupIndentation")]
     pub fn group_indentation(this: &ConsoleOptions) -> Option<f64>;
+    #[doc = " Set group indentation."]
+    #[doc = ""]
+    #[doc = " Defaults to `2`."]
     #[wasm_bindgen(method, setter, js_name = "groupIndentation")]
     pub fn set_group_indentation(this: &ConsoleOptions, val: f64);
 }
 impl ConsoleOptions {
+    #[doc = " Construct a new [`ConsoleOptions`]."]
     pub fn new(stdout: &Object) -> ConsoleOptions {
         Self::builder(stdout).build()
     }
+    #[doc = " Start building a new [`ConsoleOptions`]."]
     pub fn builder(stdout: &Object) -> ConsoleOptionsBuilder {
         let inner: ConsoleOptions = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_stdout(stdout);
         ConsoleOptionsBuilder { inner }
     }
 }
+#[doc = " Builds a new [`ConsoleOptions`]: set its optional fields, then [`build`](Self::build) it."]
 pub struct ConsoleOptionsBuilder {
     inner: ConsoleOptions,
 }
@@ -58,26 +80,42 @@ impl ConsoleOptionsBuilder {
         self.inner.set_stderr(val);
         self
     }
+    #[doc = " Ignore errors when writing to the underlying streams."]
+    #[doc = ""]
+    #[doc = " Defaults to `true`."]
     pub fn ignore_errors(self, val: bool) -> Self {
         self.inner.set_ignore_errors(val);
         self
     }
+    #[doc = " Set color support for this `Console` instance."]
+    #[doc = ""]
+    #[doc = " Defaults to `'auto'`."]
     pub fn color_mode(self, val: &ConsoleOptionsColorMode) -> Self {
         self.inner.set_color_mode(val);
         self
     }
+    #[doc = " Set color support for this `Console` instance."]
+    #[doc = ""]
+    #[doc = " Defaults to `'auto'`."]
     pub fn color_mode_with_bool(self, val: bool) -> Self {
         self.inner.set_color_mode_with_bool(val);
         self
     }
+    #[doc = " Set color support for this `Console` instance."]
+    #[doc = ""]
+    #[doc = " Defaults to `'auto'`."]
     pub fn color_mode_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_color_mode_with_str(val);
         self
     }
+    #[doc = " Set group indentation."]
+    #[doc = ""]
+    #[doc = " Defaults to `2`."]
     pub fn group_indentation(self, val: f64) -> Self {
         self.inner.set_group_indentation(val);
         self
     }
+    #[doc = " The [`ConsoleOptions`] built."]
     pub fn build(self) -> ConsoleOptions {
         self.inner
     }
@@ -89,6 +127,9 @@ impl From<ConsoleOptions> for ConsoleOptionsBuilder {
 }
 #[wasm_bindgen(module = "node:console", experimental_generic_mono)]
 extern "C" {
+    #[doc = " The `Console` class can be used to create a simple logger with configurable"]
+    #[doc = " output streams and can be accessed using either `require('node:console').Console`"]
+    #[doc = " or `console.Console` (or their destructured counterparts)."]
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Console;
@@ -327,6 +368,7 @@ extern "C" {
         label: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
 }
+#[doc = " A value of `ConsoleOptions.colorMode`."]
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ConsoleOptionsColorMode {

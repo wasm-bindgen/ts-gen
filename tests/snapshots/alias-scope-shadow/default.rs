@@ -25,6 +25,7 @@ extern "C" {
     );
 }
 impl<A: ::wasm_bindgen::JsGeneric, B: ::wasm_bindgen::JsGeneric> Pair<A, B> {
+    #[doc = " Construct a new [`Pair`]."]
     pub fn new(a: &A, b: &B) -> Pair<A, B> {
         let inner: Pair<A, B> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_a(a);
@@ -43,6 +44,7 @@ extern "C" {
     pub fn set_top(this: &Inner, val: &str);
 }
 impl Inner {
+    #[doc = " Construct a new [`Inner`]."]
     pub fn new(top: &str) -> Inner {
         let inner: Inner = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_top(top);
@@ -63,6 +65,7 @@ pub mod shadow {
         pub fn set_shadow(this: &Inner, val: bool);
     }
     impl Inner {
+        #[doc = " Construct a new [`Inner`]."]
         pub fn new(shadow: bool) -> Inner {
             let inner: Inner = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_shadow(shadow);
@@ -263,6 +266,7 @@ pub mod shadow {
         pub fn set_shadow(this: &Mode, val: bool);
     }
     impl Mode {
+        #[doc = " Construct a new [`Mode`]."]
         pub fn new(shadow: bool) -> Mode {
             let inner: Mode = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_shadow(shadow);

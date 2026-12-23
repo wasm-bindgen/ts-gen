@@ -39,6 +39,7 @@ pub mod events {
         pub fn set_emitter(this: &Options, val: &Emitter);
     }
     impl Options {
+        #[doc = " Construct a new [`Options`]."]
         pub fn new(emitter: &Emitter) -> Options {
             let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_emitter(emitter);
@@ -71,6 +72,7 @@ pub mod events {
             pub fn set_options(this: &Handle, val: &super::Options);
         }
         impl Handle {
+            #[doc = " Construct a new [`Handle`]."]
             pub fn new(emitter: &super::Emitter, options: &super::Options) -> Handle {
                 let inner: Handle = JsCast::unchecked_into(js_sys::Object::new());
                 inner.set_emitter(emitter);

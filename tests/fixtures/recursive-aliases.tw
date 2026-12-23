@@ -28,6 +28,7 @@ type Step = Next<f64>;
 
 type Boxed<T> = arr<T>;
 
+/// A union written in `Node`.
 enum Node {
   Fn(fn(Any));
   Object(.Object);
