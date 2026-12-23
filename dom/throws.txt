@@ -763,8 +763,60 @@ statusbar
 toolbar
 top
 
-# Properties whose write the specification has throw: a URL that doesn't
-# parse, a `Location` of another origin.
+# Properties whose write the specification has throw, each read from its
+# setter steps: a string that doesn't parse, a number out of range, a state
+# the write can't be made in, a `Location` of another origin. What throws
+# only where Trusted Types are enforced is not listed, nor what only a
+# conversion of the value throws.
+AnalyserNode.fftSize=
+AnalyserNode.maxDecibels=
+AnalyserNode.minDecibels=
+AnalyserNode.smoothingTimeConstant=
+Animation.currentTime=
+AudioBufferSourceNode.buffer=
+AudioNode.channelCount=
+AudioNode.channelCountMode=
+AudioNode.channelInterpretation=
+CSSStyleDeclarationBase.cssText=
+ConvolverNode.buffer=
+Document.body=
+Document.cookie=
+Document.domain=
+DocumentOrShadowRoot.adoptedStyleSheets=
+Element.innerHTML=
+Element.outerHTML=
+ElementContentEditable.contentEditable=
+FontFace.ascentOverride=
+FontFace.descentOverride=
+FontFace.family=
+FontFace.featureSettings=
+FontFace.lineGapOverride=
+FontFace.stretch=
+FontFace.style=
+FontFace.unicodeRange=
+FontFace.variationSettings=
+FontFace.weight=
+HTMLCanvasElement.height=
+HTMLCanvasElement.width=
+HTMLElement.outerText=
+HTMLInputElement.maxLength=
+HTMLInputElement.minLength=
+HTMLInputElement.selectionDirection=
+HTMLInputElement.selectionEnd=
+HTMLInputElement.selectionStart=
+HTMLInputElement.size=
+HTMLInputElement.value=
+HTMLInputElement.valueAsDate=
+HTMLInputElement.valueAsNumber=
+HTMLMediaElement.playbackRate=
+HTMLMediaElement.volume=
+HTMLTableElement.tFoot=
+HTMLTableElement.tHead=
+HTMLTextAreaElement.maxLength=
+HTMLTextAreaElement.minLength=
+History.scrollRestoration=
+IDBIndex.name=
+IDBObjectStore.name=
 Location.hash=
 Location.host=
 Location.hostname=
@@ -773,7 +825,35 @@ Location.pathname=
 Location.port=
 Location.protocol=
 Location.search=
+MediaSource.duration=
+OscillatorNode.type=
+SVGAngle.value=
+SVGAngle.valueAsString=
+SVGAngle.valueInSpecifiedUnits=
+SVGAnimatedEnumeration.baseVal=
+SVGLength.value=
+SVGLength.valueAsString=
+SVGLength.valueInSpecifiedUnits=
+SVGNumber.value=
+SVGPreserveAspectRatio.align=
+SVGPreserveAspectRatio.meetOrSlice=
+ShadowRoot.innerHTML=
+SourceBuffer.appendWindowEnd=
+SourceBuffer.appendWindowStart=
+SourceBuffer.mode=
+SourceBuffer.timestampOffset=
 URL.href=
+VTTCue.position=
+VTTCue.size=
+VTTRegion.regionAnchorX=
+VTTRegion.regionAnchorY=
+VTTRegion.viewportAnchorX=
+VTTRegion.viewportAnchorY=
+VTTRegion.width=
+WaveShaperNode.curve=
+XMLHttpRequest.responseType=
+XMLHttpRequest.timeout=
+XMLHttpRequest.withCredentials=
 
 # Constructors Gecko marks `[Throws]`.
 AudioData.constructor

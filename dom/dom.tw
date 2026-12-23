@@ -20,11 +20,11 @@
 //      1  the TypeScript member has no parameter of the name
 // Typedefs of such a width with none:
 //      4  TypeScript declares no alias of the name
-// What throws, which the 854 paths of dom/throws.txt alone say, by signature:
+// What throws, which the 931 paths of dom/throws.txt alone say, by signature:
 //   1696  of a method or a function throw, 1167 never do, and 239 return a promise
 //    111  of a constructor throw, and 135 never do
 //    174  getters throw
-//      9  setters throw
+//     86  setters throw
 // parse (x2) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
 // parse (x10) warning: typeof type queries are not supported, reading as an untyped value
 // parse (x1) warning: Call signature on `EventListener` is not supported, skipping
@@ -6259,7 +6259,7 @@ class AnalyserNode extends AudioNode {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/fftSize)
   get fftSize(): u32;
-  set fftSize(value: u32);
+  set fftSize(value: u32) throws;
   /// The **`frequencyBinCount`** read-only property of the AnalyserNode interface contains the total number of data points available to AudioContext sampleRate. This is half of the value of the AnalyserNode.fftSize. The two methods' indices have a linear relationship with the frequencies they represent, between 0 and the Nyquist frequency.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/frequencyBinCount)
@@ -6268,17 +6268,17 @@ class AnalyserNode extends AudioNode {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/maxDecibels)
   get maxDecibels(): f64;
-  set maxDecibels(value: f64);
+  set maxDecibels(value: f64) throws;
   /// The **`minDecibels`** property of the AnalyserNode interface is a double value representing the minimum power value in the scaling range for the FFT analysis data, for conversion to unsigned byte values — basically, this specifies the minimum value for the range of results when using getByteFrequencyData().
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/minDecibels)
   get minDecibels(): f64;
-  set minDecibels(value: f64);
+  set minDecibels(value: f64) throws;
   /// The **`smoothingTimeConstant`** property of the AnalyserNode interface is a double value representing the averaging constant with the last analysis frame. It's basically an average between the current buffer and the last buffer the AnalyserNode processed, and results in a much smoother set of value changes over time.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/smoothingTimeConstant)
   get smoothingTimeConstant(): f64;
-  set smoothingTimeConstant(value: f64);
+  set smoothingTimeConstant(value: f64) throws;
   /// The **`getByteFrequencyData()`** method of the AnalyserNode interface copies the current frequency data into a Uint8Array (unsigned byte array) passed into it.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AnalyserNode/getByteFrequencyData)
@@ -6327,7 +6327,7 @@ class Animation extends EventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Animation/currentTime)
   get currentTime(): CSSNumberish!;
-  set currentTime(value: CSSNumberish!);
+  set currentTime(value: CSSNumberish!) throws;
   /// The **`Animation.effect`** property of the Web Animations API gets and sets the target effect of an animation. The target effect may be either an effect object of a type based on AnimationEffect, such as KeyframeEffect, or null.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Animation/effect)
@@ -6581,7 +6581,7 @@ class AudioBufferSourceNode extends AudioScheduledSourceNode {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBufferSourceNode/buffer)
   get buffer(): AudioBuffer!;
-  set buffer(value: AudioBuffer!);
+  set buffer(value: AudioBuffer!) throws;
   /// The **`detune`** property of the AudioBufferSourceNode interface is a k-rate AudioParam representing detuning of oscillation in cents.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioBufferSourceNode/detune)
@@ -6893,17 +6893,17 @@ class AudioNode extends EventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioNode/channelCount)
   get channelCount(): u32;
-  set channelCount(value: u32);
+  set channelCount(value: u32) throws;
   /// The **`channelCountMode`** property of the AudioNode interface represents an enumerated value describing the way channels must be matched between the node's inputs and outputs.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioNode/channelCountMode)
   get channelCountMode(): ChannelCountMode;
-  set channelCountMode(value: ChannelCountMode);
+  set channelCountMode(value: ChannelCountMode) throws;
   /// The **`channelInterpretation`** property of the AudioNode interface represents an enumerated value describing how input channels are mapped to output channels when the number of inputs/outputs is different. For example, this setting defines how a mono input will be up-mixed to a stereo or 5.1 channel output, or how a quad channel input will be down-mixed to a stereo or mono output.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioNode/channelInterpretation)
   get channelInterpretation(): ChannelInterpretation;
-  set channelInterpretation(value: ChannelInterpretation);
+  set channelInterpretation(value: ChannelInterpretation) throws;
   /// The read-only **`context`** property of the AudioNode interface returns the associated BaseAudioContext, that is the object representing the processing graph the node is participating in.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/AudioNode/context)
@@ -8364,7 +8364,7 @@ interface CSSStyleDeclarationBase {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CSSStyleDeclaration/cssText)
   get cssText(): str;
-  set cssText(value: str);
+  set cssText(value: str) throws;
   /// The read-only property returns an integer that represents the number of style declarations in this CSS declaration block.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/CSSStyleDeclaration/length)
@@ -11951,7 +11951,7 @@ class ConvolverNode extends AudioNode {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/ConvolverNode/buffer)
   get buffer(): AudioBuffer!;
-  set buffer(value: AudioBuffer!);
+  set buffer(value: AudioBuffer!) throws;
   /// The **`normalize`** property of the ConvolverNode interface is a boolean that controls whether the impulse response from the buffer will be scaled by an equal-power normalization when the buffer attribute is set, or not.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/ConvolverNode/normalize)
@@ -13366,7 +13366,7 @@ class Document extends Node {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/body)
   get body(): HTMLElement;
-  set body(value: HTMLElement);
+  set body(value: HTMLElement) throws;
   /// The **`Document.characterSet`** read-only property returns the character encoding of the document that it's currently rendered with.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/characterSet)
@@ -13387,7 +13387,7 @@ class Document extends Node {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/cookie)
   get cookie(): str;
-  set cookie(value: str);
+  set cookie(value: str) throws;
   /// The **`Document.currentScript`** property returns the <script> element whose script is currently being processed and isn't a JavaScript module. (For modules use import.meta instead.)
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/currentScript)
@@ -13423,7 +13423,7 @@ class Document extends Node {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/domain)
   get domain(): str;
-  set domain(value: str);
+  set domain(value: str) throws;
   /// The **`embeds`** read-only property of the Document interface returns a list of the embedded <embed> elements within the current document.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/embeds)
@@ -13897,7 +13897,7 @@ interface DocumentOrShadowRoot {
   get activeElement(): Element!;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/adoptedStyleSheets)
   get adoptedStyleSheets(): arr<CSSStyleSheet>;
-  set adoptedStyleSheets(value: arr<CSSStyleSheet>);
+  set adoptedStyleSheets(value: arr<CSSStyleSheet>) throws;
   get customElementRegistry(): CustomElementRegistry!;
   /// Returns document's fullscreen element.
   ///
@@ -14143,7 +14143,7 @@ class Element extends Node {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/innerHTML)
   get innerHTML(): str;
-  set innerHTML(value: str);
+  set innerHTML(value: str) throws;
   /// The **`Element.localName`** read-only property returns the local part of the qualified name of an element.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/localName)
@@ -14162,7 +14162,7 @@ class Element extends Node {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/outerHTML)
   get outerHTML(): str;
-  set outerHTML(value: str);
+  set outerHTML(value: str) throws;
   get ownerDocument(): Document;
   /// The read-only **`part`** property of the Element interface contains a DOMTokenList object representing the part identifier(s) of the element. It reflects the element's part content attribute. These can be used to style parts of a shadow DOM, via the ::part pseudo-element.
   ///
@@ -14447,7 +14447,7 @@ interface ElementContentEditable {
   new(contentEditable: str, enterKeyHint: str, inputMode: str, isContentEditable: bool);
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/contentEditable)
   get contentEditable(): str;
-  set contentEditable(value: str);
+  set contentEditable(value: str) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/enterKeyHint)
   get enterKeyHint(): str;
   set enterKeyHint(value: str);
@@ -15135,12 +15135,12 @@ class FontFace {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/ascentOverride)
   get ascentOverride(): str;
-  set ascentOverride(value: str);
+  set ascentOverride(value: str) throws;
   /// The **`descentOverride`** property of the FontFace interface returns and sets the value of the descent-override descriptor. The possible values are normal, indicating that the metric used should be obtained from the font file, or a percentage.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/descentOverride)
   get descentOverride(): str;
-  set descentOverride(value: str);
+  set descentOverride(value: str) throws;
   /// The **`display`** property of the FontFace interface determines how a font face is displayed based on whether and when it is downloaded and ready to use. This property is equivalent to the CSS font-display descriptor.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/display)
@@ -15150,17 +15150,17 @@ class FontFace {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/family)
   get family(): str;
-  set family(value: str);
+  set family(value: str) throws;
   /// The **`featureSettings`** property of the FontFace interface retrieves or sets infrequently used font features that are not available from a font's variant properties.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/featureSettings)
   get featureSettings(): str;
-  set featureSettings(value: str);
+  set featureSettings(value: str) throws;
   /// The **`lineGapOverride`** property of the FontFace interface returns and sets the value of the line-gap-override descriptor. The possible values are normal, indicating that the metric used should be obtained from the font file, or a percentage.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/lineGapOverride)
   get lineGapOverride(): str;
-  set lineGapOverride(value: str);
+  set lineGapOverride(value: str) throws;
   /// The **`loaded`** read-only property of the FontFace interface returns a Promise that resolves with the current FontFace object when the font specified in the object's constructor is done loading or rejects with a SyntaxError.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/loaded)
@@ -15173,27 +15173,27 @@ class FontFace {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/stretch)
   get stretch(): str;
-  set stretch(value: str);
+  set stretch(value: str) throws;
   /// The **`style`** property of the FontFace interface retrieves or sets the font's style.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/style)
   get style(): str;
-  set style(value: str);
+  set style(value: str) throws;
   /// The **`unicodeRange`** property of the FontFace interface retrieves or sets the range of unicode code points encompassing the font.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/unicodeRange)
   get unicodeRange(): str;
-  set unicodeRange(value: str);
+  set unicodeRange(value: str) throws;
   /// The **`variationSettings`** property of the FontFace interface retrieves or sets low-level OpenType or TrueType font variations.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/variationSettings)
   get variationSettings(): str;
-  set variationSettings(value: str);
+  set variationSettings(value: str) throws;
   /// The **`weight`** property of the FontFace interface retrieves or sets the weight of the font.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/weight)
   get weight(): str;
-  set weight(value: str);
+  set weight(value: str) throws;
   /// The **`load()`** method of the FontFace interface requests and loads a font whose source was specified as a URL. It returns a Promise that resolves with the current FontFace object.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/FontFace/load)
@@ -17173,12 +17173,12 @@ class HTMLCanvasElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLCanvasElement/height)
   get height(): u32;
-  set height(value: u32);
+  set height(value: u32) throws;
   /// The **`HTMLCanvasElement.width`** property is a positive integer reflecting the width HTML attribute of the <canvas> element interpreted in CSS pixels. When the attribute is not specified, or if it is set to an invalid value, like a negative, the default value of 300 is used.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLCanvasElement/width)
   get width(): u32;
-  set width(value: u32);
+  set width(value: u32) throws;
   /// The **`captureStream()`** method of the HTMLCanvasElement interface returns a MediaStream which includes a CanvasCaptureMediaStreamTrack containing a real-time video capture of the canvas's contents.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLCanvasElement/captureStream)
@@ -17518,7 +17518,7 @@ class HTMLElement extends Element {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/outerText)
   get outerText(): str;
-  set outerText(value: str);
+  set outerText(value: str) throws;
   /// The **`popover`** property of the HTMLElement interface gets and sets an element's popover state via JavaScript ("auto", "hint", or "manual"), and can be used for feature detection.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/popover)
@@ -18378,7 +18378,7 @@ class HTMLInputElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/maxLength)
   get maxLength(): i32;
-  set maxLength(value: i32);
+  set maxLength(value: i32) throws;
   /// The **`min`** property of the HTMLInputElement interface reflects the <input> element's min attribute, which generally defines the minimum valid value for a numeric or date-time input. If the attribute is not explicitly set, the min property is an empty string.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/min)
@@ -18388,7 +18388,7 @@ class HTMLInputElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/minLength)
   get minLength(): i32;
-  set minLength(value: i32);
+  set minLength(value: i32) throws;
   /// The **`HTMLInputElement.multiple`** property indicates if an input can have more than one value. Firefox currently only supports multiple for <input type="file">.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/multiple)
@@ -18423,22 +18423,22 @@ class HTMLInputElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/selectionDirection)
   get selectionDirection(): SelectionDirection! throws;
-  set selectionDirection(value: SelectionDirection!);
+  set selectionDirection(value: SelectionDirection!) throws;
   /// The **`selectionEnd`** property of the HTMLInputElement interface is a number that represents the end index of the selected text. That is, it represents the index of the character immediately following the selection. Likewise, when there is no selection, this returns the offset of the character immediately following the current text input cursor position.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/selectionEnd)
   get selectionEnd(): u32! throws;
-  set selectionEnd(value: u32!);
+  set selectionEnd(value: u32!) throws;
   /// The **`selectionStart`** property of the HTMLInputElement interface is a number that represents the beginning index of the selected text. When nothing is selected, then returns the position of the text input cursor (caret) inside of the <input> element.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/selectionStart)
   get selectionStart(): u32! throws;
-  set selectionStart(value: u32!);
+  set selectionStart(value: u32!) throws;
   /// The **`size`** property of the HTMLInputElement interface defines the number of visible characters displayed. It reflects the <input> element's size attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/size)
   get size(): u32;
-  set size(value: u32);
+  set size(value: u32) throws;
   /// The **`src`** property of the HTMLInputElement interface specifies the source of an image to display as the graphical submit button. It reflects the <input> element's src attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/src)
@@ -18469,17 +18469,17 @@ class HTMLInputElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/value)
   get value(): str;
-  set value(value: str);
+  set value(value: str) throws;
   /// The **`valueAsDate`** property of the HTMLInputElement interface represents the current value of the <input> element as a Date, or null if conversion is not possible.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/valueAsDate)
   get valueAsDate(): Date! throws;
-  set valueAsDate(value: Date!);
+  set valueAsDate(value: Date!) throws;
   /// The **`valueAsNumber`** property of the HTMLInputElement interface represents the current value of the <input> element as a number or NaN if converting to a numeric value is not possible.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/valueAsNumber)
   get valueAsNumber(): f64;
-  set valueAsNumber(value: f64);
+  set valueAsNumber(value: f64) throws;
   /// The read-only **`webkitEntries`** property of the HTMLInputElement interface contains an array of file system entries (as objects based on FileSystemEntry) representing files and/or directories selected by the user using an <input> element of type file, but only if that selection was made using drag-and-drop: selecting a file in the dialog will leave the property empty.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLInputElement/webkitEntries)
@@ -18902,7 +18902,7 @@ class HTMLMediaElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLMediaElement/playbackRate)
   get playbackRate(): f64;
-  set playbackRate(value: f64);
+  set playbackRate(value: f64) throws;
   /// The **`played`** read-only property of the HTMLMediaElement interface indicates the time ranges the resource, an <audio> or <video> media file, has played. It returns a new TimeRanges object that contains the ranges of the media source that the browser has played, if any, at the time the attribute is evaluated.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLMediaElement/played)
@@ -18956,7 +18956,7 @@ class HTMLMediaElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLMediaElement/volume)
   get volume(): f64;
-  set volume(value: f64);
+  set volume(value: f64) throws;
   /// The **`addTextTrack()`** method of the HTMLMediaElement interface creates a new TextTrack object and adds it to the media element. It fires an addtrack event on this media element's textTracks. This method can't be used on a TextTrackList interface, only an HTMLMediaElement.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLMediaElement/addTextTrack)
@@ -20136,12 +20136,12 @@ class HTMLTableElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTableElement/tFoot)
   get tFoot(): HTMLTableSectionElement!;
-  set tFoot(value: HTMLTableSectionElement!);
+  set tFoot(value: HTMLTableSectionElement!) throws;
   /// The **`HTMLTableElement.tHead`** represents the <thead> element of a <table>. Its value will be null if there is no such element.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTableElement/tHead)
   get tHead(): HTMLTableSectionElement!;
-  set tHead(value: HTMLTableSectionElement!);
+  set tHead(value: HTMLTableSectionElement!) throws;
   /// The **`HTMLTableElement.width`** property represents the desired width of the table.
   /// @deprecated
   ///
@@ -20401,12 +20401,12 @@ class HTMLTextAreaElement extends HTMLElement {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/maxLength)
   get maxLength(): i32;
-  set maxLength(value: i32);
+  set maxLength(value: i32) throws;
   /// The **`minLength`** property of the HTMLTextAreaElement interface indicates the minimum number of characters (in UTF-16 code units) required for the value of the <textarea> element to be valid. It reflects the element's minlength attribute. -1 means there is no minimum length requirement.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/minLength)
   get minLength(): i32;
-  set minLength(value: i32);
+  set minLength(value: i32) throws;
   /// The **`name`** property of the HTMLTextAreaElement interface indicates the name of the <textarea> element. It reflects the element's name attribute.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLTextAreaElement/name)
@@ -20787,7 +20787,7 @@ class History {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/History/scrollRestoration)
   get scrollRestoration(): ScrollRestoration throws;
-  set scrollRestoration(value: ScrollRestoration);
+  set scrollRestoration(value: ScrollRestoration) throws;
   /// The **`state`** read-only property of the History interface returns a value representing the state at the top of the history stack. This is a way to look at the state without having to wait for a popstate event.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/History/state)
@@ -21003,7 +21003,7 @@ class IDBIndex {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/IDBIndex/name)
   get name(): str;
-  set name(value: str);
+  set name(value: str) throws;
   /// The **`objectStore`** property of the IDBIndex interface returns the object store referenced by the current index.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/IDBIndex/objectStore)
@@ -21150,7 +21150,7 @@ class IDBObjectStore {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/IDBObjectStore/name)
   get name(): str;
-  set name(value: str);
+  set name(value: str) throws;
   /// The **`transaction`** read-only property of the IDBObjectStore interface returns the transaction object to which this object store belongs.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/IDBObjectStore/transaction)
@@ -22692,7 +22692,7 @@ class MediaSource extends EventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/MediaSource/duration)
   get duration(): f64;
-  set duration(value: f64);
+  set duration(value: f64) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/MediaSource/sourceclose_event)
   get onsourceclose(): (fn(Event) -> Any)!;
   set onsourceclose(value: (fn(Event) -> Any)!);
@@ -24452,7 +24452,7 @@ class OscillatorNode extends AudioScheduledSourceNode {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/OscillatorNode/type)
   get type(): OscillatorType;
-  set type(value: OscillatorType);
+  set type(value: OscillatorType) throws;
   /// The **`setPeriodicWave()`** method of the OscillatorNode interface is used to point to a PeriodicWave defining a periodic waveform that can be used to shape the oscillator's output, when type is custom.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/OscillatorNode/setPeriodicWave)
@@ -27215,17 +27215,17 @@ class SVGAngle {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAngle/value)
   get value(): f32;
-  set value(value: f32);
+  set value(value: f32) throws;
   /// The **`valueAsString`** property of the SVGAngle interface represents the angle's value as a string, in the units expressed by unitType.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAngle/valueAsString)
   get valueAsString(): str;
-  set valueAsString(value: str);
+  set valueAsString(value: str) throws;
   /// The **`valueInSpecifiedUnits`** property of the SVGAngle interface represents the value of this angle as a number, in the units expressed by the angle's unitType.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAngle/valueInSpecifiedUnits)
   get valueInSpecifiedUnits(): f32;
-  set valueInSpecifiedUnits(value: f32);
+  set valueInSpecifiedUnits(value: f32) throws;
   /// The **`convertToSpecifiedUnits()`** method of the SVGAngle interface allows you to convert the angle's value to the specified unit type.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAngle/convertToSpecifiedUnits)
@@ -27306,7 +27306,7 @@ class SVGAnimatedEnumeration {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAnimatedEnumeration/baseVal)
   get baseVal(): u16;
-  set baseVal(value: u16);
+  set baseVal(value: u16) throws;
 }
 
 class SVGAnimatedInteger {
@@ -28578,17 +28578,17 @@ class SVGLength {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGLength/value)
   get value(): f32 throws;
-  set value(value: f32);
+  set value(value: f32) throws;
   /// The **`valueAsString`** property of the SVGLength interface represents the <length>'s value as a string, in the units expressed by unitType.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGLength/valueAsString)
   get valueAsString(): str;
-  set valueAsString(value: str);
+  set valueAsString(value: str) throws;
   /// The **`valueInSpecifiedUnits`** property of the SVGLength interface represents floating point value, in the units expressed by unitType.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGLength/valueInSpecifiedUnits)
   get valueInSpecifiedUnits(): f32;
-  set valueInSpecifiedUnits(value: f32);
+  set valueInSpecifiedUnits(value: f32) throws;
   /// The **`convertToSpecifiedUnits()`** method of the SVGLength interface allows you to convert the length's value to the specified unit type.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGLength/convertToSpecifiedUnits)
@@ -28832,7 +28832,7 @@ class SVGNumber {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGNumber/value)
   get value(): f32;
-  set value(value: f32);
+  set value(value: f32) throws;
 }
 
 class SVGNumberList {
@@ -29028,12 +29028,12 @@ class SVGPreserveAspectRatio {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGPreserveAspectRatio/align)
   get align(): u16;
-  set align(value: u16);
+  set align(value: u16) throws;
   /// The **`meetOrSlice`** read-only property of the SVGPreserveAspectRatio interface reflects the type of the meet-or-slice value as specified by one of the SVG_MEETORSLICE_* constants defined on this interface.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGPreserveAspectRatio/meetOrSlice)
   get meetOrSlice(): u16;
-  set meetOrSlice(value: u16);
+  set meetOrSlice(value: u16) throws;
   get SVG_PRESERVEASPECTRATIO_UNKNOWN(): SVGPreserveAspectRatioSVGPRESERVEASPECTRATIOUNKNOWN;
   get SVG_PRESERVEASPECTRATIO_NONE(): SVGPreserveAspectRatioSVGPRESERVEASPECTRATIONONE;
   get SVG_PRESERVEASPECTRATIO_XMINYMIN(): SVGPreserveAspectRatioSVGPRESERVEASPECTRATIOXMINYMIN;
@@ -30272,7 +30272,7 @@ class ShadowRoot extends DocumentFragment {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/ShadowRoot/innerHTML)
   get innerHTML(): str;
-  set innerHTML(value: str);
+  set innerHTML(value: str) throws;
   /// The **`mode`** read-only property of the ShadowRoot specifies its mode — either open or closed. This defines whether or not the shadow root's internal features are accessible from JavaScript.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/ShadowRoot/mode)
@@ -30353,12 +30353,12 @@ class SourceBuffer extends EventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/appendWindowEnd)
   get appendWindowEnd(): f64;
-  set appendWindowEnd(value: f64);
+  set appendWindowEnd(value: f64) throws;
   /// The **`appendWindowStart`** property of the SourceBuffer interface controls the timestamp for the start of the append window, a timestamp range that can be used to filter what media data is appended to the SourceBuffer. Coded media frames with timestamps within this range will be appended, whereas those outside the range will be filtered out.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/appendWindowStart)
   get appendWindowStart(): f64;
-  set appendWindowStart(value: f64);
+  set appendWindowStart(value: f64) throws;
   /// The **`buffered`** read-only property of the SourceBuffer interface returns the time ranges that are currently buffered in the SourceBuffer as a normalized TimeRanges object.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/buffered)
@@ -30367,7 +30367,7 @@ class SourceBuffer extends EventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/mode)
   get mode(): AppendMode;
-  set mode(value: AppendMode);
+  set mode(value: AppendMode) throws;
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/abort_event)
   get onabort(): (fn(Event) -> Any)!;
   set onabort(value: (fn(Event) -> Any)!);
@@ -30387,7 +30387,7 @@ class SourceBuffer extends EventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/timestampOffset)
   get timestampOffset(): f64;
-  set timestampOffset(value: f64);
+  set timestampOffset(value: f64) throws;
   /// The **`updating`** read-only property of the SourceBuffer interface indicates whether the SourceBuffer is currently being updated — i.e., whether an appendBuffer() or remove() operation is currently in progress.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/SourceBuffer/updating)
@@ -31964,7 +31964,7 @@ class VTTCue extends TextTrackCue {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/VTTCue/position)
   get position(): LineAndPositionSetting;
-  set position(value: LineAndPositionSetting);
+  set position(value: LineAndPositionSetting) throws;
   /// The **`positionAlign`** property of the VTTCue interface is used to determine what VTTCue.position is anchored to.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/VTTCue/positionAlign)
@@ -31979,7 +31979,7 @@ class VTTCue extends TextTrackCue {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/VTTCue/size)
   get size(): f64;
-  set size(value: f64);
+  set size(value: f64) throws;
   /// The **`snapToLines`** property of the VTTCue interface is a Boolean indicating if the VTTCue.line property is an integer number of lines, or a percentage of the video size.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/VTTCue/snapToLines)
@@ -32016,17 +32016,17 @@ class VTTRegion {
   get lines(): u32;
   set lines(value: u32);
   get regionAnchorX(): f64;
-  set regionAnchorX(value: f64);
+  set regionAnchorX(value: f64) throws;
   get regionAnchorY(): f64;
-  set regionAnchorY(value: f64);
+  set regionAnchorY(value: f64) throws;
   get scroll(): ScrollSetting;
   set scroll(value: ScrollSetting);
   get viewportAnchorX(): f64;
-  set viewportAnchorX(value: f64);
+  set viewportAnchorX(value: f64) throws;
   get viewportAnchorY(): f64;
-  set viewportAnchorY(value: f64);
+  set viewportAnchorY(value: f64) throws;
   get width(): f64;
-  set width(value: f64);
+  set width(value: f64) throws;
 }
 
 class ValidityState {
@@ -32709,7 +32709,7 @@ class WaveShaperNode extends AudioNode {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WaveShaperNode/curve)
   get curve(): Float32Array!;
-  set curve(value: Float32Array!);
+  set curve(value: Float32Array!) throws;
   /// The **`oversample`** property of the WaveShaperNode interface is an enumerated value indicating if oversampling must be used. Oversampling is a technique for creating more samples (up-sampling) before applying a distortion effect to the audio signal.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/WaveShaperNode/oversample)
@@ -36040,7 +36040,7 @@ class XMLHttpRequest extends XMLHttpRequestEventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/XMLHttpRequest/responseType)
   get responseType(): XMLHttpRequestResponseType;
-  set responseType(value: XMLHttpRequestResponseType);
+  set responseType(value: XMLHttpRequestResponseType) throws;
   /// The read-only **`XMLHttpRequest.responseURL`** property returns the serialized URL of the response or the empty string if the URL is null. If the URL is returned, any URL fragment present in the URL will be stripped away. The value of responseURL will be the final URL obtained after any redirects.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/XMLHttpRequest/responseURL)
@@ -36061,7 +36061,7 @@ class XMLHttpRequest extends XMLHttpRequestEventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/XMLHttpRequest/timeout)
   get timeout(): u32;
-  set timeout(value: u32);
+  set timeout(value: u32) throws;
   /// The XMLHttpRequest **`upload`** property returns an XMLHttpRequestUpload object that can be observed to monitor an upload's progress.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/XMLHttpRequest/upload)
@@ -36070,7 +36070,7 @@ class XMLHttpRequest extends XMLHttpRequestEventTarget {
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/XMLHttpRequest/withCredentials)
   get withCredentials(): bool;
-  set withCredentials(value: bool);
+  set withCredentials(value: bool) throws;
   /// The **`XMLHttpRequest.abort()`** method aborts the request if it has already been sent. When a request is aborted, its readyState is changed to XMLHttpRequest.UNSENT (0) and the request's status code is set to 0.
   ///
   /// [MDN Reference](https://developer.mozilla.org/docs/Web/API/XMLHttpRequest/abort)
