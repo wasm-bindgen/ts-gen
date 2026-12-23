@@ -971,6 +971,13 @@ fixtures! {
     status_index => "status-index",
     js_errors => "js-errors",
     jspi_reenter => "jspi-reenter",
+    jspi_stack => "jspi-stack",
+    jspi_stack_language => "jspi-stack-language",
+    jspi_stack_js => "jspi-stack-js",
+    jspi_stack64 => "jspi-stack64",
+    jspi_tls => "jspi-tls",
+    jspi_tls_shared => "jspi-tls-shared",
+    jspi_tls64 => "jspi-tls64",
     status_jspi_terminated => "status-jspi-terminated",
     status_terminated => "status-terminated",
     status_jspi_single => "status-jspi-single",
@@ -1108,6 +1115,71 @@ fn suspend_needs_jspi() {
     assert!(err("suspend_list", race, "all-linear").contains("`suspend_list` needs `jspi = on`"));
     assert_eq!(err("suspend", suspend, "jspi = on"), "");
     assert_eq!(err("suspend_list", race, "jspi = on"), "");
+}
+
+/// `stack = bridge` (§16) reads the language's stack through its memory
+/// and its stack pointer, a mutable global of the pointer's type, under
+/// the profile's name for it.
+#[test]
+fn stack_needs_its_pointer() {
+    let ir = text::parse("ir 1;\nclass C { f(): u32; }").unwrap();
+    let err = |exports: &str, p: &str| {
+        let lang = wat::parse_str(format!("(module {exports})")).unwrap();
+        match ts_gen_bridge::generate(&ir, &Profile::parse(p).unwrap(), &lang) {
+            Ok(_) => String::new(),
+            Err(e) => e.to_string(),
+        }
+    };
+    let memory = "(memory (export \"memory\") 1)";
+    let sp =
+        |name: &str, ty: &str| format!("{memory} (global (export \"{name}\") {ty} (i32.const 0))");
+    let stack = "jspi = on, stack = bridge";
+    let needs = "`stack = bridge` needs an exported mutable `i32` global `__stack_pointer`";
+    assert!(err(memory, stack).contains(needs), "{}", err(memory, stack));
+    assert!(err(&sp("__stack_pointer", "i32"), stack).contains(needs));
+    assert!(err(&sp("__stack_pointer", "(mut i64)"), stack).contains(needs));
+    assert!(err(
+        "(global (export \"__stack_pointer\") (mut i32) (i32.const 0))",
+        stack
+    )
+    .contains("`stack = bridge` needs the memory exported as `memory`"));
+    assert_eq!(err(&sp("__stack_pointer", "(mut i32)"), stack), "");
+    assert_eq!(err(memory, "jspi = on"), "");
+    let renamed = format!("{stack}, rename.__stack_pointer = sp");
+    assert!(err(&sp("__stack_pointer", "(mut i32)"), &renamed)
+        .contains("an exported mutable `i32` global `sp`"));
+    assert_eq!(err(&sp("sp", "(mut i32)"), &renamed), "");
+    let wide = "(memory (export \"memory\") i64 1) (global (export \"__stack_pointer\") (mut i64) (i64.const 0))";
+    assert_eq!(err(wide, &format!("memory = 64, {stack}")), "");
+
+    // A per-thread static is an immutable global of the pointer's type,
+    // its address, under the language's own name.
+    let tls = format!("{stack}, tls.arena = 8");
+    let with = |arena: &str| format!("{} {arena}", sp("__stack_pointer", "(mut i32)"));
+    let needs = "`tls.arena` needs an exported immutable `i32` global `arena`";
+    assert!(
+        err(&with(""), &tls).contains(needs),
+        "{}",
+        err(&with(""), &tls)
+    );
+    let mutable = "(global (export \"arena\") (mut i32) (i32.const 64))";
+    assert!(err(&with(mutable), &tls).contains(needs));
+    let wide_arena = "(global (export \"arena\") i64 (i64.const 64))";
+    assert!(err(&with(wide_arena), &tls).contains(needs));
+    assert_eq!(
+        err(
+            &with("(global (export \"arena\") i32 (i32.const 64))"),
+            &tls
+        ),
+        ""
+    );
+    assert_eq!(
+        err(
+            &format!("{wide} {wide_arena}"),
+            &format!("memory = 64, {tls}")
+        ),
+        ""
+    );
 }
 
 /// The bridge defines `tw:table` (§14): the language imports it, and an

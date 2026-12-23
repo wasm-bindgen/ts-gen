@@ -63,6 +63,18 @@ fn settings_override_the_preset() {
     assert!(!p.jspi);
     let p = Profile::parse("all-linear, jspi = on").unwrap();
     assert!(p.jspi);
+    assert_eq!(p.stack, Stack::Language);
+    let p = Profile::parse("jspi = on, stack = bridge").unwrap();
+    assert_eq!(p.stack, Stack::Bridge);
+    assert!(p.tls.is_empty());
+    assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
+    let p = Profile::parse("jspi = on, stack = bridge\ntls.__rt_tls = 512\ntls.arena = 8").unwrap();
+    let tls: Vec<(&str, u64)> = p.tls.iter().map(|(k, v)| (k.as_str(), *v)).collect();
+    assert_eq!(tls, [("__rt_tls", 512), ("arena", 8)]);
+    assert!(p
+        .to_string()
+        .contains("tls.__rt_tls = 512\ntls.arena = 8\n"));
+    assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
     let p = Profile::parse("all-linear, validation = untrusted").unwrap();
     assert_eq!(p.validation, Validation::Untrusted);
     assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
@@ -147,6 +159,13 @@ fn errors() {
             "profile line 1: `rename.<name> = <new name>`",
         ),
         ("refs = slot", "profile line 1: `slot` is not a valid `refs`"),
+        ("jspi = on, stack = on", "profile line 1: `on` is not a valid `stack`"),
+        ("stack = bridge", "profile line 1: `stack = bridge` needs `jspi = on`"),
+        ("jspi = on\ntls.arena = 8", "profile line 2: `tls.<export>` needs `stack = bridge`"),
+        ("jspi = on, stack = bridge, tls.arena = 0", "profile line 1: `tls.<export> = <bytes>`"),
+        ("jspi = on, stack = bridge, tls.arena = big", "profile line 1: `tls.<export> = <bytes>`"),
+        ("jspi = on, stack = bridge, tls. = 4", "profile line 1: `tls.<export> = <bytes>`"),
+        ("all-gc\njspi = on\nstack = bridge", "profile line 3: `stack = bridge` needs `memory = 32` or `memory = 64`"),
         ("all-host\nrefs = index", "profile line 2: `refs = index` needs every category linear"),
         ("all-linear\nrefs = index\nthrows = js", "profile line 3: `refs = index` can't catch a JS exception, so it can't use `throws = js`"),
         ("rename.tw:table = __wbindgen_externrefs", "profile line 1: `rename.tw:table`: the bridge defines `tw:table`, which the language imports (IR.md §14, migrating a generator)"),

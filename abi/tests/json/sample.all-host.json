@@ -15,6 +15,7 @@
     "results": "multi",
     "throws": "tag",
     "jspi": "off",
+    "stack": "language",
     "refs": "externref"
   },
   "status": null,

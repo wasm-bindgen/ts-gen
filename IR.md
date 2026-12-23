@@ -2544,6 +2544,8 @@ generator. The IR is unchanged by it.
 | `results` | `multi` (default) \| `single` |
 | `throws` | `tag` (default) \| `js` \| `status` (§15) |
 | `jspi` | off (default) \| on: the language may suspend in `tw:future suspend` and `suspend_list` (§16) |
+| `stack` | `language` (default) \| `bridge`: who keeps the language's shadow stack across a suspension (§16); `bridge` needs `jspi = on` and a linear memory |
+| `tls.<export>` | a size in bytes: a per-thread static, by the global the language exports its address as, which each promising call has its own of (§16); needs `stack = bridge` |
 | `refs` | `externref` (default) \| `index`: a reference on the core wire is an `i32` table slot (§13); not with `throws = js` |
 | protocol names | defaults (§19), each overridable |
 
@@ -3778,10 +3780,10 @@ What the language must do:
   finalizers (`tw:drop:*`) and `tw:free` all run between a suspension and
   its resumption. The language's state must be consistent at every
   suspension, as at a return.
-* **The language saves and restores its own shadow stack** (a linear
-  memory stack pointer, the externref table's stack range) around a
-  suspension, as wasm-bindgen does under JSPI: another call runs on it
-  while this one is parked.
+* **A shadow stack is kept across a suspension**, by the language
+  (`stack = language`, the default) or by the bridge (`stack = bridge`):
+  another call runs on it while this one is parked
+  ([below](#the-shadow-stack-stack)).
 * **A suspension outside a promising call throws** a `SuspendError`
   (`WebAssembly.SuspendError`): a synchronous export, a finalizer, a tick
   or a wake has no suspendable stack. The language may catch it and go on:
@@ -3803,6 +3805,126 @@ on a resumed stack, terminates the instance where its promise rejects,
 and no sooner: what unwound it surfaces only there. Until that reaction
 runs, an entry is still entered, and an activation the call ran under
 runs on.
+
+### The shadow stack (`stack`)
+
+JSPI keeps a parked call's Wasm locals and operands, and nothing of linear
+memory. A stack the language keeps there, behind a stack pointer global
+(LLVM's `__stack_pointer`), is one stack for every call: a call entered
+while another is parked starts where that one stopped, and the one that
+resumes first unwinds over the other's frames.
+
+* **`stack = language`** (default): the language saves and restores its
+  stack around each suspension itself, as wasm-bindgen does under JSPI by
+  transforming its module after linking.
+* **`stack = bridge`**: the bridge does, for a language that can do
+  neither. It can't transform its module, and a wrapper written in it has
+  a frame of its own, under the mark it would record. The language exports
+  its stack pointer, a mutable global of the memory's pointer type, as
+  `__stack_pointer` (wasm-ld's `--export=__stack_pointer`, or another name
+  under `rename.__stack_pointer`), and its memory. Nothing else is asked of
+  it: no wrapper, no export, no allocation. The stack grows down.
+
+Under `stack = bridge`:
+
+* **The top** is the pointer once the language is instantiated, with no
+  Wasm on the stack, and the bridge puts it back there whenever a call
+  that suspended leaves the stack. A frame the language keeps under it
+  from then on, by lowering the pointer once instantiated, is written
+  over.
+* **A promising call's base** is the pointer where the call is entered,
+  before the language's export runs: the export's own frame is the call's.
+* **A suspension moves the call's frames out of the memory**, the bytes
+  from the pointer up to its base, and keeps them in JS beside its scratch,
+  as a copy. It leaves the pointer to whatever runs next: at the base the
+  first time, which returns to the call's caller, whose frames are above
+  it, and at the top from then on, when the call was resumed from the
+  event loop and returns to it.
+* **Frames keep their addresses, so the stack is as deep as where its
+  calls were entered, not as the calls alive.** A call entered by a
+  resumed one starts under that one's frames, and stays there once that
+  one has returned. Calls that each enter the next once resumed, and
+  return, go down a frame a generation with two alive at a time: the
+  stack is sized for such a chain, or the next is entered from the event
+  loop, at the top.
+* **Resumed, the call's frames go back to the addresses they had**, with
+  the pointer, on the resumed stack and before anything else runs. So calls
+  resumed in one microtask checkpoint each find their own frames, and a
+  pointer a call holds into them still holds.
+* **A call that never suspended leaves the pointer where it was entered**,
+  and one that suspended leaves it at the top, since the callers it was
+  entered under returned while it was parked. Both hold for a call that
+  returns and for one that's unwound, through frames it didn't pop.
+* **A suspension that throws** (a `SuspendError`) leaves the pointer and
+  the frames as they were before the call.
+* **Every entry starts at or below every frame in the memory.** Only the
+  calls on the Wasm stack have frames there, and the pointer is under them:
+  an entry made while calls are parked (another export, a promising call,
+  a wake, a tick, a drop, `tw:free`) runs where a parked call's frames
+  were, and writes over none of them.
+* **Nothing is allocated in the language**, so a call left parked, by
+  termination or by a future that never settles, leaks nothing there and
+  frees nothing twice: its frames go with its stack.
+
+Per-thread statics (`tls.<export> = <bytes>`):
+
+A runtime may keep more per-thread state in linear memory than its stack:
+an arena used as a stack, the head of a scope or drop list, a chain of
+export frames. Compiled without atomics a `thread_local` is a static at a
+fixed address, which every call shares as it does the stack: a call
+entered while another is parked goes on in that one's arena, and the one
+that finishes first resets the watermark under the other.
+
+Under `stack = bridge` each `tls.<export> = <bytes>` names such a static.
+`<export>` is an immutable global of the pointer's type that the language
+exports, holding the static's address (wasm-ld's `--export=<symbol>` on a
+data symbol), and `<bytes>` is its size. A promising call is then a thread
+of its own:
+
+* **The fresh statics** are what the statics hold once the language is
+  instantiated: what a new thread starts on.
+* **A promising call starts on the fresh statics**, before the language's
+  export runs, and those it was entered over are set aside: its caller's,
+  or the event loop's. It doesn't go on in its caller's. A call entered
+  under a synchronous caller would share that caller's arena, and be
+  written over once the caller goes on.
+* **A suspension takes the call's statics** with its frames, and puts back
+  those the call ran over.
+* **Resumed, the call runs over the statics that are there**, the event
+  loop's, which are set aside, and its own go back with its frames, before
+  anything else runs.
+* **When the call returns or is unwound**, the statics it ran over go
+  back, and its own are dropped. A suspension that throws leaves them as
+  they were.
+* **Everything else runs on the statics that are current**: a synchronous
+  export, `tw:realloc`, `tw:free`, a drop, a tick, a wake. Those are the
+  running call's when it's entered from inside one, and the event loop's
+  otherwise.
+
+A language built with atomics keeps its thread-locals behind `__tls_base`
+instead, a global, which no entry covers.
+
+What the language must not do:
+
+* **A parked call's frames and statics aren't addressable.** An address
+  in a frame is good to the call it belongs to, while that call runs, and
+  the address of a static reads the statics of whatever call is running.
+  The language doesn't hand either to what uses it across a suspension:
+  JS, which is lent memory for one synchronous call only (§11), another
+  call, or a structure another call reads (a wait queue's node on the
+  stack).
+* **A call's statics end with it.** What they come to own, an arena made
+  on first use, is the call's to release before it returns, and is lost
+  with a call that's unwound or left parked.
+* **The allocator keeps nothing in the statics.** The bridge allocates a
+  call's arguments with `tw:realloc` before the call is entered, on the
+  statics of what calls it, and the call frees them on its own.
+* **The pointer is the whole of the stack's state.** The bridge keeps the
+  one global. A second stack, or a table of the language's own with a
+  stack range, is still the language's to keep. Nothing of `tw:table` is:
+  the bridge defines it (§14), the language holds only slots it allocated
+  or was handed, under `refs = index` too, and a reference in a Wasm local
+  is JSPI's to keep.
 
 ### Future operations (bridge imports, group `tw:future`)
 
@@ -4260,6 +4382,8 @@ Notation in the tables:
 | `tw:free` | `(ptr, size, align)` | linear memory configured |
 | `memory` | memory | linear memory configured |
 | `tw:terminated` | global: immutable `ptr` address (linear memory) or mutable `i32` state (GC, no memory) | termination flag option |
+| `__stack_pointer` | global: mutable `ptr` | `stack = bridge` (§16) |
+| the `<export>` of a `tls.<export>` | global: immutable `ptr`, an address | per `tls.<export>` (§16); the language's own name, not renamed |
 | `tw:loop/tick` | `(i32 loop, i32 max) -> i32` | async used |
 | `tw:loop/next_sleep` | `(i32 loop) -> W(u53?)` | async used |
 | `tw:future/wake` | `(i32 waker)` | async used |

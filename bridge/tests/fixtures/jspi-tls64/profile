@@ -1,0 +1,4 @@
+memory = 64
+jspi = on
+stack = bridge
+tls.arena = 16

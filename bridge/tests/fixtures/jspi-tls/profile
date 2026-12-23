@@ -1,0 +1,4 @@
+jspi = on
+stack = bridge
+tls.arena = 8
+tls.seq = 4

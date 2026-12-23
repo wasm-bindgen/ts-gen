@@ -1005,17 +1005,114 @@ function $abandon() {
   if (p) for (const f of p.futures) f.listeners?.delete(p);
 }
 
+// The language's shadow stack under `stack = bridge` (§16), which a parked
+// call's frames are moved out of, and its per-thread statics, `tls`, each
+// an address global and a size, which every promising call has its own
+// of. `call` is the innermost promising call on the Wasm stack: the
+// pointer it was entered at, and the statics of what it runs over. `top`
+// is the pointer with no Wasm on the stack, and `fresh` the statics a
+// call starts on.
+class $Stack {
+  constructor(lang, sp, tls) {
+    this.lang = lang;
+    this.sp = sp;
+    this.tls = tls.map(([at, n]) => [this.address(at.value), n]);
+    this.call = null;
+    this.top = this.get();
+    this.fresh = this.statics();
+  }
+
+  // An `i32` global reads signed.
+  address(v) {
+    return this.lang.wide ? Number(v) : v >>> 0;
+  }
+
+  get() {
+    return this.address(this.sp.value);
+  }
+
+  set(v) {
+    this.sp.value = this.lang.p(v);
+  }
+
+  // Copies: a view wouldn't outlive the memory's growth.
+  statics() {
+    const u8 = this.lang.u8();
+    return this.tls.map(([at, n]) => u8.slice(at, at + n));
+  }
+
+  put(statics) {
+    const u8 = this.lang.u8();
+    this.tls.forEach(([at], i) => u8.set(statics[i], at));
+  }
+
+  // A promising call's entry: the frames from here down are its own, on
+  // statics of its own.
+  enter() {
+    const at = [this.call, this.get()];
+    this.call = { base: at[1], under: this.statics() };
+    this.put(this.fresh);
+    return at;
+  }
+
+  // Its caller's again, where it returns or first suspends, which has
+  // put the caller's statics back already. What unwound it may have left
+  // its frames on the stack.
+  leave(at) {
+    if (this.call) this.put(this.call.under);
+    this.call = at[0];
+    this.set(at[1]);
+  }
+
+  // A suspension takes the call's frames, `[sp, base)`, and its statics,
+  // and leaves what the call ran over. Outside a promising call nothing
+  // is one's to take, and the suspension throws.
+  park() {
+    const call = this.call;
+    if (!call) return null;
+    const sp = this.get();
+    const bytes = this.lang.u8().slice(sp, call.base);
+    const frames = { sp, base: call.base, bytes, statics: this.statics() };
+    this.rest();
+    return frames;
+  }
+
+  // Resumed, or put back where its suspension threw: it runs over what
+  // is there.
+  resume(frames) {
+    this.lang.u8().set(frames.bytes, frames.sp);
+    this.set(frames.sp);
+    this.call = { base: frames.base, under: this.statics() };
+    this.put(frames.statics);
+  }
+
+  // The stack without the call on it, empty: a first suspension returns
+  // to the call's caller instead, where `leave` puts the pointer back
+  // under the caller's frames.
+  rest() {
+    if (this.call) this.put(this.call.under);
+    this.call = null;
+    this.set(this.top);
+  }
+}
+
+// The language's stack, where the bridge keeps it.
+let $K = null;
+
 // The scratch above a suspending stack's base, `[b, sp)` and the table's
-// `[tb, tsp)`, kept in JS while it's parked.
+// `[tb, tsp)`, kept in JS while it's parked, with the language's frames
+// where the bridge keeps its stack.
 function $stash(b, sp, tb, tsp) {
   const refs = [];
   for (let i = tb; i < tsp; i++) refs.push($S.table.get(i));
-  return { b, bytes: $S.u8().slice(b, sp), tb, refs };
+  const bytes = $S.u8().slice(b, sp);
+  return { b, bytes, tb, refs, frames: $K?.park() };
 }
 
 function $unstash(k) {
   $S.u8().set(k.bytes, k.b);
   for (let i = 0; i < k.refs.length; i++) $S.table.set(k.tb + i, k.refs[i]);
+  if (k.frames) $K.resume(k.frames);
 }
 
 // The rejections of the promising calls in flight.
@@ -1031,7 +1128,7 @@ function $terminate(e) {
 // An export or callback returning a future, called through JSPI (§16):
 // its future settles as the call's promise does. A first suspension
 // returns to whatever was running, so the scratch base it was running on
-// comes back.
+// comes back, and the language's stack where the bridge keeps it.
 function $promising(f) {
   const g = WebAssembly.promising(f);
   return (...a) => {
@@ -1039,6 +1136,7 @@ function $promising(f) {
     const tb = $B.tbase.value;
     const s = $B.suspended.value;
     const d = $B.depth?.();
+    const at = $K?.enter();
     let p;
     try {
       p = g(...a);
@@ -1046,6 +1144,7 @@ function $promising(f) {
       $B.base.value = b;
       $B.tbase.value = tb;
       $B.suspended.value = s;
+      $K?.leave(at);
       // A trap before the first suspension skipped the root's resets.
       if ($B.depth?.() !== d) $B.unwound(d);
     }

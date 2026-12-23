@@ -22,7 +22,7 @@ use std::fmt::{self, Write};
 
 use ts_gen_abi::ir::Ir;
 use ts_gen_abi::layout::Layouts;
-use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results, Throws};
+use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results, Stack, Throws};
 use ts_gen_abi::protocol;
 
 use form::Forms;
@@ -457,6 +457,9 @@ pub fn generate_opts(
         glue_imports.push("stash: $stash".into());
         glue_imports.push("unstash: $unstash".into());
         glue_imports.push("abandon: $abandon".into());
+        if profile.stack == Stack::Bridge {
+            glue_imports.push("rest: () => $K.rest()".into());
+        }
     }
     check_exports(&l, &f, &plan, &g, &m)?;
 
@@ -769,6 +772,33 @@ fn check_exports(
             "it exports `{name}`, but the bridge defines `tw:table`, its bases and its allocator, which the language imports from `tw:table` (IR.md §14)"
         )));
     }
+    if p.stack == Stack::Bridge {
+        // §16: the bridge reads and writes the stack through them.
+        let memory = p.name(protocol::MEMORY);
+        if !m.exports(memory, K::Memory) {
+            return Err(Error::Module(format!(
+                "`stack = bridge` needs the memory exported as `{memory}`"
+            )));
+        }
+        let name = p.name(protocol::STACK_POINTER);
+        let ty = match p.memory {
+            Some(MemoryWidth::M64) => wasmparser::ValType::I64,
+            _ => wasmparser::ValType::I32,
+        };
+        if m.global(name) != Some((ty, true)) {
+            return Err(Error::Module(format!(
+                "`stack = bridge` needs an exported mutable `{ty}` global `{name}`"
+            )));
+        }
+        // A per-thread static is given by its address.
+        for name in p.tls.keys() {
+            if m.global(name) != Some((ty, false)) {
+                return Err(Error::Module(format!(
+                    "`tls.{name}` needs an exported immutable `{ty}` global `{name}`"
+                )));
+            }
+        }
+    }
     if p.termination_flag {
         // §15: the address of a state byte with a memory, else the state.
         let name = p.name(protocol::TERMINATED);
@@ -1037,6 +1067,21 @@ fn instantiate(
         let _ = writeln!(
             s,
             "  $L = new $Lang(instance.exports, {names}, {wide}, $B.ttable);"
+        );
+    }
+    if p.stack == Stack::Bridge {
+        // The stack's top is its pointer before any call (§16), and a
+        // thread's first statics are what they hold then.
+        let tls: Vec<String> = p
+            .tls
+            .iter()
+            .map(|(name, bytes)| format!("[{}, {bytes}]", prop("instance.exports", name)))
+            .collect();
+        let _ = writeln!(
+            s,
+            "  $K = new $Stack($L, {}, [{}]);",
+            prop("instance.exports", p.name(protocol::STACK_POINTER)),
+            tls.join(", ")
         );
     }
     if p.termination_flag {

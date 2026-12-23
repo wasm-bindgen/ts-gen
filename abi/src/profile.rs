@@ -12,6 +12,9 @@
 //! rename.tw:terminated = __instance_terminated
 //! ```
 //!
+//! `tls.<export> = <bytes>` is keyed as a rename is, by a global the
+//! language exports.
+//!
 //! With no preset the base is `all-linear`.
 
 use std::collections::BTreeMap;
@@ -110,6 +113,16 @@ pub enum Throws {
     Status,
 }
 
+/// Who keeps the language's shadow stack across a JSPI suspension (§16).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stack {
+    /// The language saves and restores it around each suspension.
+    Language,
+    /// The bridge moves a parked call's frames out and back, through the
+    /// stack pointer the language exports as `__stack_pointer`.
+    Bridge,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Profile {
     /// `T[]`.
@@ -134,6 +147,13 @@ pub struct Profile {
     /// `suspend_list`, which suspend the language, and calls the exports
     /// and callbacks returning a future through `WebAssembly.promising`.
     pub jspi: bool,
+    /// Under JSPI, who keeps the language's shadow stack while a call is
+    /// parked (§16).
+    pub stack: Stack,
+    /// Under `stack = bridge`, the language's per-thread statics (§16):
+    /// the exported global holding each one's address, and its size in
+    /// bytes.
+    pub tls: BTreeMap<String, u64>,
     pub refs: Refs,
     /// Protocol name overrides, default name → name.
     pub renames: BTreeMap<String, String>,
@@ -179,6 +199,8 @@ impl Profile {
             results: Results::Multi,
             throws: Throws::Tag,
             jspi: false,
+            stack: Stack::Language,
+            tls: BTreeMap::new(),
             refs: Refs::Externref,
             renames: BTreeMap::new(),
         }
@@ -264,6 +286,17 @@ impl Profile {
                 );
             }
         }
+        if self.stack == Stack::Bridge {
+            if !self.jspi {
+                return Err("`stack = bridge` needs `jspi = on`".into());
+            }
+            if self.memory.is_none() {
+                return Err("`stack = bridge` needs `memory = 32` or `memory = 64`".into());
+            }
+        }
+        if !self.tls.is_empty() && self.stack != Stack::Bridge {
+            return Err("`tls.<export>` needs `stack = bridge`".into());
+        }
         // The bridge module catches a foreign exception by reference.
         if self.throws == Throws::Status && self.eh != Eh::Modern {
             return Err("`throws = status` needs `eh = modern`".into());
@@ -315,6 +348,15 @@ impl Profile {
                 p.renames.insert(default.into(), value.into());
                 continue;
             }
+            if let Some(export) = key.strip_prefix("tls.") {
+                match value.parse::<u64>() {
+                    Ok(bytes) if !export.is_empty() && bytes != 0 => {
+                        p.tls.insert(export.into(), bytes);
+                    }
+                    _ => return Err(err("`tls.<export> = <bytes>`".into())),
+                }
+                continue;
+            }
             let bad = || err(format!("`{value}` is not a valid `{key}`"));
             match key {
                 "vec" => p.vec = carrier(value).ok_or_else(bad)?,
@@ -354,6 +396,13 @@ impl Profile {
                 "termination" => p.termination_flag = switch(value).ok_or_else(bad)?,
                 "finalizers" => p.finalizers = switch(value).ok_or_else(bad)?,
                 "jspi" => p.jspi = switch(value).ok_or_else(bad)?,
+                "stack" => {
+                    p.stack = match value {
+                        "language" => Stack::Language,
+                        "bridge" => Stack::Bridge,
+                        _ => return Err(bad()),
+                    }
+                }
                 "results" => {
                     p.results = match value {
                         "multi" => Results::Multi,
@@ -440,11 +489,19 @@ impl fmt::Display for Profile {
         writeln!(f, "results = {results}")?;
         writeln!(f, "throws = {}", self.throws)?;
         writeln!(f, "jspi = {}", on(self.jspi))?;
+        let stack = match self.stack {
+            Stack::Language => "language",
+            Stack::Bridge => "bridge",
+        };
+        writeln!(f, "stack = {stack}")?;
         let refs = match self.refs {
             Refs::Externref => "externref",
             Refs::Index => "index",
         };
         writeln!(f, "refs = {refs}")?;
+        for (export, bytes) in &self.tls {
+            writeln!(f, "tls.{export} = {bytes}")?;
+        }
         for (from, to) in &self.renames {
             writeln!(f, "rename.{from} = {to}")?;
         }

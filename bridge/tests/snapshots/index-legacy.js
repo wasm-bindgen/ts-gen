@@ -429,17 +429,23 @@ function $abandon() {
   if (p) for (const f of p.futures) f.listeners?.delete(p);
 }
 
+// The language's stack, where the bridge keeps it.
+let $K = null;
+
 // The scratch above a suspending stack's base, `[b, sp)` and the table's
-// `[tb, tsp)`, kept in JS while it's parked.
+// `[tb, tsp)`, kept in JS while it's parked, with the language's frames
+// where the bridge keeps its stack.
 function $stash(b, sp, tb, tsp) {
   const refs = [];
   for (let i = tb; i < tsp; i++) refs.push($S.table.get(i));
-  return { b, bytes: $S.u8().slice(b, sp), tb, refs };
+  const bytes = $S.u8().slice(b, sp);
+  return { b, bytes, tb, refs, frames: $K?.park() };
 }
 
 function $unstash(k) {
   $S.u8().set(k.bytes, k.b);
   for (let i = 0; i < k.refs.length; i++) $S.table.set(k.tb + i, k.refs[i]);
+  if (k.frames) $K.resume(k.frames);
 }
 
 // The rejections of the promising calls in flight.
@@ -455,7 +461,7 @@ function $terminate(e) {
 // An export or callback returning a future, called through JSPI (§16):
 // its future settles as the call's promise does. A first suspension
 // returns to whatever was running, so the scratch base it was running on
-// comes back.
+// comes back, and the language's stack where the bridge keeps it.
 function $promising(f) {
   const g = WebAssembly.promising(f);
   return (...a) => {
@@ -463,6 +469,7 @@ function $promising(f) {
     const tb = $B.tbase.value;
     const s = $B.suspended.value;
     const d = $B.depth?.();
+    const at = $K?.enter();
     let p;
     try {
       p = g(...a);
@@ -470,6 +477,7 @@ function $promising(f) {
       $B.base.value = b;
       $B.tbase.value = tb;
       $B.suspended.value = s;
+      $K?.leave(at);
       // A trap before the first suspension skipped the root's resets.
       if ($B.depth?.() !== d) $B.unwound(d);
     }
