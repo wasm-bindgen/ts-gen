@@ -735,12 +735,23 @@ fn same(path: &Path, got: &str) {
     }
 }
 
+/// The exports the toolchain names (§19), which are read as written: one
+/// a `rename` gives, the stack pointer and a `tls` export.
+fn written(profile: &Profile) -> Vec<String> {
+    let renamed = profile.renames.values().cloned();
+    let stack = [profile.name(protocol::STACK_POINTER).to_string()];
+    renamed
+        .chain(stack)
+        .chain(profile.tls.keys().cloned())
+        .collect()
+}
+
 /// The language module as `mangle` has it (§19): every import but the
 /// tests' own (`test:`) in the one module under its symbol, and every
-/// export but the memory under its symbol. With `aliased` an export keeps
-/// its name too, for the test to read, which the glue doesn't ([`ONLY`]).
-/// Without, only the tests' own (`call:`, `test:`, `tag:`) do, unmangled,
-/// and the tests' own imports are of the one module too, as an embedder's.
+/// export under its symbol but the memory, those [`written`] and the tests'
+/// own (`call:`, `test:`, `tag:`). With `aliased` an export keeps its name
+/// too, for the test to read, which the glue doesn't ([`ONLY`]). Without,
+/// the tests' own imports are of the one module too, as an embedder's.
 fn mangled(wasm: &[u8], profile: &Profile, aliased: bool) -> Vec<u8> {
     use wasm_encoder::reencode::{Error, Reencode};
     struct Mangle<'a>(&'a Profile, bool);
@@ -778,15 +789,14 @@ fn mangled(wasm: &[u8], profile: &Profile, aliased: bool) -> Vec<u8> {
             let own = ["call:", "test:", "tag:"]
                 .iter()
                 .any(|p| e.name.starts_with(p));
-            if e.kind == wasmparser::ExternalKind::Memory {
+            let kept = own
+                || e.kind == wasmparser::ExternalKind::Memory
+                || written(self.0).iter().any(|w| w == e.name);
+            if kept || self.1 {
                 exports.export(e.name, kind, index);
-                return Ok(());
             }
-            if self.1 || own {
-                exports.export(e.name, kind, index);
-            }
-            if self.1 || !own {
-                exports.export(&self.0.export(e.name), kind, index);
+            if !kept {
+                exports.export(&ts_gen_abi::mangle::export(e.name), kind, index);
             }
             Ok(())
         }
@@ -799,13 +809,14 @@ fn mangled(wasm: &[u8], profile: &Profile, aliased: bool) -> Vec<u8> {
 }
 
 /// A twin's glue reads the language's exports through this, so one it
-/// reads by a name that isn't its symbol fails the test.
+/// reads by a name that is neither its symbol nor `$written` fails the
+/// test.
 const ONLY: &str = r#"
 function $only(exports) {
   return new Proxy(exports, {
     get(target, name) {
       const value = target[name];
-      const symbol = typeof name !== "string" || name.startsWith("twx__");
+      const symbol = typeof name !== "string" || name.startsWith("twx__") || $written.includes(name);
       if (value !== undefined && !symbol && !(value instanceof WebAssembly.Memory)) {
         throw new Error(`the glue read the export \`${name}\` unmangled`);
       }
@@ -934,7 +945,9 @@ fn run(name: &str, twin: bool) {
     let js = match twin {
         true => {
             assert!(js.contains("$X = instance.exports;"), "{name}");
-            js.replace("instance.exports", "$only(instance.exports)") + ONLY
+            let written: Vec<String> = written(&profile).iter().map(|w| wat_str(w)).collect();
+            let written = format!("const $written = [{}];\n", written.join(", "));
+            js.replace("instance.exports", "$only(instance.exports)") + ONLY + &written
         }
         false => js,
     };
@@ -1217,17 +1230,23 @@ fn a_mangled_module_has_only_symbols() {
         err(&format!("{embedder} {} {exports}", import("env", key))),
         ""
     );
-    // The memory is never a symbol, whatever it is renamed to.
-    let renamed = Profile::parse("rename.memory = twx__mem, mangle = env").unwrap();
-    let lang = format!(
-        "(module {} {})",
-        import("env", key),
-        exports.replace("\"memory\"", "\"twx__mem\"")
-    );
-    let lang = wat::parse_str(lang).unwrap();
-    if let Err(e) = ts_gen_bridge::generate(&ir, &renamed, &lang) {
-        panic!("{e}");
-    }
+    // What the toolchain names is read as written: the memory, whatever
+    // it is renamed to, and an export a `rename` gives.
+    let renamed =
+        Profile::parse("rename.memory = twx__mem, rename.tw:free = __free, mangle = env").unwrap();
+    let lang = |free: &str| {
+        let exports = exports
+            .replace("\"memory\"", "\"twx__mem\"")
+            .replace("twx__tw_3afree", free);
+        let lang = format!("(module {} {exports})", import("env", key));
+        match ts_gen_bridge::generate(&ir, &renamed, &wat::parse_str(lang).unwrap()) {
+            Ok(_) => String::new(),
+            Err(e) => e.to_string(),
+        }
+    };
+    assert_eq!(lang("__free"), "");
+    let e = lang("twx___5f_5ffree");
+    assert!(e.contains("it must export `__free` (Func)"), "{e}");
     for (body, want) in [
         (
             import("env", "twi__tw_3Ajs_2fglobal__C_23f_28str_29"),
@@ -1968,7 +1987,7 @@ fn the_lowered_json_names_what_the_bridge_takes() {
         let drop = protocol::drop_export(json_str(&j, &format!("{cb}.fn")));
         m += &format!(
             "  (func (export {}) (param i32) unreachable))\n",
-            wat_str(&p.export(p.name(&drop)))
+            wat_str(&p.export(&drop))
         );
         m
     };
@@ -1993,15 +2012,16 @@ fn the_lowered_json_names_what_the_bridge_takes() {
         .unwrap()
         .to_string();
     assert!(e.contains("no IR member or protocol operation"), "{e}");
-    // Under `mangle` (§19) each is the symbol, of the renamed name.
+    // Under `mangle` (§19) an import is the symbol of the renamed group,
+    // and a renamed export is as written.
     let mangled = Profile::parse(&format!("all-linear, {renames}, mangle = host")).unwrap();
     let written = module(&mangled);
     for name in [
         "\"host\" \"twi__env__f_28fn_28u8_29_29\"",
         "\"host\" \"twi__my_3abox__fn_28u8_29\"",
         "\"host\" \"twi__my_3acall__fn_28u8_29\"",
-        "(export \"twx__cb_5fu8\")",
-        "(export \"twx__drop_5fu8\")",
+        "(export \"cb_u8\")",
+        "(export \"drop_u8\")",
     ] {
         assert!(written.contains(name), "{name}:\n{written}");
     }

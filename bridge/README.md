@@ -76,7 +76,9 @@ demangle("twi__tw_3ajs_2fglobal__KVNamespace_23put_28str_2cstr_29");
 ```
 
 An import of `env` that isn't under `twi__` is the embedder's, passed to
-`instantiate` as `{ env: { ... } }`.
+`instantiate` as `{ env: { ... } }`. An export the toolchain names is read
+as written: the memory, `__stack_pointer`, a `tls` export, and one a
+`rename` gives.
 
 ## Using the bridge
 

@@ -343,21 +343,32 @@ pub(crate) fn refusal(message: String, input: &str) -> Result<Outcome, Failure> 
     }
 }
 
-/// The export a "must export" error of the bridge asks the language for.
-/// Under `mangle` the error gives its symbol too, which reads back as it
-/// (§19).
+/// The export a "must export" error of the bridge asks the language for,
+/// by its default name. The error gives the name the language declares it
+/// by: one a `rename` gives as it is written, and under `mangle` any other
+/// as its symbol, after the default it reads back as (§19).
 fn asked(e: &Error, profile: &Profile) -> Option<String> {
     let Error::Module(m) = e else {
         return None;
     };
     let named = m.strip_prefix("it must export `")?;
-    match &profile.mangle {
-        None => named.strip_suffix('`').map(Into::into),
-        Some(_) => {
-            let (name, symbol) = named.strip_suffix("`)")?.rsplit_once("` (`")?;
-            mangle::export_of(symbol).filter(|read| read == name)
+    let symbol = named
+        .strip_suffix("`)")
+        .and_then(|named| named.rsplit_once("` (`"));
+    let (default, name) = match symbol {
+        Some((default, symbol)) => {
+            let reads = mangle::export_of(symbol).as_deref() == Some(default);
+            let unnamed = profile.mangle.is_some() && !profile.renames.contains_key(default);
+            (reads && unnamed).then(|| (default.to_string(), symbol))?
         }
-    }
+        None => {
+            let name = named.strip_suffix('`')?;
+            let default = profile.export_of(name)?;
+            let written = profile.mangle.is_none() || profile.renames.contains_key(&default);
+            written.then_some((default, name))?
+        }
+    };
+    (profile.export(&default) == name).then_some(default)
 }
 
 /// How far a valid IR got.
@@ -435,5 +446,41 @@ pub(crate) fn parses(js: &str) -> Result<(), String> {
     match parsed.diagnostics.first() {
         None => Ok(()),
         Some(e) => Err(e.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A "must export" error names a default by what the language declares:
+    /// the name a `rename` gives it, and any other under `mangle` by its
+    /// symbol, after it.
+    #[test]
+    fn asked_is_the_default() {
+        let plain = Profile {
+            renames: [("tw:free".into(), "__free".into())].into(),
+            ..Profile::all_linear()
+        };
+        let mangled = Profile {
+            mangle: Some("env".into()),
+            ..plain.clone()
+        };
+        let symbol = "`tw:call:fn()` (`twx__tw_3acall_3afn_28_29`)";
+        for (profile, named, default) in [
+            (&plain, "`tw:call:fn()`", Some("tw:call:fn()")),
+            (&plain, "`__free`", Some("tw:free")),
+            (&plain, "`tw:free`", None),
+            (&plain, symbol, None),
+            (&mangled, symbol, Some("tw:call:fn()")),
+            (&mangled, "`__free`", Some("tw:free")),
+            (&mangled, "`tw:call:fn()`", None),
+            (&mangled, "`tw:free` (`twx__tw_3afree`)", None),
+            (&mangled, "`twx___5f_5ffree`", None),
+            (&mangled, "`tw:call:fn()` (`twx__tw_3acall_3afn_28`)", None),
+        ] {
+            let e = Error::Module(format!("it must export {named}"));
+            assert_eq!(asked(&e, profile).as_deref(), default, "{named}");
+        }
     }
 }

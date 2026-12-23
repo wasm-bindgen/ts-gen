@@ -22,11 +22,15 @@
 //! parameter of a payload enum is imported whole: the JSON says which
 //! parameters have a variant per arm and names no variant of one (§7).
 //!
-//! Under `mangle` (§19) each name the JSON gives is a symbol, a member's
-//! its `symbol`, and the two put together are mangled here. Every symbol is
-//! a C identifier of the profile's module that reads back as one name, a
-//! member's as its key, and is that name mangled.
+//! Under `mangle` (§19) each import the JSON gives is a symbol, a member's
+//! its `symbol`, and the one put together is mangled here. Every one is a C
+//! identifier of the profile's module that reads back as one name, a
+//! member's as its key, and is that name mangled. An export is declared by
+//! the name a `rename` gives its default, as written, and any other by its
+//! default: under `mangle` as the symbol that reads back as it. The default
+//! of a member is its key, and of a trampoline `tw:call:` of its `fn`.
 
+use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::iter::Peekable;
 use std::str::Chars;
@@ -125,11 +129,19 @@ impl Import {
 }
 
 struct Export {
+    /// The name before the profile's: a member's key, or the protocol's.
+    default: String,
+    /// The name the language declares it by.
     name: String,
     sig: Sig,
     /// Whether the name is put together from parts the JSON gives.
     parts: bool,
     at: String,
+}
+
+fn identifier(s: &str) -> bool {
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    s.starts_with(|c: char| word(c) && !c.is_ascii_digit()) && s.chars().all(word)
 }
 
 /// What a language module imports and exports: here, what the JSON has it
@@ -140,9 +152,11 @@ pub(crate) struct Named {
     exports: Vec<Export>,
     /// A name the JSON types two ways.
     clash: Option<String>,
-    /// `mangle` (§12): each name is a symbol.
+    /// `mangle` (§12): each name no `rename` gives an export is a symbol.
     mangled: bool,
-    /// A symbol that isn't its name mangled (§19).
+    /// `rename` (§12): the name of an export, by its default.
+    renames: BTreeMap<String, String>,
+    /// A name that isn't the profile's of its default (§19).
     misnamed: Option<String>,
     /// Where the JSON gives an import that is left out.
     left_out: Vec<String>,
@@ -223,22 +237,45 @@ impl Named {
         Sig { params, results }
     }
 
-    fn export(&mut self, at: &str, name: &str, sig: Sig, parts: bool) {
-        match self.exports.iter().find(|x| x.name == name) {
+    /// The export `default`, as the `name` the JSON gives it, or put
+    /// together from its parts.
+    fn export(&mut self, at: &str, default: &str, name: Option<&str>, sig: Sig) {
+        match self.exports.iter().find(|x| x.default == default) {
             Some(x) if x.sig != sig => {
                 self.clash = Some(format!(
-                    "the export `{name}` is {:?} at {} and {sig:?} at {at}",
+                    "the export `{default}` is {:?} at {} and {sig:?} at {at}",
                     x.sig, x.at
                 ));
             }
             Some(_) => {}
             None => self.exports.push(Export {
-                name: name.into(),
+                default: default.into(),
+                name: name.unwrap_or(default).into(),
                 sig,
-                parts,
+                parts: name.is_none(),
                 at: at.into(),
             }),
         }
+    }
+
+    /// What is wrong with `name` as the export `default` (§19): the name
+    /// a `rename` gives it is as written, and any other is the default, or
+    /// under `mangle` the C identifier that reads back as it.
+    fn undeclared(&self, default: &str, name: &str) -> Option<String> {
+        let wrong = match self.renames.get(default) {
+            Some(to) if to == name => return None,
+            Some(to) => format!("`rename` gives it `{to}`"),
+            None if !self.mangled && name == default => return None,
+            None if !self.mangled => "it isn't its default".into(),
+            None if !identifier(name) => "it is no C identifier".into(),
+            None => match mangle::export_of(name) {
+                Some(read) if read == default && mangle::export(default) == name => return None,
+                Some(read) if read == default => "it reads back as another symbol's".into(),
+                Some(read) => format!("it reads back as `{read}`"),
+                None => "it doesn't read back".into(),
+            },
+        };
+        Some(wrong)
     }
 
     fn walk(&mut self, j: &Json, at: &str) {
@@ -286,16 +323,18 @@ impl Named {
         if let (Some(key), Some(role), Some(symbol)) = member {
             let import = role == "import";
             // The language declares a member by its symbol, which is its
-            // key until it's mangled.
-            let read = match (self.mangled, import) {
-                (false, _) => Some(symbol.to_string()),
-                (true, true) => mangle::import_of(symbol).map(|(_, name)| name),
-                (true, false) => mangle::export_of(symbol),
+            // key until it's mangled, or an export's is renamed.
+            let read = match self.mangled {
+                false => Some(symbol.to_string()),
+                true => mangle::import_of(symbol).map(|(_, name)| name),
             };
-            if read.as_deref() != Some(key) {
-                self.misnamed = Some(format!(
-                    "the symbol `{symbol}` of `{key}` at {at} reads back as {read:?}"
-                ));
+            let wrong = match import {
+                true if read.as_deref() == Some(key) => None,
+                true => Some(format!("it reads back as {read:?}")),
+                false => self.undeclared(key, symbol),
+            };
+            if let Some(wrong) = wrong {
+                self.misnamed = Some(format!("the symbol `{symbol}` of `{key}` at {at}: {wrong}"));
             }
             match (import, field(j, "sig").and_then(core)) {
                 (_, None) => {}
@@ -304,17 +343,18 @@ impl Named {
                         self.import(at, (module, symbol), true, sig);
                     }
                 }
-                (false, Some(sig)) => self.export(at, symbol, sig, false),
+                (false, Some(sig)) => self.export(at, key, Some(symbol), sig),
             }
             if let Some(sig) = field(j, "construct").and_then(core) {
                 self.import(at, (protocol::NEW, key), true, sig).parts = true;
             }
         }
         let op = field(j, "op").and_then(core);
-        if let (Some(name), Some(sig)) = (string(j, "trampoline"), &op) {
-            self.export(at, name, sig.clone(), false);
-            if let (Some("linear"), Some(f)) = (string(j, "provided"), string(j, "fn")) {
-                self.export(at, &protocol::drop_export(f), handle(sig), true);
+        let trampoline = (string(j, "trampoline"), string(j, "fn"), &op);
+        if let (Some(name), Some(f), Some(sig)) = trampoline {
+            self.export(at, &protocol::call_export(f), Some(name), sig.clone());
+            if string(j, "provided") == Some("linear") {
+                self.export(at, &protocol::drop_export(f), None, handle(sig));
             }
         }
         for import in gaps::unlinked(j) {
@@ -324,7 +364,7 @@ impl Named {
         if let (Some("class"), true, Some(path)) = (string(j, "kind"), exported, string(j, "path"))
         {
             if let Some(sig) = field(j, "box").and_then(core) {
-                self.export(at, &protocol::drop_export(path), handle(&sig), true);
+                self.export(at, &protocol::drop_export(path), None, handle(&sig));
             }
         }
     }
@@ -518,7 +558,7 @@ impl Types {
 
 /// What an error of the bridge's is about, without the names in it, so
 /// that failures of one kind report once.
-fn about(e: &Error) -> String {
+fn about(e: &Error, profile: &Profile) -> String {
     match e {
         Error::Import(m) => {
             let module = m.strip_prefix("(\"").and_then(|m| m.split('"').next());
@@ -530,9 +570,12 @@ fn about(e: &Error) -> String {
             format!("an import of `{}`: {clause}", module.unwrap_or("?"))
         }
         Error::Module(m) => match m.strip_prefix("it must export `") {
-            Some(name) => {
-                // Under `mangle` the name's symbol is after it.
-                let name = name.split("` (`").next().unwrap_or(name);
+            Some(named) => {
+                // The default is before its symbol, and is what any other
+                // name is declared for.
+                let name = named.split('`').next().unwrap_or(named);
+                let of = profile.export_of(name).filter(|_| !named.contains("` (`"));
+                let name = of.as_deref().unwrap_or(name);
                 let group: Vec<&str> = name.split(':').take(2).collect();
                 match name.starts_with(protocol::PREFIX) {
                     true => format!("it must export a `{}`", group.join(":")),
@@ -614,6 +657,7 @@ impl Named {
         Named {
             single: profile.results == Results::Single,
             mangled: profile.mangle.is_some(),
+            renames: profile.renames.clone(),
             ..Named::default()
         }
     }
@@ -631,12 +675,7 @@ impl Named {
             (i.module, i.name) = (to.module, to.name);
         }
         for x in self.exports.iter_mut().filter(|x| x.parts) {
-            let name = profile.name(&x.name).to_string();
-            let to = profile.export(&name);
-            if self.mangled && mangle::export_of(&to) != Some(name) {
-                misnamed = Some(format!("the export `{}` doesn't read back", x.name));
-            }
-            x.name = to;
+            x.name = profile.export(&x.default);
         }
         self.misnamed = self.misnamed.take().or(misnamed);
     }
@@ -656,16 +695,13 @@ impl Named {
         self.import("the member", (&to.module, &to.name), true, sig);
     }
 
-    /// Under `mangle = <module>` (§19), what is wrong with the first name
-    /// that isn't a symbol: a C identifier, of the one module, that reads
-    /// back as the name it is the symbol of.
-    fn unmangled(&self, profile: &Profile) -> Option<String> {
-        let module = profile.mangle.as_ref()?;
-        let identifier = |s: &str| {
-            let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
-            s.starts_with(|c: char| word(c) && !c.is_ascii_digit()) && s.chars().all(word)
-        };
-        for i in &self.imports {
+    /// What is wrong with the first name that isn't the profile's (§19).
+    /// Under `mangle = <module>` an import is a symbol: a C identifier, of
+    /// the one module, that reads back as the name it is the symbol of. An
+    /// export is its default's, as [`Named::undeclared`] has it.
+    fn misdeclared(&self, profile: &Profile) -> Option<String> {
+        let module = profile.mangle.as_deref().unwrap_or_default();
+        for i in self.imports.iter().filter(|_| self.mangled) {
             let read = mangle::import_of(&i.name);
             let back = read
                 .as_ref()
@@ -684,18 +720,14 @@ impl Named {
                 i.module, i.name, i.at
             ));
         }
-        for x in &self.exports {
-            let read = mangle::export_of(&x.name);
-            let back = read.as_deref().map(mangle::export);
-            let what = match (read, back) {
-                _ if !identifier(&x.name) => "it is no C identifier".into(),
-                (Some(_), Some(back)) if back == x.name => continue,
-                (Some(name), _) => format!("it reads back as `{name}`, of another symbol"),
-                _ => "it doesn't read back".into(),
-            };
-            return Some(format!("the export `{}` at {}: {what}", x.name, x.at));
-        }
-        None
+        let wrong = |x: &Export| {
+            let what = self.undeclared(&x.default, &x.name)?;
+            let (name, default, at) = (&x.name, &x.default, &x.at);
+            Some(format!(
+                "the export `{name}` of `{default}` at {at}: {what}"
+            ))
+        };
+        self.exports.iter().find_map(wrong)
     }
 
     /// The bridge of the module, `what` it is: a failure unless the bridge
@@ -719,9 +751,9 @@ impl Named {
             let head = "the lowered JSON types a name two ways";
             return Err(Unlinked::new(format!("{head}\n\n{clash}")));
         }
-        let misnamed = self.misnamed.clone().or_else(|| self.unmangled(profile));
+        let misnamed = self.misnamed.clone().or_else(|| self.misdeclared(profile));
         if let Some(misnamed) = misnamed {
-            let head = "a symbol isn't its name as §19 has it";
+            let head = "a name isn't the profile's of what it names (§19)";
             return Err(Unlinked::new(format!("{head}\n\n{misnamed}")));
         }
         // Each round but the last takes half the type of an import that
@@ -770,7 +802,7 @@ impl Named {
                     Some(i) => format!("\n\nnamed at {}", i.at),
                     None => String::new(),
                 };
-                let about = about(&e);
+                let about = about(&e, profile);
                 let head = format!("the bridge refuses a language module {what}");
                 return Err(Unlinked::new(format!("{head}\n{about}\n\n{m}{at}")));
             }
@@ -954,12 +986,61 @@ mod tests {
 
     /// Under `mangle`, an import that isn't a symbol of the profile's
     /// module, or is one the rule doesn't write, is told from one that is.
+    /// An export is the name a `rename` gives its default, and no symbol
+    /// of it or of that name, and any other is its default's symbol.
     #[test]
     fn symbols_are_checked() {
         let profile = Profile {
             mangle: Some("env".into()),
+            renames: [("tw:free".into(), "__free".into())].into(),
             ..Profile::all_linear()
         };
+        for (default, name, wrong) in [
+            ("tw:free", "__free", None),
+            (
+                "tw:free",
+                "twx__tw_3afree",
+                Some("`rename` gives it `__free`"),
+            ),
+            (
+                "tw:free",
+                "twx___5f_5ffree",
+                Some("`rename` gives it `__free`"),
+            ),
+            ("tw:realloc", "twx__tw_3arealloc", None),
+            ("tw:realloc", "tw:realloc", Some("no C identifier")),
+            ("tw:realloc", "__realloc", Some("doesn't read back")),
+            ("tw:realloc", "twx__tw_3Arealloc", Some("doesn't read back")),
+            (
+                "tw:realloc",
+                "twx__tw_3afree",
+                Some("reads back as `tw:free`"),
+            ),
+            ("f(u8)", "twx__f_28u8_29", None),
+        ] {
+            let mut named = Named::of(&profile);
+            named.export("here", default, Some(name), Sig::default());
+            let found = named.misdeclared(&profile);
+            match wrong {
+                None => assert_eq!(found, None),
+                Some(wrong) => assert!(found.is_some_and(|f| f.contains(wrong)), "{name}"),
+            }
+        }
+        // With no `mangle`, the name a `rename` gives, or the default.
+        let plain = Profile {
+            mangle: None,
+            ..profile.clone()
+        };
+        for (default, name, right) in [
+            ("tw:free", "__free", true),
+            ("tw:free", "tw:free", false),
+            ("tw:realloc", "tw:realloc", true),
+            ("tw:realloc", "twx__tw_3arealloc", false),
+        ] {
+            let mut named = Named::of(&plain);
+            named.export("here", default, Some(name), Sig::default());
+            assert_eq!(named.misdeclared(&plain).is_none(), right, "{name}");
+        }
         for (module, name, wrong) in [
             ("env", "twi__tw_3acall__fn_28_29", None),
             (
@@ -978,7 +1059,7 @@ mod tests {
         ] {
             let mut named = Named::of(&profile);
             named.import("here", (module, name), true, Sig::default());
-            let found = named.unmangled(&profile);
+            let found = named.misdeclared(&profile);
             match wrong {
                 None => assert_eq!(found, None),
                 Some(wrong) => assert!(found.is_some_and(|f| f.contains(wrong)), "{name}"),

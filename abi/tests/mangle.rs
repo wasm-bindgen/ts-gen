@@ -132,7 +132,16 @@ fn a_profile_mangles_after_its_renames() {
     assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
     let i = p.import(p.name("tw:box"), "u8");
     assert_eq!((&*i.module, &*i.name), ("env", "twi__my_3abox__u8"));
-    assert_eq!(p.export(p.name("tw:free")), "twx___5f_5ffree");
+    // An export a `rename` gives is the toolchain's name, as written.
+    assert_eq!(p.export("tw:free"), "__free");
+    assert_eq!(p.export("tw:realloc"), "twx__tw_3arealloc");
+    assert_eq!(p.export_of("__free").as_deref(), Some("tw:free"));
+    assert_eq!(
+        p.export_of("twx__tw_3arealloc").as_deref(),
+        Some("tw:realloc")
+    );
+    assert_eq!(p.export_of("tw:realloc"), None);
+    assert_eq!(p.export_of("__data_end"), None);
     assert_eq!(p.name("memory"), "memory");
 
     let plain = Profile::default();
@@ -141,6 +150,7 @@ fn a_profile_mangles_after_its_renames() {
     let i = plain.import("tw:box", "u8");
     assert_eq!((&*i.module, &*i.name), ("tw:box", "u8"));
     assert_eq!(plain.export("tw:free"), "tw:free");
+    assert_eq!(plain.export_of("tw:free").as_deref(), Some("tw:free"));
 
     assert_eq!(Profile::parse("mangle = env, mangle = off").unwrap(), plain);
 
@@ -176,7 +186,7 @@ fn the_specs_symbols_are_the_symbols() {
                 assert_eq!((i.module, i.name), (to, symbol), "{row}");
                 rows += 1;
             }
-            [_, kind, name, symbol, _] if kind == "export" && name != "memory" => {
+            [_, kind, name, symbol, _] if kind == "export" && symbol != "as written" => {
                 assert_eq!(&p.export(name), symbol, "{row}");
                 rows += 1;
             }

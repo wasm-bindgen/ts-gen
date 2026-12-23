@@ -140,13 +140,14 @@
 //!
 //! A member's `"symbol"` is the name the language module imports or
 //! exports it by: its `"key"`, and under `mangle = <module>` (§19) the
-//! mangled symbol. Under `mangle` every name above is the symbol the
-//! language declares too: a `"module"` is the one module, a `"name"` and
-//! a `"trampoline"` are mangled, and the status `"groups"` stay the names
-//! the symbols are made from. A name the generator makes itself it mangles
-//! itself, by §19's rule: the two above, the key of a mono variant (§13)
-//! or of an arm variant (§7), and every protocol name the JSON doesn't
-//! give (the allocator, the termination flag, `tw:table`, `tw:ret`, ...).
+//! mangled symbol. Under `mangle` every name above is the one the
+//! language declares too: a `"module"` is the one module, a `"name"` is
+//! mangled, and so is a `"trampoline"` unless a `rename` gives it, which
+//! is as written. The status `"groups"` stay the names the symbols are
+//! made from. A name the generator makes itself it mangles itself, by
+//! §19's rule: the two above, the key of a mono variant (§13) or of an
+//! arm variant (§7), and every protocol name the JSON doesn't give (the
+//! allocator, the termination flag, `tw:table`, `tw:ret`, ...).
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -1250,7 +1251,7 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                     o.set("provided", Json::str(carrier(*c)))
                         .set(
                             "trampoline",
-                            Json::str(l.profile.export(l.profile.name(&protocol::call_export(ty)))),
+                            Json::str(l.profile.export(&protocol::call_export(ty))),
                         )
                         .some("box", box_)
                         .some("unbox", unbox)

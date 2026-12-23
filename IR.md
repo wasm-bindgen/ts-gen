@@ -2591,7 +2591,7 @@ generator. The IR is unchanged by it.
 | `tls.<export>` | a size in bytes: a per-thread static, by the global the language exports its address as, which each promising call has its own of (§16); needs `stack = bridge` |
 | `refs` | `externref` (default) \| `index`: a reference on the core wire is an `i32` table slot (§13); not with `throws = js` |
 | protocol names | defaults (§19), each overridable |
-| `mangle` | off (default) \| `<module>`: what the language imports from the bridge is all of the one module, and it and what the bridge reads of its exports are C identifiers (§19) |
+| `mangle` | off (default) \| `<module>`: what the language imports from the bridge is all of the one module, and it and the exports this spec names are C identifiers (§19) |
 
 Presets:
 
@@ -4450,10 +4450,12 @@ under any other profile, each by a **symbol**:
 * every import `(M, N)` the bridge provides, of any kind, an IR member's
   and a `tw` operation's alike, is of the module `<module>`, under
   `twi__<M>__<N>`;
-* every export `N` the bridge reads, but the memory, is under `twx__<N>`.
+* every export `N` this spec names, a key's and a `tw` name's, is under
+  `twx__<N>`.
 
-`M` and `N` are the import's module and name, and the export's name, in
-the tables above, after `rename`. `<M>` and `<N>` are those **escaped**:
+`M` and `N` are the import's module and name, the module after `rename`,
+and the export's name, in the tables above. `<M>` and `<N>` are those
+**escaped**:
 the name's UTF-8 bytes, where an ASCII letter or digit stands for itself
 and every other byte is `_` and its two lowercase hex digits. That's
 percent-encoding with `_` for `%`, and only letters and digits unreserved.
@@ -4466,7 +4468,7 @@ percent-encoding with `_` for `%`, and only letters and digits unreserved.
 | import | `("tw:table", "stack_base")` | `("env", "twi__tw_3atable__stack_5fbase")` |
 | export | `tw:call:fn(Event)` | `twx__tw_3acall_3afn_28Event_29` |
 | export | `tw:loop/next_sleep` | `twx__tw_3aloop_2fnext_5fsleep` |
-| export | `memory` | `memory` |
+| export | `memory`, `__stack_pointer` | as written |
 
 * A symbol matches `[A-Za-z_][A-Za-z0-9_]*`, and starts with a letter. It
   holds `__`, which C++ reserves to the implementation and C doesn't.
@@ -4492,13 +4494,21 @@ percent-encoding with `_` for `%`, and only letters and digits unreserved.
   the longest, the object constructor of `AiModels` (§7), is 2899, of a
   key of 2246.
 
+The symbols are of the names this spec gives the language to declare. An
+export the toolchain names is read as it is written, since the language
+can't declare it otherwise: the memory, `__stack_pointer` and the export
+of a `tls.<export>` (§16), and any export a `rename` names, which is
+there to give the toolchain's name for it. An import's group is renamed
+and then escaped, since a module of its own is what the toolchain can't
+import.
+
 The prefixes are the bridge's. An import of the module under `twi__` that
 doesn't read back, or that names nothing the bridge provides, is an error,
 as is one of another module that the bridge would provide unmangled. Any
 other import is the embedder's, of the module too: the toolchain's own
 (an imported memory, a stack pointer) are passed to `instantiate` under
-it, beside the bridge's. An export that isn't under `twx__` is the
-toolchain's own, which the bridge doesn't read, and one under it that
+it, beside the bridge's. Any other export that isn't under `twx__` is
+the toolchain's own, which the bridge doesn't read, and one under it that
 doesn't read back is an error.
 
 A module specifier is escaped into the symbol like a group. The language

@@ -1,6 +1,6 @@
 //! A profile (IR.md §12): a preset, or one with any of its settings moved,
-//! with some of its protocol names renamed, and at times with every name
-//! mangled.
+//! with some of its protocol names renamed, and at times with its names
+//! mangled, but those it renames an export to.
 
 use ts_gen_abi::profile::{
     BoxNone, Carrier, Eh, Encoding, MemoryWidth, Profile, Refs, Results, StrCarrier, Throws,

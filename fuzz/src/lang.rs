@@ -7,9 +7,10 @@
 //! sides sees what crosses. The exports are the IR's own and those the bridge
 //! asks for by name: a callback's trampoline, a handle's drop.
 //!
-//! Under `mangle` (§19) what the bridge provides and what it reads are
-//! symbols. `test:impl` is the embedder's and a `call:<key>` or a `test:`
-//! export the module's own, each under its name.
+//! Under `mangle` (§19) what the bridge provides is a symbol, and so is
+//! what it reads, but an export a `rename` names, which is as written.
+//! `test:impl` is the embedder's and a `call:<key>` or a `test:` export the
+//! module's own, each under its name.
 
 use std::fmt::Write;
 
@@ -236,14 +237,14 @@ fn imported(profile: &Profile, module: &str, name: &str) -> String {
 }
 
 /// The runtime under the profile's names (§12, §19): the exports the bridge
-/// reads, its memory, which is never a symbol, and its imports of the table.
+/// reads, each by its default, its memory, which is never a symbol, and its
+/// imports of the table.
 fn renamed(mut runtime: String, profile: &Profile) -> String {
     let export = |name: &str| format!("(export {})", wat_str(name));
     let memory = profile.name(protocol::MEMORY);
     runtime = runtime.replace(&export(protocol::MEMORY), &export(memory));
     for name in [protocol::REALLOC, protocol::FREE, protocol::TERMINATED] {
-        let to = profile.export(profile.name(name));
-        runtime = runtime.replace(&export(name), &export(&to));
+        runtime = runtime.replace(&export(name), &export(&profile.export(name)));
     }
     let table = format!("(import {} \"", wat_str(protocol::TABLE));
     let mut parts = runtime.split(&table);
@@ -257,9 +258,9 @@ fn renamed(mut runtime: String, profile: &Profile) -> String {
 }
 
 /// The pass-through language module of `ir` under `profile`, as WAT,
-/// exporting `asked` too, with a keyed member as its mono variants when
-/// `mono`. A protocol name is the profile's (§12). An error is a layout
-/// that can't be computed.
+/// exporting `asked` too, each a protocol export's default name, with a
+/// keyed member as its mono variants when `mono`. A protocol name is the
+/// profile's (§12). An error is a layout that can't be computed.
 pub fn passthrough(
     ir: &Ir,
     profile: &Profile,
@@ -398,11 +399,7 @@ pub fn passthrough(
             exports.push((key, l.member(k, &targs)?.core()));
         }
     }
-    for asked in asked {
-        // The bridge asks by the profile's name, for what the default
-        // names.
-        let renamed = profile.renames.iter().find(|(_, to)| *to == asked);
-        let name = renamed.map_or(asked, |(from, _)| from);
+    for name in asked {
         let f = if let Some(f) = l.fixed_op(None, name) {
             f
         } else if let Some(spelling) = name.strip_prefix("tw:call:") {
@@ -420,7 +417,7 @@ pub fn passthrough(
         } else {
             l.handle_op()?
         };
-        exports.push((asked.clone(), f));
+        exports.push((name.clone(), f));
     }
     for (x, (key, f)) in exports.iter().enumerate() {
         let lc = l.lang_core(f)?;

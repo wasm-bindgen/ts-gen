@@ -1,6 +1,7 @@
 //! Mangled names (IR.md §19), under a profile's `mangle = <module>`: every
-//! import the bridge provides and every export it reads, but the memory,
-//! as a C identifier, for a toolchain that can name nothing else.
+//! import the bridge provides and every export the spec names as a C
+//! identifier, for a toolchain that can name nothing else. An export the
+//! toolchain names is left as written ([`crate::profile::Profile::export`]).
 //!
 //! A name is escaped as its UTF-8 bytes, percent-encoded with `_` for `%`:
 //! an ASCII letter or digit stands for itself, and every other byte is `_`

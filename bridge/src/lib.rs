@@ -147,7 +147,8 @@ pub fn generate_opts(
     let mut owned = false;
 
     let mut g = Glue::new(&l, &f, ir, libs);
-    g.lang_exports = m.export_funcs.iter().map(|(n, _)| n.clone()).collect();
+    let keys = m.export_funcs.iter();
+    g.lang_exports = keys.filter_map(|(n, _)| profile.export_of(n)).collect();
     g.sides(&plan);
     let mut w = wat::Wat::new(&l, &f);
     let mut funcs = Vec::new();
@@ -425,7 +426,7 @@ pub fn generate_opts(
         .into_iter()
         .map(|d| {
             let ft = l.fixed_op(None, d).expect("a fixed export");
-            (profile.name(d).to_string(), ft)
+            (d.to_string(), ft)
         })
         .collect();
     check_entries(&l, &g, &driving, &m)?;
@@ -571,7 +572,7 @@ pub fn generate_opts(
         );
     }
     if listens {
-        let wake = prop("$X", &profile.export(profile.name(protocol::FUTURE_WAKE)));
+        let wake = prop("$X", &profile.export(protocol::FUTURE_WAKE));
         let _ = writeln!(
             js,
             "function $wake(w) {{\n  if (!$live()) return;\n{}\n}}",
@@ -590,11 +591,8 @@ pub fn generate_opts(
         let _ = writeln!(
             js,
             "const $loops = new $Loops((l, n) => {}(l, n), (l) => {}(l), $live);",
-            prop("$X", &profile.export(profile.name(protocol::LOOP_TICK))),
-            prop(
-                "$X",
-                &profile.export(profile.name(protocol::LOOP_NEXT_SLEEP))
-            ),
+            prop("$X", &profile.export(protocol::LOOP_TICK)),
+            prop("$X", &profile.export(protocol::LOOP_NEXT_SLEEP)),
         );
     }
     if !g.drops.is_empty() {
@@ -733,11 +731,15 @@ fn warnings(l: &Layouts<'_>, plan: &Plan<'_>) -> Vec<String> {
     out
 }
 
-/// An export as an error names it: under `mangle` (§19), with its symbol.
-fn exported(p: &Profile, name: &str) -> String {
-    match &p.mangle {
-        Some(_) => format!("`{name}` (`{}`)", p.export(name)),
-        None => format!("`{name}`"),
+/// The export `default` as an error names it: by the name the language
+/// declares, after its default where that is a symbol (§19).
+fn exported(p: &Profile, default: &str) -> String {
+    let name = p.export(default);
+    match p.export_of(&name) {
+        Some(of) if of == default && name != default && p.name(default) == default => {
+            format!("`{default}` (`{name}`)")
+        }
+        _ => format!("`{name}`"),
     }
 }
 
@@ -765,22 +767,20 @@ fn check_exports(
     let mut need = Vec::new();
     if memory {
         let memory = p.name(protocol::MEMORY);
-        need.push((memory, K::Memory, format!("`{memory}`")));
+        need.push((memory.to_string(), K::Memory, format!("`{memory}`")));
         for name in [protocol::REALLOC, protocol::FREE] {
-            need.push((p.name(name), K::Func, exported(p, p.name(name))));
+            need.push((p.export(name), K::Func, exported(p, name)));
         }
     }
     for (name, kind, what) in need {
-        if !m.exports(name, kind) {
+        if !m.exports(&name, kind) {
             return Err(Error::Module(format!("it must export {what} ({kind:?})")));
         }
     }
     // The table and its allocator were once the language's.
-    if let Some((name, _, _)) = m
-        .exports
-        .iter()
-        .find(|(n, _, _)| n == protocol::TABLE || n.starts_with(protocol::TABLE_GROUP))
-    {
+    let table = |n: &str| n == protocol::TABLE || n.starts_with(protocol::TABLE_GROUP);
+    let named = m.exports.iter().filter_map(|(n, _, _)| p.export_of(n));
+    if let Some(name) = named.into_iter().find(|n| table(n)) {
         return Err(Error::Module(format!(
             "it exports `{name}`, but the bridge defines `tw:table`, its bases and its allocator, which the language imports from `tw:table` (IR.md §14)"
         )));
@@ -814,18 +814,18 @@ fn check_exports(
     }
     if p.termination_flag {
         // §15: the address of a state byte with a memory, else the state.
-        let name = p.name(protocol::TERMINATED);
+        let name = p.export(protocol::TERMINATED);
         let want = match p.memory {
             Some(MemoryWidth::M64) => (wasmparser::ValType::I64, false),
             Some(MemoryWidth::M32) => (wasmparser::ValType::I32, false),
             None => (wasmparser::ValType::I32, true),
         };
-        if m.global(name) != Some(want) {
+        if m.global(&name) != Some(want) {
             let (ty, mutable) = want;
             let mutable = if mutable { "mutable" } else { "immutable" };
             return Err(Error::Module(format!(
                 "the termination flag needs an exported {mutable} `{ty}` global {}",
-                exported(p, name)
+                exported(p, protocol::TERMINATED)
             )));
         }
     }
@@ -901,7 +901,7 @@ fn check_entries(
         want.push((d, l.handle_op()?));
     }
     for (name, ft) in want {
-        let Some(got) = m.export_func(name) else {
+        let Some(got) = m.export_func(&l.profile.export(name)) else {
             return Err(Error::Module(format!(
                 "it must export {}",
                 exported(l.profile, name)
@@ -986,8 +986,8 @@ fn instantiate(
     let names = format!(
         "{{ memory: {}, realloc: {}, free: {} }}",
         js_str(p.name(protocol::MEMORY)),
-        js_str(&p.export(p.name(protocol::REALLOC))),
-        js_str(&p.export(p.name(protocol::FREE))),
+        js_str(&p.export(protocol::REALLOC)),
+        js_str(&p.export(protocol::FREE)),
     );
     let mut s = String::new();
     let mut modules: Vec<&str> = Vec::new();
@@ -1117,7 +1117,7 @@ fn instantiate(
         );
     }
     if p.termination_flag {
-        let g = prop("instance.exports", &p.export(p.name(protocol::TERMINATED)));
+        let g = prop("instance.exports", &p.export(protocol::TERMINATED));
         let state = if p.memory.is_some() {
             format!("$L.u8()[Number({g}.value)]")
         } else {

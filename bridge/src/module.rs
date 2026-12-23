@@ -2,9 +2,10 @@
 //! with each function import's type resolved structurally so it compares
 //! against the layout, and what it exports.
 //!
-//! Under `mangle` (§19) the names are read back here, so the rest of the
-//! bridge generator takes a mangled module as it takes any other, and
-//! mangles again only where the glue names an import or an export.
+//! Under `mangle` (§19) an import's name is read back here, so the rest of
+//! the bridge generator plans a mangled module as it plans any other. An
+//! export keeps the name the module declares it by, which is what the
+//! generator asks for and the glue reads: `Profile::export`'s.
 
 use std::cell::RefCell;
 
@@ -106,22 +107,19 @@ impl Module {
                 Payload::ExportSection(r) => {
                     for e in r {
                         let e = e.map_err(wasm)?;
-                        // The memory is never a symbol, and unmangled, all
-                        // but it is the toolchain's own.
-                        let name = match &profile.mangle {
-                            Some(_) if e.kind == ExternalKind::Memory => e.name.to_string(),
-                            Some(_) if e.name.starts_with(mangle::EXPORT) => {
-                                mangle::export_of(e.name).ok_or_else(|| {
-                                    Error::Module(format!(
-                                        "the export `{}`: not a mangled export, which is all `mangle` has under `{}` (IR.md §19)",
-                                        e.name,
-                                        mangle::EXPORT
-                                    ))
-                                })?
-                            }
-                            Some(_) => continue,
-                            None => e.name.to_string(),
-                        };
+                        // A name under the prefix is a symbol, but the
+                        // memory's, which the toolchain gives.
+                        let symbol = profile.mangle.is_some()
+                            && e.kind != ExternalKind::Memory
+                            && e.name.starts_with(mangle::EXPORT);
+                        if symbol && mangle::export_of(e.name).is_none() {
+                            return Err(Error::Module(format!(
+                                "the export `{}`: not a mangled export, which is all `mangle` has under `{}` (IR.md §19)",
+                                e.name,
+                                mangle::EXPORT
+                            )));
+                        }
+                        let name = e.name.to_string();
                         m.exports.push((name, e.kind, e.index));
                     }
                 }

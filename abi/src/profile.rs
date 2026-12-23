@@ -159,8 +159,8 @@ pub struct Profile {
     /// Protocol name overrides, default name → name.
     pub renames: BTreeMap<String, String>,
     /// `mangle = <module>` (§19): the language imports what the bridge
-    /// provides from this one module and exports what the bridge reads,
-    /// but its memory, under [`crate::mangle`]d names.
+    /// provides from this one module, and it and the exports this spec
+    /// names are under [`crate::mangle`]d names.
     pub mangle: Option<String>,
 }
 
@@ -272,12 +272,28 @@ impl Profile {
         }
     }
 
-    /// The export `name` as the language module declares it, already the
-    /// profile's. The memory's isn't mangled: it is [`Profile::name`]'s.
-    pub fn export(&self, name: &str) -> String {
+    /// The export `default`, a key or a protocol export's default name, as
+    /// the language module declares it: the name a `rename` gives it, as
+    /// written, and otherwise under `mangle` its symbol. What the toolchain
+    /// names isn't the profile's to mangle: the memory, the stack pointer
+    /// and a `tls` export are [`Profile::name`]'s, and theirs.
+    pub fn export(&self, default: &str) -> String {
+        match (self.renames.get(default), &self.mangle) {
+            (Some(to), _) => to.clone(),
+            (None, Some(_)) => crate::mangle::export(default),
+            (None, None) => default.into(),
+        }
+    }
+
+    /// The default name of the export the language module declares as
+    /// `name`, `None` for one that is the toolchain's own under `mangle`.
+    pub fn export_of(&self, name: &str) -> Option<String> {
+        if let Some((default, _)) = self.renames.iter().find(|(_, to)| *to == name) {
+            return Some(default.clone());
+        }
         match &self.mangle {
-            Some(_) => crate::mangle::export(name),
-            None => name.into(),
+            Some(_) => crate::mangle::export_of(name),
+            None => Some(name.into()),
         }
     }
 

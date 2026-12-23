@@ -41,17 +41,17 @@ for (const name of [
   assert.ok(imported.includes(name), `${name}: ${imported}`);
 }
 
-// So is every export but the memory and the test's own.
+// So is every export, but the memory, the test's own, and the one a
+// `rename` gives, which is as written.
 const own = /^(call|test):/;
 const exports = WebAssembly.Module.exports(language).filter((e) => e.name !== "memory" && !own.test(e.name));
-for (const e of exports) {
+const symbols = exports.filter((e) => e.name.startsWith("twx__"));
+assert.deepEqual(exports.filter((e) => !symbols.includes(e)).map((e) => e.name), ["__free"]);
+for (const e of symbols) {
   assert.match(e.name, symbol);
-  assert.ok(e.name.startsWith("twx__"), e.name);
 }
-const exported = exports.map((e) => demangle(e.name)[0]);
-// A rename applies first.
+const exported = symbols.map((e) => demangle(e.name)[0]);
 assert.deepEqual(exported.sort(), [
-  "__free",
   "app.echo(str)",
   "tw:call:fn(u32)",
   "tw:drop:fn(u32)",
@@ -66,7 +66,7 @@ const impl = {
   "tw:drop:fn(u32)": () => {},
   "app.echo(str)": (p, n) => L.own(L.takeStr(p, n) + "?"),
 };
-const names = { "tw:free": "twx___5f_5ffree", "tw:realloc": "twx__tw_3arealloc" };
+const names = { "tw:free": "__free", "tw:realloc": "twx__tw_3arealloc" };
 L = lang(instantiate(language, compile("bridge.wasm"), { env: impl }), names);
 
 const t = new Timer();

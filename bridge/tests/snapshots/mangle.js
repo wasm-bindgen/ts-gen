@@ -690,7 +690,7 @@ export function instantiate(language, bridge, imports = {}) {
   $X = instance.exports;
   $E[0] = $X.twx__tw_3acall_3afn_28u32_29;
   $E[1] = $X.twx__app_2eecho_28str_29;
-  $L = new $Lang(instance.exports, { memory: "memory", realloc: "twx__tw_3arealloc", free: "twx___5f_5ffree" }, false, $B.ttable);
+  $L = new $Lang(instance.exports, { memory: "memory", realloc: "twx__tw_3arealloc", free: "__free" }, false, $B.ttable);
   $flag = () => $L.u8()[Number(instance.exports.twx__tw_3aterminated.value)] !== 0;
   $setDead = () => {
     $L.u8()[Number(instance.exports.twx__tw_3aterminated.value)] = 1;
