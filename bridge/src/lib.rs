@@ -790,6 +790,14 @@ fn check_exports(
                 "`stack = bridge` needs an exported mutable `{ty}` global `{name}`"
             )));
         }
+        // A per-thread static is given by its address.
+        for name in p.tls.keys() {
+            if m.global(name) != Some((ty, false)) {
+                return Err(Error::Module(format!(
+                    "`tls.{name}` needs an exported immutable `{ty}` global `{name}`"
+                )));
+            }
+        }
     }
     if p.termination_flag {
         // §15: the address of a state byte with a memory, else the state.
@@ -1062,11 +1070,18 @@ fn instantiate(
         );
     }
     if p.stack == Stack::Bridge {
-        // The stack's top is its pointer before any call (§16).
+        // The stack's top is its pointer before any call (§16), and a
+        // thread's first statics are what they hold then.
+        let tls: Vec<String> = p
+            .tls
+            .iter()
+            .map(|(name, bytes)| format!("[{}, {bytes}]", prop("instance.exports", name)))
+            .collect();
         let _ = writeln!(
             s,
-            "  $K = new $Stack($L, {});",
-            prop("instance.exports", p.name(protocol::STACK_POINTER))
+            "  $K = new $Stack($L, {}, [{}]);",
+            prop("instance.exports", p.name(protocol::STACK_POINTER)),
+            tls.join(", ")
         );
     }
     if p.termination_flag {

@@ -2457,6 +2457,7 @@ generator. The IR is unchanged by it.
 | `throws` | `tag` (default) \| `js` \| `status` (§15) |
 | `jspi` | off (default) \| on: the language may suspend in `tw:future suspend` and `suspend_list` (§16) |
 | `stack` | `language` (default) \| `bridge`: who keeps the language's shadow stack across a suspension (§16); `bridge` needs `jspi = on` and a linear memory |
+| `tls.<export>` | a size in bytes: a per-thread static, by the global the language exports its address as, which each promising call has its own of (§16); needs `stack = bridge` |
 | `refs` | `externref` (default) \| `index`: a reference on the core wire is an `i32` table slot (§13); not with `throws = js` |
 | protocol names | defaults (§19), each overridable |
 
@@ -3777,13 +3778,59 @@ Under `stack = bridge`:
   termination or by a future that never settles, leaks nothing there and
   frees nothing twice: its frames go with its stack.
 
+Per-thread statics (`tls.<export> = <bytes>`):
+
+A runtime may keep more per-thread state in linear memory than its stack:
+an arena used as a stack, the head of a scope or drop list, a chain of
+export frames. Compiled without atomics a `thread_local` is a static at a
+fixed address, which every call shares as it does the stack: a call
+entered while another is parked goes on in that one's arena, and the one
+that finishes first resets the watermark under the other.
+
+Under `stack = bridge` each `tls.<export> = <bytes>` names such a static.
+`<export>` is an immutable global of the pointer's type that the language
+exports, holding the static's address (wasm-ld's `--export=<symbol>` on a
+data symbol), and `<bytes>` is its size. A promising call is then a thread
+of its own:
+
+* **The fresh statics** are what the statics hold once the language is
+  instantiated: what a new thread starts on.
+* **A promising call starts on the fresh statics**, before the language's
+  export runs, and those it was entered over are set aside: its caller's,
+  or the event loop's. It doesn't go on in its caller's. A call entered
+  under a synchronous caller would share that caller's arena, and be
+  written over once the caller goes on.
+* **A suspension takes the call's statics** with its frames, and puts back
+  those the call ran over.
+* **Resumed, the call runs over the statics that are there**, the event
+  loop's, which are set aside, and its own go back with its frames, before
+  anything else runs.
+* **When the call returns or is unwound**, the statics it ran over go
+  back, and its own are dropped. A suspension that throws leaves them as
+  they were.
+* **Everything else runs on the statics that are current**: a synchronous
+  export, `tw:realloc`, `tw:free`, a drop, a tick, a wake. Those are the
+  running call's when it's entered from inside one, and the event loop's
+  otherwise.
+
+A language built with atomics keeps its thread-locals behind `__tls_base`
+instead, a global, which no entry covers.
+
 What the language must not do:
 
-* **A parked call's frames aren't addressable.** An address in a frame is
-  good to the call it belongs to, while that call runs. The language
-  doesn't hand one to what uses it across a suspension: JS, which is lent
-  memory for one synchronous call only (§11), another call, or a structure
-  another call reads (a wait queue's node on the stack).
+* **A parked call's frames and statics aren't addressable.** An address
+  in a frame is good to the call it belongs to, while that call runs, and
+  the address of a static reads the statics of whatever call is running.
+  The language doesn't hand either to what uses it across a suspension:
+  JS, which is lent memory for one synchronous call only (§11), another
+  call, or a structure another call reads (a wait queue's node on the
+  stack).
+* **A call's statics end with it.** What they come to own, an arena made
+  on first use, is the call's to release before it returns, and is lost
+  with a call that's unwound or left parked.
+* **The allocator keeps nothing in the statics.** The bridge allocates a
+  call's arguments with `tw:realloc` before the call is entered, on the
+  statics of what calls it, and the call frees them on its own.
 * **The pointer is the whole of the stack's state.** The bridge keeps the
   one global. A second stack, or a table of the language's own with a
   stack range, is still the language's to keep. Nothing of `tw:table` is:
@@ -4246,6 +4293,7 @@ Notation in the tables:
 | `memory` | memory | linear memory configured |
 | `tw:terminated` | global: immutable `ptr` address (linear memory) or mutable `i32` state (GC, no memory) | termination flag option |
 | `__stack_pointer` | global: mutable `ptr` | `stack = bridge` (§16) |
+| the `<export>` of a `tls.<export>` | global: immutable `ptr`, an address | per `tls.<export>` (§16); the language's own name, not renamed |
 | `tw:loop/tick` | `(i32 loop, i32 max) -> i32` | async used |
 | `tw:loop/next_sleep` | `(i32 loop) -> W(u53?)` | async used |
 | `tw:future/wake` | `(i32 waker)` | async used |

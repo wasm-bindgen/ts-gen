@@ -106,6 +106,15 @@ The bridge moves a parked call's frames out of the memory and puts them
 back where they were once it resumes (IR.md §16). The language exports its
 stack pointer and its memory, and nothing more.
 
+A runtime's per-thread statics (an arena's watermark, a scope list's head)
+are shared the same way. Each one is exported by its address and given
+with its size, and every call that can suspend then has its own:
+
+```sh
+wasm-ld ... --export=__stack_pointer --export=arena_watermark
+ts-gen ... --profile "jspi = on, stack = bridge, tls.arena_watermark = 8"
+```
+
 ## Runtime requirements
 
 The glue targets the current Wasm platform: WasmGC, exception handling with

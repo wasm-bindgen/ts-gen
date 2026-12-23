@@ -975,6 +975,9 @@ fixtures! {
     jspi_stack_language => "jspi-stack-language",
     jspi_stack_js => "jspi-stack-js",
     jspi_stack64 => "jspi-stack64",
+    jspi_tls => "jspi-tls",
+    jspi_tls_shared => "jspi-tls-shared",
+    jspi_tls64 => "jspi-tls64",
     status_jspi_terminated => "status-jspi-terminated",
     status_terminated => "status-terminated",
     status_jspi_single => "status-jspi-single",
@@ -1148,6 +1151,35 @@ fn stack_needs_its_pointer() {
     assert_eq!(err(&sp("sp", "(mut i32)"), &renamed), "");
     let wide = "(memory (export \"memory\") i64 1) (global (export \"__stack_pointer\") (mut i64) (i64.const 0))";
     assert_eq!(err(wide, &format!("memory = 64, {stack}")), "");
+
+    // A per-thread static is an immutable global of the pointer's type,
+    // its address, under the language's own name.
+    let tls = format!("{stack}, tls.arena = 8");
+    let with = |arena: &str| format!("{} {arena}", sp("__stack_pointer", "(mut i32)"));
+    let needs = "`tls.arena` needs an exported immutable `i32` global `arena`";
+    assert!(
+        err(&with(""), &tls).contains(needs),
+        "{}",
+        err(&with(""), &tls)
+    );
+    let mutable = "(global (export \"arena\") (mut i32) (i32.const 64))";
+    assert!(err(&with(mutable), &tls).contains(needs));
+    let wide_arena = "(global (export \"arena\") i64 (i64.const 64))";
+    assert!(err(&with(wide_arena), &tls).contains(needs));
+    assert_eq!(
+        err(
+            &with("(global (export \"arena\") i32 (i32.const 64))"),
+            &tls
+        ),
+        ""
+    );
+    assert_eq!(
+        err(
+            &format!("{wide} {wide_arena}"),
+            &format!("memory = 64, {tls}")
+        ),
+        ""
+    );
 }
 
 /// The bridge defines `tw:table` (§14): the language imports it, and an

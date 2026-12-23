@@ -2643,8 +2643,8 @@ const DEPTH_OUT: &str = "(global.set $depth (i32.sub (global.get $depth) (i32.co
 /// whose stack suspended empty scratch on its way out. JS restores all
 /// three around a promising call, which returns at its first suspension
 /// to whatever was running. Under `stack = bridge` the stash holds the
-/// language's shadow frames too, and `rest` empties its stack as `leave`
-/// does scratch.
+/// language's shadow frames and per-thread statics too, and `rest`
+/// empties its stack as `leave` does scratch.
 const JSPI: &str = r#"  (global $base (export "base") (mut i32) (i32.const 0))
   (global $tbase (export "tbase") (mut i32) (i32.const 0))
   (global $suspended (export "suspended") (mut i32) (i32.const 0))

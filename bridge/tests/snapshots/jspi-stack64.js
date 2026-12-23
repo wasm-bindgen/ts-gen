@@ -376,62 +376,93 @@ function $abandon() {
 }
 
 // The language's shadow stack under `stack = bridge` (§16), which a parked
-// call's frames are moved out of. `base` is where the innermost promising
-// call on the Wasm stack found the pointer, 0 with none on it, and `top`
-// the pointer with no Wasm on the stack.
+// call's frames are moved out of, and its per-thread statics, `tls`, each
+// an address global and a size, which every promising call has its own
+// of. `call` is the innermost promising call on the Wasm stack: the
+// pointer it was entered at, and the statics of what it runs over. `top`
+// is the pointer with no Wasm on the stack, and `fresh` the statics a
+// call starts on.
 class $Stack {
-  constructor(lang, sp) {
+  constructor(lang, sp, tls) {
     this.lang = lang;
     this.sp = sp;
-    this.base = 0;
+    this.tls = tls.map(([at, n]) => [this.address(at.value), n]);
+    this.call = null;
     this.top = this.get();
+    this.fresh = this.statics();
   }
 
   // An `i32` global reads signed.
-  get() {
-    const v = this.sp.value;
+  address(v) {
     return this.lang.wide ? Number(v) : v >>> 0;
+  }
+
+  get() {
+    return this.address(this.sp.value);
   }
 
   set(v) {
     this.sp.value = this.lang.p(v);
   }
 
-  // A promising call's entry: the frames from here down are its own.
+  // Copies: a view wouldn't outlive the memory's growth.
+  statics() {
+    const u8 = this.lang.u8();
+    return this.tls.map(([at, n]) => u8.slice(at, at + n));
+  }
+
+  put(statics) {
+    const u8 = this.lang.u8();
+    this.tls.forEach(([at], i) => u8.set(statics[i], at));
+  }
+
+  // A promising call's entry: the frames from here down are its own, on
+  // statics of its own.
   enter() {
-    const at = [this.base, this.get()];
-    this.base = at[1];
+    const at = [this.call, this.get()];
+    this.call = { base: at[1], under: this.statics() };
+    this.put(this.fresh);
     return at;
   }
 
-  // Its caller's again, where it returns or first suspends. What unwound
-  // it may have left its frames on the stack.
+  // Its caller's again, where it returns or first suspends, which has
+  // put the caller's statics back already. What unwound it may have left
+  // its frames on the stack.
   leave(at) {
-    this.base = at[0];
+    if (this.call) this.put(this.call.under);
+    this.call = at[0];
     this.set(at[1]);
   }
 
-  // A suspension takes the call's frames, `[sp, base)`, as a copy: a view
-  // wouldn't outlive the memory's growth. It leaves the stack empty, as
-  // the event loop finds it; a first one returns to the call's caller
-  // instead, where `leave` puts the caller's back.
+  // A suspension takes the call's frames, `[sp, base)`, and its statics,
+  // and leaves what the call ran over. Outside a promising call nothing
+  // is one's to take, and the suspension throws.
   park() {
+    const call = this.call;
+    if (!call) return null;
     const sp = this.get();
-    const frames = { sp, base: this.base, bytes: this.lang.u8().slice(sp, this.base) };
+    const bytes = this.lang.u8().slice(sp, call.base);
+    const frames = { sp, base: call.base, bytes, statics: this.statics() };
     this.rest();
     return frames;
   }
 
+  // Resumed, or put back where its suspension threw: it runs over what
+  // is there.
   resume(frames) {
     this.lang.u8().set(frames.bytes, frames.sp);
     this.set(frames.sp);
-    this.base = frames.base;
+    this.call = { base: frames.base, under: this.statics() };
+    this.put(frames.statics);
   }
 
-  // The event loop's: nothing is on the stack.
+  // The stack without the call on it, empty: a first suspension returns
+  // to the call's caller instead, where `leave` puts the pointer back
+  // under the caller's frames.
   rest() {
+    if (this.call) this.put(this.call.under);
+    this.call = null;
     this.set(this.top);
-    this.base = 0;
   }
 }
 
@@ -658,7 +689,7 @@ export function instantiate(language, bridge, imports = {}) {
   $E[0] = $promising($B.p0);
   $E[1] = $X["app.dirty()"];
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, true, $B.ttable);
-  $K = new $Stack($L, instance.exports.__stack_pointer);
+  $K = new $Stack($L, instance.exports.__stack_pointer, []);
   return instance;
 }
 
