@@ -55,7 +55,8 @@ struct Site {
     /// Inside another union of the use, which is the one the use names.
     nested: bool,
     /// Where it is as the source writes it, which a warning says:
-    /// `Owner.member`.
+    /// `Owner.member`, and a parameter after its callable
+    /// (`Owner.member.param`).
     at: String,
 }
 
@@ -733,7 +734,11 @@ impl<'a> Pass<'a> {
                     let method = matches!(m.kind, abi::MemberKind::Method(_));
                     let member = owner.filter(|_| method).map(|_| name);
                     let site = Site::param(owner.or(Some(name)), member, &p.name);
-                    site.wrote(of.or(Some(wrote)), &p.name)
+                    let at = of.into_iter().chain([wrote, &p.name]);
+                    Site {
+                        at: at.collect::<Vec<_>>().join("."),
+                        ..site
+                    }
                 }
             };
             p.ty = self.fix(&p.ty, &inner, &site);

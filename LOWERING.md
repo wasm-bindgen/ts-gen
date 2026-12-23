@@ -3167,8 +3167,13 @@ export class Counter extends DurableObject {
 
 Whatever the IR producer (`src/lower`) reads less precisely than the
 TypeScript says, by widening, dropping or merging, it reports as a
-warning located at its use (`` `Owner.Anchor` ``), so every known loss
-can be reviewed and later improved on. `ts-gen` prints each one
+warning located at its use, so every known loss can be reviewed and
+later improved on. The location is in the names the source writes:
+`` `Owner.member` `` (`` `Owner.new` `` a constructor), a function, a
+variable or an alias by its name alone, and a parameter or a type
+parameter after what it is one of (`` `Owner.member.param` ``,
+`` `function.param` ``, `` `Owner.T` ``), since its own name alone
+declares nothing to look up. `ts-gen` prints each one
 (`[ts-gen] ir: …`) whatever it goes on to emit: a generator is given the
 IR, and repeats none of them. The head of
 `tests/fixtures/workers-types.tw` lists them for workers-types. The kinds

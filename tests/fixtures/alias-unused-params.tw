@@ -1,11 +1,11 @@
 // ts-gen-wasm-bindgen
 // parse (x1) warning: `T & { __brand: B }` reads without its inline object type, whose members are dropped
 // parse (x1) warning: Conditional types are not supported, reading as an untyped value
-// `value`: the literal type `"id"` widens to `str`
-// `value`: `conditional type` has no IR type and reads as `Any`
-// `c`: `never` as a type argument reads as `unit`
-// `d`: `never` as a type argument reads as `unit`
-// `f`: `never` as a type argument reads as `unit`
+// `brand.value`: the literal type `"id"` widens to `str`
+// `erase.value`: `conditional type` has no IR type and reads as `Any`
+// `defaults.c`: `never` as a type argument reads as `unit`
+// `defaults.d`: `never` as a type argument reads as `unit`
+// `defaults.f`: `never` as a type argument reads as `unit`
 // `Holder.get`: `conditional type` has no IR type and reads as `Any`
 // `Holder.entry`: `conditional type` has no IR type and reads as `Any`
 // `type Erased`: `conditional type` has no IR type, so the alias is not lowered

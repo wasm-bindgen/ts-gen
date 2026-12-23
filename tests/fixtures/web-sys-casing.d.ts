@@ -59,8 +59,8 @@ declare class Element {
   innerHTML: string;
 }
 
-// Two names that case alike are numbered: the first declared keeps the
-// name.
+// Two names that case alike are numbered: the one spelled as the Rust
+// name keeps it.
 declare class URL {
   constructor(url: string);
   static canParse(url: string): boolean;
@@ -70,3 +70,10 @@ declare class Url {
 }
 
 declare function requestLimits(limits: GPUSupportedLimits, size: GPUSize): URL;
+
+// A type parameter is cased as a type is, on an alias as on a class.
+type Handler<PARAMS> = (p: PARAMS) => void;
+type Pair<TKey, T_VALUE> = [TKey, T_VALUE];
+type Maybe<t> = t | null;
+declare function on(h: Handler<string>): Pair<string, number>;
+declare function maybe(): Maybe<string>;

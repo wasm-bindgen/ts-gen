@@ -4,6 +4,7 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
 use proc_macro2::TokenStream;
 
@@ -312,6 +313,10 @@ pub(crate) struct Names {
     /// The other names a module exports a type under, and a namespace.
     aliases: HashMap<Location, Vec<String>>,
     mod_aliases: HashMap<Location, Vec<String>>,
+    /// The names each `module` block's export list gives a declaration,
+    /// a block `--external` maps among them, which the surface is
+    /// without.
+    exported: Rc<HashMap<Location, Vec<String>>>,
     /// The functions and statics of each Rust module.
     values: HashMap<Vec<String>, Scope>,
     /// The statics each Rust module declares.
@@ -327,6 +332,23 @@ impl Names {
     /// The names of what `gen` emits of `items`.
     pub(crate) fn build(gen: &Gen<'_>, items: &[Decl]) -> Names {
         let mut names = Names::default();
+        let mut exported: HashMap<Location, Vec<String>> = HashMap::new();
+        for d in items {
+            let Decl::Module(m) = d else { continue };
+            for d in &m.items {
+                let loc = Location {
+                    module: Some(m.spec.clone()),
+                    path: d.name().into_iter().map(Into::into).collect(),
+                };
+                for name in m.exported_as(d) {
+                    let listed = exported.entry(loc.clone()).or_default();
+                    if !listed.iter().any(|n| n == name) {
+                        listed.push(name.into());
+                    }
+                }
+            }
+        }
+        names.exported = Rc::new(exported);
         let (mut values, mut types) = (Vec::new(), Vec::new());
         names.container(gen, items, &At::default(), &mut values, &mut types);
         names.claim_types(types);
@@ -472,8 +494,9 @@ impl Names {
         module: &[String],
         pending: &mut Vec<PendingType>,
     ) {
+        let lists = self.exported.clone();
         let public = |loc: &Location| {
-            let mut names = gen.surface.exported_as(loc).to_vec();
+            let mut names = lists.get(loc).cloned().unwrap_or_default();
             names.sort_by_key(|n| n == "default");
             names
         };
@@ -489,7 +512,6 @@ impl Names {
             let loc = at.loc(name);
             let exported = public(&loc);
             match d {
-                Decl::Namespace(_) if gen.surface.namespace(&loc).is_none() => {}
                 Decl::Namespace(_) => {
                     let own = own_js(&loc);
                     let named = exported.iter().find(|n| *n != "default");
@@ -658,17 +680,17 @@ impl<'a> Gen<'a> {
     /// Whether the output declares a type for `d`, a class, enum or alias
     /// at `loc`: one its surface holds that stands for no other crate's.
     pub(crate) fn declares(&self, d: &Decl, loc: &Location) -> bool {
-        self.names(d, loc) && self.surface.ty(loc).is_some()
+        let stub = matches!(d, Decl::Class(c) if self.stands_for_external(c, loc));
+        !stub && self.surface.ty(loc).is_some()
     }
 
     /// Whether the type `d` at `loc` has a name of its Rust module: every
     /// type of the IR, held or not, so that what is exported renames
     /// none. One that stands for another crate's has that crate's name,
-    /// unless a mapping of its module names it by this one.
+    /// unless a mapping of its module or namespace names it by this one.
     fn names(&self, d: &Decl, loc: &Location) -> bool {
-        let mapped = |m: &String| self.externalised.contains(m);
-        loc.module.as_ref().is_some_and(mapped)
-            || !matches!(d, Decl::Class(c) if self.stands_for_external(c, loc))
+        let stub = matches!(d, Decl::Class(c) if self.stands_for_external(c, loc));
+        !stub || self.named_by_mapping(loc)
     }
 
     /// The names the function or static `m`, declared at `at`, is bound

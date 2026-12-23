@@ -6936,16 +6936,107 @@ type MY_ALIAS = { a: typeof URL };
             "Scope.URL",
             "Scope.innerHTML",
             "Scope.get_it",
-            "Scope.MY_PARAM",
-            "other",
+            "Scope.get_it.MY_PARAM",
+            "top_fn.other",
             "MY_CONST",
             "MY_ALIAS.a",
             "Box.URL",
-            "Box.MY_PARAM",
+            "Box.fetch_it.MY_PARAM",
             "Box.fetch_it",
             "top_fn.MY_PARAM",
             "top_fn",
         ],
+        "{:#?}",
+        lowered.diagnostics
+    );
+}
+
+/// A warning at a parameter names the callable it is one of, a function
+/// or `Owner.method`, and then the parameter: its own name alone is of
+/// nothing the source declares. Both passes that warn of one say so, the
+/// lowering of its type (`typeof URL`) and the naming of its union's
+/// enum (`T | number`).
+#[test]
+fn a_warning_at_a_parameter_names_its_callable() {
+    let (module, gctx) = crate::parse_source(
+        r#"
+declare class URL {}
+declare function walk(node: typeof URL, ...rest: (typeof URL)[]): void;
+declare function node(node: typeof URL): void;
+declare function put<T>(put: T | number): void;
+interface Tree {
+  walk(node: typeof URL, ...rest: (typeof URL)[]): void;
+  Tree(node: typeof URL): void;
+}
+declare class Graph {
+  constructor(node: typeof URL);
+  static of(node: typeof URL): void;
+}
+interface Box<T> {
+  put(node: T | number): void;
+  Box(node: T | string): void;
+}
+"#,
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let mut at: Vec<&str> = lowered
+        .diagnostics
+        .iter()
+        .filter_map(|d| d.split('`').nth(1))
+        .collect();
+    at.sort_unstable();
+    at.dedup();
+    assert_eq!(
+        at,
+        [
+            "Box.Box.node",
+            "Box.put.node",
+            "Graph.new.node",
+            "Graph.of.node",
+            "Tree.Tree.node",
+            "Tree.walk.node",
+            "Tree.walk.rest",
+            "node.node",
+            "put.put",
+            "walk.node",
+            "walk.rest",
+        ],
+        "{:#?}",
+        lowered.diagnostics
+    );
+}
+
+/// A warning at a type parameter, of its bound or its default, names
+/// what declares it the same way: a type, a function or `Owner.method`.
+#[test]
+fn a_warning_at_a_type_parameter_names_what_declares_it() {
+    let (module, gctx) = crate::parse_source(
+        r#"
+declare class URL {}
+declare function pick<T = typeof URL>(): void;
+interface Tree<T = typeof URL> {
+  walk<T = typeof URL>(): void;
+}
+declare class Graph<T = typeof URL> {
+  static of<T = typeof URL>(): void;
+}
+"#,
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let mut at: Vec<&str> = lowered
+        .diagnostics
+        .iter()
+        .filter_map(|d| d.split('`').nth(1))
+        .collect();
+    at.sort_unstable();
+    at.dedup();
+    assert_eq!(
+        at,
+        ["Graph.T", "Graph.of.T", "Tree.T", "Tree.walk.T", "pick.T"],
         "{:#?}",
         lowered.diagnostics
     );

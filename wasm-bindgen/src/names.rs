@@ -161,6 +161,16 @@ fn reserved(name: &str) -> bool {
     JS_SYS_RESERVED.contains(&name) || RUST_PRELUDE_RESERVED.contains(&name)
 }
 
+/// The name a type declared as `name` is read by from outside its
+/// bindings: its own, which one moved aside is re-exported under, unless
+/// it is a prelude's, which is not re-exported.
+fn public(name: &str) -> String {
+    match RUST_PRELUDE_RESERVED.contains(&name) {
+        true => format!("{name}_"),
+        false => name.to_string(),
+    }
+}
+
 /// The identifier of a type named `name`: one named like something the
 /// output spells bare is moved aside.
 fn aside(name: &str) -> syn::Ident {
@@ -271,9 +281,11 @@ impl<'a> Gen<'a> {
             let id = ident(name);
             quote! { #id }
         };
-        // The name its own bindings declare it under, which a mapping of
-        // its module or namespace names it by.
+        // The name its own bindings declare it under, and the one they
+        // have it by from outside, which a mapping of its module or
+        // namespace names it by.
         let rust = self.names.ty(loc);
+        let public = public(&rust);
         // A path to a type the `js_sys` glob import brings in names it
         // bare, and any other is used as that name.
         let used = |path: String| {
@@ -291,16 +303,29 @@ impl<'a> Gen<'a> {
                 let own = self.rust_mod(Some(m), &[]).len();
                 let mods = self.rust_mod(Some(m), ns);
                 let mods = mods[own..].iter().map(|ns| format!("{ns}::"));
-                let within: String = mods.chain([rust.clone()]).collect();
+                let within: String = mods.chain([public]).collect();
                 Some(used(self.externals.resolve(name, &within, m)?.path))
             }
             (None, _) => {
                 let path = self
                     .externals
-                    .resolve_qualified(&loc.path.join("."), &rust)?;
+                    .resolve_qualified(&loc.path.join("."), &public)?;
                 Some((path.path.parse().ok()?, None))
             }
             (Some(_), _) => None,
+        }
+    }
+
+    /// Whether the path [`Gen::external_of`] has for `loc` is made from
+    /// the type's Rust name: by a mapping of its module or of its
+    /// namespace, which give it the name its own bindings number it to.
+    pub(crate) fn named_by_mapping(&self, loc: &Location) -> bool {
+        match (&loc.module, loc.path.as_slice()) {
+            (Some(m), [ns @ .., name]) if ns.is_empty() || self.externalised.contains(m) => {
+                self.externals.names_in_module(name, m)
+            }
+            (None, [_, _, ..]) => self.externals.names_in_namespace(&loc.path.join(".")),
+            _ => false,
         }
     }
 
@@ -526,6 +551,59 @@ mod tests {
             "x: &XmlThing,",
             "i: &::geo::HtmlPoint,",
             "j: &::geo::inner::DomPoint,",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    /// What `--export app` under `external` generates of `ir`.
+    fn consumer(ir: &str, external: &str) -> String {
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let options = GenerateOptions::new().roots(vec![crate::Root::Module("app".into())]);
+        let made = crate::generate_from_ir(ir, None, |map| map.add_mappings(external), &options);
+        made.expect("the IR generates").0
+    }
+
+    #[test]
+    fn a_mapped_modules_type_is_named_as_its_export_list_names_it() {
+        // The exported `URL` keeps the name from the local `Url`, and a
+        // namespace is the module of the name it is exported under.
+        let ir = "ir 1;\nmodule \"node:url\" {\n  class URL { go(): Url; }\n  interface Url { get x(): f64; }\n  namespace NS { class HTMLInner { go(); } }\n  namespace DOMNs { class A { go(); } }\n  namespace Loc { interface B { get x(): f64; } }\n  class C { b(): Loc.B; }\n  export { URL, NS as Geo, DOMNs, C };\n}\nmodule \"app\" { take(u: \"node:url\".URL, n: \"node:url\".NS.HTMLInner, a: \"node:url\".DOMNs.A, b: \"node:url\".Loc.B); export { take }; }";
+        let out = consumer(ir, "node:*=::node_sys::*");
+        for item in [
+            "use ::node_sys::url::Url;",
+            "use ::node_sys::url::geo::HtmlInner;",
+            "use ::node_sys::url::dom_ns::A;",
+            "use ::node_sys::url::loc::B;",
+            "pub fn take(u: &Url, n: &HtmlInner, a: &A, b: &B);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn stubs_a_namespace_mapping_names_are_numbered_as_its_bindings_number_them() {
+        let ir = "ir 1;\nnamespace Geo { class HTMLPoint {} class HtmlPoint {} }\nmodule \"x:geo\" { class HTMLPoint {} class HtmlPoint {} export { HTMLPoint, HtmlPoint }; }\nmodule \"app\" { take(a: Geo.HTMLPoint, b: Geo.HtmlPoint, c: \"x:geo\".HTMLPoint, d: \"x:geo\".HtmlPoint); export { take }; }";
+        let out = consumer(ir, "Geo.*=::geo::*,x:geo=::x_geo");
+        for item in [
+            "use ::x_geo::HtmlPoint2;",
+            "use ::x_geo::HtmlPoint;",
+            "pub fn take(a: &::geo::HtmlPoint2, b: &::geo::HtmlPoint, c: &HtmlPoint2, d: &HtmlPoint);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn a_mapped_modules_type_moved_aside_is_named_as_it_is_declared() {
+        // `Object_` is re-exported as `Object`; a prelude's name is not.
+        let ir = "ir 1;\nmodule \"node:url\" { class Option { go(); } class Object { go(); } class JSValue { go(); } export { Option, Object, JSValue }; }\nmodule \"app\" { take(o: \"node:url\".Option, ob: \"node:url\".Object, j: \"node:url\".JSValue); export { take }; }";
+        let out = consumer(ir, "node:*=::node_sys::*");
+        for item in [
+            "use ::node_sys::url::Option_;",
+            "use ::node_sys::url::Object as Object_;",
+            "use ::node_sys::url::JsValue_;",
+            "pub fn take(o: &Option_, ob: &Object_, j: &JsValue_);",
         ] {
             assert!(out.contains(item), "no `{item}` in:\n{out}");
         }

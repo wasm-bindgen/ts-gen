@@ -229,6 +229,29 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "requestLimits")]
     pub fn request_limits(limits: &GpuSupportedLimits, size: GpuSize) -> Result<Url2, JsValue>;
 }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn on(
+        h: &Function<fn(JsString) -> Undefined>,
+    ) -> Result<ArrayTuple<(JsString, Number)>, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn maybe() -> Result<Option<String>, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybe")]
+    pub fn maybe_js_string() -> Result<Option<JsString>, JsValue>;
+}
+#[allow(dead_code)]
+pub type Handler<Params> = Function<fn(Params) -> Undefined>;
+#[allow(dead_code)]
+pub type Pair<TKey, TValue> = ArrayTuple<(TKey, TValue)>;
+#[allow(dead_code)]
+pub type Maybe<T> = JsNullable<T>;
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
 pub enum WebGl2RenderingContextGetParameterResult {

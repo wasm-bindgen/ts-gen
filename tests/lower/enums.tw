@@ -1,5 +1,5 @@
 // `tinted`: the literal type `true` widens to `bool`
-// `to`: the literal type `2 | 4` widens to `f64`
+// `pad.to`: the literal type `2 | 4` widens to `f64`
 // `Tint`: the literal type `0` widens to `f64`
 // `Tint`: the literal type `true` widens to `bool`
 // `levelOrNumber()`: the result reads `f64 | Level`, whose arms `F64` and `Level` can't be told apart (`number`): each reads as `F64`

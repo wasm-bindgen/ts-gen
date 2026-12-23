@@ -2,9 +2,9 @@
 // parse (x1) warning: `Partial<Widget>` could not be evaluated, approximating as `Widget`
 // parse (x1) warning: `keyof T` could not be evaluated, approximating as `keyof`
 // parse (x1) warning: `Partial<T>` could not be evaluated, approximating as `T`
-// `open`: `mapped type` has no IR type and reads as `Any`
+// `patch.open`: `mapped type` has no IR type and reads as `Any`
 // `fallback`: parameter `value` is `never`, so the overload is uncallable and isn't lowered
-// `keys`: `keyof` has no IR type and reads as `Any`
+// `unbound.keys`: `keyof` has no IR type and reads as `Any`
 // `type Loose`: `mapped type` has no IR type, so the alias is not lowered
 // `type Strict`: `mapped type` has no IR type, so the alias is not lowered
 // `type Flags`: `mapped type` has no IR type, so the alias is not lowered

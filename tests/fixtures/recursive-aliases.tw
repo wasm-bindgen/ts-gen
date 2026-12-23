@@ -1,5 +1,5 @@
 // ts-gen-wasm-bindgen
-// `node`: recursive alias `Node` reads as `Any`
+// `tree.node`: recursive alias `Node` reads as `Any`
 // `Node`: recursive alias `Node` reads as `Any`
 ir 1;
 with std;

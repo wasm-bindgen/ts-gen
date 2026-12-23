@@ -2,7 +2,8 @@
 // parse (x1) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
 // parse (x1) warning: `Rounding<"hour"> | keyof T` could not be evaluated, approximating as `Rounding<"hour"> | keyof`
 // parse (x1) warning: `Defaulted<"a"> | keyof T` could not be evaluated, approximating as `Defaulted<"a"> | keyof`
-// `Approximate.options`: `keyof` has no IR type and reads as `Any`
+// `Approximate.fuzzy.options`: `keyof` has no IR type and reads as `Any`
+// `Approximate.defaulted.options`: `keyof` has no IR type and reads as `Any`
 // `type PartialShapeLike`: `mapped type` has no IR type, so the alias is not lowered
 // `type PartialOmitLike`: `mapped type` has no IR type, so the alias is not lowered
 ir 1;

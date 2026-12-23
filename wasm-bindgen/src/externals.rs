@@ -317,6 +317,21 @@ impl ExternalMap {
         })
     }
 
+    /// Whether the path of `type_name`, which `from_module` exports, is
+    /// one a mapping of the module makes from its Rust name, and not one
+    /// given for the type.
+    pub fn names_in_module(&self, type_name: &str, from_module: &str) -> bool {
+        !self.type_map.contains_key(type_name)
+            && self.resolve_in_module(type_name, from_module).is_some()
+    }
+
+    /// Whether the qualified `path` is one a wildcard mapping of its
+    /// namespace makes from the type's Rust name.
+    pub fn names_in_namespace(&self, path: &str) -> bool {
+        let covers = |(prefix, _): &(String, String)| path.starts_with(prefix.as_str());
+        !self.type_map.contains_key(path) && self.namespace_wildcard_map.iter().any(covers)
+    }
+
     /// Resolve a type name without a known module (explicit type map only).
     pub fn resolve_type(&self, type_name: &str) -> Option<RustPath> {
         self.type_map

@@ -86,6 +86,14 @@ class Url {
 }
 
 requestLimits(limits: GPUSupportedLimits, size: GPUSize): URL throws;
+on(h: Handler<str>): (str, f64) throws;
+maybe(): str! throws;
+
+type Handler<PARAMS> = fn(PARAMS);
+
+type Pair<TKey, T_VALUE> = (TKey, T_VALUE);
+
+type Maybe<t> = t!;
 
 enum WebGL2RenderingContextGetParameterResult {
   DOMTokenList(DOMTokenList);

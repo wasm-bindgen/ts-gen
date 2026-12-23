@@ -5,7 +5,7 @@
 // parse (x1) warning: `Str & { extra: string }` reads without its inline object type, whose members are dropped
 // parse (x1) warning: `ViaStr & { z: string }` reads without its inline object type, whose members are dropped
 // parse (x1) warning: `Str & { c: string }` reads without its inline object type, whose members are dropped
-// `Store.value`: `Derived & Unrelated` reads as `Derived` alone
+// `Store.unrelated.value`: `Derived & Unrelated` reads as `Derived` alone
 // `Shelf.odd`: `Derived & Unrelated` reads as `Derived` alone
 // `Ext`: its parent `Foreign` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 // `ViaProviderOf`: `ProviderOf<string> & { y: string }` reads as `ProviderOf<string>` alone

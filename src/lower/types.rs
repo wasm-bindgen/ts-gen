@@ -27,7 +27,9 @@ pub(crate) struct Tcx {
     /// The name of the use, a property, callable or parameter, as the part
     /// it is of a name made up for the use.
     pub anchor: String,
-    /// That name as the source writes it, which a diagnostic says.
+    /// That name as the source writes it, which a diagnostic says: a
+    /// parameter's or a type parameter's after the name of what it is one
+    /// of (`walk.node`), since alone it is nothing the source declares.
     pub written: String,
     /// What of its owner the use is.
     pub site: Site,
@@ -69,8 +71,9 @@ pub(crate) enum Site {
 }
 
 impl Tcx {
-    /// Where the use is, for diagnostics: `Owner.member`, each as the
-    /// source writes it.
+    /// Where the use is, for diagnostics: `Owner.member`, and a parameter
+    /// or type parameter after what it is one of (`Owner.member.param`),
+    /// each as the source writes it.
     pub fn location(&self) -> String {
         match &self.owner {
             Some(o) if *o != self.written => format!("`{o}.{}`", self.written),
@@ -167,9 +170,26 @@ impl Tcx {
     pub fn param(&self, name: &str, written: &str) -> Tcx {
         Tcx {
             anchor: names::pascal(name),
-            written: written.to_string(),
+            written: self.of(written),
             site: Site::Param,
             ..self.clone()
+        }
+    }
+
+    /// The type parameter `name` of the declaration or callable this is.
+    pub fn tparam(&self, name: &str) -> Tcx {
+        Tcx {
+            anchor: names::pascal(name),
+            written: self.of(name),
+            ..self.clone()
+        }
+    }
+
+    /// `name` after the name of the use, which it is one of.
+    fn of(&self, name: &str) -> String {
+        match self.written.is_empty() {
+            true => name.to_string(),
+            false => format!("{}.{name}", self.written),
         }
     }
 

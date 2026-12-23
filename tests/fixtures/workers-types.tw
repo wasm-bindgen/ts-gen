@@ -96,7 +96,7 @@
 // `LoopbackDurableObjectClass.T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `WorkerStub.getEntrypoint.T extends Rpc.WorkerEntrypointBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `AiTextGenerationOutput.tool_calls`: `AiTextGenerationToolLegacyOutput & AiTextGenerationToolOutput` reads as `AiTextGenerationToolLegacyOutput` alone
-// `InputOptions`: `indexed access type` has no IR type and reads as `Any`
+// `Ai.run.InputOptions`: `indexed access type` has no IR type and reads as `Any`
 // `Ai.run.InputOptions extends indexed access type`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `Ai.run`: `conditional type` has no IR type and reads as `Any`
 // `IncomingRequestCfPropertiesBotManagementEnterprise.botManagement`: `IncomingRequestCfPropertiesBotManagementBase & IncomingRequestCfPropertiesBotManagementEnterpriseBotManagement` reads as `IncomingRequestCfPropertiesBotManagementBase` alone
@@ -107,10 +107,14 @@
 // `Provider`: `conditional type` has no IR type and reads as `Any`
 // `Serializable`: `conditional type` has no IR type and reads as `Any`
 // `Serializable`: `mapped type` has no IR type and reads as `Any`
-// `T`: `conditional type` has no IR type and reads as `Any`
-// `T`: `mapped type` has no IR type and reads as `Any`
+// `WorkflowStep.do.T`: `conditional type` has no IR type and reads as `Any`
+// `WorkflowStep.do.T`: `mapped type` has no IR type and reads as `Any`
 // `WorkflowStep.do.T extends Rpc.Serializable<T>`: only a class, interface or enum bounds a type parameter, so it is unbounded
+// `WorkflowStep.waitForEvent.T`: `conditional type` has no IR type and reads as `Any`
+// `WorkflowStep.waitForEvent.T`: `mapped type` has no IR type and reads as `Any`
 // `WorkflowStep.waitForEvent.T extends Rpc.Serializable<T>`: only a class, interface or enum bounds a type parameter, so it is unbounded
+// `WorkflowEntrypoint.T`: `conditional type` has no IR type and reads as `Any`
+// `WorkflowEntrypoint.T`: `mapped type` has no IR type and reads as `Any`
 // `WorkflowEntrypoint.T extends Rpc.Serializable<T> | unknown`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `exports`: `mapped type` has no IR type and reads as `Any`
 // `TailEvent.Event extends EventType`: only a class, interface or enum bounds a type parameter, so it is unbounded

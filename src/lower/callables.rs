@@ -952,12 +952,12 @@ impl Lowerer<'_> {
         key: Option<&str>,
         decl: Option<&str>,
     ) -> Vec<abi::TypeParam> {
-        let cx = Tcx::new(scope, place, "");
+        let cx = Tcx::new(scope, place, key.unwrap_or_default());
         let kept: Vec<&TypeParam> = ps.iter().filter(|p| !self.dropped(p, scope)).collect();
         let mut out = Vec::new();
         for (k, p) in kept.into_iter().enumerate() {
             let bound = p.constraint.as_ref().and_then(|c| {
-                let cx = cx.anchored(&p.name);
+                let cx = cx.tparam(&p.name);
                 match self.type_arg(c, true, &cx) {
                     t if self.literal_set(&t, place).is_some() => {
                         if let Some(ir) = decl {
@@ -996,7 +996,7 @@ impl Lowerer<'_> {
                 .map(|ir| (place.clone(), ir.to_string(), k))
                 .filter(|key| self.lit_args.contains_key(key));
             let default = p.default.as_ref().map(|d| {
-                let t = self.type_arg(d, lit.is_some(), &cx.anchored(&p.name));
+                let t = self.type_arg(d, lit.is_some(), &cx.tparam(&p.name));
                 // The default is an instantiation, whether or not a use
                 // leaves the argument out.
                 if let Some(key) = lit {

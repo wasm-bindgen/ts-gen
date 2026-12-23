@@ -1,6 +1,6 @@
 // parse (x1) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
 // `Board.none`: `Outline & Label` reads as `Outline` alone
-// `Board.label`: `Label & Circle` reads as `Label` alone
+// `Board.put.label`: `Label & Circle` reads as `Label` alone
 // `Headers2#get:"x-custom-cost"()`: the result reads `Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
 // `PartialHeaders2#get:"x-custom-cost"()`: the result reads `Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
 ir 1;

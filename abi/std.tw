@@ -12,8 +12,8 @@
 // `Float32Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
 // `Float64Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
 // `NumberFormatOptions.useGrouping`: `conditional type` has no IR type and reads as `Any`
-// `Iterator.rest`: an empty tuple type reads as `Any`
-// `AsyncIterator.rest`: an empty tuple type reads as `Any`
+// `Iterator.next.rest`: an empty tuple type reads as `Any`
+// `AsyncIterator.next.rest`: an empty tuple type reads as `Any`
 // `BigInt64Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
 // `BigUint64Array.new`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
 // `IteratorResult`: the arm `.IteratorYieldResult<T>` of a union reads as `.IteratorYieldResult<Any>`

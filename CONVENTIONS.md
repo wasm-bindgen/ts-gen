@@ -4872,10 +4872,15 @@ The resolution order at each use site is:
    bindings generated for it have: the rest of a wildcard's specifier
    as a Rust module (`node:fs/promises` is `node_sys::fs::promises`),
    each namespace as its module (`Intl.A.B` is `my_intl::a::B`, and
-   `"node:url".NS.Inner` `node_sys::url::ns::Inner`), and
-   the type under its Rust name, cased and numbered as its module
+   `"node:url".NS.Inner` `node_sys::url::ns::Inner`, or
+   `node_sys::url::geo::Inner` where the module exports `NS as Geo`),
+   and the type under its Rust name, cased and numbered as its module
    numbers it. So `"node:url".URL` is `node_sys::url::Url`, and
-   `node_sys::url::Url2` where the module also declares a `Url`.
+   `node_sys::url::Url2` where the module also declares a `Url`: an
+   exported type claims before a local one, by the module's export
+   list, and a memberless class counts as one with members does. A
+   type moved aside for a prelude's name is named as it is declared
+   (`node_sys::url::Option_`), as it has no other name there.
 3. **Built-in defaults**:
    * The web platform types: `Blob`, `Event`, `Headers`, `DOMException`,
      `ReadableStream`, `Response`, `URL`, `URLSearchParams`, `WebSocket`,

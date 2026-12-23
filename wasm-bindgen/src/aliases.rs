@@ -12,7 +12,7 @@ use ts_gen_abi::ir::{Alias, Bound, Decl, Type, TypeParam, TypeRef};
 use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 
 use crate::names::{cased, At};
-use crate::naming::Kind;
+use crate::naming::{rustify, Kind};
 use crate::types::{handle, Pos, Unbound};
 use crate::Gen;
 
@@ -75,7 +75,7 @@ impl<'a> Gen<'a> {
         at: &At<'_>,
         pos: Pos,
     ) -> Result<Option<TokenStream>, Unbound> {
-        let kept = |p: &TypeParam| mentions(target, &p.name);
+        let kept = |p: &TypeParam| mentions(target, &rustify(Kind::Type, &p.name));
         let dropped = |d: &Type| {
             let mut found = false;
             d.walk(&mut |t| {
@@ -222,6 +222,21 @@ mod tests {
             let out = rust(ir, &options);
             has(&out, "pub type Handler<E = JsValue> =");
             has(&out, "pub type Maybe<E = JsValue> =");
+        }
+    }
+
+    #[test]
+    fn an_alias_keeps_a_type_parameter_by_its_cased_name() {
+        let ir = "ir 1;\nclass Foo { go(); }\ntype Handler<PARAMS> = fn(PARAMS);\ntype Pair<TKey, T_VALUE, unused> = (TKey, T_VALUE);\ntype Opt<t> = t?;\ntype Maybe<_T = Foo> = arr<_T>;\ntype Dl<foo> = (foo, f64);\ntype Both<foo> = (foo, Foo);\nuse(h: Handler<str>, p: Pair<str, f64, f64>, o: Opt<Foo>, m: Maybe, d: Dl<str>, b: Both<str>);";
+        for options in [GenerateOptions::new(), mono()] {
+            let out = rust(ir, &options);
+            has(&out, "pub type Handler<Params> =");
+            has(&out, "pub type Pair<TKey, TValue> =");
+            has(&out, "pub type Opt<T> =");
+            has(&out, "pub type Maybe<T = Foo> =");
+            has(&out, "pub type Dl<Foo> =");
+            // The class a parameter is cased as is named from its module.
+            has(&out, "pub type Both<Foo> = ArrayTuple<(Foo, self::Foo)>;");
         }
     }
 

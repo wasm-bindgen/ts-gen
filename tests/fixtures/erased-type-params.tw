@@ -1,5 +1,5 @@
 // ts-gen-wasm-bindgen
-// `Target.handler`: `EventMap[Type]` has no IR type and reads as `Any`
+// `Target.addEventListener.handler`: `EventMap[Type]` has no IR type and reads as `Any`
 ir 1;
 with std;
 
