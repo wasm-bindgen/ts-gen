@@ -121,3 +121,5 @@ write(value: Value);
 @feature("flush")
 @deprecated("A write flushes.")
 write(value: Value, flush: bool);
+@deprecated("Use `write`:\n\tit takes a \"$value\" too.")
+flush();

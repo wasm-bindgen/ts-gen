@@ -67,7 +67,7 @@ fn a_member_gated_on_a_feature_of_its_own_calls_through() {
 fn a_gated_function_variable_and_namespace_call_through() {
     install();
     assert_eq!(query("x"), "ran x");
-    assert_eq!(version.with(Clone::clone), "1");
+    assert_eq!(version(), "1");
     d1::open().run("select 1");
     let ran = js_sys::eval("globalThis.ran").unwrap();
     assert_eq!(ran.as_string().as_deref(), Some("select 1"));

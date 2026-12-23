@@ -1,6 +1,7 @@
 //! @ts-gen --annotate tests/fixtures/side/features.d.ts
 //! @ts-gen --attr tail=feature(tail),Tail.size=feature(sized)
 //! @ts-gen --cargo-features features.toml
+//! @ts-gen --error-enum
 
 // `@tw-feature <name>` names a group of API a declaration or a member is
 // part of, `@feature("name")` in the IR. Nothing is inferred: a use of a
@@ -132,3 +133,38 @@ interface Tail {
 }
 type TailEvent = "log" | "trace";
 declare function tail(event: TailEvent): Tail;
+
+// What bindings call and no user does: a buffer is read through a helper,
+// here by two features, and a `readonly` property is set by the factory
+// alone.
+/** @tw-feature r2 */
+interface R2Body {
+  bytes(): ArrayBuffer | ArrayBufferView;
+}
+/** @tw-feature d1 */
+interface D1Blob {
+  bytes(): ArrayBuffer | ArrayBufferView;
+}
+interface Checksums {
+  readonly key: string;
+  readonly body: R2Body;
+}
+
+// The errors of every feature are the arms of the one `--error-enum`.
+/** @tw-feature r2 */
+declare class R2Error extends Error {
+  readonly code: number;
+}
+/** @tw-feature d1 */
+declare class D1Error extends Error {
+  readonly code: number;
+}
+declare class Store {
+  /** @throws {R2Error} when the bucket is gone */
+  put(key: string): void;
+  /** @throws {D1Error | TypeError} on a bad statement */
+  run(sql: string): void;
+  /** @throws {TypeError} */
+  check(): void;
+  size(): number;
+}

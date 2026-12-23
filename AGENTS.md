@@ -191,9 +191,10 @@ Four layers:
    no `.d.ts` lowers to, as nothing holds it to a declaration file.
    `just test-features` compiles the snapshots of the `features`
    fixture, whose bindings are gated on cargo features, with no feature,
-   with each alone and with all of them, and those of `deprecated`, all
-   with `-D warnings`: a gate missed on any item is a compile error under
-   one of them.
+   with each alone, with each two and with all of them, and those of
+   `deprecated`, all with `-D warnings`: a gate missed on any item is a
+   compile error under one of them, and a private item left with no
+   caller a warning.
 4. **Corpus check** (`just test-corpus`) — the whole pipeline on real
    declaration files, at the versions `integration-tests/package.json`
    pins: `@cloudflare/workers-types` (default and mono) and TypeScript's

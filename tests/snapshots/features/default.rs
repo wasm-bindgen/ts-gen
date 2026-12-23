@@ -306,9 +306,8 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[doc = " *This API requires the crate feature `d1`.*"]
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static version: String;
+    #[wasm_bindgen(getter)]
+    pub fn version() -> String;
 }
 #[cfg(feature = "d1")]
 pub mod d1 {
@@ -497,6 +496,167 @@ extern "C" {
     #[doc = " *This API requires the crate feature `tail`.*"]
     #[wasm_bindgen(catch, js_name = "tail")]
     pub fn try_tail(event: TailEvent) -> Result<Tail, JsValue>;
+}
+#[cfg(feature = "r2")]
+#[wasm_bindgen]
+extern "C" {
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type R2Body;
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    #[wasm_bindgen(method, js_name = "bytes")]
+    pub fn bytes_js_buffer(this: &R2Body) -> Buffer;
+    #[wasm_bindgen(method, js_name = "bytes")]
+    fn __bytes(this: &R2Body) -> JsValue;
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    #[wasm_bindgen(method, catch, js_name = "bytes")]
+    pub fn try_bytes_js_buffer(this: &R2Body) -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "bytes")]
+    fn __try_bytes(this: &R2Body) -> Result<JsValue, JsValue>;
+}
+#[cfg(feature = "r2")]
+impl R2Body {
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    pub fn bytes(&self) -> Vec<u8> {
+        let v = self.__bytes();
+        __ts_gen_buffer_bytes(&v)
+    }
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    pub fn try_bytes(&self) -> Result<Vec<u8>, JsValue> {
+        self.__try_bytes().map(|v| __ts_gen_buffer_bytes(&v))
+    }
+}
+#[cfg(feature = "d1")]
+#[wasm_bindgen]
+extern "C" {
+    #[doc = " *This API requires the crate feature `d1`.*"]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type D1Blob;
+    #[doc = " *This API requires the crate feature `d1`.*"]
+    #[wasm_bindgen(method, js_name = "bytes")]
+    pub fn bytes_js_buffer(this: &D1Blob) -> Buffer;
+    #[wasm_bindgen(method, js_name = "bytes")]
+    fn __bytes(this: &D1Blob) -> JsValue;
+    #[doc = " *This API requires the crate feature `d1`.*"]
+    #[wasm_bindgen(method, catch, js_name = "bytes")]
+    pub fn try_bytes_js_buffer(this: &D1Blob) -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "bytes")]
+    fn __try_bytes(this: &D1Blob) -> Result<JsValue, JsValue>;
+}
+#[cfg(feature = "d1")]
+impl D1Blob {
+    #[doc = " *This API requires the crate feature `d1`.*"]
+    pub fn bytes(&self) -> Vec<u8> {
+        let v = self.__bytes();
+        __ts_gen_buffer_bytes(&v)
+    }
+    #[doc = " *This API requires the crate feature `d1`.*"]
+    pub fn try_bytes(&self) -> Result<Vec<u8>, JsValue> {
+        self.__try_bytes().map(|v| __ts_gen_buffer_bytes(&v))
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Checksums;
+    #[wasm_bindgen(method, getter)]
+    pub fn key(this: &Checksums) -> String;
+    #[cfg(feature = "r2")]
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn body(this: &Checksums) -> R2Body;
+}
+impl Checksums {
+    #[cfg(feature = "r2")]
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    pub fn new(key: &str, body: &R2Body) -> Checksums {
+        let inner: Checksums = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_key(key);
+        inner.set_body(body);
+        inner
+    }
+}
+#[cfg(feature = "r2")]
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_key(this: &Checksums, val: &str);
+    #[wasm_bindgen(method, setter)]
+    fn set_body(this: &Checksums, val: &R2Body);
+}
+#[cfg(feature = "r2")]
+#[wasm_bindgen]
+extern "C" {
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    # [wasm_bindgen (extends = Error , extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type R2Error;
+    #[doc = " *This API requires the crate feature `r2`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &R2Error) -> f64;
+}
+#[cfg(feature = "d1")]
+#[wasm_bindgen]
+extern "C" {
+    #[doc = " *This API requires the crate feature `d1`.*"]
+    # [wasm_bindgen (extends = Error , extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type D1Error;
+    #[doc = " *This API requires the crate feature `d1`.*"]
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &D1Error) -> f64;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Store;
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `R2Error` — when the bucket is gone"]
+    #[wasm_bindgen(method)]
+    pub fn put(this: &Store, key: &str);
+    #[cfg(all(feature = "d1", feature = "r2"))]
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `R2Error` — when the bucket is gone"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `d1` and `r2`.*"]
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    pub fn try_put(this: &Store, key: &str) -> Result<(), JsException>;
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `D1Error | TypeError` — on a bad statement"]
+    #[wasm_bindgen(method)]
+    pub fn run(this: &Store, sql: &str);
+    #[cfg(all(feature = "d1", feature = "r2"))]
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `D1Error | TypeError` — on a bad statement"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `d1` and `r2`.*"]
+    #[wasm_bindgen(method, catch, js_name = "run")]
+    pub fn try_run(this: &Store, sql: &str) -> Result<(), JsException>;
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `TypeError`"]
+    #[wasm_bindgen(method)]
+    pub fn check(this: &Store);
+    #[cfg(all(feature = "d1", feature = "r2"))]
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `TypeError`"]
+    #[doc = ""]
+    #[doc = " *This API requires the crate features `d1` and `r2`.*"]
+    #[wasm_bindgen(method, catch, js_name = "check")]
+    pub fn try_check(this: &Store) -> Result<(), JsException>;
+    #[wasm_bindgen(method)]
+    pub fn size(this: &Store) -> f64;
+    #[wasm_bindgen(method, catch, js_name = "size")]
+    pub fn try_size(this: &Store) -> Result<f64, JsValue>;
 }
 #[cfg(feature = "r2")]
 #[doc = " *This API requires the crate feature `r2`.*"]
@@ -752,4 +912,121 @@ pub mod event_map {
         type Value = R2Object;
         const KEY: &'static str = "object";
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Buffer {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+#[cfg(all(feature = "d1", feature = "r2"))]
+#[doc = " Every JS error class named by a `@throws` in these bindings; `Other` is any other thrown value. `Display` is the error's `message`."]
+#[doc = ""]
+#[doc = " *This API requires the crate features `d1` and `r2`.*"]
+#[derive(Debug, Clone)]
+pub enum JsException {
+    TypeError(TypeError),
+    R2Error(R2Error),
+    D1Error(D1Error),
+    Error(Error),
+    Other(JsValue),
+}
+#[cfg(all(feature = "d1", feature = "r2"))]
+impl From<JsValue> for JsException {
+    fn from(value: JsValue) -> Self {
+        let value = match value.dyn_into::<TypeError>() {
+            Ok(error) => return Self::TypeError(error),
+            Err(value) => value,
+        };
+        let value = match value.dyn_into::<R2Error>() {
+            Ok(error) => return Self::R2Error(error),
+            Err(value) => value,
+        };
+        let value = match value.dyn_into::<D1Error>() {
+            Ok(error) => return Self::D1Error(error),
+            Err(value) => value,
+        };
+        let value = match value.dyn_into::<Error>() {
+            Ok(error) => return Self::Error(error),
+            Err(value) => value,
+        };
+        Self::Other(value)
+    }
+}
+#[cfg(all(feature = "d1", feature = "r2"))]
+impl From<JsException> for JsValue {
+    fn from(error: JsException) -> Self {
+        match error {
+            JsException::TypeError(error) => error.into(),
+            JsException::R2Error(error) => error.into(),
+            JsException::D1Error(error) => error.into(),
+            JsException::Error(error) => error.into(),
+            JsException::Other(value) => value,
+        }
+    }
+}
+#[cfg(all(feature = "d1", feature = "r2"))]
+impl AsRef<JsValue> for JsException {
+    fn as_ref(&self) -> &JsValue {
+        match self {
+            Self::TypeError(error) => error.as_ref(),
+            Self::R2Error(error) => error.as_ref(),
+            Self::D1Error(error) => error.as_ref(),
+            Self::Error(error) => error.as_ref(),
+            Self::Other(value) => value,
+        }
+    }
+}
+#[cfg(all(feature = "d1", feature = "r2"))]
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (js_name = String , catch)]
+    fn __ts_gen_js_string(value: &JsValue) -> Result<String, JsValue>;
+}
+#[cfg(all(feature = "d1", feature = "r2"))]
+impl core::fmt::Display for JsException {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let value: &JsValue = self.as_ref();
+        if let Some(error) = value.dyn_ref::<::js_sys::Error>() {
+            return f.write_str(&String::from(error.message()));
+        }
+        if let Some(string) = value.as_string() {
+            return f.write_str(&string);
+        }
+        match __ts_gen_js_string(value) {
+            Ok(string) => f.write_str(&string),
+            Err(_) => write!(f, "{value:?}"),
+        }
+    }
+}
+#[cfg(all(feature = "d1", feature = "r2"))]
+impl std::error::Error for JsException {}
+#[cfg(any(feature = "d1", feature = "r2"))]
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "Uint8Array")]
+    type __TsGenBytes;
+    #[wasm_bindgen(constructor, js_class = "Uint8Array")]
+    fn new(__ts_gen_buffer: &JsValue, __ts_gen_offset: f64, __ts_gen_length: f64) -> __TsGenBytes;
+    #[wasm_bindgen(method, getter, js_class = "Uint8Array")]
+    fn buffer(this: &__TsGenBytes) -> JsValue;
+    #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteOffset")]
+    fn byte_offset(this: &__TsGenBytes) -> f64;
+    #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteLength")]
+    fn byte_length(this: &__TsGenBytes) -> f64;
+    # [wasm_bindgen (js_namespace = ArrayBuffer , js_name = "isView")]
+    fn __ts_gen_is_view(__ts_gen_value: &JsValue) -> bool;
+}
+#[cfg(any(feature = "d1", feature = "r2"))]
+fn __ts_gen_buffer_bytes(__ts_gen_value: &JsValue) -> Vec<u8> {
+    let __ts_gen_view: &__TsGenBytes = ::wasm_bindgen::JsCast::unchecked_ref(__ts_gen_value);
+    let __ts_gen_bytes = match __ts_gen_is_view(__ts_gen_value) {
+        true => __TsGenBytes::new(
+            &__ts_gen_view.buffer(),
+            __ts_gen_view.byte_offset(),
+            __ts_gen_view.byte_length(),
+        ),
+        false => __TsGenBytes::new(__ts_gen_value, 0.0, __ts_gen_view.byte_length()),
+    };
+    ::wasm_bindgen::JsCast::unchecked_into::<::js_sys::Uint8Array>(__ts_gen_bytes).to_vec()
 }

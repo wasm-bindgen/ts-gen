@@ -60,6 +60,7 @@ pub const ORACLES: &[Oracle] = &[
     oracle::front::SIBLINGS,
     oracle::front::RUST,
     oracle::front::RUST_SIBLINGS,
+    oracle::gates::GATES,
     oracle::text::ROUNDTRIP,
     oracle::text::REPARSE,
     oracle::validate::TOTAL,

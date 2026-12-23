@@ -34,7 +34,7 @@ pub const SIBLINGS: Oracle = Oracle {
 
 /// `FUZZ_DUMP=<dir>` keeps each text a case lowers, to read or to check
 /// with `tsc`.
-fn dump(text: &str) {
+pub(crate) fn dump(text: &str) {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     if let Some(dir) = std::env::var_os("FUZZ_DUMP") {
@@ -890,34 +890,59 @@ pub const RUST_SIBLINGS: Oracle = Oracle {
 };
 
 /// How the generator ran: its output and its warnings.
-struct Generated {
-    rust: String,
+pub(crate) struct Generated {
+    pub(crate) rust: String,
     warnings: Vec<String>,
+    /// The `[features]` table of a run with `--cargo-features`.
+    pub(crate) features: Option<String>,
+}
+
+fn fails(e: impl std::fmt::Display, dts: &str) -> Failure {
+    Failure::new(format!("the generator fails\n{e}"), dts)
+}
+
+/// The IR of `dts`, as `ts-gen` hands it to `ts-gen-wasm-bindgen`.
+pub(crate) fn handed(dts: &str) -> Result<Ir, Failure> {
+    static STD: std::sync::OnceLock<ts_gen_abi::ir::Ir> = std::sync::OnceLock::new();
+    let std = STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap());
+    let (module, gctx) = ts_gen::parse_source(dts, None).map_err(|e| fails(e, dts))?;
+    let opts = Options {
+        with: vec![std.clone()],
+        ..Default::default()
+    };
+    Ok(lower_with(&module, &gctx, &opts).ir)
+}
+
+/// The Rust of `ir`, which `dts` lowers to, by default or with
+/// `--experimental-generic-mono --fallible`, and with `--cargo-features`
+/// if `gates`.
+pub(crate) fn generate_from(
+    ir: Ir,
+    dts: &str,
+    mono: bool,
+    gates: bool,
+) -> Result<Generated, Failure> {
+    let options = ts_gen_wasm_bindgen::GenerateOptions::new()
+        .experimental_generic_mono(mono)
+        .fallible(mono)
+        .features(gates);
+    let made = ts_gen_wasm_bindgen::generate(ir, None, |_| {}, &options);
+    let made = made.map_err(|e| fails(e, dts))?;
+    Ok(Generated {
+        rust: made.rust,
+        warnings: made.diagnostics.warnings,
+        features: made.features,
+    })
 }
 
 /// The Rust of `dts`, as `ts-gen-wasm-bindgen` generates it from the IR
 /// `ts-gen` hands it, by default or with `--experimental-generic-mono
 /// --fallible`.
 fn generate(dts: &str, mono: bool) -> Result<Generated, Failure> {
-    static STD: std::sync::OnceLock<ts_gen_abi::ir::Ir> = std::sync::OnceLock::new();
-    let std = STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap());
-    let fails = |e: String| Failure::new(format!("the generator fails\n{e}"), dts);
-    let (module, gctx) = ts_gen::parse_source(dts, None).map_err(|e| fails(e.to_string()))?;
-    let opts = Options {
-        with: vec![std.clone()],
-        ..Default::default()
-    };
-    let ir = lower_with(&module, &gctx, &opts).ir;
-    let options = ts_gen_wasm_bindgen::GenerateOptions::new()
-        .experimental_generic_mono(mono)
-        .fallible(mono);
-    let (rust, diagnostics) = ts_gen_wasm_bindgen::generate_from_ir(ir, None, |_| {}, &options)
-        .map_err(|e| fails(e.to_string()))?;
-    let warnings = diagnostics.warnings;
-    Ok(Generated { rust, warnings })
+    generate_from(handed(dts)?, dts, mono, false)
 }
 
-fn config(mono: bool) -> &'static str {
+pub(crate) fn config(mono: bool) -> &'static str {
     match mono {
         true => "--experimental-generic-mono --fallible",
         false => "by default",

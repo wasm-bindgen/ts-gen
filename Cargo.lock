@@ -1163,6 +1163,7 @@ dependencies = [
  "oxc_allocator",
  "oxc_parser",
  "oxc_span",
+ "proc-macro2",
  "quote",
  "syn 2.0.117",
  "ts-gen",

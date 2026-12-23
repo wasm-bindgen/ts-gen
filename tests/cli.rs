@@ -294,6 +294,43 @@ fn a_leftover_tw_rejects_is_warned_of() {
     assert!(stderr.contains("leftover.d.ts:2:7"), "{stderr}");
 }
 
+/// A `@tw-feature` that isn't one name is warned of with its place, in
+/// the input and in a side file, and states its first word.
+#[test]
+fn a_feature_tag_that_is_not_one_name_is_warned_of() {
+    let d = scratch("tw-feature");
+    let source = "/** @tw-feature kv cache */\ndeclare class Store {\n  get(): string;\n}\n";
+    let side = "/**\n * @tw-feature\n * @tw-feature side more\n */\ninterface Store {}\n";
+    std::fs::write(d.join("input.d.ts"), source).unwrap();
+    std::fs::write(d.join("side.d.ts"), side).unwrap();
+    let out = bin()
+        .args(["--ir", "-i"])
+        .arg(d.join("input.d.ts"))
+        .arg("--annotate")
+        .arg(d.join("side.d.ts"))
+        .output()
+        .unwrap();
+    assert!(stdout(&out).contains("@feature(\"kv\", \"side\")\nclass Store {"));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let rest = |name: &str, rest: &str| {
+        format!(
+            "`@tw-feature` names one feature, `{name}`: `{rest}` isn't read, \
+             and another feature takes a tag of its own"
+        )
+    };
+    for (warning, at) in [
+        (rest("kv", "cache"), "input.d.ts:1:20"),
+        (
+            "`@tw-feature` names no feature, so it states none".into(),
+            "side.d.ts:2:4",
+        ),
+        (rest("side", "more"), "side.d.ts:3:21"),
+    ] {
+        assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
+        assert!(stderr.contains(at), "{stderr}");
+    }
+}
+
 /// A lib IR is validated as the input's is: a union in one is no type.
 #[test]
 fn a_lib_ir_is_validated() {

@@ -94,5 +94,31 @@ interface Current {
   set b(value: str);
 }
 
+class Frame {
+  get id(): f64;
+}
+
+receive(): Packet throws;
+
+@deprecated
+namespace Wire {
+  class Header {
+    get length(): f64;
+  }
+}
+
+part(): Part throws;
+
+@deprecated("Use `Frame`.")
+enum Packet {
+  Frame(Frame);
+  Str(str);
+}
+
+enum Part {
+  Header(Wire.Header);
+  Str(str);
+}
+
 @deprecated("Use `string`.")
 type Url = str;

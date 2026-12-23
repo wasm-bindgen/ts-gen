@@ -120,8 +120,8 @@ struct Cli {
     /// Response.status=abi(u16)`). A path is `Owner.member`,
     /// `Owner.member.param`, `function` or `function.param`; an attribute
     /// is `once`, `readonly`, `abi(<scalar>)`, `throws(<types>)`,
-    /// `slice(<mode>)`, `retype(<type>)` or `feature(<name>)`, which a
-    /// declaration's name alone takes too (`D1Database=feature(d1)`).
+    /// `slice(<mode>)`, `retype(<type>)` or `feature(<names>)`, which a
+    /// declaration's name alone takes too (`D1Database=feature(d1, sql)`).
     #[arg(long = "attr", num_args = 1..)]
     attr: Vec<String>,
 

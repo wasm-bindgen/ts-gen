@@ -130,6 +130,10 @@ external fun write_Value(p0: Int, p1: Double, p2: JsAny?)
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
 external fun write_Value_bool(p0: Int, p1: Double, p2: JsAny?, p3: Int)
 
+/** tw:js/global flush() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun flush()
+
 /** tw:unbox Tools.Style */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Tools_Style(p0: JsAny?): Int

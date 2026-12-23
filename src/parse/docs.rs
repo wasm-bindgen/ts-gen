@@ -244,21 +244,53 @@ impl<'a> DocComments<'a> {
     /// Each `@tw-rejects` tag a JSDoc comment has, attached or not, by
     /// its span. The tag is gone, and its line with it.
     pub fn removed_tags(&self) -> Vec<Span> {
-        let mut tags = Vec::new();
-        for comment in self.comments.iter().filter(|c| c.is_jsdoc()) {
-            let content = comment.content_span();
-            let mut at = content.start;
-            let raw = &self.source[content.start as usize..content.end as usize];
-            for line in raw.split_inclusive('\n') {
-                let text = clean_line(line);
-                if is_removed_tag(text) {
-                    let start = at + (text.as_ptr() as usize - line.as_ptr() as usize) as u32;
-                    tags.push(Span::new(start, start + REMOVED_TAG.len() as u32));
-                }
-                at += line.len() as u32;
+        self.lines()
+            .filter(|(_, text)| is_removed_tag(text))
+            .map(|(at, _)| Span::new(at, at + REMOVED_TAG.len() as u32))
+            .collect()
+    }
+
+    /// Each `@tw-feature` tag that isn't one name alone, by the span of
+    /// what isn't read, with what to say of it: the tag that names no
+    /// feature, and what follows the name of one that does.
+    pub fn unread_features(&self) -> Vec<(Span, String)> {
+        let mut unread = Vec::new();
+        for (at, text) in self.lines() {
+            let Some(rest) = tag_rest(text, FEATURE_TAG) else {
+                continue;
+            };
+            let Some(name) = rest.split_whitespace().next() else {
+                let message = format!("`{FEATURE_TAG}` names no feature, so it states none");
+                unread.push((Span::new(at, at + FEATURE_TAG.len() as u32), message));
+                continue;
+            };
+            let after = rest.trim_start()[name.len()..].trim();
+            if !after.is_empty() {
+                let start = at + (after.as_ptr() as usize - text.as_ptr() as usize) as u32;
+                let message = format!(
+                    "`{FEATURE_TAG}` names one feature, `{name}`: `{after}` isn't read, \
+                     and another feature takes a tag of its own"
+                );
+                unread.push((Span::new(start, start + after.len() as u32), message));
             }
         }
-        tags
+        unread
+    }
+
+    /// Each line of a JSDoc comment, attached or not, without its leading
+    /// `*`, at its offset in the source.
+    fn lines(&self) -> impl Iterator<Item = (u32, &'a str)> + '_ {
+        let source = self.source;
+        let comments = self.comments.iter().filter(|c| c.is_jsdoc());
+        comments.flat_map(move |comment| {
+            let content = comment.content_span();
+            let raw = &source[content.start as usize..content.end as usize];
+            raw.split_inclusive('\n').map(move |line| {
+                let text = clean_line(line);
+                let at = content.start + (text.as_ptr() as usize - raw.as_ptr() as usize) as u32;
+                (at, text)
+            })
+        })
     }
 }
 
@@ -394,7 +426,8 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
             note.retain(|part| !part.is_empty());
             description.push(note.join(" "));
         } else if let Some(rest) = tag_rest(line, FEATURE_TAG) {
-            // The name is the tag's first word.
+            // The name is the tag's first word: `unread_features` warns
+            // of the rest, and of a tag with none.
             if let Some(name) = rest.split_whitespace().next() {
                 description.push(format!("{FEATURE_TAG} {name}"));
             }
@@ -1013,6 +1046,12 @@ mod tests {
         let (doc, s) = stated(" Old. @deprecated ");
         assert_eq!(doc.as_deref(), Some("Old. @deprecated"));
         assert_eq!(s, Stated::default());
+        // An inline tag is as written, in the note as in the doc.
+        let raw = "\n * See {@link Other}.\n * @deprecated Use {@link Other | the other} or {@linkcode Third}.\n ";
+        let (doc, s) = stated(raw);
+        assert_eq!(doc.as_deref(), Some("See {@link Other}."));
+        let note = "Use {@link Other | the other} or {@linkcode Third}.";
+        assert_eq!(s.deprecated, deprecated(Some(note)));
     }
 
     #[test]
@@ -1033,6 +1072,46 @@ mod tests {
         let (doc, s) = stated(" @tw-featured d1 ");
         assert_eq!(doc.as_deref(), Some("@tw-featured d1"));
         assert!(s.is_empty());
+    }
+
+    #[test]
+    fn a_feature_tag_that_is_not_one_name_is_found_by_what_is_not_read() {
+        let source = "/**
+ * A queue.
+ * @tw-feature queues
+ * @tw-feature retries dead-letter
+ * @tw-feature
+ */
+declare class Queue {}
+/** @tw-feature r2 The object store. */ interface R2 {}
+/** A `@tw-feature a b` in prose is prose. @tw-featured c d */
+declare function f(/** @tw-feature */ a: string): void;
+";
+        let allocator = oxc_allocator::Allocator::default();
+        let parsed =
+            oxc_parser::Parser::new(&allocator, source, oxc_span::SourceType::d_ts()).parse();
+        let docs = DocComments::new(&parsed.program.comments, source);
+        let unread: Vec<(&str, String)> = docs
+            .unread_features()
+            .into_iter()
+            .map(|(span, message)| (&source[span.start as usize..span.end as usize], message))
+            .collect();
+        let rest = |name: &str, rest: &str| {
+            format!(
+                "`@tw-feature` names one feature, `{name}`: `{rest}` isn't read, \
+                 and another feature takes a tag of its own"
+            )
+        };
+        let none = "`@tw-feature` names no feature, so it states none".to_string();
+        assert_eq!(
+            unread,
+            [
+                ("dead-letter", rest("retries", "dead-letter")),
+                ("@tw-feature", none.clone()),
+                ("The object store.", rest("r2", "The object store.")),
+                ("@tw-feature", none),
+            ]
+        );
     }
 
     #[test]

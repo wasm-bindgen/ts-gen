@@ -176,6 +176,11 @@ fun write(value: Double, flush: Boolean) = write(Value.Number(value), flush)
 @Deprecated("A write flushes.")
 fun write(value: String, flush: Boolean) = write(Value.Text(value), flush)
 
+@Deprecated("Use `write`:\n\tit takes a \"\$value\" too.")
+fun flush() {
+    fixtures.deprecated.flat.flush()
+}
+
 @Deprecated("Use the `tools` module.")
 object Tools {
     @Deprecated("Deprecated")

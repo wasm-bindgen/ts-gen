@@ -101,3 +101,21 @@ interface Current {
 interface Current {
   b: string;
 }
+
+// A union, which Rust reads as an enum, and one that holds a class of a
+// deprecated namespace.
+declare class Frame {
+  readonly id: number;
+}
+/** @deprecated Use `Frame`. */
+type Packet = Frame | string;
+declare function receive(): Packet;
+
+/** @deprecated */
+declare namespace Wire {
+  class Header {
+    readonly length: number;
+  }
+}
+type Part = Wire.Header | string;
+declare function part(): Part;

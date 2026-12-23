@@ -997,6 +997,8 @@ fn kotlin_deprecated_is_an_annotation() {
         "@Deprecated(\"Use `new Database`.\")\nfun open(name: String): Database {",
         "@get:Deprecated(\"Deprecated\")\n@set:Deprecated(\"The version is fixed.\")\nvar version: String",
         "@Deprecated(\"A write flushes.\")\nfun write(value: String, flush: Boolean) =",
+        // A note is one literal, whatever it holds.
+        "@Deprecated(\"Use `write`:\\n\\tit takes a \\\"\\$value\\\" too.\")\nfun flush() {",
     ] {
         assert!(bindings.contains(line), "no `{line}` in:\n{bindings}");
     }

@@ -300,14 +300,18 @@ impl<'a> Gen<'a> {
             return TokenStream::new();
         };
         self.warn_merged(&id.to_string(), &variants);
-        // A lib's deprecation is its crate's to state.
-        let deprecated = self.deprecated(&e.meta).filter(|_| lib.is_none());
         if let [Variant {
             payload: Some(one), ..
         }] = &variants.variants[..]
         {
+            // A lib's deprecation is its crate's to state.
+            let deprecated = self.deprecated(&e.meta).filter(|_| lib.is_none());
             return quote! { #deprecated pub type #id = #one; };
         }
+        // The macro converts the enum, so it says so in its doc.
+        let deprecated = lib
+            .is_none()
+            .then(|| crate::callables::deprecated_doc(&e.meta));
         let item = self.enum_item(id, &variants);
         let conversions = conversions(id, &variants);
         quote! { #deprecated #item #conversions }

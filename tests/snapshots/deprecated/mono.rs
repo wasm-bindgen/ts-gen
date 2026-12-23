@@ -187,9 +187,8 @@ extern "C" {
 extern "C" {
     #[allow(deprecated)]
     #[deprecated]
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "defaultTimeout")]
-    pub static default_timeout: f64;
+    #[wasm_bindgen(getter, js_name = "defaultTimeout")]
+    pub fn default_timeout() -> f64;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -258,6 +257,119 @@ impl Current {
         inner.set_a(a);
         inner.set_b(b);
         inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Frame;
+    #[wasm_bindgen(method, getter)]
+    pub fn id(this: &Frame) -> f64;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn receive() -> Result<Packet, JsValue>;
+}
+pub mod wire {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , js_namespace = "Wire")]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Header;
+        #[wasm_bindgen(method, getter)]
+        pub fn length(this: &Header) -> f64;
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn part() -> Result<Part, JsValue>;
+}
+#[doc = " **Deprecated:** Use `Frame`."]
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Packet {
+    Frame(Frame),
+    String(String),
+}
+impl ::core::convert::From<Frame> for Packet {
+    fn from(value: Frame) -> Self {
+        Self::Frame(value)
+    }
+}
+impl ::core::convert::From<&Frame> for Packet {
+    fn from(value: &Frame) -> Self {
+        Self::Frame(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for Packet {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Packet {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Packet {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Packet {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Packet {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Part {
+    Header(wire::Header),
+    String(String),
+}
+impl ::core::convert::From<wire::Header> for Part {
+    fn from(value: wire::Header) -> Self {
+        Self::Header(value)
+    }
+}
+impl ::core::convert::From<&wire::Header> for Part {
+    fn from(value: &wire::Header) -> Self {
+        Self::Header(::core::clone::Clone::clone(value))
+    }
+}
+impl ::core::convert::From<&str> for Part {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Part {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Part {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Part {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Part {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
     }
 }
 #[deprecated(note = "Use `string`.")]

@@ -242,6 +242,9 @@ declare function __write5(p0: f64, p1: boolean): void;
 @external("tw:js/global", "write(str,bool)", "tw")
 declare function __write6(p0: String, p1: boolean): void;
 
+@external("tw:js/global", "flush()", "tw")
+declare function __flush(): void;
+
 export function __str_array_out(a: FixedArray<String>): array<var externref | null> {
   let out = new FixedArray<externref | null>(a.length, null);
   for (var i = 0; i < a.length; i += 1) {
@@ -372,4 +375,12 @@ export function writeWithFlush(value: f64, flush: boolean): void {
  */
 export function writeWithFlush(value: String, flush: boolean): void {
   __write6(value, flush);
+}
+
+/**
+ * @deprecated Use `write`:
+ * 	it takes a "$value" too.
+ */
+export function flush(): void {
+  __flush();
 }

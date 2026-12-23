@@ -52,7 +52,7 @@ fn a_deprecated_member_calls_through() {
 fn a_deprecated_declaration_calls_through() {
     install();
     assert_eq!(open("c").url(), "c");
-    assert_eq!(default_timeout.with(|t| *t), 30.0);
+    assert_eq!(default_timeout(), 30.0);
     assert_eq!(sockets::count(), 2.0);
     // A deprecated class is its doc's to say: a use of it doesn't warn.
     let channel: Socket = connect("d");

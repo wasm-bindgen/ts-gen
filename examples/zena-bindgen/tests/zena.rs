@@ -286,8 +286,9 @@ fn deprecated_is_a_doc_tag() {
         match c.tag() {
             similar::ChangeTag::Equal => {}
             similar::ChangeTag::Delete => panic!("`{line}` is only in the bindings without"),
+            // A note of several lines is as many of the comment's.
             similar::ChangeTag::Insert => assert!(
-                ["/**", "*", "*/"].contains(&line) || line.starts_with("* @deprecated"),
+                ["/**", "*", "*/"].contains(&line) || line.starts_with("* "),
                 "`{line}` is no doc comment's"
             ),
         }
@@ -307,6 +308,7 @@ fn deprecated_is_a_doc_tag() {
         "  /**\n   * @deprecated Use `Text`.\n   */\n  case ValueNumber(",
         "/**\n * @deprecated Use `new Database`.\n */\nexport function open(",
         "/**\n * @deprecated\n */\nexport function version(",
+        "/**\n * @deprecated Use `write`:\n * \tit takes a \"$value\" too.\n */\nexport function flush(",
     ] {
         assert!(stated.zena.contains(tagged), "no `{tagged}`");
     }

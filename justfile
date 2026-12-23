@@ -57,7 +57,7 @@ test-integration *ARGS="":
     CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
         cargo +stable test -p ts-gen-integration-tests --target wasm32-unknown-unknown --all-features {{ARGS}}
 
-# Check that the gated bindings of the `features` fixture compile with no feature, with each alone and with all, and the `deprecated` fixture's without a warning (requires wasm32-unknown-unknown)
+# Check that the gated bindings of the `features` fixture compile with no feature, with each alone, with each two and with all, and the `deprecated` fixture's without a warning (requires wasm32-unknown-unknown)
 test-features:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -84,6 +84,11 @@ test-features:
     }
     check ""
     for feature in $features; do check $feature; done
+    for a in $features; do
+        for b in $features; do
+            if [[ $a < $b ]]; then check $a,$b; fi
+        done
+    done
     check "$(echo $features | tr ' ' ,)"
 
 # Generate Rust from the declarations npm pins, workers-types (default and mono, with tests/fixtures/workers-types.patch applied) and TypeScript's lib.dom, and check that it compiles against both js-sys APIs (requires wasm32-unknown-unknown). CI runs one corpus against one API per job.

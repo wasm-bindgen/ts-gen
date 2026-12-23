@@ -1,5 +1,6 @@
-// ts-gen-wasm-bindgen --cargo-features features.toml
+// ts-gen-wasm-bindgen --cargo-features features.toml --error-enum
 ir 1;
+with std;
 
 /// A stream.
 @feature("streams")
@@ -129,9 +130,67 @@ enum TailEvent {
 @feature("tail")
 tail(event: TailEvent): Tail throws;
 
+@feature("r2")
+interface R2Body {
+  bytes(): buffer throws;
+}
+
+@feature("d1")
+interface D1Blob {
+  bytes(): buffer throws;
+}
+
+interface Checksums {
+  @js(object = { key = key, body = body })
+  new(key: str, body: R2Body);
+  get key(): str;
+  get body(): R2Body;
+}
+
+@feature("r2")
+class R2Error extends Error {
+  get code(): f64;
+}
+
+@feature("d1")
+class D1Error extends Error {
+  get code(): f64;
+}
+
+class Store {
+  /// ## Errors
+  ///
+  /// * `R2Error` — when the bucket is gone
+  put(key: str) throws R2Err;
+  /// ## Errors
+  ///
+  /// * `D1Error | TypeError` — on a bad statement
+  run(sql: str) throws TypeOrD1Err;
+  /// ## Errors
+  ///
+  /// * `TypeError`
+  check() throws TypeErr;
+  size(): f64 throws;
+}
+
 enum Body {
   R2Object(R2Object);
   Str(str);
+}
+
+enum R2Err extends err {
+  @js(instance = R2Error) R2Error(Str);
+}
+
+enum TypeOrD1Err {
+  @js(instance = TypeError) TypeError(Str);
+  @js(instance = D1Error) D1Error(Str);
+  @fallback Error(Str);
+}
+
+enum TypeErr {
+  @js(instance = TypeError) TypeError(Str);
+  @fallback Error(Str);
 }
 
 @feature("queues")

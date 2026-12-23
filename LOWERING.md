@@ -2186,13 +2186,18 @@ connect(url: str): Socket throws;
   that extends it.
 * **A property**'s tag is on its getter and on its setter, and a
   writable variable's likewise. An accessor's (`get x()`) is its own,
-  and a `set x(v)` with no doc states what its getter does.
+  and a `set x(v)` with no doc states what its getter does: `/**
+  @deprecated */ get x()` beside a bare `set x(v)` deprecates both. A
+  setter with a doc of its own, tagged or not, states that doc's alone.
 * **An overload** is a member of its own, so the tag on one signature
   deprecates that one alone, in each of the members its optional
   parameters expand it to.
 * **The note** is the tag's text, up to the next tag or the end of its
   paragraph, its lines joined by a space. A tag with no text has no
-  note, and the first `@deprecated` of a doc is the one read.
+  note. Only the first `@deprecated` of a doc is read: a later one is
+  dropped with its text, and adds nothing to the note. An inline tag in
+  the text (`{@link Channel}`, `{@link Channel | the channel}`,
+  `{@linkcode Channel}`) stays as written, as it does in a doc.
 * **The doc** loses the tag and its note, and is otherwise as it was. A
   tag starts a line, as every JSDoc tag does: `@deprecated` within one
   is prose.
@@ -2209,7 +2214,14 @@ connect(url: str): Socket throws;
   with the tag of the one it reads.
 * **No place.** A parameter, a type parameter and an index signature
   have no doc the producer reads, so a tag on one is left out, as it is
-  with a declaration the IR leaves out. A
+  with a declaration the IR leaves out: an index signature's `@js(index)`
+  members are never deprecated. Nor is the doc of an inline object
+  type's member read, tag and text, but in the three positions that
+  [name the type for its declaration](#anonymous-interface-synthesis):
+  `/** @deprecated */ a` is deprecated in `m(o: { a: string })` of a
+  class or an interface, in a method's `{ a: string }` return and in
+  `type T = { a: string }`, and not in a function's parameter or return,
+  a property's or a variable's type, or an array's element. A
   [side file](#--annotate-side-files) states no deprecation.
 
 ## Features
@@ -2276,7 +2288,10 @@ interface Env {
 
 * **The tag** names one feature, its first word, and is repeated for
   several. It starts a line and leaves the doc, as `@tw-abi` does. A
-  name stated twice is stated once, and a tag with no name states none.
+  name stated twice is stated once. What follows the name isn't read,
+  and a tag with no name states none: each is warned of where it is
+  written, in the input or a side file, so `@tw-feature kv cache` states
+  `kv` and warns of `cache`.
 * **Where.** On the declaration or member the tag is written on, as
   [`@deprecated`](#deprecation) is: a property's on its getter and its
   setter, one overload's on that overload. The tag of a namespace or a
@@ -2295,8 +2310,9 @@ interface Env {
   the namespace's features as that class's statics.
 * **An enum member** has no feature of its own in the IR, so a tag on
   one is warned of and dropped: its enum has the feature. A tag on a
-  parameter, a type parameter or an index signature is left out, as
-  `@deprecated` is.
+  parameter, a type parameter, an index signature or a member of an
+  inline object type outside the three positions is left out, as
+  [`@deprecated`](#deprecation) is.
 
 ## `--annotate` side files
 
@@ -2372,7 +2388,9 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
   tag nor a type-parameter default (see below) in the side file fails
   the run rather than being skipped, as does a bare name
   that the input declares more than once (globally and inside a
-  module), since names are matched without scope.
+  module), since names are matched without scope. What a namespace
+  declares is no match for a name: a side file annotates no class
+  inside one, and tags the namespace for a feature that covers it.
 * A side declaration's type-parameter defaults replace the input's, by
   parameter name; a default for a parameter the input lacks fails the
   run. The IR changes wherever a default is read: a class or
@@ -2422,13 +2440,18 @@ above hold: the same matching, overloads and errors.
 | `Owner.member=retype(ReadableStream<Uint8Array>)` | `/** @retype */` with that type |
 | `Owner.member.param=once` | — (`@once` in the IR) |
 | `Name=feature(d1)`, `Owner.member=feature(d1)` | `/** @tw-feature d1 */` on the declaration, or the member |
+| `Name=feature(d1, sql)` | `/** @tw-feature d1 */` and `/** @tw-feature sql */` |
 
 * A path is `Owner.member`, `Owner.member.param`, `function` or
   `function.param`, in JS names; `Owner.constructor` names the
   constructor. `Owner` alone takes `feature` alone, where it is any
   declaration's name but a module's: a class, an interface, an enum, an
   alias, a variable or a namespace, and each of them where one name
-  declares several (a class and its namespace).
+  declares several (a class and its namespace). No path names what a
+  namespace declares (`NS.Class`), as no side file does.
+* `feature` takes a list of names, each one word, separated by commas:
+  `Name=feature(d1, sql)` is `Name=feature(d1),Name=feature(sql)`, the
+  IR's `@feature("d1", "sql")`.
 * A name that is both an instance and a static member (an interface's
   `json()` and its `declare var`'s static `json()`) is an error, since the
   path can't say which: a side file's `static` can.
@@ -2439,7 +2462,8 @@ above hold: the same matching, overloads and errors.
   IR ([IR.md §14](IR.md#14-handles)).
 * An unknown target, an attribute its target can't take (`readonly` on a
   method, `slice` on a member, `throws` or `feature` on a parameter), an
-  unknown attribute name or a malformed value fails the run.
+  unknown attribute name or a malformed value (`abi(u33)`, a `feature`
+  list with an empty name, `feature(d1,)`) fails the run.
 
 ## Module declarations and namespaces
 

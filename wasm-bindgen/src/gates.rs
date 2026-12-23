@@ -10,7 +10,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
-use quote::{quote, ToTokens};
+use quote::quote;
+use syn::visit::Visit;
 use syn::{Attribute, ForeignItem, ImplItem, Item};
 
 /// The attribute an emitter states a binding's features with, outermost
@@ -25,6 +26,8 @@ pub(crate) struct Stated {
     /// The features of each type, outermost first, by the module that
     /// declares it and its name there.
     pub types: HashMap<(Vec<String>, String), Vec<String>>,
+    /// Every feature stated, of what has no item too.
+    pub all: BTreeSet<String>,
 }
 
 /// `#[__feature("a", "b")]`, or nothing for no feature.
@@ -36,47 +39,172 @@ pub(crate) fn feature_attr(features: &[String]) -> TokenStream {
     quote! { #[#name(#(#features),*)] }
 }
 
-/// A path as the output writes it, and what follows it.
+/// A path as the output writes it, and where.
 #[derive(Clone, Debug)]
 struct Named {
     segments: Vec<String>,
     /// It is called: `path(..)`.
     call: bool,
+    /// It stands for a value: one segment of it is a function's name,
+    /// and no type's.
+    value: bool,
 }
 
-/// What an item's tokens name.
+/// What a method is called on.
+#[derive(Clone, Debug)]
+enum On {
+    /// `self`.
+    Own,
+    /// `self.field`.
+    Field(String),
+    /// A parameter or a `let` of a stated type, by the path of that type.
+    Types(Vec<Named>),
+    /// What `path(..)` returns.
+    Call(Named),
+    /// What `.name(..)` returns, called on another.
+    Method(String, Box<On>),
+    /// An expression whose type isn't stated: any type the item names.
+    Any,
+}
+
+/// What an item names, read from its syntax: a declared name, a field's,
+/// a variant's or a local's is none of them.
 #[derive(Default)]
 struct Scan {
     paths: Vec<Named>,
-    /// `.name(..)`.
-    methods: Vec<String>,
+    /// `.name(..)`, and what it is called on.
+    methods: Vec<(String, On)>,
     /// `#[wasm_bindgen(extends = ..)]`.
     extends: Vec<Vec<String>>,
     /// `#[wasm_bindgen(static_method_of = ..)]`.
     static_of: Option<Vec<String>>,
     /// The bare entries of `#[wasm_bindgen(..)]`.
     flags: Vec<String>,
+    /// The locals bound so far, each as what a method called on it is on.
+    locals: HashMap<String, On>,
 }
 
-/// The words that are no name.
+/// The words of a macro's arguments that are no name.
 const KEYWORDS: &[&str] = &[
     "as", "async", "await", "break", "const", "continue", "dyn", "else", "enum", "extern", "false",
     "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref",
-    "return", "static", "struct", "trait", "true", "type", "unsafe", "use", "where", "while",
-];
-
-/// The words before a name it declares, which names nothing.
-const DECLARES: &[&str] = &[
-    "fn", "let", "struct", "enum", "type", "mod", "trait", "union",
+    "return", "self", "static", "struct", "trait", "true", "type", "unsafe", "use", "where",
+    "while",
 ];
 
 impl Scan {
-    fn of(tokens: TokenStream) -> Scan {
+    fn item(item: &Item) -> Scan {
         let mut scan = Scan::default();
-        scan.tokens(tokens);
+        scan.visit_item(item);
         scan
     }
 
+    fn foreign(item: &ForeignItem) -> Scan {
+        let mut scan = Scan::default();
+        scan.visit_foreign_item(item);
+        scan
+    }
+
+    fn member(item: &ImplItem) -> Scan {
+        let mut scan = Scan::default();
+        scan.visit_impl_item(item);
+        scan
+    }
+
+    /// The paths of a type.
+    fn ty(ty: &syn::Type) -> Vec<Named> {
+        let mut scan = Scan::default();
+        scan.visit_type(ty);
+        scan.paths
+    }
+
+    /// The path of the type a value of `ty` is of: `Sum` of `&Sum`, and
+    /// `Option` of `Option<Sum>`, whose methods are not `Sum`'s.
+    fn head(ty: &syn::Type) -> Vec<Named> {
+        match ty {
+            syn::Type::Reference(r) => Scan::head(&r.elem),
+            syn::Type::Paren(p) => Scan::head(&p.elem),
+            syn::Type::Group(g) => Scan::head(&g.elem),
+            syn::Type::Path(p) if p.qself.is_none() && p.path.leading_colon.is_none() => {
+                let segments = p.path.segments.iter().map(|s| s.ident.to_string());
+                vec![Named {
+                    segments: segments.collect(),
+                    call: false,
+                    value: false,
+                }]
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// The path of the type a function returns.
+    fn made(sig: &syn::Signature) -> Vec<Named> {
+        match &sig.output {
+            syn::ReturnType::Type(_, made) => Scan::head(made),
+            syn::ReturnType::Default => Vec::new(),
+        }
+    }
+
+    fn path(&mut self, path: &syn::Path, call: bool, value: bool) {
+        let segments: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
+        let local = value && segments.len() == 1 && self.local(&segments[0]);
+        // `::path` is another crate's.
+        if path.leading_colon.is_none() && !local {
+            self.paths.push(Named {
+                segments,
+                call,
+                value,
+            });
+        }
+        for segment in &path.segments {
+            self.visit_path_arguments(&segment.arguments);
+        }
+    }
+
+    fn local(&self, name: &str) -> bool {
+        name == "self" || self.locals.contains_key(name)
+    }
+
+    /// What the receiver of a method call is, where its type is stated.
+    fn receiver(&self, e: &syn::Expr) -> On {
+        match e {
+            syn::Expr::Paren(e) => self.receiver(&e.expr),
+            syn::Expr::Reference(e) => self.receiver(&e.expr),
+            syn::Expr::Unary(e) if matches!(e.op, syn::UnOp::Deref(_)) => self.receiver(&e.expr),
+            syn::Expr::Path(e) if e.path.is_ident("self") => On::Own,
+            syn::Expr::Path(e) => {
+                let name = e.path.get_ident().map(|id| id.to_string());
+                let bound = name.and_then(|name| self.locals.get(&name));
+                bound.cloned().unwrap_or(On::Any)
+            }
+            syn::Expr::Call(e) => match &*e.func {
+                syn::Expr::Path(f) if f.qself.is_none() && f.path.leading_colon.is_none() => {
+                    let segments = f.path.segments.iter().map(|s| s.ident.to_string());
+                    On::Call(Named {
+                        segments: segments.collect(),
+                        call: true,
+                        value: true,
+                    })
+                }
+                _ => On::Any,
+            },
+            syn::Expr::MethodCall(e) => {
+                On::Method(e.method.to_string(), Box::new(self.receiver(&e.receiver)))
+            }
+            syn::Expr::Field(e) => match (&*e.base, &e.member) {
+                (syn::Expr::Path(base), syn::Member::Named(field))
+                    if base.path.is_ident("self") =>
+                {
+                    On::Field(field.to_string())
+                }
+                _ => On::Any,
+            },
+            _ => On::Any,
+        }
+    }
+
+    /// A macro's arguments, which have no syntax to read: each path of
+    /// them, a word before `:` or `!` and a local aside.
     fn tokens(&mut self, tokens: TokenStream) {
         let tokens: Vec<TokenTree> = tokens.into_iter().collect();
         let punct = |i: usize, c: char| matches!(tokens.get(i), Some(TokenTree::Punct(p)) if p.as_char() == c);
@@ -88,17 +216,6 @@ impl Scan {
         let mut i = 0;
         while i < tokens.len() {
             match &tokens[i] {
-                TokenTree::Punct(p) if p.as_char() == '#' => {
-                    let inner = usize::from(punct(i + 1, '!'));
-                    if let Some(TokenTree::Group(g)) = tokens.get(i + 1 + inner) {
-                        if g.delimiter() == Delimiter::Bracket {
-                            self.attribute(g.stream());
-                            i += 2 + inner;
-                            continue;
-                        }
-                    }
-                    i += 1;
-                }
                 // A lifetime.
                 TokenTree::Punct(p) if p.as_char() == '\'' => i += 2,
                 // `::path`: another crate's.
@@ -123,17 +240,21 @@ impl Scan {
                     let before = start.checked_sub(1).and_then(|b| tokens.get(b));
                     let after_dot =
                         matches!(before, Some(TokenTree::Punct(p)) if p.as_char() == '.');
-                    let declared = matches!(before, Some(TokenTree::Ident(w)) if DECLARES.contains(&w.to_string().as_str()));
                     // `name: T` binds a name, as `name!` runs a macro.
                     let binds = punct(i, ':') && (!punct(i + 1, ':') || punct(i + 2, ':'));
                     let word = KEYWORDS.contains(&segments[0].as_str());
-                    let bound = segments.len() == 1 && (punct(i, '!') || binds || word);
+                    let one = segments.len() == 1;
+                    let bound = one && (punct(i, '!') || binds || word || self.local(&segments[0]));
                     if after_dot {
                         if call || colons(i) {
-                            self.methods.push(segments.swap_remove(0));
+                            self.methods.push((segments.swap_remove(0), On::Any));
                         }
-                    } else if !declared && !bound {
-                        self.paths.push(Named { segments, call });
+                    } else if !bound {
+                        self.paths.push(Named {
+                            segments,
+                            call,
+                            value: false,
+                        });
                     }
                 }
                 TokenTree::Group(g) => {
@@ -145,17 +266,12 @@ impl Scan {
         }
     }
 
-    /// The inside of a `#[..]`: only `wasm_bindgen`'s names a Rust item,
-    /// in the value of an entry.
-    fn attribute(&mut self, tokens: TokenStream) {
-        let mut tokens = tokens.into_iter();
-        let named = matches!(tokens.next(), Some(TokenTree::Ident(id)) if id == "wasm_bindgen");
-        let Some(TokenTree::Group(args)) = tokens.next().filter(|_| named) else {
-            return;
-        };
+    /// The entries of a `#[wasm_bindgen(..)]`: the value of one names a
+    /// Rust item.
+    fn entries(&mut self, tokens: TokenStream) {
         let mut entry: Vec<TokenTree> = Vec::new();
         let mut entries = Vec::new();
-        for t in args.stream() {
+        for t in tokens {
             match &t {
                 TokenTree::Punct(p) if p.as_char() == ',' => {
                     entries.push(std::mem::take(&mut entry))
@@ -175,13 +291,120 @@ impl Scan {
             }
             let value: TokenStream = entry.into_iter().skip(2).collect();
             let from = self.paths.len();
-            self.tokens(value);
+            self.shape(value);
             let first = self.paths.get(from).map(|p| p.segments.clone());
             match key.as_str() {
                 "extends" => self.extends.extend(first),
                 "static_method_of" => self.static_of = first,
                 _ => {}
             }
+        }
+    }
+
+    /// The value of an entry: a path, or the object type an `is_type_of`
+    /// tests, `{ key, body: Class }`, of which a property's name is none.
+    fn shape(&mut self, tokens: TokenStream) {
+        let mut run: Vec<TokenTree> = Vec::new();
+        for t in tokens {
+            match t {
+                TokenTree::Group(g) if g.delimiter() == Delimiter::Brace => {
+                    self.tokens(std::mem::take(&mut run).into_iter().collect());
+                    let mut property = true;
+                    let mut of: Vec<TokenTree> = Vec::new();
+                    for t in g.stream() {
+                        match &t {
+                            TokenTree::Punct(p) if p.as_char() == ',' => {
+                                self.shape(std::mem::take(&mut of).into_iter().collect());
+                                property = true;
+                            }
+                            TokenTree::Punct(p) if p.as_char() == ':' && property => {
+                                property = false
+                            }
+                            _ if property => {}
+                            _ => of.push(t),
+                        }
+                    }
+                    self.shape(of.into_iter().collect());
+                }
+                TokenTree::Group(g) => {
+                    self.tokens(std::mem::take(&mut run).into_iter().collect());
+                    self.shape(g.stream());
+                }
+                t => run.push(t),
+            }
+        }
+        self.tokens(run.into_iter().collect());
+    }
+}
+
+impl<'ast> Visit<'ast> for Scan {
+    fn visit_attribute(&mut self, a: &'ast Attribute) {
+        if let (true, syn::Meta::List(list)) = (a.path().is_ident("wasm_bindgen"), &a.meta) {
+            self.entries(list.tokens.clone());
+        }
+    }
+
+    fn visit_path(&mut self, path: &'ast syn::Path) {
+        self.path(path, false, false);
+    }
+
+    fn visit_expr_path(&mut self, e: &'ast syn::ExprPath) {
+        if let Some(qself) = &e.qself {
+            self.visit_type(&qself.ty);
+        }
+        self.path(&e.path, false, true);
+    }
+
+    fn visit_expr_call(&mut self, e: &'ast syn::ExprCall) {
+        match &*e.func {
+            syn::Expr::Path(f) if f.qself.is_none() => self.path(&f.path, true, true),
+            f => self.visit_expr(f),
+        }
+        e.args.iter().for_each(|a| self.visit_expr(a));
+    }
+
+    fn visit_expr_method_call(&mut self, e: &'ast syn::ExprMethodCall) {
+        let on = self.receiver(&e.receiver);
+        self.methods.push((e.method.to_string(), on));
+        self.visit_expr(&e.receiver);
+        if let Some(turbofish) = &e.turbofish {
+            self.visit_angle_bracketed_generic_arguments(turbofish);
+        }
+        e.args.iter().for_each(|a| self.visit_expr(a));
+    }
+
+    fn visit_macro(&mut self, m: &'ast syn::Macro) {
+        self.tokens(m.tokens.clone());
+    }
+
+    fn visit_local(&mut self, l: &'ast syn::Local) {
+        l.attrs.iter().for_each(|a| self.visit_attribute(a));
+        if let Some(init) = &l.init {
+            self.visit_expr(&init.expr);
+            if let Some((_, diverge)) = &init.diverge {
+                self.visit_expr(diverge);
+            }
+        }
+        self.visit_pat(&l.pat);
+        if let (syn::Pat::Ident(id), Some(init)) = (&l.pat, &l.init) {
+            let on = self.receiver(&init.expr);
+            self.locals.insert(id.ident.to_string(), on);
+        }
+    }
+
+    fn visit_pat_ident(&mut self, p: &'ast syn::PatIdent) {
+        self.locals.insert(p.ident.to_string(), On::Any);
+        if let Some((_, sub)) = &p.subpat {
+            self.visit_pat(sub);
+        }
+    }
+
+    fn visit_pat_type(&mut self, p: &'ast syn::PatType) {
+        self.visit_pat(&p.pat);
+        self.visit_type(&p.ty);
+        if let syn::Pat::Ident(id) = &*p.pat {
+            let on = On::Types(Scan::head(&p.ty));
+            self.locals.insert(id.ident.to_string(), on);
         }
     }
 }
@@ -217,8 +440,16 @@ struct Node {
     documented: bool,
     /// An `impl` of a trait, which has every item of it or isn't one.
     whole: bool,
-    /// A struct, whose fields a method is called on.
-    fields: bool,
+    /// A struct's fields, each by the path of its type.
+    fields: HashMap<String, Vec<Named>>,
+    /// The path of the type a function returns.
+    made: Vec<Named>,
+    /// A `type` alias, which is its target.
+    alias: bool,
+    /// It isn't `pub`: it is there for the items that name it.
+    private: bool,
+    /// `wasm_bindgen` expands it into items that name what it names.
+    expanded: bool,
     generics: HashSet<String>,
     scan: Scan,
     /// The type an `impl` is of.
@@ -232,9 +463,13 @@ struct Node {
     parents: Vec<usize>,
     /// Whether it names something deprecated.
     allows: bool,
-    /// A module that states a deprecation the output can't keep.
+    /// It states a deprecation the output can't keep.
     undeprecated: bool,
     gate: Features,
+    /// What it is compiled under: any of these, each all of its
+    /// features. Its gate, or for a private item the gates of the items
+    /// it is there for, and for a module or a block what all in it are.
+    when: Vec<Features>,
 }
 
 #[derive(Default)]
@@ -383,8 +618,10 @@ impl Graph {
             let id = graph.nodes.len();
             let mut seed = Vec::new();
             let mut deprecated = false;
+            let mut expanded = false;
             if let Some(attrs) = slot_attrs(&mut slot) {
                 attrs.retain(|a| {
+                    expanded |= a.path().is_ident("wasm_bindgen");
                     if !a.path().is_ident(FEATURE) {
                         deprecated |= a.path().is_ident("deprecated");
                         return true;
@@ -405,7 +642,11 @@ impl Graph {
                 foreign: matches!(slot, Slot::Foreign(_)),
                 documented: false,
                 whole: false,
-                fields: matches!(slot, Slot::Item(Item::Struct(_))),
+                fields: HashMap::new(),
+                made: Vec::new(),
+                alias: matches!(slot, Slot::Item(Item::Type(_))),
+                private: false,
+                expanded: matches!(slot, Slot::Foreign(_)) || expanded,
                 generics: HashSet::new(),
                 scan: Scan::default(),
                 self_ty: Vec::new(),
@@ -417,6 +658,7 @@ impl Graph {
                 allows: false,
                 undeprecated: false,
                 gate: Features::new(),
+                when: Vec::new(),
             };
             let mut declares: Vec<String> = Vec::new();
             match &slot {
@@ -441,10 +683,12 @@ impl Graph {
                     node.kind = Kind::Impl;
                     node.whole = i.trait_.is_some();
                     node.generics.extend(type_params(&i.generics));
-                    node.self_ty = Scan::of(i.self_ty.to_token_stream()).paths;
-                    let of = i.trait_.as_ref().map(|(_, path, _)| path.to_token_stream());
-                    let header = [i.generics.to_token_stream(), i.self_ty.to_token_stream()];
-                    node.scan = Scan::of(header.into_iter().chain(of).collect());
+                    node.self_ty = Scan::ty(&i.self_ty);
+                    node.scan.visit_generics(&i.generics);
+                    node.scan.visit_type(&i.self_ty);
+                    if let Some((_, of, _)) = &i.trait_ {
+                        node.scan.visit_path(of);
+                    }
                     inside.push((module, Some(id), false));
                 }
                 Slot::Item(Item::Use(u)) => {
@@ -457,6 +701,7 @@ impl Graph {
                                 node.scan.paths.push(Named {
                                     segments: path,
                                     call: false,
+                                    value: false,
                                 });
                             }
                             None => node.glob = Some(path),
@@ -479,8 +724,17 @@ impl Graph {
                     node.generics
                         .extend(generics.into_iter().flat_map(type_params));
                     node.documented = vis.is_some_and(is_pub);
+                    node.private = vis.is_some_and(|vis| !is_pub(vis));
                     if let Item::Fn(f) = item {
                         node.value = Some((Owner::Free, f.sig.ident.to_string()));
+                        node.made = Scan::made(&f.sig);
+                    }
+                    if let Item::Struct(s) = item {
+                        let named = |(i, f): (usize, &syn::Field)| {
+                            let name = f.ident.as_ref().map(|id| id.to_string());
+                            (name.unwrap_or(i.to_string()), Scan::head(&f.ty))
+                        };
+                        node.fields = s.fields.iter().enumerate().map(named).collect();
                     }
                     if let Item::Enum(e) = item {
                         let deprecated = |v: &&syn::Variant| {
@@ -490,48 +744,58 @@ impl Graph {
                             .map(|v| v.ident.to_string())
                             .collect();
                     }
-                    node.scan = Scan::of(item.to_token_stream());
+                    node.scan = Scan::item(item);
                 }
                 Slot::Foreign(item) => {
-                    node.scan = Scan::of(item.to_token_stream());
-                    match item {
+                    node.scan = Scan::foreign(item);
+                    let vis = match item {
                         ForeignItem::Type(t) => {
                             declares.push(t.ident.to_string());
                             node.generics.extend(type_params(&t.generics));
-                            node.documented = is_pub(&t.vis);
+                            Some(&t.vis)
                         }
                         ForeignItem::Fn(f) => {
                             node.generics.extend(type_params(&f.sig.generics));
-                            node.documented = is_pub(&f.vis);
                             let has = |flag: &str| node.scan.flags.iter().any(|f| f == flag);
-                            let this = f.sig.inputs.first().map(|arg| arg.to_token_stream());
+                            let this = f.sig.inputs.first().and_then(|arg| match arg {
+                                syn::FnArg::Typed(this) => Some(Scan::ty(&this.ty)),
+                                syn::FnArg::Receiver(_) => None,
+                            });
+                            let made = match &f.sig.output {
+                                syn::ReturnType::Type(_, made) => Scan::ty(made),
+                                syn::ReturnType::Default => Vec::new(),
+                            };
                             let owner = match (&node.scan.static_of, this) {
                                 (Some(of), _) => Owner::Type(of.clone()),
-                                (None, Some(this)) if has("method") => {
-                                    Owner::Among(Scan::of(this).paths)
-                                }
-                                _ if has("constructor") => {
-                                    Owner::Among(Scan::of(f.sig.output.to_token_stream()).paths)
-                                }
+                                (None, Some(this)) if has("method") => Owner::Among(this),
+                                _ if has("constructor") => Owner::Among(made),
                                 _ => Owner::Free,
                             };
                             node.value = Some((owner, f.sig.ident.to_string()));
+                            node.made = Scan::made(&f.sig);
+                            Some(&f.vis)
                         }
-                        ForeignItem::Static(s) => node.documented = is_pub(&s.vis),
-                        _ => {}
-                    }
+                        ForeignItem::Static(s) => Some(&s.vis),
+                        _ => None,
+                    };
+                    node.documented = vis.is_some_and(is_pub);
+                    node.private = vis.is_some_and(|vis| !is_pub(vis));
                 }
                 Slot::Impl(item) => {
-                    node.scan = Scan::of(item.to_token_stream());
+                    node.scan = Scan::member(item);
                     let (name, vis) = match item {
                         ImplItem::Fn(f) => {
                             node.generics.extend(type_params(&f.sig.generics));
+                            node.made = Scan::made(&f.sig);
                             (Some(&f.sig.ident), Some(&f.vis))
                         }
                         ImplItem::Const(c) => (Some(&c.ident), Some(&c.vis)),
                         _ => (None, None),
                     };
                     node.documented = vis.is_some_and(is_pub);
+                    // An item of a trait's `impl` is as public as the trait.
+                    let of_trait = parent.is_some_and(|p| graph.nodes[p].whole);
+                    node.private = vis.is_some_and(|vis| !is_pub(vis)) && !of_trait;
                     node.value = name.map(|n| (Owner::Container, n.to_string()));
                 }
                 Slot::Leave => unreachable!(),
@@ -656,6 +920,7 @@ impl Graph {
                     let named = [Named {
                         segments: path.clone(),
                         call: false,
+                        value: false,
                     }];
                     first_type(self, &named, n.module, id)
                 }
@@ -685,8 +950,12 @@ impl Graph {
                     }
                     continue;
                 }
-                if p.call && p.segments.len() == 1 {
-                    refs.extend(self.functions(&p.segments[0], n.module));
+                if let ([name], true) = (p.segments.as_slice(), p.call || p.value) {
+                    refs.extend(self.functions(name, n.module));
+                    // A value of one segment that isn't called is no type.
+                    if !p.call {
+                        continue;
+                    }
                 }
                 match self.resolve(&p.segments, n.module, &scoped) {
                     Some((Target::Type(t), rest)) => {
@@ -699,7 +968,7 @@ impl Graph {
                     Some((Target::Module(m), rest)) => {
                         let m = &self.modules[m];
                         allows |= m.node.is_some_and(|n| self.nodes[n].deprecated);
-                        if let (true, [name]) = (p.call, rest) {
+                        if let (true, [name]) = (p.call || p.value, rest) {
                             refs.extend(m.functions.get(name).into_iter().flatten());
                         }
                     }
@@ -717,27 +986,24 @@ impl Graph {
                     _ => None,
                 })
                 .collect();
-            // A method is one of a type the item names, or of one that
+            // A method is one of the type it is called on, or of one that
             // type extends.
-            if !n.scan.methods.is_empty() {
-                let mut seen: HashSet<usize> = HashSet::new();
-                while let Some(t) = types.pop() {
-                    if !seen.insert(t) {
-                        continue;
-                    }
-                    let of = &self.nodes[t];
-                    // A struct's fields are read through it.
-                    let fields = of.fields.then_some(&of.scan.paths).into_iter().flatten();
-                    let held = fields.map(|p| &p.segments).chain(&of.scan.extends);
-                    types.extend(held.filter_map(|p| {
-                        match self.resolve(p, of.module, &|_| false)? {
-                            (Target::Type(t), _) => Some(t),
-                            _ => None,
-                        }
-                    }));
-                    for name in &n.scan.methods {
-                        allows |= member(t, name, &mut refs);
-                    }
+            let cx = Cx {
+                own,
+                module: n.module,
+                scoped: &scoped,
+                methods: &on,
+                owners: &owners,
+                generics: &generics,
+            };
+            for (name, on) in &n.scan.methods {
+                let (from, any) = match self.receiver(on, &cx) {
+                    Some(from) => (from, false),
+                    // Unstated, so any type the item names.
+                    None => (types.clone(), true),
+                };
+                for t in self.supers(from, any) {
+                    allows |= member(t, name, &mut refs);
                 }
             }
             refs.retain(|r| *r != id);
@@ -755,15 +1021,21 @@ impl Graph {
                 outer.filter(|p| g.nodes[*p].kind == Kind::Mod && g.nodes[*p].deprecated);
             deprecated.collect::<Vec<usize>>()
         };
-        // The macro's expansion of an import names the type it is on, and
-        // of a type those it extends, where no `allow` reaches: a module
-        // holding one of them that the import is outside isn't deprecated.
+        // What the macro expands an item into names what the item does
+        // where no `allow` reaches: the type an import is on, those a
+        // type extends, the payloads of an enum. Neither one of those nor
+        // a module that holds one, and that the item is outside, is
+        // deprecated.
         let mut kept: Vec<usize> = Vec::new();
-        for (id, n) in self.nodes.iter().enumerate().filter(|(_, n)| n.foreign) {
-            let on = owners[id].iter().chain(&n.parents);
+        for (id, n) in self.nodes.iter().enumerate().filter(|(_, n)| n.expanded) {
+            let named: Vec<usize> = match n.foreign {
+                true => owners[id].iter().chain(&n.parents).copied().collect(),
+                false => n.refs.clone(),
+            };
             let outside = under(self, id);
-            for t in on {
-                kept.extend(under(self, *t).into_iter().filter(|m| !outside.contains(m)));
+            for t in named {
+                kept.extend(under(self, t).into_iter().filter(|m| !outside.contains(m)));
+                kept.extend(self.nodes[t].deprecated.then_some(t));
             }
         }
         for m in kept {
@@ -782,8 +1054,93 @@ impl Graph {
         }
     }
 
+    /// The types `paths` name from `module` that the output declares.
+    fn types(
+        &self,
+        paths: &[Named],
+        module: usize,
+        own: Option<usize>,
+        scoped: &dyn Fn(&str) -> bool,
+    ) -> Vec<usize> {
+        let ty = |p: &Named| match p.segments[0].as_str() {
+            "Self" => own,
+            _ => match self.resolve(&p.segments, module, scoped)? {
+                (Target::Type(t), _) => Some(t),
+                _ => None,
+            },
+        };
+        paths.iter().filter_map(ty).collect()
+    }
+
+    /// `from` and the types whose methods a value of one has: those it
+    /// extends and what an alias is of, and with `fields` those of a
+    /// struct's fields.
+    fn supers(&self, mut from: Vec<usize>, fields: bool) -> Vec<usize> {
+        let mut seen: Vec<usize> = Vec::new();
+        while let Some(t) = from.pop() {
+            if seen.contains(&t) {
+                continue;
+            }
+            seen.push(t);
+            let of = &self.nodes[t];
+            let extends = of.scan.extends.iter().map(|path| Named {
+                segments: path.clone(),
+                call: false,
+                value: false,
+            });
+            let mut paths: Vec<Named> = extends.collect();
+            if of.alias {
+                paths.extend(of.scan.paths.iter().cloned());
+            }
+            if fields {
+                paths.extend(of.fields.values().flatten().cloned());
+            }
+            from.extend(self.types(&paths, of.module, None, &|_| false));
+        }
+        seen
+    }
+
+    /// The types a method called on `on` is one of, as far as the output
+    /// declares them: none where `on` doesn't say what it is.
+    fn receiver(&self, on: &On, cx: &Cx<'_>) -> Option<Vec<usize>> {
+        let made = |fns: &[usize]| -> Option<Vec<usize>> {
+            let of = |f: &usize| {
+                let n = &self.nodes[*f];
+                let scoped = |name: &str| cx.generics[*f].contains(name);
+                self.types(&n.made, n.module, cx.owners[*f], &scoped)
+            };
+            (!fns.is_empty()).then(|| fns.iter().flat_map(of).collect())
+        };
+        match on {
+            On::Own => Some(vec![cx.own?]),
+            On::Field(f) => {
+                let of = &self.nodes[cx.own?];
+                Some(self.types(of.fields.get(f)?, of.module, None, &|_| false))
+            }
+            On::Types(paths) => Some(self.types(paths, cx.module, cx.own, cx.scoped)),
+            On::Call(path) => match path.segments.as_slice() {
+                [name] => made(self.functions(name, cx.module)),
+                [of, name] if of == "Self" => made(cx.methods.get(&(cx.own?, name.clone()))?),
+                segments => match self.resolve(segments, cx.module, cx.scoped)? {
+                    (Target::Type(t), [name]) => made(cx.methods.get(&(t, name.clone()))?),
+                    (Target::Module(m), [name]) => made(self.modules[m].functions.get(name)?),
+                    _ => None,
+                },
+            },
+            On::Method(name, on) => {
+                let from = self.supers(self.receiver(on, cx)?, false);
+                let named = from
+                    .iter()
+                    .flat_map(|t| cx.methods.get(&(*t, name.clone())));
+                made(&named.flatten().copied().collect::<Vec<usize>>())
+            }
+            On::Any => None,
+        }
+    }
+
     /// Each item's gate: its features, its `impl`'s and those of every
-    /// item it names. A module's and a block's is what all in it need.
+    /// item it names. A module's and a block's is what all in it need,
+    /// and a private item is there with any of the items it is for.
     fn gate(&mut self) {
         let mut inside: Vec<Vec<usize>> = vec![Vec::new(); self.nodes.len()];
         for (id, n) in self.nodes.iter_mut().enumerate() {
@@ -819,15 +1176,77 @@ impl Graph {
                 }
             }
             if !changed {
-                return;
+                break;
             }
         }
+        let mut users: Vec<Vec<usize>> = vec![Vec::new(); self.nodes.len()];
+        for (id, n) in self.nodes.iter().enumerate() {
+            n.refs.iter().for_each(|r| users[*r].push(id));
+        }
+        let private = |id: &usize| self.nodes[*id].private;
+        for id in (0..self.nodes.len()).filter(private).collect::<Vec<_>>() {
+            // Through the private items between, the gate of each that
+            // isn't: every one of them needs what this one does.
+            let mut gates: BTreeSet<Features> = BTreeSet::new();
+            let mut seen: HashSet<usize> = HashSet::from([id]);
+            let mut from = users[id].clone();
+            while let Some(user) = from.pop() {
+                if !seen.insert(user) {
+                    continue;
+                }
+                match self.nodes[user].private {
+                    true => from.extend(&users[user]),
+                    false => drop(gates.insert(self.nodes[user].gate.clone())),
+                }
+            }
+            let fewest = |gate: &&Features| !gates.iter().any(|g| g != *gate && g.is_subset(gate));
+            self.nodes[id].when = gates.iter().filter(fewest).cloned().collect();
+        }
+        // An item comes before what is in it.
+        for id in (0..self.nodes.len()).rev() {
+            let n = &self.nodes[id];
+            let when = match n.kind {
+                Kind::Mod | Kind::Block => {
+                    let mut inner = inside[id].iter().map(|i| &self.nodes[*i].when);
+                    match inner.next() {
+                        None => vec![Features::new()],
+                        Some(first) if inner.clone().all(|when| when == first) => first.clone(),
+                        Some(first) => {
+                            vec![inner.fold(common(first), |all, when| &all & &common(when))]
+                        }
+                    }
+                }
+                Kind::Impl | Kind::Leaf if n.when.is_empty() => vec![n.gate.clone()],
+                Kind::Impl | Kind::Leaf => continue,
+            };
+            self.nodes[id].when = when;
+        }
     }
+}
+
+/// The features every gate of `when` has.
+fn common(when: &[Features]) -> Features {
+    let mut gates = when.iter();
+    let first = gates.next().cloned().unwrap_or_default();
+    gates.fold(first, |all, gate| &all & gate)
 }
 
 enum Target {
     Module(usize),
     Type(usize),
+}
+
+/// The item a receiver is read in.
+struct Cx<'g> {
+    /// The type its `impl` is of.
+    own: Option<usize>,
+    module: usize,
+    scoped: &'g dyn Fn(&str) -> bool,
+    /// The callables of each type, by name.
+    methods: &'g HashMap<(usize, String), Vec<usize>>,
+    /// The type each callable is on.
+    owners: &'g [Option<usize>],
+    generics: &'g [HashSet<String>],
 }
 
 /// The `[features]` table of the gates: what each feature enables.
@@ -852,9 +1271,16 @@ impl Table {
     /// The table as a `Cargo.toml` states it, in the order of the names.
     pub(crate) fn toml(&self) -> String {
         let mut out = String::from("[features]\n");
+        // A name `cargo` takes has nothing a TOML string escapes, and
+        // is a bare key only of ASCII letters, digits, `_` and `-`.
+        let bare = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-');
         for (feature, enables) in &self.0 {
-            let enables: Vec<String> = enables.iter().map(|f| format!("{f:?}")).collect();
-            out.push_str(&format!("{feature} = [{}]\n", enables.join(", ")));
+            let enables: Vec<String> = enables.iter().map(|f| format!("\"{f}\"")).collect();
+            let key = match feature.chars().all(bare) {
+                true => feature.clone(),
+                false => format!("\"{feature}\""),
+            };
+            out.push_str(&format!("{key} = [{}]\n", enables.join(", ")));
         }
         out
     }
@@ -880,14 +1306,27 @@ fn is_cargo_feature(name: &str) -> bool {
     first && chars.all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '+' | '.'))
 }
 
-fn cfg(features: &Features) -> Option<Attribute> {
-    let mut features = features.iter();
-    let first = features.next()?;
-    let rest: Vec<&String> = features.collect();
-    Some(match rest.is_empty() {
-        true => syn::parse_quote! { #[cfg(feature = #first)] },
-        false => syn::parse_quote! { #[cfg(all(feature = #first #(, feature = #rest)*))] },
-    })
+/// `#[cfg(..)]` of any of `gates`, each all of its features: nothing
+/// where one of them asks for none.
+fn cfg(gates: &[Features]) -> Option<Attribute> {
+    let all = |gate: &Features| {
+        let features: Vec<&String> = gate.iter().collect();
+        match features.as_slice() {
+            [one] => quote! { feature = #one },
+            features => quote! { all(#(feature = #features),*) },
+        }
+    };
+    match gates {
+        [gate] if !gate.is_empty() => {
+            let gate = all(gate);
+            Some(syn::parse_quote! { #[cfg(#gate)] })
+        }
+        gates if gates.len() > 1 && gates.iter().all(|gate| !gate.is_empty()) => {
+            let gates = gates.iter().map(all);
+            Some(syn::parse_quote! { #[cfg(any(#(#gates),*))] })
+        }
+        _ => None,
+    }
 }
 
 /// What an item needs, as its doc says it.
@@ -919,6 +1358,9 @@ pub(crate) fn apply(
         graph.gate();
     }
     let mut table = Table(BTreeMap::new());
+    for f in &stated.all {
+        table.0.entry(f.clone()).or_default();
+    }
     for n in &graph.nodes {
         for f in &n.seed {
             table.0.entry(f.clone()).or_default();
@@ -929,6 +1371,11 @@ pub(crate) fn apply(
         let extended = n.parents.iter().flat_map(|p| graph.nodes[*p].gate.iter());
         let enables: Features = extended.filter(|f| !n.seed.contains(f)).cloned().collect();
         table.0.entry(own.clone()).or_default().extend(enables);
+    }
+    if table.0.contains_key("default") {
+        anyhow::bail!(
+            "`@feature(\"default\")`: the feature `cargo` enables with no feature asked for"
+        );
     }
     let rejected: Vec<String> = (table.0.keys().filter(|f| !is_cargo_feature(f)))
         .map(|f| format!("`@feature({f:?})`"))
@@ -945,20 +1392,31 @@ pub(crate) fn apply(
         .iter()
         .map(|n| least(&n.gate, &enabled))
         .collect();
-    // What the items around each already require.
+    // What the items around each already require, and the gates of
+    // each less those.
     let around = |id: usize| {
         let mut all = Features::new();
-        let mut at = graph.nodes[id].parent;
-        while let Some(p) = at {
-            let gate = graph.nodes[p].gate.iter();
-            all.extend(
-                gate.flat_map(|f| enabled.get(f.as_str()))
-                    .flatten()
-                    .cloned(),
-            );
-            at = graph.nodes[p].parent;
+        let outer = std::iter::successors(graph.nodes[id].parent, |p| graph.nodes[*p].parent);
+        for p in outer {
+            let gate = common(&graph.nodes[p].when);
+            let enabled = gate.iter().flat_map(|f| enabled.get(f.as_str()));
+            all.extend(enabled.flatten().cloned());
         }
         all
+    };
+    let own = |id: usize| -> Vec<Features> {
+        let n = &graph.nodes[id];
+        let mut outer = std::iter::successors(n.parent, |p| graph.nodes[*p].parent);
+        if n.when.len() > 1 && outer.any(|p| graph.nodes[p].when == n.when) {
+            return Vec::new();
+        }
+        let outer = around(id);
+        let less = |gate: &Features| -> Features {
+            let gate = self::least(gate, &enabled);
+            gate.difference(&outer).cloned().collect()
+        };
+        let gates: BTreeSet<Features> = n.when.iter().map(less).collect();
+        gates.into_iter().collect()
     };
     let mut next = 0;
     walk(&mut file.items, &mut |mut slot| {
@@ -990,11 +1448,8 @@ pub(crate) fn apply(
             let at = docs.map_or(0, |l| l + 1);
             attrs.insert(at, syn::parse_quote! { #[allow(deprecated)] });
         }
-        let outer = around(id);
-        let own: Features = least[id].difference(&outer).cloned().collect();
-        if let Some(cfg) = cfg(&own) {
-            attrs.insert(0, cfg);
-        }
+        let cfg = cfg(&own(id));
+        attrs.splice(0..0, cfg);
     });
     Ok(gates.then_some(table))
 }
@@ -1058,7 +1513,7 @@ interface Plain { get n(): f64; }
             "#[cfg(all(feature = \"queues\", feature = \"r2\"))] #[wasm_bindgen] extern \"C\" {",
         );
         has(&out, "#[cfg(feature = \"d1\")] pub mod d1 {");
-        has(&out, "#[cfg(feature = \"d1\")] #[wasm_bindgen] extern \"C\" { #[doc = \" *This API requires the crate feature `d1`.*\"] #[allow(non_upper_case_globals)]");
+        has(&out, "#[cfg(feature = \"d1\")] #[wasm_bindgen] extern \"C\" { #[doc = \" *This API requires the crate feature `d1`.*\"] #[wasm_bindgen(getter)] pub fn version() -> String;");
         // What names no feature is under none.
         has(&out, "#[wasm_bindgen] extern \"C\" { # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)] #[derive(Debug, Clone, PartialEq, Eq)] pub type Plain;");
         assert!(!out.contains(FEATURE), "{out}");
@@ -1101,6 +1556,18 @@ interface Plain { get n(): f64; }
             "`@feature(\"a b\")`: not a name `cargo` takes for a feature"
         );
         assert!(crate::generate(ir, None, |_| {}, &GenerateOptions::new()).is_ok());
+        // What TOML takes no bare key of is quoted.
+        let (_, table) = gated("ir 1;\n@feature(\"v1.2\") f();\n@feature(\"x+y\") g();\n@feature(\"été\") h();\n@feature(\"_z-9\") i();");
+        assert_eq!(
+            table,
+            "[features]\n_z-9 = []\n\"v1.2\" = []\n\"x+y\" = []\n\"été\" = []\n"
+        );
+        let ir = ts_gen_abi::text::parse("ir 1;\n@feature(\"default\") f();").unwrap();
+        let err = crate::generate(ir, None, |_| {}, &options).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "`@feature(\"default\")`: the feature `cargo` enables with no feature asked for"
+        );
     }
 
     #[test]
@@ -1143,7 +1610,7 @@ level(): Level;
         has(&out, "#[wasm_bindgen(method)] pub fn run(this: &New);");
         has(&out, "#[allow(deprecated)] #[deprecated(note = \"Pass a mode.\")] #[wasm_bindgen(method, js_name = \"run\")] pub fn run_with_mode(this: &New, mode: &str);");
         has(&out, "#[allow(deprecated)] #[deprecated(note = \"Use `go`.\")] pub fn start(o: &Old) -> Old;");
-        has(&out, "#[allow(deprecated)] #[deprecated] #[allow(non_upper_case_globals)] #[wasm_bindgen(thread_local_v2)] pub static version: String;");
+        has(&out, "#[allow(deprecated)] #[deprecated] #[wasm_bindgen(getter)] pub fn version() -> String;");
         has(
             &out,
             "#[deprecated(note = \"Use `New`.\")] #[allow(dead_code)] pub type Legacy = Old;",
@@ -1194,12 +1661,122 @@ level(): Level;
     }
 
     #[test]
+    fn a_variant_named_as_a_featured_type_names_no_type() {
+        let ir = r#"ir 1;
+@feature("blob") class Blob { get size(): f64; }
+@feature("streams") class ReadableStream { get locked(): bool; }
+enum BodyKind { @js("blob") Blob; @js("text") Text; @js("readable-stream") ReadableStream; }
+enum Kind: i32 { Blob = 1; }
+interface Response { get kind(): BodyKind; set kind(value: BodyKind); get code(): Kind; }
+"#;
+        let (out, _) = gated(ir);
+        assert_eq!(out.matches("#[cfg(").count(), 2, "{out}");
+        assert_eq!(
+            out.matches("requires the crate feature").count(),
+            4,
+            "{out}"
+        );
+        has(&out, "#[wasm_bindgen(private)] #[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum BodyKind {");
+    }
+
+    #[test]
+    fn a_method_is_one_of_the_type_it_is_called_on() {
+        let ir = r#"ir 1;
+@feature("d1") interface Statement { @js(object) new(); get build(): f64?; set build(value: f64); }
+interface Options { @js(object) new(); get limit(): f64?; set limit(value: f64); }
+"#;
+        let (out, _) = gated(ir);
+        // `OptionsBuilder::build` is not `Statement::build`.
+        has(&out, "impl OptionsBuilder { pub fn limit(self, val: f64) -> Self { self.inner.set_limit(val); self } pub fn build(self) -> Options {");
+        assert_eq!(out.matches("#[cfg(").count(), 6, "{out}");
+        // `Option::map` on what `__salt` returns is not `Algo::map`.
+        let ir =
+            "ir 1;\nwith std;\ninterface Algo { get salt(): buffer?; @feature(\"x\") map(): f64; }";
+        let (out, _) = gated(ir);
+        has(&out, "impl Algo { pub fn salt(&self) -> Option<Vec<u8>> { let v = self.__salt(); v.map(|v| __ts_gen_buffer_bytes(&v)) }");
+        assert_eq!(out.matches("#[cfg(").count(), 1, "{out}");
+    }
+
+    #[test]
+    fn a_private_item_is_gated_on_any_of_what_uses_it() {
+        let ir = r#"ir 1;
+with std;
+@feature("r2") class R2Body { bytes(): buffer; }
+@feature("d1") class D1Blob { bytes(): buffer; }
+interface Sum { @js(object = { key = key, body = body }) new(key: str, body: R2Body); get key(): str; get body(): R2Body; }
+"#;
+        let (out, _) = gated(ir);
+        has(
+            &out,
+            "#[cfg(any(feature = \"d1\", feature = \"r2\"))] fn __ts_gen_buffer_bytes(",
+        );
+        has(&out, "#[cfg(any(feature = \"d1\", feature = \"r2\"))] #[wasm_bindgen] extern \"C\" { #[wasm_bindgen(js_name = \"Uint8Array\")] type __TsGenBytes;");
+        // A setter only the factory calls.
+        has(&out, "#[cfg(feature = \"r2\")] #[wasm_bindgen] extern \"C\" { #[wasm_bindgen(method, setter)] fn set_key(this: &Sum, val: &str);");
+        has(
+            &out,
+            "#[wasm_bindgen(method, getter)] pub fn key(this: &Sum) -> String;",
+        );
+        // One an ungated item uses is under no gate.
+        let ir = format!("{ir}class Plain {{ bytes(): buffer; }}");
+        let (out, _) = gated(&ir);
+        assert!(!out.contains("#[cfg(any("), "{out}");
+        has(&out, "} fn __ts_gen_buffer_bytes(");
+    }
+
+    #[test]
+    fn a_converted_enum_says_it_is_deprecated_in_its_doc() {
+        let ir = r#"ir 1;
+interface Stream { read(): str; }
+@deprecated("Use `Stream`.") enum OldBody { Stream(Stream); Str(str); }
+@deprecated namespace Gone { interface Thing { get a(): f64; } }
+enum Either { Thing(Gone.Thing); Str(str); }
+old(): OldBody;
+either(): Either;
+"#;
+        let out = crate::rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "#[doc = \" **Deprecated:** Use `Stream`.\"] #[wasm_bindgen(private, fallback)]",
+        );
+        // The macro's conversions of `Either` name `gone::Thing`.
+        assert!(!out.contains("#[deprecated"), "{out}");
+        assert!(!out.contains("allow(deprecated)"), "{out}");
+    }
+
+    #[test]
+    fn an_object_constructor_states_what_its_factory_and_builder_carry() {
+        let ir = r#"ir 1;
+interface Opts { @feature("ctor") @deprecated("Set `a`.") @js(object = { a = a }) new(a: f64); get a(): f64; set a(value: f64); get b(): f64?; set b(value: f64); }
+@feature("lone") namespace Empty {}
+"#;
+        let (out, table) = gated(ir);
+        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[allow(deprecated)] #[deprecated(note = \"Set `a`.\")] pub fn new(a: f64) -> Opts {");
+        has(&out, "#[cfg(feature = \"ctor\")] #[doc = \" *This API requires the crate feature `ctor`.*\"] #[deprecated(note = \"Set `a`.\")] pub fn builder(a: f64) -> OptsBuilder {");
+        // A feature of what has no binding is still one of the crate.
+        assert_eq!(table, "[features]\nctor = []\nlone = []\n");
+    }
+
+    #[test]
+    fn element_access_is_gated_and_deprecated_as_any_member_is() {
+        let ir = "ir 1;\n@feature(\"kv\") class A {}\nclass C {\n\
+                  @deprecated @js(index) at(i: u32): A?;\n\
+                  @feature(\"x\") @js(delete) removeAt(key: str); }";
+        let (out, table) = gated(ir);
+        has(&out, "#[cfg(feature = \"kv\")] #[doc = \" *This API requires the crate feature `kv`.*\"] #[allow(deprecated)] #[deprecated] #[wasm_bindgen(method, indexing_getter)] pub fn at(this: &C, i: u32) -> Option<A>;");
+        has(&out, "#[cfg(feature = \"x\")] #[doc = \" *This API requires the crate feature `x`.*\"] #[wasm_bindgen(method, indexing_deleter)] pub fn remove_at(this: &C, key: &str);");
+        assert_eq!(table, "[features]\nkv = []\nx = []\n");
+    }
+
+    #[test]
     fn a_scan_reads_paths_calls_and_the_values_of_the_macros_attribute() {
-        let scan = Scan::of(quote! {
+        let scan = Scan::item(&syn::parse_quote! {
             #[doc = "Foo"]
             #[wasm_bindgen(method, extends = a::Parent, static_method_of = Owner, js_name = "x")]
             pub fn name<'a>(this: &'a Thing, n: super::Other<Inner>, e: ::web_sys::Blob) -> Result<Made, JsValue> {
                 let out = Self::__name(n).field.call::<T>(helper(Enum::Arm));
+                this.run();
+                self.inner.set(Thing { field: e });
                 matches!(out, Made { inner: x })
             }
         });
@@ -1216,11 +1793,10 @@ level(): Level;
                 "Made",
                 "JsValue",
                 "Self::__name",
-                "n",
                 "T",
                 "helper",
                 "Enum::Arm",
-                "out",
+                "Thing",
                 "Made",
                 "x"
             ]
@@ -1228,7 +1804,19 @@ level(): Level;
         let called = scan.paths.iter().filter(|p| p.call);
         let called: Vec<String> = called.map(|p| p.segments.join("::")).collect();
         assert_eq!(called, ["Self::__name", "helper"]);
-        assert_eq!(scan.methods, ["call"]);
+        let methods: Vec<String> = scan
+            .methods
+            .iter()
+            .map(|(m, on)| format!("{m}: {on:?}"))
+            .collect();
+        assert_eq!(
+            methods,
+            [
+                "call: Any",
+                "run: Types([Named { segments: [\"Thing\"], call: false, value: false }])",
+                "set: Field(\"inner\")"
+            ]
+        );
         assert_eq!(scan.extends, [["a", "Parent"]]);
         assert_eq!(scan.static_of, Some(vec!["Owner".to_string()]));
         assert_eq!(scan.flags, ["method"]);

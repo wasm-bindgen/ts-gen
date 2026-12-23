@@ -274,16 +274,18 @@ impl<'a> Gen<'a> {
     }
 
     /// The features of each type of `items`, by where the output
-    /// declares it.
+    /// declares it, and every feature `items` state.
     pub(crate) fn features_stated(&self, items: &[Decl]) -> crate::gates::Stated {
         fn types(gen: &Gen<'_>, items: &[Decl], at: &At<'_>, stated: &mut crate::gates::Stated) {
             for d in items {
                 let (name, meta) = match d {
                     Decl::Namespace(n) => {
+                        stated.all.extend(n.meta.attrs.feature.iter().cloned());
                         types(gen, &n.items, &at.inside(&n.name), stated);
                         continue;
                     }
                     Decl::Module(m) => {
+                        stated.all.extend(m.meta.attrs.feature.iter().cloned());
                         let inner = At {
                             module: Some(&m.spec),
                             ns: Vec::new(),
@@ -291,11 +293,19 @@ impl<'a> Gen<'a> {
                         types(gen, &m.items, &inner, stated);
                         continue;
                     }
-                    Decl::Class(c) => (&c.name, &c.meta),
+                    Decl::Class(c) => {
+                        let members = c.members.iter().flat_map(|m| &m.meta.attrs.feature);
+                        stated.all.extend(members.cloned());
+                        (&c.name, &c.meta)
+                    }
                     Decl::Enum(e) => (&e.name, &e.meta),
                     Decl::Alias(a) => (&a.name, &a.meta),
-                    Decl::Member(_) => continue,
+                    Decl::Member(m) => {
+                        stated.all.extend(m.meta.attrs.feature.iter().cloned());
+                        continue;
+                    }
                 };
+                stated.all.extend(meta.attrs.feature.iter().cloned());
                 if meta.attrs.feature.is_empty() {
                     continue;
                 }

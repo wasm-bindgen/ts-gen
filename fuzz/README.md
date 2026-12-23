@@ -25,6 +25,7 @@ change for what its build leaves of five minutes.
 | `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and LOWERING.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; a member returning a `Promise` rejects with what its `@throws` says (§16), written on it or in an `--annotate` side file; and a `@deprecated` or a `@tw-feature` is stated on the member it is written on and on no other |
 | `rust-total` | a `.d.ts` generates Rust, by default and with `--experimental-generic-mono --fallible`, that parses, skips nothing but for a listed reason, and has an import for every member of the IR |
 | `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument |
+| `rust-gates` | a `.d.ts` that states features generates Rust, by default and with `--experimental-generic-mono --fallible`, whose gates add only themselves and the doc lines that say them, and under every set of its features, with what each enables in the `[features]` table: every type, module and function an item names is there, every private item is used by another, and a public item is there where the features its doc requires are enabled; the table has the features the IR states and is TOML `cargo` reads |
 | `text-roundtrip` | a generated IR, and a generated type, print to text that parses back equal |
 | `text-reparse` | edited text parses or is an error, and what parses prints to text that parses back equal |
 | `validate-total` | validating any IR the grammar writes gives a verdict |
@@ -206,6 +207,33 @@ same in both. A text is for one stage (`For`), and steps around that
 stage's gaps alone. `rust-total` reads the generator's warnings, and allows a
 skip only by the messages in its `SKIPS`.
 `FUZZ_DUMP=<dir>` keeps each text, to check with `tsc`.
+
+`featured` writes a text of `file`'s shapes that states features
+(LOWERING.md, "Features"), which `rust-gates` generates with
+`--cargo-features`: a `@tw-feature` or two on a declaration, on `A` and
+the base declarations, and on a member, as often as the text's first
+draw says, of nine names `cargo` takes, a `.`, a `+` and a letter past
+ASCII among them; a class or an interface that extends `A` or one
+declared before it, whose features its own enables in the table; and a
+method or a function that returns bytes, which Rust reads through one
+private helper. It draws for each, so `file`'s texts are as they were.
+
+`oracle::gates` reads the gated Rust with `syn`, and with nothing of
+the generator's pass. A `#[cfg]` is `feature = ".."`, `all(..)` or
+`any(..)`, on a module, a block of imports, an `impl` or an item of
+one, and leaves out what it is on; one anywhere else is a failure. A
+path is resolved from the module it is written in, through that
+module's `use`s, so a name the file doesn't declare there is another
+crate's, and a type parameter, a variant, a field and a local are no
+type. `extends`, `static_method_of` and `is_type_of` are read from
+`#[wasm_bindgen(..)]`. A method called on `self`, on a field of `self`
+or on a local of a stated type is one of that type. On anything else it
+is read by its name alone, as a macro's arguments are, which says what
+may use a private item and never that a name is left out. A private item
+that nothing uses with every feature enabled isn't the gates' to use.
+Every set of features is checked up to ten of them, which is more than
+a text states. It doesn't hold that a feature enables no more than it
+has to, as that compiles.
 
 ## Names under growth
 

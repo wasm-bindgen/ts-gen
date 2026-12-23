@@ -186,6 +186,10 @@ fn parse_single_file(
         gctx.diagnostics
             .warn_span(message, tag.start, tag.end, None, None);
     }
+    for (span, message) in doc_comments.unread_features() {
+        gctx.diagnostics
+            .warn_span(message, span.start, span.end, None, None);
+    }
 
     // Phase 1: Collect type names and populate file scope
     // Swap out diagnostics temporarily to avoid double-borrowing gctx.

@@ -7372,6 +7372,38 @@ fn a_feature_of_an_enum_member_is_warned_of_and_dropped() {
 }
 
 #[test]
+fn a_feature_tag_that_is_not_one_name_is_warned_of() {
+    let src = "/**
+ * @tw-feature queues retries
+ * @tw-feature
+ */
+declare class Message {
+  /** @tw-feature */
+  ack(): void;
+}
+/** @tw-feature r2 */
+interface R2Options { prefix?: string; }
+";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let out = printed(&lower(&module, &gctx));
+    assert!(out.contains("@feature(\"queues\")\nclass Message {\n  ack() throws;"));
+    let warned: Vec<(&str, u32, u32)> = gctx
+        .diagnostics
+        .diagnostics
+        .iter()
+        .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Warning)
+        .map(|d| {
+            let at = d.location.as_ref().unwrap();
+            (d.message.as_str(), at.line, at.col)
+        })
+        .collect();
+    let rest = "`@tw-feature` names one feature, `queues`: `retries` isn't read, \
+                and another feature takes a tag of its own";
+    let none = "`@tw-feature` names no feature, so it states none";
+    assert_eq!(warned, [(rest, 2, 23), (none, 3, 4), (none, 6, 7)]);
+}
+
+#[test]
 fn a_namespace_folded_into_its_class_states_its_features_on_its_members() {
     let out = ir("
 declare class C { m(): void; }

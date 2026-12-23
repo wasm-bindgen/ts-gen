@@ -29,6 +29,7 @@ js_code	fixtures.deprecated.flat.ret_f64	tw:ret	f64
 js_code	fixtures.deprecated.flat.ret_externref	tw:ret	externref
 js_code	fixtures.deprecated.flat.write_Value	tw:js/global	write(Value)
 js_code	fixtures.deprecated.flat.write_Value_bool	tw:js/global	write(Value,bool)
+js_code	fixtures.deprecated.flat.flush	tw:js/global	flush()
 js_code	fixtures.deprecated.flat.unbox_Tools_Style	tw:unbox	Tools.Style
 js_code	fixtures.deprecated.flat.box_Tools_Style	tw:box	Tools.Style
 js_code	fixtures.deprecated.flat.unbox_Mode	tw:unbox	Mode

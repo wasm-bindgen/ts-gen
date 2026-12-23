@@ -5249,19 +5249,20 @@ pub fn set_protocol(this: &Socket, val: &str);
 | IR                                          | Rust                                                        |
 | ------------------------------------------- | ----------------------------------------------------------- |
 | a method, static, getter, setter, constructor | `#[deprecated]` on each binding of it: its `try_` companion, its `_promise` form, each `_with_` variant of that overload, its `_typed` twin |
-| a function, a variable                      | `#[deprecated]` on the `fn`s, on the `static`                |
+| a function, a variable                      | `#[deprecated]` on the `fn`s: a variable's getter and its setter, each by its own |
 | a dictionary's getter and setter            | those, and the builder's method of the setter               |
+| an object constructor                       | `#[deprecated]` on the factory (`new`) and on `builder`     |
 | a type alias                                | `#[deprecated] pub type`                                    |
 | a namespace, a `module` block               | `#[deprecated] pub mod`; nothing for the `--lib-name` module, which is the root |
-| an enum of payload arms                     | `#[deprecated] pub enum`                                    |
 | an arm that is another's alias              | `#[deprecated] pub const`                                   |
 | a class, an interface                       | a doc line, `**Deprecated:** note`                          |
-| a string or numeric enum                    | a doc line                                                  |
+| a string or numeric enum, an enum of payload arms | a doc line; `#[deprecated] pub type` for an enum of one payload, which is an alias |
 | a numeric enum's arm                        | a doc line                                                  |
 | a string enum's arm, a payload arm          | nothing                                                     |
 
 * **A doc line in place of the attribute.** `wasm_bindgen` expands an
-  imported type, an enum it converts and a numeric variant into `impl`s
+  imported type, an enum it converts (of strings, of numbers or of
+  payloads, as a union is read) and a numeric variant into `impl`s
   that name them, outside the reach of any `#[allow]` the output could
   state: `#[deprecated]` on one warns in every crate that compiles the
   bindings, whether it uses the type or not. So a deprecated class says
@@ -5277,9 +5278,10 @@ pub fn set_protocol(this: &Socket, val: &str);
   alias or a path through a deprecated module. A caller outside the
   output is warned as for any deprecated item.
 * **A module the macro names into isn't deprecated.** A class outside a
-  deprecated namespace that extends a class inside it, or a static
-  declared on one, has the module's path in the macro's expansion. That
-  namespace is a plain `pub mod`.
+  deprecated namespace that extends a class inside it, a static declared
+  on one, or a union outside it with a payload inside
+  (`type Part = Wire.Header | string`) has the module's path in the
+  macro's expansion. That namespace is a plain `pub mod`.
 * **An alias read through** declares no Rust item
   ([Type aliases](#type-aliases-and-export--x-as-y-)), so its
   deprecation has nowhere to go; nor has an enum Rust
@@ -5374,8 +5376,10 @@ streams = []
 
 * **The flag** asks for the gates and names the file the `[features]`
   table is written to, beside the Rust: a fragment for the crate's
-  `Cargo.toml`, with every feature the IR states as a key and both keys
-  and values sorted, so it is the same on every run. The two go
+  `Cargo.toml`, with every feature the IR states as a key, one stated
+  on what has no binding too, and both keys and values sorted, so it is
+  the same on every run. A key TOML takes no bare one of is quoted
+  (`"v1.2" = []`). The two go
   together, as the gates are written against the table. Without the
   flag the IR's features are ignored and the output is what it is with
   none stated.
@@ -5385,17 +5389,34 @@ streams = []
   (`Holder<R2Object>`) or in an `extends`; the type a method or a static
   is on; the import a wrapper calls; the setters a factory or a builder
   calls. An `impl` is gated with what it is of and for, and each of its
-  items by what that one names. It is one pass over the generated file,
-  and no emitter states a gate.
+  items by what that one names. It is one pass over the generated file:
+  an emitter states the features of the member or the object
+  constructor an item binds, and no gate.
+  * **A name is read from the item's syntax**: a path in a type, an
+    expression or a pattern. A variant, a field or a local spelled as a
+    featured type is none (`enum BodyKind { Blob, .. }` names no
+    `Blob`), and a method is one of the type it is called on: `self`, a
+    field, a parameter or a `let` of a stated type, what a call returns.
+    Only where none of those says is it one of any type the item names.
+  * **An object constructor**'s features are on the factory and the
+    builder it makes.
   * **A union's expansion** gates each `_with_` variant on the arm it
     takes: `attach_with_str` above needs no `r2`.
   * **An enum the generator declares**, for a union that is read
     ([Unions](#unions)) or for `--error-enum`, is gated on the features
-    of all of its arms, as is every binding that names it. A variant is
-    no item to gate: the macro expands a union's variants with their
-    payloads whatever `#[cfg]` one has, and the error enum's conversions
-    match every variant. So with `--error-enum`, a binding of a typed
-    `throws` needs the feature of every class the output throws.
+    of all of its arms, as is every binding that names it: the rule is
+    of items, and a variant is none. For a union the macro leaves no
+    choice, as it expands every variant with its payload whatever
+    `#[cfg]` one has. The error enum is plain Rust, and one item with
+    its conversions, which match every variant: with `--error-enum`, a
+    binding of a typed `throws` needs the feature of every class the
+    output throws, whichever it throws itself.
+  * **What only bindings call** is there with any of them: a private
+    import a wrapper calls, the setter of a `readonly` property, which
+    the factory alone calls, the helper a buffer is read through. It is
+    under `#[cfg(any(feature = "d1", feature = "r2"))]` of the gates of
+    the public items that reach it, and under none where one of those
+    has none, so no set of features leaves it unused.
   * **A keyed member**'s key ([Keyed members](#keyed-members)) is there
     with its value's type: `impl MapKey<EventMap> for event_map::Object`
     is gated on `r2`, and `on_typed::<K>` on nothing.
@@ -5406,7 +5427,7 @@ streams = []
   what it extends (`Unfeatured` above), an alias on its target's, the
   enum of a union on its arms'. It follows through any number of them.
 * **A feature enables its parents'.** A type's own feature, the
-  innermost it states, enables in the table the features of the types
+  innermost it states or is declared inside, enables in the table the features of the types
   it extends: `r2 = ["streams"]`, so `--features r2` is enough for
   `R2Object`. Nothing else is in the table: a feature isn't made to
   enable those of the types its members name, which stay gated on both
@@ -5424,8 +5445,9 @@ streams = []
 * **A name `cargo` rejects** fails the run with the names it found
   (`` `@feature("a b")`: not a name `cargo` takes for a feature ``). A
   feature starts with a letter, a digit or `_`, and goes on with those,
-  `-`, `+` and `.`. The IR takes any name, and so does the generator
-  without the flag.
+  `-`, `+` and `.`. `default` fails it too, being the feature `cargo`
+  enables with none asked for. The IR takes any name, and so does the
+  generator without the flag.
 * **A lib's features are its own.** A feature on a declaration of a
   `with` lib isn't read, and a path into another crate (`js_sys`,
   `web_sys`, an `--external`) is gated on nothing: that crate's own

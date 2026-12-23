@@ -106,10 +106,11 @@ ts-gen --input lib.d.ts --attr Thenable.then.onfulfilled=once --ir -o lib.tw
 A JSDoc `@deprecated` is `@deprecated` in the IR, and a `@tw-feature
 <name>` tag, in the input or a side file, or `--attr Name=feature(<name>)`
 names a feature a declaration or a member is part of, `@feature("<name>")`
-(see `LOWERING.md`, "Deprecation" and "Features"):
+(see `LOWERING.md`, "Deprecation" and "Features"). A tag names one
+feature, and `feature(d1, sql)` several:
 
 ```sh
-ts-gen --input lib.d.ts --attr "D1Database=feature(d1),Env.DB=feature(d1)" --ir -o lib.tw
+ts-gen --input lib.d.ts --attr "D1Database=feature(d1, sql),Env.DB=feature(d1)" --ir -o lib.tw
 ```
 
 ## The tw bridge
